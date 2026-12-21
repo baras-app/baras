@@ -1,7 +1,3 @@
-//! Clears summary: per operation and group size, the full clears, fastest
-//! clear and timed runs achieved at each tier. Folded from the run list the
-//! Operations tab already holds.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{RunSummary, TIERS};
@@ -13,8 +9,7 @@ use crate::api;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) struct Timing {
     pub(super) secs: i64,
-    /// A timed-run tier clocked from an auto-start trigger (start region) rather
-    /// than the first pull, which tracks the game's clock more closely
+    /// Clocked from an auto-start trigger (start region) rather than the first pull, which tracks the game's clock more closely
     pub(super) approx: bool,
 }
 
@@ -33,16 +28,13 @@ pub(super) struct TierClears {
     pub(super) best: Option<Best>,
     /// Over the clears of Best's basis: first-pull clocked when any exist
     pub(super) median: Option<Timing>,
-    /// Median time in the instance over clears that recorded one
     pub(super) instance_median: Option<i64>,
     times: Vec<Timing>,
     instances: Vec<i64>,
     timed: u32,
-    /// The timed-run achievement exists at this tier
     has_timer: bool,
 }
 
-/// One operation at one group size, tiers in `TIERS` order
 #[derive(Clone, PartialEq)]
 pub(super) struct OpClears {
     operation: String,
@@ -51,8 +43,7 @@ pub(super) struct OpClears {
     tiers: [TierClears; 3],
 }
 
-/// Operations first, then flashpoints, each by name. Runs in an unrecognized
-/// tier are left out.
+/// Operations first, then flashpoints, each by name; runs in an unrecognized tier are left out
 pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
     let mut out: Vec<OpClears> = Vec::new();
     for r in runs {
@@ -112,7 +103,6 @@ pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
     out
 }
 
-/// Whether a run's time is clocked the way the clears summary times are
 pub(super) fn timing_of(r: &RunSummary) -> Timing {
     Timing {
         secs: r.timer.elapsed_secs,
@@ -120,7 +110,6 @@ pub(super) fn timing_of(r: &RunSummary) -> Timing {
     }
 }
 
-/// The tier a run belongs to in the summary
 pub(super) fn tier_of<'a>(rows: &'a [OpClears], r: &RunSummary) -> Option<&'a TierClears> {
     let t = TIERS.iter().position(|t| *t == r.tier)?;
     rows.iter()
@@ -128,8 +117,7 @@ pub(super) fn tier_of<'a>(rows: &'a [OpClears], r: &RunSummary) -> Option<&'a Ti
         .map(|o| &o.tiers[t])
 }
 
-/// Median over first-pull timings when any exist, else over start-region
-/// ones; the lower middle for an even count
+/// Over first-pull timings when any exist, else start-region ones; the lower middle for an even count
 fn median(times: Vec<Timing>) -> Option<Timing> {
     let approx = times.iter().all(|t| t.approx);
     let mut secs: Vec<i64> = times.iter().filter(|t| t.approx == approx).map(|t| t.secs).collect();
@@ -138,7 +126,6 @@ fn median(times: Vec<Timing>) -> Option<Timing> {
     Some(Timing { secs: mid, approx })
 }
 
-/// A row opens the operation's run table; a best time opens that run
 #[component]
 pub(super) fn ClearsTable(
     rows: Vec<OpClears>,

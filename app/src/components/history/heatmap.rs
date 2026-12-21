@@ -1,10 +1,3 @@
-//! Calendar heatmap: one cell per day over the last year (or, paged back,
-//! one calendar year), shaded by a level
-//! and tinted by a tone class. Clicking a day (or a month label) selects a
-//! day range the caller filters on. `LogHeatmap` is the Log Management
-//! flavour (bytes logged, hardest content); PvP Statistics builds its own
-//! days from matches.
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -30,12 +23,10 @@ pub struct DayStat {
     pub logs: u32,
     pub bytes: u64,
     pub kills: u32,
-    /// How many of the day's logs sit compressed in the archive
     pub archived: u32,
     pub tags: Vec<ContentTag>,
 }
 
-/// Days since epoch for a `YYYY-MM-DD` prefix
 pub fn day_of(date: &str) -> Option<i64> {
     iso_to_ms(&format!("{}T00:00:00", date.get(..10)?)).map(|ms| ms.div_euclid(DAY_MS))
 }
@@ -88,7 +79,6 @@ pub(super) fn today() -> i64 {
     .unwrap_or(0)
 }
 
-/// Per-day totals over `rows`, ordered by day
 pub fn day_stats<'a>(rows: impl Iterator<Item = &'a LibraryRow>) -> Vec<DayStat> {
     let mut days: HashMap<i64, DayStat> = HashMap::new();
     for r in rows {
@@ -130,26 +120,23 @@ fn tone(tags: &[ContentTag]) -> &'static str {
     }
 }
 
-/// Does a `YYYY-MM-DD HH:MM` stamp fall inside the picked range?
 pub fn in_range(date: &str, range: &DayRange) -> bool {
     date.get(..10)
         .is_some_and(|d| d >= range.0.as_str() && d <= range.1.as_str())
 }
 
-/// One rendered day: `level` 1–4 picks the shade, `tone` the hue class
-/// (`nim`, `hm`, `sm`, `pvp`, `wb`, `misc`, `win`, `loss`, `even`).
+/// `level` 1–4 picks the shade, `tone` the hue class
 #[derive(Clone, PartialEq)]
 pub struct HeatDay {
     pub day: i64,
     pub level: u8,
     pub tone: &'static str,
-    /// Extra class drawn over the shade (`archived`, `part-archived`); empty for none
+    /// Drawn over the shade; empty for none
     pub mark: &'static str,
     pub title: String,
 }
 
-/// Shade 1–4 for `value` against the largest value, square-root scaled so a
-/// single heavy day does not flatten every other one
+/// Square-root scaled so a single heavy day does not flatten every other one
 pub fn level(value: f64, max: f64) -> u8 {
     ((value / max.max(1.0)).sqrt() * 4.0).ceil().clamp(1.0, 4.0) as u8
 }
@@ -205,14 +192,9 @@ pub fn Heatmap(
     selected: Signal<Option<DayRange>>,
     title: &'static str,
     hint: &'static str,
-    /// Tone class the legend swatches use
     legend: &'static str,
-    /// Explain the archived marks (Log Management only)
-    #[props(default)]
-    archive_legend: bool,
-    /// Draw a line where each game patch began
-    #[props(default)]
-    patches: bool,
+    #[props(default)] archive_legend: bool,
+    #[props(default)] patches: bool,
 ) -> Element {
     // (first day, version, major) per patch; a patch's line runs down the left of its first seven days
     let patch_days: Vec<(i64, &str, bool)> = PATCHES
@@ -250,7 +232,6 @@ pub fn Heatmap(
         year.set(y);
     };
 
-    // Month label on the first column whose week holds the 1st
     let months: Vec<(usize, &str)> = (0..columns)
         .filter_map(|col| {
             let monday = start + col as i64 * 7;
@@ -291,7 +272,6 @@ pub fn Heatmap(
                     span { "Less" }
                     for lvl in 1..=4 { span { class: "heatmap-cell {legend} l{lvl}" } }
                     span { class: "legend-gap", "More" }
-                    // The hue is the day's hardest content (`tone`)
                     for (tone, label) in [("nim", "Master"), ("hm", "Veteran"), ("sm", "Story"), ("pvp", "PvP"), ("wb", "World Boss"), ("misc", "Other")] {
                         span { class: "heatmap-cell {tone} l3" }
                         span { "{label}" }

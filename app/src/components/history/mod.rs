@@ -1,11 +1,3 @@
-//! History views: Boss Statistics (Overview), Raid Summaries (Operations),
-//! Log Management (Library) and PvP Statistics, each a main tab of its own.
-//!
-//! One shell with the shared filter (rendered by each view in its sidebar)
-//! and the backfill listener every view reads. Each view fetches its own
-//! data lazily; the backend keeps every index, this module only ever holds
-//! compact rows.
-
 mod boss_splash;
 mod challenge_bests;
 mod challenge_table;
@@ -58,23 +50,19 @@ pub(crate) use run_table::day_label;
 #[derive(Props, Clone, PartialEq)]
 pub struct HistoryPanelProps {
     pub european: bool,
-    /// Filters and selection persist here across tab switches
     pub state: Signal<UiSessionState>,
-    /// Which view the active main tab maps to
     pub view: HistorySubTab,
 }
 
-/// Backfill progress shared by both tabs; `None` = idle.
+/// `None` = idle
 #[derive(Clone, Copy)]
 pub struct Backfill {
     pub event: Signal<Option<BackfillEvent>>,
-    /// Bumped whenever the backend writes a history file (a live pull just
-    /// ended, or a log finished parsing); views refetch on it
+    /// Bumped whenever the backend writes a history file; views refetch on it
     pub history: Signal<u32>,
     toast: ToastManager,
 }
 
-/// Props equality: the signal handle is what matters; the toast manager is global.
 impl PartialEq for Backfill {
     fn eq(&self, other: &Self) -> bool {
         self.event == other.event
@@ -86,7 +74,6 @@ impl Backfill {
         matches!(*self.event.read(), Some(BackfillEvent::Progress { .. }))
     }
 
-    /// Kick off a backfill; the worker's progress lands in `event`.
     pub fn start(&self, stale_only: bool) {
         let mut event = self.event;
         let mut toast = self.toast;
@@ -104,7 +91,7 @@ impl Backfill {
         });
     }
 
-    /// Stop a running backfill; the backend answers with `Done { cancelled: true }`.
+    /// The backend answers with `Done { cancelled: true }`
     pub fn cancel(&self) {
         let mut toast = self.toast;
         spawn(async move {
@@ -119,7 +106,6 @@ impl Backfill {
 pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let mut toast = use_toast();
 
-    // Initialized from the cached state, synced back one way (see data_explorer.rs)
     let filter: Signal<PullFilter> = use_signal(|| props.state.read().history.filter.clone());
     let mut state = props.state;
     use_effect(move || {
@@ -162,7 +148,6 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
         }
     });
 
-    // Cleanup progress (startup or on demand) for Log Management, same shape
     let mut cleanup: Signal<Option<CleanupEvent>> = use_signal(|| None);
     api::use_tauri_payload("log-cleanup", move |parsed: CleanupEvent| {
         let _ = cleanup.try_write().map(|mut w| *w = Some(parsed));
@@ -186,18 +171,13 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
         }
     });
 
-    // Scan bar on the analysis views: logs with no or outdated history, and progress while scanning
     let mut status = use_resource(|| async move { api::get_history_status().await.unwrap_or_default() });
     use_effect(move || {
         if matches!(*backfill.event.read(), Some(BackfillEvent::Done { .. })) {
             status.restart();
         }
     });
-    // The bar earns its space only while a scan runs, when there is no
-    // history at all, or when some history is out of date (an older store
-    // version gets numbers wrong that the views already show, e.g. every
-    // warzone counting as full). A few logs merely missing from the
-    // statistics are the Library's business, not a banner on every view.
+    // Only while scanning, with no history at all, or with outdated history (an old store version gets numbers wrong); logs merely missing are the Library's business
     let needs_scan = status
         .read()
         .as_ref()
@@ -249,7 +229,6 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     }
 }
 
-/// The statistics views: icon, tooltip, and the name on the switch
 const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
     (
         MainTab::BossStats,
@@ -277,9 +256,7 @@ const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
     ),
 ];
 
-/// Top row of every statistics page: the switch between the four views, all
-/// in sight and one click apart, then any actions the page adds (`children`).
-/// The lit view is the page's heading.
+/// The lit view is the page's heading
 #[component]
 pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> Element {
     let mut state = state;
@@ -302,9 +279,6 @@ pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> El
     }
 }
 
-/// One line under the toolbar while a scan runs, when nothing has been
-/// scanned yet, or when history is out of date, with the scan controls the
-/// Library has.
 #[component]
 fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
     let read = status.read();
@@ -333,8 +307,7 @@ fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
     }
 }
 
-/// Sidebar header whose folded state is shared by Boss Statistics and Raid
-/// Summaries and kept for the session.
+/// Folded state shared by Boss Statistics and Raid Summaries, kept for the session
 #[component]
 fn SidebarHeader(state: Signal<UiSessionState>, icon: &'static str, title: &'static str) -> Element {
     rsx! {
@@ -350,7 +323,6 @@ fn SidebarHeader(state: Signal<UiSessionState>, icon: &'static str, title: &'sta
     }
 }
 
-/// Sidebar top level, in display order
 pub(super) const CONTENT_GROUPS: [(&str, &str); 4] = [
     ("Operations", "fa-solid fa-dungeon"),
     ("Flashpoints", "fa-solid fa-route"),
@@ -358,7 +330,6 @@ pub(super) const CONTENT_GROUPS: [(&str, &str); 4] = [
     ("Other", "fa-solid fa-ellipsis"),
 ];
 
-/// Index into `CONTENT_GROUPS`
 pub(super) fn content_group(is_operation: bool, is_flashpoint: bool, is_uprising: bool) -> usize {
     if is_operation {
         0
@@ -371,7 +342,7 @@ pub(super) fn content_group(is_operation: bool, is_flashpoint: bool, is_uprising
     }
 }
 
-/// Top-level sidebar header (Operations / Flashpoints / Uprisings / Other); open by default
+/// Open by default
 #[component]
 fn ContentGroupHeader(group: usize, count: usize, closed: Signal<std::collections::HashSet<usize>>) -> Element {
     let (title, icon) = CONTENT_GROUPS[group];

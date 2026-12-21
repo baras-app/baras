@@ -1,5 +1,3 @@
-//! Combat time overlay settings tab.
-
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;

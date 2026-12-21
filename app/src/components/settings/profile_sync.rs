@@ -1,6 +1,3 @@
-//! What the app shows of the overlays and profiles, reloaded in one place after
-//! anything the backend changes: a profile load, delete or auto-switch.
-
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
@@ -8,7 +5,6 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::types::{OverlaySettings, OverlayStatus};
 
-/// The app's overlay toolbar state, as `get_overlay_status` reports it
 #[derive(Clone, Copy, PartialEq)]
 pub struct OverlayStatusSignals {
     pub enabled: Signal<HashSet<String>>,
@@ -37,8 +33,7 @@ impl OverlayStatusSignals {
     }
 }
 
-/// Provided by the app, so the header, the Profiles page and the auto-switch
-/// listener all reload the same state after the open profile changes
+/// Provided by the app so the header, Profiles page and auto-switch listener reload the same state
 #[derive(Clone, Copy, PartialEq)]
 pub struct ProfileSync {
     pub settings: Signal<OverlaySettings>,
@@ -48,7 +43,6 @@ pub struct ProfileSync {
 }
 
 impl ProfileSync {
-    /// Reload the profile list, the open profile's settings and the overlay status.
     /// The settings panel's draft follows `settings`
     pub async fn reload(mut self) {
         let names = api::get_profile_names().await;

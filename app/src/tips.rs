@@ -1,8 +1,4 @@
-//! Tip of the day: one short feature tip per day when the app starts. Progress
-//! (shown, dismissed) is `AppConfig::tips`; `DisplaySettings::show_tips` turns them off.
-//!
-//! Ids are stored in the config: never rename one, and add new tips anywhere
-//! (list order is priority). A `Target::anchor` matches a `data-tip` attribute.
+//! Ids are stored in the config: never rename one; list order is priority. A `Target::anchor` matches a `data-tip` attribute.
 
 use baras_types::TipState;
 use dioxus::prelude::*;
@@ -13,21 +9,16 @@ use crate::types::MainTab;
 #[derive(Clone, Copy)]
 pub struct TipCtl {
     pub tip: Signal<Option<&'static Tip>>,
-    /// `just dev --review-tips`: the card shows on every launch with previous
-    /// and next buttons, stays open on its actions and saves nothing
+    /// `just dev --review-tips`: shows on every launch with prev/next, stays open on its actions and saves nothing
     pub review: Signal<bool>,
 }
 
 pub struct Target {
     pub tab: MainTab,
-    /// Encounter Analysis view tab to click, by its label (`data-view`). Needs an
-    /// encounter selected, so Show me is offered only while one is
+    /// By its label (`data-view`); needs an encounter selected, so Show me is offered only while one is
     pub view: Option<&'static str>,
-    /// Overlay settings panel section to open (Overlays tab)
     pub section: Option<SettingsSection>,
-    /// Overlay selector entry to pick on the Style section
     pub overlay: Option<&'static str>,
-    /// `data-tip` value of the element to scroll to and highlight
     pub anchor: Option<&'static str>,
 }
 
@@ -270,14 +261,12 @@ pub const TIPS: &[Tip] = &[
     ),
 ];
 
-/// Local date as `YYYY-MM-DD`
 pub fn today() -> String {
     let d = js_sys::Date::new_0();
     format!("{:04}-{:02}-{:02}", d.get_full_year(), d.get_month() + 1, d.get_date())
 }
 
-/// The tip to show today: none if one was already shown today or every tip is
-/// dismissed; otherwise the next undismissed one after the last shown, wrapping
+/// None if one was already shown today or every tip is dismissed; else the next undismissed after the last shown, wrapping
 pub fn pick(state: &TipState, today: &str) -> Option<&'static Tip> {
     if state.last_day == today {
         return None;
@@ -288,8 +277,7 @@ pub fn pick(state: &TipState, today: &str) -> Option<&'static Tip> {
         .find(|t| !state.dismissed.iter().any(|d| d == t.id))
 }
 
-/// The tip after (or before) `id` in list order, wrapping; the first for an unknown id.
-/// Review mode steps through every tip with it.
+/// Wrapping; the first for an unknown id
 pub fn neighbour(id: &str, forward: bool) -> &'static Tip {
     let n = TIPS.len();
     match TIPS.iter().position(|t| t.id == id) {

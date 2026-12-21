@@ -1,8 +1,3 @@
-//! One PvP chart (a trend tile or the arena win rate), enlarged in a
-//! dialog: the same option, with larger text and mouse-wheel zoom along the
-//! match axis.
-//! Clicking a match still opens it; Escape, the backdrop or Close dismiss.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -23,7 +18,6 @@ use crate::components::echarts::{
 
 const ZOOM_ID: &str = "hist-pvp-zoom";
 
-/// The chart a dialog enlarges
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Zoomed {
     /// Index into `METRICS`
@@ -54,7 +48,6 @@ pub(super) fn PvpChartZoom(
     use_effect(move || {
         let (european, chart) = props();
         let rows = rows.read();
-        // Room for larger text, and wheel/drag zoom along the matches
         let (mut opt, tooltip, compact_axis) = match chart {
             Zoomed::Metric(i) => {
                 let mut opt = option(&METRICS[i], &chronological(&rows), european);

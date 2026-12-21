@@ -1,13 +1,8 @@
-//! Finding someone you played with or against: a name search that sets the
-//! page's player filter, and a head-to-head line for the picked player.
-
 use dioxus::prelude::*;
 
 use baras_types::history::PvpMatchRow;
 
-/// Name box with suggestions from every player seen in the current mode. A
-/// name from the list picks that player; the box then clears, and the
-/// toolbar chip shows who is picked.
+/// A name from the list picks that player; the box then clears, and the toolbar chip shows who is picked
 #[component]
 pub(super) fn PersonSearch(names: ReadSignal<Vec<String>>, on_pick: EventHandler<String>) -> Element {
     let mut text = use_signal(String::new);
@@ -54,9 +49,7 @@ pub(super) fn PersonSearch(names: ReadSignal<Vec<String>>, on_pick: EventHandler
     }
 }
 
-/// With and against counts (arenas: the record in each), when you last met,
-/// and the disciplines they played. `rows` are the matches already narrowed
-/// to this player.
+/// `rows` are the matches already narrowed to this player
 #[component]
 pub(super) fn HeadToHead(person: String, rows: ReadSignal<Vec<PvpMatchRow>>, arena: bool) -> Element {
     let rows = rows.read();

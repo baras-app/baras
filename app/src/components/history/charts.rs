@@ -1,9 +1,3 @@
-//! Per-boss charts for the Overview: your DPS and EHPS on every pull, and
-//! pulls per raid session. Options are built as JSON and applied through the
-//! shared ECharts helpers; the rows come from the same resource as the
-//! table, so the charts follow the selection and filters for free. Clicking
-//! a point or bar publishes a `ChartPick` the table narrows itself to.
-
 use crate::display::MONTHS;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
@@ -24,8 +18,7 @@ use crate::components::echarts::{
     dispose_chart, escape, init_chart, json_to_js, next_animation_frame, on_column_click, set_js_fn, set_option_replace,
 };
 
-/// What a chart click selects. Carried on every data item as `pick`, so the
-/// click handler only has to deserialize what ECharts hands back.
+/// Carried on every data item as `pick`, so the click handler only deserializes what ECharts hands back
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ChartPick {
@@ -60,14 +53,11 @@ const DPS_ID: &str = "hist-chart-dps";
 const EHPS_ID: &str = "hist-chart-ehps";
 const NIGHTS_ID: &str = "hist-chart-nights";
 const CHART_IDS: [&str; 3] = [DPS_ID, EHPS_ID, NIGHTS_ID];
-/// Kill / wipe colors for the hover dot and the tooltip's result line
 const KILL_COLOR: &str = "--color-success";
 const WIPE_COLOR: &str = "--color-error";
 const NO_KILL_COLOR: &str = "--text-disabled";
 
-/// `Sep 12 19:15:03` from an ISO timestamp. Each pull gets its own category
-/// (seconds keep same-minute pulls apart); the axis label formatter shows
-/// only the day, the tooltip shows all of it.
+/// Each pull its own category (seconds keep same-minute pulls apart); the axis shows only the day
 fn pull_label(iso: &str) -> String {
     let month = iso
         .get(5..7)
@@ -81,8 +71,6 @@ fn pull_label(iso: &str) -> String {
     }
 }
 
-/// A pull point: its value plus what the tooltip shows (character with role
-/// and discipline icons, the value as text, kill or wipe) and the click pick
 fn pull_point(r: &PullRow, value: i64, shown: String) -> Value {
     let icon = |a: Option<&'static manganis::Asset>| a.map(|a| a.to_string()).unwrap_or_default();
     let (result, result_color) = match r.boss_hp_pct {
@@ -106,9 +94,7 @@ fn pull_point(r: &PullRow, value: i64, shown: String) -> Value {
     })
 }
 
-/// Tooltip body for pull charts (axis trigger); reads the `pull_point` fields.
-/// Role lines count their own pulls, so a column can hold one pull per role:
-/// each gets its own block.
+/// Role lines count their own pulls, so a column can hold one pull per role: each gets its own block
 const PULL_TOOLTIP: &str = "var img = function (u) { return u ? '<img src=\"' + u + '\" style=\"width:16px;height:16px;vertical-align:-3px;margin-right:4px\">' : ''; };\
     return params.filter(function (x) { return x.data && x.data.who; }).map(function (p) { var d = p.data;\
       return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">' + d.when + '</div>'\
@@ -119,32 +105,27 @@ const PULL_TOOLTIP: &str = "var img = function (u) { return u ? '<img src=\"' + 
 
 // ─── Shared look of every history chart (boss, dummy, PvP) ───────────────
 
-/// Title top left, the same on every chart
 pub(super) fn chart_title(text: &str) -> Value {
     json!({ "text": text, "left": 8, "top": 6, "textStyle": { "color": css_var("--text-primary"), "fontSize": 12, "fontWeight": 600 } })
 }
 
-/// Tooltip box; `trigger` is "axis" or "item"
+/// `trigger` is "axis" or "item"
 pub(crate) fn chart_tooltip(trigger: &str) -> Value {
     json!({ "trigger": trigger, "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } })
 }
 
-/// Axis tick labels and axis names
 pub(crate) fn axis_text() -> Value {
     json!({ "color": css_var("--text-muted"), "fontSize": 10 })
 }
 
-/// Gridlines across the plot
 pub(crate) fn grid_lines() -> Value {
     json!({ "lineStyle": { "color": css_var("--border-subtle") } })
 }
 
-/// Legend text
 pub(crate) fn legend_text() -> Value {
     json!({ "color": css_var("--text-secondary"), "fontSize": 10 })
 }
 
-/// Value axis with the shared labels and gridlines
 fn value_axis() -> Value {
     json!({ "type": "value", "axisLabel": axis_text(), "splitLine": grid_lines() })
 }
@@ -159,8 +140,6 @@ fn base_option(title: &str) -> Value {
     })
 }
 
-/// Pulls evenly spaced in order, labeled by day; ECharts thins the labels
-/// to what fits, and the tooltip carries the full time.
 fn pull_axis(labels: Vec<String>) -> Value {
     json!({
         "type": "category",
@@ -171,9 +150,7 @@ fn pull_axis(labels: Vec<String>) -> Value {
     })
 }
 
-/// Axis labels at period boundaries only, keyed by point index: months
-/// while they fit, then quarters, then years. The points themselves stay
-/// evenly spaced and unlabeled; the tooltip has their time.
+/// Labels at period boundaries only: months while they fit, then quarters, then years
 pub(super) fn period_ticks(timestamps: &[&str]) -> Value {
     let ym = |ts: &str| -> Option<(u32, u32)> { Some((ts.get(..4)?.parse().ok()?, ts.get(5..7)?.parse().ok()?)) };
     let month = |(y, m): (u32, u32)| format!("{} {y}", MONTHS[(m as usize).saturating_sub(1).min(11)]);
@@ -201,7 +178,6 @@ pub(super) fn period_ticks(timestamps: &[&str]) -> Value {
     Value::Object(t.into_iter().map(|(i, l)| (i.to_string(), Value::String(l))).collect())
 }
 
-/// Label, tick and gridline of a category axis at the `period_ticks` indices only
 pub(super) fn apply_period_ticks(js: &JsValue, ticks: &Value) {
     let show = format!("var t = {ticks}; return t[i] !== undefined;");
     set_js_fn(
@@ -215,8 +191,7 @@ pub(super) fn apply_period_ticks(js: &JsValue, ticks: &Value) {
     set_js_fn(js, &["xAxis", "splitLine", "interval"], "i, v", &show);
 }
 
-/// Lines on the DPS / EHPS charts: the role played on the pull (as recorded,
-/// `Role` Debug names), its legend label and color; unknown role last
+/// (role as recorded, `Role` Debug names; legend label; color); unknown role last
 const ROLE_SERIES: [(Option<&str>, &str, &str); 4] = [
     (Some("Dps"), "DPS", "--text-red"),
     (Some("Tank"), "Tank", "--text-blue"),
@@ -224,10 +199,7 @@ const ROLE_SERIES: [(Option<&str>, &str, &str); 4] = [
     (None, "Unknown Role", "--text-muted"),
 ];
 
-/// One point per pull where the logging character has the metric, one line
-/// per role played. Each role numbers its own pulls from 1 in chronological
-/// order, so the lines overlay as progressions: a shared order would stretch
-/// one role's line across months of another's. The tooltip has the date.
+/// Each role numbers its own pulls from 1, so the lines overlay as progressions: a shared order would stretch one role's line across months of another's
 fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Option<i64>) -> Option<Value> {
     let series: Vec<Value> = ROLE_SERIES
         .iter()
@@ -243,7 +215,6 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
                 .collect();
             (!data.is_empty()).then(|| {
                 json!({
-                    // No markers; the hover dot takes the pull's kill / wipe color
                     "type": "line", "name": name, "data": data,
                     "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
                     "emphasis": { "itemStyle": { "opacity": 1 } },
@@ -276,8 +247,7 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
     Some(opt)
 }
 
-/// Kills only: time to kill per clear, in order, with the same tooltip
-/// as the metric charts; y is m:ss via `_mmss`.
+/// y is m:ss via `_mmss`
 fn ttk_option(rows: &[PullRow]) -> Option<Value> {
     let kills: Vec<&PullRow> = rows.iter().filter(|r| r.success).collect();
     if kills.is_empty() {
@@ -310,9 +280,7 @@ fn ttk_option(rows: &[PullRow]) -> Option<Value> {
     Some(opt)
 }
 
-/// Raid-night key: the character and the calendar day the night started on.
-/// Pulls before 06:00 belong to the previous evening, and a relog mid-night
-/// (a new log file) stays in the same bar.
+/// Pulls before 06:00 belong to the previous evening; a relog mid-night (a new log file) stays in the same bar
 pub fn night_key(r: &PullRow) -> (String, String) {
     let date = r.timestamp.get(..10).unwrap_or("").to_string();
     let hour: u32 = r.timestamp.get(11..13).and_then(|h| h.parse().ok()).unwrap_or(12);
@@ -320,7 +288,7 @@ pub fn night_key(r: &PullRow) -> (String, String) {
     (r.character.clone(), date)
 }
 
-/// `YYYY-MM-DD` minus one day, without pulling in a date crate
+/// Without pulling in a date crate
 fn previous_day(date: &str) -> String {
     let mut parts = date.split('-').filter_map(|p| p.parse::<u32>().ok());
     let (Some(y), Some(m), Some(d)) = (parts.next(), parts.next(), parts.next()) else {
@@ -340,9 +308,7 @@ fn previous_day(date: &str) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// One bar per raid night and character: pulls that night, gray when the
-/// boss stayed up, green when it went down. Gray bars
-/// piling up before a green one are the progression cost.
+/// Gray bars piling up before a green one are the progression cost
 fn nights_option(rows: &[PullRow]) -> Option<Value> {
     let mut nights: Vec<((String, String), &str, u32, bool)> = Vec::new(); // (key, first timestamp, pulls, killed)
     for r in rows {
@@ -384,7 +350,6 @@ fn nights_option(rows: &[PullRow]) -> Option<Value> {
     Some(opt)
 }
 
-/// Chronological copy of the resource; the table sorts its own view
 fn chronological(pulls: &Resource<Option<Vec<PullRow>>>) -> Vec<PullRow> {
     let read = pulls.read();
     let mut v = read.as_ref().and_then(|p| p.clone()).unwrap_or_default();
@@ -392,8 +357,7 @@ fn chronological(pulls: &Resource<Option<Vec<PullRow>>>) -> Vec<PullRow> {
     v
 }
 
-/// With "Kills only" on, every row is a kill and pulls-per-night is
-/// meaningless, so the third slot shows time to kill instead.
+/// With "Kills only" on, pulls-per-night is meaningless, so the third slot shows time to kill
 fn options(rows: &[PullRow], kills_only: bool) -> [(&'static str, Option<Value>); 3] {
     [
         (DPS_ID, metric_option(rows, "DPS", |r| r.dps)),
@@ -437,7 +401,6 @@ pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<Cha
                             if let Some(ticks) = option.get("_ticks") {
                                 apply_period_ticks(&js, ticks);
                             } else {
-                                // Day only on the axis ("Sep 12"); the category keeps the time for the tooltip
                                 set_js_fn(
                                     &js,
                                     &["xAxis", "axisLabel", "formatter"],
@@ -492,8 +455,7 @@ pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<Cha
     }
 }
 
-/// The chart's DOM host, or the empty-state text. Keyed on `has_data` so the
-/// host element is recreated (and the ECharts instance re-bound) on change.
+/// Keyed on `has_data` so the host is recreated (and the ECharts instance re-bound) on change
 #[component]
 fn ChartSlot(id: &'static str, has_data: bool, loading: bool, empty: &'static str) -> Element {
     rsx! {

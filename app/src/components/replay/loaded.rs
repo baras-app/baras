@@ -1,5 +1,3 @@
-//! The replay data with what the cards need looked up by entity
-
 use std::collections::HashMap;
 
 use baras_types::{
@@ -14,7 +12,6 @@ use super::meter::Metric;
 const NPC_LINGER_SECS: f32 = 2.0;
 /// An interrupted cast stays on the card this long
 const INTERRUPT_LINGER_SECS: f32 = 0.6;
-/// Buff or debuff icons per card row
 const MAX_ICONS: usize = 12;
 /// An entity this far past a map's edge (as a share of its size) is still drawn
 const EDGE_MARGIN: f32 = 0.25;
@@ -27,25 +24,23 @@ pub struct Loaded {
     pub data: ReplayData,
     /// Number shown on players who share a discipline with another
     pub numbers: HashMap<i64, u8>,
-    /// Entity id → index in `data.entities`
     index_of: HashMap<i64, usize>,
     casts_of: HashMap<i64, Vec<usize>>,
     activations_of: HashMap<i64, Vec<usize>>,
     effects_on: HashMap<i64, Vec<usize>>,
 }
 
-/// Index of the last time at or before `t`
 fn index_at(times: &[f32], t: f32) -> Option<usize> {
     times.partition_point(|x| *x <= t).checked_sub(1)
 }
 
-/// Where an entity was at `t` (its last sample; its first when `t` is earlier)
+/// Its last sample; its first when `t` is earlier
 fn position_at(e: &ReplayEntity, t: f32) -> Option<(f32, f32, f32)> {
     let i = index_at(&e.track.t, t).or_else(|| (!e.track.t.is_empty()).then_some(0))?;
     Some((e.track.x[i], e.track.y[i], e.track.z[i]))
 }
 
-/// A player's role, from its role icon: tanks sort first, then healers, then damage
+/// From its role icon: tanks sort first, then healers, then damage
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Role {
     Tank,
@@ -73,7 +68,6 @@ impl Role {
         }
     }
 
-    /// Name the canvas script colors rings by
     pub fn key(self) -> Option<&'static str> {
         match self {
             Self::Tank => Some("tank"),
@@ -84,10 +78,8 @@ impl Role {
     }
 }
 
-/// Seconds a meter looks back over when it shows the recent rate
 pub const RECENT_SECS: f32 = 10.0;
 
-/// Sum of a per-second series from the pull to `t`
 fn total(series: &[u32], t: f32) -> f32 {
     let now = t as usize;
     let done: u64 = series.iter().take(now).map(|v| *v as u64).sum();
@@ -96,12 +88,10 @@ fn total(series: &[u32], t: f32) -> f32 {
     done as f32 + current
 }
 
-/// Average per second from the pull to `t`, over a per-second series
 fn rate(series: &[u32], t: f32) -> f32 {
     total(series, t) / t.max(1.0)
 }
 
-/// Average per second over the `RECENT_SECS` before `t`
 fn recent_rate(series: &[u32], t: f32) -> f32 {
     let from = (t - RECENT_SECS).max(0.0);
     (total(series, t) - total(series, from)) / (t - from).max(1.0)
@@ -144,21 +134,19 @@ impl Loaded {
         }
     }
 
-    /// Whether an entity's card is in the left column: players and companions,
-    /// except the enemy team of a PvP match
+    /// Players and companions, except the enemy team of a PvP match
     pub fn is_on_left(e: &ReplayEntity) -> bool {
         e.kind != ReplayEntityKind::Npc && e.faction != Some(PvpFaction::Enemy)
     }
 
-    /// Meters between two entities at `t`, rounded to a tenth. The log gives
-    /// centers; the game measures from edge to edge.
+    /// Rounded to a tenth. The log gives centers; the game measures from edge to edge
     pub fn gap(&self, a: &ReplayEntity, b: &ReplayEntity, t: f32) -> Option<f32> {
         let (p, q) = (position_at(a, t)?, position_at(b, t)?);
         let d = ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2) + (p.2 - q.2).powi(2)).sqrt();
         Some(((d - a.radius - b.radius).max(0.0) * 10.0).round() / 10.0)
     }
 
-    /// Whether the entity is in the fight at `t` (players always are)
+    /// Players always are
     pub fn is_present(&self, e: &ReplayEntity, t: f32) -> bool {
         if e.kind != ReplayEntityKind::Npc {
             return true;
@@ -175,13 +163,12 @@ impl Loaded {
         map.phases.is_empty() || phase.is_some_and(|p| map.phases.contains(&p.phase_id))
     }
 
-    /// Whether height tells the entries of a phase apart at a position (same rule as the canvas)
+    /// Same rule as the canvas
     fn floor_known(maps: &[MapDefinition], at: (f32, f32, f32), phase: Option<&PhaseSegment>) -> bool {
         is_floor_known(maps.iter().filter(|m| Self::in_phase(m, phase)), at)
     }
 
-    /// Whether a position is on a map's floor and on or just past its image:
-    /// what the canvas still draws (same rule and margin as `near` there)
+    /// What the canvas still draws (same rule and margin as `near` there)
     fn is_near(map: &MapDefinition, at: (f32, f32, f32), floor_known: bool) -> bool {
         let b = &map.bounds;
         let (dx, dy) = (
@@ -200,12 +187,7 @@ impl Loaded {
         grown.covers(at, floor_known)
     }
 
-    /// The entries this fight needs. An area lists every room of the instance
-    /// and pages that span all of it: each place the players stood counts for
-    /// the smallest entry covering it, and entries left with too little are
-    /// dropped. The whole-instance page stays only if a real share of the
-    /// fight happened outside every room page. The page the players pulled on
-    /// always stays: an opening phase in its own room is short (Raptus).
+    /// Each place the players stood counts for the smallest entry covering it; thin entries drop. The whole-instance page stays only if a real share happened outside every room; the pull's page always stays (Raptus)
     pub fn maps_in_use(&self, maps: &[MapDefinition]) -> Vec<MapDefinition> {
         let mut counts = vec![0usize; maps.len()];
         let mut pulled = vec![0usize; maps.len()];
@@ -237,10 +219,7 @@ impl Loaded {
             .collect()
     }
 
-    /// The page a PvP match is shown on: the smallest one (they are listed
-    /// smallest first) holding nearly all of where the players stood, else
-    /// the one holding the most. Both teams roam the zone, so no page is
-    /// followed or dropped as in a boss fight.
+    /// The smallest page holding nearly all positions, else the most; both teams roam, so no page is followed or dropped
     pub fn zone_page(&self, maps: &[MapDefinition]) -> Vec<MapDefinition> {
         let mut counts = vec![0usize; maps.len()];
         let mut total = 0usize;
@@ -265,7 +244,6 @@ impl Loaded {
         &self,
         e: &ReplayEntity,
         t: f32,
-        // The highlighted entities: every card marks their effects
         highlight: &Picks,
         maps: &[MapDefinition],
         shown_map: Option<usize>,
@@ -343,13 +321,11 @@ impl Loaded {
                 .stacks
                 .get(effect.stacks.partition_point(|(at, _)| *at <= t).wrapping_sub(1))
                 .map_or(1, |(_, n)| *n);
-            // Whoever applied it, when they are in the fight
             let source = self
                 .index_of
                 .get(&effect.source_id)
                 .map(|i| self.data.entities[*i].name.as_str())
                 .filter(|name| !name.is_empty());
-            // One icon per effect, whoever applied it
             if let Some(icon) = row.iter_mut().find(|icon| icon.effect_id == effect.effect_id) {
                 icon.from_highlight |= from_highlight;
                 icon.from_right |= from_right;
@@ -392,8 +368,6 @@ impl Loaded {
         view
     }
 
-    /// Each player's rate for a metric, highest first: over the whole fight
-    /// so far, or over its last seconds
     pub(super) fn meter(&self, t: f32, metric: Metric, recent: bool) -> Vec<(usize, f32)> {
         let rate = if recent { recent_rate } else { rate };
         let mut rows: Vec<(usize, f32)> = self

@@ -1,7 +1,3 @@
-//! Effect edit form, shown in the editor drawer: how the effect presents
-//! (basics, display, alert and sound) beside its mechanics (trigger, refresh,
-//! duration, modifiers)
-
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTarget};
 use dioxus::prelude::*;
 
@@ -39,10 +35,8 @@ pub(crate) fn EffectEditForm(
         }
     }));
 
-    // For drafts, always enable save; for existing effects, only when changed
     let has_changes = use_memo(move || is_draft || edited());
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
@@ -51,13 +45,11 @@ pub(crate) fn EffectEditForm(
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
             div { class: "edit-grid form-grid-2",
-                // Left: what it is, how it shows and announces itself
                 div { class: "edit-grid-left",
                     BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
                     DisplayCard { draft }
                     AlertSoundCard { draft }
                 }
-                // Right: the mechanics, trigger first with what follows from it
                 div { class: "edit-grid-right",
                     TriggerCard { draft }
                     if tracked {
@@ -122,7 +114,6 @@ fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
             DisplayTarget::EffectsOverlay | DisplayTarget::None => None,
         }));
     }
-    // Effects only show alert text when one is set
     if effect.alert_text.is_some() && (effect.is_alert || effect.alert_on != AlertTrigger::None) {
         targets.push(PreviewTarget::Alerts);
     }

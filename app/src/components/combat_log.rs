@@ -1,7 +1,3 @@
-//! Combat Log panel with virtual scrolling for the data explorer.
-//!
-//! Displays a virtualized table of combat events with filtering capabilities.
-
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 
@@ -17,14 +13,10 @@ use crate::components::multi_select::{MultiSelect, plain_entries};
 use crate::types::CombatLogSessionState;
 use baras_types::{LogEventCategory, formatting};
 
-/// Row height in pixels for virtual scrolling calculations.
 const ROW_HEIGHT: f64 = 24.0;
-/// Number of rows to render beyond the visible viewport (buffer).
 const OVERSCAN: usize = 10;
-/// Page size for data fetching.
 const PAGE_SIZE: u64 = 200;
 
-// Effect type IDs for mapping to readable names
 const EFFECT_TYPE_APPLYEFFECT: i64 = 836045448945477;
 const EFFECT_TYPE_REMOVEEFFECT: i64 = 836045448945478;
 const EFFECT_TYPE_EVENT: i64 = 836045448945472;
@@ -32,7 +24,6 @@ const EFFECT_TYPE_SPEND: i64 = 836045448945473;
 const EFFECT_TYPE_RESTORE: i64 = 836045448945476;
 const EFFECT_TYPE_MODIFYCHARGES: i64 = 836045448953666;
 
-// Effect IDs for mapping
 const EFFECT_DAMAGE: i64 = 836045448945501;
 const EFFECT_HEAL: i64 = 836045448945500;
 const EFFECT_ABILITYACTIVATE: i64 = 836045448945479;
@@ -41,8 +32,7 @@ const EFFECT_ABILITYINTERRUPT: i64 = 836045448945482;
 const EFFECT_DEATH: i64 = 836045448945493;
 const EFFECT_REVIVED: i64 = 836045448945494;
 
-/// Rows whose effect is a real buff or debuff, not the event kind (damage and
-/// heal lines are ApplyEffect too)
+/// Damage and heal lines are ApplyEffect too
 fn is_buff_effect(r: &CombatLogRow) -> bool {
     matches!(
         r.effect_type_id,
@@ -50,7 +40,6 @@ fn is_buff_effect(r: &CombatLogRow) -> bool {
     ) && !matches!(r.effect_id, EFFECT_DAMAGE | EFFECT_HEAL)
 }
 
-// Defense type IDs
 const DEFENSE_SHIELD: i64 = 836045448945509;
 const DEFENSE_IMMUNE: i64 = 836045448945506;
 const DEFENSE_DEFLECT: i64 = 836045448945508;
@@ -66,23 +55,18 @@ const DEFENSE_REFLECTED: i64 = 836045448953649;
 pub struct CombatLogProps {
     pub encounter_idx: Option<u32>,
     pub time_range: TimeRange,
-    /// Optional initial target filter (e.g., player name from death tracker)
     #[props(default)]
     pub initial_target: Option<String>,
-    /// Persisted state signal (survives tab switches, includes show_ids!)
     pub state: Signal<CombatLogSessionState>,
-    /// Optional callback to update the parent's time range (e.g. from context menu)
     #[props(default)]
     pub on_range_change: Option<EventHandler<TimeRange>>,
-    /// Called each time a page load for the current filters has finished
     #[props(default)]
     pub on_ready: Option<EventHandler<()>>,
-    /// European number format (swaps `.` and `,`)
     #[props(default)]
     pub european: bool,
 }
 
-/// Format time as M:SS.dd relative to combat start, negative before the pull
+/// Negative before the pull
 fn format_time_relative(secs: f32) -> String {
     let sign = if secs < 0.0 { "-" } else { "" };
     let secs = secs.abs();
@@ -91,9 +75,7 @@ fn format_time_relative(secs: f32) -> String {
     format!("{sign}{mins}:{s:05.2}")
 }
 
-/// Format raw timestamp as HH:MM:SS.mmm (from log file)
 fn format_time_absolute(timestamp_ms: i64) -> String {
-    // Convert milliseconds to time components
     let total_secs = timestamp_ms / 1000;
     let millis = (timestamp_ms % 1000) as u32;
     let secs = (total_secs % 60) as u32;
@@ -107,7 +89,6 @@ fn format_time_absolute(timestamp_ms: i64) -> String {
     )
 }
 
-/// Get readable event type from effect_type_id and effect_id.
 fn readable_event_type(row: &CombatLogRow) -> &str {
     match row.effect_type_id {
         EFFECT_TYPE_APPLYEFFECT => match row.effect_id {
@@ -131,8 +112,7 @@ fn readable_event_type(row: &CombatLogRow) -> &str {
     }
 }
 
-/// Name a Source/Target filter refers to: `id:N` resolves to its spawn's name so the
-/// main dropdown keeps showing the NPC while the spawn picker narrows it.
+/// `id:N` resolves to its spawn's name so the main dropdown keeps showing the NPC
 fn filter_base_name(filter: &Option<String>, spawns: &[NpcSpawn]) -> Option<String> {
     let f = filter.as_deref()?;
     match f.strip_prefix("id:").and_then(|v| v.parse::<i64>().ok()) {
@@ -141,8 +121,7 @@ fn filter_base_name(filter: &Option<String>, spawns: &[NpcSpawn]) -> Option<Stri
     }
 }
 
-/// Second-level dropdown that appears only when the filter names an NPC with several
-/// spawns: "All spawns" (the name) or one instance (`id:N`).
+/// Only for an NPC with several spawns: "All spawns" (the name) or one instance (`id:N`)
 #[component]
 fn SpawnPicker(filter: Signal<Option<String>>, spawns: Vec<NpcSpawn>) -> Element {
     let Some(name) = filter_base_name(&filter.read(), &spawns) else {
@@ -167,8 +146,7 @@ fn SpawnPicker(filter: Signal<Option<String>>, spawns: Vec<NpcSpawn>) -> Element
     }
 }
 
-/// Dropdown value that pins an entity: `id:N` when that NPC has several spawns
-/// (so the dropdown has a matching option), otherwise its name.
+/// `id:N` only when that NPC has several spawns, so the dropdown has a matching option
 fn entity_filter_value(name: &str, id: i64, spawns: &[NpcSpawn]) -> String {
     if spawns.iter().any(|s| s.id == id) {
         format!("id:{id}")
@@ -177,7 +155,6 @@ fn entity_filter_value(name: &str, id: i64, spawns: &[NpcSpawn]) -> String {
     }
 }
 
-/// Format entity HP + coordinates for the hover tooltip; empty when unavailable.
 fn entity_tooltip(
     hp: i32,
     max_hp: i32,
@@ -201,7 +178,6 @@ fn entity_tooltip(
     parts.join("\n")
 }
 
-/// Get readable defense/mitigation type.
 fn readable_defense_type(id: i64) -> &'static str {
     match id {
         DEFENSE_SHIELD => "shield",
@@ -218,18 +194,15 @@ fn readable_defense_type(id: i64) -> &'static str {
     }
 }
 
-/// Get CSS class for row based on content.
 fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
     let mut classes = vec!["log-row"];
 
-    // Row background tint based on effect type
     if row.effect_id == EFFECT_DAMAGE {
         classes.push("log-damage-row");
     } else if row.effect_id == EFFECT_HEAL {
         classes.push("log-heal-row");
     }
 
-    // Value color classes
     if row.value > 0 {
         if row.effect_id == EFFECT_DAMAGE {
             classes.push("log-damage");
@@ -238,12 +211,10 @@ fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
         }
     }
 
-    // Critical hit
     if row.is_crit {
         classes.push("log-crit");
     }
 
-    // Highlighted row (Find feature)
     if highlighted_row_idx == Some(row.row_idx) {
         classes.push("log-row-highlighted");
     }
@@ -251,7 +222,6 @@ fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
     classes.join(" ")
 }
 
-/// Get CSS class for event type text.
 fn event_type_class(row: &CombatLogRow) -> &'static str {
     match row.effect_type_id {
         EFFECT_TYPE_APPLYEFFECT => {
@@ -272,11 +242,9 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let eu = props.european;
     let format_number = move |n: i32| formatting::format_thousands_eu(&formatting::format_thousands(n), eu);
 
-    // Mirror props into signals for reactivity
     let mut time_range_signal = use_signal(|| props.time_range);
     let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
 
-    // Update signals when props change (runs on every render with new props)
     if *time_range_signal.read() != props.time_range {
         time_range_signal.set(props.time_range);
     }
@@ -284,7 +252,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         encounter_idx_signal.set(props.encounter_idx);
     }
 
-    // Determine whether to restore saved state:
     // - Filters (source/target, event toggles) persist across encounters
     // - Scroll position, search text only restore on same-encounter revisit (e.g. tab switch)
     // - Skip all restore if initial_target override is set (death tracker click)
@@ -292,7 +259,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let should_restore_filters = props.initial_target.is_none();
     let should_restore_position = props.initial_target.is_none() && state.peek().encounter_idx == props.encounter_idx;
 
-    // Filter state - restore from saved state (persists across encounters)
     let mut source_filter = use_signal(|| {
         if should_restore_filters {
             state.peek().source_filter.clone()
@@ -309,7 +275,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
             None
         }
     });
-    // Search text persists across encounters (like source/target filters)
     let mut search_text = use_signal(|| {
         if should_restore_filters {
             state.peek().search_text.clone()
@@ -318,8 +283,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Event type filter checkboxes (persist across encounters)
-    // Event categories shown; empty = all
+    // Empty = all
     let mut event_categories = use_signal(|| {
         if should_restore_filters {
             state.peek().event_categories.clone()
@@ -328,7 +292,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Show IDs toggle - NOW PERSISTED!
     let mut show_ids = use_signal(|| {
         if should_restore_filters {
             state.peek().show_ids
@@ -337,37 +300,30 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Time format toggle: false = M:SS.dd (relative), true = total seconds
+    // false = M:SS.dd, true = total seconds
     let mut show_absolute_time = use_signal(|| false);
 
-    // Sort state (persisted across tab switches)
     let mut log_sort_column = use_signal(|| state.peek().sort_column);
     let mut log_sort_direction = use_signal(|| state.peek().sort_direction);
 
-    // Find feature - searches all data via backend query
     let mut find_text = use_signal(String::new);
     let mut find_debounce = use_signal(String::new);
-    // Stores find match results with position and row_idx
     let mut find_matches = use_signal(Vec::<CombatLogFindMatch>::new);
     let mut find_current_idx = use_signal(|| 0usize);
     let mut highlighted_row = use_signal(|| None::<u64>);
 
-    // Context menu state for right-click "Set as range start/end"
     let mut context_menu_pos = use_signal(|| None::<(f64, f64)>);
     let mut context_menu_time = use_signal(|| 0.0f32);
-    // Row under the cursor when the menu opened (for the entity filter items)
     let mut context_menu_row = use_signal(|| None::<CombatLogRow>);
     // Capture selection text at right-click time (before menu click clears it)
     let mut context_menu_selection = use_signal(String::new);
 
-    // Data state
     let mut rows = use_signal(Vec::<CombatLogRow>::new);
     let mut total_count = use_signal(|| 0u64);
     let mut count_loaded = use_signal(|| false);
     let mut source_names = use_signal(GroupedEntityNames::default);
     let mut target_names = use_signal(GroupedEntityNames::default);
 
-    // Virtual scroll state - only restore on same-encounter revisit
     let mut scroll_top = use_signal(|| {
         if should_restore_position {
             state.peek().scroll_offset
@@ -376,11 +332,9 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Track whether we need to restore DOM scroll position after first data load
     let mut needs_scroll_restore = use_signal(|| should_restore_position && state.peek().scroll_offset > 0.0);
 
-    // Column widths for resizable columns (in pixels); defaults are sized for
-    // 16px text and scale with the root font size
+    // Default widths are for 16px text and scale with the root font size
     let scale = use_hook(|| crate::utils::rem_px() / 16.0);
     let mut col_time = use_signal(|| 70.0 * scale);
     let mut col_source = use_signal(|| 110.0 * scale);
@@ -395,24 +349,18 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let mut col_dmg_type = use_signal(|| 65.0 * scale);
     let mut col_threat = use_signal(|| 70.0 * scale);
 
-    // Column resize dragging state
     let mut resizing_col = use_signal(|| None::<usize>);
     let mut resize_start_x = use_signal(|| 0.0f64);
     let mut resize_start_width = use_signal(|| 0.0f64);
-    // JS function refs held for cleanup on unmount
     let mut resize_move_fn = use_signal(|| None::<js_sys::Function>);
     let mut resize_up_fn = use_signal(|| None::<js_sys::Function>);
     let mut container_height = use_signal(|| 500.0f64);
     let mut loaded_offset = use_signal(|| 0u64);
 
-    // Debounced search
     let mut search_debounce = use_signal(String::new);
 
-    // Track previous encounter to detect changes (for resetting state on encounter switch)
     let mut prev_encounter_idx = use_signal(|| props.encounter_idx);
 
-    // Reset transient UI state when encounter changes (not on initial mount)
-    // Preserves source/target filters and event type toggles across encounters
     use_effect(move || {
         let current = *encounter_idx_signal.read();
         let prev = *prev_encounter_idx.peek();
@@ -420,24 +368,19 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         if current != prev {
             prev_encounter_idx.set(current);
 
-            // Reset scroll position (search text persists across encounters)
             scroll_top.set(0.0);
             loaded_offset.set(0);
 
-            // Preserve source/target filters and event type toggles across encounters
-            // so users can track the same entities across pulls
+            // Source/target filters and event toggles persist to follow the same entities across pulls
 
-            // Clear data to trigger fresh load
             rows.set(vec![]);
 
-            // Reset find feature state
             find_text.set(String::new());
             find_debounce.set(String::new());
             find_matches.set(vec![]);
             find_current_idx.set(0);
             highlighted_row.set(None);
 
-            // Reset DOM scroll position
             if let Some(window) = web_sys::window()
                 && let Some(doc) = window.document()
                 && let Some(elem) = doc.get_element_by_id("combat-log-scroll")
@@ -447,7 +390,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Load source/target names when encounter changes
     use_effect(move || {
         let idx = *encounter_idx_signal.read();
         spawn(async move {
@@ -462,13 +404,12 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         });
     });
 
-    // Event filter for queries: None = every category
+    // None = every category
     let build_event_filters = move || -> Option<CombatLogFilters> {
         let categories = event_categories.read().clone();
         (!categories.is_empty()).then_some(CombatLogFilters { categories })
     };
 
-    // Load data when filters, time range, sort, or encounter change
     let on_ready = props.on_ready;
     // Encounter the painted rows belong to; keys them so a new fight's fade in
     let mut rows_encounter = use_signal(|| props.encounter_idx);
@@ -483,7 +424,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         let sort_col = *log_sort_column.read();
         let sort_dir = *log_sort_direction.read();
 
-        // Calculate load offset based on current scroll position
         let current_scroll = *scroll_top.peek();
         let load_offset = ((current_scroll / ROW_HEIGHT) as u64).saturating_sub(OVERSCAN as u64);
         loaded_offset.set(load_offset);
@@ -533,7 +473,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         });
     });
 
-    // Restore DOM scroll position after initial data load (when navigating back to same encounter)
     use_effect(move || {
         let rows_loaded = !rows.read().is_empty();
         let needs_restore = *needs_scroll_restore.peek();
@@ -551,7 +490,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Debounce search input
     use_effect({
         move || {
             let text = search_text.read().clone();
@@ -564,7 +502,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Debounce find input
     use_effect({
         move || {
             let text = find_text.read().clone();
@@ -577,7 +514,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Find feature: query backend for all matches when find text changes
     use_effect(move || {
         let find = find_debounce.read().clone();
         let idx = *encounter_idx_signal.read();
@@ -620,7 +556,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                 find_current_idx.set(0);
                 if let Some(first_match) = matches.first() {
                     highlighted_row.set(Some(first_match.row_idx));
-                    // Scroll to center the first match in viewport
                     if let Some(window) = web_sys::window()
                         && let Some(doc) = window.document()
                         && let Some(elem) = doc.get_element_by_id("combat-log-scroll")
@@ -638,8 +573,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         });
     });
 
-    // Continuously sync state back to parent - this ensures all state persists
-    // Using .read() on all values creates subscriptions so this runs on ANY change
+    // .read() on every value: syncs state back to the parent on any change
     use_effect(move || {
         let scroll = *scroll_top.read();
         let source = source_filter.read().clone();
@@ -665,7 +599,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Calculate virtual scroll window (for rendering)
     let total = *total_count.read() as usize;
     let scroll = *scroll_top.read();
     let height = *container_height.read();
@@ -675,7 +608,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let visible_count = ((height / ROW_HEIGHT) as usize) + OVERSCAN * 2;
     let end_idx = (start_idx + visible_count).min(total);
 
-    // Load more data when scrolling beyond current buffer
     use_effect(move || {
         let idx = *encounter_idx_signal.read();
         let total = *total_count.read() as usize;
@@ -729,7 +661,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    // Slice visible rows from loaded data (with bounds safety)
     let current_rows = rows.read();
     let offset = *loaded_offset.read() as usize;
     let visible_rows: Vec<CombatLogRow> = if !current_rows.is_empty() {
@@ -753,7 +684,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let show_ids_val = *show_ids.read();
     let absolute_time = *show_absolute_time.read();
     let highlighted_row_idx = *highlighted_row.read();
-    // Step to the next/previous Find match, wrapping, and center it in the viewport
     let mut find_step = move |forward: bool| {
         let matches_vec = find_matches.read().clone();
         if matches_vec.is_empty() {
@@ -784,7 +714,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let active_sort_col = *log_sort_column.read();
     let active_sort_dir = *log_sort_direction.read();
 
-    // Sort indicator for column headers
     let sort_indicator = |col: CombatLogSortColumn| -> &'static str {
         if active_sort_col == col {
             match active_sort_dir {
@@ -806,7 +735,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let sort_ind_over = sort_indicator(CombatLogSortColumn::Overheal);
     let sort_ind_threat = sort_indicator(CombatLogSortColumn::Threat);
 
-    // Click handler for sortable column headers
     let mut on_sort_click = move |col: CombatLogSortColumn| {
         if *log_sort_column.peek() == col {
             let toggled = log_sort_direction.peek().toggle();
@@ -815,7 +743,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
             log_sort_column.set(col);
             log_sort_direction.set(SortDirection::Desc);
         }
-        // Reset scroll and find state on sort change
         scroll_top.set(0.0);
         loaded_offset.set(0);
         find_matches.set(vec![]);
@@ -830,8 +757,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     };
     let find_idx = *find_current_idx.read();
 
-    // Document-level mouse listeners for column resizing — prevents the resize
-    // from stopping when the cursor leaves the header area during fast drags.
+    // Document-level listeners so a fast drag leaving the header doesn't stop the resize
     use_effect(move || {
         let Some(window) = web_sys::window() else { return };
         let Some(document) = window.document() else { return };
@@ -897,11 +823,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
     rsx! {
         div { class: "combat-log-panel",
-            // Filter bar
             div { class: "log-filters",
-                // Filters: wrap to their own line before squeezing
                 div { class: "log-filter-group",
-                    // Source filter
                     select {
                         class: "log-filter-select",
                         value: filter_base_name(&source_filter.read(), &sources_grouped.npc_spawns).unwrap_or_default(),
@@ -929,7 +852,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     }
                     SpawnPicker { filter: source_filter, spawns: sources_grouped.npc_spawns.clone() }
 
-                    // Target filter
                     select {
                         class: "log-filter-select",
                         value: filter_base_name(&target_filter.read(), &targets_grouped.npc_spawns).unwrap_or_default(),
@@ -957,7 +879,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     }
                     SpawnPicker { filter: target_filter, spawns: targets_grouped.npc_spawns.clone() }
 
-                    // Event type filter: nothing picked = every type
+                    // Nothing picked = every type
                     MultiSelect {
                         any_label: "All Events",
                         noun: "event types",
@@ -970,7 +892,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         },
                     }
 
-                    // Search input (filter)
                     input {
                         class: "log-search",
                         "data-tip": "combat-log-filter",
@@ -981,7 +902,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         oninput: move |e| search_text.set(e.value()),
                     }
 
-                    // Clear all filters button: muted until something diverges from the defaults
+                    // Muted until something diverges from the defaults
                     button {
                         class: if filters_active { "log-clear-filters active" } else { "log-clear-filters" },
                         r#type: "button",
@@ -998,9 +919,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     }
                 }
 
-                // Tools: find, display toggles, row count
                 div { class: "log-tools-group",
-                    // Find group (searches all data via backend)
                     div { class: "log-find-group",
                         input {
                             class: "log-find-input",
@@ -1033,7 +952,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         }
                     }
 
-                    // Show IDs toggle
                     label { class: "log-show-ids",
                         input {
                             r#type: "checkbox",
@@ -1041,7 +959,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             onchange: move |e| {
                                 let checked = e.checked();
                                 show_ids.set(checked);
-                                // Persist to config
                                 spawn(async move {
                                     if let Some(mut cfg) = api::get_config().await {
                                         cfg.show_log_ids = checked;
@@ -1053,7 +970,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         "Show IDs"
                     }
 
-                    // Time format toggle
                     label { class: "log-show-ids",
                         title: "Show raw log timestamp (HH:MM:SS) instead of combat time",
                         input {
@@ -1064,12 +980,10 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         "Raw Time"
                     }
 
-                    // Row count
                     span { class: "log-count", "{total} events" }
                 }
             }
 
-            // Table container with virtual scrolling
             div {
                 class: "log-table-container",
                 id: "combat-log-scroll",
@@ -1096,7 +1010,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             {
                                 let container_h = html_elem.client_height() as f64;
                                 let current_scroll = html_elem.scroll_top() as f64;
-                                let page_amount = container_h - ROW_HEIGHT; // Leave one row overlap
+                                let page_amount = container_h - ROW_HEIGHT;
                                 let new_scroll = if key == Key::PageDown {
                                     current_scroll + page_amount
                                 } else {
@@ -1128,8 +1042,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         _ => {}
                     }
                 },
-
-                // Sticky header row
                 div {
                     class: "log-header",
 
@@ -1184,12 +1096,9 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     div { class: "uptime-empty", "No events match these filters" }
                 }
 
-                // Virtual scroll container
                 div {
                     class: "log-virtual-container",
                     style: "height: {total_height}px; position: relative;",
-
-                    // Rendered rows
                     for nav in [rows_encounter()] {
                     div {
                         key: "{nav:?}",
@@ -1206,7 +1115,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 oncontextmenu: move |e: MouseEvent| {
                                     e.prevent_default();
                                     context_menu_row.set(Some(row_for_menu.clone()));
-                                    // Capture selection now before menu interaction clears it
                                     let sel = js_sys::eval("window.getSelection()?.toString() || ''")
                                         .ok()
                                         .and_then(|v| v.as_string())
@@ -1280,17 +1188,15 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                     }
                                 }
                             }
-                            } // rsx!
-                            } // let row_time block
+                            }
+                            }
                         }
                     }
                     }
                 }
             }
 
-            // Context menu
             if let Some((x, y)) = *context_menu_pos.read() {
-                // Transparent backdrop for click-outside dismissal
                 div {
                     class: "context-menu-backdrop",
                     onclick: move |_| context_menu_pos.set(None),

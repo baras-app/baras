@@ -1,16 +1,12 @@
-//! What feeds each routable overlay: the Contents tab, and the same summary at the
-//! top of that overlay's own settings
-
 use dioxus::prelude::*;
 
 use crate::api;
 use crate::types::{DisplayTarget, EffectListItem, MainTab, OverlayType, UiSessionState};
 use baras_types::{TimerOverlayCounts, TimerTargetCount};
 
-/// Effect names listed before the rest collapse into "+N"
 const NAMES_SHOWN: usize = 3;
 
-/// Routable overlays in page order, with their effect target (None for timers)
+/// Page order; effect target None for timers
 const ROUTABLE: &[(OverlayType, Option<DisplayTarget>)] = &[
     (OverlayType::Raid, Some(DisplayTarget::RaidFrames)),
     (OverlayType::TimersA, None),
@@ -52,8 +48,7 @@ fn is_timer_key(key: &str) -> bool {
     key.starts_with("timers_")
 }
 
-/// What shows on `key`, effect names cut to the first few unless `all`; with how many were cut.
-/// None for overlays nothing is routed to
+/// Effect names cut to the first few unless `all`, with how many were cut; None for overlays nothing is routed to
 fn summary(key: &str, c: &Contents, all: bool) -> Option<(String, usize)> {
     let (_, target) = ROUTABLE.iter().find(|(kind, _)| kind.config_key() == key)?;
     let Some(target) = target else {
@@ -90,7 +85,6 @@ fn plural(n: usize, word: &str) -> String {
     }
 }
 
-/// Inline link to the Effects or Timers page
 #[component]
 fn PageLink(ui_state: Signal<UiSessionState>, timers: bool, text: &'static str) -> Element {
     let tab = if timers {
@@ -126,7 +120,6 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
                             let (label, key) = (kind.label(), kind.config_key());
                             let open = expanded.read().contains(key);
                             let (text, hidden) = summary(key, &c, open).unwrap_or_default();
-                            // Rows with a cut list open to the full list, and close again
                             let toggles = open || hidden > 0;
                             rsx! {
                                 div {
@@ -156,7 +149,6 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
     }
 }
 
-/// "Shows: ..." under an overlay's settings heading; nothing for overlays that aren't routable
 #[component]
 pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) -> Element {
     let contents = use_contents(ui_state);

@@ -13,8 +13,7 @@ use app::App;
 use dioxus::prelude::*;
 use dioxus_logger::tracing::Level;
 
-/// Shown once by the panic hook. A panic leaves the wasm instance unusable, so
-/// the page would otherwise sit there looking alive but ignoring every click.
+/// A panic leaves the wasm instance unusable: without this the page looks alive but ignores every click
 const PANIC_BANNER_JS: &str = "if (document.getElementById('panic-banner')) return;
     var bar = document.createElement('div');
     bar.id = 'panic-banner';

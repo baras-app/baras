@@ -1,5 +1,3 @@
-//! In-app keyboard shortcuts: one document-level keydown listener.
-//!
 //! Escape is DOM-driven so dialogs need no registration: it clicks the
 //! topmost backdrop (or its own `data-esc-close` button, for one that ignores
 //! clicks), else the last open drawer's `data-esc-close` button. Letter keys click the visible element tagged
@@ -110,7 +108,7 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
                 _ if editing || modal_open => return,
                 key @ ("[" | "]") => {
                     let step = if key == "]" { 1 } else { TAB_ORDER.len() - 1 };
-                    let mut ui_state = ui_state; // Copy handle: closure is `Fn`
+                    let mut ui_state = ui_state;
                     let mut state = ui_state.write();
                     let idx = TAB_ORDER.iter().position(|t| *t == state.active_tab).unwrap_or(0);
                     state.active_tab = TAB_ORDER[(idx + step) % TAB_ORDER.len()];
@@ -140,7 +138,6 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
                     };
                     el.click();
                 }
-                // Named keys work like letters: `data-shortcut="space"`, `"arrowleft"`, `"arrowright"`
                 key @ (" " | "ArrowLeft" | "ArrowRight") => {
                     let name = if key == " " {
                         "space".to_string()
@@ -164,7 +161,6 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
             e.prevent_default();
         });
         let _ = document.add_event_listener_with_callback("keydown", closure.as_ref().unchecked_ref());
-        // App root lives for the whole session
         closure.forget();
     });
 }
@@ -173,7 +169,6 @@ fn is_editable(el: &HtmlElement) -> bool {
     matches!(el.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT") || el.is_content_editable()
 }
 
-/// Every visible match, in DOM order
 fn visible_all(doc: &Document, selector: &str) -> Vec<HtmlElement> {
     let Ok(nodes) = doc.query_selector_all(selector) else {
         return Vec::new();
@@ -184,7 +179,7 @@ fn visible_all(doc: &Document, selector: &str) -> Vec<HtmlElement> {
         .collect()
 }
 
-/// `scrollIntoView({ block: "nearest" })`: only scrolls when the row is off-screen
+/// Only scrolls when the row is off-screen
 pub(crate) fn scroll_into_view_nearest(el: &HtmlElement) {
     let opts = js_sys::Object::new();
     let _ = js_sys::Reflect::set(&opts, &"block".into(), &"nearest".into());
@@ -195,7 +190,7 @@ pub(crate) fn scroll_into_view_nearest(el: &HtmlElement) {
     }
 }
 
-/// Last rendered (DOM order ≈ stacking order) visible match
+/// DOM order ≈ stacking order
 fn last_visible(doc: &Document, selector: &str) -> Option<HtmlElement> {
     let nodes = doc.query_selector_all(selector).ok()?;
     (0..nodes.length())

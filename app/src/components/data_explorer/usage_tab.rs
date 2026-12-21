@@ -1,5 +1,3 @@
-//! Ability Usage tab: cast statistics table and timeline chart.
-
 use dioxus::prelude::*;
 use wasm_bindgen::prelude::*;
 
@@ -17,8 +15,7 @@ use baras_types::formatting;
 // Ability Usage Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Theme tokens for selected abilities in the timeline chart (palette lives in
-/// styles.css so light mode gets darker, higher-contrast variants)
+/// Theme tokens (palette in styles.css, darker in light mode)
 const USAGE_COLORS: [&str; 6] = [
     "--usage-1",
     "--usage-2",
@@ -28,12 +25,10 @@ const USAGE_COLORS: [&str; 6] = [
     "--usage-6",
 ];
 
-/// Format a time value in seconds with 3 decimal places.
 fn format_secs(secs: f32, european: bool) -> String {
     formatting::format_decimal(secs, 3, european)
 }
 
-/// Sort ability usage rows in place by the given column and direction.
 fn sort_usage_rows(rows: &mut [AbilityUsageRow], column: UsageSortColumn, direction: SortDirection) {
     let cmp = |a: &AbilityUsageRow, b: &AbilityUsageRow| -> std::cmp::Ordering {
         let ord = match column {
@@ -72,13 +67,10 @@ fn sort_usage_rows(rows: &mut [AbilityUsageRow], column: UsageSortColumn, direct
     rows.sort_by(cmp);
 }
 
-/// Build an ECharts scatter chart option for the ability usage timeline.
-/// `duration_secs` defines the x-axis extent (0..duration) so the chart
-/// always spans the full encounter regardless of when abilities were cast.
+/// The x-axis spans the full encounter (`duration_secs`) whenever abilities were cast
 fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)], duration_secs: f32) -> JsValue {
     let option = js_sys::Object::new();
 
-    // Tooltip — show ability name + M:SS.mmm timestamp on hover
     let tooltip = js_sys::Object::new();
     js_set(&tooltip, "trigger", &JsValue::from_str("item"));
     js_set(
@@ -95,7 +87,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     );
     js_set(&tip_text_style, "fontSize", &JsValue::from_f64(12.0));
     js_set(&tooltip, "textStyle", &tip_text_style);
-    // Format tooltip as "AbilityName at M:SS.mmm"
     let tip_formatter = js_sys::Function::new_with_args(
         "p",
         &format!(
@@ -110,7 +101,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     js_set(&tooltip, "formatter", &tip_formatter);
     js_set(&option, "tooltip", &tooltip);
 
-    // Grid — give Y-axis labels enough room on the left
     let grid = js_sys::Object::new();
     js_set(&grid, "left", &JsValue::from_str("20"));
     js_set(&grid, "right", &JsValue::from_str("20"));
@@ -119,8 +109,7 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     js_set(&grid, "containLabel", &JsValue::from_bool(true));
     js_set(&option, "grid", &grid);
 
-    // Collect ability names in selection order for Y-axis categories (reversed so
-    // first-selected appears at top)
+    // Reversed so the first selected is on top
     let categories = js_sys::Array::new();
     let series_arr = js_sys::Array::new();
 
@@ -129,7 +118,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
             categories.push(&JsValue::from_str(&row.ability_name));
             let cat_idx = categories.length() - 1;
 
-            // Track line: thin horizontal line spanning 0..duration through the dots
             let track_data = js_sys::Array::new();
             let start_pt = js_sys::Array::new();
             start_pt.push(&JsValue::from_f64(0.0));
@@ -146,17 +134,14 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
             js_set(&track_series, "symbol", &JsValue::from_str("none"));
             js_set(&track_series, "silent", &JsValue::from_bool(true));
             let color = css_var(color);
-            // Same color, faded, for the track line
             let track_line_style = js_sys::Object::new();
             js_set(&track_line_style, "color", &JsValue::from_str(&color));
             js_set(&track_line_style, "opacity", &JsValue::from_f64(0.3));
             js_set(&track_line_style, "width", &JsValue::from_f64(1.0));
             js_set(&track_series, "lineStyle", &track_line_style);
-            // No legend entry for track lines
             js_set(&track_series, "legendHoverLink", &JsValue::from_bool(false));
             series_arr.push(&track_series);
 
-            // Scatter dots: the actual cast events on top of the track
             let data = js_sys::Array::new();
             for &t in &row.timestamps {
                 let point = js_sys::Array::new();
@@ -177,7 +162,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
         }
     }
 
-    // X-Axis: value axis spanning 0 to encounter duration
     let x_axis = js_sys::Object::new();
     js_set(&x_axis, "type", &JsValue::from_str("value"));
     js_set(&x_axis, "min", &JsValue::from_f64(0.0));
@@ -185,7 +169,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     let x_axis_label = js_sys::Object::new();
     js_set(&x_axis_label, "color", &JsValue::from_str(&css_var("--text-tertiary")));
     js_set(&x_axis_label, "fontSize", &JsValue::from_f64(11.0));
-    // Format axis labels as M:SS
     let axis_formatter = js_sys::Function::new_with_args(
         "v",
         "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
@@ -204,7 +187,6 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     js_set(&x_axis, "splitLine", &split_line);
     js_set(&option, "xAxis", &x_axis);
 
-    // Y-Axis: one category row per selected ability
     let y_axis = js_sys::Object::new();
     js_set(&y_axis, "type", &JsValue::from_str("category"));
     js_set(&y_axis, "data", &categories);
@@ -230,11 +212,7 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     option.into()
 }
 
-/// Render the ability usage tab content (table + timeline chart).
-///
-/// This is a proper component (not a plain function) so that its hooks
-/// (`use_resource`, `use_effect`) get their own lifecycle scope and are
-/// never conditionally registered in the parent component.
+/// A component, not a function: its hooks get their own scope and are never conditionally registered in the parent
 #[component]
 pub(super) fn UsageTab(
     selected_encounter: Signal<Option<u32>>,
@@ -249,7 +227,6 @@ pub(super) fn UsageTab(
     let mut usage_sort_column = usage_sort_column;
     let mut usage_sort_direction = usage_sort_direction;
     let mut selected_abilities = selected_abilities;
-    // Fetch usage data reactively
     let usage_data = use_resource(move || {
         let enc = *selected_encounter.read();
         let src = selected_source.read().clone();
@@ -268,7 +245,6 @@ pub(super) fn UsageTab(
     let sort_col = *usage_sort_column.read();
     let sort_dir = *usage_sort_direction.read();
 
-    // Handle sort column click: toggle direction if same column, else set new column desc
     let mut on_sort = move |col: UsageSortColumn| {
         if *usage_sort_column.read() == col {
             let dir = *usage_sort_direction.read();
@@ -282,7 +258,6 @@ pub(super) fn UsageTab(
         }
     };
 
-    // Sort indicator
     let sort_indicator = move |col: UsageSortColumn| -> &'static str {
         if sort_col == col {
             match sort_dir {
@@ -294,10 +269,9 @@ pub(super) fn UsageTab(
         }
     };
 
-    // Build sorted rows, stored in a signal so the chart effect can reactively track changes
     let mut sorted_rows = use_signal(Vec::<AbilityUsageRow>::new);
     let usage_read = usage_data.read();
-    let usage_loading = usage_read.is_none(); // None = resource still loading
+    let usage_loading = usage_read.is_none();
     let rows: Vec<AbilityUsageRow> = match &*usage_read {
         Some(Some(data)) => {
             let defensive = DEFENSIVE_ONLY();
@@ -311,7 +285,6 @@ pub(super) fn UsageTab(
         }
         _ => Vec::new(),
     };
-    // Update sorted_rows signal when rows change (drives chart effect reactively)
     if *sorted_rows.peek() != rows {
         sorted_rows.set(rows.clone());
     }
@@ -320,8 +293,6 @@ pub(super) fn UsageTab(
 
     let num_selected = current_selected.len();
 
-    // Update timeline chart when selections or data change.
-    // All signal reads must be inside the closure so Dioxus tracks dependencies.
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         // Colors resolve from CSS at build time, so redraw when the theme flips
@@ -344,11 +315,9 @@ pub(super) fn UsageTab(
             return;
         }
 
-        // Defer chart init to ensure the DOM has been updated with visible dimensions
         spawn(async move {
             gloo_timers::future::TimeoutFuture::new(100).await;
             if let Some(chart) = crate::components::echarts::init_chart("usage-timeline-chart") {
-                // Resize first so ECharts picks up the current container dimensions
                 let resize_fn = js_sys::Reflect::get(&chart, &JsValue::from_str("resize"))
                     .ok()
                     .and_then(|f| f.dyn_into::<js_sys::Function>().ok());
@@ -359,7 +328,6 @@ pub(super) fn UsageTab(
                 let option = build_usage_timeline_option(&rows_for_chart, &sel, dur);
                 crate::components::echarts::set_option_replace(&chart, &option);
 
-                // Resize again after setOption in case the option changed dimensions
                 if let Some(func) = &resize_fn {
                     let _ = func.call0(&chart);
                 }
@@ -376,7 +344,6 @@ pub(super) fn UsageTab(
             AbilityNamingPills {}
             DefensivePill {}
         }
-        // Ability Usage Table
         div { class: "usage-table-container",
             table { class: "usage-table effect-table",
                 thead {
@@ -490,7 +457,7 @@ pub(super) fn UsageTab(
             }
         }
 
-        // Timeline Chart — only render once table has data to avoid layout shift
+        // Only once the table has data, to avoid layout shift
         if !rows.is_empty() {
             div { class: "usage-timeline-container",
                 if num_selected == 0 {
@@ -500,7 +467,6 @@ pub(super) fn UsageTab(
                     }
                 }
                 {
-                    // 40px per ability row + 60px padding for axes, minimum 120px
                     let chart_height = if num_selected == 0 { 0 } else { (num_selected * 40 + 60).max(120) };
                     rsx! {
                         div {

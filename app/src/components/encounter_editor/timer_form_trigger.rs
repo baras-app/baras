@@ -1,6 +1,3 @@
-//! Timer form card: what starts the timer, what cancels it, and the state it
-//! needs to be active
-
 use dioxus::prelude::*;
 
 use crate::components::editor_common::FormCard;
@@ -46,7 +43,6 @@ pub(super) fn TriggerCard(mut draft: Signal<BossTimerDefinition>, encounter_data
                     on_change: move |c| draft.write().conditions = c,
                 }
 
-                // Legacy fields: show migration banner if old fields have values
                 if !d.phases.is_empty() || d.counter_condition.is_some() {
                     div { class: "legacy-conditions-banner",
                         i { class: "fa-solid fa-circle-info" }

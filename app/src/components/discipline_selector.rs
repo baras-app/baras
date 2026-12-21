@@ -1,10 +1,7 @@
-//! Discipline / role multi-select used by the effect editor (and its filters)
-
 use dioxus::prelude::*;
 
 use super::multi_select::{Entry, MultiSelect};
 
-// All discipline display names grouped by class (Imp / Rep mirror pairs)
 pub(crate) const ALL_DISCIPLINES: &[(&str, &[&str])] = &[
     (
         "Sorcerer / Sage",
@@ -75,7 +72,6 @@ pub(crate) const ALL_DISCIPLINES: &[(&str, &[&str])] = &[
     ),
 ];
 
-/// Class pair label ("Sorcerer / Sage") a discipline belongs to
 pub(crate) fn class_of(discipline: &str) -> Option<&'static str> {
     ALL_DISCIPLINES
         .iter()
@@ -83,21 +79,15 @@ pub(crate) fn class_of(discipline: &str) -> Option<&'static str> {
         .map(|(class, _)| *class)
 }
 
-/// Role display names selectable when `include_roles` is set
 pub(crate) const ALL_ROLES: &[&str] = &["Tank", "Healer", "DPS"];
 
-/// Disciplines grouped by class (roles first with `include_roles`), as the
-/// shared multi-select; a class heading picks all of its disciplines
+/// A class heading picks all of its disciplines
 #[component]
 pub fn DisciplineSelector(
     selected: Vec<String>,
     on_change: EventHandler<Vec<String>>,
-    /// Add a "Roles" group (Tank/Healer/DPS) above the discipline groups
-    #[props(default)]
-    include_roles: bool,
-    /// Label shown when nothing is selected
-    #[props(default = "All Disciplines")]
-    empty_label: &'static str,
+    #[props(default)] include_roles: bool,
+    #[props(default = "All Disciplines")] empty_label: &'static str,
 ) -> Element {
     let roles = include_roles.then_some(("Roles", ALL_ROLES));
     let entries: Vec<Entry> = roles

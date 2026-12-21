@@ -1,8 +1,3 @@
-//! The owner's challenge numbers per discipline: a header row per discipline
-//! with Total and (per-occurrence) Individual column groups per challenge,
-//! each Best | Avg. A header expands to that discipline's pulls, each value in
-//! its group's Best column; a pull row opens the pull.
-
 use dioxus::prelude::*;
 
 use std::collections::HashSet;
@@ -15,8 +10,7 @@ use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::use_file_opener;
 
-/// Mean of the owner's values (per second when the challenge has rates) on
-/// the pulls that have one; the single is the mean of each pull's best window
+/// Per second when the challenge has rates; the single is the mean of each pull's best window
 fn averages(rows: &[&PullRow], name: &str) -> (Option<(i64, Option<f32>)>, Option<(i64, Option<f32>)>) {
     let mean = |vals: Vec<(i64, Option<f32>)>| {
         let n = vals.len();
@@ -60,7 +54,6 @@ pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>, european: bo
             div { class: "panel-placeholder", p { "No challenge values on these pulls." } }
         };
     }
-    // Disciplines, most played first, each with its pulls that have a value
     let mut groups: Vec<(&PullRow, Vec<&PullRow>)> = Vec::new();
     for r in rows
         .iter()
@@ -72,8 +65,6 @@ pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>, european: bo
         }
     }
     groups.sort_by_key(|(_, g)| std::cmp::Reverse(g.len()));
-    // Column groups: each challenge's total, then its single windows when
-    // it tracks them
     let columns: Vec<(&str, bool)> = names
         .iter()
         .flat_map(|n| {

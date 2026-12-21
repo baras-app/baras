@@ -1,6 +1,3 @@
-//! One challenge's card in the Overview tab. Per-occurrence challenges get
-//! a Total card and an Individual card whose buttons step through the windows.
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -13,14 +10,13 @@ use crate::components::encounter_types::{ChallengePlayerSummary, ChallengeSummar
 use crate::components::overview_table::pct_tier;
 use baras_types::{ChallengeRating, ChallengeRatings, formatting, percentile_label};
 
-/// What one card shows: the total or a single window
 struct View<'a> {
     title: String,
     total_value: i64,
     per_second: Option<f32>,
     duration_secs: f32,
     by_player: &'a [ChallengePlayerSummary],
-    /// Parsely percentile by player name; None when the challenge isn't rated
+    /// None when the challenge isn't rated
     ratings: Option<&'a HashMap<String, ChallengeRating>>,
 }
 
@@ -30,9 +26,7 @@ pub(super) fn ChallengeCard(
     /// Player name → (role icon, class icon, discipline name)
     player_icons: HashMap<String, (Option<String>, Option<String>, String)>,
     eu: bool,
-    /// Encounter and the challenge's position on it, for sharing the card
     share: Option<(u32, usize)>,
-    /// Parsely percentiles of this challenge, when it is rated
     ratings: Option<ChallengeRatings>,
 ) -> Element {
     let copy = |occurrence: Option<usize>| match share {
@@ -41,10 +35,8 @@ pub(super) fn ChallengeCard(
         },
         None => rsx! {},
     };
-    // Index of the window the Individual card shows
     let mut view = use_signal(|| 0usize);
     let count = challenge.occurrences.len();
-    // Closing tooltip line of every badge: how old the Parsely data is
     let note = ratings.as_ref().map(|r| r.source.updated_note()).unwrap_or_default();
     let total = |title: String| View {
         title,
@@ -131,7 +123,6 @@ fn card(
         .color
         .map(|c| format!("rgba({}, {}, {}, 0.15)", c[0], c[1], c[2]))
         .unwrap_or_else(|| "rgba(74, 144, 217, 0.15)".to_string());
-    // Bars scale to the top player so the leader spans the full row
     let max_pct = by_player.iter().map(|p| p.percent).fold(0.0, f32::max);
 
     rsx! {

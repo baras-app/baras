@@ -1,6 +1,3 @@
-//! Settings → Appearance: theme, color vision, UI scale, row density, fonts
-//! and motion. Every control applies and saves as it changes.
-
 use dioxus::prelude::*;
 
 use baras_types::Density;
@@ -10,12 +7,9 @@ use crate::api;
 use crate::display::Display;
 use crate::theme::{self, ThemeCtl};
 
-// Zoom multiplies the system's display scaling, so small steps suit a high
-// system scale; large ones need a big window (175% of 1280×650 lays the page
-// out below the 960×600 minimum in docs/ui-sizing.md)
+// Zoom multiplies the system scale; 175% of 1280×650 lays out below the 960×600 minimum
 const UI_SCALES: [u16; 9] = [75, 80, 90, 100, 110, 125, 135, 150, 175];
 
-/// "Default" (the built-in stack) followed by the installed fonts
 #[component]
 fn FontSelect(label: &'static str, value: String, fonts: Vec<String>, on_change: EventHandler<String>) -> Element {
     rsx! {

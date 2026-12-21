@@ -1,8 +1,3 @@
-//! Data Explorer Panel Component
-//!
-//! Displays detailed ability breakdown and DPS analysis for encounters.
-//! Uses DataFusion SQL queries over parquet files for historical data.
-
 use dioxus::prelude::*;
 
 use baras_types::ReplayMapStatus;
@@ -47,9 +42,7 @@ use view_tabs::{encounter_strip, fullscreen_button, view_tab_bar};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct DataExplorerProps {
-    /// Unified UI session state (includes all persisted state for this panel)
     pub state: Signal<UiSessionState>,
-    /// No overlay is on: the placeholder points at Basic Setup
     #[props(default)]
     pub no_overlays: bool,
 }
@@ -58,14 +51,12 @@ pub struct DataExplorerProps {
 pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
     let ctx = use_explorer_ctx(props.state);
 
-    // Mirror-class naming map (fetched once per app lifetime)
     mirror_names::ensure_loaded();
 
     sync::use_state_sync(ctx);
     loaders::use_loaders(ctx);
 
-    // Filter by source when selected. Created here so the query it spawns belongs
-    // to the panel and outlives the entity sidebar that triggers it.
+    // Created here so its query belongs to the panel and outlives the entity sidebar
     let on_source_click = use_callback(move |(name, id): (String, Option<i64>)| ctx.select_source(name, id));
 
     let ExplorerCtx {
@@ -108,10 +99,8 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
 
     rsx! {
         div { class: if ctx.state.read().data_explorer.hide_percentiles { "data-explorer hide-percentiles" } else { "data-explorer" },
-            // Sidebar with encounter list
             {encounter_sidebar(ctx)}
 
-            // Data Panel (main content area)
             div { class: if *overview_fullscreen.read() { "data-panel fullscreen" } else { "data-panel" },
                 if selected_encounter.read().is_none() && !*live_query_active.read() {
                     div { class: "panel-placeholder",
@@ -133,7 +122,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         }
                     }
                 } else {
-                    // Phase timeline filter — always reserve space to prevent layout shift
                     div { class: "phase-timeline-slot",
                         if let Some(tl) = timeline.read().as_ref() {
                             PhaseTimelineFilter {
@@ -165,14 +153,10 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         }
                     }
 
-                    // Selected encounter indicator (shown when sidebar collapsed or fullscreen)
                     {encounter_strip(ctx)}
 
-                    // Data tab selector (Overview, Damage, Healing, Damage Taken, Healing Taken, Charts)
                     {view_tab_bar(ctx)}
 
-                    // Content area — fixed-height flex region below tab bar
-                    // Prevents combat log filters from shifting the tab bar position
                     div { class: "tab-content-area",
                     // Paints `shown_mode`, which only moves once that view's data is in
                     // Combat log: mounted as soon as its tab is clicked but kept
@@ -203,10 +187,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                     }
 
                     if let Some(shown) = shown_mode() {
-
-                    // `shown` is a Copy value, so no signal borrow is held across onclick handlers
                     if matches!(shown, ViewMode::CombatLog) {
-                        // Rendered by the host above
                     } else if matches!(shown, ViewMode::Overview) {
                         // A dummy parse has one player and no mechanics: its own summary
                         if let Some((encounter_idx, player)) = dummy_target(ctx) {
@@ -220,7 +201,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             {overview_view(ctx, eu)}
                         }
                     } else if matches!(shown, ViewMode::Detailed(_) | ViewMode::Rotation | ViewMode::Usage | ViewMode::Charts | ViewMode::Uptime) {
-                        // Two-column layout (Detailed breakdown, Rotation, Usage, or Charts)
                         {detailed_view(ctx, shown, eu, on_source_click)}
                     } else if matches!(shown, ViewMode::RaidDebuffs | ViewMode::Aggro | ViewMode::Replay) && (ctx.live_query_active)() {
                         // All read the whole fight: a live one has no end yet
@@ -282,7 +262,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                     if let Some(deaths) = crate::api::query_player_deaths(encounter).await {
                                         player_deaths.set(deaths);
                                     }
-                                    // The death closest to that moment
                                     let death = player_deaths
                                         .read()
                                         .iter()
@@ -297,8 +276,8 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         }
                     }
 
-                    } // end timeline-loaded gate
-                    } // end tab-content-area
+                    }
+                    }
                 }
             }
 

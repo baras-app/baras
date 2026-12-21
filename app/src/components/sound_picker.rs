@@ -1,11 +1,4 @@
-//! Sound picker for timer/effect audio cues: one select-looking button over
-//! a menu that searches every sound category at once, with the categories as
-//! headings and a preview on each row.
-//!
-//! The picked value is persisted as `"folder/filename.mp3"`
-//! (e.g. `"mechanic-sounds/Acid Deluge.mp3"`); legacy bare filenames stay
-//! readable since the backend resolver falls back to the General `sounds/`
-//! folder when no folder prefix is present.
+//! Persisted as "folder/filename.mp3"; legacy bare filenames resolve to the General `sounds/` folder in the backend.
 
 use dioxus::prelude::*;
 
@@ -15,11 +8,8 @@ use crate::types::SoundCategory;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct SoundPickerProps {
-    /// The persisted audio file reference, or `None` for no selection.
+    /// `None` for no selection
     pub value: Option<String>,
-
-    /// Fires when the user changes the selection, picks a new file via
-    /// Browse, or clears it to `(speak name)`.
     pub on_change: EventHandler<Option<String>>,
     /// After the "Sound" label (a timer's preference marker)
     #[props(default)]
@@ -48,7 +38,6 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
         (_, "") => "(speak name)".to_string(),
         _ if is_silent => "(no sound)".to_string(),
         (Some((cat, name)), _) => format!("{name} · {cat}"),
-        // A browsed file: its name, the full path in the tooltip
         (None, path) => format!("{} (custom)", path.rsplit(['/', '\\']).next().unwrap_or(path)),
     };
     let query = search().to_lowercase();
@@ -167,12 +156,11 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
     }
 }
 
-/// A stored value names this file; legacy bare names mean the General folder
+/// Legacy bare names mean the General folder
 fn is_selected(current: &str, value: &str, name: &str, folder: &str) -> bool {
     current == value || (folder == "sounds" && current == name)
 }
 
-/// (category name, file name) the stored value points at, if it is a bundled sound
 fn find<'a>(cats: &'a [SoundCategory], value: &str) -> Option<(&'a str, &'a str)> {
     cats.iter().find_map(|c| {
         c.files

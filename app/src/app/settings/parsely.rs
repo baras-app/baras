@@ -1,5 +1,3 @@
-//! Settings → Parsely: credentials and the guild list.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::{add_parsely_guild, save_parsely_guild_fields, save_setting};
@@ -28,7 +26,6 @@ pub(super) fn ParselySettings(
                     placeholder: "Optional",
                     value: username,
                     oninput: move |e| username.set(e.value()),
-                    // Saved when the field is left
                     onchange: move |e| {
                         let v = e.value();
                         save_setting("Parsely Username", move |cfg| cfg.parsely.username = v);

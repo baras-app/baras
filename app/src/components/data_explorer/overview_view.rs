@@ -1,5 +1,3 @@
-//! Overview tab: raid table(s), group chart, NPC health and challenges.
-
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
@@ -11,8 +9,7 @@ use crate::components::overview_chart::OverviewGroupChart;
 use crate::components::overview_table::OverviewTable;
 use baras_types::formatting;
 
-/// Damage/healing chart of the shown encounter. PvP plots the friendly side
-/// only (shares across sides are meaningless)
+/// PvP plots the friendly side only (shares across sides are meaningless)
 pub(super) fn overview_chart(ctx: ExplorerCtx, eu: bool) -> Element {
     let ExplorerCtx {
         shown_encounter,
@@ -67,11 +64,8 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
     let format_number = |n: f64| formatting::format_compact_f64(n, eu);
 
     rsx! {
-           // Raid Overview - Donut Charts + Table
-           // Uses memoized overview_table_data - charts initialized via use_effect above
            for nav in [shown_encounter()] {
            div { key: "{nav:?}", class: "overview-section",
-               // Overview table - uses memoized data
                {
                    let table_data = overview_table_data.read();
                    let deaths = player_deaths.read().clone();
@@ -82,7 +76,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                    };
                    let columns = overview_layouts.read().columns(table_data.pvp);
                    rsx! {
-                       // PvP encounters split into friendly/enemy tables; PvE gets one
                        {
                            if table_data.pvp {
                                let side_rows = |f: Option<PvpFaction>| -> Vec<RaidOverviewRow> {
@@ -161,10 +154,8 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
 
                        {overview_chart(ctx, eu)}
 
-                       // Side-by-side: Deaths + NPC Health + Challenges
                        {
                            let npcs = npc_health.read();
-                           // The encounter's challenges and each player's (role, class, discipline) icons
                            let (challenges, player_icons): (Vec<ChallengeSummary>, HashMap<String, (Option<String>, Option<String>, String)>) =
                                shown_encounter()
                                    .and_then(|enc_idx| {
@@ -179,7 +170,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                            let has_npcs = !npcs.is_empty();
                            let has_challenges = !challenges.is_empty();
 
-                           // Group NPCs by name
                            let mut groups: Vec<(String, Vec<&NpcHealthRow>)> = {
                                let mut map: std::collections::BTreeMap<String, Vec<&NpcHealthRow>> = std::collections::BTreeMap::new();
                                for npc in npcs.iter() {

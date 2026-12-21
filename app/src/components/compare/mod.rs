@@ -1,7 +1,3 @@
-//! Compare pop-up: two pulls of one boss, or one player of each, lined up
-//! over a matching window. Either side's pull can be picked; the first starts
-//! as the one that was opened. One column: who is compared, the controls, then the data.
-
 mod challenges;
 mod charts;
 mod crits;
@@ -43,16 +39,12 @@ use player::PlayerView;
 use replay::{ReplayCache, ReplayPair};
 use timeline::Timeline;
 
-/// What the pop-up was opened on
 #[derive(Clone, PartialEq)]
 pub enum Opened {
-    /// An encounter of the open log
     Encounter(u32),
-    /// A pull from History, by its log's file name and start
     Pull { filename: String, start_ms: i64 },
 }
 
-/// Opens the pop-up on an encounter of the open log or a pull from History
 #[derive(Clone, Copy)]
 pub struct CompareCtl(Signal<Option<Opened>>);
 
@@ -70,13 +62,11 @@ pub fn use_compare_provider() -> CompareCtl {
     use_context_provider(|| CompareCtl(Signal::new(None)))
 }
 
-/// What the pop-up shows under the controls
 #[derive(Clone, Copy, PartialEq)]
 enum View {
     Data,
-    /// The maps instead of the numbers; their data loads when first shown
+    /// Data loads when first shown
     Replay,
-    /// Boss challenges both pulls have, as stored
     Challenges,
 }
 
@@ -108,7 +98,6 @@ impl<T> Deref for Shared<T> {
     }
 }
 
-/// One side as shown: the class that carries its color, and its numbers
 #[derive(Clone, PartialEq)]
 pub(super) struct Shown {
     pub letter: &'static str,
@@ -128,8 +117,7 @@ pub fn CompareHost(european: bool) -> Element {
     }
 }
 
-/// What each side is called in column heads and legends: the players when
-/// they differ, else the pulls ("Pull 2", or the day or time across logs)
+/// The players when they differ, else the pulls ("Pull 2", or the day or time across logs)
 fn labels(a: &ComparePull, b: &ComparePull, who: Option<&(String, String)>) -> (String, String) {
     if let Some((pa, pb)) = who
         && pa != pb
@@ -172,8 +160,7 @@ fn partner(name: &str, mine: &[RaidOverviewRow], theirs: &[RaidOverviewRow], m: 
     top(true).or_else(|| top(false))
 }
 
-/// The focused pair as the loaded pulls have it: a name a pull lacks is
-/// re-paired from the other side, so picking another pull keeps the player
+/// A name a pull lacks is re-paired from the other side, so picking another pull keeps the player
 fn resolve(
     focus: Option<(String, String)>,
     a: &[RaidOverviewRow],
@@ -190,7 +177,6 @@ fn resolve(
     }
 }
 
-/// One framed part of the pop-up, under an optional title
 #[component]
 pub(super) fn Card(#[props(default)] title: Option<String>, children: Element) -> Element {
     rsx! {
@@ -222,7 +208,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
     // Each side's pick; None is the opened pull (A) and the previous attempt (B)
     let mut picked_a = use_signal(|| None::<ComparePull>);
     let mut picked_b = use_signal(|| None::<ComparePull>);
-    // Narrows both pickers' lists; per pop-up
     let mut pick_filter = use_signal(CompareFilter::default);
     // Bests from another major patch compare unlike fights: start on the opened pull's
     use_effect(move || {
@@ -233,7 +218,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
     let mut cut = use_signal(CompareCut::default);
     let metric = use_signal(|| Metric::Damage);
     let mut view = use_signal(|| View::Data);
-    // The player of each pull being compared; None is the whole raid
+    // None is the whole raid
     let mut focus = use_signal(|| None::<(String, String)>);
     // B's player was picked by hand: another B pull keeps them where it can
     let mut b_chosen = use_signal(|| false);
@@ -245,7 +230,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
         let _ = (focus(), picked_a(), picked_b(), cut());
         rot_at.set(0.0);
     });
-    // Mirror pairs line up a Sage's abilities with a Sorcerer's
     mirror_names::ensure_loaded();
     // B's color is worked out from the theme's accent at render: reading the
     // theme subscribes this render, so a theme change recolors B with A
@@ -278,7 +262,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
         _ => String::new(),
     };
 
-    // Set once the loaded pulls show one player of each
     let mut focused = false;
     let body = match (&*candidates.read(), &*data.read()) {
         (None, _) => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
@@ -330,7 +313,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
             let pick_a = picked_a().unwrap_or(c.a.clone());
             let pick_b = picked_b().or_else(|| default_b(c)).unwrap_or(b_pull.clone());
             rsx! {
-                // Who is compared: one line per side
                 div { class: "compare-who compare-card",
                     div { class: "compare-who-line compare-A",
                         span { class: "compare-swatch" }
@@ -402,7 +384,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                     }
                 }
                 match loaded.clone() {
-                    // The pickers stay, so another pull can be chosen
                     Err(e) => rsx! { p { class: "hint hint-warning", "{e}" } },
                     Ok((a, b)) => {
                         let left = Shown { letter: "A", data: a };
@@ -421,7 +402,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                         let tab = |t: View| if v == t { "data-tab active" } else { "data-tab" };
                         rsx! {
                             Card {
-                            // What is shown: the views, and the way back from one player to the raid
                             if !c.is_dummy {
                                 div { class: "data-tab-selector compare-views",
                                     button {
@@ -446,7 +426,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                                     }
                                 }
                             }
-                            // How it is counted; challenges are compared as stored
+                            // Challenges are compared as stored
                             if v != View::Challenges {
                             div { class: "compare-toolbar",
                                 CutBar { cut, a: left.data.timeline.clone(), b: right.data.timeline.clone() }
@@ -548,7 +528,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                 div { class: "modal-header",
                     h3 { if is_dummy { "Compare Dummy Parses" } else { "Compare Pulls" } }
                     span { class: "text-muted", "{header}" }
-                    // From one player of each pull back to everyone
                     if focused {
                         button {
                             class: "btn btn-sm compare-back",

@@ -1,14 +1,9 @@
-//! Boss Statistics landing page: every operation, in release order, with its
-//! bosses and the pulls stored for each per difficulty. Lairs share one card.
-//! A boss opens its statistics; a difficulty count opens them filtered to it.
-
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
 use baras_types::history::{BossNode, PullFilter, TIERS};
 
-/// Column heads, in `TIERS` order
 const TIER_HEADS: [(&str, &str); 3] = [("SM", "sm"), ("VM", "vm"), ("MM", "mm")];
 
 #[component]
@@ -21,7 +16,6 @@ pub(super) fn BossSplash(
     // Operations by release; unknown areas last (stable sort keeps name order)
     let mut ops = super::overview::group_by_operation(bosses.iter().filter(|n| n.is_operation && !n.is_lair));
     ops.sort_by_key(|(_, nodes)| nodes[0].release.unwrap_or(u16::MAX));
-    // Lairs hold one boss each: one card for all of them, by release
     let mut lairs: Vec<&BossNode> = bosses.iter().filter(|n| n.is_lair).collect();
     lairs.sort_by_key(|n| n.release.unwrap_or(u16::MAX));
     if !lairs.is_empty() {

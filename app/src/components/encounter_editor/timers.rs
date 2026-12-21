@@ -1,8 +1,3 @@
-//! Timer editing tab
-//!
-//! Full CRUD for boss timers with all fields exposed.
-//! Uses BossTimerDefinition DSL type directly.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -23,10 +18,9 @@ use super::timer_row::{self, TimerRow};
 // Timers Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Create a default timer definition with sensible defaults
 fn default_timer(name: String) -> BossTimerDefinition {
     BossTimerDefinition {
-        id: String::new(), // Backend generates from name
+        id: String::new(),
         name,
         display_text: None,
         note: None,
@@ -36,7 +30,7 @@ fn default_timer(name: String) -> BossTimerDefinition {
         alert_on: AlertTrigger::default(),
         alert_text: None,
         alert_countdown_secs: None,
-        color: [255, 128, 0, 255], // Orange
+        color: [255, 128, 0, 255],
         icon_ability_id: None,
         conditions: vec![],
         phases: vec![],
@@ -64,7 +58,6 @@ fn default_timer(name: String) -> BossTimerDefinition {
     }
 }
 
-/// Column the timers list is sorted by (session-wide)
 static TIMER_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&timer_row::COLUMNS));
 
 #[component]
@@ -194,7 +187,6 @@ pub fn TimersTab(
                     if timers.is_empty() { "No timers defined" } else { "No timers match the filters" }
                 }
             } else {
-                // The column names sit outside the scrolling rows
                 div { class: "def-table",
                     ListHead { cols: "timer-cols", columns: &timer_row::COLUMNS, sort: TIMER_SORT.signal() }
                     div { class: "def-list",
@@ -238,14 +230,12 @@ pub fn TimersTab(
 #[component]
 pub fn PhaseSelector(
     selected: Vec<String>,
-    /// (id, label) per phase
     available: Vec<(String, String)>,
     on_change: EventHandler<Vec<String>>,
 ) -> Element {
     let mut dropdown_open = use_signal(|| false);
     let mut dropdown_pos = use_signal(|| (0.0f64, 0.0f64));
 
-    // Display text
     let display = if selected.is_empty() {
         "(all phases)".to_string()
     } else if let [only] = selected.as_slice() {
@@ -260,13 +250,10 @@ pub fn PhaseSelector(
     rsx! {
         div {
             class: "phase-selector",
-            // Dropdown trigger
             button {
                 class: "select-trigger min-w-md",
                 onclick: move |e| {
                     if !dropdown_open() {
-                        // Use element_coordinates to find offset within button,
-                        // then subtract from client_coordinates to get button origin
                         let click = e.client_coordinates();
                         let offset = e.element_coordinates();
                         let btn_left = click.x - offset.x;
@@ -278,7 +265,6 @@ pub fn PhaseSelector(
                 "{display}"
             }
 
-            // Dropdown menu (fixed position to escape overflow clipping)
             if dropdown_open() {
                 div {
                     class: "floating-menu",
@@ -287,7 +273,6 @@ pub fn PhaseSelector(
                     if available.is_empty() {
                         span { class: "text-muted text-sm", "No phases defined" }
                     } else {
-                        // "All" option (clears selection)
                         label { class: "flex items-center gap-xs text-sm p-xs cursor-pointer",
                             input {
                                 r#type: "checkbox",
@@ -300,7 +285,6 @@ pub fn PhaseSelector(
                             "(all phases)"
                         }
 
-                        // Individual phases
                         for (phase_id, phase) in available.iter() {
                             {
                                 let phase_id = phase_id.clone();
@@ -329,7 +313,6 @@ pub fn PhaseSelector(
                         }
                     }
 
-                    // Close button
                     button {
                         class: "btn btn-sm w-full mt-xs",
                         onclick: move |_| dropdown_open.set(false),

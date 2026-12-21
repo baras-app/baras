@@ -1,5 +1,3 @@
-//! Settings → Audio: sound on/off, volume and text-to-speech, each with a test.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::{is_linux, save_setting};

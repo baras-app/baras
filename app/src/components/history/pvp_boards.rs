@@ -1,7 +1,3 @@
-//! The PvP boards: maps, your disciplines, and the people you play with and
-//! against, each a tally of matches (arenas: with the record). A board row
-//! can toggle its name as a filter.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{PvpMatchRow, discipline_mirror};
@@ -9,13 +5,10 @@ use baras_types::history::{PvpMatchRow, discipline_mirror};
 use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
 
-/// One board line: how often, and (arenas) the record
 #[derive(Clone, PartialEq)]
 pub(super) struct Tally {
     name: String,
-    /// Discipline icon file, on the disciplines board
     icon: Option<String>,
-    /// Hover text when it says more than the name
     tip: Option<String>,
     /// Item rating at the person's latest match that logged one (people boards)
     rating: Option<u16>,
@@ -24,8 +17,7 @@ pub(super) struct Tally {
     losses: u32,
 }
 
-/// Count matches per key; a match contributes to every key `keys` yields
-/// (a map once, every teammate on the field).
+/// A match counts for every key `keys` yields (a map once, every teammate on the field)
 pub(super) fn tally<'a>(
     rows: &'a [PvpMatchRow],
     keys: impl Fn(&'a PvpMatchRow) -> Vec<(&'a str, Option<&'a str>)>,
@@ -62,7 +54,6 @@ pub(super) fn win_rate(wins: u32, losses: u32) -> Option<u32> {
     (wins + losses > 0).then(|| wins * 100 / (wins + losses))
 }
 
-/// Teammates (`friendly`) or opponents of a match
 pub(super) fn names(r: &PvpMatchRow, friendly: bool) -> Vec<&str> {
     r.players
         .iter()
@@ -71,7 +62,6 @@ pub(super) fn names(r: &PvpMatchRow, friendly: bool) -> Vec<&str> {
         .collect()
 }
 
-/// Each person's item rating at their latest match that logged one
 pub(super) fn rate_people(board: &mut [Tally], rows: &[PvpMatchRow]) {
     for t in board {
         t.rating = rows
@@ -82,14 +72,11 @@ pub(super) fn rate_people(board: &mut [Tally], rows: &[PvpMatchRow]) {
     }
 }
 
-/// Board keys for a list of names (no icons)
 pub(super) fn keyed(names: Vec<&str>) -> Vec<(&str, Option<&str>)> {
     names.into_iter().map(|n| (n, None)).collect()
 }
 
-/// Enemy disciplines faced: a match counts once per discipline however many
-/// opponents played it, mirrors as one line under the Imperial name.
-/// Opponents whose discipline was never detected are left out.
+/// A match counts once per discipline however many opponents played it; mirrors as one line under the Imperial name; undetected left out
 pub(super) fn versus_disciplines(rows: &[PvpMatchRow]) -> Vec<Tally> {
     let mut out = tally(rows, |r| {
         let mut keys: Vec<(&str, Option<&str>)> = Vec::new();
@@ -115,8 +102,7 @@ pub(super) fn versus_disciplines(rows: &[PvpMatchRow]) -> Vec<Tally> {
     out
 }
 
-/// Opponents the player traded killing blows with: matches faced, then kills
-/// (`wins`) and deaths (`losses`) against each, most blows first
+/// Matches faced, then kills (`wins`) and deaths (`losses`) against each, most blows first
 pub(super) fn killing_blows(rows: &[PvpMatchRow]) -> Vec<Tally> {
     let mut out = tally(rows, |r| keyed(names(r, false)));
     for t in &mut out {
@@ -136,11 +122,9 @@ pub(super) fn killing_blows(rows: &[PvpMatchRow]) -> Vec<Tally> {
     out
 }
 
-/// Rows a board shows before "Show All"
 const BOARD_ROWS: usize = 7;
 
-/// Name, matches, and (arenas) W–L with the rate. With `on_pick`, a row
-/// toggles that name as a filter. Long boards start at `BOARD_ROWS`.
+/// With `on_pick`, a row toggles that name as a filter; long boards start at `BOARD_ROWS`
 #[component]
 pub(super) fn Board(
     title: &'static str,
@@ -150,9 +134,7 @@ pub(super) fn Board(
     /// The record is kills and deaths: its last column is the K/D ratio, not a win rate
     #[props(default)]
     kd: bool,
-    /// Names shown as picked
-    #[props(default)]
-    active: Vec<String>,
+    #[props(default)] active: Vec<String>,
     #[props(default)] on_pick: Option<EventHandler<String>>,
 ) -> Element {
     let mut expanded = use_signal(|| false);

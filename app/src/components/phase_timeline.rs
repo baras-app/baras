@@ -1,8 +1,3 @@
-//! Phase Timeline Filter Component
-//!
-//! A timeline bar showing encounter duration with phase segments.
-//! Allows selecting a phase or dragging an arbitrary time range.
-
 use baras_types::formatting;
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
@@ -13,44 +8,34 @@ fn format_time(secs: f32) -> String {
     formatting::format_duration(secs as i64)
 }
 
-/// Parse a time string in M:SS, M:SS.d, or bare seconds format.
 fn parse_time(s: &str) -> Option<f32> {
     s.trim()
         .split(':')
         .try_fold(0.0, |total, part| Some(total * 60.0 + part.parse::<f32>().ok()?))
 }
 
-/// Generate a consistent HSL color based on phase_id string.
-/// All instances of the same phase type will get the same color.
-/// Uses muted colors; lightness follows the active theme via `--phase-l`.
+/// Hashed from phase_id so a phase type keeps its color; lightness follows the theme via `--phase-l`
 pub(crate) fn phase_color(phase_id: &str) -> String {
-    // Simple hash function to get a consistent hue
     let hash: u32 = phase_id
         .bytes()
         .fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let hue = hash % 360;
-    // Muted saturation and moderate lightness for subtle distinction
-    let sat = 25 + (hash % 15); // 25-40% (muted)
+    let sat = 25 + (hash % 15);
     // Lightness offset on top of the theme's --phase-l (30% dark, 78% light)
     let light = hash % 10;
     format!("hsl({}, {}%, calc(var(--phase-l) + {}%))", hue, sat, light)
 }
 
-/// A phase is selected when the range matches it exactly. A full range never
-/// counts, even if a single phase happens to span the entire fight.
+/// A full range never counts, even if one phase spans the entire fight
 fn is_phase_selected(range: TimeRange, duration: f32, phase: &PhaseSegment) -> bool {
     !range.is_full(duration) && (range.start - phase.start_secs).abs() < 0.1 && (range.end - phase.end_secs).abs() < 0.1
 }
 
 #[derive(Props, Clone, PartialEq)]
 pub struct PhaseTimelineProps {
-    /// Timeline data (duration + phases)
     pub timeline: EncounterTimeline,
-    /// Current selected time range
     pub range: TimeRange,
-    /// Callback when range changes
     pub on_range_change: EventHandler<TimeRange>,
-    /// Extra controls at the right end of the controls row
     #[props(default)]
     pub children: Element,
 }
@@ -61,31 +46,24 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
     let phases = &props.timeline.phases;
     let range = props.range;
 
-    // Drag state: start_time when dragging
     let mut drag_start = use_signal(|| None::<f32>);
-    let mut committed_range = use_signal(|| None::<TimeRange>); // Persists after drag until acknowledged
+    let mut committed_range = use_signal(|| None::<TimeRange>);
     let mut was_dragged = use_signal(|| false);
 
-    // Editing state for inline time inputs
     let mut editing_start = use_signal(|| None::<String>);
     let mut editing_end = use_signal(|| None::<String>);
 
-    // Track current duration from props so persistent closures see latest value
     let mut current_duration = use_signal(|| duration);
     if *current_duration.peek() != duration {
         current_duration.set(duration);
     }
 
-    // JS function refs for cleanup on unmount
     let mut move_fn: Signal<Option<js_sys::Function>> = use_signal(|| None);
     let mut up_fn: Signal<Option<js_sys::Function>> = use_signal(|| None);
-    // The listeners themselves, freed with this component
     let mut listeners: Signal<Option<[Closure<dyn FnMut(web_sys::MouseEvent)>; 2]>> = use_signal(|| None);
 
-    // Calculate percentage position for a time value
     let time_to_pct = |t: f32| -> f32 { if duration > 0.0 { (t / duration) * 100.0 } else { 0.0 } };
 
-    // Handle clicking on a phase segment or chip; clicking the selected phase clears it
     let select_phase = move |phase: &PhaseSegment| {
         let next = if is_phase_selected(range, duration, phase) {
             TimeRange::full(duration)
@@ -95,13 +73,11 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         props.on_range_change.call(next);
     };
 
-    // Handle reset to full range
     let reset_range = move |_| {
         committed_range.set(None);
         props.on_range_change.call(TimeRange::full(duration));
     };
 
-    // Helper: convert client X to time value using track bounds
     let client_x_to_time = move |client_x: f64| -> Option<f32> {
         if let Some(window) = web_sys::window()
             && let Some(document) = window.document()
@@ -118,7 +94,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         None
     };
 
-    // Mouse down on track - start drag
     let on_track_mousedown = {
         move |e: MouseEvent| {
             if let Some(time) = client_x_to_time(e.client_coordinates().x) {
@@ -128,9 +103,7 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         }
     };
 
-    // Persistent document listeners registered once on mount, removed on unmount.
-    // Closures check drag_start at runtime and early-return when not dragging,
-    // so only 2 closures exist total (not per-drag).
+    // Registered once: the closures early-return when not dragging, so only 2 exist
     use_effect(move || {
         let window = match web_sys::window() {
             Some(w) => w,
@@ -146,7 +119,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         let runtime = dioxus::core::Runtime::current();
         let scope = dioxus::core::current_scope_id();
 
-        // Mousemove handler
         let runtime_mv = runtime.clone();
         let drag_start_mv = drag_start;
         let mut committed_range_mv = committed_range;
@@ -185,7 +157,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
             })
         });
 
-        // Mouseup handler
         let mut drag_start_up = drag_start;
         let mut committed_range_up = committed_range;
         let mut was_dragged_up = was_dragged;
@@ -199,7 +170,7 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                 let Some(start_time) = *drag_guard else {
                     return;
                 };
-                drop(drag_guard); // Release read lock before writing
+                drop(drag_guard);
 
                 let duration = *dur_up.peek();
                 let Some(el) = web_sys::window()
@@ -229,7 +200,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                     // click handlers (phase segment selects itself, bare track resets),
                     // avoiding a redundant range change that races the segment onclick.
                     if (end - start).abs() >= 1.0 {
-                        // Mark as dragged so phase/track onclick doesn't clobber
                         let _ = was_dragged_up.try_write().map(|mut w| *w = true);
                         let final_range = TimeRange::new(start, end);
                         let _ = committed_range_up.try_write().map(|mut w| *w = Some(final_range));
@@ -244,7 +214,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
             })
         });
 
-        // Register listeners and store function refs for cleanup
         let move_func = on_mousemove.as_ref().unchecked_ref::<js_sys::Function>().clone();
         let up_func = on_mouseup.as_ref().unchecked_ref::<js_sys::Function>().clone();
         let _ = document.add_event_listener_with_callback("mousemove", &move_func);
@@ -252,11 +221,9 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         move_fn.set(Some(move_func));
         up_fn.set(Some(up_func));
 
-        // Only 2 closures total, not per-drag; kept alive for as long as they are registered
         listeners.set(Some([on_mousemove, on_mouseup]));
     });
 
-    // Remove document listeners on unmount
     use_drop(move || {
         if let Some(window) = web_sys::window()
             && let Some(document) = window.document()
@@ -270,15 +237,13 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         }
     });
 
-    // During drag use committed_range, otherwise use props range
     let is_dragging = drag_start.read().is_some();
     let display_range = if is_dragging {
         committed_range.read().unwrap_or(range)
     } else {
-        range // Always use props range when not dragging
+        range
     };
 
-    // Display values for editable time inputs
     let start_display = editing_start
         .read()
         .clone()
@@ -290,9 +255,7 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
 
     rsx! {
         div { class: "phase-timeline",
-            // Compact row: track + range display
             div { class: "phase-timeline-row",
-                // Timeline track with phases (interactive)
                 div {
                     id: "phase-timeline-track",
                     class: "phase-timeline-track",
@@ -307,8 +270,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                         committed_range.set(None);
                         props.on_range_change.call(TimeRange::full(duration));
                     },
-
-                    // Render phase segments
                     for phase in phases.iter() {
                         {
                             let left = time_to_pct(phase.start_secs);
@@ -332,8 +293,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                                         }
                                         select_phase(&phase_clone);
                                     },
-
-                                    // Show time marker + abbreviated name if wide enough
                                     if width > 10.0 {
                                         span { class: "phase-time", "{format_time(phase.start_secs)}" }
                                         span { class: "phase-label", "{phase.phase_name}" }
@@ -345,7 +304,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                         }
                     }
 
-                    // Selection overlay
                     {
                         let left = time_to_pct(display_range.start);
                         let raw_width = time_to_pct(display_range.end - display_range.start);
@@ -365,11 +323,9 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                 }
             }
 
-            // Controls row: range inputs + phase chips inline
             div { class: "phase-timeline-controls",
                 // Range and chips wrap among themselves; the extra controls keep their corner
                 div { class: "phase-timeline-controls-main",
-                // Range inputs
                 div { class: "phase-timeline-range",
                     input {
                         class: "phase-timeline-range-value",
@@ -495,7 +451,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                     }
                 }
 
-                // Phase legend chips (inline with range)
                 if !phases.is_empty() {
                     div { class: "phase-chips",
                         for phase in phases.iter() {

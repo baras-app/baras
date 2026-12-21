@@ -1,5 +1,3 @@
-//! Tabs under the Boss Statistics charts
-
 use dioxus::prelude::*;
 
 pub(super) use baras_types::history::BossStatTab as StatTab;

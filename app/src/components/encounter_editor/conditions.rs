@@ -1,7 +1,4 @@
-//! Condition editors
-//!
-//! State-based conditions for gating timers, phases, and victory triggers.
-//! Supports recursive composition via AllOf, AnyOf, and Not.
+//! Conditions compose recursively via AllOf, AnyOf and Not.
 
 use dioxus::prelude::*;
 
@@ -13,12 +10,10 @@ use crate::types::{ComparisonOp, Condition, CounterCondition};
 // Legacy Counter Condition Editor (kept for backward compat display)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Editor for counter conditions (legacy)
-/// Shows empty by default, selecting a counter enables the condition
+/// Legacy; selecting a counter enables the condition
 #[component]
 pub fn CounterConditionEditor(
     condition: Option<CounterCondition>,
-    /// (id, label) per counter
     counters: Vec<(String, String)>,
     on_change: EventHandler<Option<CounterCondition>>,
 ) -> Element {
@@ -112,7 +107,6 @@ pub fn CounterConditionEditor(
 // New Unified Conditions Editor
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Top-level conditions editor. Manages a `Vec<Condition>` (implicitly AND'd).
 #[component]
 pub fn ConditionsEditor(
     conditions: Vec<Condition>,
@@ -180,7 +174,6 @@ pub fn ConditionsEditor(
 // Recursive Condition Node
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Recursive condition dispatcher. Routes to composite, not, or simple editor.
 #[component]
 fn ConditionNode(
     condition: Condition,
@@ -254,11 +247,9 @@ fn CompositeConditionEditor(
 
     rsx! {
         div { class: "{css_class}",
-            // Header
             div { class: "composite-header",
                 span { class: "composite-label", "{label}" }
 
-                // Toggle between AllOf/AnyOf
                 button {
                     class: "btn-compose",
                     title: if is_all_of { "Switch to OR" } else { "Switch to AND" },
@@ -275,7 +266,6 @@ fn CompositeConditionEditor(
                     if is_all_of { "-> OR" } else { "-> AND" }
                 }
 
-                // Unwrap if single child
                 if children_len == 1 {
                     button {
                         class: "btn-compose",
@@ -289,7 +279,6 @@ fn CompositeConditionEditor(
                 }
             }
 
-            // Children
             div { class: "composite-conditions",
                 for (idx, child) in children.iter().enumerate() {
                     {
@@ -342,7 +331,6 @@ fn CompositeConditionEditor(
                 }
             }
 
-            // Add child button
             button {
                 class: "btn-dashed text-sm",
                 onclick: {
@@ -413,7 +401,6 @@ fn NotConditionEditor(
 // Simple Condition Editor (leaf nodes)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Create a default condition for a given type name.
 fn default_condition_for_type(type_name: &str, current: &Condition) -> Condition {
     match type_name {
         "phase_active" => Condition::PhaseActive { phase_ids: vec![] },
@@ -432,7 +419,6 @@ fn default_condition_for_type(type_name: &str, current: &Condition) -> Condition
             operator: ComparisonOp::Gte,
             value: 0.0,
         },
-        // Composite: wrap current condition
         "all_of" => Condition::AllOf {
             conditions: vec![current.clone()],
         },
@@ -456,7 +442,6 @@ fn SimpleConditionEditor(
 
     rsx! {
         div { class: "condition-simple",
-            // Type selector dropdown
             div { class: "flex items-center gap-xs",
                 select {
                     class: "select w-md",
@@ -471,14 +456,12 @@ fn SimpleConditionEditor(
                     option { value: "counter_compare", selected: type_name == "counter_compare", "Counter Compare" }
                     option { value: "counter_compare_counter", selected: type_name == "counter_compare_counter", "Counter vs Counter" }
                     option { value: "timer_time_remaining", selected: type_name == "timer_time_remaining", "Timer Time Remaining" }
-                    // Composite wrappers
                     option { value: "all_of", selected: type_name == "all_of", "All Of (AND)" }
                     option { value: "any_of", selected: type_name == "any_of", "Any Of (OR)" }
                     option { value: "not", selected: type_name == "not", "Not" }
                 }
             }
 
-            // Type-specific fields
             div { class: "condition-simple-fields",
                 match &condition {
                     Condition::PhaseActive { phase_ids } => rsx! {
@@ -515,8 +498,6 @@ fn SimpleConditionEditor(
                             on_change: on_change,
                         }
                     },
-                    // AllOf/AnyOf/Not shouldn't render here (handled by ConditionNode),
-                    // but if they do, show nothing
                     _ => rsx! {},
                 }
             }
@@ -528,7 +509,6 @@ fn SimpleConditionEditor(
 // Type-Specific Sub-Editors
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Phase Active condition: select which phases
 #[component]
 fn PhaseActiveEditor(
     phase_ids: Vec<String>,
@@ -546,7 +526,6 @@ fn PhaseActiveEditor(
     }
 }
 
-/// Counter Compare condition: counter dropdown + operator + value
 #[component]
 fn CounterCompareEditor(
     counter_id: String,
@@ -633,7 +612,6 @@ fn CounterCompareEditor(
     }
 }
 
-/// Counter vs Counter condition: counter dropdown + operator + counter dropdown
 #[component]
 fn CounterCompareCounterEditor(
     counter_id: String,
@@ -665,7 +643,6 @@ fn CounterCompareCounterEditor(
 
     rsx! {
         div { class: "flex items-center gap-xs",
-            // Left counter
             select {
                 class: "select w-md",
                 value: "{selected_left}",
@@ -691,7 +668,6 @@ fn CounterCompareCounterEditor(
             }
 
             if has_left {
-                // Operator
                 select {
                     class: "select w-xs",
                     value: "{op_value}",
@@ -711,7 +687,6 @@ fn CounterCompareCounterEditor(
                     }
                 }
 
-                // Right counter
                 select {
                     class: "select w-md",
                     value: "{selected_right}",
@@ -740,7 +715,6 @@ fn CounterCompareCounterEditor(
     }
 }
 
-/// Timer Time Remaining condition: timer dropdown + operator (gte/lte) + seconds value
 #[component]
 fn TimerTimeRemainingEditor(
     timer_id: String,

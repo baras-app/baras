@@ -1,7 +1,3 @@
-//! Lockout filter above the roster: a tile per operation with a count per
-//! mode, a Locked / Free switch, and a boss strip per picked (operation,
-//! mode) to narrow to one boss.
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -12,8 +8,7 @@ use super::lockouts::tier_short;
 
 const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
-/// Bosses the character is locked out of at this operation and mode. A kill
-/// locks every boss before it, so this is also the index of the next boss.
+/// A kill locks every boss before it, so this is also the index of the next boss
 fn progress(row: &CharacterRow, op_key: &str, tier: &str) -> usize {
     row.lockouts
         .iter()
@@ -21,7 +16,6 @@ fn progress(row: &CharacterRow, op_key: &str, tier: &str) -> usize {
         .map_or(0, |l| l.locked.len())
 }
 
-/// Does a character at `progress` match one pick?
 /// Locked: holds a lockout (whose next boss is `boss`, when narrowed).
 /// Free: holds none (or can still kill `boss`, when narrowed).
 fn hit(free: bool, progress: usize, boss: Option<usize>) -> bool {
@@ -33,9 +27,7 @@ fn hit(free: bool, progress: usize, boss: Option<usize>) -> bool {
     }
 }
 
-/// Picked (operation key, mode) pairs, each optionally narrowed to a boss
-/// index. Locked keeps characters matching any pick, Free those matching
-/// every pick. No picks keeps everyone.
+/// Locked keeps characters matching any pick, Free those matching every pick
 #[derive(Clone, PartialEq, Default)]
 pub struct LockFilter {
     free: bool,
@@ -67,7 +59,7 @@ impl LockFilter {
     }
 }
 
-/// The modes an operation has (every mode when the area has no definition)
+/// Every mode when the area has no definition
 fn modes_of(op: &OperationRef) -> impl Iterator<Item = &'static str> + '_ {
     TIERS
         .into_iter()
@@ -89,7 +81,6 @@ pub fn lock_filter_block(
     let count = |free: bool, key: &str, tier: &str, boss: Option<usize>| {
         rows.iter().filter(|r| hit(free, progress(r, key, tier), boss)).count()
     };
-    // Picked (operation, mode) pairs that have a boss list, with their narrowing
     let strips = operations
         .iter()
         .flat_map(|op| op.tiers.iter().map(move |tb| (op, tb)))
@@ -152,7 +143,6 @@ pub fn lock_filter_block(
                     }
                 }
             }
-            // One boss strip per pick whose operation has a boss list
             for (op, tb, pick, picked) in strips {
                     {
                         // Locked adds a trailing "full clear" (no next boss)

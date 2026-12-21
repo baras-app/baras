@@ -1,5 +1,3 @@
-//! Pure derivations behind the Data Explorer's memos.
-
 use super::ctx::OverviewTableData;
 use crate::api::{PvpFaction, RaidOverviewRow};
 use crate::components::encounter_types::{EncounterSummary, group_by_area};
@@ -9,7 +7,6 @@ use baras_types::OverviewColumn;
 /// (area name, difficulty, encounters newest-first), newest area first
 pub(super) type AreaSections = Vec<(String, Option<String>, Vec<EncounterSummary>)>;
 
-/// Player/companion rows sorted by the selected column, with their totals
 pub(super) fn overview_table(data: &[RaidOverviewRow], sort_col: OverviewColumn, sort_asc: bool) -> OverviewTableData {
     let mut rows: Vec<RaidOverviewRow> = data
         .iter()
@@ -17,8 +14,7 @@ pub(super) fn overview_table(data: &[RaidOverviewRow], sort_col: OverviewColumn,
         .cloned()
         .collect();
 
-    // Sort rows by selected column. PvP rows (faction set) group
-    // friendlies first, then enemies, sorting by column within each side.
+    // PvP rows (faction set): friendlies first, then enemies
     let value = column(sort_col).value;
     rows.sort_by(|a, b| {
         let rank = |r: &RaidOverviewRow| match r.faction {
@@ -38,9 +34,7 @@ pub(super) fn overview_table(data: &[RaidOverviewRow], sort_col: OverviewColumn,
     }
 }
 
-// When filtering for boss-only, propagate is_phase_start to the next visible
-// encounter so phase boundaries aren't lost when trash encounters are hidden
-// PvP matches count as bosses (there's no "trash" in a warzone/arena)
+// Bosses only: is_phase_start moves to the next visible encounter so phase boundaries survive; PvP matches count as bosses
 pub(super) fn filter_history(history: Vec<EncounterSummary>, bosses_only: bool) -> Vec<EncounterSummary> {
     if bosses_only {
         let mut pending_phase_start = false;

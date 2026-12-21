@@ -1,6 +1,3 @@
-//! Settings tab shared by every metric overlay (DPS, HPS, ...), keyed by its config key.
-//! Lists the overlay's own options; `Page` places the ones shared with All Overlays.
-
 use dioxus::prelude::*;
 
 use crate::types::{MetricType, OverlayAppearanceConfig};
@@ -11,10 +8,8 @@ use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
 
-/// Preset dropdown value when the template matches none of `PRESETS`
 const CUSTOM: &str = "custom";
 
-/// The placeholder group for this overlay's own metric, listed after "This Overlay"
 fn own_placeholder_group(tab_key: &str) -> &'static str {
     use MetricType as M;
     match MetricType::from_config_key(tab_key) {

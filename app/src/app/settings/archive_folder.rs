@@ -1,6 +1,3 @@
-//! Where archived logs live. Changing the folder moves every archive there;
-//! the controls stay disabled until the move returns.
-
 use dioxus::prelude::*;
 
 use baras_types::history::ArchiveMoveReport;
@@ -47,7 +44,7 @@ pub(super) fn ArchiveFolder() -> Element {
         }
     });
 
-    // target: the new folder (None = default); retry_from: re-run a partial move
+    // target None = default; retry_from re-runs a partial move
     let mut start = move |target: Option<String>, retry_from: Option<String>| {
         moving.set(true);
         spawn(async move {

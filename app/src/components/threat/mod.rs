@@ -1,6 +1,3 @@
-//! Aggro tab: who each enemy was on (share table and timeline), and taunts
-//! and threat drops with what they did.
-
 mod events;
 mod swaps;
 mod timeline;
@@ -29,12 +26,10 @@ const SERIES: u8 = 16;
 /// Names past the last series: legend label and series 0 (gray)
 const OTHER: (&str, u8) = ("Other", 0);
 
-/// A combat second as m:ss, rounded like every time in the tab
 pub(super) fn mmss(t: f32) -> String {
     formatting::format_duration(t.round() as i64)
 }
 
-/// Target names by total time on them, most first
 fn by_time<'a>(shares: impl Iterator<Item = &'a AggroShare>) -> Vec<&'a str> {
     let mut totals: Vec<(&str, f32)> = Vec::new();
     for share in shares {
@@ -47,17 +42,14 @@ fn by_time<'a>(shares: impl Iterator<Item = &'a AggroShare>) -> Vec<&'a str> {
     totals.into_iter().map(|t| t.0).collect()
 }
 
-/// Color of each name a lane can be on, and the legend entry it falls under
 #[derive(Clone, PartialEq, Default)]
 pub struct Palette {
-    /// (legend label, chart series)
     keys: Vec<(String, u8)>,
     by_name: HashMap<String, usize>,
 }
 
 impl Palette {
-    /// Gives `name` the first series of `preferred` not taken yet, else any
-    /// free one; once all are taken it falls under "Other"
+    /// Once all are taken it falls under "Other"
     fn add(&mut self, name: &str, preferred: &[u8]) {
         let taken = |n: &u8| self.keys.iter().any(|k| k.1 == *n);
         let free = preferred.iter().copied().chain(1..=SERIES).find(|n| !taken(n));
@@ -67,7 +59,6 @@ impl Palette {
         }
     }
 
-    /// Players an enemy can be on, colored by role
     fn by_role(holders: &[&str], roster: &Roster) -> Self {
         let mut palette = Self::default();
         for name in holders.iter().copied() {
@@ -83,8 +74,7 @@ impl Palette {
         palette
     }
 
-    /// What players targeted, most-targeted first, so the colors go to the
-    /// names that fill the lanes
+    /// Most-targeted first, so the colors go to the names that fill the lanes
     fn by_target(players: &[AggroRow]) -> Self {
         let mut palette = Self::default();
         for name in by_time(players.iter().flat_map(|p| &p.shares)) {
@@ -93,14 +83,13 @@ impl Palette {
         palette
     }
 
-    /// Legend label and chart series (0 for none) of a name
+    /// Chart series 0 for none
     pub fn key(&self, name: &str) -> (&str, u8) {
         self.by_name
             .get(name)
             .map_or(OTHER, |i| (self.keys[*i].0.as_str(), self.keys[*i].1))
     }
 
-    /// Legend entries for the names given, each once
     pub fn legend<'a>(&'a self, names: impl Iterator<Item = &'a str>) -> Vec<(&'a str, u8)> {
         let mut out: Vec<(&str, u8)> = Vec::new();
         for key in names.map(|n| self.key(n)) {
@@ -112,7 +101,6 @@ impl Palette {
     }
 }
 
-/// Player name → (role icon, discipline icon), from the overview
 #[derive(Clone, PartialEq, Default)]
 pub struct Roster(HashMap<String, (Option<String>, Option<String>)>);
 
@@ -150,7 +138,6 @@ fn is_taunt(e: &&ThreatEvent) -> bool {
     e.kind != ThreatEventKind::Drop
 }
 
-/// A taunt's mark, in the chart series of the player who pressed it
 fn mark(e: &ThreatEvent, series: u8, keys: Vec<String>) -> AggroMark {
     let targets: Vec<&str> = e.targets.iter().map(|t| t.name.as_str()).collect();
     AggroMark {
@@ -214,7 +201,6 @@ pub fn ThreatView(
     let has_boss = report.enemies.iter().any(|r| r.is_boss);
     let bosses_only = has_boss && controls.bosses_only;
     let enemies: Vec<&AggroRow> = report.enemies.iter().filter(|r| !bosses_only || r.is_boss).collect();
-    // Players any shown enemy was on are the table's columns
     let holders = by_time(enemies.iter().flat_map(|r| &r.shares).filter(|s| s.is_player));
     // A pick not in this encounter or range shows every enemy
     let enemy = controls
@@ -349,7 +335,6 @@ pub fn ThreatView(
             AggroTimeline { lanes, palette, roster: roster.clone(), highlight: hovered, range_start, range_end }
             div { class: "threat-lower",
                 TankSwaps {
-                    // The picked enemy, or every one in the table
                     enemies: enemies.iter().filter(picked).map(|r| (*r).clone()).collect::<Vec<_>>(),
                     events: report.events.clone(),
                     deaths: report.deaths.clone(),
@@ -377,7 +362,6 @@ pub fn ThreatView(
     }
 }
 
-/// Share of an enemy's targeted time spent on `on`
 fn share_cell(row: &AggroRow, secs: f32, on: &str, european: bool) -> Element {
     if secs <= 0.0 {
         return rsx! { td { class: "num uptime-cell none" } };

@@ -1,6 +1,3 @@
-//! Raid Debuffs tab, per debuff: who supplied it, who else in the group
-//! could have, and how much damage landed without it.
-
 use dioxus::prelude::*;
 
 use baras_types::{RaidDebuff, RaidDebuffTarget, RaidOverviewRow, formatting};
@@ -9,11 +6,9 @@ use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
 
-/// One debuff across the enemies shown
 #[derive(Clone, PartialEq)]
 pub struct CoverageRow {
     debuff: RaidDebuff,
-    /// Players who applied it, most applications first
     suppliers: Vec<(String, u32)>,
     /// Discipline GUIDs that apply it
     able: Vec<i64>,
@@ -22,7 +17,6 @@ pub struct CoverageRow {
     unbuffed_dmg: f64,
 }
 
-/// One row per debuff over `targets`, the enemies shown in the matrix
 pub fn coverage_rows(targets: &[&RaidDebuffTarget], able: &[(RaidDebuff, Vec<i64>)]) -> Vec<CoverageRow> {
     RaidDebuff::ALL
         .into_iter()
@@ -57,14 +51,13 @@ pub fn coverage_rows(targets: &[&RaidDebuffTarget], able: &[(RaidDebuff, Vec<i64
 #[component]
 pub fn RaidDebuffCoverage(
     rows: Vec<CoverageRow>,
-    /// The enemy the rows are narrowed to; None for every enemy shown
+    /// None for every enemy shown
     on: Option<String>,
     overview: Signal<Vec<RaidOverviewRow>>,
     european: bool,
 ) -> Element {
     let overview = overview.read();
     let compact = |n: f64| formatting::format_compact_f64(n, european);
-    // A player's discipline icon, when the overview knows their discipline
     let icon = |name: &str| {
         let row = overview.iter().find(|p| p.name == name);
         let src = row

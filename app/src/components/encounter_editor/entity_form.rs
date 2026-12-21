@@ -1,5 +1,3 @@
-//! Entity (NPC roster) edit form, shown in the editor drawer
-
 use super::item_clipboard::CopyItemEntry;
 use crate::types::EncounterItem;
 use dioxus::prelude::*;
@@ -32,7 +30,6 @@ pub(super) fn EntityEditForm(
     let mut draft = use_signal(|| entity_for_draft);
     let mut just_saved = use_signal(|| false);
 
-    // Reset just_saved when user makes new changes after saving
     let original_for_effect = original.clone();
     use_effect(move || {
         if draft() != original_for_effect && just_saved() {
@@ -42,7 +39,6 @@ pub(super) fn EntityEditForm(
 
     let has_changes = use_memo(move || !just_saved() && draft() != original);
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
@@ -184,8 +180,6 @@ pub(super) fn EntityEditForm(
     }
 }
 
-/// One HP marker: threshold + label, its difficulty/size filters, and
-/// collapsible conditions
 #[component]
 fn HpMarkerRow(
     mut draft: Signal<EntityDefinition>,
@@ -263,7 +257,6 @@ fn HpMarkerRow(
     }
 }
 
-/// One shield: name and icon, start/end triggers, and HP per difficulty/size
 #[component]
 fn ShieldEditor(
     mut draft: Signal<EntityDefinition>,

@@ -1,7 +1,3 @@
-//! Personal challenge bests for the selected boss: the owner's best total and,
-//! on per-occurrence challenges, best single window, within the page's
-//! filters. A line opens its pull.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;
@@ -12,14 +8,13 @@ use crate::components::class_icons::get_class_icon;
 use crate::components::file_open::FileOpener;
 use crate::components::use_file_opener;
 
-/// One best: its value and the pull
 pub(super) struct Best<'a> {
     pub value: i64,
     pub per_second: Option<f32>,
     pub row: &'a PullRow,
 }
 
-/// A challenge value as shown: per second for amounts, raw for counts
+/// Per second for amounts, raw for counts
 pub(super) fn shown(value: i64, per_second: Option<f32>, european: bool) -> String {
     match per_second {
         Some(ps) => format!("{}/s", formatting::format_compact(ps as i64, european)),
@@ -27,7 +22,6 @@ pub(super) fn shown(value: i64, per_second: Option<f32>, european: bool) -> Stri
     }
 }
 
-/// The owner's best total and best single window of one challenge in `rows`
 pub(super) fn bests<'a>(rows: &[&'a PullRow], name: &str) -> (Option<Best<'a>>, Option<Best<'a>>) {
     let of = |r: &&'a PullRow| r.challenges.iter().find(|c| c.name == name).map(|c| (c, *r));
     let total = pick(rows.iter().filter_map(of).map(|(c, row)| Best {
@@ -45,7 +39,6 @@ pub(super) fn bests<'a>(rows: &[&'a PullRow], name: &str) -> (Option<Best<'a>>, 
     (total, single)
 }
 
-/// Challenge names in first-seen order
 pub(super) fn challenge_names<'a>(rows: &[&'a PullRow]) -> Vec<&'a str> {
     let mut names: Vec<&str> = Vec::new();
     for c in rows.iter().flat_map(|r| &r.challenges) {
@@ -70,14 +63,13 @@ fn pick<'a>(candidates: impl Iterator<Item = Best<'a>>) -> Option<Best<'a>> {
     })
 }
 
-/// Difficulty (tier, group size); bests only compare like with like
+/// (tier, group size); bests only compare like with like
 type Difficulty = (&'static str, u8);
 
 fn difficulty_of(r: &PullRow) -> Difficulty {
     difficulty_parts(&r.difficulty)
 }
 
-/// "SM 8", "VM 8", "MM 16"
 fn short_label((tier, size): Difficulty) -> String {
     let t = match tier {
         "Master" => "MM",
@@ -91,7 +83,6 @@ fn short_label((tier, size): Difficulty) -> String {
     }
 }
 
-/// Story < Veteran < Master, then 8 < 16
 fn rank((tier, size): Difficulty) -> (u8, u8) {
     let t = match tier {
         "Master" => 3,
@@ -131,7 +122,6 @@ pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>, european: bo
     }
     rsx! {
         div { class: "challenge-bests",
-            // One difficulty for every card, so they compare like with like
             if tiers.len() > 1 {
                 div { class: "filter-pills challenge-bests-tiers",
                     for t in tiers.iter().rev().copied() {
@@ -153,11 +143,9 @@ pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>, european: bo
     }
 }
 
-/// One challenge's best total and best single window on `rows`
 fn best_card(rows: &[&PullRow], name: &str, opener: FileOpener, european: bool) -> Element {
     let (total, single) = bests(rows, name);
 
-    // One block per best: label, the value large, then who and when
     let stat = |label: &'static str, b: Best| {
         let shown = shown(b.value, b.per_second, european);
         let icon = b.row.discipline_icon.as_deref().and_then(get_class_icon);

@@ -1,6 +1,3 @@
-//! Damage Taken summary: two small tables (damage types, mitigation) in one
-//! column layout: name, share, amount ("—" when there is none).
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;

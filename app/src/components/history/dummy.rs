@@ -1,6 +1,4 @@
-//! Dummy Parses: every training dummy kill, by discipline. Abandoned parses
-//! never reach this view, and hidden ones never count. One fetch of compact rows; the cards, the
-//! discipline table and the parse list are derived from them locally.
+//! Abandoned parses never reach this view, and hidden ones never count.
 
 use dioxus::prelude::*;
 
@@ -73,7 +71,6 @@ fn distinct(it: impl Iterator<Item = String>) -> Vec<String> {
     v
 }
 
-/// One discipline's kills, folded
 struct DisciplineLine<'a> {
     name: &'a str,
     role_icon: Option<&'a str>,
@@ -91,7 +88,7 @@ impl DisciplineLine<'_> {
     }
 }
 
-/// Most kills first; parses without a detected discipline are left out
+/// Parses without a detected discipline are left out
 fn by_discipline(rows: &[DummyRow]) -> Vec<DisciplineLine<'_>> {
     let mut out: Vec<DisciplineLine> = Vec::new();
     for r in rows {
@@ -110,7 +107,6 @@ fn by_discipline(rows: &[DummyRow]) -> Vec<DisciplineLine<'_>> {
     out
 }
 
-/// The cards' numbers over the counted parses
 struct Stats {
     best_dps: Option<i64>,
     avg_dps: Option<i64>,
@@ -130,7 +126,6 @@ impl Stats {
     }
 }
 
-/// DPS with its Parsely percentile, when rated
 fn dps_cell(r: &DummyRow, european: bool) -> Element {
     rsx! {
         td {
@@ -218,7 +213,6 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::
             sort_desc.toggle();
         } else {
             sort_key.set(key);
-            // Fastest kill first; everything else largest or newest first
             sort_desc.set(key != DummySort::Ttk);
         }
     };
@@ -401,7 +395,6 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::
                         tbody {
                             for r in rows.iter().take(limit) {
                                 {
-                                    // A day divider before each date's first parse when sorted by date
                                     let day = day_of(&r.timestamp).filter(|_| by_day);
                                     let new_day = day.filter(|d| last_day.replace(*d) != Some(*d));
                                     let path = r.path.clone();
@@ -424,7 +417,6 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::
                                                 }
                                             },
                                             td {
-                                                // Under a day divider the row only needs its time
                                                 if day.is_some() {
                                                     {crate::display::clock_iso(crate::display::clock_12h(), &r.timestamp, false)}
                                                 } else {

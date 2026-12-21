@@ -1,5 +1,3 @@
-//! Two-column layout shared by the Detailed, Rotation, Usage, Charts and Uptime views.
-
 use dioxus::prelude::*;
 
 use super::ability_table::ability_table;
@@ -52,13 +50,11 @@ pub(super) fn detailed_view(
 
     rsx! {
         div { class: "explorer-content",
-            // Entity breakdown sidebar
             {entity_sidebar(ctx, shown, european, on_source_click)}
 
             // The panels below are keyed in one-item lists: a single node's key
             // is ignored, and another encounter has to mount a new panel to fade in
             if matches!(shown, ViewMode::Charts) {
-                // Charts view in right column
                 for nav in [shown_encounter()] {
                 div { key: "{nav:?}", class: "charts-main",
                     if *entity_collapsed.read() {
@@ -92,7 +88,6 @@ pub(super) fn detailed_view(
                 }
                 }
             } else if matches!(shown, ViewMode::Rotation) {
-                // Rotation view in right column
                 for nav in [shown_encounter()] {
                 div { key: "{nav:?}", class: "ability-section",
                     if *entity_collapsed.read() {
@@ -140,7 +135,6 @@ pub(super) fn detailed_view(
                 }
                 }
             } else if matches!(shown, ViewMode::Usage) {
-                // Ability Usage view in right column
                 for nav in [shown_encounter()] {
                 div { key: "{nav:?}", class: "ability-section",
                     if *entity_collapsed.read() {
@@ -165,7 +159,6 @@ pub(super) fn detailed_view(
                 }
                 }
             } else if let Some(current_tab) = current_tab {
-            // Ability breakdown table
             div { class: "ability-section",
                 if *entity_collapsed.read() {
                     EntityPicker {
@@ -176,7 +169,6 @@ pub(super) fn detailed_view(
                         on_pick: on_source_click,
                     }
                 }
-                // DamageTaken summary panel
                 // Always laid out on this tab (dashes until the numbers are in), so
                 // nothing below it moves when they arrive
                 if current_tab == DataTab::DamageTaken {
@@ -209,7 +201,6 @@ pub(super) fn detailed_view(
                         }
                     }
                 }
-                // Header with breakdown controls only
                 div { class: "ability-header",
                     if current_tab == DataTab::DamageTaken {
                         div { class: "filter-pills", title: "What the table below shows",
@@ -222,16 +213,13 @@ pub(super) fn detailed_view(
                             }
                         }
                     }
-                    // Breakdown mode toggles (nested hierarchy)
-                    // Labels change based on tab: outgoing uses "Target", incoming uses "Source"
-                    // Instance mode only makes sense for damage tabs (NPCs have multiple spawns)
                     if !defensives_shown {
                     {
                         let tab = current_tab;
                         let is_outgoing = tab.is_outgoing();
                         let type_label = if is_outgoing { "Target Type" } else { "Source Type" };
                         let instance_label = if is_outgoing { "Target Instance" } else { "Source Instance" };
-                        // Instance mode only for Damage/DamageTaken (NPCs), not Healing (players don't have instances)
+                        // NPCs have instances, players don't
                         let show_instance = matches!(tab, DataTab::Damage | DataTab::DamageTaken);
                         rsx! {
                             div { class: "breakdown-controls",
@@ -271,10 +259,8 @@ pub(super) fn detailed_view(
                                                     let mut mode = *breakdown_mode.read();
                                                     mode.by_target_type = e.checked();
                                                     mode.by_entity = !e.checked() && selected_source.peek().is_none();
-                                                    // If disabling target type, also disable target instance
                                                     if !e.checked() {
                                                         mode.by_target_instance = false;
-                                                        // Re-enable ability if nothing else selected
                                                         mode.by_ability = true;
                                                     }
                                                     breakdown_mode.set(mode);
@@ -324,7 +310,6 @@ pub(super) fn detailed_view(
                         european: eu,
                     }
                 } else {
-                    // Table with dynamic columns (sortable)
                     {ability_table(ctx, current_tab, european)}
                 }
             }

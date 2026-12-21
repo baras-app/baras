@@ -1,41 +1,27 @@
-//! Toast notification system for displaying user-facing messages.
-//!
-//! Provides a global toast manager accessible via context, with auto-dismiss
-//! and manual close functionality.
-
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
 use crate::api;
 
-/// Severity level for toast notifications.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ToastSeverity {
-    /// Success messages - 5 second duration
+    /// 5 second duration
     Success,
-    /// Notices that need no action - 5 second duration
+    /// 5 second duration
     Info,
-    /// Warnings/errors - stay until dismissed
     Normal,
-    /// Critical errors - stay until dismissed
     Critical,
 }
 
-/// A single toast notification.
 #[derive(Clone)]
 pub struct Toast {
     pub id: u32,
     pub message: String,
     pub severity: ToastSeverity,
-    /// Optional clickable link displayed after the message.
     pub link: Option<String>,
-    /// Text a "Copy Parsely Link" action puts on the clipboard
     pub copy: Option<String>,
 }
 
-/// Global toast manager for showing notifications.
-///
-/// Access via `use_toast()` from any component.
 #[derive(Clone, Copy)]
 pub struct ToastManager {
     toasts: Signal<Vec<Toast>>,
@@ -43,7 +29,6 @@ pub struct ToastManager {
 }
 
 impl ToastManager {
-    /// Create a new toast manager with empty state.
     pub fn new() -> Self {
         Self {
             // Root-owned: `spawn_forever` tasks (the file opener) show toasts
@@ -52,16 +37,12 @@ impl ToastManager {
         }
     }
 
-    /// Show a toast notification.
-    ///
-    /// Success and Info auto-dismiss after 5 seconds; a failure stays until
-    /// closed so it can't be missed. Maximum 5 toasts are shown at once -
-    /// oldest is removed if exceeded.
+    /// Success and Info auto-dismiss after 5 seconds; a failure stays until closed. At most 5 shown, oldest dropped
     pub fn show(&mut self, message: impl Into<String>, severity: ToastSeverity) {
         self.show_id(message, severity);
     }
 
-    /// `show`, returning the toast's id for `dismiss`
+    /// Returns the toast's id for `dismiss`
     pub fn show_id(&mut self, message: impl Into<String>, severity: ToastSeverity) -> u32 {
         let id = *self.next_id.peek();
         *self.next_id.write() += 1;
@@ -74,7 +55,6 @@ impl ToastManager {
             copy: None,
         };
 
-        // Add toast, cap at 5 max (remove oldest if exceeded)
         {
             let mut toasts = self.toasts.write();
             if toasts.len() >= 5 {
@@ -89,9 +69,7 @@ impl ToastManager {
         id
     }
 
-    /// Auto-dismiss on a plain browser task rather than a Dioxus `spawn`: toasts
-    /// are also shown from Tauri event callbacks, outside the runtime, and the
-    /// timer must outlive whichever component asked for the toast.
+    /// A plain browser task, not a Dioxus `spawn`: toasts also come from Tauri callbacks outside the runtime, and the timer must outlive the asking component
     fn dismiss_after(&self, id: u32, duration_ms: u32) {
         let mut toasts = self.toasts;
         wasm_bindgen_futures::spawn_local(async move {
@@ -100,7 +78,6 @@ impl ToastManager {
         });
     }
 
-    /// Show a toast with a clickable link that auto-dismisses after `duration_ms`.
     pub fn show_with_link(
         &mut self,
         message: impl Into<String>,
@@ -130,8 +107,7 @@ impl ToastManager {
         self.dismiss_after(id, duration_ms);
     }
 
-    /// A success toast offering to copy `link`; it stays longer than a plain
-    /// one so the action can be reached after pasting the card.
+    /// Stays longer than a plain one so the action can be reached after pasting the card
     pub fn show_with_copy(&mut self, message: impl Into<String>, link: String) {
         // Shown as `Normal` so `show_id` sets no timer of its own
         let id = self.show_id(message, ToastSeverity::Normal);
@@ -142,7 +118,6 @@ impl ToastManager {
         self.dismiss_after(id, 10_000);
     }
 
-    /// Manually dismiss a toast by ID.
     pub fn dismiss(&mut self, id: u32) {
         self.toasts.write().retain(|t| t.id != id);
     }
@@ -154,23 +129,14 @@ impl Default for ToastManager {
     }
 }
 
-/// Initialize toast provider at app root.
-///
-/// Call this once in your App component before any children that might use toasts.
 pub fn use_toast_provider() -> ToastManager {
     use_context_provider(ToastManager::new)
 }
 
-/// Get the toast manager from context.
-///
-/// Use this in any component to show toasts.
 pub fn use_toast() -> ToastManager {
     use_context::<ToastManager>()
 }
 
-/// Toast container component - renders all active toasts.
-///
-/// Place this once at the end of your main layout.
 #[component]
 pub fn ToastFrame() -> Element {
     let mut manager = use_toast();

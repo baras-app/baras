@@ -1,6 +1,4 @@
-//! Scroll offsets of the History panes, remembered for the app session: a
-//! tab switch unmounts the pane, so each one saves on scroll and puts the
-//! offset back once its data has rendered.
+//! A tab switch unmounts the pane, so each saves on scroll and restores once its data has rendered.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -18,7 +16,6 @@ fn element(id: &str) -> Option<web_sys::Element> {
     web_sys::window()?.document()?.get_element_by_id(id)
 }
 
-/// Scroll the container with `id` back to its first row
 pub fn scroll_to_top(id: &'static str) {
     if let Some(el) = element(id) {
         el.set_scroll_top(0);
@@ -26,15 +23,13 @@ pub fn scroll_to_top(id: &'static str) {
     }
 }
 
-/// `onscroll` handler body for the element with `id`
 pub fn save_scroll(id: &'static str) {
     if let Some(el) = element(id) {
         OFFSETS.with(|o| o.borrow_mut().insert(id, el.scroll_top()));
     }
 }
 
-/// Put the saved offsets of `ids` back once `ready` first turns true after
-/// mount; two frames later, so the content has its height by then.
+/// Two frames after `ready` first turns true, so the content has its height
 pub fn use_restore_scroll(ids: &'static [&'static str], ready: bool) {
     let done = use_hook(|| Rc::new(Cell::new(false)));
     if ready && !done.get() {
@@ -57,12 +52,9 @@ pub fn use_restore_scroll(ids: &'static [&'static str], ready: bool) {
 // Incremental rendering
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Rows a long list renders at first, and adds per step
 pub const PAGE: usize = 100;
 
-/// Cap on a long list in the scroll container `id`: `PAGE` rows, then
-/// another page each time the user nears the bottom. `key` names what the
-/// list was built from (filter, selection, sort); a new key starts over.
+/// `key` names what the list was built from (filter, selection, sort); a new key starts over
 #[derive(Clone, Copy, PartialEq)]
 pub struct Paged {
     state: Signal<(String, usize)>,
@@ -80,7 +72,6 @@ impl Paged {
         if s.0 == key { s.1 } else { PAGE }
     }
 
-    /// `onscroll` body: remember the offset and grow the cap near the bottom
     pub fn on_scroll(mut self, id: &'static str, key: &str, total: usize) {
         save_scroll(id);
         let limit = self.limit(key);

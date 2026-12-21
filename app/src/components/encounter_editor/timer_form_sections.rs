@@ -1,6 +1,3 @@
-//! Timer form cards: what the timer is, how it shows and announces itself,
-//! and how long it runs
-
 use dioxus::prelude::*;
 
 use crate::components::SoundPicker;
@@ -15,7 +12,6 @@ use crate::utils::parse_hex_color;
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
 const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
 
-/// Overlays a timer can be shown on
 fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
     TimerDisplayTarget::all()
         .iter()
@@ -86,8 +82,7 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
 // Preferences: cosmetic fields of a built-in timer are the player's own
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The cosmetic fields this player set on a built-in timer, and how to drop one. `active`: the
-/// timer ships with the app (a player's own timer has no preferences: every field is theirs)
+/// `active`: the timer ships with the app (a player's own timer has no preferences: every field is theirs)
 #[derive(Clone, PartialEq)]
 pub(super) struct PrefFields {
     pub active: bool,
@@ -96,8 +91,7 @@ pub(super) struct PrefFields {
 }
 
 impl PrefFields {
-    /// The person icon after a preference field's label: gold with a reset once the player set
-    /// one of `fields`
+    /// Gold with a reset once the player set one of `fields`
     pub(super) fn mark(&self, fields: &'static [&'static str]) -> Option<Element> {
         if !self.active {
             return None;
@@ -225,7 +219,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                 on_input: move |v: String| draft.write().alert_text = (!v.is_empty()).then_some(v),
             }
             if d.is_alert {
-                // Instant alerts always fire on trigger: no choice needed
                 Field { label: "Alert On", help: "Instant alerts always fire when triggered",
                     span { class: "field-unit", "On Trigger (Instant)" }
                 }
@@ -241,7 +234,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                                 "Countdown" => AlertTrigger::Countdown,
                                 _ => AlertTrigger::None,
                             };
-                            // A sensible default window the first time Countdown is picked
                             if d.alert_on == AlertTrigger::Countdown && d.alert_countdown_secs.is_none() {
                                 d.alert_countdown_secs = Some(3.0);
                             }
@@ -276,7 +268,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                 CheckField { label: "Play a Sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
                     SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
-                    // Audio timing options (only for countdown timers)
                     if !d.is_alert {
                         Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration", mark: prefs.mark(&["audio_offset"]),
                             select {

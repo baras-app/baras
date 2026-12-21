@@ -1,6 +1,3 @@
-//! Cooldowns timeline of the Compare pop-up: boss casts, then one row per
-//! paired player with their cooldown presses.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration_f32;
@@ -15,12 +12,10 @@ use crate::components::mirror_names::{display_id, display_name};
 
 const ICON_PX: u32 = 18;
 
-/// Where a side's window starts and how long it is
 fn window_of(d: &CompareSideData) -> (f32, f32) {
     d.window.map_or((0.0, 0.0), |w| (w.start, w.end - w.start))
 }
 
-/// Seconds between axis ticks for a span
 fn tick_step(span: f32) -> f32 {
     match span {
         s if s <= 90.0 => 10.0,
@@ -29,7 +24,6 @@ fn tick_step(span: f32) -> f32 {
     }
 }
 
-/// The time axis above the rows
 fn axis(span: f32) -> Element {
     let step = tick_step(span);
     let ticks = (span / step).floor() as u32;
@@ -45,7 +39,6 @@ fn axis(span: f32) -> Element {
     }
 }
 
-/// One side's presses of a row, placed by time into the side's window
 fn track(letter: &'static str, marks: &[CastMark], start: f32, span: f32) -> Element {
     rsx! {
         div { class: "compare-tl-track compare-{letter}",
@@ -71,26 +64,21 @@ fn marks_of<'a>(rows: &'a [CastRow], name: Option<&str>) -> &'a [CastMark] {
 pub(super) fn Timeline(
     a: Shown,
     b: Shown,
-    /// Who recorded each pull
     loggers: (String, String),
-    /// Ranks the pairs, as in the players table
     metric: Metric,
     on_focus: EventHandler<(String, String)>,
 ) -> Element {
     let (a, b) = (a.data, b.data);
     let ((start_a, len_a), (start_b, len_b)) = (window_of(&a), window_of(&b));
     let span = len_a.max(len_b).max(1.0);
-    // Bosses of A, then any only B logged
     let mut bosses: Vec<&str> = a.boss_casts.iter().map(|r| r.name.as_str()).collect();
     for r in &b.boss_casts {
         if !bosses.contains(&r.name.as_str()) {
             bosses.push(&r.name);
         }
     }
-    // The same pairs as the players table
     let pairs = pair_players(&a.players, &b.players, |r| metric.of(r));
     rsx! {
-        // One gridline per axis tick
         div { class: "compare-tl", style: "--compare-grid: {tick_step(span) / span * 100.0}%;",
             {axis(span)}
             for name in bosses {
@@ -107,7 +95,6 @@ pub(super) fn Timeline(
             for (i, (x, y, _)) in pairs.iter().enumerate() {
                 div { key: "{i}", class: "compare-tl-row",
                     div {
-                        // A paired row opens the two players against each other
                         class: if x.is_some() && y.is_some() { "compare-tl-label compare-open" } else { "compare-tl-label" },
                         title: if x.is_some() && y.is_some() { "Compare these two players" },
                         onclick: {
@@ -118,7 +105,6 @@ pub(super) fn Timeline(
                                 }
                             }
                         },
-                        // The second name only when B's player is someone else
                         if x.map(|i| &a.players[i].name) != y.map(|j| &b.players[j].name) {
                             {player_cell_with(x.map(|i| &a.players[i]), (rating_of(&a, x.map(|i| &a.players[i])), None), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0]))}
                             {player_cell_with(y.map(|j| &b.players[j]), (rating_of(&b, y.map(|j| &b.players[j])), None), logger_mark(y.map(|j| &b.players[j]), &[&loggers.1]))}

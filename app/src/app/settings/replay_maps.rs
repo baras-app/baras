@@ -1,5 +1,3 @@
-//! Replay maps row of Settings → Statistics: map downloads and the maps kept on this computer.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;
@@ -9,7 +7,6 @@ use crate::api;
 #[component]
 pub(super) fn ReplayMapSettings(initial: bool) -> Element {
     let mut downloads = use_signal(|| initial);
-    // Bytes of downloaded maps on disk
     let mut stored = use_resource(api::get_replay_map_storage);
     let stored_mb = stored.read().unwrap_or(0) as f64 / 1_000_000.0;
 

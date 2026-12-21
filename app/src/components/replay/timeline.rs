@@ -1,8 +1,3 @@
-//! The replay's scrubber: phases as bands on the bar with their names under
-//! it, deaths as marks over it, and a playhead. Click or drag to seek; click a
-//! death to land before it, a phase name to land on its start. A time range
-//! selected in the explorer is the part that plays; the rest is dimmed.
-
 use dioxus::prelude::*;
 
 use baras_types::{PhaseSegment, ReplayEntityKind, formatting};
@@ -10,11 +5,8 @@ use baras_types::{PhaseSegment, ReplayEntityKind, formatting};
 use super::{DEATH_LEAD_SECS, ReplayState};
 
 const TIMELINE_ID: &str = "replay-timeline";
-/// Rows the phase names are spread over when they do not fit side by side
 const LANES: usize = 2;
-/// Bar width assumed before it has been laid out
 const ASSUMED_BAR_PX: f64 = 600.0;
-/// Room a name needs: this much per letter, plus padding
 const LETTER_PX: f32 = 6.0;
 const LABEL_PAD_PX: f32 = 12.0;
 
@@ -22,7 +14,6 @@ fn mmss(secs: f32) -> String {
     formatting::format_duration(secs.max(0.0) as i64)
 }
 
-/// Playback time under a pointer position, from where it is over the bar
 fn time_at(client_x: f64, duration: f32) -> Option<f32> {
     let bar = web_sys::window()?.document()?.get_element_by_id(TIMELINE_ID)?;
     let rect = bar.get_bounding_client_rect();
@@ -30,20 +21,15 @@ fn time_at(client_x: f64, duration: f32) -> Option<f32> {
     Some(share as f32 * duration)
 }
 
-/// Where a phase's name goes under the bar
 #[derive(Clone, Copy)]
 struct LabelSlot {
     lane: usize,
-    /// Percent of the bar's width
     left: f32,
     /// Moved left of the phase's start to stay inside the bar
     shifted: bool,
 }
 
-/// A slot per phase whose name has room: each name starts under its phase and
-/// takes the first lane free there. A name with no room in any lane is left
-/// out (its band still names it on hover), except the phase being played,
-/// which is always named.
+/// Each name takes the first free lane under its phase; one with no room is left out (its band names it on hover), except the phase being played
 fn label_slots(phases: &[PhaseSegment], duration: f32, bar_px: f32, now: f32) -> Vec<Option<LabelSlot>> {
     let mut free = [0.0f32; LANES];
     phases
@@ -79,7 +65,6 @@ pub(super) fn Timeline() -> Element {
             player.seek(t);
         }
     };
-    // Fixed for the fight: (time, entity id, name) per player death
     let deaths = use_hook(|| {
         let deaths: Vec<(f32, i64, String)> = state
             .loaded
@@ -95,7 +80,6 @@ pub(super) fn Timeline() -> Element {
     // Follows the bar's real width, so the names are fitted again when it changes
     let mut bar_px = use_signal(|| ASSUMED_BAR_PX);
     let slots = label_slots(&state.phases, duration, bar_px() as f32, now);
-    // Playback time under the pointer
     let mut hover = use_signal(|| None::<f32>);
     let lanes = slots.iter().flatten().map(|s| s.lane + 1).max().unwrap_or(0);
 

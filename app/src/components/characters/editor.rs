@@ -1,6 +1,3 @@
-//! Add / edit one character: the fields the logs cannot know, plus manual
-//! lockout marks for kills made without logging.
-
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
@@ -17,7 +14,6 @@ use crate::components::{NumberInput, ToastSeverity, use_toast};
 use super::lockouts::{tier_short, until};
 
 const SERVER_OPTIONS: &str = "character-server-options";
-/// Select value that switches the guild field to typing a new name
 const NEW_GUILD: &str = "__new_guild__";
 const OPERATION_OPTIONS: &str = "character-operation-options";
 const TIERS: &[(&str, &str)] = &[
@@ -26,14 +22,12 @@ const TIERS: &[(&str, &str)] = &[
     ("Master", "Master Mode"),
 ];
 
-/// What the editor opens on: a saved or discovered row, or nothing (new)
 #[derive(Clone, PartialEq)]
 pub struct EditTarget {
     pub record: CharacterRecord,
     pub previous_key: Option<String>,
     pub lockouts: Vec<Lockout>,
     pub timers: Vec<TimerCount>,
-    /// The row's classes, logged ones included
     pub classes: Vec<String>,
 }
 
@@ -70,8 +64,7 @@ impl From<&CharacterRow> for EditTarget {
     }
 }
 
-/// `i`-th filled slot, "" when empty. Selects mark their option `selected`
-/// rather than setting `value`: a value set before the options mount is dropped.
+/// "" when empty. Selects mark their option `selected`: a `value` set before the options mount is dropped
 fn slot(v: &[String], i: usize) -> &str {
     v.get(i).map_or("", String::as_str)
 }
@@ -87,21 +80,17 @@ fn set_slot(v: &mut Vec<String>, i: usize, value: String) {
 pub fn CharacterEditor(
     target: EditTarget,
     servers: Vec<String>,
-    /// Guilds already entered on other characters
     guilds: Vec<String>,
     operations: Vec<OperationRef>,
-    /// Operations with a timed run, for the timers section
     timer_operations: Vec<OperationRef>,
     class_disciplines: BTreeMap<String, Vec<IconLabel>>,
     on_close: EventHandler<()>,
-    /// Something was written; the roster should reload
     on_saved: EventHandler<()>,
 ) -> Element {
     let mut toast = use_toast();
     let mut rec = use_signal(|| target.record.clone());
     let mut faction = use_signal(|| target.record.faction);
     let key = target.previous_key.clone();
-    // A pick list of the guilds already entered; typing only for a new one
     let has_guilds = !guilds.is_empty();
     let mut guild_typing =
         use_signal(|| !has_guilds || !(target.record.guild.is_empty() || guilds.contains(&target.record.guild)));
@@ -205,7 +194,6 @@ pub fn CharacterEditor(
                                 value: "{rec.read().guild}",
                                 autofocus: has_guilds,
                                 oninput: move |e| rec.write().guild = e.value(),
-                                // Left empty: back to the list
                                 onblur: move |_| if has_guilds && rec.read().guild.trim().is_empty() { guild_typing.set(false) },
                             }
                         } else {

@@ -1,5 +1,3 @@
-//! A note under the log folder setting when the logs sit in OneDrive.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -9,7 +7,6 @@ use crate::components::{ToastSeverity, use_toast};
 pub(super) fn OneDriveNote(dir: String) -> Element {
     let mut toast = use_toast();
     let mut dismissed = use_signal(|| true);
-    // Re-checked whenever the log folder changes
     let on_onedrive = use_resource(use_reactive!(|dir| async move { api::is_onedrive_path(&dir).await }));
     use_future(move || async move {
         dismissed.set(api::get_config().await.is_none_or(|c| c.onedrive_note_dismissed));

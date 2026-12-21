@@ -1,6 +1,3 @@
-//! The overview table's columns: what each one shows, and the picker that
-//! chooses which are displayed and in what order (one layout for PvE, one for PvP).
-
 use dioxus::prelude::*;
 
 use baras_types::{OverviewColumn, UiSessionState, formatting};
@@ -20,7 +17,6 @@ pub enum Group {
 }
 
 impl Group {
-    /// Cell color class
     pub fn class(self) -> &'static str {
         match self {
             Self::Damage => "dmg",
@@ -62,8 +58,7 @@ pub struct ColumnDef {
 }
 
 impl ColumnDef {
-    /// Per-second rates carry the comparison and keep their full color;
-    /// totals, percentages and counts sit back as supporting figures
+    /// Rates carry the comparison and keep full color; totals, percentages and counts sit back
     pub fn is_rate(&self) -> bool {
         matches!(
             self.id,
@@ -82,7 +77,6 @@ impl ColumnDef {
         )
     }
 
-    /// Cell classes: group color, toned down for supporting columns and zeros
     pub fn cell_class(&self, value: f64) -> String {
         format!(
             "{}{}{}",
@@ -116,7 +110,6 @@ const fn col(
 use Format::{Compact, Decimal, Pct};
 use OverviewColumn as C;
 
-/// Every column, in the order the picker lists the hidden ones
 pub static COLUMNS: [ColumnDef; 28] = [
     col(
         C::DamageTotal,
@@ -376,8 +369,6 @@ pub fn column(id: OverviewColumn) -> &'static ColumnDef {
     COLUMNS.iter().find(|c| c.id == id).unwrap_or(&COLUMNS[0])
 }
 
-/// Checklist behind the table's columns button: shown columns first, in
-/// table order, each movable up or down; the hidden ones below
 #[component]
 pub fn OverviewColumnMenu(
     mut state: Signal<UiSessionState>,
@@ -400,7 +391,6 @@ pub fn OverviewColumnMenu(
            if open() {
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                    div { class: "nav-menu-list overview-columns-list",
-                       // Parsely ratings: the badges in this table, on boss rows and on the encounter strip
                        if state.read().parsely_percentiles {
                            button {
                                class: if show_percentiles { "nav-menu-item active" } else { "nav-menu-item" },

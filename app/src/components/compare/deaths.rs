@@ -1,6 +1,3 @@
-//! Deaths inside the compared windows, both pulls in one list by time into
-//! each window: who died first, and to what
-
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration_f32;
@@ -10,8 +7,6 @@ use super::numbers::player_cell;
 use super::{Card, Shown};
 use crate::components::PlayerName;
 
-/// A side's deaths inside its window: seconds into the window, the death and
-/// its player's row and item rating
 fn in_window(s: &Shown) -> Vec<(f32, &PlayerDeath, Option<&RaidOverviewRow>, Option<u16>)> {
     let Some(w) = s.data.window else { return Vec::new() };
     s.data
@@ -29,7 +24,6 @@ fn in_window(s: &Shown) -> Vec<(f32, &PlayerDeath, Option<&RaidOverviewRow>, Opt
         .collect()
 }
 
-/// One row per death of either pull, earliest first; nothing when neither has one
 #[component]
 pub(super) fn Deaths(a: Shown, b: Shown, labels: (String, String)) -> Element {
     let mut rows: Vec<_> = [(&a, &labels.0), (&b, &labels.1)]

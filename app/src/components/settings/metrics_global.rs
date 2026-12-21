@@ -1,6 +1,3 @@
-//! Options shared by every metric overlay (bar sizing, class colors): the
-//! global values and one overlay's overrides of them.
-
 use dioxus::prelude::*;
 
 use crate::components::Slider;
@@ -11,7 +8,6 @@ use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FrameRow, StyleRow, WINDOW_ROWS};
 use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, Section, SelectRow};
 
-/// The eight class colors: label and field
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
     ("Sorcerer / Sage", |c| &mut c.sorcerer_sage),
     ("Assassin / Shadow", |c| &mut c.assassin_shadow),
@@ -42,7 +38,6 @@ fn icon_mode_from(key: &str) -> ClassIconMode {
     }
 }
 
-/// Options every metric overlay follows: the All Metrics entry of the overlay selector
 #[component]
 pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     let s = draft.current();
@@ -106,7 +101,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     }
 }
 
-/// One shared metric option an overlay may override; each follows All Metrics until changed
+/// Each follows All Metrics until changed
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
     DynamicBackground,
@@ -117,7 +112,6 @@ pub enum MetricRow {
 }
 
 impl MetricRow {
-    /// Whether the overlay has its own value
     pub fn is_set(self, a: &OverlayAppearanceConfig) -> bool {
         let o = &a.overrides;
         match self {
@@ -153,7 +147,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             }
         }
     };
-    // How to drop the overlay's own value, and the control
     let custom = row.is_set(&a);
     let (reset, control): (fn(&mut OverlayAppearanceConfig), Element) = match row {
         MetricRow::DynamicBackground => (

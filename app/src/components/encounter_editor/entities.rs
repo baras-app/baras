@@ -1,9 +1,3 @@
-//! Entity editing tab
-//!
-//! CRUD for boss entity (NPC) roster definitions.
-//! Entities define which NPCs are bosses, adds, triggers, and kill targets.
-//! Uses EntityDefinition DSL type directly.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -20,15 +14,14 @@ use super::tabs::EncounterData;
 // Entities Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Create a default entity definition
 fn default_entity(name: String) -> EntityDefinition {
     EntityDefinition {
         name,
         ids: vec![],
         is_boss: false,
-        triggers_encounter: None, // Uses is_boss default
+        triggers_encounter: None,
         is_kill_target: false,
-        show_on_hp_overlay: None, // Uses is_boss default
+        show_on_hp_overlay: None,
         hp_markers: vec![],
         shields: vec![],
         pushes_at: None,
@@ -37,20 +30,17 @@ fn default_entity(name: String) -> EntityDefinition {
     }
 }
 
-/// Column names, in the order of the rows' grid
 const COLUMNS: [Column; 3] = [
     Column::new("Name", "", "Sort by name"),
     Column::new("Flags", "", "How the encounter treats the entity"),
     Column::new("NPC IDs", "col-dim col-num", "How many game ids the entity matches"),
 ];
 
-/// Flags as the row tags them: (label, tag class)
 fn flags(e: &EntityDefinition) -> Vec<(String, &'static str)> {
     let mut out = Vec::new();
     if e.is_boss {
         out.push(("Boss".to_string(), "tag-danger"));
     }
-    // triggers_encounter defaults to is_boss when None
     if e.triggers_encounter.unwrap_or(e.is_boss) {
         out.push(("Trigger".to_string(), "tag-warning"));
     }
@@ -77,7 +67,6 @@ fn sort_text(col: usize, e: &EntityDefinition) -> String {
     }
 }
 
-/// Column the entities list is sorted by (session-wide)
 static ENTITY_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMNS));
 
 #[component]
@@ -88,14 +77,12 @@ pub fn EntitiesTab(
     on_status: EventHandler<(String, bool)>,
 ) -> Element {
     let guard = use_drawer_guard();
-    // Extract entities from BossWithPath
     let entities = boss_with_path.boss.entities.clone();
     let mut sorted_entities = entities.clone();
     sort_by_column(&mut sorted_entities, ENTITY_SORT(), sort_text);
 
     rsx! {
         div { class: "def-tab",
-            // Header
             div { class: "flex items-center justify-between mb-sm editor-tab-header",
                 div { class: "flex items-center gap-sm",
                     ListCount { shown: entities.len(), total: entities.len(), noun: "entities" }
@@ -148,11 +135,9 @@ pub fn EntitiesTab(
                 }
             }
 
-            // Entity list
             if entities.is_empty() {
                 div { class: "empty-state text-sm", "No entities defined" }
             } else {
-                // The column names sit outside the scrolling rows
                 div { class: "def-table",
                     ListHead { cols: "entity-cols", columns: &COLUMNS, sort: ENTITY_SORT.signal() }
                     div { class: "def-list",
@@ -205,13 +190,11 @@ fn EntityRow(
     let mut is_dirty = use_signal(|| false);
     let id_count = entity.ids.len();
 
-    // Extract context for API calls
     let boss_id = boss_with_path.boss.id.clone();
     let file_path = boss_with_path.file_path.clone();
 
     rsx! {
         div { class: "list-item", class: if expanded { "expanded" },
-            // Header row
             div {
                 class: "list-item-header def-row entity-cols",
                 onclick: move |_| on_toggle.call(()),
@@ -229,7 +212,6 @@ fn EntityRow(
                 span { class: "col-dim col-num", "{id_count}" }
             }
 
-            // Expanded content
             if expanded {
                 {
                     let all_entities_for_save = all_entities.clone();
@@ -251,7 +233,6 @@ fn EntityRow(
                                 let item = EncounterItem::Entity(updated.clone());
                                 // Entity uses name as ID, so pass original_name for lookup
                                 let orig_id = if original_name != updated.name { Some(original_name.clone()) } else { None };
-                                // Update parent state synchronously so props refresh and dirty indicator clears
                                 let new_list: Vec<_> = all.iter()
                                     .map(|e| if e.name == original_name { updated.clone() } else { e.clone() })
                                     .collect();

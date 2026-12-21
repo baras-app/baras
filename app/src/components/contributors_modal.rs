@@ -1,15 +1,10 @@
-//! Contributors modal — credits popup listing project contributors.
-
 use dioxus::prelude::*;
 
 use crate::api;
 
-/// A project contributor. Edit this list to add/remove entries.
 struct Contributor {
     name: &'static str,
-    /// What they contributed (e.g. "Core development", "Encounter definitions")
     role: &'static str,
-    /// Optional link (GitHub profile, etc.)
     url: Option<&'static str>,
 }
 

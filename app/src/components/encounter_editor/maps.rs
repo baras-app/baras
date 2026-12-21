@@ -1,7 +1,4 @@
-//! Maps tab: the replay maps of a boss, one entry per floor or room.
-//!
-//! Entries are saved as a whole list: their order decides which map an
-//! entity is on when several contain it.
+//! Entries are saved as a whole list: their order decides which map an entity is on when several contain it.
 
 use dioxus::prelude::*;
 
@@ -14,7 +11,6 @@ use crate::components::editor_drawer::EditorDrawer;
 use crate::components::form_fields::{CheckField, NumberField, PickField, TextField};
 use crate::types::BossWithPath;
 
-/// A number box's text for an optional value
 fn opt_text(value: Option<f32>) -> String {
     value.map(|v| v.to_string()).unwrap_or_default()
 }
@@ -28,7 +24,6 @@ fn parse_opt(text: &str, current: Option<f32>) -> Option<f32> {
     }
 }
 
-/// The four edges of a rectangle as number rows
 #[component]
 fn RectFields(rect: MapRect, on_change: EventHandler<MapRect>) -> Element {
     let edge = move |label: &'static str, value: f32, set: fn(&mut MapRect, f32)| {

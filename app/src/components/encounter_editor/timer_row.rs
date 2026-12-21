@@ -1,6 +1,3 @@
-//! One row of the timers list (name, id, trigger, overlays, toggles)
-//! and its columns
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -12,7 +9,6 @@ use crate::types::{BossTimerDefinition, BossWithPath, EncounterItem};
 use super::tabs::EncounterData;
 use super::timer_form::TimerEditForm;
 
-/// Column names, in the order of the rows' grid
 pub(super) const COLUMNS: [Column; 7] = [
     Column::BLANK,
     Column::new("Name", "", "Sort by name"),
@@ -23,7 +19,6 @@ pub(super) const COLUMNS: [Column; 7] = [
     Column::BLANK,
 ];
 
-/// What `t` sorts by in column `col` of [`COLUMNS`]
 pub(super) fn sort_text(col: usize, t: &BossTimerDefinition) -> String {
     match col {
         2 => t.id.clone(),

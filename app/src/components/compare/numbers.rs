@@ -1,6 +1,3 @@
-//! Numbers of the Compare pop-up: the metric, its tables and the change
-//! between the pulls.
-
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
@@ -16,7 +13,6 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
 use crate::display::show_item_rating;
 
-/// Abilities listed under Damage Taken by Ability
 const TAKEN_ROWS: usize = 8;
 
 pub(super) fn cell(v: Option<f64>, european: bool) -> String {
@@ -31,8 +27,7 @@ pub(super) fn num(v: f64, european: bool) -> String {
     }
 }
 
-/// The opened pull against the other (A − B): "+7.7%" (none when B is 0),
-/// "+11.9K", and the class that colors them. None when even.
+/// A − B: "+7.7%" (none when B is 0), "+11.9K", and the coloring class. None when even
 fn change_parts(
     a: f64,
     b: f64,
@@ -58,7 +53,6 @@ fn change_parts(
     Some((pct, format!("{sign}{}", num(d.abs(), european)), class))
 }
 
-/// The change cell between the two values: the percent, the amount on hover
 pub(super) fn change_cell(a: Option<f64>, b: Option<f64>, lower_is_better: Option<bool>, european: bool) -> Element {
     let parts = a.zip(b).map(|(a, b)| change_parts(a, b, lower_is_better, european));
     match parts {
@@ -71,7 +65,6 @@ pub(super) fn change_cell(a: Option<f64>, b: Option<f64>, lower_is_better: Optio
     }
 }
 
-/// The Change head's tooltip: which way the difference runs
 pub(super) fn change_title(labels: &(String, String)) -> String {
     format!(
         "How {} differs from {}, in percent of {}. Hover a value for the amount",
@@ -79,14 +72,11 @@ pub(super) fn change_title(labels: &(String, String)) -> String {
     )
 }
 
-/// Column heads: what the rows are, each side by its label, the change between them
 #[component]
 pub(super) fn Head(
     first: &'static str,
     labels: (String, String),
-    /// B's own name column, after its value
-    #[props(default)]
-    last: Option<&'static str>,
+    #[props(default)] last: Option<&'static str>,
 ) -> Element {
     rsx! {
         thead {
@@ -153,8 +143,7 @@ pub(super) fn TakenTable(
     }
 }
 
-/// When `name` first died inside the side's window, so a low number reads as a death
-/// (players, deaths of players inside the window) of one side
+/// (players, deaths of players inside the window)
 fn headcount(d: &CompareSideData) -> (usize, usize) {
     let players: Vec<&str> = d
         .players
@@ -171,7 +160,6 @@ fn headcount(d: &CompareSideData) -> (usize, usize) {
     (players.len(), deaths)
 }
 
-/// "8" when both sides agree, else "8 / 7"
 fn both(a: usize, b: usize) -> String {
     if a == b { a.to_string() } else { format!("{a} / {b}") }
 }
@@ -184,7 +172,6 @@ fn died_at(d: &CompareSideData, name: &str) -> Option<f32> {
         .map(|x| x.death_time_secs)
 }
 
-/// A skull in a side's color when that player died inside that side's window
 fn death_mark(d: &CompareSideData, r: Option<&RaidOverviewRow>, letter: &'static str, label: &str) -> Element {
     let Some(t) = r.and_then(|r| died_at(d, &r.name)) else {
         return rsx! {};
@@ -194,7 +181,6 @@ fn death_mark(d: &CompareSideData, r: Option<&RaidOverviewRow>, letter: &'static
     }
 }
 
-/// Who recorded the pull: the player whose name is one of `loggers`
 pub(super) fn logger_mark(r: Option<&RaidOverviewRow>, loggers: &[&String]) -> Element {
     if !r.is_some_and(|r| loggers.contains(&&r.name)) {
         return rsx! {};
@@ -204,19 +190,15 @@ pub(super) fn logger_mark(r: Option<&RaidOverviewRow>, loggers: &[&String]) -> E
     }
 }
 
-/// `r`'s item rating logged at the start of side `d`'s pull
 pub(super) fn rating_of(d: &CompareSideData, r: Option<&RaidOverviewRow>) -> Option<u16> {
     d.item_ratings.get(&r?.name).copied()
 }
 
-/// Discipline icon, name and item rating; the discipline's name is the icon's
-/// tooltip. `ratings` are the A and B pulls' when one name stands for both
-/// (shown as "(343 / 350)" when they differ), else the one side's and `None`.
+/// `ratings`: both pulls' when one name stands for both ("(343 / 350)" when they differ), else one side's and `None`
 pub(super) fn player_cell(r: Option<&RaidOverviewRow>, ratings: (Option<u16>, Option<u16>)) -> Element {
     player_cell_with(r, ratings, rsx! {})
 }
 
-/// `player_cell` with marks after the name
 pub(super) fn player_cell_with(
     r: Option<&RaidOverviewRow>,
     ratings: (Option<u16>, Option<u16>),
@@ -255,7 +237,6 @@ pub(super) fn PlayerTable(
     b: Shared<CompareSideData>,
     metric: Metric,
     labels: (String, String),
-    /// Who recorded each pull
     loggers: (String, String),
     european: bool,
     on_focus: EventHandler<(String, String)>,
@@ -289,7 +270,6 @@ pub(super) fn PlayerTable(
     };
     let (total_a, total_b) = (total(&a), total(&b));
     let (count_a, count_b) = (headcount(&a), headcount(&b));
-    // The players' own crits, where the metric has them
     let crits = |r: Option<&RaidOverviewRow>| r.and_then(|r| metric.crits(r));
     let has_crits = metric.crits(&RaidOverviewRow::default()).is_some();
     let foot_span = 1 + usize::from(mixed) + if has_crits { 4 } else { 0 };
@@ -315,9 +295,7 @@ pub(super) fn PlayerTable(
                     for (i, (x, y)) in rows.iter().enumerate() {
                         tr {
                             key: "{i}",
-                            // A paired row opens the two players against each other
                             class: if x.is_some() && y.is_some() { "compare-open" },
-                            // The players who logged the pulls stand out
                             class: if x.is_some_and(|r| r.name == loggers.0) || y.is_some_and(|r| r.name == loggers.1) { "compare-focus-row" },
                             title: if x.is_some() && y.is_some() { "Compare these two players" },
                             onclick: {
@@ -368,8 +346,7 @@ pub(super) fn PlayerTable(
                         td { class: "num", {cell(total_a, european)} }
                         {change_cell(total_a, total_b, lower, european)}
                         td { class: "num", {cell(total_b, european)} }
-                        // One cell under the second name, the crits and the chevron, never a
-                        // twin of the head's conditional cells
+                        // One cell under the second name, the crits and the chevron, never a twin of the head's conditional cells
                         td { colspan: "{foot_span}" }
                     }
                 }

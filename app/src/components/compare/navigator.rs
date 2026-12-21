@@ -1,6 +1,3 @@
-//! Top of the Compare pop-up: how much of each pull is compared, and the
-//! phase strips of both pulls on one time axis, where a phase is picked.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration_f32;
@@ -10,12 +7,9 @@ use super::Shown;
 use super::rotation::{VIEW_SECS, view_start};
 use crate::components::phase_timeline::phase_color;
 
-/// The slider never cuts shorter than this
 const MIN_CUT_SECS: f32 = 10.0;
 
-/// How much of each pull is compared: the phase picked on the strips, if any,
-/// and how far into it (or into the pulls) both run; the slider's end is the
-/// whole phase or pull. Clear goes back to the whole pulls.
+/// The slider's end is the whole phase or pull; Clear goes back to the whole pulls
 #[component]
 pub(super) fn CutBar(cut: Signal<CompareCut>, a: EncounterTimeline, b: EncounterTimeline) -> Element {
     // Follows the thumb while dragging; the cut itself changes on release.
@@ -26,7 +20,6 @@ pub(super) fn CutBar(cut: Signal<CompareCut>, a: EncounterTimeline, b: Encounter
         CompareCut::Phase { phase_id, instance, .. } => Some((phase_id.clone(), *instance)),
         _ => None,
     };
-    // What the slider runs along: each side's run of the phase, else each pull
     let run_len = |t: &EncounterTimeline| match &phase {
         Some((id, n)) => t
             .phases
@@ -99,21 +92,17 @@ pub(super) fn CutBar(cut: Signal<CompareCut>, a: EncounterTimeline, b: Encounter
     }
 }
 
-/// Start and length of a side's window
 fn window_of(s: &Shown) -> (f32, f32) {
     s.data.window.map_or((0.0, 0.0), |w| (w.start, w.end - w.start))
 }
 
-/// The phase strips of both pulls. With `scrub` (the player view) they move
-/// the rotation's window instead of picking a phase: it is outlined on each.
+/// With `scrub` (the player view) they move the rotation's window instead of picking a phase
 #[component]
 pub(super) fn Strips(
     a: Shown,
     b: Shown,
     on_phase: EventHandler<(String, i64)>,
-    /// The phase run compared, if one is
-    #[props(default)]
-    picked: Option<(String, i64)>,
+    #[props(default)] picked: Option<(String, i64)>,
     #[props(default)] scrub: Option<Signal<f32>>,
 ) -> Element {
     let scale = a
@@ -140,7 +129,6 @@ pub(super) fn Strips(
         .collect();
     let ((start_a, len_a), (start_b, len_b)) = (window_of(&a), window_of(&b));
     let len = len_a.max(len_b);
-    // Where the rotation's window starts, in seconds into the compared windows
     let at = scrub.map(|s| view_start(s(), len));
     rsx! {
         div { class: "compare-strips",
@@ -176,8 +164,7 @@ pub(super) fn Strips(
     }
 }
 
-/// Where a time label sits on an axis, `pct` along it: centered on its tick,
-/// but held inside the axis at either end
+/// Centered on its tick, but held inside the axis at either end
 pub(super) fn tick_style(pct: f32) -> String {
     let shift = match pct {
         p if p < 3.0 => 0.0,
@@ -199,7 +186,6 @@ fn Strip(
 ) -> Element {
     let t = &side.data.timeline;
     let len = |t: &EncounterTimeline, p: &PhaseSegment| p.end_secs.min(t.duration_secs) - p.start_secs;
-    // A's length minus B's for the same run of a phase, when B has it
     let diff = |p: &PhaseSegment| {
         let o = &versus.as_ref()?.data.timeline;
         let q = o
@@ -210,7 +196,6 @@ fn Strip(
         (d.abs() >= 1.0).then(|| format!("{}{}", if d > 0.0 { "+" } else { "−" }, format_duration_f32(d.abs())))
     };
     let pct = move |secs: f32| secs / scale * 100.0;
-    // Outside the compared window: dimmed, still readable
     let (win_start, win_end) = side.data.window.map_or((0.0, 0.0), |w| (w.start, w.end));
     rsx! {
         div { class: "compare-strip compare-{side.letter}",

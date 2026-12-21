@@ -1,8 +1,3 @@
-//! Notes editing tab
-//!
-//! Freeform Markdown text editor for encounter notes.
-//! Notes are displayed on the Notes overlay during gameplay.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -25,7 +20,6 @@ pub fn NotesTab(
 
     let boss_id = boss_with_path.boss.id.clone();
     let file_path = boss_with_path.file_path.clone();
-    // Button and Ctrl+S
     let save = use_callback(move |_: ()| {
         if !is_dirty() || is_saving() {
             return;
@@ -48,7 +42,6 @@ pub fn NotesTab(
     });
 
     rsx! {
-        // The list side: what notes are for and the Markdown they support
         div { class: "notes-tab text-sm text-muted",
             p { "Notes show on the Notes overlay during this encounter." }
             p {

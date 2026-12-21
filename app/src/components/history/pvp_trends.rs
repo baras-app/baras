@@ -1,11 +1,4 @@
-//! PvP performance over time: one small chart per scoreboard number, the
-//! logging character's in-game totals (not per-minute rates, which the
-//! scoreboard does not show). Matches are numbered 1…n in time order: a
-//! time axis would squeeze a night of matches into one column and stretch
-//! the months without any. Large totals are a line through the matches;
-//! counts that only take a few small values (kills, deaths, medals) are a
-//! bar per match. Every mark takes its chart's color; the result is in the
-//! tooltip. Clicking a match opens it.
+//! Matches are numbered 1…n in time order: a time axis would squeeze a night into one column and stretch the months without any.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -28,17 +21,12 @@ use crate::components::use_file_opener;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
-// Tooltip text colors (HTML, so the theme's variables resolve there)
+// HTML, so the theme's variables resolve there
 const WIN_COLOR: &str = "var(--color-success)";
 const LOSS_COLOR: &str = "var(--color-error)";
 const UNDECIDED_COLOR: &str = "var(--text-muted)";
 
-/// One chart: element id, title, the number it plots, its color (a theme
-/// token: each chart has one series, so the color only says what kind of
-/// number it is: damage, healing, protection, taken, a count, deaths), and
-/// whether values are large totals (compact "1.24M", a line) or small
-/// counts (bars), and whether its highest match is a personal best (not
-/// for damage taken or deaths)
+/// `color` is a theme token saying what kind of number it is (each chart has one series)
 pub(super) struct Metric {
     id: &'static str,
     pub(super) title: &'static str,
@@ -115,7 +103,6 @@ pub(super) const METRICS: [Metric; 8] = [
     },
 ];
 
-/// Tooltip on the hovered dot; reads the fields `point` puts on it
 pub(super) const TOOLTIP: &str = "var d = params.data; if (!d || !d.when) return '';\
     return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">#' + d.n + ' · ' + d.when + '</div>'\
       + '<div>' + d.map + (d.result ? ' · <span style=\"color:' + d.rc + '\">' + d.result + '</span>' : '') + '</div>'\
@@ -124,18 +111,15 @@ pub(super) const TOOLTIP: &str = "var d = params.data; if (!d || !d.when) return
       + (d.trend ? d.window + '-match average: <b>' + d.trend + '</b><br>' : '')\
       + 'Overall average: <b>' + d.mean + '</b></div>';";
 
-/// Matches before a chart draws its trend line: on fewer, a running average
-/// only wobbles with each match
+/// On fewer matches, a running average only wobbles with each match
 const TREND_MIN: usize = 30;
 
-/// Running-average window: a tenth of the matches, within 5..=25, so the
-/// line smooths about as much at 40 matches as at 400
+/// A tenth of the matches, within 5..=25, so the line smooths about as much at 40 matches as at 400
 fn trend_window(matches: usize) -> usize {
     (matches / 10).clamp(5, 25)
 }
 
-/// Trailing average over up to `window` matches; straight segments, so the
-/// line never swings past the values it averages
+/// Straight segments, so the line never swings past the values it averages
 fn running_average(values: &[i64], window: usize) -> Vec<f64> {
     (0..values.len())
         .map(|i| {
@@ -145,12 +129,9 @@ fn running_average(values: &[i64], window: usize) -> Vec<f64> {
         .collect()
 }
 
-/// Large numbers as 1.2M / 340K on the axis
 pub(super) const AXIS_COMPACT: &str = "return v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'K' : v;";
 
-/// Label the match axis at round match numbers only (every 5th, 10th,
-/// 20th…), at most `max_labels` of them: ECharts' own spacing packs in every
-/// label that fits. With several x axes the last one carries the labels
+/// Round match numbers only, at most `max_labels`: ECharts packs in every label that fits. With several x axes the last carries the labels
 pub(super) fn set_match_labels(js: &JsValue, option: &Value, max_labels: usize) {
     let (axis, index) = match option["xAxis"].as_array() {
         Some(axes) => (
@@ -172,7 +153,6 @@ pub(super) fn set_match_labels(js: &JsValue, option: &Value, max_labels: usize) 
     set_js_fn(js, &path, "i", &format!("return (i + 1) % {step} === 0;"));
 }
 
-/// Matches with recorded scoreboard numbers, oldest first
 pub(super) fn chronological(rows: &[PvpMatchRow]) -> Vec<(&PvpMatchRow, PvpStats)> {
     let mut v: Vec<(&PvpMatchRow, PvpStats)> = rows.iter().filter_map(|r| r.stats.map(|s| (r, s))).collect();
     v.sort_by(|a, b| a.0.timestamp.cmp(&b.0.timestamp));
@@ -199,7 +179,6 @@ pub(super) fn shown(v: i64, compact: bool, european: bool) -> String {
 pub(super) fn option(m: &Metric, matches: &[(&PvpMatchRow, PvpStats)], european: bool) -> Value {
     let values: Vec<i64> = matches.iter().map(|(_, s)| (m.pick)(s)).collect();
     let mean = values.iter().sum::<i64>() as f64 / values.len().max(1) as f64;
-    // Enough matches for a trend: the matches fade behind a running average
     let trend = (values.len() >= TREND_MIN).then(|| trend_window(values.len()));
     let averages = trend.map(|w| running_average(&values, w)).unwrap_or_default();
     // Counts average to fractions ("2.4"); totals stay compact
@@ -270,9 +249,7 @@ pub(super) fn option(m: &Metric, matches: &[(&PvpMatchRow, PvpStats)], european:
     })
 }
 
-/// Opens a match a chart click picked. Chart clicks arrive as JS
-/// callbacks, outside the Dioxus runtime: they only set the returned signal
-/// (see `match_click`), and this hook's effect does the open.
+/// Chart clicks arrive outside the Dioxus runtime: they only set the returned signal, and this hook's effect does the open
 pub(super) fn use_match_opener() -> Signal<Option<(String, u64)>> {
     let opener = use_file_opener();
     let mut clicked = use_signal(|| None::<(String, u64)>);
@@ -287,7 +264,6 @@ pub(super) fn use_match_opener() -> Signal<Option<(String, u64)>> {
     clicked
 }
 
-/// Column-click handler for a chart whose points carry `path` and `eid`
 pub(super) fn match_click(chart: &JsValue, mut clicked: Signal<Option<(String, u64)>>) -> Closure<dyn FnMut(JsValue)> {
     let handler = Closure::new(move |d: JsValue| {
         let get = |k: &str| js_sys::Reflect::get(&d, &JsValue::from_str(k)).ok();
@@ -306,12 +282,9 @@ pub(super) fn match_click(chart: &JsValue, mut clicked: Signal<Option<(String, u
 pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> Element {
     let clicked = use_match_opener();
     let has_data = rows.read().iter().filter(|r| r.stats.is_some()).count() >= 2;
-    // Props are plain values and the effect keeps its first closure, so it
-    // reads them through a memo
     // The effect keeps its first closure: read the plain prop through a memo
     let eu = use_memo(use_reactive!(|european| european));
     let handlers: Rc<RefCell<Vec<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(Vec::new())));
-    // The chart shown enlarged, by index into METRICS
     let mut zoomed = use_signal(|| None::<usize>);
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
@@ -344,7 +317,6 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
                 set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
                 set_match_labels(&js, option, 5);
                 set_option_replace(&chart, &js);
-                // A click anywhere in a match's column opens it
                 let handler = match_click(&chart, clicked);
                 fresh.push(handler);
             }

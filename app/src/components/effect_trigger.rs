@@ -1,11 +1,7 @@
-//! Effect trigger plumbing: reading and rewriting the trigger's parts, and the
-//! trigger / refresh ability list editors
-
 use dioxus::prelude::*;
 
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, RefreshAbility, RefreshTrigger, Trigger};
 
-/// Get the source and target filters from a trigger
 pub(crate) fn get_trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
     match trigger {
         Trigger::EffectApplied { source, target, .. }
@@ -17,7 +13,7 @@ pub(crate) fn get_trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFil
     }
 }
 
-/// Icon the overlay shows: the explicit icon, else the trigger's first effect/ability id
+/// The explicit icon, else the trigger's first effect/ability id
 pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64> {
     icon.or_else(|| {
         let (is_effect_trigger, effects) = get_trigger_effects(trigger);
@@ -35,7 +31,7 @@ pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64
     })
 }
 
-/// Get the effects from an effect-based trigger (returns is_effect_trigger, effects)
+/// (is_effect_trigger, effects)
 pub(crate) fn get_trigger_effects(trigger: &Trigger) -> (bool, Vec<EffectSelector>) {
     match trigger {
         Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => (true, effects.clone()),
@@ -43,7 +39,6 @@ pub(crate) fn get_trigger_effects(trigger: &Trigger) -> (bool, Vec<EffectSelecto
     }
 }
 
-/// Get abilities from an ability-based trigger
 pub(crate) fn get_trigger_abilities(trigger: &Trigger) -> Vec<AbilitySelector> {
     match trigger {
         Trigger::AbilityCast { abilities, .. }
@@ -53,7 +48,6 @@ pub(crate) fn get_trigger_abilities(trigger: &Trigger) -> Vec<AbilitySelector> {
     }
 }
 
-/// Set the source filter on a trigger
 pub(crate) fn set_trigger_source(trigger: Trigger, source: EntityFilter) -> Trigger {
     match trigger {
         Trigger::EffectApplied { effects, target, .. } => Trigger::EffectApplied {
@@ -96,7 +90,6 @@ pub(crate) fn set_trigger_source(trigger: Trigger, source: EntityFilter) -> Trig
     }
 }
 
-/// Set the target filter on a trigger
 pub(crate) fn set_trigger_target(trigger: Trigger, target: EntityFilter) -> Trigger {
     match trigger {
         Trigger::EffectApplied { effects, source, .. } => Trigger::EffectApplied {
@@ -139,7 +132,6 @@ pub(crate) fn set_trigger_target(trigger: Trigger, target: EntityFilter) -> Trig
     }
 }
 
-/// Set the effects on an effect-based trigger
 pub(crate) fn set_trigger_effects(trigger: Trigger, effects: Vec<EffectSelector>) -> Trigger {
     match trigger {
         Trigger::EffectApplied { source, target, .. } => Trigger::EffectApplied {
@@ -158,7 +150,6 @@ pub(crate) fn set_trigger_effects(trigger: Trigger, effects: Vec<EffectSelector>
     }
 }
 
-/// Set the abilities on an ability-based trigger
 pub(crate) fn set_trigger_abilities(trigger: Trigger, abilities: Vec<AbilitySelector>) -> Trigger {
     match trigger {
         Trigger::AbilityCast { source, target, .. } => Trigger::AbilityCast {
@@ -213,8 +204,6 @@ pub(crate) fn TriggerAbilitiesEditor(
 
     rsx! {
         div { class: "chip-box wide",
-
-            // Ability chips
             div { class: "field-chips",
                 for (idx, sel) in abilities.iter().enumerate() {
                     {
@@ -239,7 +228,6 @@ pub(crate) fn TriggerAbilitiesEditor(
                 }
             }
 
-            // Add new ability
             div { class: "field-stack-row",
                 input {
                     r#type: "text",
@@ -262,8 +250,7 @@ pub(crate) fn TriggerAbilitiesEditor(
     }
 }
 
-/// Build a `RefreshAbility`, collapsing to the simple form when no conditions
-/// are set so unmodified definitions keep serializing as a bare selector.
+/// Collapses to the simple form when no conditions are set, so unmodified definitions keep serializing as a bare selector
 fn make_refresh_ability(
     ability: AbilitySelector,
     min_stacks: Option<u8>,
@@ -312,7 +299,6 @@ pub(crate) fn RefreshAbilitiesEditor(
 
     rsx! {
         div { class: "chip-box wide",
-            // One row per refresh ability
             for (idx, ra) in abilities.iter().enumerate() {
                 {
                     let display = ra.ability().display();
@@ -453,7 +439,6 @@ pub(crate) fn RefreshAbilitiesEditor(
                 }
             }
 
-            // Add new ability (defaults to On Cast, any stacks)
             div { class: "field-stack-row",
                 input {
                     r#type: "text",

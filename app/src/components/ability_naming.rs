@@ -1,6 +1,3 @@
-//! Ability naming toggle (as logged / Republic / Imperial), shown in the
-//! top-right of the Data Explorer views that list abilities.
-
 use dioxus::prelude::*;
 
 use crate::components::mirror_names::ABILITY_NAMING;
@@ -10,7 +7,7 @@ use crate::types::AbilityNaming;
 static ICON_REPUBLIC: Asset = asset!("/assets/icons/faction/republic-36.png");
 static ICON_EMPIRE: Asset = asset!("/assets/icons/faction/empire-36.png");
 
-/// Naming, the emblem that stands for it (none: "Log"), tooltip
+/// Naming, emblem (none: "Log"), tooltip
 const NAMINGS: [(AbilityNaming, Option<&Asset>, &str); 3] = [
     (AbilityNaming::AsLogged, None, "Ability names as they appear in the log"),
     (
@@ -46,11 +43,10 @@ pub fn AbilityNamingPills() -> Element {
     }
 }
 
-/// Whether the effect and usage tables show defensive cooldowns only; one
-/// setting shared by every table that has the button, kept for the session
+/// One setting shared by every table with the button, kept for the session
 pub static DEFENSIVE_ONLY: GlobalSignal<bool> = Signal::global(|| false);
 
-/// The "defensive cooldowns only" toggle. `compact` drops the label.
+/// `compact` drops the label
 #[component]
 pub fn DefensivePill(#[props(default)] compact: bool, #[props(default)] class: &'static str) -> Element {
     rsx! {

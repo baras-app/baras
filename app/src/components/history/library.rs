@@ -1,7 +1,3 @@
-//! Log Management: every log (including archived ones) with its history and
-//! metadata, the scan and cleanup actions, favorites and restore. The rules
-//! behind the cleanup are on the Settings page (`app/settings/log_cleanup.rs`).
-
 use crate::components::multi_select::{Entry, MultiSelect};
 use crate::components::toggle_switch::ToggleSwitch;
 use std::collections::HashSet;
@@ -23,7 +19,6 @@ use crate::types::UiSessionState;
 
 const LIB_TABLE: &str = "hist-lib-table";
 
-/// Content multi-select: one entry per tag, keyed by its label
 fn tag_entries() -> Vec<Entry> {
     ContentTag::ALL
         .iter()
@@ -61,8 +56,6 @@ fn matches(row: &LibraryRow, tags: &[ContentTag], favorites_only: bool, search: 
     content_ok && (!favorites_only || row.favorite) && search_ok
 }
 
-/// History missing or out of date: the next scan rewrites it
-/// Totals for the stat cards over the listed rows
 #[derive(Default)]
 struct CardStats {
     bytes: u64,
@@ -97,7 +90,7 @@ pub(super) fn tag_class(t: ContentTag) -> &'static str {
     }
 }
 
-/// Status line for the Date cell's tooltip (the table has no status column)
+/// For the Date cell's tooltip (the table has no status column)
 fn status_text(status: LogStatus) -> &'static str {
     match status {
         LogStatus::Live => "Live: being tailed right now",
@@ -121,9 +114,7 @@ pub fn LibraryTab(
     let mut uploader = use_parsely_upload();
     let mut rows = use_resource(|| async move { api::get_library().await.unwrap_or_default() });
     let mut status = status;
-    // (path, filename) of the logs awaiting delete confirmation
     let mut confirm_delete = use_signal(|| None::<Vec<(String, String)>>);
-    // Paths ticked for a bulk action
     let mut selected = use_signal(HashSet::<String>::new);
     // (filename, note cell) whose tag and note editors are mounted; every
     // other row shows plain text, so the table stays light
@@ -176,10 +167,10 @@ pub fn LibraryTab(
     let mut search = use_signal(|| state.read().history.library_search.clone());
     let mut tags = use_signal(|| state.read().history.library_tags.clone());
     let mut favorites_only = use_signal(|| state.read().history.library_favorites);
-    // Current and/or archived logs (empty = both), and only those awaiting a scan
+    // Empty = both
     let mut locations = use_signal(Vec::<String>::new);
     let mut scan_only = use_signal(|| false);
-    // Calendar pick: inclusive day bounds, or None for every day
+    // None for every day
     let mut day_range: Signal<Option<super::heatmap::DayRange>> = use_signal(|| None);
     let mut state = state;
     use_effect(move || {
@@ -194,7 +185,6 @@ pub fn LibraryTab(
     let loading = rows_read.is_none();
     use_restore_scroll(&[LIB_TABLE], !loading);
 
-    // Every tag in use, for the tag inputs' completion list
     let mut known_tags: Vec<&str> = all
         .iter()
         .flat_map(|r| r.tags.iter().chain(r.run_tags.iter()))

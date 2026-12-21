@@ -1,5 +1,3 @@
-//! Settings → Streaming: the overlay browser source for OBS.
-
 use dioxus::prelude::*;
 
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
@@ -7,7 +5,7 @@ use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{AppConfig, OverlayType, WEB_OVERLAY_URL};
 
-/// Query options the browser source page reads (`stream_overlay.rs`)
+/// Read by the browser source page (`stream_overlay.rs`)
 const URL_OPTIONS: [(&str, &str); 4] = [
     (
         "?names=hide",
@@ -18,7 +16,6 @@ const URL_OPTIONS: [(&str, &str); 4] = [
     ("?hide=raid", "Show every overlay except the listed ones"),
 ];
 
-/// Every overlay, in the Overlays tab's order
 fn overlays() -> impl Iterator<Item = OverlayType> {
     crate::overlay_catalog::categories()
         .into_iter()

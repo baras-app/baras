@@ -1,8 +1,3 @@
-//! Rotation visualization component.
-//!
-//! Displays ability rotation cycles split by an anchor ability,
-//! with GCD abilities in a horizontal row and off-GCD weaves stacked above.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -18,12 +13,9 @@ pub struct RotationViewProps {
     pub encounter_idx: Option<u32>,
     pub time_range: TimeRange,
     pub selected_source: Option<String>,
-    /// Shared anchor ability signal (persists across encounters)
     pub selected_anchor: Signal<Option<i64>>,
-    /// Optional callback to update the parent's time range (e.g. from context menu)
     #[props(default)]
     pub on_range_change: Option<EventHandler<TimeRange>>,
-    /// European number format (swaps `.` and `,`)
     #[props(default)]
     pub european: bool,
 }
@@ -39,32 +31,26 @@ pub fn RotationView(props: RotationViewProps) -> Element {
     let mut rotation = use_signal(|| None::<RotationAnalysis>);
     let mut loading = use_signal(|| false);
 
-    // Context menu state for right-click "Set as range start/end"
     let mut context_menu_pos = use_signal(|| None::<(f64, f64)>);
     let mut context_menu_time = use_signal(|| 0.0f32);
 
-    // Track source in a signal so effects can react to changes
     let mut tracked_source = use_signal(|| props.selected_source.clone());
     if *tracked_source.read() != props.selected_source {
         tracked_source.set(props.selected_source.clone());
     }
 
-    // Track time_range so effects react to phase/time filter changes
     let mut tracked_time_range = use_signal(|| props.time_range);
     if *tracked_time_range.read() != props.time_range {
         tracked_time_range.set(props.time_range);
     }
 
-    // Flag: user has clicked Create (reset on source/anchor change)
-    // Initialize as active if we have a held anchor (re-mount with persisted state)
+    // Starts active with a held anchor (re-mount with persisted state)
     let mut rotation_active = use_signal(|| selected_anchor.peek().is_some());
 
-    // Track previous source to detect actual player changes vs. re-mounts
     let mut prev_source = use_signal(|| props.selected_source.clone());
 
     let enc_idx = props.encounter_idx;
 
-    // Load available abilities when source changes, validate held anchor
     use_effect(move || {
         let source = tracked_source.read().clone();
         let prev = prev_source.peek().clone();
@@ -83,14 +69,12 @@ pub fn RotationView(props: RotationViewProps) -> Element {
         };
 
         spawn(async move {
-            // Fetch with a dummy anchor to get the abilities list
+            // A dummy anchor just gets the abilities list
             let result = api::query_rotation(enc_idx, &source_name, 0, None).await;
             if let Some(analysis) = result {
-                // Validate held anchor exists in this player's abilities
                 let held = *selected_anchor.peek();
                 if let Some(anchor_id) = held {
                     if analysis.abilities.iter().any(|(id, _)| *id == anchor_id) {
-                        // Anchor is valid — auto-activate if we had a persisted anchor
                         if !is_source_change {
                             rotation_active.set(true);
                         }
@@ -103,7 +87,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
         });
     });
 
-    // Query rotation when an anchor is picked (rotation_active) or time_range changes
     use_effect(move || {
         let tr = tracked_time_range();
         let active = rotation_active();
@@ -142,7 +125,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
 
     rsx! {
         div { class: "rotation-view",
-            // Controls row
             div { class: "rotation-controls",
                 label { title: "Each cast of this ability starts a new row", "Rotation cycle starts with:" }
                 AnchorPicker {
@@ -171,7 +153,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                 }
             }
 
-            // Rotation cycles
             if let Some(ref analysis) = rotation() {
                 if analysis.cycles.is_empty() {
                     div { class: "rotation-placeholder",
@@ -183,7 +164,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                         for (i, cycle) in analysis.cycles.iter().enumerate() {
                             div { class: "rotation-cycle",
                                 key: "{i}",
-                                // Per-cycle stats
                                 div { class: "rotation-cycle-stats",
                                     span { class: "cycle-stat cycle-duration",
                                         "{formatting::format_decimal(cycle.duration_secs, 1, eu)}s"
@@ -249,7 +229,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                         size: 28,
                                                         fallback: weave_name.clone(),
                                                     }
-                                                    // Time from this press to the next GCD
                                                     if gcd_time >= weave_time {
                                                         span { class: "weave-to-gcd", "{formatting::format_decimal(gcd_time - weave_time, 1, eu)}" }
                                                     }
@@ -257,7 +236,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                 }
                                                 }
                                             }
-                                            // GCD ability on bottom
                                             div {
                                                 class: "{gcd_main_class(gcd_time, slot.channel.as_ref())}",
                                                 title: "{slot_title(&gcd_name, gcd_time, slot.channel.as_ref(), eu)}",
@@ -278,7 +256,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                     span { class: "gcd-channel-ticks", "{c.ticks}/{c.full_ticks}" }
                                                 }
                                             }
-                                            // GCD gap timing
                                             match slot.gcd_gap {
                                                 Some(gap) => rsx! { span { class: "gcd-gap-time", "{formatting::format_decimal(gap, 3, eu)}" } },
                                                 None => rsx! { span { class: "gcd-gap-time", visibility: "hidden", "0.000" } },
@@ -294,7 +271,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                 }
             }
 
-            // Context menu for "Set as range start/end"
             if let Some((x, y)) = *context_menu_pos.read() {
                 if props.on_range_change.is_some() {
                     div {
@@ -334,8 +310,6 @@ pub fn RotationView(props: RotationViewProps) -> Element {
     }
 }
 
-/// Ability tooltip; a precast also says how long before the pull it was
-/// pressed, a cut channel how many of its ticks landed
 fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bool) -> String {
     let mut title = name.to_string();
     if time_secs < 0.0 {
@@ -357,8 +331,7 @@ fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bo
     title
 }
 
-/// A block's mean gap between on-GCD presses with downtime left out, and its
-/// downtime; each in-combat gap counts in the block of the press it leads into
+/// Downtime left out; each in-combat gap counts in the block of the press it leads into
 fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
     let (mut gaps, mut downtime, mut n) = (0.0, 0.0, 0u32);
     for slot in &cycle.slots {
@@ -374,7 +347,6 @@ fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
     (n > 0).then(|| ((gaps - downtime) / n as f32, downtime))
 }
 
-/// Off-GCD tooltip: the ability title plus the time until the next GCD
 fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {
     let title = slot_title(name, time_secs, None, eu);
     if gcd_time >= time_secs {
@@ -387,7 +359,6 @@ fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {
     }
 }
 
-/// Classes for the GCD icon: precast, clipped or interrupted channel
 fn gcd_main_class(time_secs: f32, channel: Option<&ChannelPress>) -> String {
     let mut class = String::from("gcd-main");
     if time_secs < 0.0 {
@@ -401,7 +372,6 @@ fn gcd_main_class(time_secs: f32, channel: Option<&ChannelPress>) -> String {
     class
 }
 
-/// One line of GCD numbers for the player and range shown
 #[component]
 fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
     let secs = |v: f32, places: usize| format!("{}s", formatting::format_decimal(v, places, eu));
@@ -434,7 +404,6 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
     }
 }
 
-/// One labeled number in the GCD summary
 #[component]
 fn SummaryBox(
     label: &'static str,
@@ -452,9 +421,7 @@ fn SummaryBox(
     }
 }
 
-/// The cycle-start ability: a select-looking button over a list with each
-/// ability's icon (a native select cannot show images). Picks are logged
-/// ids; icons follow the mirror naming preference like the names do
+/// A native select cannot show images; picks are logged ids, icons follow the mirror naming preference
 #[component]
 fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: EventHandler<i64>) -> Element {
     let mut open = use_signal(|| false);

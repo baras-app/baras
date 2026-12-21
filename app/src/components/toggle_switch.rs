@@ -1,6 +1,3 @@
-//! On/off switch with a label: the app's control for boolean filters and
-//! options (replaces bare checkboxes in toolbars).
-
 use dioxus::prelude::*;
 
 #[component]
@@ -8,9 +5,7 @@ pub fn ToggleSwitch(
     label: String,
     checked: bool,
     #[props(default)] title: String,
-    /// Extra class on the label, for placement (e.g. "history-switch")
-    #[props(default = "")]
-    class: &'static str,
+    #[props(default = "")] class: &'static str,
     /// Keep the click from reaching a clickable parent (a switch inside a button)
     #[props(default = false)]
     stop_propagation: bool,

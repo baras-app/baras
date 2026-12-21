@@ -1,7 +1,3 @@
-//! Reusable ability icon component
-//!
-//! Fetches and displays ability icons by ID with async loading and caching.
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -9,35 +5,26 @@ use dioxus::prelude::*;
 
 use crate::api;
 
-// Thread-local cache for icon URLs (WASM is single-threaded)
-// Stores Some(url) for found icons, None for missing icons (to avoid re-fetching)
+// None caches a missing icon so it isn't re-fetched
 thread_local! {
     static ICON_CACHE: RefCell<HashMap<u64, Option<String>>> = RefCell::new(HashMap::new());
 }
 
-/// Check cache for an icon URL
 fn get_cached(ability_id: u64) -> Option<Option<String>> {
     ICON_CACHE.with(|cache| cache.borrow().get(&ability_id).cloned())
 }
 
-/// Store an icon URL in cache
 fn set_cached(ability_id: u64, url: Option<String>) {
     ICON_CACHE.with(|cache| {
         cache.borrow_mut().insert(ability_id, url);
     });
 }
 
-/// Ability icon component that fetches and displays an icon by ability ID.
-///
-/// Uses a global cache to prevent redundant API calls when scrolling
-/// through lists with repeated abilities.
 #[component]
 pub fn AbilityIcon(
     ability_id: i64,
     #[props(default = 20)] size: u32,
-    /// Fallback text shown when icon is missing (e.g., ability name initials).
-    #[props(default = String::new())]
-    fallback: String,
+    #[props(default = String::new())] fallback: String,
     /// Id tried when `ability_id` has no icon (e.g. an effect's source ability)
     #[props(default)]
     fallback_id: Option<i64>,
@@ -71,7 +58,6 @@ pub fn AbilityIcon(
                 "{fallback_initials(&fallback)}"
             }
         } else if !loaded() {
-            // Reserve space while loading to prevent layout shift
             div {
                 class: "ability-icon-placeholder",
                 style: "width: {size}px; height: {size}px;",
@@ -80,8 +66,7 @@ pub fn AbilityIcon(
     }
 }
 
-/// Icon data URL for `ability_id` (None = no icon), cached for the session.
-/// For markup built outside the component tree, such as chart tooltips.
+/// None = no icon. For markup built outside the component tree, such as chart tooltips
 pub async fn fetch_icon_url(ability_id: u64) -> Option<String> {
     if let Some(cached) = get_cached(ability_id) {
         return cached;
@@ -91,8 +76,6 @@ pub async fn fetch_icon_url(ability_id: u64) -> Option<String> {
     result
 }
 
-/// Icon data URL for `ability_id` (None = no icon), and whether the lookup is done.
-/// Re-fetches when the id changes; results are cached for the session.
 pub fn use_icon_url(ability_id: Option<u64>) -> (Signal<Option<String>>, Signal<bool>) {
     let mut icon_url = use_signal(|| None::<String>);
     let mut loaded = use_signal(|| false);
@@ -120,8 +103,6 @@ pub fn use_icon_url(ability_id: Option<u64>) -> (Signal<Option<String>>, Signal<
     (icon_url, loaded)
 }
 
-/// Editor list marker: the item's icon ringed in its color, or a color dot
-/// when it has no icon
 #[component]
 pub fn ColorIcon(icon_id: Option<u64>, color: String) -> Element {
     let (icon_url, _) = use_icon_url(icon_id);
@@ -136,7 +117,6 @@ pub fn ColorIcon(icon_id: Option<u64>, color: String) -> Element {
     }
 }
 
-/// Extract up to 2 uppercase initials from ability name for fallback display.
 fn fallback_initials(name: &str) -> String {
     name.split_whitespace()
         .filter_map(|w| w.chars().next())

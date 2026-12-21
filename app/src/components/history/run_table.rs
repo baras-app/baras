@@ -1,6 +1,3 @@
-//! A sortable table of operation runs: one area's runs, or the newest across
-//! all of them. Times are set against the clears summary's median and best.
-
 use dioxus::prelude::*;
 
 use baras_types::history::RunSummary;
@@ -12,7 +9,6 @@ use super::overview::short_ts;
 use super::run_detail::fmt_secs;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 
-/// Column the run table is sorted by
 #[derive(Clone, Copy, PartialEq)]
 enum RunSort {
     Date,
@@ -27,7 +23,7 @@ enum Row<'a> {
     Run(&'a RunSummary),
 }
 
-/// "Fri Nov 27", with the year when it is not this one
+/// The year only when it is not this one
 pub(crate) fn day_label(day: i64) -> String {
     let (y, m, d) = civil(day);
     let wd = WEEKDAYS[weekday(day) as usize];
@@ -39,13 +35,10 @@ pub(crate) fn day_label(day: i64) -> String {
     }
 }
 
-/// `show_operation` names each row's operation; a row opens the run's recap.
-/// Sorted by date, those newest runs are split by day.
 #[component]
 pub(super) fn RunTable(
     operation: String,
     runs: Vec<RunSummary>,
-    /// The clears summary, for each run's median and best
     clears: Vec<OpClears>,
     on_pick: EventHandler<RunKey>,
     #[props(default)] show_operation: bool,
@@ -73,7 +66,6 @@ pub(super) fn RunTable(
     // runs rarely share a day, so there a divider would double every row
     let by_day = show_operation && key == RunSort::Date;
     let cols = 8 + usize::from(show_operation);
-    // A day divider before each date's first run when sorted by date
     let mut items: Vec<Row> = Vec::with_capacity(rows.len());
     let mut last_day = None;
     for r in rows {

@@ -1,11 +1,7 @@
-//! Crit columns of the Compare tables: crit rate and crit damage of each
-//! side, as the Dummy Parses view defines them
-
 use dioxus::prelude::*;
 
 use baras_types::AbilityBreakdown;
 
-/// What crit rates are worked out from, summed over abilities
 #[derive(Clone, Copy, Default)]
 pub(super) struct CritSums {
     hits: i64,
@@ -26,7 +22,6 @@ impl CritSums {
         self.amount += o.amount;
     }
 
-    /// One ability, `amount` being what its row counts
     pub(super) fn add(&mut self, a: &AbilityBreakdown, amount: f64) {
         self.hits += a.hit_count;
         self.crits += a.crit_count;
@@ -39,13 +34,11 @@ impl CritSums {
         self.hits
     }
 
-    /// Mean amount of a hit; None without a hit
     pub(super) fn avg_hit(&self) -> Option<f64> {
         (self.hits > 0).then(|| self.amount / self.hits as f64)
     }
 
-    /// (share of hits that crit, share of the amount dealt by crits), 0-100;
-    /// None without a hit
+    /// (share of hits that crit, share of the amount dealt by crits), 0-100
     pub(super) fn rates(&self) -> Option<(f64, f64)> {
         (self.hits > 0 && self.total > 0.0).then(|| {
             (
@@ -56,8 +49,6 @@ impl CritSums {
     }
 }
 
-/// Heads of the crit columns: each value's head over its value, then an
-/// empty one over the difference
 pub(super) fn crit_heads(labels: &(String, String)) -> Element {
     let (a, b) = labels;
     rsx! {
@@ -68,9 +59,6 @@ pub(super) fn crit_heads(labels: &(String, String)) -> Element {
     }
 }
 
-/// Crit rate and crit damage cells of a row from each side's (rate, share):
-/// both sides in whole percent ("49% / 47%"), then the difference in points
-/// in its own cell, colored
 pub(super) fn crit_cells(a: Option<(f64, f64)>, b: Option<(f64, f64)>) -> Element {
     let p = |v: Option<f64>| v.map_or_else(|| "—".to_string(), |v| format!("{v:.0}%"));
     let cells = |va: Option<f64>, vb: Option<f64>| {

@@ -1,13 +1,10 @@
-//! The Settings tab's jump list: one entry per section, following the scroll.
-
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
-/// Scrolling container holding every section; sections are positioned against it
+/// Sections are positioned against this scroll container
 pub(super) const PANE_ID: &str = "app-settings-pane";
 
-/// (section id, title) in page order
 pub(super) const SECTIONS: [(&str, &str); 12] = [
     ("set-logs", "Log Folder"),
     ("set-general", "General"),
@@ -30,7 +27,6 @@ fn element(id: &str) -> Option<HtmlElement> {
     web_sys::window()?.document()?.get_element_by_id(id)?.dyn_into().ok()
 }
 
-/// The last section that has scrolled to the top of the pane
 pub(super) fn active_section() -> Option<&'static str> {
     let top = element(PANE_ID)?.scroll_top() + TOP_GAP * 2;
     SECTIONS

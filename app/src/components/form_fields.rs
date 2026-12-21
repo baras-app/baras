@@ -1,20 +1,13 @@
-//! Rows for the editor forms (effects, timers, phases, counters, challenges,
-//! entities). Every row is the same two-column grid: label, then control(s),
-//! so controls line up across a card. Narrow drawers stack the label above.
-
 use dioxus::prelude::*;
 
 use super::multi_select::{MultiSelect, plain_entries};
 
-/// "?" with a hover tooltip
 #[component]
 pub fn Help(text: &'static str) -> Element {
     rsx! { span { class: "help-icon", title: "{text}", "?" } }
 }
 
-/// Label column + control column. `top` pins the label to the first line of a
-/// tall control (trigger editors, chip lists); `muted` grays the label; `mark`
-/// goes after the label (a timer's preference marker).
+/// `top` pins the label to the first line of a tall control; `mark` goes after the label (a timer's preference marker)
 #[component]
 pub fn Field(
     label: &'static str,
@@ -36,15 +29,12 @@ pub fn Field(
     }
 }
 
-/// Checkbox row starting at the label edge, its text beside it
 #[component]
 pub fn CheckField(
     label: &'static str,
     #[props(default)] help: &'static str,
     checked: bool,
-    /// Indented under the option it depends on
-    #[props(default)]
-    nested: bool,
+    #[props(default)] nested: bool,
     on_change: EventHandler<bool>,
 ) -> Element {
     rsx! {
@@ -74,7 +64,7 @@ pub fn TextField(
     }
 }
 
-/// Free-text note about the entry, kept with it and shown in the editor only
+/// Kept with the entry and shown in the editor only
 #[component]
 pub fn NoteField(
     value: Option<String>,
@@ -98,8 +88,7 @@ pub fn NoteField(
     }
 }
 
-/// Number box with an optional unit after it. The raw text is passed on so
-/// callers decide how to parse (and whether blank means "none").
+/// The raw text is passed on so callers decide how to parse (and whether blank means "none")
 #[component]
 pub fn NumberField(
     label: &'static str,
@@ -130,7 +119,6 @@ pub fn NumberField(
     }
 }
 
-/// Checklist dropdown over named options; any number can be picked
 #[component]
 pub fn PickField(
     label: &'static str,
@@ -151,7 +139,6 @@ pub fn PickField(
     }
 }
 
-/// One of a row of pill toggles (difficulties, group size)
 #[component]
 pub fn TogglePill(label: String, active: bool, on_click: EventHandler<()>) -> Element {
     rsx! {
@@ -163,7 +150,6 @@ pub fn TogglePill(label: String, active: bool, on_click: EventHandler<()>) -> El
     }
 }
 
-/// Titled group inside a card, ruled off from the group above it
 #[component]
 pub fn SubSection(title: &'static str, #[props(default)] help: &'static str, children: Element) -> Element {
     rsx! {
@@ -177,7 +163,6 @@ pub fn SubSection(title: &'static str, #[props(default)] help: &'static str, chi
     }
 }
 
-/// Warning line under a soft-deprecated option
 #[component]
 pub fn Deprecated(note: &'static str) -> Element {
     rsx! {

@@ -1,5 +1,3 @@
-//! One entity's card beside the replay canvas
-
 use dioxus::prelude::*;
 
 use baras_types::{PvpFaction, ReplayEntityKind, formatting};
@@ -15,8 +13,6 @@ pub(super) const AGE_SHOWN_SECS: u32 = 2;
 /// And past this it is dimmed: the entity has been idle
 const STALE_SECS: u32 = 5;
 
-/// Always two icon rows tall, so a card keeps its height as effects come and go
-/// An effect icon's tooltip: its name and stacks, who applied it and on whom
 fn effect_tooltip(icon: &IconView, target: &str) -> String {
     let mut tip = icon.name.clone();
     if icon.stacks > 1 {
@@ -96,7 +92,6 @@ pub(super) fn EntityCard(
     } else {
         0.0
     };
-    // On a map other than the one shown: not on the canvas
     let elsewhere = view.off_map;
     let elsewhere_label = view
         .map
@@ -185,7 +180,6 @@ pub(super) fn EntityCard(
                     "Off the map"
                 } else if let Some(target) = view.target.map(|i| &state.loaded.data.entities[i]) {
                     i { class: "fa-solid fa-crosshairs" }
-                    // The target's discipline icon, else its role
                     if let Some(src) = target
                         .class_icon
                         .as_deref()
@@ -241,7 +235,7 @@ pub(super) fn EntityCard(
     }
 }
 
-/// A map entry's name on tabs and cards: its label, else its image file without the extension
+/// Its label, else its image file without the extension
 pub(super) fn map_label(map: &baras_types::MapDefinition) -> String {
     map.label.clone().unwrap_or_else(|| {
         map.image

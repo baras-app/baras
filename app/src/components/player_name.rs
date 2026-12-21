@@ -1,6 +1,4 @@
-//! A player's name with their item rating after it, muted: `Krysa Zava (343)`.
-//! The rating is the one logged at the start of the pull being viewed, so a
-//! view provides the pull's map ([`provide_item_ratings`]) or passes `rating`.
+//! The rating is the one logged at the start of the pull being viewed.
 
 use std::collections::HashMap;
 
@@ -8,12 +6,10 @@ use dioxus::prelude::*;
 
 use crate::display::show_item_rating;
 
-/// Player name → item rating on one pull
 #[derive(Clone, PartialEq, Default)]
 pub struct ItemRatings(pub HashMap<String, u16>);
 
-/// Provide the ratings `f` builds to every `PlayerName` below; `f` reruns when
-/// a signal it reads changes, so the map follows the pull being viewed
+/// `f` reruns when a signal it reads changes, so the map follows the pull being viewed
 pub fn provide_item_ratings(f: impl FnMut() -> ItemRatings + 'static) -> Memo<ItemRatings> {
     let ratings = use_memo(f);
     use_context_provider(|| ratings)

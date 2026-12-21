@@ -1,6 +1,3 @@
-//! Settings → General: window behavior, number and clock format, the
-//! operation lockout reset hour, item ratings after names, and the tip of the day.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;

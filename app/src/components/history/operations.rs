@@ -1,6 +1,3 @@
-//! Operations sub-tab: a rail of areas, the clears summary with the newest
-//! runs, the selected area's run table, and the recap of a picked run.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{BackfillEvent, PullFilter, RunSummary};
@@ -25,11 +22,10 @@ pub struct OperationsProps {
     pub state: Signal<UiSessionState>,
     pub filter: Signal<PullFilter>,
     pub backfill: Backfill,
-    /// The panel's scan bar, placed under this page's own view switch
     pub scan_bar: Element,
 }
 
-/// Rail key: (filename, first pull start_ms)
+/// (filename, first pull start_ms)
 pub(super) type RunKey = (String, i64);
 
 /// Runs listed under "Recent runs", and how many more "Show more" adds
@@ -39,7 +35,6 @@ pub(super) fn key_of(r: &RunSummary) -> RunKey {
     (r.filename.clone(), r.start_ms)
 }
 
-/// Tag class shared with the Library's content chips
 pub(super) fn tier_class(tier: &str) -> &'static str {
     match tier {
         "Master" => "lib-tag nim",
@@ -49,7 +44,6 @@ pub(super) fn tier_class(tier: &str) -> &'static str {
     }
 }
 
-/// "Master 8" / "8-man" when the tier is unknown
 pub(super) fn tier_label(tier: &str, size: u8, raw: &str) -> String {
     match (tier, size) {
         ("", 0) => raw.to_string(),
@@ -59,7 +53,6 @@ pub(super) fn tier_label(tier: &str, size: u8, raw: &str) -> String {
     }
 }
 
-/// Rail search: tags first, then operation, character and date
 fn run_hit(r: &RunSummary, q: &str) -> bool {
     q.is_empty()
         || r.tags.iter().any(|t| t.to_lowercase().contains(q))
@@ -68,7 +61,6 @@ fn run_hit(r: &RunSummary, q: &str) -> bool {
         || r.started.starts_with(q)
 }
 
-/// Consecutive runs of the same operation become one rail section
 fn group_by_operation<'a>(runs: &[&'a RunSummary]) -> Vec<(&'a str, Vec<&'a RunSummary>)> {
     let mut groups: Vec<(&'a str, Vec<&'a RunSummary>)> = Vec::new();
     for r in runs {
@@ -80,7 +72,7 @@ fn group_by_operation<'a>(runs: &[&'a RunSummary]) -> Vec<(&'a str, Vec<&'a RunS
     groups
 }
 
-/// The run to show: the user's pick while it is still listed
+/// The user's pick while it is still listed
 fn effective(selected: Option<RunKey>, runs: &[&RunSummary]) -> Option<RunKey> {
     selected.filter(|k| runs.iter().any(|r| key_of(r) == *k))
 }
@@ -91,7 +83,6 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
     let mut toast = use_toast();
     let mut selected = use_signal(|| props.state.read().history.selected_run.clone());
     let mut search = use_signal(|| props.state.read().history.run_search.clone());
-    // The area whose run table fills the main pane while no run is open
     let mut area = use_signal(|| props.state.read().history.run_area.clone());
     let mut recent = use_signal(|| RECENT);
     let mut state = props.state;
@@ -135,7 +126,6 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
         .and_then(|k| visible.iter().find(|r| key_of(r) == *k))
         .and_then(|r| tier_of(&clears, r))
         .cloned();
-    // Where "back" leads: the open run's own area
     let current_area = current
         .as_ref()
         .and_then(|k| visible.iter().find(|r| key_of(r) == *k))
@@ -160,9 +150,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
         }
     });
     let known_tags = tags.to_vec();
-    // The clears summary fills the main pane while no area or run is open
     let summary_open = current_area.is_none() && (open_area.is_none() || area_runs.is_empty());
-    // Operations / Flashpoints / Uprisings, each split by operation
     let groups: Vec<(usize, Vec<(&str, Vec<&RunSummary>)>)> = (0..super::CONTENT_GROUPS.len())
         .map(|g| {
             let in_group: Vec<&RunSummary> = visible

@@ -1,10 +1,4 @@
-//! PvP Statistics: warzones and arenas kept apart, each with its record and
-//! win rate over time (arenas only: two round wins take the match; warzone
-//! outcomes are not in the log), personal bests, scoreboard trends, and
-//! boards for maps, your disciplines, and the people you play with and
-//! against. One fetch of compact match rows; everything here is derived
-//! from them locally. The filtered list is computed once per change and
-//! shared with the child views as a signal, not copied into each.
+//! Arenas only have a win rate: two round wins take the match; warzone outcomes are not in the log.
 
 use dioxus::prelude::*;
 
@@ -26,21 +20,20 @@ use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::UiSessionState;
 
-/// Rows shown on the people boards
 const PEOPLE: usize = 12;
 
-/// Local filters within the chosen mode. Empty = any.
+/// Empty = any
 #[derive(Clone, PartialEq, Default)]
 struct PvpFilter {
     characters: Vec<String>,
     maps: Vec<String>,
-    /// Discipline names to keep (mirror pairs together); empty = any
+    /// Mirror pairs together; empty = any
     disciplines: Vec<String>,
     servers: Vec<String>,
     versions: Vec<String>,
-    /// `YYYY-MM` months to keep; empty = any time
+    /// `YYYY-MM`; empty = any time
     months: Vec<String>,
-    /// Only matches this player was in, on either side
+    /// Either side
     person: String,
 }
 
@@ -71,7 +64,6 @@ impl PvpFilter {
     }
 }
 
-/// Months with matches, newest first: ("Nov 2026", ["2026-11"])
 fn month_entries(rows: &[&PvpMatchRow]) -> Vec<(String, Vec<String>)> {
     let mut months = distinct(rows.iter().filter_map(|r| r.timestamp.get(..7)));
     months.reverse();
@@ -144,7 +136,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
             .cloned()
             .collect::<Vec<_>>()
     });
-    // Name suggestions for the player search: everyone seen in this mode
     let people = use_memo(move || {
         let is_arena = arena();
         distinct(
@@ -209,12 +200,11 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
         apply(&mut filter.write(), v);
         paged.show_all("");
     };
-    // Multi-select change (toolbar list or board click); starts the table over
     let mut pick = move |field: fn(&mut PvpFilter) -> &mut Vec<String>, v: Vec<String>| {
         *field(&mut filter.write()) = v;
         paged.show_all("");
     };
-    // Board clicks toggle one value; a discipline brings its mirror, as in the list
+    // Board clicks toggle one value; a discipline brings its mirror
     // Compute in its own statement: a `filter.read()` temporary inside the call
     // arguments would outlive into `pick`'s `filter.write()` and panic
     let pick_map = move |name: String| {
@@ -236,7 +226,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
 
     rsx! {
         div { class: "pull-history-main pvp-main",
-            // Navigation: the mode switch and the match count
             div { class: "pvp-head",
                 div { class: "data-tab-selector pvp-views",
                     button { class: if !is_arena { "data-tab active" } else { "data-tab" }, title: "8-player warzone matches",
@@ -250,7 +239,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                 }
                 span { class: "pull-history-count", "{total} of {pool.len()} matches" }
             }
-            // Filters get their own bar, wrapping within it
             div { class: "history-toolbar pvp-filters",
                 MultiSelect {
                     any_label: "All Characters",

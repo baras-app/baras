@@ -1,5 +1,3 @@
-//! Effect form cards: what triggers the effect and what refreshes it
-
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
@@ -16,12 +14,10 @@ const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per a
 const DISCIPLINE_FILTER_HELP: &str =
     "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
 
-/// What an effect's trigger watches for
 #[derive(Clone, Copy, PartialEq)]
 enum TriggerKind {
     EffectApplied,
     EffectRemoved,
-    /// An ability cast (procs, cooldowns)
     AbilityCast,
     DamageTaken,
     HealingTaken,
@@ -60,8 +56,7 @@ impl TriggerKind {
         matches!(self, Self::EffectApplied | Self::EffectRemoved)
     }
 
-    /// `old` as this kind: source and target carry over, and so do the
-    /// effects or abilities when the new kind takes the same list
+    /// Source and target carry over, and so do the effects or abilities when the new kind takes the same list
     fn convert(self, old: &Trigger) -> Trigger {
         let (source, target) = get_trigger_filters(old);
         let effects = get_trigger_effects(old).1;
@@ -135,7 +130,6 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                 }
             }
-            // What the picked trigger needs, nested under it
             div { class: "trigger-details",
                 if kind.is_effect() {
                     EffectSelectorEditor {

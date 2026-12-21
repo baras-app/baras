@@ -1,5 +1,3 @@
-//! Counter edit form, shown in the editor drawer
-
 use super::item_clipboard::CopyItemEntry;
 use crate::types::EncounterItem;
 use dioxus::prelude::*;
@@ -37,7 +35,6 @@ pub(super) fn CounterEditForm(
     let mut draft = use_signal(|| counter_for_draft);
     let mut just_saved = use_signal(|| false);
 
-    // Reset just_saved when user makes new changes after saving
     let original_for_effect = original.clone();
     use_effect(move || {
         if draft() != original_for_effect && just_saved() {
@@ -47,7 +44,6 @@ pub(super) fn CounterEditForm(
 
     let has_changes = use_memo(move || !just_saved() && draft() != original);
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
@@ -61,7 +57,6 @@ pub(super) fn CounterEditForm(
         on_delete.call(counter_for_delete.clone());
     };
 
-    // Writes into the effect stack config, when the counter has one
     let mut edit_stacks = move |f: &dyn Fn(&mut EffectStackConfig)| {
         if let Some(cfg) = draft.write().track_effect_stacks.as_mut() {
             f(cfg);
@@ -82,7 +77,6 @@ pub(super) fn CounterEditForm(
     let body = rsx! {
         div { class: "counter-edit-form",
             div { class: "edit-grid form-grid-2",
-                // Left: what it is
                 div { class: "edit-grid-left",
                     FormCard { icon: "fa-tag", title: "Basics",
                         Field {
@@ -120,7 +114,6 @@ pub(super) fn CounterEditForm(
                             }
                         }
                         NoteField { value: draft().note, on_input: move |v| draft.write().note = v }
-                        // Options (hidden for effect stack counters)
                         if draft().track_effect_stacks.is_none() {
                             SubSection { title: "Value",
                                 NumberField {
@@ -162,7 +155,6 @@ pub(super) fn CounterEditForm(
                         }
                     }
                 }
-                // Right: the mechanics, what moves the count
                 div { class: "edit-grid-right",
                     FormCard { icon: "fa-bolt", title: mechanics_title,
                         if let Some(config) = draft().track_effect_stacks {
@@ -202,7 +194,6 @@ pub(super) fn CounterEditForm(
                                     option { value: "min", "Min" }
                                 }
                             }
-                            // Reset trigger still applies in effect stack mode
                             SubSection { title: "Reset On", help: "When to reset the counter value (effect stack state is preserved)",
                                 {reset_on}
                             }

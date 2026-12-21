@@ -1,6 +1,3 @@
-//! Box over the map with the encounter timers running at the playback time
-//! and the alerts that just fired, as the timer and alert overlays showed them.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting::{format_countdown, format_duration_ms};
@@ -11,9 +8,7 @@ use super::floating::{FloatBox, Floating};
 use crate::api;
 use crate::components::ability_icon::AbilityIcon;
 
-/// How long an alert stays up
 pub(super) const ALERT_SECS: f32 = 3.0;
-/// How long a timer that ran out or was canceled stays listed, with the time it ended at
 const ENDED_SECS: f32 = 3.0;
 /// How long a dropped ability's X stays in its slot (one boss GCD), as on the overlay
 const DROP_SECS: f32 = 1.5;
@@ -27,7 +22,6 @@ fn is_light([r, g, b, _]: [u8; 4]) -> bool {
     0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32 > 0.6 * 255.0
 }
 
-/// Asks for the fight's timers the first time the box or the drawer is shown
 pub(super) fn use_timer_replay(state: &ReplayState) {
     let (show_box, show_log, mut timers) = (state.show_timers, state.show_timer_log, state.timers);
     let encounter_idx = state.encounter_idx;
@@ -104,13 +98,11 @@ pub(super) fn TimerBox() -> Element {
                         }
                     }
                     for (index, timer, left) in slot.rows.iter().copied() {
-                        // a dropped ability: an X in the slot for one GCD
                         if timer.ended == ReplayTimerEnd::Removed && t >= timer.stop {
                             div {
                                 key: "{index}",
                                 class: "replay-meter-row replay-timer-cross",
                                 title: "Not coming",
-                                // held still where it was dropped
                                 div {
                                     class: "replay-meter-bar",
                                     style: "width: {fill(timer.show_at_secs, timer.end_at(timer.stop) - timer.start, timer.end_at(timer.stop) - timer.stop):.1}%; background: {rgb(timer.color)}",
@@ -148,7 +140,6 @@ pub(super) fn TimerBox() -> Element {
                                         "{format_duration_ms(timer.stop)}"
                                     } else {
                                         {
-                                            // a bar with a window counts to an approximate time
                                             let approx = if timer.window_secs > 0.0 && left > 0.0 { "~" } else { "" };
                                             let time = format_countdown(
                                                 left,
@@ -171,13 +162,12 @@ pub(super) fn TimerBox() -> Element {
 
 /// One bar, or the bars sharing a slot in the boss model: a block on one countdown
 struct Slot<'a> {
-    /// Soonest first
     rows: Vec<(usize, &'a ReplayTimer, f32)>,
     tied: bool,
 }
 
 impl Slot<'_> {
-    /// The block's countdown: its soonest bar still counting (zero once all are held)
+    /// Its soonest bar still counting (zero once all are held)
     fn time(&self) -> f32 {
         self.rows
             .iter()
@@ -187,7 +177,7 @@ impl Slot<'_> {
     }
 }
 
-/// Soonest first; bars sharing a slot stay together at the soonest one's place (as on the overlay)
+/// Bars sharing a slot stay together at the soonest one's place (as on the overlay)
 fn slots<'a>(mut timers: Vec<(usize, &'a ReplayTimer, f32)>, t: f32) -> Vec<Slot<'a>> {
     let tie = |timer: &ReplayTimer| if t < timer.stop { timer.tie_at(t) } else { 0 };
     let place = |timers: &[(usize, &ReplayTimer, f32)], row: &(usize, &ReplayTimer, f32)| match tie(row.1) {
@@ -227,7 +217,6 @@ fn slots<'a>(mut timers: Vec<(usize, &'a ReplayTimer, f32)>, t: f32) -> Vec<Slot
     slots
 }
 
-/// Share of the bar left, in percent
 fn fill(show_at_secs: f32, duration: f32, left: f32) -> f32 {
     let total = if show_at_secs > 0.0 { show_at_secs } else { duration };
     if total > 0.0 {

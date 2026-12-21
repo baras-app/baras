@@ -1,6 +1,3 @@
-//! Lockout matrix: characters down, operations across, one segment per
-//! boss in each cell. Filled segments are locked until the next reset.
-
 use dioxus::prelude::*;
 
 use baras_types::characters::{CharacterRow, Lockout, OperationRef, operation_key};
@@ -13,14 +10,12 @@ use super::table::FactionIcon;
 
 const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
-/// The lockout for one operation at one mode, if any
 fn lock_at<'a>(row: &'a CharacterRow, op_key: &str, tier: &str) -> Option<&'a Lockout> {
     row.lockouts
         .iter()
         .find(|l| operation_key(l.area_id, &l.operation) == op_key && l.tier == tier)
 }
 
-/// One mode's bar: a segment per boss, filled while locked
 #[component]
 fn LockBar(operation: String, tier: &'static str, bosses: usize, lock: Lockout, label: bool) -> Element {
     let total = if lock.total > 0 { lock.total as usize } else { bosses };
@@ -47,7 +42,7 @@ fn LockBar(operation: String, tier: &'static str, bosses: usize, lock: Lockout, 
     }
 }
 
-/// SM / VM / NiM toggles for the matrix; the last one on stays on
+/// The last one on stays on
 #[component]
 pub fn TierPicks(tiers: Signal<[bool; 3]>) -> Element {
     let on = *tiers.read();
@@ -80,7 +75,6 @@ pub fn TierPicks(tiers: Signal<[bool; 3]>) -> Element {
 pub fn LockoutMatrix(
     rows: Vec<CharacterRow>,
     operations: Vec<OperationRef>,
-    /// Which of Story / Veteran / Master to draw
     tiers: [bool; 3],
     on_edit: EventHandler<CharacterRow>,
 ) -> Element {
@@ -90,7 +84,6 @@ pub fn LockoutMatrix(
         .into_iter()
         .filter(|r| r.lockouts.iter().any(|l| picked.contains(&l.tier.as_str())))
         .collect();
-    // Columns: operations with a known boss list first, then the rest
     let mut sorted: Vec<&OperationRef> = operations.iter().collect();
     sorted.sort_by_key(|o| (o.tiers.is_empty(), o.name.clone()));
     // Modes drawn per column: the picked ones the operation has (every picked
@@ -117,7 +110,6 @@ pub fn LockoutMatrix(
             (o.tiers.is_empty() || !modes.is_empty()).then_some((o, (k, modes)))
         })
         .unzip();
-    // How many characters each column locks out at a shown mode, for the header
     let locked_counts: Vec<usize> = keys
         .iter()
         .zip(shown.iter())

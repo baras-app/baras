@@ -1,5 +1,4 @@
-//! Top of an `explorer-sidebar`: title plus the fold toggle. Folded, only the
-//! toggle (and `badge`, if any) shows; the caller adds `collapsed` to the aside.
+//! The caller adds `collapsed` to the aside.
 
 use dioxus::prelude::*;
 
@@ -9,12 +8,8 @@ pub fn SidebarHeader(
     title: &'static str,
     collapsed: bool,
     on_toggle: EventHandler<()>,
-    /// Shown under the toggle while folded (e.g. active filter count)
-    #[props(default)]
-    badge: Option<String>,
-    /// Beside the toggle while open (e.g. a "New" button)
-    #[props(default = VNode::empty())]
-    action: Element,
+    #[props(default)] badge: Option<String>,
+    #[props(default = VNode::empty())] action: Element,
 ) -> Element {
     rsx! {
         div { class: "sidebar-header",

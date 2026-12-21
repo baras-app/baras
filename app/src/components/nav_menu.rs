@@ -1,15 +1,10 @@
-//! Header navigation menu: one button standing for a group of main tabs.
-//! It shows the group name, or the active view's name when one of its
-//! tabs is open, and drops a list of the group's views on click.
-
 use dioxus::prelude::*;
 
 use crate::types::{MainTab, UiSessionState};
 
 /// One destination: tab, icon class, label, tooltip
 pub type NavItem = (MainTab, &'static str, &'static str, &'static str);
-/// One extra entry below the destinations that runs a callback instead of
-/// switching tabs: icon class, label (may carry runtime text), tooltip, handler
+/// Runs a callback instead of switching tabs: icon class, label, tooltip, handler
 pub type NavAction = (&'static str, String, &'static str, EventHandler<()>);
 
 #[component]
@@ -21,13 +16,10 @@ pub fn NavMenu(
     /// Drop the group name when none of its views is open (the icon says it)
     #[props(default)]
     icon_only: bool,
-    /// Style the button with this class instead of as a nav tab; it gets
-    /// ` active` while its list is open
+    /// Styles the button with this class instead of as a nav tab; it gets ` active` while open
     #[props(default)]
     button_class: Option<&'static str>,
-    /// Open the list from the button's right edge (a menu at the window's right)
-    #[props(default)]
-    align_right: bool,
+    #[props(default)] align_right: bool,
     state: Signal<UiSessionState>,
 ) -> Element {
     let mut open = use_signal(|| false);
@@ -85,7 +77,6 @@ pub fn NavMenu(
                 }
             }
             if *open.read() {
-                // Click anywhere else closes the list
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                 div { class: if align_right { "nav-menu-list align-right" } else { "nav-menu-list" },
                     for (tab, i, l, t) in items.iter().copied() {

@@ -1,6 +1,4 @@
-//! Inline editors for a log's own tags and one-line note in the Log
-//! Management table, mounted for the one row being edited. The backend
-//! holds the meta, so every save sends both.
+//! The backend holds the meta, so every save sends both.
 
 use dioxus::prelude::*;
 
@@ -10,7 +8,6 @@ use crate::api;
 use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
 
-/// `datalist` id the tag inputs complete from; rendered once by the table
 pub const TAG_OPTIONS: &str = "log-tag-options";
 
 fn save_meta(filename: String, tags: Vec<String>, note: String, on_change: EventHandler<()>, mut toast: ToastManager) {

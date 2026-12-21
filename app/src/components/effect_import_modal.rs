@@ -1,5 +1,3 @@
-//! Import preview: what a TOML file would replace and add, before it is applied
-
 use dioxus::prelude::*;
 
 use crate::types::{EffectImportDiff, EffectImportPreview};
@@ -15,7 +13,6 @@ pub(crate) fn EffectImportPreviewModal(
     let add_count = preview.effects_to_add.len();
     let unchanged = preview.effects_unchanged;
 
-    // Replacements first, then additions
     let rows: Vec<(bool, &EffectImportDiff)> = preview
         .effects_to_replace
         .iter()

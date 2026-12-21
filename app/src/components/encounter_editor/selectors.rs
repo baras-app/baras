@@ -1,13 +1,10 @@
-//! Pickers shared by the trigger, counter, challenge, effect and modifier
-//! forms. Given a label each one is a form row (`Field`); with an empty label
-//! it is the bare control, for a caller that supplies its own row.
+//! With an empty label each picker is the bare control, for a caller that supplies its own row.
 
 use dioxus::prelude::*;
 
 use crate::components::form_fields::Field;
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, EntitySelector, MitigationType};
 
-/// A form row when labeled, else just the control stack
 #[component]
 fn Row(
     label: &'static str,
@@ -41,7 +38,6 @@ fn Chips(labels: Vec<String>, on_remove: EventHandler<usize>) -> Element {
     }
 }
 
-/// Picked values as chips over an "ID or Name" box that adds one
 #[component]
 fn ChipList(
     label: &'static str,
@@ -77,14 +73,12 @@ fn ChipList(
     }
 }
 
-/// `list` without entry `idx`
 fn without<T: Clone>(list: &[T], idx: usize) -> Vec<T> {
     let mut next = list.to_vec();
     next.remove(idx);
     next
 }
 
-/// `list` with `item` appended, unless it is already in
 fn with<T: Clone + PartialEq>(list: &[T], item: T) -> Option<Vec<T>> {
     (!list.contains(&item)).then(|| {
         let mut next = list.to_vec();
@@ -119,23 +113,11 @@ macro_rules! selector_editor {
     };
 }
 
-selector_editor!(
-    /// Effects by ID or name
-    EffectSelectorEditor,
-    EffectSelector
-);
-selector_editor!(
-    /// Abilities by ID or name
-    AbilitySelectorEditor,
-    AbilitySelector
-);
-selector_editor!(
-    /// Entities by NPC ID, roster alias or name
-    EntitySelectorEditor,
-    EntitySelector
-);
+selector_editor!(EffectSelectorEditor, EffectSelector);
+selector_editor!(AbilitySelectorEditor, AbilitySelector);
+selector_editor!(EntitySelectorEditor, EntitySelector);
 
-/// One of the encounter's timers, phases or counters; `available` is (id, label)
+/// `available` is (id, label)
 #[component]
 pub(super) fn IdSelector(
     label: &'static str,
@@ -166,7 +148,6 @@ pub(super) fn IdSelector(
 
 const SPECIFIC: &str = "Specific (ID or Name)";
 
-/// Source/target filter: the standard options, or specific entities
 #[component]
 pub fn EntityFilterDropdown(
     label: &'static str,
@@ -209,7 +190,7 @@ pub fn EntityFilterDropdown(
     }
 }
 
-/// Boss entities for HP triggers; none picked = any boss
+/// None picked = any boss
 #[component]
 pub fn BossSelector(
     selected: Vec<EntitySelector>,
@@ -250,7 +231,7 @@ pub fn BossSelector(
     }
 }
 
-/// Mitigation types a `DamageTaken` trigger is limited to; none = any hit result
+/// None = any hit result
 #[component]
 pub fn MitigationTypeEditor(selected: Vec<MitigationType>, on_change: EventHandler<Vec<MitigationType>>) -> Element {
     let (removing, adding) = (selected.clone(), selected.clone());

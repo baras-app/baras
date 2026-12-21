@@ -1,7 +1,4 @@
-//! Dummy Parses trend: DPS on every counted kill, one line per discipline
-//! with its mirror ("Lightning / Telekinetics"). Each discipline numbers its
-//! own kills from 1, so the lines overlay as progressions: a shared order
-//! (or time) would stretch one class's line across months of another's.
+//! Each discipline numbers its own kills from 1, so the lines overlay as progressions.
 
 use dioxus::prelude::*;
 use serde_json::{Value, json};
@@ -19,13 +16,11 @@ use crate::utils::css_var;
 
 const CHART_ID: &str = "hist-dummy-trend";
 
-/// Reads the fields `trend_option` puts on every point
 const TOOLTIP: &str = "var d = params.data;\
     return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">' + d.when + '</div>'\
       + '<div>' + params.marker + params.seriesName + '</div>'\
       + '<div><b>' + d.shown + '</b> DPS · ' + d.who + '</div>';";
 
-/// Line name of a discipline: both names of its mirror pair
 fn line_name(discipline: &str) -> String {
     match discipline_mirror(discipline) {
         Some((imp, rep)) => format!("{imp} / {rep}"),
@@ -54,7 +49,6 @@ fn trend_option(rows: &[DummyRow], european: bool) -> Option<Value> {
             None => lines.push((name, vec![point])),
         }
     }
-    // Most kills first, as in the discipline table
     lines.sort_by_key(|(_, points)| std::cmp::Reverse(points.len()));
     let count = lines.first().map_or(0, |(_, points)| points.len());
 

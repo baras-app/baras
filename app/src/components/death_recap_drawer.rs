@@ -1,11 +1,3 @@
-//! Death Recap drawer — summarizes the final seconds before a player death.
-//!
-//! Slides in from the right when a death is picked in the Overview tab's
-//! tracker; the page beside it stays usable, so another death can be picked. Loads lazily via
-//! `query_death_recap` and renders a header verdict, HP sparkline, damage
-//! taken / healing received tables, the effects on the player, and a
-//! condensed event ledger.
-
 use baras_types::{DeathRecapDamageSource, DeathRecapEvent, DeathRecapHealSource, StuckVerdict, formatting};
 use dioxus::prelude::*;
 
@@ -16,15 +8,12 @@ use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::editor_drawer::{ResizeHandle, window_width};
 use crate::components::mirror_names::display_id;
 
-/// Width (px) the user dragged the drawer to; None = the CSS default. Kept
-/// for the session so each recap opens at the same size.
+/// None = the CSS default; kept for the session
 static RECAP_WIDTH: GlobalSignal<Option<f64>> = Signal::global(|| None);
 
-/// Sparkline viewBox dimensions (scaled to container via CSS).
 const SPARK_W: f32 = 600.0;
 const SPARK_H: f32 = 72.0;
 const SPARK_PAD: f32 = 3.0;
-/// Spacing of the time axis ticks, counted back from the death
 const TICK_SECS: f32 = 3.0;
 
 #[derive(Props, Clone, PartialEq)]
@@ -34,19 +23,15 @@ pub struct DeathRecapDrawerProps {
     pub death_time_secs: f32,
     pub european: bool,
     pub on_close: EventHandler<()>,
-    /// The player's overview row, for the role/class icons in the header
     #[props(default)]
     pub player: Option<RaidOverviewRow>,
-    /// The encounter's players, for class icons on the source rows
     #[props(default)]
     pub roster: Vec<RaidOverviewRow>,
-    /// Every death in the encounter, chronological (for prev/next navigation)
     pub deaths: Vec<PlayerDeath>,
-    /// Navigated to another death
     pub on_select: EventHandler<PlayerDeath>,
-    /// Payload is the recap window start (combat seconds) for the log filter
+    /// Recap window start (combat seconds) for the log filter
     pub on_open_combat_log: EventHandler<f32>,
-    /// Watch this death in the Replay tab; absent when the fight has no replay
+    /// Absent when the fight has no replay
     #[props(default)]
     pub on_replay: Option<EventHandler<()>>,
 }
@@ -116,7 +101,6 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                         span { class: "recap-phase-chip", "{phase}" }
                     }
                 }
-                // Wraps under the name as one group when the drawer is narrow
                 div { class: "recap-header-actions",
                     {recap_nav(&props.deaths, &props.player_name, props.death_time_secs, props.on_select)}
                     if let Some(start) = window_start {
@@ -175,14 +159,13 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
     let r = &recap;
     let eu = european;
     let fmt = move |n: i64| formatting::format_compact(n, eu);
-    // Final events filter: None = all, Some(kind) = that kind (the death row always shows)
+    // None = all; the death row always shows
     let mut ledger_kind = use_signal(|| None::<DeathRecapEventKind>);
     // Per-source tables: one at a time at full width (side by side they squeezed)
     let mut show_healing = use_signal(|| false);
 
     rsx! {
         div { class: "recap-content",
-            // Killing blow verdict
             if r.killing_blow.is_none() {
                 div { class: if r.stuck.is_some() { "recap-verdict recap-verdict-stuck" } else { "recap-verdict" },
                     match r.stuck {
@@ -230,7 +213,6 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 }
             }
 
-            // Summary stat chips
             div { class: "recap-stats",
                 div { class: "recap-stat",
                     span { class: "recap-stat-value stat-damage", "{fmt(r.damage_total)}" }
@@ -246,10 +228,8 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 }
             }
 
-            // HP sparkline over the recap window
             {hp_sparkline(r)}
 
-            // Damage taken / healing received by source, behind a toggle
             div { class: "recap-tables",
                 div { class: "recap-tables-head",
                     h5 { "By Source" }
@@ -276,9 +256,7 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 european: eu,
             }
 
-            // Effects and final events share what is left of the drawer's height
             div { class: "recap-split",
-            // Effects on the player, on the sparkline's time axis
             super::death_recap_effects::RecapEffects {
                 effects: r.effects.clone(),
                 window_start: r.window_start_secs,
@@ -286,7 +264,6 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 european: eu,
             }
 
-            // Event ledger — final events with running HP%
             div { class: "recap-ledger-wrap",
                 div { class: "recap-ledger-head",
                     h5 { "Final Events" }
@@ -311,7 +288,6 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
     }
 }
 
-/// Per-source damage taken; click a source row to expand its ability breakdown.
 #[component]
 fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: Vec<RaidOverviewRow>) -> Element {
     let mut expanded = use_signal(|| None::<i64>);
@@ -383,7 +359,6 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: V
     }
 }
 
-/// Per-healer healing received; click a source row to expand its ability breakdown.
 #[component]
 fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster: Vec<RaidOverviewRow>) -> Element {
     let mut expanded = use_signal(|| None::<i64>);
@@ -444,8 +419,7 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster:
     }
 }
 
-/// A source row's icon: the player's class, else `fallback` (a Font Awesome
-/// glyph and color) for NPCs, companions and players with no discipline
+/// `fallback` (a Font Awesome glyph and color) for NPCs, companions and players with no discipline
 fn source_icon(roster: &[RaidOverviewRow], name: &str, fallback: &str) -> Element {
     let icon = roster
         .iter()
@@ -458,7 +432,6 @@ fn source_icon(roster: &[RaidOverviewRow], name: &str, fallback: &str) -> Elemen
     }
 }
 
-/// Render the HP% sparkline as inline SVG (no charting library needed).
 fn hp_sparkline(r: &DeathRecap) -> Element {
     if r.hp_timeline.len() < 2 {
         return rsx! {};
@@ -466,11 +439,9 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
     let t0 = r.window_start_secs;
     let span = (r.death_time_secs - t0).max(0.001);
     let x = move |t: f32| ((t - t0) / span * (SPARK_W - SPARK_PAD * 2.0) + SPARK_PAD).max(0.0);
-    // Top edge = 100% HP, bottom edge = 0 — no vertical dead space
     let y = move |pct: f32| SPARK_H - (pct.clamp(0.0, 100.0) / 100.0) * SPARK_H;
 
-    // Step function anchored at the left edge — HP holds its value between
-    // samples, so each point draws a horizontal hold then a vertical jump
+    // Step function: HP holds between samples, so each point is a hold then a jump
     let mut prev_y = y(r.hp_timeline[0].hp_pct);
     let mut line_pts = format!("{:.1},{:.1} ", SPARK_PAD, prev_y);
     for p in &r.hp_timeline {
@@ -479,7 +450,6 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
         line_pts.push_str(&format!("{px:.1},{prev_y:.1} {px:.1},{py:.1} "));
         prev_y = py;
     }
-    // Closed polygon for the area fill under the line
     let area_pts = format!(
         "{:.1},{SPARK_H} {}{:.1},{SPARK_H}",
         SPARK_PAD,
@@ -487,10 +457,8 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
         x(r.death_time_secs),
     );
     let death_x = x(r.death_time_secs);
-    // Death marker only spans the final HP drop, not the full chart height
     let death_top = y(r.hp_timeline.iter().rev().nth(1).map(|p| p.hp_pct).unwrap_or(0.0));
     let window_label = format!("{}s", (r.death_time_secs - t0).round() as i64);
-    // Ticks every TICK_SECS counting back from the death: (x in viewBox, label)
     let ticks: Vec<(f32, String)> = (0..)
         .map(|k| (k, r.death_time_secs - k as f32 * TICK_SECS))
         .take_while(|&(_, t)| t >= t0 - 0.01)
@@ -508,7 +476,6 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
 
     rsx! {
         div { class: "recap-sparkline-wrap", title: "HP over the final {window_label}",
-            // Y-axis is absolute 0-100% HP
             span { class: "spark-axis-label spark-axis-100", "100" }
             span { class: "spark-axis-label spark-axis-0", "0" }
             svg {
@@ -554,10 +521,8 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
     }
 }
 
-/// One row in the event ledger.
 fn event_row(ev: &DeathRecapEvent, death_time: f32, european: bool) -> Element {
-    // Negative = before death; trailing events (damage logged after the
-    // death event) show as positive
+    // Negative = before death; damage logged after the death event shows positive
     let rel = ev.time_secs - death_time;
     let time_label = if matches!(ev.kind, DeathRecapEventKind::Death) || rel.abs() < 0.05 {
         "0.0s".to_string()
@@ -628,9 +593,7 @@ fn event_row(ev: &DeathRecapEvent, death_time: f32, european: bool) -> Element {
     }
 }
 
-/// Header navigation: `‹ 2/3 ›` steps through this player's deaths (hidden
-/// for a single death); the outer buttons jump to the previous/next player by
-/// first death, so next walks a wipe in the order it happened
+/// ‹ 2/3 › steps this player's deaths; the outer buttons jump players by first death, walking a wipe in order
 fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHandler<PlayerDeath>) -> Element {
     let Some(cur) = deaths.iter().find(|d| d.name == name && d.death_time_secs == time) else {
         return rsx! {};
@@ -646,7 +609,6 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
     }
     let p = firsts.iter().position(|f| same(f, cur)).unwrap_or(0);
 
-    // Icon before the label when going back, after it when going forward
     let btn = |target: Option<&PlayerDeath>, icon: &'static str, label: String, title: &'static str, back: bool| {
         let target = target.cloned();
         rsx! {
@@ -688,7 +650,6 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
     }
 }
 
-/// The ability's icon, or the event-kind glyph while loading / when it has none
 #[component]
 pub(super) fn LedgerIcon(ability_id: i64, icon: &'static str, icon_class: &'static str) -> Element {
     let (url, _) = use_icon_url((ability_id != 0).then(|| display_id(ability_id) as u64));

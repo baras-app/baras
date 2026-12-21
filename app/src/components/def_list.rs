@@ -1,22 +1,16 @@
-//! Pieces shared by the editors' definition lists: the column names above the
-//! rows, sorting by a column, and the "Hide disabled" toggle
-
 use dioxus::prelude::*;
 
 /// (column index, descending); `None` keeps the list's own order
 pub type ColSort = Option<(usize, bool)>;
 
-/// Lists open sorted A–Z by their Name column, so the header reads as sortable
 pub fn name_sort(columns: &[Column]) -> ColSort {
     columns.iter().position(|c| c.label == "Name").map(|i| (i, false))
 }
 
-/// One cell of the column header. A blank label holds the place of a column
-/// that has no name (icon, origin dot, toggles) and does not sort
+/// A blank label holds the place of an unnamed column (icon, origin dot, toggles) and does not sort
 #[derive(Clone, Copy, PartialEq)]
 pub struct Column {
     pub label: &'static str,
-    /// Class shared with the rows' cells, for the columns that drop when narrow
     pub class: &'static str,
     pub title: &'static str,
 }
@@ -29,8 +23,7 @@ impl Column {
     }
 }
 
-/// Column names on the rows' grid (`cols` is the rows' grid class). A name
-/// sorts by its column: ascending, then descending, then back to the list's order
+/// A name sorts by its column: ascending, then descending, then back to the list's order
 #[component]
 pub fn ListHead(cols: &'static str, columns: &'static [Column], sort: Signal<ColSort>) -> Element {
     let current = sort();
@@ -65,7 +58,7 @@ pub fn ListHead(cols: &'static str, columns: &'static [Column], sort: Signal<Col
     }
 }
 
-/// Order `items` by a column's text; ties keep their order
+/// Ties keep their order
 pub fn sort_by_column<T>(items: &mut [T], sort: ColSort, text: impl Fn(usize, &T) -> String) {
     if let Some((col, desc)) = sort {
         items.sort_by_cached_key(|t| text(col, t).to_lowercase());
@@ -75,7 +68,6 @@ pub fn sort_by_column<T>(items: &mut [T], sort: ColSort, text: impl Fn(usize, &T
     }
 }
 
-/// Marks a row whose entry has a note; the note is the tooltip
 #[component]
 pub fn NoteMark(note: Option<String>) -> Element {
     rsx! {
@@ -85,7 +77,6 @@ pub fn NoteMark(note: Option<String>) -> Element {
     }
 }
 
-/// How many entries the list holds, and how many of them the filters leave
 #[component]
 pub fn ListCount(shown: usize, total: usize, noun: &'static str) -> Element {
     rsx! {
@@ -95,7 +86,6 @@ pub fn ListCount(shown: usize, total: usize, noun: &'static str) -> Element {
     }
 }
 
-/// Leaves disabled entries out of the list; only shown when there are some
 #[component]
 pub fn HideDisabled(hidden: Signal<bool>, count: usize, noun: &'static str) -> Element {
     rsx! {

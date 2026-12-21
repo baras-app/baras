@@ -1,5 +1,3 @@
-//! Timer form card for model-driven (dynamic) timers. Advanced: folded unless the timer uses it
-
 use dioxus::prelude::*;
 
 use crate::components::editor_common::FormCard;

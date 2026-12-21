@@ -1,6 +1,3 @@
-//! Tank swap summary: each enemy's holders in order, how long each held it,
-//! what made the change, and who it went to next.
-
 use dioxus::prelude::*;
 
 use baras_types::{AggroRow, AggroSegment, TAUNT_SETTLE_SECS, ThreatEvent, ThreatEventKind};
@@ -21,7 +18,6 @@ struct Stint {
     end: f32,
 }
 
-/// Append `run`, extending the last stint when it is the same holder
 fn push_run(out: &mut Vec<Stint>, run: Stint) {
     match out.last_mut() {
         Some(last) if last.holder == run.holder => last.end = run.end,
@@ -29,7 +25,6 @@ fn push_run(out: &mut Vec<Stint>, run: Stint) {
     }
 }
 
-/// Consecutive time on one target, glances away folded in
 fn stints(segments: &[AggroSegment]) -> Vec<Stint> {
     let mut runs: Vec<Stint> = Vec::new();
     for s in segments {
@@ -77,7 +72,6 @@ fn stints(segments: &[AggroSegment]) -> Vec<Stint> {
     out
 }
 
-/// The taunt that started `stint` on `enemy`, as its ability name
 fn taunt_for<'a>(events: &'a [ThreatEvent], enemy: &str, stint: &Stint) -> Option<&'a str> {
     events
         .iter()
@@ -91,9 +85,7 @@ fn taunt_for<'a>(events: &'a [ThreatEvent], enemy: &str, stint: &Stint) -> Optio
 pub fn TankSwaps(
     enemies: Vec<AggroRow>,
     events: Vec<ThreatEvent>,
-    /// (name, combat second) of players and enemies that died
     deaths: Vec<(String, f32)>,
-    /// Set to the stint under the pointer: (enemy, start, end)
     mut hovered: Signal<Option<(String, f32, f32)>>,
     roster: Roster,
 ) -> Element {

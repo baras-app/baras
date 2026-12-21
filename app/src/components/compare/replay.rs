@@ -1,6 +1,3 @@
-//! Replay of the Compare pop-up: both pulls on their own map, side by side,
-//! driven by one play button and one time slider. Maps and dots only.
-
 use std::rc::Rc;
 
 use dioxus::prelude::*;
@@ -16,34 +13,30 @@ use crate::components::replay::{DotMeta, Loaded, Player, Role};
 const CANVAS_A: &str = "compare-replay-a";
 const CANVAS_B: &str = "compare-replay-b";
 
-/// Where a side's window starts and how long it is
 fn window_of(d: &CompareSideData) -> (f32, f32) {
     d.window.map_or((0.0, 0.0), |w| (w.start, w.end - w.start))
 }
 
 type Fight = Shared<Loaded>;
 
-/// The last pair's loaded fights, kept by the pop-up so going back to the
-/// Replay view does not load them again; another pair replaces them
+/// Kept by the pop-up so going back to Replay doesn't reload; another pair replaces them
 pub(super) type ReplayCache = Signal<Option<((CompareSide, CompareSide), (Fight, Fight))>>;
 
 #[component]
 pub(super) fn ReplayPair(
     sa: CompareSide,
     sb: CompareSide,
-    /// Where the opened pull was fought, for its maps
     area_id: i64,
     area: String,
     boss: String,
     a: Shown,
     b: Shown,
     labels: (String, String),
-    /// The compared players, tracked on their maps until a dot is clicked
+    /// Tracked on their maps until a dot is clicked
     who: Option<(String, String)>,
     mut cache: ReplayCache,
 ) -> Element {
-    // Props are plain values and the resource keeps its first closure, so it
-    // reads them through a memo
+    // Props are plain values and the resource keeps its first closure: read them through a memo
     let sides = use_memo(use_reactive!(|(sa, sb)| (sa, sb)));
     let fights = use_resource(move || {
         let key = sides();
@@ -86,7 +79,6 @@ pub(super) fn ReplayPair(
     }
 }
 
-/// Icons, raid numbers and role rings of a fight's dots
 fn dots(loaded: &Loaded) -> DotMeta {
     let mut meta = DotMeta::default();
     for e in &loaded.data.entities {
@@ -103,7 +95,6 @@ fn dots(loaded: &Loaded) -> DotMeta {
     meta
 }
 
-/// One mounted map and the clock it reports
 #[derive(Clone, Copy)]
 struct Deck {
     player: Signal<Option<Rc<Player>>>,
@@ -111,7 +102,6 @@ struct Deck {
     playing: Signal<bool>,
     shown_map: Signal<Option<usize>>,
     scale: Signal<f64>,
-    /// The one entity followed on this map
     tracked: Signal<Option<i64>>,
 }
 
@@ -172,7 +162,6 @@ fn Stage(
     who: Option<(String, String)>,
 ) -> Element {
     let (deck_a, deck_b) = (use_deck(), use_deck());
-    // The compared players are tracked whenever they are picked above
     let (who_a, who_b) = (a.clone(), b.clone());
     use_effect(use_reactive!(|who| {
         let id_of = |fight: &Fight, name: &str| {
@@ -222,7 +211,6 @@ fn Stage(
             });
         }
     }));
-    // A new cut moves both back to the start of their windows
     use_effect(use_reactive!(|(window_a, window_b)| {
         deck_a.with(|p| {
             p.pause();
@@ -233,7 +221,7 @@ fn Stage(
             p.seek(window_b.0);
         });
     }));
-    // Seconds into the window on each side; the shorter pull waits at its end
+    // The shorter pull waits at its end
     let (at_a, at_b) = ((deck_a.time)() - start_a, (deck_b.time)() - start_b);
     use_effect(use_reactive!(|(at_a, at_b, len_a, len_b)| {
         if at_a >= len_a && *deck_a.playing.peek() {
@@ -264,7 +252,6 @@ fn Stage(
                         deck_b.with(Player::pause);
                         return;
                     }
-                    // From the end, start over
                     let from = if at >= span - 0.1 { 0.0 } else { at };
                     seek(from);
                     if from < len_a {

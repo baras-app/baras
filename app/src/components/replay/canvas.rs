@@ -1,5 +1,4 @@
-//! Bindings to the canvas player in `assets/replay.js`, which owns the
-//! playback clock and all drawing.
+//! `assets/replay.js` owns the playback clock and all drawing.
 
 use dioxus::prelude::*;
 use serde::Serialize;
@@ -70,18 +69,16 @@ struct CanvasData<'a> {
     entities: &'a [baras_types::ReplayEntity],
 }
 
-/// Icons, numbers and roles the canvas draws player dots with, by entity id
 #[derive(Serialize, Default)]
 pub struct DotMeta {
     pub icons: std::collections::HashMap<String, String>,
     pub numbers: std::collections::HashMap<String, u8>,
-    /// "tank" | "heal" | "dps", for the ring color
     pub roles: std::collections::HashMap<String, &'static str>,
     /// A PvP match: rings show the side instead of the role, and maps are not framed
     pub teams: bool,
 }
 
-/// A mounted canvas player. Dropping it does not stop it: call `destroy`.
+/// Dropping it does not stop it: call `destroy`
 pub struct Player {
     handle: Handle,
     _tick: Closure<dyn FnMut(f64, bool)>,
@@ -98,8 +95,7 @@ fn to_js<T: Serialize>(value: &T) -> JsValue {
 }
 
 impl Player {
-    /// Starts a player on the canvas `element_id`. None when the element or
-    /// the script is missing.
+    /// None when the element or the script is missing
     pub fn mount(
         element_id: &str,
         data: &ReplayData,
@@ -154,7 +150,7 @@ impl Player {
         self.handle.seek(secs as f64);
     }
 
-    /// Play only this span, over and over; `None` for the whole fight
+    /// `None` for the whole fight
     pub fn set_loop(&self, range: Option<(f32, f32)>) {
         let (from, to) = range.map_or((JsValue::NULL, JsValue::NULL), |(from, to)| {
             (JsValue::from_f64(from as f64), JsValue::from_f64(to as f64))
@@ -170,32 +166,26 @@ impl Player {
         self.handle.set_scale(scale);
     }
 
-    /// Whether NPCs with no name are drawn
     pub fn set_show_unnamed(&self, on: bool) {
         self.handle.set_show_unnamed(on);
     }
 
-    /// Size of everything drawn on the map, as a multiple of the default
     pub fn set_ui_scale(&self, scale: f64) {
         self.handle.set_ui_scale(scale);
     }
 
-    /// Range rings around the highlighted entity of the left column, and of the right
     pub fn set_rings(&self, (left, right): (bool, bool)) {
         self.handle.set_rings(left, right);
     }
 
-    /// A cone in front of each boss
     pub fn set_cones(&self, on: bool) {
         self.handle.set_cones(on);
     }
 
-    /// Entities drawn faintly, without a cone or target line
     pub fn set_dimmed(&self, ids: &[i64]) {
         self.handle.set_dimmed(&to_js(&ids));
     }
 
-    /// Default zoom, recentered
     pub fn reset_view(&self) {
         self.handle.reset_view();
     }
@@ -206,14 +196,12 @@ impl Player {
             .set_highlights(id(picks.left), id(picks.right), to_js(&picks.more));
     }
 
-    /// Highlights one entity alone (its path and target line), or none
     pub fn track(&self, id: Option<i64>) {
         let id = id.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
         self.handle.set_highlights(id, JsValue::NULL, to_js(&[0i64; 0]));
     }
 
-    /// Map entries, one image URL per entry (None until it is loaded) and the
-    /// fight's phases
+    /// One image URL per entry (None until it is loaded)
     pub fn set_maps(&self, maps: &[MapDefinition], phases: &[PhaseSegment]) {
         self.handle.set_maps(&to_js(&maps), &to_js(&phases));
     }
@@ -222,7 +210,7 @@ impl Player {
         self.handle.set_map_image(index, url);
     }
 
-    /// Pin a map entry; None follows the raid
+    /// None follows the raid
     pub fn set_pinned_map(&self, index: Option<usize>) {
         self.handle
             .set_pinned_map(index.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)));

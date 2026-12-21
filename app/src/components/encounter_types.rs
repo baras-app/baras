@@ -1,8 +1,3 @@
-//! Shared encounter types
-//!
-//! Data types for encounter history summaries, player metrics, and challenge results.
-//! Used by the Data Explorer and other components.
-
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,10 +16,10 @@ pub struct PlayerMetrics {
     pub class_icon: Option<String>,
     #[serde(default)]
     pub role_icon: Option<String>,
-    /// Item rating logged at the pull's start (8.0+)
+    /// Logged at the pull's start (8.0+)
     #[serde(default)]
     pub item_rating: Option<u16>,
-    /// Average durability (0-1) logged at the pull's start (8.0+)
+    /// 0-1, logged at the pull's start (8.0+)
     #[serde(default)]
     pub durability: Option<f32>,
     pub dps: i64,
@@ -69,7 +64,7 @@ pub struct EncounterSummary {
     pub end_time: Option<String>,
     pub duration_seconds: i64,
     pub success: bool,
-    /// Arena round outcome ("win"/"loss"/"unknown"), None for non-arena encounters
+    /// "win"/"loss"/"unknown"; None for non-arena encounters
     #[serde(default)]
     pub pvp_outcome: Option<String>,
     pub area_name: String,
@@ -78,24 +73,20 @@ pub struct EncounterSummary {
     pub player_metrics: Vec<PlayerMetrics>,
     #[serde(default)]
     pub is_phase_start: bool,
-    /// ISO 8601 time the encounter's instance was first entered
     #[serde(default)]
     pub instance_entered: Option<String>,
     #[serde(default)]
     pub npc_names: Vec<String>,
     #[serde(default)]
     pub challenges: Vec<ChallengeSummary>,
-    // Line number tracking for per-encounter Parsely uploads
     #[serde(default)]
     pub area_entered_line: Option<u64>,
     #[serde(default)]
     pub event_start_line: Option<u64>,
     #[serde(default)]
     pub event_end_line: Option<u64>,
-    // Parsely link (set after successful upload)
     #[serde(default)]
     pub parsely_link: Option<String>,
-    /// Still in progress when summarized
     #[serde(default)]
     pub partial: bool,
 }
@@ -109,17 +100,15 @@ pub struct ChallengeSummary {
     pub duration_secs: f32,
     pub per_second: Option<f32>,
     pub by_player: Vec<ChallengePlayerSummary>,
-    /// Which columns to display (from challenge definition)
     #[serde(default)]
     pub columns: String,
     #[serde(default)]
     pub color: Option<[u8; 4]>,
-    /// One entry per window, for per-occurrence challenges
     #[serde(default)]
     pub occurrences: Vec<ChallengeOccurrenceSummary>,
 }
 
-/// One window of a per-occurrence challenge (mirrors core's `ChallengeOccurrenceSummary`)
+/// Mirrors core's `ChallengeOccurrenceSummary`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeOccurrenceSummary {
     pub duration_secs: f32,
@@ -141,8 +130,7 @@ pub struct ChallengePlayerSummary {
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Seconds a section has spent in its instance: from entering it to the end
-/// of its last encounter. None in the open world.
+/// From entering the instance to the end of its last encounter; None in the open world
 pub fn time_in_instance(section: &[EncounterSummary]) -> Option<i64> {
     use baras_types::history::iso_to_ms;
     let entered = iso_to_ms(section.first()?.instance_entered.as_deref()?)?;
@@ -153,12 +141,10 @@ pub fn time_in_instance(section: &[EncounterSummary]) -> Option<i64> {
     (end > entered).then(|| (end - entered) / 1000)
 }
 
-/// Group encounters into sections by area (based on is_phase_start flag or area change)
 pub fn group_by_area(encounters: &[EncounterSummary]) -> Vec<(String, Option<String>, Vec<&EncounterSummary>)> {
     let mut sections: Vec<(String, Option<String>, Vec<&EncounterSummary>)> = Vec::new();
 
     for enc in encounters.iter() {
-        // Start new section if: phase start, no sections yet, or area/difficulty changed
         let area_changed = sections
             .last()
             .is_some_and(|s| s.0 != enc.area_name || s.1 != enc.difficulty);

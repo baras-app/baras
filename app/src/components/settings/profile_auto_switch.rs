@@ -1,5 +1,3 @@
-//! "Auto-switch when" editor: the conditions that load one profile automatically.
-
 use dioxus::prelude::*;
 
 use baras_types::{InstanceKind, OverlayProfile, ProfileMatch, Role};
@@ -17,7 +15,6 @@ const INSTANCES: [(InstanceKind, &str); 4] = [
 const GROUP_SIZES: [(u8, &str); 3] = [(4, "4 players"), (8, "8 players"), (16, "16 players")];
 const ROLES: [(Role, &str); 3] = [(Role::Tank, "Tank"), (Role::Healer, "Healer"), (Role::Dps, "DPS")];
 
-/// What the editor shows of a profile
 #[derive(Clone, PartialEq)]
 pub struct ProfileConditions {
     pub name: String,
@@ -35,7 +32,6 @@ impl From<OverlayProfile> for ProfileConditions {
     }
 }
 
-/// Labels of the picked values, in the table's order
 fn labels<T: PartialEq + Copy>(table: &[(T, &str)], picked: &[T]) -> Vec<String> {
     table
         .iter()
@@ -44,7 +40,6 @@ fn labels<T: PartialEq + Copy>(table: &[(T, &str)], picked: &[T]) -> Vec<String>
         .collect()
 }
 
-/// Values whose labels were picked, in the table's order
 fn values<T: Copy>(table: &[(T, &str)], picked: &[String]) -> Vec<T> {
     table
         .iter()
@@ -53,7 +48,6 @@ fn values<T: Copy>(table: &[(T, &str)], picked: &[String]) -> Vec<T> {
         .collect()
 }
 
-/// One-line summary of a profile's conditions, for its row
 pub fn summary(rule: &ProfileMatch) -> String {
     [
         rule.characters.clone(),
@@ -71,10 +65,8 @@ pub fn summary(rule: &ProfileMatch) -> String {
 #[component]
 pub fn AutoSwitchEditor(
     name: String,
-    /// Every profile, in list order (ties go to the one higher up). Edits land here first, so a
-    /// second pick before the save returns builds on the first
+    /// List order (ties go to the one higher up). Edits land here first, so a second pick before the save returns builds on the first
     mut profiles: Signal<Vec<ProfileConditions>>,
-    /// Character names from the roster
     characters: Vec<String>,
     on_changed: EventHandler<()>,
 ) -> Element {

@@ -1,5 +1,3 @@
-//! Settings → Hotkeys: the global hotkeys and a reference of in-app shortcuts.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;
@@ -22,8 +20,7 @@ const IN_APP_SHORTCUTS: [(&str, &str); 9] = [
     ("X", "Clear all filters"),
 ];
 
-/// One global hotkey; an empty value clears it. A function, not a component:
-/// `field` is a function pointer, which props can't compare
+/// A function, not a component: props can't compare the `field` fn pointer
 fn hotkey_row(
     label: &'static str,
     mut hotkeys: Signal<HotkeySettings>,

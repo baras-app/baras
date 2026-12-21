@@ -1,6 +1,3 @@
-//! Effect form cards: what the effect is, how it shows and announces itself,
-//! and how long it is tracked
-
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
@@ -18,7 +15,6 @@ use crate::utils::parse_hex_color;
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay. Defaults to effect name. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
 const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Leave blank for no alert. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
 
-/// Overlays drawn with personal icons (Effects A/B/C)
 fn on_effects_overlay(targets: &[DisplayTarget]) -> bool {
     targets.iter().any(|t| {
         matches!(
@@ -34,7 +30,6 @@ fn on_cooldowns(targets: &[DisplayTarget]) -> bool {
         .any(|t| matches!(t, DisplayTarget::Cooldowns | DisplayTarget::CooldownsB))
 }
 
-/// Overlays an effect can be shown on
 fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
     DisplayTarget::all()
         .iter()
@@ -99,7 +94,6 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
 #[component]
 pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
-    // Explicit icon_ability_id, or the trigger's id when it is blank
     let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
     let color = d.color.unwrap_or([128, 128, 128, 255]);
     let color_hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
@@ -163,7 +157,6 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
 
             SubSection { title: "Options",
                 CheckField { label: "Show Icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
-                // Source / target names: personal overlays only
                 if !d.is_alert && (on_effects_overlay(&targets) || on_cooldowns(&targets)) {
                     CheckField {
                         label: "Display Source",
@@ -331,7 +324,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
                                 "Countdown" => AlertTrigger::Countdown,
                                 _ => AlertTrigger::None,
                             };
-                            // Seed a sensible default the first time Countdown is selected
                             if d.alert_on == AlertTrigger::Countdown && d.alert_countdown_secs.is_none() {
                                 d.alert_countdown_secs = Some(3.0);
                             }

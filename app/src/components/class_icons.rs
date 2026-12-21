@@ -1,9 +1,6 @@
-//! Discipline, advanced class and role icon assets for player display
-
 use dioxus::prelude::*;
 use manganis::Asset;
 
-// Pre-declare all discipline icon assets
 static ICON_LIGHTNING: Asset = asset!("/assets/icons/discipline/lightning.png");
 static ICON_MADNESS: Asset = asset!("/assets/icons/discipline/madness.png");
 static ICON_CORRUPTION: Asset = asset!("/assets/icons/discipline/corruption.png");
@@ -54,7 +51,6 @@ static ICON_SABOTEUR: Asset = asset!("/assets/icons/discipline/saboteur.png");
 static ICON_DIRTY_FIGHTING: Asset = asset!("/assets/icons/discipline/dirty-fighting.png");
 static ICON_COMPANION: Asset = asset!("/assets/icons/discipline/companion.png");
 
-// Pre-declare advanced class icon assets (Character roster)
 static ICON_CLASS_SORCERER: Asset = asset!("/assets/icons/class/sorcerer.png");
 static ICON_CLASS_ASSASSIN: Asset = asset!("/assets/icons/class/assassin.png");
 static ICON_CLASS_JUGGERNAUT: Asset = asset!("/assets/icons/class/juggernaut.png");
@@ -72,15 +68,12 @@ static ICON_CLASS_VANGUARD: Asset = asset!("/assets/icons/class/vanguard.png");
 static ICON_CLASS_SCOUNDREL: Asset = asset!("/assets/icons/class/scoundrel.png");
 static ICON_CLASS_GUNSLINGER: Asset = asset!("/assets/icons/class/gunslinger.png");
 
-// Pre-declare role icon assets
 static ICON_ROLE_TANK: Asset = asset!("/assets/icons/role/icon_tank.png");
 static ICON_ROLE_HEALER: Asset = asset!("/assets/icons/role/icon_heal.png");
 static ICON_ROLE_DPS: Asset = asset!("/assets/icons/role/icon_dps.png");
 
-/// Get the asset for a class/discipline icon by filename
 pub fn get_class_icon(icon_name: &str) -> Option<&'static Asset> {
     match icon_name {
-        // Discipline icons
         "lightning.png" => Some(&ICON_LIGHTNING),
         "madness.png" => Some(&ICON_MADNESS),
         "corruption.png" => Some(&ICON_CORRUPTION),
@@ -130,7 +123,6 @@ pub fn get_class_icon(icon_name: &str) -> Option<&'static Asset> {
         "saboteur.png" => Some(&ICON_SABOTEUR),
         "dirty-fighting.png" => Some(&ICON_DIRTY_FIGHTING),
         "companion.png" => Some(&ICON_COMPANION),
-        // Advanced class icons
         "sorcerer.png" => Some(&ICON_CLASS_SORCERER),
         "assassin.png" => Some(&ICON_CLASS_ASSASSIN),
         "juggernaut.png" => Some(&ICON_CLASS_JUGGERNAUT),
@@ -151,7 +143,6 @@ pub fn get_class_icon(icon_name: &str) -> Option<&'static Asset> {
     }
 }
 
-/// Get the asset for a role icon by filename
 pub fn get_role_icon(icon_name: &str) -> Option<&'static Asset> {
     match icon_name {
         "icon_tank.png" => Some(&ICON_ROLE_TANK),

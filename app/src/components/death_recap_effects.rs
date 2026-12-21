@@ -1,6 +1,3 @@
-//! Death recap: the effects on the player over the recap window, one row per
-//! (effect, source) with a bar on the same time axis as the HP sparkline.
-
 use baras_types::{DeathRecapDefensive, DeathRecapEffect, formatting};
 use dioxus::prelude::*;
 
@@ -8,8 +5,7 @@ use super::ability_naming::{DEFENSIVE_ONLY, DefensivePill};
 use super::death_recap_drawer::LedgerIcon;
 use super::mirror_names::display_name;
 
-/// The effect's windows cut at each stack change: (start, end, stacks), the
-/// count only for effects that stack
+/// (start, end, stacks), cut at each stack change; stacks only for effects that stack
 fn stack_spans(e: &DeathRecapEffect) -> Vec<(f32, f32, Option<i32>)> {
     if e.stack_changes.is_empty() {
         return e.windows.iter().map(|&(a, b)| (a, b, None)).collect();
@@ -112,8 +108,6 @@ pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_tim
     }
 }
 
-/// The defensive cooldowns pressed before the death, latest first, each with
-/// how long before it. Says so when none was pressed.
 #[component]
 pub fn RecapDefensives(defensives: Vec<DeathRecapDefensive>, death_time: f32, european: bool) -> Element {
     rsx! {

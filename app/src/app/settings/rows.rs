@@ -1,22 +1,14 @@
-//! Markup shared by every section of the Settings tab: a section card of rows,
-//! label (and an optional one-line hint) left, control right.
-
 use dioxus::prelude::*;
 
 use crate::components::toggle_switch::ToggleSwitch;
 
-/// A section card: its title, an optional description, its rows, and small
-/// print at the bottom. Its id is the jump list's scroll target.
+/// Its id is the jump list's scroll target
 #[component]
 pub(super) fn SettingsGroup(
     id: &'static str,
     title: &'static str,
-    /// What the section is for, under the title
-    #[props(default)]
-    desc: String,
-    /// Small print after the rows
-    #[props(default)]
-    note: String,
+    #[props(default)] desc: String,
+    #[props(default)] note: String,
     children: Element,
 ) -> Element {
     rsx! {
@@ -55,7 +47,6 @@ pub(super) fn SettingRow(
     }
 }
 
-/// A row whose control is an on/off switch, after any extra controls in `children`
 #[component]
 pub(super) fn SwitchRow(
     label: String,

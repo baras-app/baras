@@ -1,21 +1,15 @@
-//! Overlay toggle button with an attached settings gear.
-
 use dioxus::prelude::*;
 
-/// A split button: the wide segment toggles the overlay, the narrow gear
-/// segment opens that overlay's tab in the settings panel. Overlays without a
-/// settings tab (`tab_key` = None) render only the toggle.
+/// Overlays without a settings tab (`tab_key` = None) render only the toggle
 #[derive(Props, Clone, PartialEq)]
 pub struct OverlayToggleProps {
     pub label: &'static str,
-    /// Font Awesome class list for the toggle icon
     pub icon: &'static str,
     #[props(default)]
     pub title: &'static str,
     pub active: bool,
     pub tab_key: Option<&'static str>,
     pub on_toggle: EventHandler<()>,
-    /// Tab key of the overlay whose settings were requested
     pub on_settings: EventHandler<&'static str>,
     /// Tab key of the overlay the settings drawer is showing; lights up that gear
     #[props(default)]

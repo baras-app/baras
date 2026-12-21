@@ -1,8 +1,3 @@
-//! Charts Panel Component
-//!
-//! Displays time series charts (DPS, HPS, DTPS) with effect highlighting.
-//! Uses ECharts for visualization via wasm-bindgen JS interop.
-
 use dioxus::prelude::*;
 use wasm_bindgen::prelude::*;
 
@@ -18,10 +13,9 @@ use crate::theme::ActiveTheme;
 use crate::utils::{css_var, js_set};
 use baras_types::formatting;
 
-/// Fill under a series line: its own color, this opaque
+/// Fill opacity under a series line
 const AREA_OPACITY: f64 = 0.15;
 
-/// Sort column for the effects table.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 enum EffectSort {
     Name,
@@ -31,7 +25,6 @@ enum EffectSort {
     Pct,
 }
 
-/// Merge overlapping/adjacent windows into continuous regions
 fn merge_effect_windows(mut windows: Vec<EffectWindow>) -> Vec<EffectWindow> {
     if windows.is_empty() {
         return windows;
@@ -45,7 +38,6 @@ fn merge_effect_windows(mut windows: Vec<EffectWindow>) -> Vec<EffectWindow> {
     let mut current = windows[0].clone();
 
     for w in windows.into_iter().skip(1) {
-        // If windows overlap or are adjacent, merge them
         if w.start_secs <= current.end_secs {
             current.end_secs = current.end_secs.max(w.end_secs);
         } else {
@@ -57,11 +49,7 @@ fn merge_effect_windows(mut windows: Vec<EffectWindow>) -> Vec<EffectWindow> {
     merged
 }
 
-/// Build the ECharts `markArea` object for effect-highlight lanes. Windows are
-/// grouped by effect (preserving selection order), merged, and stacked into
-/// vertical lanes scaled to `y_scale` (burst max for rate charts, 100 for HP%).
-/// Returns an object with an (possibly empty) `data` array — an empty array
-/// clears any previous highlights when merged into an existing series.
+/// `data` is always set: an empty array clears previous highlights on merge
 fn build_mark_area_object(effect_windows: &[(i64, EffectWindow, &str)], y_scale: f64) -> js_sys::Object {
     let mark_area = js_sys::Object::new();
     let mark_data = js_sys::Array::new();
@@ -108,9 +96,7 @@ fn build_mark_area_object(effect_windows: &[(i64, EffectWindow, &str)], y_scale:
     mark_area
 }
 
-/// Update ONLY the effect-highlight `markArea` on a chart's burst series (index 0)
-/// via a merging `setOption`, leaving the (expensive) series data untouched. This
-/// is what makes effect-selection changes cheap instead of a full chart rebuild.
+/// Merges only the markArea, leaving the expensive series data untouched
 fn apply_effect_markareas(chart: &JsValue, effect_windows: &[(i64, EffectWindow, &str)], y_scale: f64) {
     let mark_area = build_mark_area_object(effect_windows, y_scale);
     let series0 = js_sys::Object::new();
@@ -122,8 +108,6 @@ fn apply_effect_markareas(chart: &JsValue, effect_windows: &[(i64, EffectWindow,
     set_chart_option(chart, &opt.into());
 }
 
-/// Axis tooltip in the theme's colors (ECharts' default is a white box)
-/// Time x-axis over the plotted range, labeled M:SS without gridlines.
 /// Labels that would collide on a narrow chart are dropped.
 fn time_x_axis(min_secs: f64, max_secs: f64) -> js_sys::Object {
     let x_axis = js_sys::Object::new();
@@ -160,9 +144,7 @@ fn axis_tooltip() -> js_sys::Object {
     tooltip
 }
 
-/// No hover highlighting: neither the axis pointer bolding every series at the
-/// cursor (top level only; ECharts ignores `triggerEmphasis` under
-/// `tooltip.axisPointer`) nor a hovered line / filled area bolding its series.
+/// No hover highlighting (top level only: ECharts ignores `triggerEmphasis` under `tooltip.axisPointer`).
 /// Call after `series` is set.
 fn no_hover_emphasis(opt: &js_sys::Object) {
     let pointer = js_sys::Object::new();
@@ -178,21 +160,18 @@ fn no_hover_emphasis(opt: &js_sys::Object) {
     }
 }
 
-/// Await one animation frame — used in place of a fixed sleep to wait for the DOM
-/// to be laid out/painted before initializing charts.
 fn build_time_series_option(
     data: &[TimeSeriesPoint],
     secondary_data: Option<&[TimeSeriesPoint]>,
     title: &str,
     color: &str,
     secondary_color: Option<&str>,
-    effect_windows: &[(i64, EffectWindow, &str)], // (effect_id, window, color)
+    effect_windows: &[(i64, EffectWindow, &str)],
     y_axis_name: &str,
     animate: bool,
 ) -> JsValue {
     let obj = js_sys::Object::new();
 
-    // Title
     let title_obj = js_sys::Object::new();
     js_set(&title_obj, "text", &JsValue::from_str(title));
     js_set(&title_obj, "left", &JsValue::from_str("center"));
@@ -202,7 +181,6 @@ fn build_time_series_option(
     js_set(&title_obj, "textStyle", &title_style);
     js_set(&obj, "title", &title_obj);
 
-    // Grid (leave room for axis labels on both sides)
     let grid = js_sys::Object::new();
     js_set(&grid, "left", &JsValue::from_str("60"));
     js_set(&grid, "right", &JsValue::from_str("60"));
@@ -210,7 +188,6 @@ fn build_time_series_option(
     js_set(&grid, "bottom", &JsValue::from_str("25"));
     js_set(&obj, "grid", &grid);
 
-    // Get min/max time from data to set axis bounds
     let min_time_ms = data.iter().map(|p| p.bucket_start_ms).min().unwrap_or(0);
     let max_time_ms = data.iter().map(|p| p.bucket_start_ms).max().unwrap_or(0);
     let min_time_secs = min_time_ms as f64 / 1000.0;
@@ -218,10 +195,8 @@ fn build_time_series_option(
 
     js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
 
-    // Dual Y-Axes: Left = raw damage, Right = rate (DPS/HPS)
     let y_axis_arr = js_sys::Array::new();
 
-    // Left Y-Axis (raw damage/healing totals per second)
     let y_axis_left = js_sys::Object::new();
     js_set(&y_axis_left, "type", &JsValue::from_str("value"));
     js_set(&y_axis_left, "name", &JsValue::from_str("Burst"));
@@ -234,7 +209,6 @@ fn build_time_series_option(
     js_set(&y_axis_left, "splitLine", &y_split_left);
     y_axis_arr.push(&y_axis_left);
 
-    // Right Y-Axis (rate - DPS/HPS average)
     let y_axis_right = js_sys::Object::new();
     js_set(&y_axis_right, "type", &JsValue::from_str("value"));
     js_set(&y_axis_right, "name", &JsValue::from_str(y_axis_name));
@@ -249,7 +223,6 @@ fn build_time_series_option(
 
     js_set(&obj, "yAxis", &y_axis_arr);
 
-    // Tooltip
     let tooltip = axis_tooltip();
     let tip_formatter = js_sys::Function::new_with_args(
         "params",
@@ -268,17 +241,13 @@ fn build_time_series_option(
     js_set(&tooltip, "formatter", &tip_formatter);
     js_set(&obj, "tooltip", &tooltip);
 
-    // Build time spine: fill ALL seconds within the data range with values (0 if no data)
-    // This ensures continuous average calculation even when no events occur
+    // Dense spine: every second in range, 0 where no data, so the average stays continuous
     let bucket_ms: i64 = 1000;
 
-    // Calculate buckets from min to max time (data range)
     let num_buckets = ((max_time_ms - min_time_ms) / bucket_ms + 1) as usize;
 
-    // Create sparse lookup from data
     let sparse: std::collections::HashMap<i64, f64> = data.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
 
-    // Generate dense time series with 0s for missing buckets
     let mut dense_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
     let mut avg_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
     let mut cumulative_sum = 0.0;
@@ -289,7 +258,6 @@ fn build_time_series_option(
         let value = sparse.get(&time_ms).copied().unwrap_or(0.0);
 
         cumulative_sum += value;
-        // Elapsed time since start of this range (for average calculation)
         let elapsed_in_range = (i as f64) + 1.0;
         let avg = (cumulative_sum / elapsed_in_range).round();
 
@@ -299,17 +267,14 @@ fn build_time_series_option(
 
     let series_arr = js_sys::Array::new();
 
-    // Series 1: Raw data (thin line with colored fill)
     let series = js_sys::Object::new();
     js_set(&series, "type", &JsValue::from_str("line"));
     js_set(&series, "name", &JsValue::from_str("Burst"));
-    js_set(&series, "sampling", &JsValue::from_str("lttb")); // downsample to pixels
-    js_set(&series, "smooth", &JsValue::FALSE); // No smoothing for raw data
+    js_set(&series, "sampling", &JsValue::from_str("lttb"));
+    js_set(&series, "smooth", &JsValue::FALSE);
     js_set(&series, "symbol", &JsValue::from_str("none"));
-    // Use left Y-axis (index 0) for burst data
     js_set(&series, "yAxisIndex", &JsValue::from_f64(0.0));
 
-    // Thin line style for raw data
     let line_style = js_sys::Object::new();
     js_set(&line_style, "color", &JsValue::from_str(color));
     js_set(&line_style, "width", &JsValue::from_f64(1.0));
@@ -318,13 +283,11 @@ fn build_time_series_option(
     js_set(&item_style, "color", &JsValue::from_str(color));
     js_set(&series, "itemStyle", &item_style);
 
-    // Area style with matching fill color (higher opacity)
     let area_style = js_sys::Object::new();
     js_set(&area_style, "color", &JsValue::from_str(color));
     js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
     js_set(&series, "areaStyle", &area_style);
 
-    // Data points from dense array
     let data_arr = js_sys::Array::new();
     for (x, y) in &dense_data {
         let pair = js_sys::Array::new();
@@ -334,26 +297,21 @@ fn build_time_series_option(
     }
     js_set(&series, "data", &data_arr);
 
-    // Mark areas for effect windows (on raw data series), stacked per effect and
-    // bounded to the burst data's max so they sit inside the grid. Always set
-    // (even if empty) so ECharts clears previous highlights.
+    // Always set (even if empty) so ECharts clears previous highlights
     let max_y_value = dense_data.iter().map(|(_, y)| *y).fold(0.0_f64, f64::max);
     let mark_area = build_mark_area_object(effect_windows, max_y_value);
     js_set(&series, "markArea", &mark_area);
 
     series_arr.push(&series);
 
-    // Series 2: Moving average (thicker line, no fill)
     let avg_series = js_sys::Object::new();
     js_set(&avg_series, "type", &JsValue::from_str("line"));
     js_set(&avg_series, "name", &JsValue::from_str("Average"));
     js_set(&avg_series, "sampling", &JsValue::from_str("lttb"));
     js_set(&avg_series, "smooth", &JsValue::TRUE);
     js_set(&avg_series, "symbol", &JsValue::from_str("none"));
-    // Use right Y-axis (index 1) for average/rate data
     js_set(&avg_series, "yAxisIndex", &JsValue::from_f64(1.0));
 
-    // Thicker line style for average
     let avg_line_style = js_sys::Object::new();
     js_set(&avg_line_style, "color", &JsValue::from_str(color));
     js_set(&avg_line_style, "width", &JsValue::from_f64(2.5));
@@ -362,7 +320,6 @@ fn build_time_series_option(
     js_set(&avg_item_style, "color", &JsValue::from_str(color));
     js_set(&avg_series, "itemStyle", &avg_item_style);
 
-    // Average data points
     let avg_arr = js_sys::Array::new();
     for (x, y) in avg_data {
         let pair = js_sys::Array::new();
@@ -374,13 +331,10 @@ fn build_time_series_option(
 
     series_arr.push(&avg_series);
 
-    // Optional secondary series (e.g., EHPS alongside raw HPS)
     if let (Some(sec_data), Some(sec_color)) = (secondary_data, secondary_color) {
-        // Build secondary sparse lookup
         let sec_sparse: std::collections::HashMap<i64, f64> =
             sec_data.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
 
-        // Generate secondary average from the same time spine
         let mut sec_avg_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
         let mut sec_cumulative = 0.0;
         for i in 0..num_buckets {
@@ -422,7 +376,6 @@ fn build_time_series_option(
 
     js_set(&obj, "series", &series_arr);
 
-    // Animation — enabled during live query for smooth chart growth
     js_set(&obj, "animation", &JsValue::from_bool(animate));
     if animate {
         js_set(&obj, "animationDuration", &JsValue::from_f64(500.0));
@@ -430,14 +383,12 @@ fn build_time_series_option(
     }
 
     no_hover_emphasis(&obj);
-    // Brush selection for drag-to-select time range
     apply_brush_config(&obj);
 
     obj.into()
 }
 
-/// Build HP% chart option — dual y-axis: left = HP% (0–100%), right = EHT (effective healing taken).
-/// HP% is a gold line with gradient fill. EHT is a green burst line with area fill on the right axis.
+/// Left axis HP% (0–100%), right EHT.
 /// Data points carry [time_secs, hp_pct, current_hp, max_hp] for rich tooltips.
 fn build_hp_chart_option(
     data: &[HpPoint],
@@ -447,7 +398,6 @@ fn build_hp_chart_option(
 ) -> JsValue {
     let obj = js_sys::Object::new();
 
-    // Title
     let title_obj = js_sys::Object::new();
     js_set(&title_obj, "text", &JsValue::from_str("HP%"));
     js_set(&title_obj, "left", &JsValue::from_str("center"));
@@ -457,7 +407,6 @@ fn build_hp_chart_option(
     js_set(&title_obj, "textStyle", &title_style);
     js_set(&obj, "title", &title_obj);
 
-    // Grid (right margin matches other dual-axis charts for alignment)
     let grid = js_sys::Object::new();
     js_set(&grid, "left", &JsValue::from_str("60"));
     js_set(&grid, "right", &JsValue::from_str("60"));
@@ -472,10 +421,8 @@ fn build_hp_chart_option(
 
     js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
 
-    // Dual Y-Axes: Left = HP% (0–100%), Right = EHT (auto-scaled)
     let y_axis_arr = js_sys::Array::new();
 
-    // Left Y-Axis: HP%
     let y_axis_left = js_sys::Object::new();
     js_set(&y_axis_left, "type", &JsValue::from_str("value"));
     js_set(&y_axis_left, "name", &JsValue::from_str("HP%"));
@@ -490,7 +437,6 @@ fn build_hp_chart_option(
     js_set(&y_axis_left, "splitLine", &y_split_left);
     y_axis_arr.push(&y_axis_left);
 
-    // Right Y-Axis: EHT (effective healing taken)
     let y_axis_right = js_sys::Object::new();
     js_set(&y_axis_right, "type", &JsValue::from_str("value"));
     js_set(&y_axis_right, "name", &JsValue::from_str("EHT"));
@@ -505,7 +451,6 @@ fn build_hp_chart_option(
 
     js_set(&obj, "yAxis", &y_axis_arr);
 
-    // Tooltip — shows HP%, absolute HP, and EHT value when available
     let tooltip = axis_tooltip();
     let tip_formatter = js_sys::Function::new_with_args(
         "params",
@@ -525,7 +470,6 @@ fn build_hp_chart_option(
     js_set(&tooltip, "formatter", &tip_formatter);
     js_set(&obj, "tooltip", &tooltip);
 
-    // Build data: each point is [time_secs, hp_pct, current_hp, max_hp]
     let series_arr = js_sys::Array::new();
     let series = js_sys::Object::new();
     js_set(&series, "type", &JsValue::from_str("line"));
@@ -533,9 +477,7 @@ fn build_hp_chart_option(
     js_set(&series, "sampling", &JsValue::from_str("lttb"));
     js_set(&series, "smooth", &JsValue::TRUE);
     js_set(&series, "symbol", &JsValue::from_str("none"));
-    // Use left Y-axis (index 0) for HP%
     js_set(&series, "yAxisIndex", &JsValue::from_f64(0.0));
-    // Tell ECharts to encode y from dimension 1 (hp_pct)
     let encode = js_sys::Object::new();
     js_set(&encode, "x", &JsValue::from_f64(0.0));
     js_set(&encode, "y", &JsValue::from_f64(1.0));
@@ -549,7 +491,6 @@ fn build_hp_chart_option(
     js_set(&line_style, "width", &JsValue::from_f64(2.0));
     js_set(&series, "lineStyle", &line_style);
 
-    // Gradient fill
     let area_style = js_sys::Object::new();
     js_set(&area_style, "color", &JsValue::from_str(&hp_color));
     js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
@@ -567,22 +508,18 @@ fn build_hp_chart_option(
     }
     js_set(&series, "data", &data_arr);
 
-    // Mark areas for effect windows — HP% axis is fixed 0–100, so scale lanes to 100.
     let mark_area = build_mark_area_object(effect_windows, 100.0);
     js_set(&series, "markArea", &mark_area);
 
     series_arr.push(&series);
 
-    // Secondary series: EHT (effective healing taken) burst values on right y-axis
     if let Some(eht) = eht_data {
         let bucket_ms: i64 = 1000;
         let num_buckets = ((max_time_ms - min_time_ms) / bucket_ms + 1) as usize;
 
-        // Build sparse lookup from EHT data
         let eht_sparse: std::collections::HashMap<i64, f64> =
             eht.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
 
-        // Generate dense time series with 0s for missing buckets
         let mut eht_dense: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
         for i in 0..num_buckets {
             let time_ms = min_time_ms + (i as i64) * bucket_ms;
@@ -597,10 +534,8 @@ fn build_hp_chart_option(
         js_set(&eht_series, "sampling", &JsValue::from_str("lttb"));
         js_set(&eht_series, "smooth", &JsValue::FALSE);
         js_set(&eht_series, "symbol", &JsValue::from_str("none"));
-        // Use right Y-axis (index 1) for EHT burst data
         js_set(&eht_series, "yAxisIndex", &JsValue::from_f64(1.0));
 
-        // Thin green line
         let eht_color = css_var("--metric-healing");
         js_set(&eht_series, "color", &JsValue::from_str(&eht_color));
         let eht_line_style = js_sys::Object::new();
@@ -608,7 +543,6 @@ fn build_hp_chart_option(
         js_set(&eht_line_style, "width", &JsValue::from_f64(1.0));
         js_set(&eht_series, "lineStyle", &eht_line_style);
 
-        // Subtle green area fill
         let eht_area_style = js_sys::Object::new();
         js_set(&eht_area_style, "color", &JsValue::from_str(&eht_color));
         js_set(&eht_area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
@@ -634,7 +568,6 @@ fn build_hp_chart_option(
     }
 
     no_hover_emphasis(&obj);
-    // Brush selection for drag-to-select time range
     apply_brush_config(&obj);
 
     obj.into()
@@ -650,33 +583,25 @@ fn build_hp_chart_option(
 
 #[derive(Props, Clone, PartialEq)]
 pub struct ChartsPanelProps {
-    /// Encounter index (None = live)
+    /// None = live
     pub encounter_idx: Option<u32>,
-    /// Total duration in seconds
     pub duration_secs: f32,
-    /// Time range filter
     pub time_range: TimeRange,
-    /// Shared selected player signal (synced with Detailed tabs)
     pub selected_source: Signal<Option<String>>,
     /// Instance id when the selection is one NPC spawn among same-named copies
     pub selected_source_id: Signal<Option<i64>>,
-    /// European number format (swaps `.` and `,`)
     #[props(default)]
     pub european: bool,
-    /// Callback when the user brush-selects a time range on a chart
     #[props(default)]
     pub on_time_range_change: EventHandler<TimeRange>,
 }
 
 #[component]
 pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
-    // Mirror time_range prop into a signal for reactivity
     let mut time_range_signal = use_signal(|| props.time_range);
 
-    // Mirror encounter_idx prop into a signal for reactivity
     let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
 
-    // Update signals when props change (runs on every render with new props)
     if *time_range_signal.read() != props.time_range {
         time_range_signal.set(props.time_range);
     }
@@ -684,21 +609,18 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         encounter_idx_signal.set(props.encounter_idx);
     }
 
-    // Entity selection — shared with Detailed tabs via parent signal.
-    // Queries take a selector string: the name, or `id:<n>` to pin one NPC spawn.
+    // Selector: the name, or `id:<n>` to pin one NPC spawn
     let selected_entity = use_memo(move || {
         let name = (props.selected_source)();
         let id = (props.selected_source_id)();
         name.map(|n| id.map_or(n, |id| format!("id:{id}")))
     });
 
-    // Chart visibility toggles
     let mut show_dps = use_signal(|| true);
     let mut show_hps = use_signal(|| true);
     let mut show_dtps = use_signal(|| true);
     let mut show_hp = use_signal(|| true);
 
-    // Time series data
     let mut dps_data = use_signal(Vec::<TimeSeriesPoint>::new);
     let mut hps_data = use_signal(Vec::<TimeSeriesPoint>::new);
     let mut ehps_data = use_signal(Vec::<TimeSeriesPoint>::new);
@@ -706,36 +628,27 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
     let mut hp_data = use_signal(Vec::<HpPoint>::new);
     let mut eht_data = use_signal(Vec::<TimeSeriesPoint>::new);
 
-    // Effect data
     let mut active_effects = use_signal(Vec::<EffectChartData>::new);
     let mut passive_effects = use_signal(Vec::<EffectChartData>::new);
     let mut effect_sort_col = use_signal(EffectSort::default);
     let mut effect_sort_asc = use_signal(|| false);
-    // Multiple selected effects with assigned colors
     let mut selected_effects = use_signal(Vec::<(i64, &'static str)>::new);
-    // (effect_id, window, color) - includes effect_id for grouping/stacking
     let mut effect_windows = use_signal(Vec::<(i64, EffectWindow, &'static str)>::new);
     // Source filter: "all", "self", "other_players", "npcs"
     let mut source_filter = use_signal(|| "all".to_string());
 
-    // Loading state
     let mut loading = use_signal(|| false);
     let mut effects_loading = use_signal(|| false);
 
-    // Epoch counter to discard stale async results
     let mut load_epoch = use_signal(|| 0u32);
 
-    // Brush selection sink — written by ECharts brush callbacks, consumed by use_effect below
     let brush_selection: Signal<Option<(f64, f64)>> = use_signal(|| None);
 
-    // Propagate brush selections to parent via on_time_range_change callback
     {
         let on_change = props.on_time_range_change;
         use_effect(move || {
             if let Some((start, end)) = *brush_selection.read() {
-                // The brush coords are in seconds (x-axis values).
-                // If the current time range has an offset, the chart x-axis
-                // already shows absolute combat-time seconds, so use directly.
+                // With an offset the x-axis already shows absolute combat-time seconds
                 on_change.call(TimeRange {
                     start: start as f32,
                     end: end as f32,
@@ -744,34 +657,28 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         });
     }
 
-    // Bucket size for time series (1 second)
     let bucket_ms: i64 = 1000;
 
-    // Effect highlight colors (for multiple selections)
     const EFFECT_COLORS: [&str; 6] = [
-        "rgba(255, 200, 50, 0.35)",  // Gold
-        "rgba(100, 200, 255, 0.35)", // Cyan
-        "rgba(255, 100, 150, 0.35)", // Pink
-        "rgba(150, 255, 100, 0.35)", // Lime
-        "rgba(200, 150, 255, 0.35)", // Purple
-        "rgba(255, 180, 100, 0.35)", // Orange
+        "rgba(255, 200, 50, 0.35)",
+        "rgba(100, 200, 255, 0.35)",
+        "rgba(255, 100, 150, 0.35)",
+        "rgba(150, 255, 100, 0.35)",
+        "rgba(200, 150, 255, 0.35)",
+        "rgba(255, 180, 100, 0.35)",
     ];
 
-    // Load time series data when entity or time range changes
     use_effect(move || {
         let idx = encounter_idx_signal();
         let tr = *time_range_signal.read();
         let entity = selected_entity.read().clone();
 
-        // Wait for entity auto-selection before loading
         let Some(entity) = entity else { return };
 
-        // Bump load_epoch to invalidate any in-flight tasks
         let current_gen = *load_epoch.peek() + 1;
         load_epoch.set(current_gen);
 
         spawn(async move {
-            // Only show loading spinner for historical encounters (not live query)
             if idx.is_some() {
                 loading.set(true);
             }
@@ -786,7 +693,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
             // between lets Dioxus coalesce them into a single chart redraw
             let series = api::query_entity_time_series(idx, bucket_ms, Some(&entity), tr_opt).await;
 
-            // Discard if the entity or range changed while this was loading
             if *load_epoch.read() != current_gen {
                 return;
             }
@@ -803,7 +709,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         });
     });
 
-    // Load effect uptime data when entity, time range, or source filter changes
     use_effect(move || {
         let idx = encounter_idx_signal();
         let duration = props.duration_secs;
@@ -835,7 +740,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         });
     });
 
-    // Load effect windows when selected effects or time range changes
     use_effect(move || {
         let idx = encounter_idx_signal();
         let duration = props.duration_secs;
@@ -869,14 +773,12 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         }
     });
 
-    // Update charts when data changes - read signals inside effect to track dependencies
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         // Colors resolve from CSS when the options are built: redraw when the theme flips
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
-        // Read all reactive signals to establish dependencies
         let show_dps_val = *show_dps.read();
         let show_hps_val = *show_hps.read();
         let show_dtps_val = *show_dtps.read();
@@ -892,7 +794,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         // Using current windows here keeps the build correct if they loaded first.
         let windows = effect_windows.peek().clone();
 
-        // Dispose hidden charts immediately to prevent overlap
         if !show_dps_val {
             dispose_chart("chart-dps");
         }
@@ -908,12 +809,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
 
         let is_live_update = encounter_idx_signal().is_none();
 
-        // During live updates, update charts synchronously to avoid flash.
-        // During historical loads, use spawn with a DOM-ready delay.
         if is_live_update {
-            // Live: update in-place, no animation, no brush re-registration, no resize.
-            // Brush handlers are already registered from the initial render;
-            // re-registering would leak closures and cause a visual cursor reset flash.
+            // Live: in place; re-registering brush handlers would leak closures and flash the cursor
             if show_dps_val
                 && !dps.is_empty()
                 && let Some(chart) = init_chart("chart-dps")
@@ -972,8 +869,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                 set_chart_option(&chart, &option);
             }
         } else {
-            // Historical: wait for the DOM to lay out/paint (two frames), then init
-            // + brush + resize. Two rAFs replace a fixed 150ms sleep.
+            // Historical: two rAFs for layout/paint replace a fixed 150ms sleep
             spawn(async move {
                 next_animation_frame().await;
                 next_animation_frame().await;
@@ -1047,27 +943,18 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         }
     });
 
-    // Effect-highlight updates run independently of the (expensive) data render:
-    // when the selected-effect windows change, merge ONLY the markArea into each
-    // already-rendered chart instead of rebuilding the whole option. This is what
-    // turns effect toggles — and the post-load window fetch — from a full 4-chart
-    // rebuild into a cheap partial update.
+    // markArea-only merge on window changes, instead of a full 4-chart rebuild
     use_effect(move || {
-        let windows = effect_windows.read().clone(); // subscribe to window changes
+        let windows = effect_windows.read().clone();
         let show_dps_val = *show_dps.read();
         let show_hps_val = *show_hps.read();
         let show_dtps_val = *show_dtps.read();
         let show_hp_val = *show_hp.read();
 
         spawn(async move {
-            // Wait two frames so charts created by the data effect (which also waits
-            // two frames) exist first; that effect is registered earlier, so its
-            // chart creation runs before this apply on the same frame.
             next_animation_frame().await;
             next_animation_frame().await;
 
-            // Rate charts: highlight lanes scale to the burst data's max. peek the
-            // data signals so this effect only depends on the windows.
             let max_of = |d: &[TimeSeriesPoint]| d.iter().map(|p| p.total_value).fold(0.0_f64, f64::max);
             if show_dps_val && let Some(chart) = get_chart("chart-dps") {
                 apply_effect_markareas(&chart, &windows, max_of(&dps_data.peek()));
@@ -1078,14 +965,12 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
             if show_dtps_val && let Some(chart) = get_chart("chart-dtps") {
                 apply_effect_markareas(&chart, &windows, max_of(&dtps_data.peek()));
             }
-            // HP% axis is fixed 0–100.
             if show_hp_val && let Some(chart) = get_chart("chart-hp") {
                 apply_effect_markareas(&chart, &windows, 100.0);
             }
         });
     });
 
-    // Cleanup charts on unmount
     use_drop(move || {
         dispose_chart("chart-dps");
         dispose_chart("chart-hps");
@@ -1132,9 +1017,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
 
     rsx! {
         div { class: "charts-layout",
-            // Left column: chart toggles + chart canvases
             div { class: "charts-column",
-                // Chart visibility toggles (horizontal bar)
                 div { class: "chart-toggles",
                     label {
                         input {
@@ -1169,7 +1052,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                         span { class: "toggle-hp", "HP%" }
                     }
                 }
-                // Charts area: each visible chart shows a spinner while loading
                 div { class: "charts-area",
                     {
                         let loading_now = *loading.read();
@@ -1199,9 +1081,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                 }
             }
 
-            // Right column: effects panel (stacked vertically)
             div { class: "effects-panel",
-                // Source filter toggle buttons
                 div { class: "filter-pills seg-fill effects-source-filter",
                     button {
                         class: if current_sf == "all" { "seg active" } else { "seg" },
@@ -1225,7 +1105,6 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                     }
                 }
 
-                // Combined effects table (active abilities + passive effects)
                 div { class: "effects-section",
                     h4 { class: "flex items-center",
                         "Effects"

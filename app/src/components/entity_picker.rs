@@ -1,6 +1,3 @@
-//! Stand-in for the Data Explorer's entity sidebar while it is folded: the
-//! selected entity (with its discipline icon) as a button dropping the list.
-
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
@@ -9,9 +6,7 @@ use crate::components::class_icons::get_class_icon;
 
 #[component]
 pub fn EntityPicker(
-    /// The sidebar's entity list (already filtered to players or NPCs)
     entities: Memo<Vec<EntityBreakdown>>,
-    /// Name → discipline icon, from the overview
     icons: Memo<HashMap<String, String>>,
     selected: Option<String>,
     players_only: Signal<bool>,

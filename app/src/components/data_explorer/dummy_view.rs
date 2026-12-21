@@ -1,6 +1,3 @@
-//! Overview of a training dummy parse: the numbers Parsely ranks with their
-//! percentiles, the damage chart, and the time between global cooldowns.
-
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -16,15 +13,13 @@ use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::overview_table::pct_tier;
 
-/// Height the press list scrolls within
 const PRESSES_MAX_HEIGHT: &str = "max-height: 330px;";
 /// The two tables sharing the column beside the press list fill the same height
 const ABILITIES_ABOVE_CLIPS_HEIGHT: &str = "max-height: 185px; margin-bottom: var(--space-md);";
 const CLIPS_MAX_HEIGHT: &str = "max-height: 110px;";
-/// DOM id prefix of a press row, followed by its index in `gcd.presses`
+/// Followed by the press's index in `gcd.presses`
 const PRESS_ROW_ID: &str = "gcd-press-";
 
-/// The player a dummy parse view summarizes
 #[derive(Clone, PartialEq)]
 pub(super) struct DummyPlayer {
     pub(super) name: String,
@@ -33,8 +28,7 @@ pub(super) struct DummyPlayer {
     class_icon: Option<String>,
 }
 
-/// The dummy parse being shown and the player to summarize: the selected
-/// source when it took part, else the top damage dealer.
+/// The selected source when it took part, else the top damage dealer
 pub(super) fn dummy_target(ctx: ExplorerCtx) -> Option<(u32, DummyPlayer)> {
     let idx = (ctx.shown_encounter)()?;
     let encounters = ctx.encounters.read();
@@ -58,7 +52,6 @@ pub(super) fn dummy_target(ctx: ExplorerCtx) -> Option<(u32, DummyPlayer)> {
     ))
 }
 
-/// Value card with its Parsely percentile, when rated
 #[component]
 fn StatCard(label: &'static str, value: String, pct: Option<u8>, source: RatingSource, count: u32) -> Element {
     rsx! {
@@ -78,7 +71,6 @@ fn StatCard(label: &'static str, value: String, pct: Option<u8>, source: RatingS
     }
 }
 
-/// `[icon] name` cell, as in the effect tables, under the naming preference
 fn ability_cell(id: i64, name: &str) -> Element {
     let (id, name) = (display_id(id), display_name(id, name));
     rsx! {
@@ -92,13 +84,7 @@ fn ability_cell(id: i64, name: &str) -> Element {
 }
 
 #[component]
-pub(super) fn DummyParseView(
-    encounter_idx: u32,
-    player: DummyPlayer,
-    european: bool,
-    /// The encounter's damage chart, shown under the stat cards
-    chart: Element,
-) -> Element {
+pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, european: bool, chart: Element) -> Element {
     let eu = european;
 
     // Props are plain values, so the fetch is keyed on a memo of them
@@ -122,7 +108,6 @@ pub(super) fn DummyParseView(
         hovered.set(None);
         pinned.set(None);
     });
-    // Picked on the timeline: bring its row into view
     use_effect(move || {
         if let Some(i) = selected()
             && let Some(row) = web_sys::window()
@@ -146,7 +131,6 @@ pub(super) fn DummyParseView(
     let secs = |v: f32| format!("{} s", formatting::format_decimal(v, 3, eu));
     let gcd = &parse.gcd;
 
-    // Longest first, each with its index in the chronological list
     let mut presses: Vec<(usize, &GcdPress)> = gcd.presses.iter().enumerate().collect();
     presses.sort_by(|a, b| b.1.interval_secs.total_cmp(&a.1.interval_secs));
     let longest = presses.first().map_or(0.0, |(_, p)| p.interval_secs);
@@ -157,15 +141,12 @@ pub(super) fn DummyParseView(
         (true, _) => "num text-warning",
         (_, long) => long_class(long),
     };
-    // Channels cut short by the next press, chronological
     let clips: Vec<(usize, &GcdPress)> = gcd.presses.iter().enumerate().filter(|(_, p)| p.is_clipped()).collect();
     let channels = gcd.presses.iter().filter(|p| p.channel.is_some()).count();
-    // The hovered or pinned ability's presses, when it has any
     let focus = focused()
         .and_then(|id| gcd.abilities.iter().find(|a| a.ability_id == id))
         .map(|a| (a, ability_gaps(gcd, a.ability_id)))
         .filter(|(_, g)| !g.is_empty());
-    // Count label, count, median, mean, longest, and what a press is (for titles)
     let stats = match &focus {
         Some((a, g)) => (
             "Presses",
@@ -263,7 +244,6 @@ pub(super) fn DummyParseView(
                                     }
                                 }
                                 tbody {
-                                    // Only the pinned ability's presses, plus one picked on the timeline
                                     for (i, p) in presses.into_iter().filter(|(i, p)| pin.is_none_or(|id| p.ability_id == id) || picked == Some(*i)) {
                                         {
                                             let t = p.time_secs;

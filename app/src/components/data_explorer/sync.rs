@@ -1,5 +1,3 @@
-//! One-way syncs between the panel's local signals and the parent `UiSessionState`.
-
 use dioxus::prelude::*;
 
 use super::ctx::ExplorerCtx;
@@ -28,10 +26,7 @@ pub(super) fn use_state_sync(ctx: ExplorerCtx) {
         ..
     } = ctx;
 
-    // Sync local signals back to unified state when they change
-    // Read all values first to create subscriptions, then write to parent state
-    // NOTE: show_only_bosses is NOT synced here to avoid bidirectional sync loop.
-    // It's synced in the onchange handler instead.
+    // show_only_bosses syncs in its onchange handler instead: syncing it here too loops
     use_effect(move || {
         let enc = *selected_encounter.read();
         let vm = *view_mode.read();
@@ -68,10 +63,7 @@ pub(super) fn use_state_sync(ctx: ExplorerCtx) {
         }
     });
 
-    // Sync show_only_bosses from parent state when it changes (e.g., config loaded at startup)
-    // This handles the race condition where the component mounts before async config loading completes
-    // NOTE: We only sync parent→local here. Local→parent sync happens in the onchange handler
-    // to avoid a bidirectional sync loop that causes "sticky" toggle behavior.
+    // Parent→local only: config loads after mount; local→parent is the onchange handler (both ways made the toggle sticky)
     use_effect(move || {
         let parent_bosses = state.read().data_explorer.show_only_bosses;
         if *show_only_bosses.read() != parent_bosses {
@@ -79,30 +71,22 @@ pub(super) fn use_state_sync(ctx: ExplorerCtx) {
         }
     });
 
-    // Sync auto_live preference from parent state when config loads asynchronously.
-    // Also updates auto_follow to match: if user has auto_live off, auto_follow stays off.
+    // auto_follow follows auto_live as the config loads
     use_effect(move || {
         let parent_auto_live = state.read().data_explorer.auto_live;
         if *auto_live.read() != parent_auto_live {
             auto_live.set(parent_auto_live);
-            // If auto_live just got enabled and no encounter is selected, enable auto_follow
             if parent_auto_live && selected_encounter.read().is_none() {
                 auto_follow.set(true);
             }
-            // If auto_live just got disabled, disable auto_follow too
             if !parent_auto_live {
                 auto_follow.set(false);
             }
         }
     });
 
-    // NOTE: selected_encounter is initialized from parent state on mount (use_explorer_ctx).
-    // This handles navigation from external components that set selected_encounter before mounting.
-    // We do NOT have a continuous parent→local sync effect here because it creates
-    // a bidirectional sync loop with the local→parent sync above, causing
-    // encounter clicks in the sidebar to be ignored/sticky.
+    // No continuous parent→local selected_encounter sync: with the local→parent one it ignored sidebar clicks
 
-    // Sync show_ids from parent state when it changes (e.g., config loaded at startup)
     use_effect(move || {
         let parent_show_ids = state.read().combat_log.show_ids;
         if combat_log_state.read().show_ids != parent_show_ids {

@@ -1,6 +1,3 @@
-//! Optional trigger sub-section (end / decrement / cancel / clear): the
-//! editor with a remove button, or a note with an add button.
-
 use dioxus::prelude::*;
 
 use crate::components::form_fields::SubSection;
@@ -13,12 +10,10 @@ use super::triggers::ComposableTriggerEditor;
 pub(super) fn OptionalTrigger(
     title: &'static str,
     help: &'static str,
-    /// "End" / "Decrement", for the buttons
     noun: &'static str,
     /// Shown while unset ("Ends when another phase starts")
     empty: &'static str,
     trigger: Option<Trigger>,
-    /// Trigger the add button starts from
     initial: Trigger,
     #[props(default)] hide_timer_only: bool,
     encounter_data: EncounterData,

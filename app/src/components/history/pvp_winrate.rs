@@ -1,7 +1,4 @@
-//! Arena win rate over time: the running win percentage after each decided
-//! match (undecided ones count for neither side, as in the Record card),
-//! numbered 1…n like the trend charts, against a 50 % line, over a strip
-//! of one green or red cell per match. Clicking a match opens it.
+//! Undecided matches count for neither side, as in the Record card.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -28,7 +25,6 @@ const LINE_COLOR: &str = "--text-blue";
 const WIN_COLOR: &str = "--color-success";
 const LOSS_COLOR: &str = "--color-error";
 
-/// Reads the fields `option` puts on each point
 pub(super) const TOOLTIP: &str = "var d = params.data; if (!d || !d.when) return '';\
     return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">#' + d.n + ' · ' + d.when + '</div>'\
       + '<div>' + d.map + ' · ' + d.result + '</div>'\
@@ -116,8 +112,6 @@ pub(super) fn option(rows: &[PvpMatchRow]) -> Option<Value> {
     }))
 }
 
-/// The dialog's layout: larger text, a taller strip, finer percent steps,
-/// and wheel/drag zoom moving the chart and strip together
 pub(super) fn enlarge(opt: &mut Value) {
     opt["grid"] = json!([
         { "left": 56, "right": 20, "top": 40, "bottom": 44 },
@@ -163,7 +157,6 @@ pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
 
     rsx! {
         if has_data {
-            // Expand button in the corner, as on the trend tiles
             div { class: "pvp-trend-tile pvp-winrate",
                 div { id: CHART_ID, class: "hist-chart-surface pvp-winrate-chart" }
                 button { class: "btn btn-xs btn-ghost pvp-trend-expand", title: "Show this chart larger",

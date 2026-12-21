@@ -1,5 +1,3 @@
-//! New area and boss creation forms
-
 use dioxus::prelude::*;
 
 use crate::components::form_fields::TogglePill;
@@ -28,7 +26,6 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                     h3 { "Create New Area" }
                 }
 
-                // Name
                 div { class: "form-field",
                     label { class: "form-label", "Area Name" }
                     input {
@@ -40,7 +37,6 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                     }
                 }
 
-                // Area ID
                 div { class: "form-field",
                     label { class: "form-label", "Area ID (From Game Data)" }
                     input {
@@ -53,7 +49,6 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                     span { class: "hint", "Find in combat log: AreaEntered with area ID" }
                 }
 
-                // Area Type
                 div { class: "form-field",
                     label { class: "form-label", "Area Type" }
                     select {
@@ -68,7 +63,6 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                     }
                 }
 
-                // Actions
                 div { class: "form-actions",
                     button {
                         class: "btn btn-ghost",

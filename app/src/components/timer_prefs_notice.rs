@@ -1,5 +1,3 @@
-//! One-time notice after a player's custom timer edits moved into preferences
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -9,8 +7,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// Shows once, when the migration changed something. `on_show_pinned`: open the encounter
-/// builder on the timers still pinned to the player's edits
+/// `on_show_pinned`: open the encounter builder on the timers still pinned to the player's edits
 #[component]
 pub fn TimerPrefsNoticeModal(on_show_pinned: EventHandler<()>) -> Element {
     let mut notice = use_signal(|| None::<TimerPrefsNotice>);

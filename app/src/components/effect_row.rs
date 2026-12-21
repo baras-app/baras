@@ -1,6 +1,3 @@
-//! One row of the effects list (name, discipline, source → target, overlays,
-//! toggles) and its columns
-
 use dioxus::prelude::*;
 use manganis::Asset;
 
@@ -14,17 +11,13 @@ use crate::components::def_list::{Column, NoteMark};
 use crate::components::editor_common::OriginBadge;
 use crate::types::{DisplayTarget, EffectListItem, EntityFilter};
 
-/// Most discipline icons a row shows before "+n"
 const MAX_ICONS: usize = 4;
 
-/// Icon of a discipline or advanced class, by display name
 fn icon_of(name: &str) -> Option<Asset> {
     get_class_icon(&format!("{}.png", name.to_lowercase().replace(' ', "-"))).copied()
 }
 
-/// Disciplines as the row shows them: (icon names, text, how many more).
-/// "All" when none is set, a class when all of its specs are listed, a lone
-/// discipline by name, else icons only with the names in the tooltip
+/// (icon names, text, how many more): "All" when none, a class when all its specs are listed, a lone discipline by name, else icons with names in the tooltip
 fn discipline_cell(disciplines: &[String]) -> (Vec<&str>, Option<String>, usize) {
     if disciplines.is_empty() {
         return (vec![], Some("All".to_string()), 0);
@@ -48,7 +41,6 @@ fn discipline_cell(disciplines: &[String]) -> (Vec<&str>, Option<String>, usize)
     (icons, label, disciplines.len().saturating_sub(MAX_ICONS))
 }
 
-/// Short name of a trigger's source or target for the row
 fn party(filter: &EntityFilter) -> &'static str {
     match filter {
         EntityFilter::LocalPlayer => "You",
@@ -67,7 +59,6 @@ fn party(filter: &EntityFilter) -> &'static str {
     }
 }
 
-/// Column names, in the order of the rows' grid
 pub(crate) const COLUMNS: [Column; 7] = [
     Column::BLANK,
     Column::new("Name", "", "Sort by name"),
@@ -86,7 +77,6 @@ pub(crate) const COLUMNS: [Column; 7] = [
     Column::BLANK,
 ];
 
-/// What `e` sorts by in column `col` of [`COLUMNS`]
 pub(crate) fn sort_text(col: usize, e: &EffectListItem) -> String {
     match col {
         2 => e.disciplines.join(","),

@@ -1,14 +1,9 @@
-//! Live / prior-session / historical chip at the end of the session bar.
-//! The single place the app states which log it is looking at, with the
-//! matching action (restart the watcher, or resume live tailing) built in.
-
 use dioxus::prelude::*;
 
 #[component]
 pub fn SessionStatusChip(
     live_tailing: bool,
     watching: bool,
-    /// Live tailing, but the last session in the log has ended
     prior: bool,
     on_restart: EventHandler<()>,
     on_resume: EventHandler<()>,
@@ -29,7 +24,6 @@ pub fn SessionStatusChip(
 
     rsx! {
         div { class: "session-status-group",
-            // Historical mode: the way back to live is its own green button beside the chip
             if !live_tailing {
                 button {
                     class: "session-status-resume",

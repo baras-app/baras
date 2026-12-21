@@ -1,5 +1,3 @@
-//! Profile list, create/rename/delete, and the conditions that switch profiles automatically.
-
 use dioxus::prelude::*;
 
 use super::profile_auto_switch::{AutoSwitchEditor, ProfileConditions, summary};
@@ -21,7 +19,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
     let mut overwriting_profile: Signal<Option<String>> = use_signal(|| None);
     let mut toast = use_toast();
 
-    // Conditions and default flag of every profile; reloaded whenever the list changes
     let mut profiles: Signal<Vec<ProfileConditions>> = use_signal(Vec::new);
     let mut editing_conditions: Signal<Option<String>> = use_signal(|| None);
     let reload_profiles = move || {
@@ -49,7 +46,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
         div { class: "settings-section",
             h4 { "Profiles" }
             div { class: "collapsible-content",
-                // Profile list
                 div { class: "profile-list",
                         for name in profile_names().iter() {
                             {
@@ -62,7 +58,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                     div { key: "{profile_name}", class: "profile-entry",
                                     div {
                                         class: if is_active { "profile-item active" } else { "profile-item" },
-                                        // Profile name: inline rename input or static text
                                         if is_renaming {
                                             input {
                                                 class: "profile-rename-input",
@@ -118,7 +113,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                             }
                                         }
                                         div { class: "profile-actions",
-                                            // Auto-switch conditions, edited under the row
                                             button {
                                                 class: "btn btn-small",
                                                 title: "When this profile loads by itself: character, instance, group size, role",
@@ -132,7 +126,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                                 i { class: if editing { "fa-solid fa-chevron-up" } else { "fa-solid fa-chevron-down" } }
                                                 " Auto-switch"
                                             }
-                                            // Load button
                                             button {
                                                 class: "btn btn-small btn-load",
                                                 disabled: is_active,
@@ -152,7 +145,7 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                                 },
                                                 if is_active { "Active" } else { "Load" }
                                             }
-                                            // Save button; overwriting a profile that isn't the open one is confirmed inline
+                                            // Overwriting a profile that isn't the open one is confirmed inline
                                             {
                                                 let confirming = overwriting_profile().as_ref() == Some(&profile_name);
                                                 rsx! {
@@ -195,7 +188,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                                     }
                                                 }
                                             }
-                                            // Rename button
                                             button {
                                                 class: "btn btn-small btn-rename",
                                                 title: "Rename profile",
@@ -208,7 +200,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                                 },
                                                 i { class: "fa-solid fa-pen" }
                                             }
-                                            // Delete button, confirmed inline
                                             if deleting_profile().as_ref() == Some(&profile_name) {
                                                 "Delete?"
                                                 button {
@@ -264,7 +255,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                         }
                     }
 
-                // Create new profile
                 {
                     let names = profile_names();
                     let suggested_name = {

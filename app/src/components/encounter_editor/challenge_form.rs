@@ -1,5 +1,3 @@
-//! Challenge edit form, shown in the editor drawer
-
 use super::item_clipboard::CopyItemEntry;
 use crate::types::EncounterItem;
 use dioxus::prelude::*;
@@ -18,7 +16,6 @@ use super::selectors::EntityFilterDropdown;
 use super::tabs::EncounterData;
 use super::timers::PhaseSelector;
 
-/// (value, label) per column layout, in menu order
 const COLUMNS: [(ChallengeColumns, &str, &str); 6] = [
     (ChallengeColumns::TotalPercent, "total_percent", "Total + Percent"),
     (
@@ -54,7 +51,6 @@ pub(super) fn ChallengeEditForm(
     let mut draft = use_signal(|| challenge_for_draft);
     let mut just_saved = use_signal(|| false);
 
-    // Reset just_saved when user makes new changes after saving
     let original_for_effect = original.clone();
     use_effect(move || {
         if draft() != original_for_effect && just_saved() {
@@ -64,7 +60,6 @@ pub(super) fn ChallengeEditForm(
 
     let has_changes = use_memo(move || !just_saved() && draft() != original);
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
@@ -91,7 +86,6 @@ pub(super) fn ChallengeEditForm(
     let body = rsx! {
         div { class: "challenge-edit-form",
             div { class: "edit-grid form-grid-2",
-                // Left: what it is and how it shows
                 div { class: "edit-grid-left",
                     FormCard { icon: "fa-tag", title: "Basics",
                         TextField { label: "Name", value: draft().name, on_input: move |v| draft.write().name = v }
@@ -175,7 +169,6 @@ pub(super) fn ChallengeEditForm(
                         }
                     }
                 }
-                // Right: the mechanics, what is measured and which events count
                 div { class: "edit-grid-right",
                     FormCard { icon: "fa-chart-simple", title: "Tracking",
                         Field { label: "Metric", help: "What combat metric to track for this challenge",
@@ -264,7 +257,6 @@ fn ChallengeConditionRow(
         div { class: "condition-card",
             div { class: "condition-card-content",
                 div { class: "condition-simple",
-                    // Row 1: Type selector
                     div { class: "condition-simple-fields",
                         span { class: "condition-label", "Type" }
                         select {
@@ -301,7 +293,6 @@ fn ChallengeConditionRow(
                         }
                     }
 
-                    // Row 2: Condition-specific fields
                     div { class: "condition-simple-fields",
                         {
                     match &condition {
@@ -475,7 +466,6 @@ fn ChallengeConditionRow(
                 }
             }
 
-            // Remove button
             button {
                 title: "Remove",
                 class: "btn btn-danger btn-xs",

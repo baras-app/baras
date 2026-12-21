@@ -1,7 +1,4 @@
-//! The page of every overlay tab: one card read in the order
-//! an overlay is set up (size and layout, what it shows, how it looks). A tab
-//! supplies only its own rows; the rows shared with All Overlays are placed
-//! here, so they are the same on every page.
+//! A tab supplies only its own rows; the rows shared with All Overlays are placed here, so they are the same on every page.
 
 use baras_types::OverlayType;
 use dioxus::prelude::*;
@@ -14,7 +11,6 @@ use super::frame_style::{FrameRow, ScaleRow, StyleRow, WINDOW_ROWS};
 use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::widgets::{Group, Section, StyleNav};
 
-/// What the shell places for one overlay kind
 #[derive(Clone, Copy)]
 struct Shared {
     font_scale: bool,
@@ -47,14 +43,12 @@ impl Shared {
     }
 }
 
-/// A row inside the "More Style" fold
 #[derive(Clone, Copy, PartialEq)]
 enum FoldRow {
     Frame(FrameRow),
     Metric(MetricRow),
 }
 
-/// The fold's rows in order: what it shows and what its "changed" count covers
 fn fold_rows(shared: Shared) -> Vec<FoldRow> {
     use FoldRow::{Frame, Metric};
     let mut rows = Vec::new();
@@ -79,7 +73,6 @@ fn fold_rows(shared: Shared) -> Vec<FoldRow> {
 }
 
 impl FoldRow {
-    /// The overlay sets its own value instead of following All Overlays or All Metrics
     fn is_changed(self, s: &OverlaySettings, key: &str) -> bool {
         match self {
             Self::Frame(row) => s.frame_overrides.get(key).is_some_and(|o| row.is_set(o)),
@@ -88,8 +81,7 @@ impl FoldRow {
     }
 }
 
-/// `top`, `show` and `look` are the tab's own rows for the three groups. In `look`
-/// a tab lists its own Dynamic Background first: it follows Background Opacity
+/// In `look` a tab lists its own Dynamic Background first: it follows Background Opacity
 #[component]
 pub(super) fn Page(
     draft: SettingsDraft,

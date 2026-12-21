@@ -1,5 +1,3 @@
-//! Bar above the content area: selected-encounter strip and the view tab selector.
-
 use dioxus::prelude::*;
 
 use super::ctx::ExplorerCtx;
@@ -7,7 +5,6 @@ use crate::components::overview_table::pct_tier;
 use crate::types::{DataTab, ViewMode};
 use baras_types::formatting;
 
-/// View tabs in display order
 const VIEW_TABS: [(ViewMode, &str); 12] = [
     (ViewMode::Overview, "Overview"),
     (ViewMode::Charts, "Charts"),
@@ -104,7 +101,6 @@ pub(super) fn view_tab_bar(ctx: ExplorerCtx) -> Element {
     }
 }
 
-/// Fullscreen toggle, at the end of the phase timeline's controls row
 pub(super) fn fullscreen_button(mut overview_fullscreen: Signal<bool>) -> Element {
     rsx! {
         button {

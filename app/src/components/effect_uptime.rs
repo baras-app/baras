@@ -1,7 +1,3 @@
-//! Effect Uptime tab: everything the sidebar's selected source applied, as a
-//! table of effects (rows) × targets (columns), uptime % per cell. Answers
-//! "my HoT on each tank", "my DoTs on the boss vs adds", "did the debuff stay up".
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -29,9 +25,7 @@ pub fn EffectUptimeView(
     time_range: TimeRange,
     duration_secs: f32,
     selected_source: Option<String>,
-    /// Instance id when the source is one NPC spawn among same-named copies
     selected_source_id: Option<i64>,
-    /// Name → discipline icon, from the overview
     icons: Memo<HashMap<String, String>>,
     european: bool,
 ) -> Element {
@@ -124,7 +118,6 @@ pub fn EffectUptimeView(
         })
         .collect();
     let icons = icons.read();
-    // Name with its discipline icon (players; NPCs have none)
     let who = |name: &str| {
         let icon = icons.get(name).and_then(|i| get_class_icon(i)).copied();
         rsx! {
@@ -148,7 +141,6 @@ pub fn EffectUptimeView(
             }
         }
     };
-    // Timeline heading: the effect when one is picked, then source → target(s)
     let arrow = rsx! { i { class: "fa-solid fa-arrow-right uptime-arrow" } };
     let title = match (&picked, picked_effect()) {
         (Some(t), Some(e)) => Some(rsx! { {effect(e)} {who(&source)} {arrow} {who(t)} }),
@@ -269,19 +261,15 @@ pub fn EffectUptimeView(
     }
 }
 
-/// One row of an `UptimeTimeline`
 #[derive(Clone, PartialEq)]
 pub struct UptimeLane {
     pub label: String,
     pub muted: bool,
-    /// Effect ID and the ability to fall back to for the icon
     pub icon: Option<(i64, Option<i64>)>,
     pub uptime_pct: f32,
     pub windows: Vec<(f32, f32)>,
 }
 
-/// Bars where effects were up, on the fight's (or range's) time axis, one
-/// lane each, by uptime.
 #[component]
 pub fn UptimeTimeline(title: Element, lanes: Vec<UptimeLane>, range_start: f32, range_end: f32) -> Element {
     let span = (range_end - range_start).max(0.001);
@@ -322,7 +310,7 @@ pub fn UptimeTimeline(title: Element, lanes: Vec<UptimeLane>, range_start: f32, 
     }
 }
 
-/// Round-numbered time marks across a range: (position %, combat second)
+/// (position %, combat second)
 fn axis_ticks(range_start: f32, range_end: f32) -> Vec<(f32, i64)> {
     const STEPS: [i64; 12] = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800];
     let span = (range_end - range_start).max(0.001);
@@ -335,7 +323,6 @@ fn axis_ticks(range_start: f32, range_end: f32) -> Vec<(f32, i64)> {
         .collect()
 }
 
-/// Gridlines of a lane track, at the axis' time marks
 #[component]
 pub fn UptimeGrid(range_start: f32, range_end: f32) -> Element {
     rsx! {
@@ -345,7 +332,6 @@ pub fn UptimeGrid(range_start: f32, range_end: f32) -> Element {
     }
 }
 
-/// Time labels under a timeline's lanes
 #[component]
 pub fn UptimeAxis(range_start: f32, range_end: f32) -> Element {
     rsx! {

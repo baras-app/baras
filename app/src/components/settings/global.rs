@@ -1,5 +1,3 @@
-//! Options that apply to every overlay at once: style defaults (All Overlays) and behavior switches (Behavior).
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -46,7 +44,6 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
     }
 }
 
-/// Switches that act on every overlay and save as they are changed
 #[component]
 pub fn BehaviorTab() -> Element {
     // App-wide, not per profile: they persist on toggle, independent of the draft and its Save

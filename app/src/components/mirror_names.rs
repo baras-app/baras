@@ -1,9 +1,3 @@
-//! Republic ⇄ Imperial ability naming for the Data Explorer.
-//!
-//! Ability names in query results are whatever the combat log recorded. This
-//! module holds the user's naming preference and the mirror map (fetched once
-//! from the backend) and resolves the id/name to display for a given row.
-
 use std::borrow::Cow;
 use std::collections::HashMap;
 
@@ -17,7 +11,7 @@ pub static ABILITY_NAMING: GlobalSignal<AbilityNaming> = Signal::global(AbilityN
 static MIRROR_MAP: GlobalSignal<HashMap<i64, MirrorAbility>> = Signal::global(HashMap::new);
 static LOAD_STARTED: GlobalSignal<bool> = Signal::global(|| false);
 
-/// Fetch the mirror map once per app lifetime. Safe to call from any component body.
+/// Safe to call from any component body
 pub fn ensure_loaded() {
     if *LOAD_STARTED.peek() {
         return;
@@ -33,9 +27,7 @@ pub fn ensure_loaded() {
     });
 }
 
-/// Mirror entry for `id` (an ability or effect ID) if the current naming
-/// preference requires a swap. An unlisted ID is taken as a variant of the
-/// ability it belongs to.
+/// An unlisted ID is taken as a variant of the ability it belongs to
 fn swap_for(id: i64) -> Option<MirrorAbility> {
     let want_imperial = match *ABILITY_NAMING.read() {
         AbilityNaming::AsLogged => return None,
@@ -49,9 +41,7 @@ fn swap_for(id: i64) -> Option<MirrorAbility> {
         .cloned()
 }
 
-/// One ID for both halves of a mirror pair (the Imperial base ability), so a
-/// Sage's and a Sorcerer's presses of the same ability line up. Any other ID
-/// is returned as is.
+/// The Imperial base ability for both halves of a mirror pair, so a Sage's and a Sorcerer's presses line up
 pub fn pair_id(id: i64) -> i64 {
     let map = MIRROR_MAP.read();
     let base = if map.contains_key(&id) { id } else { base_ability_id(id) };
@@ -59,12 +49,10 @@ pub fn pair_id(id: i64) -> i64 {
         .map_or(id, |m| if m.is_imperial { base } else { m.mirror_id })
 }
 
-/// Ability or effect id to use for icons under the current naming preference.
 pub fn display_id(id: i64) -> i64 {
     swap_for(id).map_or(id, |m| m.mirror_id)
 }
 
-/// Ability or effect name to show under the current naming preference.
 pub fn display_name(id: i64, name: &str) -> Cow<'_, str> {
     swap_for(id).map_or(Cow::Borrowed(name), |m| Cow::Owned(m.mirror_name))
 }

@@ -1,5 +1,3 @@
-//! Phase edit form, shown in the editor drawer
-
 use super::item_clipboard::CopyItemEntry;
 use crate::types::EncounterItem;
 use dioxus::prelude::*;
@@ -35,7 +33,6 @@ pub(super) fn PhaseEditForm(
     let mut draft = use_signal(|| phase_for_draft);
     let mut just_saved = use_signal(|| false);
 
-    // Reset just_saved when user makes new changes after saving
     let original_for_effect = original.clone();
     use_effect(move || {
         if draft() != original_for_effect && just_saved() {
@@ -45,12 +42,10 @@ pub(super) fn PhaseEditForm(
 
     let has_changes = use_memo(move || !just_saved() && draft() != original);
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
 
-    // Phase IDs for the preceded_by dropdown (excluding self)
     let phase_ids: Vec<String> = all_phases
         .iter()
         .filter(|p| p.id != phase_id_display)
@@ -69,7 +64,6 @@ pub(super) fn PhaseEditForm(
     let body = rsx! {
         div { class: "phase-edit-form",
             div { class: "edit-grid form-grid-2",
-                // Left: what it is
                 div { class: "edit-grid-left",
                     FormCard { icon: "fa-tag", title: "Basics",
                         TextField { label: "Name", value: draft().name, on_input: move |v| draft.write().name = v }
@@ -107,7 +101,6 @@ pub(super) fn PhaseEditForm(
                         }
                     }
                 }
-                // Right: the mechanics, what starts and ends it and the state it needs
                 div { class: "edit-grid-right",
                     FormCard { icon: "fa-bolt", title: "Trigger",
                         SubSection { title: "Start On", help: "The game event that starts this phase",
@@ -153,7 +146,6 @@ pub(super) fn PhaseEditForm(
                                 on_change: move |c| draft.write().conditions = c,
                             }
 
-                            // Legacy counter condition: show migration banner if old field has value
                             if draft().counter_condition.is_some() {
                                 div { class: "legacy-conditions-banner",
                                     i { class: "fa-solid fa-circle-info" }
@@ -216,7 +208,6 @@ pub(super) fn PhaseEditForm(
 #[component]
 fn CounterListEditor(
     counters: Vec<String>,
-    /// (id, label) per counter
     available: Vec<(String, String)>,
     on_change: EventHandler<Vec<String>>,
 ) -> Element {

@@ -1,6 +1,3 @@
-//! Lanes of who an entity was targeting over time, with taunts pinned above
-//! the bars.
-
 use dioxus::prelude::*;
 
 use baras_types::AggroSegment;
@@ -12,7 +9,7 @@ use crate::components::effect_uptime::{UptimeAxis, UptimeGrid};
 #[derive(Clone, PartialEq)]
 pub struct AggroMark {
     pub time: f32,
-    /// Chart series of the taunter; 0 for the plain color
+    /// 0 for the plain color
     pub series: u8,
     /// Legend labels the mark belongs to: its taunter's, or on a player's
     /// lane the enemies it reached. Lit while one of them is focused.
@@ -32,7 +29,7 @@ pub fn AggroTimeline(
     lanes: Vec<AggroLane>,
     palette: Palette,
     roster: Roster,
-    /// A stretch of one lane to outline: (lane label, start, end)
+    /// (lane label, start, end)
     highlight: Signal<Option<(String, f32, f32)>>,
     range_start: f32,
     range_end: f32,
@@ -109,7 +106,7 @@ pub fn AggroTimeline(
     }
 }
 
-/// The chart series color a bar or swatch takes; series 0 keeps the gray fallback
+/// Series 0 keeps the gray fallback
 fn series_color(series: u8) -> String {
     if series == 0 {
         String::new()
@@ -118,8 +115,7 @@ fn series_color(series: u8) -> String {
     }
 }
 
-/// The outline over `lane`'s hovered stretch. Its own component, so a hover
-/// re-renders only this and not the lanes.
+/// Its own component, so a hover re-renders only this and not the lanes
 #[component]
 fn LaneHighlight(
     lane: String,

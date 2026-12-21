@@ -1,14 +1,11 @@
-//! Boxes that float over the map and can be dragged around it
-
 use dioxus::prelude::*;
 
 pub(super) const WRAP_ID: &str = "replay-canvas-wrap";
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum FloatBox {
-    /// The focus box of an entity from the left column of cards
     FocusLeft,
-    /// The same for the right column: each side keeps its own place
+    /// Each side keeps its own place
     FocusRight,
     MeterDps,
     MeterHps,
@@ -19,8 +16,7 @@ pub(super) enum FloatBox {
 
 type Spot = Option<(f64, f64)>;
 
-/// Where each box was dragged to, in pixels from the map's top left; None is
-/// its default corner. Kept for the session, across encounters.
+/// Pixels from the map's top left; None is its default corner. Kept for the session
 static FOCUS_LEFT_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static FOCUS_RIGHT_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static DPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
@@ -28,7 +24,6 @@ static HPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static DTPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static HTPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static TIMERS_AT: GlobalSignal<Spot> = Signal::global(|| None);
-/// The box being dragged and where in it the pointer holds it
 static DRAG: GlobalSignal<Option<(FloatBox, f64, f64)>> = Signal::global(|| None);
 
 impl FloatBox {
@@ -62,7 +57,7 @@ fn rect_of(id: &str) -> Option<web_sys::DomRect> {
     Some(element.get_bounding_client_rect())
 }
 
-/// Moves the box being dragged under the pointer, kept inside the map
+/// Kept inside the map
 pub(super) fn drag_to(client_x: f64, client_y: f64) {
     let Some((which, grab_x, grab_y)) = *DRAG.peek() else {
         return;
@@ -81,7 +76,7 @@ pub(super) fn end_drag() {
     }
 }
 
-/// A box over the map, dragged by any part of it that is not a control
+/// Dragged by any part that is not a control
 #[component]
 pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Element {
     let at = which.at();
@@ -104,7 +99,6 @@ pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Ele
             class: if DRAG().is_some_and(|(dragged, ..)| dragged == which) { "dragging" },
             style,
             onmousedown: move |e| {
-                // No text selection while dragging
                 e.prevent_default();
                 let at = e.client_coordinates();
                 if let Some(rect) = rect_of(which.id()) {

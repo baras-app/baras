@@ -1,5 +1,3 @@
-//! The roster table: one row per character, sortable by the header cells.
-
 use dioxus::prelude::*;
 
 use baras_types::ClassColorConfig;
@@ -13,7 +11,6 @@ use super::lockouts::ago;
 static ICON_EMPIRE: Asset = asset!("/assets/icons/faction/empire.png");
 static ICON_REPUBLIC: Asset = asset!("/assets/icons/faction/republic.png");
 
-/// Faction emblem images
 #[component]
 pub fn FactionIcon(faction: Faction) -> Element {
     match faction {
@@ -28,9 +25,7 @@ pub fn FactionIcon(faction: Faction) -> Element {
     }
 }
 
-/// Class glyph recolored to its default overlay class color (as in the overlays).
-/// Recolored with an SVG filter rather than a CSS mask: masks are downsampled
-/// without smoothing in WebKit, which breaks thin glyphs apart at 24px.
+/// An SVG filter, not a CSS mask: WebKit downsamples masks without smoothing, breaking thin glyphs at 24px
 #[component]
 fn ClassGlyph(name: String, icon: String) -> Element {
     let Some(src) = get_class_icon(&icon) else {
@@ -54,7 +49,6 @@ fn ClassGlyph(name: String, icon: String) -> Element {
     }
 }
 
-/// A discipline icon that is highlighted while marked as geared
 fn gear_button(
     row: &CharacterRow,
     item: &IconLabel,

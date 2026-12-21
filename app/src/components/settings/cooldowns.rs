@@ -1,5 +1,3 @@
-//! Cooldown tracker overlay settings tab, shared by groups A and B.
-
 use dioxus::prelude::*;
 
 use crate::types::{CooldownTrackerConfig, OverlaySettings};
@@ -9,7 +7,6 @@ use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
-/// Which of the cooldown overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
 pub enum CooldownGroup {
     A,

@@ -1,7 +1,4 @@
-//! A run's players over the whole run: deaths split by boss pulls and trash,
-//! and each metric's total and share of the raid, over boss pulls, trash or
-//! both. No averages: the fights differ too much for a mean to say anything.
-//! Then who died on which boss.
+//! No averages: the fights differ too much for a mean to say anything.
 
 use dioxus::prelude::*;
 
@@ -42,7 +39,6 @@ const METRICS: [(Metric, &str, &str, &str); 4] = [
     ),
 ];
 
-/// The shown value and, for healing, the raw one
 fn pick(t: &Totals, m: Metric) -> (i64, Option<i64>) {
     match m {
         Metric::Damage => (t.damage, None),
@@ -52,7 +48,6 @@ fn pick(t: &Totals, m: Metric) -> (i64, Option<i64>) {
     }
 }
 
-/// Which fights the totals count
 #[derive(Clone, Copy, PartialEq)]
 enum Scope {
     Both,
@@ -78,7 +73,6 @@ fn scoped(p: &RunPlayer, scope: Scope) -> Totals {
 fn PlayerCell(p: RunPlayer) -> Element {
     rsx! {
         span { class: "pull-discipline",
-            // Every discipline played in the run, first played first
             for spec in p.specs.iter() {
                 span { class: "run-player-spec", title: "{spec.discipline}",
                     if let Some(icon) = get_role_icon(&spec.role_icon) {
@@ -94,7 +88,6 @@ fn PlayerCell(p: RunPlayer) -> Element {
     }
 }
 
-/// A column the players table sorts by
 #[derive(Clone, Copy, PartialEq)]
 enum Col {
     Name,
@@ -106,9 +99,7 @@ enum Col {
     Active,
 }
 
-/// `has_trash`: the run's history carries trash fights (version 9 and later);
-/// without them the totals are boss pulls only. `combat_secs` is the raid's
-/// boss plus trash fight time, for the Active share.
+/// `has_trash`: history carries trash fights (version 9+), else totals are boss pulls only; `combat_secs` is boss plus trash time, for the Active share
 #[component]
 pub(super) fn RunPlayers(
     players: Vec<RunPlayer>,
@@ -117,7 +108,6 @@ pub(super) fn RunPlayers(
     combat_secs: i64,
     european: bool,
 ) -> Element {
-    // Any header sorts by its column; a second click reverses it
     let mut sort = use_signal(|| (Col::Metric(Metric::Damage), true));
     let (by, desc) = *sort.read();
     // Bumped on every sort or filter change: rows are rebuilt rather than moved,
@@ -140,7 +130,6 @@ pub(super) fn RunPlayers(
         .iter()
         .map(|(m, ..)| players.iter().map(|p| value(p, *m)).sum())
         .collect();
-    // Bars measure against the top player, so differences show
     let top: Vec<i64> = METRICS
         .iter()
         .map(|(m, ..)| players.iter().map(|p| value(p, *m)).max().unwrap_or(0))
@@ -264,7 +253,6 @@ pub(super) fn RunPlayers(
                                                 style: "background-image: linear-gradient(to right, var(--metric-bar) {fill:.1}%, transparent {fill:.1}%)",
                                                 if v > 0 {
                                                     span { class: "run-metric-total", {fmt(v)} }
-                                                    // Share of the raid's total; the bar is against the top player, as on the overlays
                                                     span { class: "run-metric-share",
                                                         {format!("{} %", formatting::format_decimal(share as f32, 1, european))}
                                                     }
@@ -274,7 +262,6 @@ pub(super) fn RunPlayers(
                                     }
                                 }
                                 td { class: "run-num run-group-start run-narrow run-active",
-                                    // Share of the run spent in fights, as a bar like the metrics beside it
                                     style: "background-image: linear-gradient(to right, var(--active-bar) {active_of(p) / 10}%, transparent {active_of(p) / 10}%)",
                                     if active_of(p) >= 5 { {format!("{} %", (active_of(p) + 5) / 10)} } else if active_of(p) > 0 { "<1 %" }
                                 }
@@ -287,7 +274,6 @@ pub(super) fn RunPlayers(
                             }
                         }
                     }
-                    // The raid as a whole, under the same filter
                     tfoot {
                         tr { class: "run-raid-total",
                             td { "Raid Total" }
@@ -313,8 +299,6 @@ pub(super) fn RunPlayers(
     }
 }
 
-/// Who died on each boss, most deaths first, with trash last; only bosses
-/// with a death
 #[component]
 pub(super) fn DeathsByBoss(players: Vec<RunPlayer>, bosses: Vec<RunBoss>, has_trash: bool) -> Element {
     let who = |count: &dyn Fn(&RunPlayer) -> u32| {

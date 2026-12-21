@@ -1,6 +1,3 @@
-//! Overview sub-tab: Operation → Boss tree, per-boss header cards and the
-//! enriched pull table (result with HP %, deaths).
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;
@@ -30,10 +27,8 @@ pub struct OverviewProps {
     pub backfill: Backfill,
 }
 
-/// Tree selection: (operation, boss)
 type BossKey = (String, String);
 
-/// "2026-11-27 21:05" (or "9:05 PM" on the 12-hour clock)
 pub(crate) fn short_ts(iso: &str) -> String {
     let date = iso.get(..10).unwrap_or(iso);
     format!(
@@ -42,12 +37,11 @@ pub(crate) fn short_ts(iso: &str) -> String {
     )
 }
 
-/// The boss to show: the user's pick while it still exists under the filter
+/// The user's pick while it still exists under the filter
 fn effective_selection(selected: Option<BossKey>, bosses: &[BossNode]) -> Option<BossKey> {
     selected.filter(|(op, boss)| bosses.iter().any(|n| n.operation == *op && n.boss == *boss))
 }
 
-/// Group consecutive nodes (already sorted by operation) into tree sections
 pub(super) fn group_by_operation<'a>(bosses: impl Iterator<Item = &'a BossNode>) -> Vec<(&'a str, Vec<&'a BossNode>)> {
     let mut tree: Vec<(&'a str, Vec<&'a BossNode>)> = Vec::new();
     for node in bosses {
@@ -59,7 +53,6 @@ pub(super) fn group_by_operation<'a>(bosses: impl Iterator<Item = &'a BossNode>)
     tree
 }
 
-/// Result badge: label and CSS class for one pull
 pub(super) fn result_badge(row: &PullRow, eu: bool) -> (String, &'static str) {
     match row.end_reason {
         PullEnd::Kill => ("Kill".into(), "pull-result kill"),
@@ -93,7 +86,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let mut selected = use_signal(|| props.state.read().history.selected.clone());
     // Chart click → table narrowed to that pull or night; cleared with the boss
     let mut pick = use_signal(|| None::<ChartPick>);
-    // Bottom section tab, kept while switching bosses and tabs
     let stat_tab = use_signal(|| props.state.read().history.stat_tab);
     use_effect(move || {
         let _ = selected.read();
@@ -144,7 +136,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
             search.is_empty() || n.boss.to_lowercase().contains(&search) || n.operation.to_lowercase().contains(&search)
         })
         .collect();
-    // Operations / Flashpoints / Uprisings / Other, each an operation → boss tree
     let groups: Vec<(usize, Vec<(&str, Vec<&BossNode>)>)> = (0..super::CONTENT_GROUPS.len())
         .map(|g| {
             (
@@ -183,7 +174,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
         !loading && (current_node.is_none() || pulls_read.is_some()),
     );
 
-    // Header cards
     let kills = rows.iter().filter(|r| r.success).count();
     let best = rows
         .iter()
@@ -455,7 +445,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                         span { class: "run-tag small", "{t}" }
                                                     }
                                                 }
-                                                // Parsely, open / restore, hide: one action cell
                                                 td { class: "pull-row-actions", onclick: move |e| e.stop_propagation(),
                                                     if let Some(link) = row.parsely.clone() {
                                                         button {

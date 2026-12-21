@@ -1,8 +1,3 @@
-//! The Settings tab: one scrolling column of sections with a jump list beside
-//! it. Every control saves as it changes. The config is read once when the page
-//! opens and seeds each section's own state; state the rest of the app also
-//! uses comes in as props.
-
 use dioxus::prelude::*;
 
 mod appearance;
@@ -46,7 +41,7 @@ pub(super) fn SettingsPage(
     log_directory: Signal<String>,
     is_watching: Signal<bool>,
     european_number_format: Signal<bool>,
-    /// Raid frame OCR name recognition is on (always false on macOS)
+    /// Always false on macOS
     ocr_enabled: Signal<bool>,
     parsely_guilds: Signal<Vec<String>>,
     parsely_selected_guild: Signal<Option<String>>,

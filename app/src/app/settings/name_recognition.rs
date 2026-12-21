@@ -1,6 +1,3 @@
-//! Settings → Name Recognition: reading player names off the game's raid
-//! frames (OCR), and the detection images kept for diagnosing misreads.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::{is_macos, save_setting};

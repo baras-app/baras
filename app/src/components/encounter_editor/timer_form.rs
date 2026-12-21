@@ -1,6 +1,3 @@
-//! Timer edit form, shown in the editor drawer: how the timer presents
-//! (basics, display, alert and sound) beside its mechanics (trigger, timing)
-
 use super::item_clipboard::CopyItemEntry;
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTarget};
 use dioxus::prelude::*;
@@ -44,11 +41,9 @@ pub(super) fn TimerEditForm(
         }
     }));
 
-    // Notify parent when dirty state changes
     use_effect(move || {
         on_dirty.call(has_changes());
     });
-    // Save handler
     let handle_save = {
         let timers = all_timers.clone();
         let bwp = boss_with_path.clone();
@@ -87,12 +82,11 @@ pub(super) fn TimerEditForm(
         }
     };
 
-    // Delete/Reset handler
     let handle_delete = {
         let timer_del = timer_for_delete.clone();
         let timers = all_timers.clone();
         let bwp = boss_with_path.clone();
-        let is_reset = is_builtin || is_modified; // Built-in items get "reset", not "delete"
+        let is_reset = is_builtin || is_modified;
         move |_: ()| {
             let t = timer_del.clone();
             let timers_clone = timers.clone();
@@ -102,7 +96,6 @@ pub(super) fn TimerEditForm(
                 match api::delete_encounter_item("timer", &t.id, &boss_id, &file_path).await {
                     Ok(_) => {
                         if is_reset {
-                            // For built-in items, refetch to get the original definition back
                             on_status.call(("Reset to built-in".to_string(), false));
                             on_collapse.call(());
                             on_refetch.call(());
@@ -121,7 +114,6 @@ pub(super) fn TimerEditForm(
         }
     };
 
-    // Preferences back to their built-in values
     let prefs = PrefFields {
         active: is_builtin || is_modified,
         fields: boss_with_path
@@ -150,7 +142,6 @@ pub(super) fn TimerEditForm(
         },
     };
 
-    // Duplicate handler
     let handle_duplicate = {
         let timer_dup = timer_display.clone();
         let timers = all_timers.clone();
@@ -192,13 +183,11 @@ pub(super) fn TimerEditForm(
                 }
             }
             div { class: "edit-grid form-grid-2",
-                // Left: what it is, how it shows and announces itself
                 div { class: "edit-grid-left",
                     BasicsCard { draft, timer_id: timer.id.clone(), prefs: prefs.clone() }
                     DisplayCard { draft, prefs: prefs.clone() }
                     AlertSoundCard { draft, prefs: prefs.clone() }
                 }
-                // Right: the mechanics, trigger first with what follows from it
                 div { class: "edit-grid-right",
                     TriggerCard { draft, encounter_data: encounter_data.clone() }
                     if !d.is_alert {

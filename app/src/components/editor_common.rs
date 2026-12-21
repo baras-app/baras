@@ -1,6 +1,3 @@
-//! Pieces shared by the encounter and effect editors: where a definition came
-//! from, and the Save / Duplicate / Delete-or-Reset action bar.
-
 use baras_types::preview::{OverlayPreviewRequest, PreviewAudio};
 use dioxus::prelude::*;
 
@@ -8,18 +5,13 @@ use crate::api;
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::AudioConfig;
 
-/// Where an editable definition came from
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
-    /// Draft not yet saved
     New,
-    /// Ships with the app, unedited
     Builtin,
-    /// Ships with the app, edited by the user
     Modified,
-    /// Ships with the app, with the user's preferences on top; still follows updates
+    /// The user's preferences on top; still follows updates
     Preferences,
-    /// Created by the user
     Custom,
 }
 
@@ -35,7 +27,6 @@ impl Origin {
         }
     }
 
-    /// An unedited built-in the user set preferences on
     pub fn with_prefs(self, has_prefs: bool) -> Self {
         if has_prefs && self == Self::Builtin {
             Self::Preferences
@@ -44,7 +35,6 @@ impl Origin {
         }
     }
 
-    /// Modifier class shared by the badge and the origin filter toggle
     pub fn css_class(&self) -> &'static str {
         match self {
             Self::New => "new",
@@ -66,9 +56,7 @@ impl Origin {
     }
 }
 
-/// Origin dot for a list row; an unedited built-in is the norm and shows
-/// nothing (the blank keeps the column). `kind` names the item in the
-/// tooltip ("timer")
+/// An unedited built-in is the norm and shows nothing (the blank keeps the column)
 #[component]
 pub fn OriginBadge(origin: Origin, kind: &'static str) -> Element {
     let title = match origin {
@@ -81,13 +69,11 @@ pub fn OriginBadge(origin: Origin, kind: &'static str) -> Element {
     rsx! { span { class: "origin-badge {origin.css_class()}", title: "{title}" } }
 }
 
-/// Origins in filter order: the user's own first
 pub const ORIGINS: [Origin; 4] = [Origin::Custom, Origin::Modified, Origin::Preferences, Origin::Builtin];
 
-/// Encounter builder lists: show only this origin (session-wide, all tabs)
+/// Session-wide, all tabs
 pub static ENCOUNTER_ORIGIN: GlobalSignal<Option<Origin>> = Signal::global(|| None);
 
-/// How many of `origins` fall under each [`ORIGINS`] entry
 pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 4] {
     let mut n = [0; 4];
     for o in origins {
@@ -98,9 +84,7 @@ pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 4] {
     n
 }
 
-/// Custom / Modified / Preferences / Unmodified segmented toggle. Nothing lit = any
-/// origin; clicking the lit one clears it. Preferences shows where items can have
-/// them (`prefs`: timers), or where some item has them. `kind` names the items ("timers")
+/// Nothing lit = any origin; clicking the lit one clears it
 #[component]
 pub fn OriginFilter(
     selected: Option<Origin>,
@@ -133,10 +117,7 @@ pub fn OriginFilter(
     }
 }
 
-/// An edit form's draft of `stored`, and whether it has unsaved edits. A save
-/// clears them once it reaches `stored`, so a failed one stays unsaved. Without
-/// edits the draft follows `stored`: the refetch after a save changes origin
-/// flags, which must not read as an edit.
+/// A save clears the edits once it reaches `stored`, so a failed one stays unsaved. Without edits the draft follows `stored`: post-save refetches change origin flags, which must not read as edits
 pub fn use_item_draft<T: Clone + PartialEq + 'static>(stored: T) -> (Signal<T>, Memo<bool>) {
     let mut draft = use_signal(|| stored.clone());
     let mut baseline = use_signal(|| stored.clone());
@@ -153,11 +134,7 @@ pub fn use_item_draft<T: Clone + PartialEq + 'static>(stored: T) -> (Signal<T>, 
     (draft, has_changes)
 }
 
-/// An edit form's buttons, for its drawer's header: Save, any extra buttons
-/// (`children`), then a "more" menu with Duplicate, the form's own entries
-/// (`menu`) and the removal that fits the origin: none for an unedited
-/// built-in, Reset for an edited one, Delete for a custom one. An unsaved
-/// draft gets Cancel instead of the menu.
+/// Removal fits the origin: none for an unedited built-in, Reset for an edited one, Delete for a custom one; an unsaved draft gets Cancel
 #[component]
 pub fn ItemActions(
     has_changes: bool,
@@ -165,9 +142,7 @@ pub fn ItemActions(
     on_save: EventHandler<()>,
     on_delete: EventHandler<()>,
     #[props(default)] on_duplicate: Option<EventHandler<()>>,
-    /// Extra `nav-menu-item` buttons for the "more" menu
-    #[props(default)]
-    menu: Option<Element>,
+    #[props(default)] menu: Option<Element>,
     /// An edited built-in's removal in other words: (label, question, consequence)
     #[props(default)]
     reset_text: Option<(&'static str, &'static str, &'static str)>,
@@ -220,7 +195,6 @@ pub fn ItemActions(
                     }
                     if open() {
                         div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
-                        // Any pick closes the list
                         div { class: "nav-menu-list align-right", onclick: move |_| open.set(false),
                             if let Some(dup) = on_duplicate {
                                 button { class: "nav-menu-item", onclick: move |_| dup.call(()),
@@ -265,14 +239,12 @@ pub fn ItemActions(
     }
 }
 
-/// Titled section of an edit form; `icon` is a Font Awesome solid name ("fa-tag")
+/// `icon` is a Font Awesome solid name ("fa-tag")
 #[component]
 pub fn FormCard(
     icon: &'static str,
     title: &'static str,
-    /// Right side of the header (e.g. an "Add" button)
-    #[props(default = VNode::empty())]
-    action: Element,
+    #[props(default = VNode::empty())] action: Element,
     children: Element,
 ) -> Element {
     rsx! {
@@ -287,8 +259,6 @@ pub fn FormCard(
     }
 }
 
-/// Shows the form's unsaved draft on its overlays for a few seconds, with its audio cues
-/// at their real timing.
 #[component]
 pub fn PreviewButton(request: OverlayPreviewRequest) -> Element {
     let mut toast = use_toast();
@@ -319,7 +289,7 @@ pub fn PreviewButton(request: OverlayPreviewRequest) -> Element {
     }
 }
 
-/// A draft's audio settings as preview cues (`None` when audio is off)
+/// `None` when audio is off
 pub fn preview_audio(audio: &AudioConfig, instant: bool) -> Option<PreviewAudio> {
     audio.enabled.then(|| PreviewAudio {
         file: audio.file.clone(),

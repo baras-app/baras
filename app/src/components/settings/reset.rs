@@ -1,11 +1,8 @@
-//! Reset Style, for every overlay tab.
-
 use baras_types::OverlayType;
 
 use crate::types::{OverlayAppearanceConfig, OverlaySettings};
 
-/// Put one overlay's page back to defaults: its own options and its overrides
-/// of All Overlays. Its scale and position are kept.
+/// Its own options and its overrides of All Overlays; scale and position are kept
 pub(super) fn reset_style(s: &mut OverlaySettings, key: &str) {
     let Some(kind) = OverlayType::from_config_key(key) else {
         return;

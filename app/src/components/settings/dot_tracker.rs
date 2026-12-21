@@ -1,5 +1,3 @@
-//! DOT tracker overlay settings tab.
-
 use dioxus::prelude::*;
 
 use crate::types::DotTrackerConfig;

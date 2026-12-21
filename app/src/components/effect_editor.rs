@@ -1,8 +1,3 @@
-//! Effect Editor Panel
-//!
-//! The effect definitions as one filterable list; the picked effect's form
-//! opens in the editor drawer.
-
 use dioxus::prelude::*;
 
 use super::def_list::{ListHead, name_sort, sort_by_column};
@@ -21,7 +16,6 @@ use crate::types::{
     AlertTrigger, AudioConfig, EffectImportPreview, EffectListItem, EntityFilter, Trigger, UiSessionState,
 };
 
-/// Create a default effect with sensible defaults
 fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
         id: String::new(),
@@ -81,7 +75,6 @@ fn default_effect(name: String) -> EffectListItem {
 // Main Panel
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Marker ID for a draft effect that hasn't been saved yet
 const DRAFT_EFFECT_ID: &str = "__new_draft__";
 
 /// Bundled + user override = edited built-in
@@ -93,19 +86,17 @@ pub(crate) fn effect_origin(is_draft: bool, is_bundled: bool, is_user_override: 
     }
 }
 
-/// The value, or the error as a toast
 fn or_toast<T>(mut toast: ToastManager, result: Result<T, String>) -> Option<T> {
     result.map_err(|e| toast.show(e, ToastSeverity::Normal)).ok()
 }
 
-/// A mutation's outcome as a toast: `done` on success
 fn notify<T>(mut toast: ToastManager, done: &str, result: Result<T, String>) -> Option<T> {
     let value = or_toast(toast, result)?;
     toast.show(done, ToastSeverity::Success);
     Some(value)
 }
 
-/// Export the given effects (none = every user effect) to the clipboard or a file the user picks
+/// None = every user effect
 async fn export_effects(toast: ToastManager, effect_ids: Option<&[String]>, default_name: &str, copy: bool) {
     let Some(toml) = or_toast(toast, api::export_effects_toml(effect_ids).await) else {
         return;
@@ -117,7 +108,6 @@ async fn export_effects(toast: ToastManager, effect_ids: Option<&[String]>, defa
     }
 }
 
-/// Opens the import preview for effects TOML from a file or the clipboard
 async fn preview_import(
     toast: ToastManager,
     content: String,
@@ -130,7 +120,7 @@ async fn preview_import(
     }
 }
 
-/// An effect ID from free text: lowercase snake_case ("Force Shroud (Copy)" → force_shroud_copy)
+/// Lowercase snake_case ("Force Shroud (Copy)" → force_shroud_copy)
 pub(crate) fn slug_id(text: &str) -> String {
     text.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
@@ -141,9 +131,8 @@ pub(crate) fn slug_id(text: &str) -> String {
 
 #[derive(Props, Clone, PartialEq)]
 pub struct EffectEditorProps {
-    /// Unified UI session state (includes persisted state for this panel)
     pub state: Signal<UiSessionState>,
-    /// Discipline of the logged-in character: its class starts the class filter
+    /// Its class starts the class filter
     #[props(default)]
     pub player_discipline: Option<String>,
 }
@@ -154,7 +143,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
     let toast = use_toast();
     let mut effects = use_signal(Vec::<EffectListItem>::new);
     let mut loading = use_signal(|| true);
-    // Draft for new effects - not yet saved to backend
     let mut draft_effect = use_signal(|| None::<EffectListItem>);
     let mut import_preview = use_signal(|| None::<EffectImportPreview>);
     let mut import_toml_content = use_signal(|| None::<String>);
@@ -182,13 +170,11 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         loading.set(false);
     });
 
-    // Bring the restored open effect into view once, when the list first
-    // loads; picking a row later must not move the list (peek: no subscription)
+    // Restored open effect into view once, on first load; later picks must not move the list (peek: no subscription)
     use_effect(move || {
         if !loading()
             && let Some(effect_id) = expanded_effect.peek().clone()
         {
-            // Small delay to ensure DOM is rendered
             spawn(async move {
                 gloo_timers::future::TimeoutFuture::new(100).await;
                 if let Some(element) = web_sys::window()
@@ -231,7 +217,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
     sort_by_column(&mut shown_effects, sort(), effect_row::sort_text);
     let disabled_count = effects.read().iter().filter(|e| !e.enabled).count();
 
-    // Handlers
     let on_save = move |updated: EffectListItem| {
         spawn(async move {
             if notify(toast, "Saved", api::update_effect_definition(&updated).await).is_some() {
@@ -246,7 +231,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         });
     };
 
-    // Built-in items get "reset", not "delete"
     let mut on_delete = move |effect: EffectListItem| {
         expanded_effect.set(None);
         spawn(async move {
@@ -286,7 +270,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         });
     };
 
-    // Bulk actions take the list as shown
     let shown_ids: Vec<String> = shown_effects.iter().map(|e| e.id.clone()).collect();
     let shown_count = shown_ids.len();
     let on_bulk = move |action: BulkAction| {
@@ -326,7 +309,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
     };
 
     let on_save_draft = move |mut effect: EffectListItem| {
-        // The ID typed in the form, else one made from the name
         effect.id = slug_id(if effect.id.trim().is_empty() {
             &effect.name
         } else {
@@ -409,7 +391,6 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
                         div { class: "empty-state", "No effects match the search and filters" }
                     }
                 } else {
-                    // The column names sit outside the scrolling rows
                     div { class: "def-table",
                     ListHead { cols: "effect-cols", columns: &effect_row::COLUMNS, sort }
                     div { class: "def-list",

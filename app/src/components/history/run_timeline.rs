@@ -1,9 +1,3 @@
-//! Where a run's time went: one bar across the run's time in the instance
-//! (else from the clock start to the last pull). Boss pulls are colored by
-//! result, trash fights have their own color, and what is left is downtime.
-//! A checkered flag shows where the run's clock started: the start line
-//! where one exists, else the first pull.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{RunDetail, iso_to_ms};
@@ -36,8 +30,7 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
     let total = (end_ms - start_ms).max(1) as f64;
     let pct = move |ms: i64| ms as f64 * 100.0 / total;
 
-    // Pulls and trash fights in time order, downtime between them. A pull
-    // whose log is on disk or archived carries its index, so it can be opened.
+    // A pull whose log is on disk or archived carries its index, so it can be opened
     let mut fights: Vec<(i64, i64, &'static str, String, Option<usize>)> = detail
         .pulls
         .iter()

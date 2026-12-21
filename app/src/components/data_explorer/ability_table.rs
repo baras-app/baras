@@ -1,5 +1,3 @@
-//! Detailed ability breakdown table: column set, sortable header and totals row.
-
 use dioxus::prelude::*;
 
 use super::ability_rows::table_body;
@@ -8,7 +6,6 @@ use super::grouping::AbilityGroups;
 use crate::types::{DataTab, SortColumn, SortDirection};
 use baras_types::formatting;
 
-/// Which columns the current tab and breakdown mode show
 #[derive(Clone, Copy)]
 pub(super) struct TableCols {
     pub show_breakdown_col: bool,
@@ -21,14 +18,12 @@ pub(super) struct TableCols {
     pub is_damage_taken: bool,
     pub is_healing_tab: bool,
     pub is_outgoing_tab: bool,
-    /// Ability-first grouping: the rows under each ability are players or enemies
     pub rows_are_entities: bool,
     pub entities_are_players: bool,
 }
 
 impl TableCols {
-    /// Columns `table_head` lays out. The table has a fixed layout, so a cell
-    /// spanning more than this adds columns and squeezes the real ones.
+    /// Fixed table layout: a cell spanning more than this adds columns and squeezes the real ones
     pub(super) fn count(&self) -> usize {
         let on = |b: bool| b as usize;
         8 + on(self.show_activations)
@@ -104,7 +99,6 @@ fn table_head(
     let current_sort = *sort_column.read();
     let current_dir = *sort_direction.read();
 
-    // Helper to get sort indicator class
     let sort_class = |col: SortColumn| -> &'static str {
         if current_sort == col {
             match current_dir {
@@ -116,7 +110,6 @@ fn table_head(
         }
     };
 
-    // Macro-like helper for sort click (inline to avoid closure issues)
     let sort_click = |col: SortColumn, is_text: bool| {
         move |_| {
             if *sort_column.read() == col {
@@ -150,7 +143,6 @@ fn table_head(
                         "Ability"
                     }
                 }
-                // Activations and Hits as columns #2 and #3
                 if show_activations {
                     th {
                         class: "num col-wide {sort_class(SortColumn::Activations)}",

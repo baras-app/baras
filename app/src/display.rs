@@ -1,7 +1,4 @@
-//! Main-window display preferences besides the theme (`theme.rs`): UI scale,
-//! fonts, row density, clock format and reduced motion. Fonts are inline
-//! variables on `<html>`, density and motion are data attributes the
-//! stylesheets key off, and scale is the webview's own zoom.
+//! Fonts are inline variables on `<html>`, density and motion are data attributes the stylesheets key off, and scale is the webview's own zoom.
 
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
@@ -17,7 +14,6 @@ pub struct Display {
     toast: ToastManager,
 }
 
-/// Create the display state and provide it as context
 pub fn use_display() -> Display {
     let display = Display {
         settings: use_signal(DisplaySettings::default),
@@ -28,14 +24,13 @@ pub fn use_display() -> Display {
 }
 
 impl Display {
-    /// Adopt the saved config without writing it back
+    /// Doesn't write it back
     pub fn load(mut self, settings: DisplaySettings) {
         self.settings.set(settings);
         self.apply();
     }
 
-    /// Change one setting: applies now, and the same change is patched into
-    /// the saved config (so it never overwrites the theme fields `ThemeCtl` owns)
+    /// Patched into the saved config, so it never overwrites the theme fields `ThemeCtl` owns
     pub fn update(mut self, change: impl Fn(&mut DisplaySettings) + 'static) {
         change(&mut self.settings.write());
         self.apply();
@@ -84,23 +79,19 @@ impl Display {
 // Clock format
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The 12-hour clock setting; reading it while rendering subscribes the
-/// component. False outside any component (unit tests, raw DOM listeners),
-/// where there is no context to read
+/// Reading it while rendering subscribes; false outside any component (unit tests, raw DOM listeners)
 pub fn clock_12h() -> bool {
     let in_component = dioxus::core::Runtime::try_current().is_some_and(|rt| rt.try_current_scope_id().is_some());
     in_component && try_consume_context::<Display>().is_some_and(|d| d.settings.read().clock_12h)
 }
 
-/// The item rating after player names; subscribes like `clock_12h`. On by
-/// default outside any component
+/// Subscribes like `clock_12h`; on by default outside any component
 pub fn show_item_rating() -> bool {
     let in_component = dioxus::core::Runtime::try_current().is_some_and(|rt| rt.try_current_scope_id().is_some());
     !in_component || try_consume_context::<Display>().is_none_or(|d| d.settings.read().show_item_rating)
 }
 
-/// A time of day: "21:05", or "9:05 PM" on the 12-hour clock. `tail` follows
-/// the minutes as is (":09", ":09.123") and lands before the AM/PM
+/// `tail` follows the minutes as is (":09", ":09.123") and lands before the AM/PM
 pub fn clock(h12: bool, hour: u32, minute: u32, tail: &str) -> String {
     if !h12 {
         return format!("{hour:02}:{minute:02}{tail}");
@@ -113,13 +104,11 @@ pub fn clock(h12: bool, hour: u32, minute: u32, tail: &str) -> String {
     format!("{h}:{minute:02}{tail} {suffix}")
 }
 
-/// Short month names, January first
 pub const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-/// "Jan 18, 3:45 PM" (or "Jan 18, 15:45") from a `YYYY-MM-DDTHH:MM:SS` stamp;
-/// the stamp unchanged when it isn't one
+/// The stamp unchanged when it isn't `YYYY-MM-DDTHH:MM:SS`
 pub fn date_clock(h12: bool, iso: &str) -> String {
     let month = iso
         .get(5..7)
@@ -132,8 +121,7 @@ pub fn date_clock(h12: bool, iso: &str) -> String {
     }
 }
 
-/// "Jan 18, 2026" from a `YYYY-MM-DD…` stamp; the stamp unchanged when it
-/// isn't one
+/// The stamp unchanged when it isn't `YYYY-MM-DD…`
 pub fn date_short(iso: &str) -> String {
     let month = iso
         .get(5..7)
@@ -146,8 +134,7 @@ pub fn date_short(iso: &str) -> String {
     }
 }
 
-/// The clock part of a `YYYY-MM-DDTHH:MM:SS` stamp, with or without seconds;
-/// the stamp unchanged when it isn't one
+/// The stamp unchanged when it isn't `YYYY-MM-DDTHH:MM:SS`
 pub fn clock_iso(h12: bool, iso: &str, seconds: bool) -> String {
     let field = |r: std::ops::Range<usize>| iso.get(r).and_then(|v| v.parse::<u32>().ok());
     match (field(11..13), field(14..16)) {

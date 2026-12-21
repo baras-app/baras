@@ -1,9 +1,3 @@
-//! Charts of the dummy parse's global cooldown use: how long each press
-//! took until the next (red when well past the typical GCD or a channel's
-//! end, amber for a clipped channel; hover for the
-//! abilities, click to pick it in the press table) and the density of those
-//! times, or a histogram of one ability's while it is hovered.
-
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
@@ -26,10 +20,8 @@ use crate::utils::css_var;
 
 const TIMELINE_ID: &str = "dummy-gcd-timeline";
 const DENSITY_ID: &str = "dummy-gcd-density";
-/// Points the density curve is drawn with
 const DENSITY_STEPS: usize = 160;
-/// Kernel width bounds (s): narrow enough to keep the GCD and channel peaks
-/// apart, wide enough not to draw one spike per press
+/// Kernel width bounds (s): keeps GCD and channel peaks apart without one spike per press
 const BANDWIDTH_RANGE: (f32, f32) = (0.03, 0.15);
 /// Bar width (s) of the per-ability histogram
 const HIST_BIN_SECS: f32 = 0.05;
@@ -56,10 +48,7 @@ fn tooltip() -> Value {
 // Delay timeline
 // ─────────────────────────────────────────────────────────────────────────
 
-/// One block per press, spanning the time until the next one and as tall
-/// as that time, so the blocks tile the parse; red when it runs well past
-/// the typical GCD (drawn as a line) or a channel's end, amber when a
-/// channel was clipped.
+/// One block per press, as wide and tall as the time to the next, so blocks tile the parse
 fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Value {
     let (label, split) = axis_style();
     let gcd = &parse.gcd;
@@ -108,7 +97,6 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
         "animation": false,
         "grid": { "left": 44, "right": 16, "top": 12, "bottom": 22 },
         "tooltip": tooltip(),
-        // Wheel zooms and drag pans, to pick single presses out of a long parse
         "dataZoom": [{ "type": "inside", "xAxisIndex": 0, "filterMode": "none" }],
         "xAxis": {
             "type": "value", "min": 0, "max": parse.duration_secs.max(1.0),
@@ -123,18 +111,14 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
     })
 }
 
-/// Global holding the ability id hovered in the by-ability table, if any
 const HOVER_GLOBAL: &str = "__barasDummyHover";
 
-/// Block from the press to the next one, a pixel short so neighbours read
-/// apart; faded while another ability is hovered in the by-ability table
 const PRESS_BLOCK_JS: &str = "var t = api.value(0), len = api.value(1), hover = window.__barasDummyHover;\
     var a = api.coord([t, len]), b = api.coord([t + len, 0]);\
     return { type: 'rect', shape: { x: a[0], y: a[1], width: Math.max(b[0] - a[0] - 1, 1), height: b[1] - a[1] },\
              style: { fill: api.visual('color'), opacity: hover == null || hover === api.value(2) ? 1 : 0.12 } };";
 
-/// Global the tooltip reads icon data URLs from, by ability id: carrying them
-/// on every press would repeat each a hundred times over
+/// Icon data URLs by ability id: carrying them on every press would repeat each a hundred times
 const ICONS_GLOBAL: &str = "__barasDummyIcons";
 
 const TIMELINE_TOOLTIP: &str = "var d = (params[0] || {}).data || {}, icons = window.__barasDummyIcons || {};\
@@ -144,8 +128,7 @@ const TIMELINE_TOOLTIP: &str = "var d = (params[0] || {}).data || {}, icons = wi
     return tipHead(d.at) + tipRow('Pressed', named(d.abilityId, d.ability)) + tipRow('Next press', named(d.nextId, d.next))\
       + tipRow('Time between', d.took) + (d.channel ? tipRow('Channel', d.channel) : '');";
 
-/// A click anywhere in the plot hands `cb` the index of the nearest press,
-/// i.e. the one the tooltip is showing. Replaces the previous handler.
+/// Hands `cb` the nearest press index (the one the tooltip shows); replaces the previous handler
 const NEAREST_CLICK_JS: &str = "var zr = chart.getZr();\
     if (chart.__nearest) zr.off('click', chart.__nearest);\
     chart.__nearest = function (e) {\
@@ -160,10 +143,7 @@ const NEAREST_CLICK_JS: &str = "var zr = chart.getZr();\
     };\
     zr.on('click', chart.__nearest);";
 
-/// Time to the next press, for every press. `selected` is an index into
-/// `gcd.presses`, shared with the press table: a click here picks the row, a
-/// picked row is highlighted here. While `hovered` names an ability, the
-/// presses of every other ability fade.
+/// `selected` indexes `gcd.presses`, shared with the press table
 #[component]
 pub(super) fn PressTimeline(
     parse: Resource<Option<DummyParse>>,
@@ -265,7 +245,7 @@ pub(super) fn PressTimeline(
 // Interval density
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Value at quantile `q` (0-1) of an ascending slice
+/// `q` in 0-1; `sorted` ascending
 pub(super) fn quantile(sorted: &[f32], q: f32) -> f32 {
     sorted[((sorted.len() - 1) as f32 * q) as usize]
 }
@@ -274,14 +254,11 @@ fn mean(values: &[f32]) -> f32 {
     values.iter().sum::<f32>() / values.len().max(1) as f32
 }
 
-/// Share (0-100) of the ascending `sorted` at or under `x`
 fn percentile_of(sorted: &[f32], x: f32) -> u32 {
     (sorted.partition_point(|v| *v <= x) * 100 / sorted.len().max(1)) as u32
 }
 
-/// Gaussian kernel density of `sorted` as `[x, density, percentile]` points.
-/// The long tail (the odd multi-second pause) is cut at the 98th percentile
-/// so the peaks keep the width of the chart.
+/// The long tail is cut at the 98th percentile so the peaks keep the chart's width
 fn density(sorted: &[f32]) -> Vec<[f32; 3]> {
     let n = sorted.len() as f32;
     let m = mean(sorted);
@@ -303,7 +280,6 @@ fn density(sorted: &[f32]) -> Vec<[f32; 3]> {
         .collect()
 }
 
-/// Median (solid) and mean (dashed) of `sorted`
 fn center_lines(sorted: &[f32]) -> Value {
     let line = |x: f32, kind: &str| json!({ "xAxis": x, "lineStyle": { "color": css_var("--text-primary"), "type": kind, "width": 1 } });
     json!({
@@ -334,7 +310,6 @@ fn density_option(gcd: &GcdAnalysis) -> Option<Value> {
     }))
 }
 
-/// Ascending times to the next press after each press of `ability_id`
 pub(super) fn ability_gaps(gcd: &GcdAnalysis, ability_id: i64) -> Vec<f32> {
     let mut gaps: Vec<f32> = gcd
         .presses
@@ -346,8 +321,7 @@ pub(super) fn ability_gaps(gcd: &GcdAnalysis, ability_id: i64) -> Vec<f32> {
     gaps
 }
 
-/// Histogram of `gaps` (ascending, non-empty) in `HIST_BIN_SECS` bars, on
-/// the x range of the full density so the two read against each other
+/// On the full density's x range so the two read against each other
 fn histogram_option(gcd: &GcdAnalysis, gaps: &[f32], eu: bool) -> Value {
     let (label, split) = axis_style();
     let mut tip = tooltip();
@@ -402,12 +376,10 @@ fn histogram_option(gcd: &GcdAnalysis, gaps: &[f32], eu: bool) -> Value {
     })
 }
 
-/// Bar from the bin's start to its end, a pixel short so neighbours read apart
 const HIST_BAR_JS: &str = "var a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), 0]);\
     return { type: 'rect', shape: { x: a[0], y: a[1], width: Math.max(b[0] - a[0] - 1, 1), height: b[1] - a[1] },\
              style: { fill: api.visual('color'), opacity: 0.75 } };";
 
-/// English ordinal suffix of the integer `p`
 const ORDINAL_JS: &str = "var ord = function (p) { var t = p % 100, s = t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][p % 10] || 'th'); return p + s; };";
 
 const DENSITY_TOOLTIP: &str = "var v = params[0].value;\
@@ -416,9 +388,7 @@ const DENSITY_TOOLTIP: &str = "var v = params[0].value;\
 const HISTOGRAM_TOOLTIP: &str = "var d = params.data;\
     return tipHead(d.range) + tipRow('Presses', d.value[1]) + tipRow('Percentile', ord(d.pct));";
 
-/// How the time between two on-GCD presses is distributed, with the median
-/// (solid) and mean (dashed) marked. While `hovered` names an ability, a
-/// histogram of the time to the next press after each of its presses instead.
+/// While `hovered` names an ability: its histogram of times to the next press instead
 #[component]
 pub(super) fn IntervalDensity(
     parse: Resource<Option<DummyParse>>,
@@ -467,7 +437,6 @@ pub(super) fn IntervalDensity(
         return rsx! {};
     };
     let secs = |v: f32| format!("{} s", formatting::format_decimal(v, 3, european));
-    // The hovered or pinned ability, when it has presses to draw
     let ability = hovered()
         .and_then(|id| gcd.abilities.iter().find(|a| a.ability_id == id))
         .filter(|a| gcd.presses.iter().any(|p| p.ability_id == a.ability_id));

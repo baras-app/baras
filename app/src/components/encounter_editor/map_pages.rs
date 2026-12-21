@@ -1,6 +1,3 @@
-//! Maps tab table: the pages the Replay tab draws this boss on, whether each
-//! image is on this machine, and a preview of it.
-
 use dioxus::prelude::*;
 
 use baras_types::MapDefinition;
@@ -8,17 +5,12 @@ use baras_types::MapDefinition;
 use crate::api;
 
 #[component]
-pub fn MapPagesTable(
-    file_path: String,
-    maps: Vec<MapDefinition>,
-    /// The boss's `map_pages`: the area's pages it is fought on
-    boss_pages: Vec<String>,
-) -> Element {
+pub fn MapPagesTable(file_path: String, maps: Vec<MapDefinition>, boss_pages: Vec<String>) -> Element {
     let narrowed = !boss_pages.is_empty();
     let pages = use_resource(use_reactive!(|(file_path, maps, boss_pages)| async move {
         api::get_boss_map_pages(&file_path, &maps, &boss_pages).await
     }));
-    // (title, image as a data URL; None while it loads or when it is missing)
+    // None while it loads or when it is missing
     let mut preview = use_signal(|| None::<(String, Option<String>)>);
 
     let Some(pages) = pages() else {

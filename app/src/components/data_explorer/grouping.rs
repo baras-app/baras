@@ -1,14 +1,10 @@
-//! Ability grouping and sorting for the detailed breakdown table.
-
 use crate::api::{AbilityBreakdown, BreakdownMode};
 use crate::components::mirror_names::display_name;
 use crate::types::{SortColumn, SortDirection};
 
-// Group stats for hierarchical display
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct GroupStats {
     pub target: Option<String>,
-    /// Ability-first grouping: the ability's own row, summed over the entities under it
     pub parent: Option<AbilityBreakdown>,
     pub first_hit: Option<f32>,
     pub total: f64,
@@ -23,17 +19,13 @@ pub(super) struct GroupStats {
     pub effective_total: f64,
     pub shield_total: f64,
     pub shield_rate: f64,
-    // DamageTaken-specific
     pub shield_count: i64,
     pub absorbed_total: f64,
-    // Single-value metrics
     pub max_hit: f64,
 }
 
-/// Target groups in display order, each with its sorted abilities
 pub(super) type AbilityGroups = Vec<(GroupStats, Vec<AbilityBreakdown>)>;
 
-/// Groups abilities by target when a breakdown mode is enabled, else one flat group
 pub(super) fn group_abilities(
     abilities: &[AbilityBreakdown],
     col: SortColumn,
@@ -64,7 +56,6 @@ pub(super) fn group_abilities(
         .filter(is_kept)
         .collect();
 
-    // Sort function for abilities within groups
     let sort_abilities = |mut items: Vec<AbilityBreakdown>| -> Vec<AbilityBreakdown> {
         items.sort_by(|a, b| {
             let cmp = match col {
@@ -190,7 +181,6 @@ pub(super) fn group_abilities(
         items
     };
 
-    // If not grouping by target, return flat list with empty stats
     // Rows still from a single entity (the group query has not landed yet) stay a flat list
     let mut mode = mode;
     mode.by_entity &= list.iter().any(|a| a.target_name.is_some());
@@ -198,12 +188,10 @@ pub(super) fn group_abilities(
         return vec![(GroupStats::default(), sort_abilities(list))];
     }
 
-    // Group by target (using target_name + target_log_id for instance mode)
     use std::collections::BTreeMap;
     let mut groups: BTreeMap<(String, Option<i64>), Vec<AbilityBreakdown>> = BTreeMap::new();
 
     for mut ability in list {
-        // Ability first: the header is the ability, its rows are the entities
         if mode.by_entity {
             let entity = ability.target_name.take().unwrap_or_default();
             let header = std::mem::replace(&mut ability.ability_name, entity);
@@ -214,7 +202,6 @@ pub(super) fn group_abilities(
             continue;
         }
         let target = ability.target_name.clone().unwrap_or_default();
-        // Use target_log_id for instance grouping (unique per NPC spawn)
         let instance_key = if mode.by_target_instance {
             ability.target_log_id
         } else {
@@ -223,7 +210,6 @@ pub(super) fn group_abilities(
         groups.entry((target, instance_key)).or_default().push(ability);
     }
 
-    // Convert to vec with aggregate group stats
     let mut result: Vec<(GroupStats, Vec<AbilityBreakdown>)> = groups
         .into_iter()
         .map(|((target, _instance_key), abilities)| {
@@ -292,7 +278,6 @@ pub(super) fn group_abilities(
         })
         .collect();
 
-    // Ability rows sort like any other ability list
     if mode.by_entity {
         let order: Vec<i64> = sort_abilities(result.iter().filter_map(|(s, _)| s.parent.clone()).collect())
             .iter()
@@ -305,7 +290,6 @@ pub(super) fn group_abilities(
         return result;
     }
 
-    // Sort groups by total (descending by default)
     result.sort_by(|a, b| {
         let cmp = match col {
             SortColumn::Target => a.0.target.cmp(&b.0.target),

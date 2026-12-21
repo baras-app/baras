@@ -1,7 +1,3 @@
-//! Shared trigger editors
-//!
-//! Used by timers, phases, and counters for editing trigger conditions.
-
 use dioxus::prelude::*;
 
 use crate::components::form_fields::{Field, NumberField};
@@ -20,13 +16,12 @@ use super::tabs::EncounterData;
 // Timer Trigger Editor
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Composable trigger editor for timer triggers
 #[component]
 pub fn ComposableTriggerEditor(
     trigger: TimerTrigger,
     encounter_data: EncounterData,
     on_change: EventHandler<TimerTrigger>,
-    /// Hide trigger types that only work in the timer system (TargetSet, TimeElapsed, Manual, Never)
+    /// Hides timer-only trigger types (TargetSet, TimeElapsed, Manual, Never)
     #[props(default = false)]
     hide_timer_only: bool,
 ) -> Element {
@@ -43,7 +38,6 @@ pub fn ComposableTriggerEditor(
     }
 }
 
-/// Recursive trigger node
 #[component]
 fn TriggerNode(
     trigger: TimerTrigger,
@@ -97,7 +91,7 @@ fn TriggerNode(
     }
 }
 
-/// Editor for composite triggers (AnyOf only)
+/// AnyOf only
 #[component]
 fn CompositeEditor(
     trigger: TimerTrigger,
@@ -184,8 +178,7 @@ fn CompositeEditor(
     }
 }
 
-/// A handler that applies one field change to a copy of `trigger` and sends
-/// it on, leaving every other field as it was.
+/// Applies one field change to a copy of `trigger`, leaving every other field as it was
 fn edit<V: 'static>(
     trigger: &TimerTrigger,
     on_change: EventHandler<TimerTrigger>,
@@ -239,13 +232,12 @@ fn set_target(trigger: &mut TimerTrigger, value: EntityFilter) {
     }
 }
 
-/// Editor for simple (non-composite) triggers
 #[component]
 pub fn SimpleTriggerEditor(
     trigger: TimerTrigger,
     encounter_data: EncounterData,
     on_change: EventHandler<TimerTrigger>,
-    /// Hide trigger types that only work in the timer system (TargetSet, TimeElapsed, Manual, Never)
+    /// Hides timer-only trigger types (TargetSet, TimeElapsed, Manual, Never)
     #[props(default = false)]
     hide_timer_only: bool,
 ) -> Element {
@@ -318,7 +310,6 @@ pub fn SimpleTriggerEditor(
                     };
                     on_change.call(new_trigger);
                 },
-                // Timer-only events (time_elapsed, target_set, manual, never) are hidden for phases/counters
                 optgroup { label: "Combat",
                     option { value: "combat_start", selected: trigger_type == "combat_start", "Combat Start" }
                     option { value: "combat_end", selected: trigger_type == "combat_end", "Combat End" }
@@ -363,7 +354,6 @@ pub fn SimpleTriggerEditor(
             }
             }
 
-            // What the picked event needs, nested under it
             div { class: "trigger-details",
             {
                 match trigger.clone() {
@@ -612,7 +602,6 @@ pub fn SimpleTriggerEditor(
                 }
             }
 
-            // Position constraints (shared across all event-driven trigger types)
             if trigger.supports_position() {
                 if !trigger.position_constraints().is_empty() {
                     span { class: "text-sm font-bold text-secondary mt-sm",
@@ -645,14 +634,11 @@ pub fn SimpleTriggerEditor(
 // Position Constraint Editor
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// List editor for a trigger's position constraints (AND semantics).
-/// Mirrors the Conditions subsection layout (condition-card rows).
 #[component]
 fn PositionConstraintList(
     constraints: Vec<PositionConstraint>,
     on_change: EventHandler<Vec<PositionConstraint>>,
-    /// Hide the source/target dropdown for triggers where the subject entity
-    /// is implicit (e.g. npc_appears)
+    /// Off where the subject entity is implicit (e.g. npc_appears)
     #[props(default = true)]
     show_entity: bool,
 ) -> Element {
@@ -710,7 +696,6 @@ fn PositionConstraintList(
     }
 }
 
-/// One position constraint: entity + axis + operator + value(s).
 #[component]
 fn PositionConstraintRow(
     constraint: PositionConstraint,
@@ -792,7 +777,6 @@ fn PositionConstraintRow(
                 value: "{op_name}",
                 onchange: move |e| {
                     let mut c = c_op.clone();
-                    // Carry the current scalar across op changes where possible
                     let current = match c.op {
                         PositionOp::Gt { value }
                         | PositionOp::Gte { value }

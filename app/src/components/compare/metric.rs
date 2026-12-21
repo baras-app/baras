@@ -1,6 +1,3 @@
-//! What the Compare pop-up counts: one switch, in the tables' titles, drives
-//! the tables, the pairing of players and the Over Time charts.
-
 use dioxus::prelude::*;
 
 use baras_types::{CompareLines, RaidOverviewRow, TimeSeriesPoint};
@@ -39,7 +36,6 @@ impl Metric {
         }
     }
 
-    /// Short unit of the metric
     pub(super) fn unit(self) -> &'static str {
         match self {
             Self::Damage => "DPS",
@@ -52,7 +48,6 @@ impl Metric {
         }
     }
 
-    /// What the tables count, spelled out
     pub(super) fn spelled(self) -> &'static str {
         match self {
             Self::Damage => "Damage per Second",
@@ -77,7 +72,6 @@ impl Metric {
         }
     }
 
-    /// What it counts, for the picker's tooltip
     pub(super) fn about(self) -> &'static str {
         match self {
             Self::Damage => "DPS: damage done to every target, per second",
@@ -90,7 +84,7 @@ impl Metric {
         }
     }
 
-    /// Running totals for the Over Time charts; none for actions
+    /// None for actions
     pub(super) fn line(self, l: &CompareLines) -> Option<&[TimeSeriesPoint]> {
         Some(match self {
             Self::Damage => &l.damage,
@@ -103,8 +97,7 @@ impl Metric {
         })
     }
 
-    /// (crit rate, share dealt by crits) of a player, where crits are the
-    /// player's own: damage and healing done
+    /// Crits are the player's own: damage and healing done
     pub(super) fn crits(self, r: &RaidOverviewRow) -> Option<(f64, f64)> {
         match self {
             Self::Damage => Some((r.damage_crit_pct, r.crit_damage_pct)),
@@ -113,8 +106,7 @@ impl Metric {
         }
     }
 
-    /// Whether less is the better side; None when neither side is better
-    /// (healing received follows damage taken, threat depends on the role)
+    /// None when neither side is better (healing received follows damage taken, threat depends on the role)
     pub(super) fn lower_is_better(self) -> Option<bool> {
         match self {
             Self::Taken => Some(true),
@@ -124,7 +116,6 @@ impl Metric {
     }
 }
 
-/// A table's title with the metric to pick in it: "Abilities by [Damage per Second]"
 #[component]
 pub(super) fn MetricTitle(prefix: &'static str, metric: Signal<Metric>) -> Element {
     rsx! {

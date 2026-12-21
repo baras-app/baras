@@ -1,7 +1,3 @@
-//! One operation run: headline cards (time in the instance kept apart from
-//! the timed-run clock), the timeline, the user's tags and note, players over
-//! the whole run, and bosses in order with their pulls.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;
@@ -19,7 +15,6 @@ pub(super) fn fmt_secs(secs: i64) -> String {
     formatting::format_duration(secs.max(0))
 }
 
-/// "−2:10 vs median" with a faster / slower class
 fn vs_median(secs: i64, median: Option<i64>) -> Option<(String, &'static str)> {
     let d = secs - median?;
     let sign = if d < 0 { "−" } else { "+" };
@@ -38,7 +33,6 @@ pub fn RunDetailView(
     detail: Resource<Option<RunDetail>>,
     european: bool,
     known_tags: Vec<String>,
-    /// The run's tier in the clears summary, for the median deltas
     tier: Option<TierClears>,
     on_change: EventHandler<()>,
 ) -> Element {
@@ -46,7 +40,6 @@ pub fn RunDetailView(
     let opener = use_file_opener();
     let mut toast = use_toast();
     let mut tag_input = use_signal(String::new);
-    // Bosses whose pulls are unfolded (all folded by default)
     let mut open_bosses = use_signal(std::collections::HashSet::<String>::new);
 
     let detail_read = detail.read();
@@ -361,7 +354,6 @@ pub fn RunDetailView(
             european: eu,
         }
 
-        // Bosses in order; each one opens onto its pulls
         div { class: "run-section",
             h4 { "Bosses" }
             div { class: "pull-history-table-wrap",

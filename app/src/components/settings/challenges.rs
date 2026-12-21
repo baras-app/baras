@@ -1,5 +1,3 @@
-//! Raid challenges overlay settings tab.
-
 use dioxus::prelude::*;
 
 use crate::types::ChallengeLayout;

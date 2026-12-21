@@ -1,8 +1,3 @@
-//! Over Time card of the Compare pop-up, from each side's running totals:
-//! the running rate, as a meter shows it, then the lead of the opened pull
-//! around 0. Dummy parses also show each bucket's rate under the running one.
-//! A click on either centers the rotation's window there.
-
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 
@@ -28,20 +23,15 @@ const CLOCK: &str = "var s = Math.floor(v % 60); return Math.floor(v / 60) + ':'
 /// 1.2K, 3.4M, signed
 const SHORT: &str = "var a = Math.abs(v), s = v < 0 ? '-' : '';\
     return a >= 1e6 ? s + (a / 1e6) + 'M' : a >= 1e3 ? s + (a / 1e3) + 'K' : v;";
-/// The time under the pointer, then each side's running rate, then its burst
-/// (series after the first two); rows as in the Data Explorer's charts
 const TOOLTIP: &str = "var v = params[0].axisValue, s = Math.floor(v % 60);\
     var r = tipHead(Math.floor(v / 60) + ':' + (s < 10 ? '0' : '') + s);\
     params.forEach(function (p) {\
       r += tipRow(p.marker + esc(p.seriesName) + (p.seriesIndex > 1 ? ' Burst' : ''), p.value[2]);\
     });\
     return r;";
-/// The time under the pointer, then who is ahead and by how much: both halves
-/// carry the same words
 const LEAD_TOOLTIP: &str = "var v = params[0].axisValue, s = Math.floor(v % 60);\
     return tipHead(Math.floor(v / 60) + ':' + (s < 10 ? '0' : '') + s) + tipRow(params[0].value[2], params[0].value[3]);";
 
-/// A whole number with thousands separators, as the Data Explorer's tooltips show it
 fn whole(v: f64, european: bool) -> String {
     match v.round() as i32 {
         0 => "0".to_string(),
@@ -57,7 +47,6 @@ fn totals(points: &[TimeSeriesPoint], start: f64) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// The running total at `t`, between the points around it
 fn total_at(line: &[(f64, f64)], t: f64) -> Option<f64> {
     let i = line.iter().position(|&(x, _)| x >= t)?;
     let (x1, y1) = line[i];
@@ -67,7 +56,6 @@ fn total_at(line: &[(f64, f64)], t: f64) -> Option<f64> {
     Some(y0 + (y1 - y0) * (t - x0) / (x1 - x0).max(f64::EPSILON))
 }
 
-/// The running rate of one side: total so far over time so far
 fn rate_series(name: &str, line: &[(f64, f64)], color: &str, european: bool) -> Value {
     let data: Vec<Value> = line
         .iter()
@@ -77,7 +65,6 @@ fn rate_series(name: &str, line: &[(f64, f64)], color: &str, european: bool) -> 
     json!({ "name": name, "type": "line", "data": data, "showSymbol": false, "color": color, "lineStyle": { "width": 1.5 } })
 }
 
-/// Each bucket of one side as a rate, under its running rate: the bursts.
 /// Same name as the side's line, so its legend entry shows and hides both
 fn burst_series(name: &str, line: &[(f64, f64)], color: &str, european: bool) -> Value {
     let data: Vec<Value> = line
@@ -99,7 +86,6 @@ fn burst_series(name: &str, line: &[(f64, f64)], color: &str, european: bool) ->
     })
 }
 
-/// Words for the lead's sign: who is ahead, or who took more
 fn lead_words(metric: Metric) -> (&'static str, &'static str) {
     match metric {
         Metric::Taken => ("Taken Difference", "took more"),
@@ -112,12 +98,9 @@ fn lead_words(metric: Metric) -> (&'static str, &'static str) {
     }
 }
 
-/// The opened pull's total minus the other's, while both pulls last: one
-/// series above 0 and one below
 fn lead_series(a: &[(f64, f64)], b: &[(f64, f64)], names: &(String, String), metric: Metric, european: bool) -> Value {
     let end = a.last().map_or(0.0, |p| p.0).min(b.last().map_or(0.0, |p| p.0));
     let verb = lead_words(metric).1;
-    // Who leads, in words, and by how much
     let lead: Vec<(f64, f64, String, String)> = a
         .iter()
         .filter(|&&(t, _)| t <= end)
@@ -136,9 +119,7 @@ fn lead_series(a: &[(f64, f64)], b: &[(f64, f64)], names: &(String, String), met
             Some((t, d, who, by))
         })
         .collect();
-    // Each side's half in that side's color, as everywhere else in the pop-up.
-    // Where a half is 0 between two zeros it is left out, so no flat line runs
-    // along the axis; its ends stay, so the fill meets 0 where the lead flips.
+    // A half that is 0 between two zeros is left out (no flat line along the axis); its ends stay so the fill meets 0 where the lead flips
     let part = |color: &str, clamp: fn(f64) -> f64| {
         let v: Vec<f64> = lead.iter().map(|(_, d, _, _)| clamp(*d)).collect();
         let zero = |i: usize| v.get(i).is_none_or(|x| *x == 0.0);
@@ -173,16 +154,14 @@ fn lead_series(a: &[(f64, f64)], b: &[(f64, f64)], names: &(String, String), met
     json!([up, part(&c2, |d| d.min(0.0))])
 }
 
-/// A's color, the theme's accent, and B's, its opposite; the pop-up hands B to
-/// its CSS as `--compare-b`
+/// The pop-up hands B to its CSS as `--compare-b`
 pub(super) fn side_colors() -> (String, String) {
     let accent = css_var("--accent-rgb");
     let b = opposite(&accent).unwrap_or_else(|| css_var("--text-muted"));
     (format!("rgb({accent})"), b)
 }
 
-/// An "r, g, b" color with its hue turned 180°, saturation and lightness kept:
-/// each channel becomes max + min − itself. None for a gray, which has no hue
+/// Hue turned 180°: each channel becomes max + min − itself. None for a gray
 fn opposite(rgb: &str) -> Option<String> {
     let c: Vec<u16> = rgb.split(',').map(|v| v.trim().parse().ok()).collect::<Option<_>>()?;
     let [r, g, b] = c[..] else { return None };
@@ -190,7 +169,6 @@ fn opposite(rgb: &str) -> Option<String> {
     (hi != lo).then(|| format!("rgb({}, {}, {})", hi + lo - r, hi + lo - g, hi + lo - b))
 }
 
-/// Shared parts of both charts: grid, time axis, tooltip
 fn base(max_t: f64, top: u32) -> Value {
     json!({
         "animation": false,
@@ -213,7 +191,6 @@ fn y_axis(name: &str) -> Value {
     })
 }
 
-/// Renders `option` into `id` with the shared formatters and the click to jump
 fn render(id: &str, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
     let (Some(chart), Some(js)) = (init_chart(id), json_to_js(option)) else {
         return;
@@ -225,7 +202,6 @@ fn render(id: &str, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
         &format!("{TOOLTIP_ROWS_JS}{tooltip}"),
     );
     set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", CLOCK);
-    // One value axis, or a list of them
     match option["yAxis"].as_array() {
         Some(axes) => {
             for i in 0..axes.len() {
@@ -240,8 +216,7 @@ fn render(id: &str, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
     }
 }
 
-/// Running rate and lead of both pulls; `start_*` is where each side's window
-/// begins. `jump` is the rotation's window, when the player view shows one.
+/// `start_*` is where each side's window begins; `jump` is the rotation's window, when shown
 #[component]
 pub(super) fn OverTime(
     a: Vec<TimeSeriesPoint>,
@@ -252,9 +227,7 @@ pub(super) fn OverTime(
     names: (String, String),
     european: bool,
     #[props(default)] jump: Option<Signal<f32>>,
-    /// One player per side: each side's bursts under its running rate
-    #[props(default)]
-    burst: bool,
+    #[props(default)] burst: bool,
 ) -> Element {
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo
@@ -292,8 +265,6 @@ pub(super) fn OverTime(
                 rate_series(&names.1, &lb, &c2, european),
             ];
             if burst {
-                // One player per side: each pull's bursts under its rate, on their
-                // own axis as in the Data Explorer (burst left, running rate right).
                 // The legend moves to the middle, clear of both axis names
                 if let Some(l) = rate["legend"].as_object_mut() {
                     l.remove("right");

@@ -1,8 +1,3 @@
-//! UI Components
-//!
-//! This module contains reusable UI components extracted from app.rs
-//! to improve code organization and reduce file size.
-
 pub mod ability_icon;
 pub mod ability_naming;
 pub mod characters;

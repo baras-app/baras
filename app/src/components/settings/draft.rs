@@ -1,14 +1,10 @@
-//! The panel's working copy of `OverlaySettings`.
-
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
 use crate::api;
 use crate::types::{OverlayAppearanceConfig, OverlaySettings, OverlayStepPatch};
 
-/// Draft of the overlay settings being edited. Edits mark the draft dirty and
-/// schedule a debounced live preview; Save in the panel footer persists them.
-/// Copyable so every tab component takes it as a plain prop.
+/// Edits dirty the draft and schedule a debounced live preview; Save in the footer persists them
 #[derive(Clone, Copy, PartialEq)]
 pub struct SettingsDraft {
     settings: Signal<OverlaySettings>,
@@ -69,7 +65,7 @@ impl SettingsDraft {
         status.set(msg.into());
     }
 
-    /// Apply an edit: dirty the draft and preview it on the overlays after 300ms of quiet
+    /// Previews on the overlays after 300ms of quiet
     pub fn update(&self, new_settings: OverlaySettings) {
         let (mut settings, mut has_changes, mut request_id) =
             (self.settings, self.has_changes, self.preview_request_id);
@@ -89,15 +85,13 @@ impl SettingsDraft {
         });
     }
 
-    /// Change the draft in place: `draft.edit(|s| s.metric_stack_from_bottom = v)`
     pub fn edit(&self, f: impl FnOnce(&mut OverlaySettings)) {
         let mut s = self.current();
         f(&mut s);
         self.update(s);
     }
 
-    /// Replace the draft with persisted settings, dropping any pending preview
-    /// so a stale edit can't land on the newly loaded settings
+    /// Drops any pending preview so a stale edit can't land on the newly loaded settings
     pub fn replace(&self, settings: OverlaySettings) {
         let (mut current, mut has_changes, mut request_id) = (self.settings, self.has_changes, self.preview_request_id);
         current.set(settings);
@@ -105,15 +99,13 @@ impl SettingsDraft {
         *request_id.write() += 1;
     }
 
-    /// Apply an overlay step button's change without dirtying the draft or previewing
+    /// Doesn't dirty the draft or preview
     pub fn patch(&self, patch: &OverlayStepPatch) {
         let mut settings = self.settings;
         patch.apply(&mut settings.write());
     }
 
-    /// Unmount cleanup (leaving the Overlays page): stop any pending preview;
-    /// true when unsaved edits were previewed and need reverting. try_: the
-    /// panel's signals may already be torn down
+    /// Stops any pending preview; true when previewed edits need reverting (try_: signals may be torn down)
     pub fn abandon(&self) -> bool {
         let mut request_id = self.preview_request_id;
         if let Ok(mut id) = request_id.try_write() {
@@ -123,7 +115,6 @@ impl SettingsDraft {
     }
 }
 
-/// Appearance for an overlay key, falling back to its bundled default
 pub fn appearance_for(settings: &OverlaySettings, key: &str) -> OverlayAppearanceConfig {
     settings
         .appearances
@@ -132,7 +123,7 @@ pub fn appearance_for(settings: &OverlaySettings, key: &str) -> OverlayAppearanc
         .unwrap_or_else(|| OverlayAppearanceConfig::default_for_type(key))
 }
 
-/// Edit an overlay's appearance, seeding it from its default on first change
+/// Seeds it from its default on first change
 pub fn edit_appearance(draft: SettingsDraft, key: &str, f: impl FnOnce(&mut OverlayAppearanceConfig)) {
     draft.edit(|s| {
         let a = s.appearances.entry(key.to_string());
@@ -140,9 +131,7 @@ pub fn edit_appearance(draft: SettingsDraft, key: &str, f: impl FnOnce(&mut Over
     });
 }
 
-/// Holds a profile switch while the draft has unsaved edits. Owned by the app,
-/// since the header switches profiles too; the panel keeps `dirty` in step and
-/// answers the prompt
+/// Owned by the app, since the header switches profiles too
 #[derive(Clone, Copy, PartialEq)]
 pub struct ProfileSwitchGuard {
     dirty: Signal<bool>,
@@ -157,7 +146,6 @@ pub fn use_profile_switch_guard() -> ProfileSwitchGuard {
 }
 
 impl ProfileSwitchGuard {
-    /// Run `switch` now, or once the prompt saves or discards the draft
     pub fn confirm(&self, switch: impl FnMut(()) + 'static) {
         let switch = Callback::new(switch);
         if *self.dirty.peek() {
@@ -168,7 +156,6 @@ impl ProfileSwitchGuard {
         }
     }
 
-    /// The draft has unsaved edits
     pub fn is_dirty(&self) -> bool {
         *self.dirty.peek()
     }
@@ -177,7 +164,6 @@ impl ProfileSwitchGuard {
         self.pending.read().is_some()
     }
 
-    /// The prompt's answer: the held switch, to run unless canceled
     pub fn take(&self) -> Option<Callback<()>> {
         let mut pending = self.pending;
         pending.take()

@@ -1,25 +1,16 @@
-//! Multi-select filter: a select-looking button over a checklist. Each entry
-//! can stand for several values (mirror disciplines or classes are one
-//! entry), and any number of entries can be picked. Used by the history
-//! views, Characters and Log Management.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{class_mirror, discipline_mirror};
 
-/// Looks up the (Imperial, Republic) pair a name belongs to
 pub type Mirror = fn(&str) -> Option<(&'static str, &'static str)>;
 
-/// A pickable entry: its label and every logged value it stands for. An
-/// entry with no values is a group heading (e.g. a class above its disciplines)
+/// An entry with no values is a group heading (e.g. a class above its disciplines)
 pub type Entry = (String, Vec<String>);
 
-/// One entry per value, as is
 pub fn plain_entries(values: &[String]) -> Vec<Entry> {
     values.iter().map(|v| (v.clone(), vec![v.clone()])).collect()
 }
 
-/// The names a value stands for: itself and its mirror
 fn names_of(name: &str, mirror: Mirror) -> Vec<String> {
     match mirror(name) {
         Some((imp, rep)) => vec![imp.to_string(), rep.to_string()],
@@ -27,7 +18,6 @@ fn names_of(name: &str, mirror: Mirror) -> Vec<String> {
     }
 }
 
-/// One entry per mirror pair ("Madness / Balance"), by label
 fn mirror_entries<'a>(values: impl IntoIterator<Item = &'a str>, mirror: Mirror) -> Vec<Entry> {
     let mut out: Vec<Entry> = Vec::new();
     for d in values {
@@ -41,17 +31,14 @@ fn mirror_entries<'a>(values: impl IntoIterator<Item = &'a str>, mirror: Mirror)
     out
 }
 
-/// Disciplines played, mirror pairs as one entry
 pub fn discipline_entries(played: &[String]) -> Vec<Entry> {
     mirror_entries(played.iter().map(String::as_str), discipline_mirror)
 }
 
-/// Advanced classes, mirror pairs as one entry ("Sorcerer / Sage")
 pub fn class_entries<'a>(classes: impl IntoIterator<Item = &'a str>) -> Vec<Entry> {
     mirror_entries(classes, class_mirror)
 }
 
-/// `picked` with `values` added, or removed when any of them is already in
 fn toggle(picked: &[String], values: &[String]) -> Vec<String> {
     let on = values.iter().any(|v| picked.contains(v));
     let mut next: Vec<String> = picked.iter().filter(|p| !values.contains(p)).cloned().collect();
@@ -61,7 +48,6 @@ fn toggle(picked: &[String], values: &[String]) -> Vec<String> {
     next
 }
 
-/// `picked` with every one of `values` added, or all removed when all are in
 fn toggle_group(picked: &[String], values: &[String]) -> Vec<String> {
     let all_on = values.iter().all(|v| picked.contains(v));
     let mut next: Vec<String> = picked.iter().filter(|p| !values.contains(p)).cloned().collect();
@@ -71,7 +57,6 @@ fn toggle_group(picked: &[String], values: &[String]) -> Vec<String> {
     next
 }
 
-/// Toggle one value in `picked` (a board click); a discipline brings its mirror
 pub fn toggle_value(picked: &[String], value: &str, mirrored: bool) -> Vec<String> {
     let values = if mirrored {
         names_of(value, discipline_mirror)

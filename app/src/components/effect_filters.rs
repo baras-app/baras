@@ -1,8 +1,4 @@
-//! Effects editor filter bar, pinned above the list in one row: the search,
-//! the class picker with its class / general scope, the overlay picker, an
-//! origin toggle, hide-disabled, then Clear.
-//! Counts apply the search and the other filters, so they show what picking
-//! that value would leave.
+//! Counts apply the search and the other filters, so they show what picking that value would leave.
 
 use dioxus::prelude::*;
 
@@ -15,7 +11,6 @@ use crate::types::{DisplayTarget, EffectFilters, EffectListItem, EffectScope};
 
 const NO_OVERLAY: &str = "No Overlay";
 const ALL_CLASSES: &str = "All Classes";
-/// (scope, label, tooltip) in toggle order
 const SCOPES: [(EffectScope, &str, &str); 3] = [
     (
         EffectScope::Both,
@@ -44,7 +39,7 @@ enum Section {
 const SECTIONS: [Section; 3] = [Section::Origin, Section::Overlay, Section::Class];
 
 impl Section {
-    /// Picked values; empty = no filter
+    /// Empty = no filter
     fn picked(self, f: &EffectFilters) -> &[String] {
         match self {
             Self::Origin => f.origin.as_slice(),
@@ -53,7 +48,6 @@ impl Section {
         }
     }
 
-    /// The section values one effect falls under
     fn values(self, e: &EffectListItem) -> Vec<&str> {
         match self {
             Self::Origin => vec![effect_origin(false, e.is_bundled, e.is_user_override).label()],
@@ -73,8 +67,7 @@ impl Section {
     }
 }
 
-/// `f` with the class settled: no pick is the character's class, "All
-/// classes" is no filter
+/// No class pick is the character's class; "All classes" is no filter
 pub fn resolved(f: &EffectFilters, player_class: Option<&'static str>) -> EffectFilters {
     let class = match f.class.as_deref() {
         None => player_class.map(String::from),
@@ -93,7 +86,6 @@ pub fn resolved(f: &EffectFilters, player_class: Option<&'static str>) -> Effect
     }
 }
 
-/// Whether `e` passes every section's filter except `skip`
 fn passes(f: &EffectFilters, e: &EffectListItem, skip: Option<Section>) -> bool {
     let in_scope = match f.scope {
         EffectScope::Both => true,
@@ -112,7 +104,6 @@ pub fn matches_filters(f: &EffectFilters, e: &EffectListItem) -> bool {
     passes(f, e, None)
 }
 
-/// How many effects in `effects` picking `value` in `section` would leave
 fn count(f: &EffectFilters, effects: &[EffectListItem], section: Section, value: &str) -> usize {
     effects
         .iter()
@@ -127,9 +118,7 @@ pub fn EffectFilterBar(
     filters: Signal<EffectFilters>,
     search: Signal<String>,
     hide_disabled: Signal<bool>,
-    /// Disabled effects in the whole list
     disabled_count: usize,
-    /// Class of the logged-in character, the class filter's starting point
     player_class: Option<&'static str>,
 ) -> Element {
     let f = resolved(&filters.read(), player_class);

@@ -1,7 +1,3 @@
-//! Box over the map naming a highlighted entity: who it is, its health,
-//! target and what it is casting, without looking away to its card.
-//! One per column of cards, over the side of the map next to it.
-
 use dioxus::prelude::*;
 
 use baras_types::ReplayEntityKind;
@@ -28,7 +24,6 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
             let view = state
                 .loaded
                 .card(entity, time(), &picks, &maps.read(), (state.shown_map)(), &state.phases);
-            // How far the entity highlighted in the other column is
             let other = if on_left { picks.right } else { picks.left }
                 .and_then(|id| state.loaded.data.entities.iter().position(|e| e.id == id))
                 .and_then(|i| Some((i, state.loaded.gap(entity, &state.loaded.data.entities[i], time())?)));

@@ -1,6 +1,3 @@
-//! Fields of the Compare pop-up's two header lines: the line that identifies
-//! a pull, the field each side's pull is picked in, and the player field.
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -24,13 +21,11 @@ fn result(r: &PullRow) -> String {
     }
 }
 
-/// "Fri Dec 11" for an ISO time; the year when it is not this one
+/// The year only when it is not this one
 pub(super) fn day(ts: &str) -> String {
     day_of(ts).map(day_label).unwrap_or_default()
 }
 
-/// Who logged it, result, length, which pull of its night, and the day with
-/// the run's tags: the same on every row
 #[component]
 pub(super) fn PullLine(pull: ComparePull) -> Element {
     let row = &pull.row;
@@ -67,14 +62,12 @@ pub(super) fn PullLine(pull: ComparePull) -> Element {
     }
 }
 
-/// One side's pull: the pull shown, opening the list it is picked from
 #[component]
 pub(super) fn PullPicker(
     current: ComparePull,
     candidates: Shared<CompareCandidates>,
     /// The other side's pull: listed, never pickable
     other: ComparePull,
-    /// List the opened character's own bests
     show_mine: bool,
     filter: Signal<CompareFilter>,
     on_pick: EventHandler<ComparePull>,
@@ -107,12 +100,10 @@ pub(super) fn PullPicker(
     }
 }
 
-/// Who of a pull is compared: the whole raid, or one of its players
 #[component]
 pub(super) fn PlayerPicker(
     current: Option<String>,
     players: Vec<RaidOverviewRow>,
-    /// Item ratings logged on the pull
     ratings: HashMap<String, u16>,
     on_pick: EventHandler<Option<String>>,
 ) -> Element {

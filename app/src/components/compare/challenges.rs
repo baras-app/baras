@@ -1,6 +1,3 @@
-//! Challenges tab: each boss challenge both pulls share, as stored (never cut
-//! to the window), for the whole pull or one occurrence
-
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
@@ -45,9 +42,7 @@ pub(super) fn ChallengesView(
     }
 }
 
-/// Every player with a value, as overview rows for pairing. A player outside
-/// the window's overview (a phase this side never reached) takes the other
-/// side's row of that name, so the two still pair by name, else a plain row.
+/// A player outside the window's overview (a phase never reached) takes the other side's row, so the two still pair by name
 fn rows_of(values: &[ChallengeValue], players: &[RaidOverviewRow], other: &[RaidOverviewRow]) -> Vec<RaidOverviewRow> {
     let named = |rows: &[RaidOverviewRow], name: &str| rows.iter().find(|r| r.name == name).cloned();
     values
@@ -64,7 +59,6 @@ fn rows_of(values: &[ChallengeValue], players: &[RaidOverviewRow], other: &[Raid
         .collect()
 }
 
-/// The picked occurrence, or the whole pull when the pulls no longer have it
 fn occurrence(picked: usize, count: usize) -> usize {
     if picked > count { 0 } else { picked }
 }
@@ -75,7 +69,6 @@ fn ChallengeCard(
     b: CompareChallenge,
     players_a: Vec<RaidOverviewRow>,
     players_b: Vec<RaidOverviewRow>,
-    /// Item ratings of the A and B pulls
     ratings: (HashMap<String, u16>, HashMap<String, u16>),
     labels: (String, String),
     focus: Option<(String, String)>,

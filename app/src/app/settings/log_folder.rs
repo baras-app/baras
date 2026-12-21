@@ -1,6 +1,3 @@
-//! Settings → Log Folder: where the combat logs are, whether they're watched,
-//! and whether new ones are scanned into the statistics at startup.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;
@@ -49,7 +46,6 @@ pub(super) fn LogFolderSection(
                 toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
                 return;
             }
-            // Restart the watcher and rebuild the index for the new folder
             if let Err(err) = api::restart_watcher().await {
                 toast.show(
                     format!("Couldn't restart the log watcher: {err}"),

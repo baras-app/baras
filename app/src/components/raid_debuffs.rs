@@ -1,7 +1,3 @@
-//! Raid Debuffs tab: enemies (rows) × the standard raid debuffs (columns),
-//! uptime % per cell. Answers "which debuffs did the group keep on the boss,
-//! who supplied them, and which did nobody bring".
-
 use dioxus::prelude::*;
 
 use baras_types::{RaidDebuff, RaidDebuffTarget, RaidOverviewRow, formatting};
@@ -13,8 +9,7 @@ use crate::components::enemy_views::{BossesOnlyToggle, LoadFailed, loading};
 use crate::components::raid_debuff_coverage::{RaidDebuffCoverage, coverage_rows};
 use crate::types::EnemyViewsState;
 
-/// A cell's tooltip line on the damage of the kind `debuff` raises that
-/// landed on `target` without it; empty when there was none
+/// Empty when none of that damage landed without it
 fn missed_text(target: &RaidDebuffTarget, debuff: RaidDebuff, european: bool) -> String {
     let compact = |n: f64| formatting::format_compact_f64(n, european);
     let (Some(w), Some(kind)) = (target.worth.iter().find(|w| w.debuff == debuff), debuff.boosts()) else {
@@ -30,7 +25,6 @@ fn missed_text(target: &RaidDebuffTarget, debuff: RaidDebuff, european: bool) ->
     )
 }
 
-/// "Name (Ability ×3)" per source, for a cell's tooltip
 fn sources_text(cell: &RaidDebuffCell) -> String {
     let parts: Vec<String> = cell
         .sources
@@ -45,7 +39,7 @@ pub fn RaidDebuffsView(
     encounter_idx: Option<u32>,
     time_range: TimeRange,
     duration_secs: f32,
-    /// Player disciplines, to tell who could have applied a debuff
+    /// To tell who could have applied a debuff
     overview: Signal<Vec<RaidOverviewRow>>,
     state: Signal<EnemyViewsState>,
     european: bool,
@@ -76,7 +70,6 @@ pub fn RaidDebuffsView(
         .clone()
         .filter(|p| rows.iter().any(|t| t.name == *p));
     let debuff = controls.debuff;
-    // Sets the selection, or clears it when it is already the one set
     let mut pick = move |enemy: Option<String>, d: Option<RaidDebuff>, toggle: bool| {
         state.with_mut(|s| {
             let same = toggle && s.debuff_enemy == enemy && s.debuff == d;

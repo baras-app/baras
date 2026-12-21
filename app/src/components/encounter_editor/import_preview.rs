@@ -1,11 +1,7 @@
-//! Import preview: what importing an encounter TOML will change, per boss,
-//! before anything is written.
-
 use dioxus::prelude::*;
 
 use crate::types::{ImportItemDiff, ImportPreview};
 
-/// Items grouped by type: (type, names), types in name order
 fn group_by_type(items: &[ImportItemDiff]) -> Vec<(String, Vec<String>)> {
     let mut map: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
     for item in items {
@@ -14,7 +10,6 @@ fn group_by_type(items: &[ImportItemDiff]) -> Vec<(String, Vec<String>)> {
     map.into_iter().collect()
 }
 
-/// "1 timer" / "3 timers"
 fn count_label(item_type: &str, count: usize) -> String {
     if count == 1 {
         format!("1 {item_type}")
@@ -23,7 +18,6 @@ fn count_label(item_type: &str, count: usize) -> String {
     }
 }
 
-/// One change line: badge (Replace / Add), count, then the names
 #[component]
 fn ChangeRow(kind: &'static str, item_type: String, names: Vec<String>) -> Element {
     let verb = if kind == "add" { "Add" } else { "Replace" };

@@ -1,6 +1,3 @@
-//! Timers matrix: characters down, operations with a timed run across, the
-//! number of timers (logged plus added by hand) in each cell.
-
 use dioxus::prelude::*;
 
 use baras_types::characters::{CharacterRow, OperationRef};
@@ -11,7 +8,6 @@ use super::table::FactionIcon;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Column {
-    /// Number of titles the character holds
     Titles,
     Operation(i64),
 }
@@ -53,7 +49,6 @@ pub fn TimerMatrix(
         sort.set(Some((c, desc)));
     };
 
-    // Characters with each column's timer, for the header
     let earned: Vec<usize> = operations
         .iter()
         .map(|o| {
@@ -108,7 +103,6 @@ pub fn TimerMatrix(
                                             let count = row.timers.iter().find(|t| t.area_id == o.area_id && t.total() > 0);
                                             rsx! {
                                                 td { class: if count.is_some() { "matrix-cell timer-cell earned" } else { "matrix-cell timer-cell" },
-                                                    // No timer: blank, like the run tables' zero cells
                                                     if let Some(c) = count {
                                                         span { class: "timer-count", title: "{o.name}: {c.logged} logged, {c.manual:+} adjusted", "{c.total()}" }
                                                     }

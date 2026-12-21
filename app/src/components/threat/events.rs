@@ -1,5 +1,3 @@
-//! Taunts and threat drops in time order, with what each taunt did.
-
 use dioxus::prelude::*;
 
 use baras_types::{TauntOutcome, ThreatEvent, ThreatEventKind, ThreatEventTarget, formatting};
@@ -9,8 +7,7 @@ use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::types::EnemyViewsState;
 
-/// What `source`'s taunt did to one enemy (the text follows the enemy's
-/// name), or how much threat a drop removed
+/// The text follows the enemy's name
 fn result(t: &ThreatEventTarget, source: &str, european: bool) -> String {
     let mut text = match t.outcome {
         Some(TauntOutcome::TookAggro) if t.other.is_empty() => format!("turned to {source}"),
@@ -29,7 +26,6 @@ fn result(t: &ThreatEventTarget, source: &str, european: bool) -> String {
 #[component]
 pub fn ThreatEvents(
     events: Vec<ThreatEvent>,
-    /// The enemy the list is narrowed to
     on: Option<String>,
     state: Signal<EnemyViewsState>,
     roster: Roster,

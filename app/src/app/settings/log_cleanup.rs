@@ -1,7 +1,3 @@
-//! Settings → Log Management: the automatic cleanup rules, the archive folder and
-//! the content that is never deleted. Every change saves immediately. The
-//! actions that apply them (run cleanup, scan, rebuild) live on the Logs page.
-
 use dioxus::prelude::*;
 
 use baras_types::history::{ContentTag, LogCleanup};
@@ -25,7 +21,6 @@ pub(super) fn CleanupRules() -> Element {
     let mut rules = use_signal(LogCleanup::default);
     let mut retain = use_signal(Vec::<ContentTag>::new);
 
-    // Saved settings seed the controls once; edits save straight back
     let config = use_resource(|| async move { api::get_config().await });
     use_effect(move || {
         if let Some(Some(cfg)) = config.read().as_ref() {
@@ -148,7 +143,6 @@ pub(super) fn CleanupRules() -> Element {
     }
 }
 
-/// One rule: its wording, the number it applies, and an on/off switch
 #[component]
 fn RuleRow(
     on: bool,

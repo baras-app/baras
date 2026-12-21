@@ -1,8 +1,3 @@
-//! Shared reactive state of the Data Explorer.
-//!
-//! Every signal and derived memo of the panel lives in [`ExplorerCtx`], created
-//! once by `DataExplorerPanel` and read by its sub-components from context.
-
 use dioxus::prelude::*;
 use std::collections::{HashMap, HashSet};
 
@@ -24,7 +19,6 @@ use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 // Local Types (not persisted)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Loading state for async operations
 #[derive(Clone, PartialEq, Default)]
 pub(super) enum LoadState {
     #[default]
@@ -33,7 +27,6 @@ pub(super) enum LoadState {
     Loaded,
 }
 
-/// Sorted player rows of the overview table
 #[derive(Clone, PartialEq, Default)]
 pub(super) struct OverviewTableData {
     pub rows: Vec<RaidOverviewRow>,
@@ -50,8 +43,7 @@ pub(super) struct ExplorerCtx {
     pub state: Signal<UiSessionState>,
     pub encounters: Signal<Vec<EncounterSummary>>,
     pub selected_encounter: Signal<Option<u32>>,
-    /// The encounter whose data is painted: follows `selected_encounter` once
-    /// that encounter's timeline and page have loaded, in the same update
+    /// Follows `selected_encounter` once that encounter's timeline and page have loaded, in the same update
     pub shown_encounter: Signal<Option<u32>>,
     pub auto_live: Signal<bool>,
     pub auto_follow: Signal<bool>,
@@ -61,8 +53,7 @@ pub(super) struct ExplorerCtx {
     pub view_mode: Signal<ViewMode>,
     pub selected_source: Signal<Option<String>>,
     pub selected_source_id: Signal<Option<i64>>,
-    /// Everyone listed was picked on purpose (the pinned row): keeps the
-    /// loaders from auto-selecting a player on the Detailed tabs
+    /// The pinned row: keeps the loaders from auto-selecting a player on the Detailed tabs
     pub everyone_selected: Signal<bool>,
     pub breakdown_mode: Signal<BreakdownMode>,
     pub show_players_only: Signal<bool>,
@@ -74,7 +65,6 @@ pub(super) struct ExplorerCtx {
     pub usage_sort_column: Signal<UsageSortColumn>,
     pub usage_sort_direction: Signal<SortDirection>,
     pub usage_selected_abilities: Signal<Vec<(i64, &'static str)>>,
-    /// Raid Debuffs and Aggro tab controls
     pub enemy_views: Signal<EnemyViewsState>,
     pub overview_sort_col: Signal<OverviewColumn>,
     pub overview_layouts: Memo<OverviewLayouts>,
@@ -89,7 +79,6 @@ pub(super) struct ExplorerCtx {
     pub overview_fullscreen: Signal<bool>,
     pub expanded_npc_groups: Signal<HashSet<String>>,
     pub expanded_entity_groups: Signal<HashSet<String>>,
-    /// Abilities opened to show who dealt or took them (everyone selected)
     pub expanded_abilities: Signal<HashSet<i64>>,
     pub combat_log_state: Signal<CombatLogSessionState>,
     pub time_range: Signal<TimeRange>,
@@ -103,9 +92,8 @@ pub(super) struct ExplorerCtx {
     pub load_generation: Signal<u32>,
     pub timeline: Signal<Option<EncounterTimeline>>,
     pub overview_data: Signal<Vec<RaidOverviewRow>>,
-    /// Parsely percentiles and the encounter they rate (None = nothing rated)
+    /// None = nothing rated
     pub percentiles: Signal<(Option<u32>, EncounterRatings)>,
-    /// Parsely kill time percentile per rated kill, by encounter id
     pub ttk_ratings: Signal<HashMap<u64, baras_types::TtkRating>>,
     pub player_deaths: Signal<Vec<PlayerDeath>>,
     pub npc_health: Signal<Vec<NpcHealthRow>>,
@@ -116,12 +104,10 @@ pub(super) struct ExplorerCtx {
     pub recap_death: Signal<Option<PlayerDeath>>,
     /// A player and a moment the Replay tab should open on (set from a death recap)
     pub replay_jump: Signal<Option<(String, f32)>>,
-    /// Replay maps of the selected encounter's boss, with the encounter they are for
     pub replay_maps: Signal<(Option<u32>, baras_types::ReplayMaps)>,
     pub dt_summary: Signal<Option<DamageTakenSummary>>,
-    /// Damage Taken shows the Defensives view instead of the ability table
     pub dt_defensives: Signal<bool>,
-    /// Typed over the ability table: comma-separated names, a row matching any is kept
+    /// Comma-separated names; a row matching any is kept
     pub ability_filter: Signal<String>,
     pub overview_table_data: Memo<OverviewTableData>,
     pub filtered_history: Memo<Vec<EncounterSummary>>,
@@ -133,29 +119,22 @@ pub(super) struct ExplorerCtx {
 }
 
 pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
-    // Encounter selection state
     let encounters = use_signal(Vec::<EncounterSummary>::new);
 
-    // Extract persisted state fields into local signals for easier access
-    // Initialize from parent state to support navigation from other components
     let selected_encounter = use_signal(|| state.read().data_explorer.selected_encounter);
     let shown_encounter = use_signal(|| *selected_encounter.peek());
-    // Auto-live preference: loaded from config, controls whether auto_follow starts enabled.
     let auto_live = use_signal(|| state.read().data_explorer.auto_live);
-    // Auto-follow: when true, CombatStarted auto-switches to live mode.
-    // Clicking a historical encounter sets this false. Clicking the Live button sets it back to true.
+    // CombatStarted switches to live while true; clicking a historical encounter clears it
     // Only starts enabled when auto_live preference is on AND no encounter is pre-selected.
     let auto_follow =
         use_signal(|| state.read().data_explorer.auto_live && state.read().data_explorer.selected_encounter.is_none());
-    // Live query: true only when in combat and actively polling the buffer
     let live_query_active = use_signal(|| false);
-    // Tracks transition from live → historical (combat ended, selecting completed encounter)
-    // When true, the timeline effect skips destructive clearing to avoid flash
+    // Live → historical transition: the timeline effect skips destructive clearing to avoid a flash
     let transitioning_from_live = use_signal(|| false);
     let live_poll_tick = use_signal(|| 0u32);
     let view_mode = use_signal(|| state.read().data_explorer.view_mode);
     let selected_source = use_signal(|| state.read().data_explorer.selected_source.clone());
-    // Instance id of the selected NPC spawn; None for players and name-keyed selections
+    // None for players and name-keyed selections
     let selected_source_id = use_signal(|| state.read().data_explorer.selected_source_id);
     let everyone_selected = use_signal(|| false);
     // The per-entity split belongs to the everyone row, which is never restored
@@ -174,85 +153,64 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
     let usage_selected_abilities = use_signal(Vec::<(i64, &'static str)>::new);
     let enemy_views = use_signal(|| state.read().data_explorer.enemy_views.clone());
 
-    // Overview table sort (not persisted - default DPS descending)
     let overview_sort_col = use_signal(OverviewColumn::default);
     let overview_layouts = use_memo(move || state.read().data_explorer.overview_columns.clone());
     let overview_sort_asc = use_signal(|| false);
-    // Group chart view toggles; live here so they survive encounter switches (the chart remounts)
+    // Here so they survive encounter switches (the chart remounts)
     let overview_alive_view = use_signal(|| false);
     let overview_chart_col = use_signal(OverviewColumn::default);
     let overview_stacked = use_signal(|| false);
     let overview_show_deaths = use_signal(|| true);
-    // Overview table row under the pointer, highlighted on the group chart
     let overview_hovered = use_signal(|| None::<String>);
 
-    // Sidebar collapse states (not persisted - always start expanded)
     let sidebar_collapsed = use_signal(|| false);
     let entity_collapsed = use_signal(|| false);
     let overview_fullscreen = use_signal(|| false);
 
-    // NPC health table: which grouped NPC names are expanded (not persisted)
     let expanded_npc_groups = use_signal(HashSet::<String>::new);
-    // Entity sidebar: NPC names whose same-named spawns are expanded
     let expanded_entity_groups = use_signal(HashSet::<String>::new);
     let expanded_abilities = use_signal(HashSet::<i64>::new);
 
-    // Combat log state is a separate signal that CombatLog component will modify
     let combat_log_state = use_signal(|| state.read().combat_log.clone());
 
-    // Time range is persisted - restore from saved state
     let time_range = use_signal(|| state.read().data_explorer.time_range);
 
-    // Track previous encounter to detect actual changes vs. initial mount
-    // Start with None to trigger initial load
     let prev_encounter = use_signal(|| None::<u32>);
 
-    // Local player name (fetched once on mount for auto-selection)
     let local_player_name = use_signal(|| None::<String>);
 
-    // Query result state (not persisted)
     let abilities = use_signal(Vec::<AbilityBreakdown>::new);
     let entities = use_signal(Vec::<EntityBreakdown>::new);
-    // Per-entity damage totals for Rotation/Usage/Charts color coding (name → damage total)
     let entity_dmg_totals = use_signal(HashMap::<String, f64>::new);
 
-    // Loading states (not persisted)
     let timeline_state = use_signal(LoadState::default);
     // The view the content area is painting. It trails `view_mode` until that
     // view's data has landed, so the previous page stays up instead of a blank
     // gap or pop-in. None = nothing loaded to show.
     let shown_mode = use_signal(|| None::<ViewMode>);
-    // Generation counter to discard stale async results on rapid encounter switching
     let load_generation = use_signal(|| 0u32);
 
-    // Timeline state
     let timeline = use_signal(|| None::<EncounterTimeline>);
 
-    // Overview data
     let overview_data = use_signal(Vec::<RaidOverviewRow>::new);
     let percentiles = use_signal(|| (None, EncounterRatings::default()));
     let ttk_ratings = use_signal(HashMap::new);
     let player_deaths = use_signal(Vec::<PlayerDeath>::new);
     let npc_health = use_signal(Vec::<NpcHealthRow>::new);
-    // Track last (encounter, time_range, was_overview) we fetched overview data for (prevents re-fetch loops)
-    // The bool tracks whether deaths/NPC HP were also loaded (only on Overview tab)
+    // Last overview fetch (bool: deaths/NPC HP loaded too); prevents re-fetch loops
     let last_overview_fetch = use_signal(|| None::<(Option<u32>, TimeRange, bool)>);
     let preloaded_detail = use_signal(|| None);
 
-    // Death target filter - set when clicking a death to filter combat log by target
     let death_target_filter = use_signal(|| None::<String>);
 
-    // Death whose recap modal is open (None = closed)
     let recap_death = use_signal(|| None::<PlayerDeath>);
     let replay_maps = use_signal(|| (None, baras_types::ReplayMaps::default()));
     let replay_jump = use_signal(|| None::<(String, f32)>);
 
-    // DamageTaken summary (shown above the ability table for a selected source)
     let dt_summary: Signal<Option<DamageTakenSummary>> = use_signal(|| None);
     let dt_defensives = use_signal(|| false);
     let ability_filter = use_signal(String::new);
 
-    // Memoized overview table data (rows + totals) - prevents recomputation on every render
     let overview_table_data = use_memo(move || {
         derived::overview_table(
             &overview_data.read(),
@@ -261,13 +219,10 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         )
     });
 
-    // Memoized filtered history - only recomputes when encounters or filter changes
     let filtered_history = use_memo(move || derived::filter_history(encounters(), show_only_bosses()));
 
-    // Memoized sections - groups encounters by area
     let sections = use_memo(move || derived::area_sections(&filtered_history()));
 
-    // Memoized entity list for detailed view - filtered by player/all toggle
     let entity_list = use_memo(move || {
         let players_only = *show_players_only.read();
         entities
@@ -284,7 +239,6 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
             .collect::<Vec<_>>()
     });
 
-    // Memoized class icon lookup from overview data (player name -> class_icon)
     let class_icon_lookup = use_memo(move || {
         overview_data
             .read()
@@ -293,8 +247,6 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
             .collect::<HashMap<String, String>>()
     });
 
-    // Memoized overview stats lookup (player name -> (dps, ehps, is_healer))
-    // Used by Rotation/Usage sidebar to show DPS for non-healers and EHPS for healers
     let overview_stats_lookup = use_memo(move || {
         overview_data
             .read()
@@ -306,7 +258,6 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
             .collect::<HashMap<String, (f64, f64, bool)>>()
     });
 
-    // Memoized grouped abilities - groups by target when breakdown mode is enabled
     let grouped_abilities = use_memo(move || {
         let col = *sort_column.read();
         let dir = *sort_direction.read();
@@ -403,24 +354,17 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
     }
 }
 
-/// Subscribe the panel to a query result that the view reads only through a
-/// memo. A memo tells its readers about a change one scheduler step after the
-/// signal it derives from, so without this that part of the page would repaint
-/// a beat behind the rest.
+/// For a result the view reads only through a memo: memos notify one scheduler step late, so that part would repaint a beat behind
 pub(super) fn repaint_with<T: 'static>(source: Signal<T>) {
     let _ = source.read();
 }
 
 impl ExplorerCtx {
-    /// Reloads for `idx` may run: its timeline has loaded and it is the painted
-    /// encounter. Until the encounter load lands, `time_range` and `timeline`
-    /// still hold the previous fight's, and a query with them flashes values
-    /// over the wrong duration. Subscribes the calling effect.
+    /// Until the encounter load lands, `time_range` and `timeline` still hold the previous fight's. Subscribes the calling effect.
     pub(super) fn timeline_ready(self, idx: Option<u32>) -> bool {
         matches!(*self.timeline_state.read(), LoadState::Loaded) && *self.shown_encounter.read() == idx
     }
 
-    /// Whether `idx` is an operation boss fight: the only fights Replay plays
     pub(super) fn is_operation_boss(self, idx: Option<u32>) -> bool {
         idx.is_some_and(|idx| {
             self.encounters
@@ -430,7 +374,6 @@ impl ExplorerCtx {
         })
     }
 
-    /// Encounters the replay covers: operation bosses and PvP matches
     pub(super) fn has_replay(self, idx: Option<u32>) -> bool {
         self.is_operation_boss(idx) || self.is_pvp(idx)
     }
@@ -444,7 +387,7 @@ impl ExplorerCtx {
         })
     }
 
-    /// Where the maps of `idx` stand; `Loading` until its own answer is in
+    /// `Loading` until its own answer is in
     pub(super) fn replay_map_status(self, idx: Option<u32>) -> ReplayMapStatus {
         let maps = self.replay_maps.read();
         match maps.0 == idx {
@@ -453,15 +396,14 @@ impl ExplorerCtx {
         }
     }
 
-    /// Whether the Replay tab is offered for `idx`. Release builds need a map
-    /// for the boss (or the chance of one); debug builds also play on a bare grid.
+    /// Release builds need a map for the boss (or the chance of one); debug builds also play on a bare grid
     pub(super) fn replay_available(self, idx: Option<u32>) -> bool {
         let known_mapless =
             self.replay_map_status(idx) == ReplayMapStatus::Ready && self.replay_maps.read().1.maps.is_empty();
         self.has_replay(idx) && (cfg!(debug_assertions) || !known_mapless)
     }
 
-    /// Ask for the maps of `idx`; `allow` agrees to downloading them
+    /// `allow` agrees to downloading them
     pub(super) fn load_replay_maps(self, idx: Option<u32>, allow: bool) {
         let ExplorerCtx {
             selected_encounter,
@@ -479,7 +421,6 @@ impl ExplorerCtx {
         }
     }
 
-    // Filter by source when selected
     // `id` is the NPC instance id when the row is one spawn among same-named copies
     pub(super) fn select_source(self, name: String, id: Option<i64>) {
         let current = self.selected_source.read().clone();
@@ -492,7 +433,6 @@ impl ExplorerCtx {
         }
     }
 
-    /// The pinned row: everyone listed (the whole raid, or all enemies)
     pub(super) fn select_everyone(self) {
         self.set_source(None, None);
     }
@@ -539,12 +479,10 @@ impl ExplorerCtx {
         selected_source_id.set(new_id);
         usage_selected_abilities.set(Vec::new());
 
-        // In Rotation mode, just set the source - the RotationView handles its own queries
         let Some(tab) = mode.tab() else {
             return;
         };
 
-        // Use time_range if not default
         let tr_opt = if tr.start == 0.0 && tr.end == 0.0 {
             None
         } else {

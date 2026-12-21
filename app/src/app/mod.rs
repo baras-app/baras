@@ -32,7 +32,6 @@ use settings::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
 const NO_DATA_HELP_URL: &str = "https://baras-app.github.io/#no-data";
-/// The views behind the header's Statistics tab
 const STATS_TABS: [MainTab; 4] = [
     MainTab::BossStats,
     MainTab::RaidSummaries,
@@ -53,7 +52,7 @@ static LOGO: Asset = asset!("/assets/logo.png");
 static LOGO_SANTA: Asset = asset!("/assets/logo-santa.png");
 static FONT: Asset = asset!("/assets/StarJedi.ttf");
 
-/// The header mascot: wears a Santa hat through December (local time)
+/// Wears a Santa hat through December (local time)
 fn header_logo() -> Asset {
     if js_sys::Date::new_0().get_month() == 11 {
         LOGO_SANTA
@@ -67,17 +66,11 @@ fn header_logo() -> Asset {
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub fn App() -> Element {
-    // Initialize toast system at app root
     let _toast_manager = use_toast_provider();
-    // Initialize Parsely upload modal at app root
     let _parsely_upload_manager = use_parsely_upload_provider();
-    // Get parsely upload manager for use in event handlers
     let mut parsely_upload = use_parsely_upload();
 
-    // Overlay state
-    // Config keys of the enabled overlays
     let mut overlays_enabled = use_signal(HashSet::<String>::new);
-    // Operation timer state from Tauri events
     let mut op_timer_secs = use_signal(|| 0u64);
     let mut op_timer_running = use_signal(|| false);
     let mut op_timer_name = use_signal(|| None::<String>);
@@ -85,7 +78,6 @@ pub fn App() -> Element {
     let mut move_mode = use_signal(|| false);
     let mut rearrange_mode = use_signal(|| false);
     let mut auto_hidden = use_signal(|| false);
-    // Config keys of overlays found off screen when shown
     let mut offscreen = use_signal(Vec::<String>::new);
     let overlay_status = OverlayStatusSignals {
         enabled: overlays_enabled,
@@ -95,10 +87,8 @@ pub fn App() -> Element {
         auto_hidden,
         offscreen,
     };
-    // Holds a profile switch while the settings panel has unsaved edits
     let profile_guard = use_profile_switch_guard();
 
-    // Directory and file state
     let mut log_directory = use_signal(String::new);
     // A non-Live game environment is named in the header, so its logs never pass for Live
     let game_env = use_resource(|| async { api::get_game_environments().await.active });
@@ -106,17 +96,14 @@ pub fn App() -> Element {
     let mut is_watching = use_signal(|| false);
     // Root-owned: the file opener's `spawn_forever` task writes it
     let mut is_live_tailing = use_hook(|| Signal::new_in_scope(true, ScopeId::ROOT));
-    // UI Session State - unified state that persists across tab switches
     let mut ui_state = use_signal(UiSessionState::default);
     let opener = use_file_opener_provider(is_live_tailing, ui_state);
     let mut session_info = use_signal(|| None::<SessionInfo>);
-    let mut session_ended = use_signal(|| false); // True when player logged out but data preserved
+    let mut session_ended = use_signal(|| false);
 
-    // Boss notes selector state
     let mut area_bosses = use_signal(Vec::<BossNotesInfo>::new);
     let selected_boss_id = use_signal(|| None::<String>);
 
-    // File browser state
     let mut file_browser_open = use_signal(|| false);
     let mut log_files = use_signal(Vec::<LogFileInfo>::new);
     let mut log_files_loaded = use_signal(|| false);
@@ -131,7 +118,6 @@ pub fn App() -> Element {
     crate::shortcuts::use_app_shortcuts(ui_state, theme);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
     let active_tab = use_memo(move || ui_state.read().active_tab);
-    // The statistics view to reopen from the header's Statistics tab
     let mut last_stats = use_signal(|| MainTab::BossStats);
     use_effect(move || {
         let tab = active_tab();
@@ -157,40 +143,34 @@ pub fn App() -> Element {
         }
     };
 
-    // Other UI state (not part of session persistence)
     let mut overlay_settings = use_signal(OverlaySettings::default);
     let mut selected_overlay_tab = use_signal(|| crate::components::ALL_OVERLAYS_KEY.to_string());
     let mut settings_section = use_signal(|| SettingsSection::Overlays);
-    // Gear on an overlay toggle: show that overlay's options in the settings panel
     let open_overlay_settings = move |key: &'static str| {
         selected_overlay_tab.set(key.to_string());
         settings_section.set(SettingsSection::Overlays);
     };
-    // Overlay whose options the panel currently shows, for the gear highlight
     let drawer_overlay = if settings_section() == SettingsSection::Overlays {
         selected_overlay_tab()
     } else {
         String::new()
     };
 
-    // Application settings
     let mut european_number_format = use_signal(|| false);
-    // Raid frame OCR name recognition, as set in Settings (never available on macOS)
+    // Never available on macOS
     let mut ocr_enabled = use_signal(|| false);
     crate::components::compare::use_compare_provider();
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
-    // An overlay's move-mode step button changed one setting; the backend already saved it
+    // The backend already saved a move-mode step change
     api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
         let _ = pending_steps.try_write().map(|mut w| w.push(patch.clone()));
         let _ = overlay_settings.try_write().map(|mut w| patch.apply(&mut w));
     });
     let mut app_version = use_signal(String::new);
 
-    // Update state
     let mut update_available = use_signal(|| None::<UpdateInfo>);
     let mut update_installing = use_signal(|| false);
 
-    // Changelog state
     let mut changelog_open = use_signal(|| false);
     let tip_ctl = use_context_provider(|| crate::tips::TipCtl {
         tip: Signal::new(None),
@@ -203,7 +183,6 @@ pub fn App() -> Element {
     let mut screen_capture_starting = use_signal(|| false);
     let mut screen_capture_error = use_signal(|| None::<String>);
 
-    // Profile state
     let mut profile_names = use_signal(Vec::<String>::new);
     let mut active_profile = use_signal(|| None::<String>);
     let profile_sync = use_context_provider(|| ProfileSync {
@@ -213,7 +192,6 @@ pub fn App() -> Element {
         status: overlay_status,
     });
 
-    // Parsely settings
     let mut parsely_guilds = use_signal(Vec::<String>::new);
     let mut parsely_selected_guild = use_signal(|| None::<String>);
 
@@ -250,7 +228,6 @@ pub fn App() -> Element {
             display.load(config.display.clone());
             parsely_guilds.set(config.parsely.guilds);
             parsely_selected_guild.set(config.parsely.selected_guild);
-            // UI preferences - now in unified state
             ui_state.write().data_explorer.show_only_bosses = config.show_only_bosses;
             ui_state.write().data_explorer.hide_percentiles = config.hide_percentiles;
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
@@ -267,7 +244,6 @@ pub fn App() -> Element {
 
         app_version.set(api::get_app_version().await);
 
-        // Fetch log files list for Latest/Current display
         let result = api::get_log_files().await;
         if let Ok(files) = serde_wasm_bindgen::from_value::<Vec<LogFileInfo>>(result) {
             log_files.set(files);
@@ -284,12 +260,10 @@ pub fn App() -> Element {
         session_info.set(api::get_session_info().await);
     });
 
-    // Listen for file changes
     api::use_tauri_event("active-file-changed", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Some(path) = payload.as_string()
         {
-            // Use try_write to handle signal being dropped when component unmounts
             let _ = active_file.try_write().map(|mut w| *w = path);
         }
     });
@@ -301,9 +275,7 @@ pub fn App() -> Element {
             .map(|mut value| *value = true);
     });
 
-    // Listen for log file changes (event-driven from watcher)
     api::use_tauri_event("log-files-changed", move |_event: JsValue| {
-        // Use spawn_local for JS callbacks (no Dioxus runtime context available)
         spawn_local(async move {
             let result = api::get_log_files().await;
             if let Ok(files) = serde_wasm_bindgen::from_value::<Vec<LogFileInfo>>(result) {
@@ -312,16 +284,12 @@ pub fn App() -> Element {
         });
     });
 
-    // Listen for session updates (event-driven from backend signals)
     use_future(move || async move {
-        // Initial fetch on mount
         session_info.set(api::get_session_info().await);
         is_watching.set(api::get_watching_status().await);
         is_live_tailing.set(api::is_live_tailing().await);
-        // Also fetch initial boss list for current area
         area_bosses.set(api::get_area_bosses_for_notes().await);
 
-        // Listen for updates (no more polling!)
         let closure = Closure::new(move |event: JsValue| {
             // The parse is done. `active-file-changed` fires before it starts, and a
             // second open of the same log during the parse is deduplicated by the
@@ -335,19 +303,16 @@ pub fn App() -> Element {
             {
                 opener.loaded(&path);
             }
-            // Use spawn_local for JS callbacks (no Dioxus runtime context available)
             spawn_local(async move {
                 let info = api::get_session_info().await;
                 let watching = api::get_watching_status().await;
                 let tailing = api::is_live_tailing().await;
-                // Clear session_ended flag if we have new player data
                 if info.as_ref().is_some_and(|i| i.player_name.is_some()) {
                     let _ = session_ended.try_write().map(|mut w| *w = false);
                 }
                 let _ = session_info.try_write().map(|mut w| *w = info);
                 let _ = is_watching.try_write().map(|mut w| *w = watching);
                 let _ = is_live_tailing.try_write().map(|mut w| *w = tailing);
-                // Refresh boss list for current area (in case area changed)
                 let bosses = api::get_area_bosses_for_notes().await;
                 let _ = area_bosses.try_write().map(|mut w| *w = bosses);
             });
@@ -369,11 +334,9 @@ pub fn App() -> Element {
         spawn_local(profile_sync.reload());
     });
 
-    // Periodic refresh for live session duration (every 60 seconds)
     use_future(move || async move {
         loop {
             gloo_timers::future::TimeoutFuture::new(60_000).await;
-            // Only refresh if live tailing (duration ticks for live sessions)
             if is_live_tailing() {
                 spawn_local(async move {
                     let info = api::get_session_info().await;
@@ -383,7 +346,6 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for Parsely upload completion (to update inline UI status)
     use_future(move || async move {
         if let Some(window) = web_sys::window() {
             let closure = Closure::<dyn Fn(web_sys::Event)>::new(move |_event: web_sys::Event| {
@@ -392,7 +354,7 @@ pub fn App() -> Element {
                     if let Ok(data) = js_sys::Reflect::get(&global, &"__parsely_upload_result".into())
                         && let Some(data_str) = data.as_string()
                     {
-                        // Parse format: "path|success|message"
+                        // Payload: "path|success|message"
                         let parts: Vec<&str> = data_str.splitn(3, '|').collect();
                         if parts.len() == 3 {
                             let path = parts[0].to_string();
@@ -402,7 +364,6 @@ pub fn App() -> Element {
                                 w.insert(path, (success, message));
                             });
                         }
-                        // Clear after reading
                         js_sys::Reflect::delete_property(&global, &"__parsely_upload_result".into()).ok();
                     }
                 });
@@ -413,18 +374,12 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for session ended (player logged out, data preserved for upload)
     api::use_tauri_event("session-ended", move |_event: JsValue| {
         let _ = session_ended.try_write().map(|mut w| *w = true);
     });
 
-    // Listen for new session started (reset UI state for fresh start)
     api::use_tauri_event("new-session-started", move |_event: JsValue| {
-        // Reset session-specific state when a new file starts being parsed.
-        // Preserves user preferences like show_only_bosses, show_ids, etc.
         let _ = ui_state.try_write().map(|mut w| w.reset_session());
-        // Clear the "session ended" flag — a new session starting means
-        // the previous logout/empty-file state is no longer relevant.
         let _ = session_ended.try_write().map(|mut w| *w = false);
     });
 
@@ -442,7 +397,6 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for app updates
     api::use_tauri_event("update-available", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Ok(info) = serde_wasm_bindgen::from_value::<UpdateInfo>(payload)
@@ -451,7 +405,6 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for update failures
     let mut update_failed_toast = use_toast();
     api::use_tauri_event("update-failed", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
@@ -459,11 +412,9 @@ pub fn App() -> Element {
         {
             update_failed_toast.show(format!("Update failed: {}", msg), ToastSeverity::Critical);
         }
-        // Reset installing state so user can retry
         let _ = update_installing.try_write().map(|mut w| *w = false);
     });
 
-    // Listen for hotkeys unavailable (Wayland portal failure)
     let mut hotkeys_toast = use_toast();
     api::use_tauri_event("hotkeys-unavailable", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
@@ -479,13 +430,9 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for overlay status changes (from hotkeys or other sources)
-    // This ensures UI buttons stay in sync when overlay state changes
     api::use_tauri_event("overlay-status-changed", move |_event: JsValue| {
-        // Use spawn_local for JS callbacks (no Dioxus runtime context available)
         spawn_local(async move {
             if let Some(status) = api::get_overlay_status().await {
-                // Use try_write for signals - safe outside Dioxus runtime context
                 let _ = overlays_visible.try_write().map(|mut w| *w = status.overlays_visible);
                 let _ = move_mode.try_write().map(|mut w| *w = status.move_mode);
                 let _ = rearrange_mode.try_write().map(|mut w| *w = status.rearrange_mode);
@@ -495,7 +442,6 @@ pub fn App() -> Element {
         });
     });
 
-    // Listen for operation timer tick events
     api::use_tauri_event("operation-timer-tick", move |event: JsValue| {
         // event.payload has { elapsed_secs, is_running, operation_name }
         if let Ok(payload) = js_sys::Reflect::get(&event, &"payload".into()) {
@@ -519,13 +465,11 @@ pub fn App() -> Element {
         }
     });
 
-    // Listen for auto-hidden toast events (from hotkey/tray show while auto-hidden)
     let mut auto_hidden_toast = use_toast();
     api::use_tauri_event("overlays-auto-hidden-toast", move |_event: JsValue| {
         auto_hidden_toast.show("Overlays are currently auto-hidden", ToastSeverity::Info);
     });
 
-    // Result of a tray action: payload is `[message, ok]`
     let mut tray_toast = use_toast();
     api::use_tauri_event("tray-toast", move |event: JsValue| {
         let payload = js_sys::Reflect::get(&event, &"payload".into()).unwrap_or_default();
@@ -540,7 +484,6 @@ pub fn App() -> Element {
         }
     });
 
-    // Check for changelog on startup
     use_future(move || async move {
         let Some(response) = api::get_changelog(false).await else {
             return;
@@ -572,7 +515,6 @@ pub fn App() -> Element {
     let live_tailing = is_live_tailing();
     let current_file = active_file();
 
-    // Session state for the session tab
     let session = session_info();
     let has_player = session
         .as_ref()
@@ -582,9 +524,7 @@ pub fn App() -> Element {
 
     // Auto-hide state is provided by the backend as the single source of truth
     let overlays_auto_hidden = auto_hidden();
-    // Amber treatment for the whole status row when the view is not live
     let status_historical = !live_tailing || session_ended() || session.as_ref().is_some_and(|s| s.stale_session);
-    // When the session ran: shown at the end of the collapsible row
     let h12 = crate::display::clock_12h();
     let session_time_text = session.as_ref().and_then(|s| {
         let start = s.session_start.as_deref()?;
@@ -604,7 +544,6 @@ pub fn App() -> Element {
         })
     });
 
-    // Session status chip actions (shared by every session bar variant)
     let restart_watcher = move |_| {
         let mut toast = use_toast();
         spawn(async move {
@@ -649,7 +588,6 @@ pub fn App() -> Element {
         style { "@font-face {{ font-family: 'StarJedi'; src: url('{FONT}') format('truetype'); font-display: block; font-weight: normal; font-style: normal; }}" }
 
         main { class: "container",
-            // Header
             header { class: "app-header",
                 div { class: "header-bar",
                     div { class: "header-content",
@@ -664,7 +602,6 @@ pub fn App() -> Element {
                             }
                         }
                     }
-                    // Navigation: the views as tabs, statistics behind a menu
                     div { class: "header-nav",
                         div { class: "header-tabs",
                             button {
@@ -716,13 +653,11 @@ pub fn App() -> Element {
                             }
                         }
                     }
-                    // Update notice, the log files drawer, Settings and the More menu
                     div { class: "header-meta",
                         div { class: "header-version-group",
                             // Only an available update earns header space; the version and
                             // changelog live in the More menu
                             if let Some(ref update) = update_available() {
-                                // Update available - show clickable notification
                                 button {
                                     class: if update_installing() { "header-version update-available updating" } else { "header-version update-available" },
                                     title: update.notes.as_deref().unwrap_or("Update available"),
@@ -751,7 +686,6 @@ pub fn App() -> Element {
                                 title: if file_browser_open() { "Close log files (L)" } else { "Browse log files (L)" },
                                 "data-shortcut": "l",
                                 onclick: move |_| {
-                                    // Second click closes the drawer again
                                     if file_browser_open() {
                                         file_browser_open.set(false);
                                         return;
@@ -773,7 +707,6 @@ pub fn App() -> Element {
                                 onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
                                 i { class: "fa-solid fa-gear" }
                             }
-                            // Everything else: theme, help links, contributors, changelog
                             NavMenu {
                                 label: "More",
                                 icon: "fa-solid fa-ellipsis-vertical",
@@ -816,7 +749,6 @@ pub fn App() -> Element {
                     }
                 }
 
-                // Status row: overlay quick actions, then the session bar beside them
                 div {
                     class: if status_historical { "status-row historical" } else { "status-row" },
                         div { class: "header-actions",
@@ -879,7 +811,6 @@ pub fn App() -> Element {
                                     }); },
                                     i { class: if is_move_mode { "fa-solid fa-lock-open" } else { "fa-solid fa-lock" } }
                                 }
-                                // Raid frame tools: only with the raid frames overlay enabled
                                 if raid_on {
                                     span { class: "header-controls-divider" }
                                     button {
@@ -921,7 +852,6 @@ pub fn App() -> Element {
                                     }
                                     span { class: "header-controls-divider" }
                                 }
-                                // Profile selector
                                 // Re-keyed when a switch is held or settled, so the
                                 // select shows the active profile, not the pick
                                 for held in [profile_guard.is_pending()] {
@@ -964,7 +894,6 @@ pub fn App() -> Element {
                         // Collapsible Session Dashboard Bar (visible on all tabs)
                         // ─────────────────────────────────────────────────────────────
 
-                        // Empty states: show status when no player data yet
                         if show_empty_state && !session.as_ref().is_some_and(|s| s.missing_area) {
                             div { class: "session-dashboard-bar",
                             div { class: "dashboard-toggle-row dashboard-empty-state",
@@ -997,7 +926,6 @@ pub fn App() -> Element {
                             }
                         }
 
-                        // Incomplete log file warning
                         if session.as_ref().is_some_and(|s| s.missing_area) {
                             div { class: "session-dashboard-bar",
                                 div { class: "dashboard-toggle-row dashboard-empty-state",
@@ -1023,8 +951,6 @@ pub fn App() -> Element {
                                     if is_historical { cls.push_str(" historical"); }
                                     cls
                                 },
-
-                                // Character mismatch warning (corrupted log file)
                                 if info.character_mismatch {
                                     div { class: "session-mismatch-warning",
                                         i { class: "fa-solid fa-triangle-exclamation" }
@@ -1035,8 +961,6 @@ pub fn App() -> Element {
                                 // ── Always-visible header row (clickable to toggle collapse) ──
                                 div {
                                     class: "dashboard-toggle-row",
-
-                                    // Session tools on the left; character, duration and status on the right
                                     div { class: "dashboard-summary",
                                         AlacrityPill {
                                             player_name: session_info().and_then(|s| s.player_name),
@@ -1047,7 +971,6 @@ pub fn App() -> Element {
                                             BossNotesMenu { area_bosses, selected_boss_id }
                                         }
 
-                                        // Parsely upload (inline in summary)
                                         if !current_file.is_empty() {
                                             {
                                                 let path = current_file.clone();
@@ -1099,27 +1022,22 @@ pub fn App() -> Element {
                                         }
 
 
-                                        // Session facts on the right: who, how long, then live / prior
                                         span { class: "dashboard-identity",
-                                            // Role icon (small)
                                             if let Some(ref role_name) = info.role_icon {
                                                 if let Some(role_asset) = get_role_icon(role_name) {
                                                     img { class: "dashboard-role-icon", src: *role_asset }
                                                 }
                                             }
-                                            // Class icon (small)
                                             if let Some(ref icon_name) = info.class_icon {
                                                 if let Some(icon_asset) = get_class_icon(icon_name) {
                                                     img { class: "dashboard-class-icon", src: *icon_asset }
                                                 }
                                             }
 
-                                            // Player name
                                             if let Some(ref name) = info.player_name {
                                                 span { class: "dashboard-player-name", "{name}" }
                                             }
 
-                                            // Duration badge
                                             if let Some(ref duration) = info.duration_formatted {
                                                 span { class: "session-duration-badge",
                                                     title: session_time_text.as_deref().map(|t| format!("Session: {t}")).unwrap_or_default(),
@@ -1147,16 +1065,14 @@ pub fn App() -> Element {
                     }
                 }
 
-            } // end app-header
+            }
 
-            // Tab Content
             div { class: "tab-content",
                 // ─────────────────────────────────────────────────────────────
                 // Overlays Tab
                 // ─────────────────────────────────────────────────────────────
                 if active_tab() == MainTab::Overlays {
                     section { class: "overlay-controls",
-                        // Global controls as the header of the overlay card
                         div { class: "overlay-toolbar",
                             span { class: "overlay-toolbar-label", "Controls:" }
                             button {
@@ -1247,7 +1163,6 @@ pub fn App() -> Element {
                             RecommendedSetup { overlays_enabled, move_mode }
                         }
 
-                        // Overlay categories in columns
                         div { class: "overlay-categories",
                             for (category, defs) in overlay_catalog::categories() {
                                 div { class: "overlay-category",
@@ -1360,7 +1275,6 @@ pub fn App() -> Element {
                                     button {
                                         class: "btn",
                                         onclick: move |_| {
-                                            // Full page reload to recover from broken state
                                             if let Some(window) = web_sys::window() {
                                                 let _ = window.location().reload();
                                             }
@@ -1378,7 +1292,6 @@ pub fn App() -> Element {
                 }
             }
 
-            // Overlay settings: docked beside the Overlays page whenever it is open
             if kept(MainTab::Overlays) {
                 SettingsPanel {
                     parked: active_tab() != MainTab::Overlays,
@@ -1395,7 +1308,6 @@ pub fn App() -> Element {
                 }
             }
 
-            // File browser modal
             if file_browser_open() {
                 section { class: "drawer file-browser-drawer",
 
@@ -1483,12 +1395,10 @@ pub fn App() -> Element {
                                 let filter = file_browser_filter().to_lowercase();
                                 let hide_small = hide_small_log_files();
                                 let filtered: Vec<_> = log_files().iter().filter(|f| {
-                                    // Size filter: hide files < 1MB if enabled
                                     if hide_small && f.file_size < 1024 * 1024 {
                                         return false;
                                     }
-                                    // Text filter: comma-separated terms are ANDed
-                                    // together (e.g. "X,Y" matches files with both X and Y).
+                                    // Comma-separated terms are ANDed
                                     let terms: Vec<&str> = filter
                                         .split(',')
                                         .map(|t| t.trim())
@@ -1501,8 +1411,7 @@ pub fn App() -> Element {
                                     let date = f.date.to_lowercase();
                                     let day = f.day_of_week.to_lowercase();
                                     terms.iter().all(|term| {
-                                        // Area names, plus the badge tier as a keyword
-                                        // ("nim", "fp", "arena", ...; "pvp" covers both PvP tiers)
+                                        // The badge tier counts as a keyword too ("pvp" covers both PvP tiers)
                                         let areas_match = f.areas.as_ref().is_some_and(|areas| {
                                             areas.iter().any(|a| {
                                                 let tier = a.difficulty_tier.as_deref();
@@ -1566,12 +1475,9 @@ pub fn App() -> Element {
                                                         span { class: "file-dc", title: "{tip}", "{label}" }
                                                     }
                                                 }
-                                                // Show areas/operations visited in this file
                                                 // Only instances and PvP maps, not open world
                                                 {
-                                                    // Helper to get difficulty CSS class; prefers the
-                                                    // ID-derived tier (language-independent), falls back
-                                                    // to English string matching for unknown IDs
+                                                    // Prefers the ID-derived tier (language-independent), falls back to English names
                                                     fn difficulty_class(area: &AreaVisitInfo) -> &'static str {
                                                         match area.difficulty_tier.as_deref() {
                                                             Some("arena" | "warzone") => return "area-tag diff-pvp",
@@ -1582,10 +1488,8 @@ pub fn App() -> Element {
                                                             _ => {}
                                                         }
                                                         let lower = area.difficulty.to_lowercase();
-                                                        // 4-player content (flashpoints) gets blue
                                                         if lower.contains("4 player") {
                                                             "area-tag diff-fp"
-                                                        // 8/16 player operations get colored by difficulty
                                                         } else if lower.contains("master") {
                                                             "area-tag diff-nim"
                                                         } else if lower.contains("veteran") {
@@ -1605,16 +1509,13 @@ pub fn App() -> Element {
                                                         if !instanced_areas.is_empty() {
                                                             details { class: "file-areas",
                                                                 summary {
-                                                                    // Show first 3 badges in summary
                                                                     for area in instanced_areas.iter().take(3) {
                                                                         span { class: "{difficulty_class(area)}", "{area.display}" }
                                                                     }
-                                                                    // Show "+N more" if there are more than 3
                                                                     if area_count > 3 {
                                                                         span { class: "area-tag area-more", "+{area_count - 3} more" }
                                                                     }
                                                                 }
-                                                                // When expanded, show all areas
                                                                 if area_count > 3 {
                                                                     ul { class: "area-list",
                                                                         for area in instanced_areas.iter() {
@@ -1678,7 +1579,6 @@ pub fn App() -> Element {
                 }
             }
 
-            // Changelog modal (What's New)
             if changelog_open() {
                 div {
                     class: "modal-backdrop",
@@ -1795,7 +1695,6 @@ pub fn App() -> Element {
                 }
             }
 
-            // Contributors modal
             ContributorsModal { open: contributors_open }
 
             // Once, after custom timer edits moved into preferences
@@ -1807,7 +1706,6 @@ pub fn App() -> Element {
                 },
             }
 
-            // Parsely upload modal
             ParselyUploadModal {
                 guilds: parsely_guilds.read().clone(),
                 selected_guild: parsely_selected_guild,
@@ -1815,7 +1713,6 @@ pub fn App() -> Element {
 
             crate::components::compare::CompareHost { european: *european_number_format.read() }
 
-            // Toast notifications (rendered on top of everything)
             FileOpenBanner {}
             if !changelog_open() {
                 TipCard { ui_state, settings_section, selected_overlay_tab }

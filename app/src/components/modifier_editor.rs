@@ -1,8 +1,3 @@
-//! Modifier editor component for the effect editor
-//!
-//! Provides inline editing of `EffectModifier` entries on an `EffectDefinition`.
-//! Each modifier has a trigger type, duration adjustment, and optional constraints.
-
 use dioxus::prelude::*;
 
 use crate::components::editor_common::FormCard;
@@ -71,7 +66,6 @@ impl ModifierTriggerType {
         ]
     }
 
-    /// Trigger types allowed as `AnyOf` children (no nesting).
     fn leaf() -> &'static [Self] {
         let all = Self::all();
         &all[..all.len() - 1]
@@ -153,7 +147,6 @@ impl ModifierTriggerType {
     }
 }
 
-/// Does this trigger (or any `AnyOf` child) carry crit info?
 fn supports_crit(trigger: &Trigger) -> bool {
     match trigger {
         Trigger::DamageTaken { .. }
@@ -304,7 +297,6 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
 
     rsx! {
         div { class: "modifier-entry",
-            // Header row: trigger type + remove button
             div { class: "modifier-entry-header",
                 TriggerTypeSelect {
                     current: trigger_type,
@@ -348,7 +340,6 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                         move |v: String| update(&modifier, on_update, |m| m.icd_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
                     },
                 }
-                // Requires Crit only applies to damage/healing triggers
                 if supports_crit(&modifier.trigger) {
                     CheckField {
                         label: "Requires Critical Hit",
@@ -431,7 +422,6 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
     }
 }
 
-/// Send `modifier` with one edit applied
 fn update(modifier: &EffectModifier, on_update: EventHandler<EffectModifier>, edit: impl FnOnce(&mut EffectModifier)) {
     let mut m = modifier.clone();
     edit(&mut m);

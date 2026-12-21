@@ -1,8 +1,3 @@
-//! Counter editing tab
-//!
-//! CRUD for boss counter definitions.
-//! Uses CounterDefinition DSL type directly.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -22,10 +17,9 @@ use super::tabs::EncounterData;
 // Counters Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Create a default counter definition
 fn default_counter(name: String) -> CounterDefinition {
     CounterDefinition {
-        id: String::new(), // Backend will generate
+        id: String::new(),
         name,
         enabled: true,
         display_text: None,
@@ -45,7 +39,6 @@ fn default_counter(name: String) -> CounterDefinition {
     }
 }
 
-/// Column names, in the order of the rows' grid
 const COLUMNS: [Column; 5] = [
     Column::new("Name", "", "Sort by name"),
     Column::new("Counts on", "col-dim", "What raises the counter"),
@@ -58,7 +51,6 @@ const COLUMNS: [Column; 5] = [
     Column::BLANK,
 ];
 
-/// What raises the counter
 fn counts_on(c: &CounterDefinition) -> &'static str {
     if c.track_effect_stacks.is_some() {
         "Effect Stacks"
@@ -67,7 +59,6 @@ fn counts_on(c: &CounterDefinition) -> &'static str {
     }
 }
 
-/// What lowers the counter, if anything does
 fn decrements_on(c: &CounterDefinition) -> Option<&'static str> {
     match &c.decrement_on {
         Some(t) => Some(t.label()),
@@ -85,7 +76,6 @@ fn sort_text(col: usize, c: &CounterDefinition) -> String {
     }
 }
 
-/// Column the counters list is sorted by (session-wide)
 static COUNTER_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMNS));
 
 #[component]
@@ -99,14 +89,12 @@ pub fn CountersTab(
     on_status: EventHandler<(String, bool)>,
 ) -> Element {
     let guard = use_drawer_guard();
-    // Extract counters and badge IDs from BossWithPath
     let counters = boss_with_path.boss.counters.clone();
     let builtin_counter_ids = boss_with_path.builtin_counter_ids.clone();
     let modified_counter_ids = boss_with_path.modified_counter_ids.clone();
 
     let disabled_count = counters.iter().filter(|c| !c.enabled).count();
 
-    // Filter counters based on toggle
     let mut visible_counters: Vec<CounterDefinition> = if hide_disabled_counters() {
         counters.iter().filter(|c| c.enabled).cloned().collect()
     } else {
@@ -125,7 +113,6 @@ pub fn CountersTab(
 
     rsx! {
         div { class: "def-tab",
-            // Header
             div { class: "flex items-center justify-between mb-sm editor-tab-header",
                 div { class: "flex items-center gap-sm",
                     ListCount { shown: visible_counters.len(), total: counters.len(), noun: "counters" }
@@ -180,7 +167,6 @@ pub fn CountersTab(
                 }
             }
 
-            // Counter list
             if visible_counters.is_empty() {
                 if counters.is_empty() {
                     div { class: "empty-state text-sm", "No counters defined" }
@@ -188,7 +174,6 @@ pub fn CountersTab(
                     div { class: "empty-state text-sm", "No counters match the filters" }
                 }
             } else {
-                // The column names sit outside the scrolling rows
                 div { class: "def-table",
                     ListHead { cols: "counter-cols", columns: &COLUMNS, sort: COUNTER_SORT.signal() }
                     div { class: "def-list",
@@ -251,7 +236,6 @@ fn CounterRow(
 
     rsx! {
         div { class: "list-item", class: if expanded { "expanded" }, class: if !counter.enabled { "item-disabled" },
-            // Header row
             div {
                 class: "list-item-header def-row counter-cols",
                 onclick: move |_| on_toggle.call(()),
@@ -275,7 +259,6 @@ fn CounterRow(
                 OriginBadge { origin: Origin::of(is_builtin, is_modified), kind: "counter" }
             }
 
-            // Expanded content
             if expanded {
                 {
                     let all_counters_for_save = all_counters.clone();
@@ -290,7 +273,6 @@ fn CounterRow(
                             encounter_data: encounter_data,
                             on_dirty: move |dirty: bool| is_dirty.set(dirty),
                             on_save: move |updated: CounterDefinition| {
-                                // Update parent state synchronously so props refresh and dirty indicator clears
                                 let mut current = all_counters_for_save.clone();
                                 if let Some(idx) = current.iter().position(|c| c.id == updated.id) {
                                     current[idx] = updated.clone();

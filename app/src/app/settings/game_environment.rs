@@ -1,5 +1,3 @@
-//! Settings section for game environments (Live, PTS, …). Switching restarts the app.
-
 use dioxus::prelude::*;
 
 use super::rows::{SettingRow, SettingsGroup};
@@ -12,7 +10,6 @@ pub(super) fn GameEnvironmentSettings() -> Element {
     let mut envs = use_resource(api::get_game_environments);
     let mut new_name = use_signal(String::new);
     let mut switching = use_signal(|| false);
-    // The environment waiting on the delete confirmation
     let mut confirm_delete = use_signal(|| None::<String>);
 
     let Some(state) = envs.read().clone() else {

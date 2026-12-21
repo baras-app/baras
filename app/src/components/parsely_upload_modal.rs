@@ -1,16 +1,14 @@
-//! Parsely upload modal component for setting visibility and notes before upload.
-
 use dioxus::prelude::*;
 
 use super::toast::{ToastSeverity, use_toast};
 use crate::api;
 
-/// Type of upload being performed
 #[derive(Clone, PartialEq)]
 pub enum ParselyUploadType {
-    /// Upload entire file
-    File { path: String, filename: String },
-    /// Upload specific encounter
+    File {
+        path: String,
+        filename: String,
+    },
     Encounter {
         path: String,
         encounter_name: String,
@@ -21,32 +19,26 @@ pub enum ParselyUploadType {
     },
 }
 
-/// Request to upload to Parsely
 #[derive(Clone)]
 struct ParselyUploadRequest {
     upload_type: ParselyUploadType,
     visibility: u8,
     notes: String,
     guild_log: bool,
-    /// Currently selected guild for this upload (None if user has no guilds configured).
+    /// None if the user has no guilds configured
     guild: Option<String>,
-    /// User explicitly opted out of guild attribution for this upload — overrides
-    /// the default fallback to the last-selected guild.
+    /// Explicit opt-out: overrides the default fallback to the last-selected guild
     no_guild: bool,
 }
 
-/// Global manager for Parsely upload modal
 #[derive(Clone, Copy)]
 pub struct ParselyUploadManager {
     request: Signal<Option<ParselyUploadRequest>>,
-    /// User's last explicit "None" guild pick. Persists across modal opens
-    /// within the session so subsequent uploads default to no-guild attribution
-    /// the same way a normal guild pick does.
+    /// The user's last explicit "None" pick, kept for the session so later uploads default to no guild
     no_guild_default: Signal<bool>,
 }
 
 impl ParselyUploadManager {
-    /// Create a new upload manager
     pub fn new() -> Self {
         Self {
             request: Signal::new(None),
@@ -54,12 +46,11 @@ impl ParselyUploadManager {
         }
     }
 
-    /// Open modal for file upload
     pub fn open_file(&mut self, path: String, filename: String) {
         let no_guild = *self.no_guild_default.read();
         *self.request.write() = Some(ParselyUploadRequest {
             upload_type: ParselyUploadType::File { path, filename },
-            visibility: 1, // Default to Public
+            visibility: 1,
             notes: String::new(),
             guild_log: false,
             guild: None,
@@ -67,7 +58,6 @@ impl ParselyUploadManager {
         });
     }
 
-    /// Open modal for encounter upload
     pub fn open_encounter(
         &mut self,
         path: String,
@@ -87,7 +77,7 @@ impl ParselyUploadManager {
                 end_line,
                 area_entered_line,
             },
-            visibility: 1, // Default to Public
+            visibility: 1,
             notes: String::new(),
             guild_log: false,
             guild: None,
@@ -95,7 +85,6 @@ impl ParselyUploadManager {
         });
     }
 
-    /// Close modal without uploading
     pub fn close(&mut self) {
         *self.request.write() = None;
     }
@@ -107,23 +96,18 @@ impl Default for ParselyUploadManager {
     }
 }
 
-/// Initialize Parsely upload provider at app root
 pub fn use_parsely_upload_provider() -> ParselyUploadManager {
     use_context_provider(ParselyUploadManager::new)
 }
 
-/// Get the Parsely upload manager from context
 pub fn use_parsely_upload() -> ParselyUploadManager {
     use_context::<ParselyUploadManager>()
 }
 
-/// Parsely upload modal component
 #[component]
 pub fn ParselyUploadModal(
     guilds: Vec<String>,
-    /// Last-selected guild signal. Default for the dropdown on open; written
-    /// back when the user changes the selection so subsequent opens (within
-    /// the same session) default to their most recent pick.
+    /// Written back on change so later opens in the session default to it
     mut selected_guild: Signal<Option<String>>,
 ) -> Element {
     let mut manager = use_parsely_upload();
@@ -138,10 +122,7 @@ pub fn ParselyUploadModal(
         return rsx! {};
     };
 
-    // Resolve which guild the dropdown should show: explicit user pick overrides
-    // the saved last-selected guild, falling back to the first configured guild.
-    // If the user picked "None", skip the fallback chain so the empty option
-    // stays selected.
+    // Explicit pick, else the saved guild, else the first configured; "None" skips the fallbacks
     let active_guild: Option<String> = if req.no_guild {
         None
     } else {
@@ -151,7 +132,6 @@ pub fn ParselyUploadModal(
             .or_else(|| guilds.first().cloned())
     };
 
-    // Get display name for the upload
     let display_name = match &req.upload_type {
         ParselyUploadType::File { filename, .. } => filename.clone(),
         ParselyUploadType::Encounter { encounter_name, .. } => encounter_name.clone(),
@@ -166,8 +146,6 @@ pub fn ParselyUploadModal(
             div {
                 class: "parsely-upload-modal",
                 onclick: move |e| e.stop_propagation(),
-
-                // Header
                 div { class: "modal-header",
                     h3 { "Parsely Upload" }
                     button {
@@ -178,14 +156,12 @@ pub fn ParselyUploadModal(
                     }
                 }
 
-                // Content
                 div { class: "modal-content",
                     p { class: "upload-message",
                         "Uploading "
                         strong { "{display_name}" }
                     }
 
-                    // Notes field
                     label { r#for: "parsely-notes", class: "field-header", "Optional Note" }
                     textarea {
                         id: "parsely-notes",
@@ -201,7 +177,6 @@ pub fn ParselyUploadModal(
                         }
                     }
 
-                    // Visibility radio buttons
                     div { class: "parsely-upload-visibility",
                         label { class: "field-header", "Visibility" }
                         div { class: "radio-group",
@@ -253,7 +228,6 @@ pub fn ParselyUploadModal(
                         }
                     }
 
-                    // Guild dropdown (only shown when user has configured guilds)
                     if guild_configured {
                         div { class: "parsely-upload-guild-select",
                             label { r#for: "parsely-guild-select", class: "field-header", "Guild" }
@@ -267,7 +241,6 @@ pub fn ParselyUploadModal(
                                     let mut req = manager.request.write();
                                     let Some(req) = req.as_mut() else { return };
                                     if val.is_empty() {
-                                        // "None" sentinel — opt out of guild attribution.
                                         req.no_guild = true;
                                         req.guild = None;
                                         req.guild_log = false;
@@ -297,7 +270,6 @@ pub fn ParselyUploadModal(
                         }
                     }
 
-                    // Guild log checkbox
                     {
                         let guild_log_enabled = guild_configured && !req.no_guild;
                         rsx! {
@@ -326,7 +298,6 @@ pub fn ParselyUploadModal(
                     }
                 }
 
-                // Footer with action buttons
                 div { class: "modal-footer",
                     button {
                         class: "btn btn-secondary",
@@ -342,9 +313,6 @@ pub fn ParselyUploadModal(
                             let no_guild = upload_req.no_guild;
                             // guild_log only makes sense with a guild attribution.
                             let guild_log = upload_req.guild_log && !no_guild;
-                            // Use the resolved active guild (handles default fallback when
-                            // the user never explicitly picked one). Forced to None when the
-                            // user picked "None".
                             let guild = if no_guild {
                                 None
                             } else {
@@ -401,13 +369,11 @@ pub fn ParselyUploadModal(
                                             no_guild,
                                         ).await;
 
-                                        // If successful, persist the link
                                         if let Ok(ref r) = resp
                                             && r.success
                                                 && let Some(ref link) = r.link {
                                                     let _ = api::set_encounter_parsely_link(enc_id, link, visibility).await;
 
-                                                    // Emit event to refresh encounter list
                                                     if let Some(window) = web_sys::window()
                                                         && let Ok(event) = web_sys::CustomEvent::new("parsely-upload-success") {
                                                             let _ = window.dispatch_event(&event);
@@ -421,9 +387,7 @@ pub fn ParselyUploadModal(
                                 is_uploading.set(false);
                                 manager.close();
 
-                                // Emit event with upload result for UI updates (file uploads only)
-                                // Individual encounter uploads have their own state management via
-                                // parsely_link field and parsely-upload-success event
+                                // File uploads only: encounter uploads update through parsely_link and parsely-upload-success
                                 if is_file_upload
                                     && let Some(window) = web_sys::window() {
                                         let global = js_sys::global();

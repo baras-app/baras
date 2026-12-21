@@ -1,5 +1,3 @@
-//! Map switcher above the replay canvas, for bosses whose fight spans several maps
-
 use dioxus::prelude::*;
 
 use super::ReplayState;

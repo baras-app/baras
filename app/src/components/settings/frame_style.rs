@@ -1,6 +1,4 @@
-//! The style every overlay shares (window, bars, text). Each option is described once by
-//! `FrameRow`; `StyleRow` edits it on All Overlays (the global value), on All Metrics and on
-//! an overlay's page (an override that follows the layer below until changed).
+//! `StyleRow` edits one option on All Overlays (global), All Metrics and an overlay page (an override that follows the layer below until changed).
 
 use baras_types::frame_style::{MAX_BAR_GRADIENT, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
 use baras_types::{
@@ -19,14 +17,12 @@ use super::widgets::{
 };
 use super::{ALL_METRICS_KEY, ALL_OVERLAYS_KEY};
 
-/// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Options
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// One style option All Overlays sets and All Metrics or an overlay may override
 #[derive(Clone, Copy, PartialEq)]
 pub enum FrameRow {
     Font,
@@ -48,7 +44,6 @@ pub enum FrameRow {
     Shine,
 }
 
-/// Background, corners and border of the window
 pub const WINDOW_ROWS: [FrameRow; 6] = [
     FrameRow::BackgroundColor,
     FrameRow::WindowRadius,
@@ -58,20 +53,18 @@ pub const WINDOW_ROWS: [FrameRow; 6] = [
     FrameRow::Shading,
 ];
 
-/// How a row edits its value
 #[derive(Clone, Copy, PartialEq)]
 enum Control {
     Px(f32),
-    /// A factor shown as a percentage: min, max and step in percent
+    /// Min, max and step in percent
     Percent(f64, f64, f64),
-    /// A 0-255 alpha shown as a percentage
+    /// 0-255 shown as a percentage
     Alpha,
     Color,
     Track,
     Font,
 }
 
-/// A row's value, as read from the resolved style or written to it
 #[derive(Clone, PartialEq)]
 enum Value {
     F32(f32),
@@ -81,7 +74,6 @@ enum Value {
     Font(String),
 }
 
-/// An override's field for one row
 enum Slot<'a> {
     F32(&'a mut Option<f32>),
     U8(&'a mut Option<u8>),
@@ -124,7 +116,6 @@ impl Slot<'_> {
 }
 
 impl FrameRow {
-    /// Label, control, and the tooltip All Overlays shows
     fn meta(self) -> (&'static str, Control, &'static str) {
         use Control::*;
         match self {
@@ -178,7 +169,6 @@ impl FrameRow {
         }
     }
 
-    /// The value an overlay (or All Metrics, or All Overlays) draws with
     fn value(self, s: &OverlaySettings, key: &str) -> Value {
         let st = s.frame_style_for(key);
         match self {
@@ -224,12 +214,10 @@ impl FrameRow {
         }
     }
 
-    /// Whether this override sets the option
     pub fn is_set(self, o: &FrameStyleOverride) -> bool {
         self.slot(&mut o.clone()).is_set()
     }
 
-    /// A color with nothing to color yet
     fn disabled(self, st: &FrameStyle) -> bool {
         match self {
             Self::BorderColor => st.border_width == 0.0 && st.border_glow == 0.0,
@@ -238,8 +226,7 @@ impl FrameRow {
         }
     }
 
-    /// Write a value: All Overlays sets the global style, any other page its override
-    /// (dropped once nothing is overridden)
+    /// All Overlays sets the global style, any other page its override (dropped once nothing is overridden)
     fn write(self, s: &mut OverlaySettings, key: &str, value: Option<Value>) {
         if key == ALL_OVERLAYS_KEY {
             let Some(value) = value else { return };
@@ -267,16 +254,13 @@ impl FrameRow {
 // Rows
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// One style option on the page of `tab_key`. On All Overlays the marker names the pages
-/// with their own value; elsewhere it follows the layer below until changed here.
+/// On All Overlays the marker names the pages with their own value
 #[component]
 pub fn StyleRow(
     draft: SettingsDraft,
     tab_key: Signal<String>,
     row: FrameRow,
-    /// In place of the option's own label
-    #[props(default)]
-    label: Option<&'static str>,
+    #[props(default)] label: Option<&'static str>,
 ) -> Element {
     let s = draft.current();
     let key = tab_key();
@@ -346,7 +330,6 @@ pub fn StyleRow(
     }
 }
 
-/// Global window style, on All Overlays
 #[component]
 pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
     let style = draft.current().frame_style;
@@ -425,8 +408,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
     }
 }
 
-/// Pages with their own value for one global option: All Metrics first, then
-/// overlays in selector order, as (selector key, label)
+/// All Metrics first, then overlays in selector order
 fn owners(s: &OverlaySettings, row: FrameRow) -> Vec<(&'static str, &'static str)> {
     let set = |key: &str| s.frame_overrides.get(key).is_some_and(|o| row.is_set(o));
     let layer = set(METRIC_STYLE_KEY).then_some((ALL_METRICS_KEY, "All Metrics"));
@@ -436,8 +418,7 @@ fn owners(s: &OverlaySettings, row: FrameRow) -> Vec<(&'static str, &'static str
     layer.into_iter().chain(overlays).collect()
 }
 
-/// A global option in the columns of the override rows. When All Metrics or
-/// an overlay has its own value, the slot names them and opens the first.
+/// When All Metrics or an overlay has its own value, the slot names them and opens the first
 #[component]
 fn GlobalRow(#[props(default)] owners: Vec<(&'static str, &'static str)>, children: Element) -> Element {
     let nav = use_context::<StyleNav>();
@@ -489,7 +470,6 @@ pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
     }
 }
 
-/// The installed fonts, loaded once the first time a font row shows
 #[component]
 fn FontSelect(label: &'static str, value: String, on_change: EventHandler<String>) -> Element {
     let mut system_fonts: Signal<Vec<String>> = use_signal(Vec::new);
@@ -511,7 +491,6 @@ fn FontSelect(label: &'static str, value: String, on_change: EventHandler<String
     }
 }
 
-/// The empty part of each bar
 #[component]
 fn BarTrackRow(
     label: &'static str,

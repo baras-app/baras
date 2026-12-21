@@ -1,6 +1,3 @@
-//! The list a side's pull is picked from: filters, the one-click baselines,
-//! then every pull, newest first, one row each
-
 use dioxus::prelude::*;
 
 use baras_types::{Baseline, CompareCandidates, CompareFilter, ComparePull, baselines, pool};
@@ -21,7 +18,6 @@ fn icon(b: &Baseline) -> &'static str {
     }
 }
 
-/// One pickable pull, with a baseline's label after it
 fn pick_row(
     p: ComparePull,
     baseline: Option<Baseline>,

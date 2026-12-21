@@ -1,6 +1,3 @@
-//! Help button and popup: why a timer may never fire (what the game leaves out of the
-//! combat log, and what else shifts a boss's timings)
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -29,12 +26,10 @@ const FACTORS: [(&str, &str, &str); 4] = [
     ),
 ];
 
-/// Whether the user has ever opened the popup (saved in the config); `None`
-/// until the config is read
+/// Saved in the config; `None` until the config is read
 static SEEN: GlobalSignal<Option<bool>> = Signal::global(|| None);
 
-/// Toolbar button that opens the popup. Most players do not know these
-/// rules, so it is highlighted until it has been opened once
+/// Highlighted until opened once: most players don't know these rules
 #[component]
 pub(super) fn LogLimitsHelp() -> Element {
     let mut open = use_signal(|| false);

@@ -1,5 +1,3 @@
-//! Personal stats overlay settings tab.
-
 use dioxus::prelude::*;
 
 use crate::components::Slider;

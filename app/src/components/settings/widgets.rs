@@ -1,11 +1,4 @@
-//! Building blocks shared by the overlay settings tabs.
-//!
-//! Every overlay tab is one `Page` (`page.rs`): an untitled size and layout
-//! group, then Show, then Look, ending in a fold of the style it shares with
-//! All Overlays. Every value row ends in the same fixed unit column, so
-//! number boxes, color swatches and dropdowns line up whether or not the row
-//! has a unit; a tab wraps its own value rows in `OwnRow` to line them up
-//! with the shared (`Override`) rows.
+//! Every value row ends in the same fixed unit column, so controls line up whether or not the row has a unit; tabs wrap their own rows in `OwnRow`.
 
 use dioxus::prelude::*;
 
@@ -37,13 +30,10 @@ pub(super) fn TabButton(
 // Sections
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Titled groups of rows inside a card
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Group {
     // An overlay tab (`page.rs`), under its untitled size and layout group
-    /// Which parts are shown; timing and clearing
     Show,
-    /// Background, colors, borders
     Look,
     // All Metrics
     Background,
@@ -77,7 +67,6 @@ pub(super) fn Section(group: Group, children: Element) -> Element {
 // Rows
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Label, control(s), then the unit column (empty when there is no unit)
 #[component]
 pub(super) fn Row(
     label: &'static str,
@@ -145,7 +134,6 @@ pub(super) fn ColorRow(
     }
 }
 
-/// A plain number box (no slider), e.g. a maximum count
 #[component]
 pub(super) fn NumberRow(
     label: &'static str,
@@ -164,7 +152,7 @@ pub(super) fn NumberRow(
     }
 }
 
-/// A dropdown; `options` are (value, label)
+/// `options` are (value, label)
 #[component]
 pub(super) fn SelectRow(
     label: &'static str,
@@ -204,17 +192,15 @@ pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) ->
     }
 }
 
-/// An opacity stored as 0-255, as the share `PercentSlider` shows
 pub(super) fn alpha_share(alpha: u8) -> f32 {
     f32::from(alpha) / 255.0
 }
 
-/// `PercentSlider`'s share back to a 0-255 opacity
 pub(super) fn alpha_byte(share: f32) -> u8 {
     (share * 255.0).round() as u8
 }
 
-/// A factor edited as a percentage: 0.2 shows as 20%
+/// 0.2 shows as 20%
 #[component]
 pub(super) fn PercentSlider(
     label: &'static str,
@@ -241,7 +227,7 @@ pub(super) fn PercentSlider(
     }
 }
 
-/// Font Scale as a percentage of the base size (stored as a factor)
+/// Stored as a factor
 #[component]
 pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on_change: EventHandler<f32>) -> Element {
     rsx! { PercentSlider { label: "Font Scale", value, min: 30.0, max: 300.0, step: 10.0, disabled, on_change } }
@@ -251,7 +237,6 @@ pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on
 // Per-overlay overrides of a global option
 // ─────────────────────────────────────────────────────────────────────────
 
-/// The overlay selector, so a row can open the page its value comes from
 #[derive(Clone, Copy)]
 pub(super) struct StyleNav(pub Signal<String>);
 
@@ -262,9 +247,7 @@ impl StyleNav {
     }
 }
 
-/// One overridable option. Editing the control sets this overlay's own value;
-/// a globe marks a row that follows All Overlays (a chart one that follows All
-/// Metrics, when `metric`) and opens that page, a reset button one that was changed.
+/// A globe marks a row following All Overlays (or All Metrics, when `metric`) and opens that page; a reset button one that was changed
 #[component]
 pub(super) fn Override(
     custom: bool,
@@ -304,7 +287,6 @@ pub(super) fn Override(
     }
 }
 
-/// A row with no Global value, in the columns of the `Override` rows around it
 #[component]
 pub(super) fn OwnRow(children: Element) -> Element {
     rsx! {
@@ -315,7 +297,7 @@ pub(super) fn OwnRow(children: Element) -> Element {
     }
 }
 
-/// Bar Border and its color (the color is disabled while the border is off)
+/// The color is disabled while the border is off
 #[component]
 pub(super) fn BorderRows(
     #[props(default = "Bar Border")] label: &'static str,
@@ -333,7 +315,6 @@ pub(super) fn BorderRows(
     }
 }
 
-/// Reset Style and Reset Position, pinned over the scrolling page
 #[component]
 pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element) -> Element {
     rsx! {

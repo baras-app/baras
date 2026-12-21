@@ -1,8 +1,3 @@
-//! Tab navigation for boss editing
-//!
-//! Each boss expands to show tabs: [Timers] [Phases] [Counters] [Challenges] [Entities] [Maps] [Notes]
-//! All encounter data comes from BossWithPath - no additional loading needed.
-
 use crate::components::editor_drawer::{EmptyDrawer, use_drawer_guard};
 use dioxus::prelude::*;
 
@@ -18,7 +13,6 @@ use super::notes::NotesTab;
 use super::phases::PhasesTab;
 use super::timers::TimersTab;
 
-/// Available tabs for boss editing
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BossTab {
     Timers,
@@ -67,12 +61,10 @@ impl BossTab {
         ]
     }
 
-    /// Convert to string for persistence
     pub fn as_str(&self) -> &'static str {
         self.label()
     }
 
-    /// Parse from persisted string
     pub fn from_str(s: &str) -> Self {
         match s {
             "Timers" => Self::Timers,
@@ -82,12 +74,11 @@ impl BossTab {
             "Entities" => Self::Entities,
             "Maps" => Self::Maps,
             "Notes" => Self::Notes,
-            _ => Self::Timers, // Default
+            _ => Self::Timers,
         }
     }
 }
 
-/// Encounter data for child components (references into BossWithPath)
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct EncounterData {
     pub timers: Vec<BossTimerDefinition>,
@@ -98,7 +89,6 @@ pub struct EncounterData {
 }
 
 impl EncounterData {
-    /// Build from BossWithPath
     pub fn from_boss(bwp: &BossWithPath) -> Self {
         Self {
             timers: bwp.boss.timers.clone(),
@@ -109,7 +99,7 @@ impl EncounterData {
         }
     }
 
-    /// (id, "Name · id") per timer, for dropdowns: names read better but can collide
+    /// Names read better but can collide
     pub fn timer_options(&self) -> Vec<(String, String)> {
         self.timers
             .iter()
@@ -145,7 +135,7 @@ impl EncounterData {
             .map_or_else(|| id.to_string(), |c| id_label(&c.name, id))
     }
 
-    /// Get timer IDs for condition dropdowns (excludes instant alerts which have no duration)
+    /// Excludes instant alerts, which have no duration
     pub fn countdown_timer_ids(&self) -> Vec<String> {
         self.timers
             .iter()
@@ -154,12 +144,10 @@ impl EncounterData {
             .collect()
     }
 
-    /// Get counter IDs for dropdowns
     pub fn counter_ids(&self) -> Vec<String> {
         self.counters.iter().map(|c| c.id.clone()).collect()
     }
 
-    /// Get entity names marked as boss
     pub fn boss_entity_names(&self) -> Vec<String> {
         self.entities
             .iter()
@@ -169,7 +157,6 @@ impl EncounterData {
     }
 }
 
-/// "Name · id", or the id alone when there is no separate name
 fn id_label(name: &str, id: &str) -> String {
     if name.is_empty() || name == id {
         id.to_string()
@@ -178,12 +165,10 @@ fn id_label(name: &str, id: &str) -> String {
     }
 }
 
-/// Is the list's open item (`key`) one of this boss's `ids`?
 fn open<'a>(key: Signal<Option<String>>, mut ids: impl Iterator<Item = &'a String>) -> bool {
     key.read().as_ref().is_some_and(|k| ids.any(|id| id == k))
 }
 
-/// Tab container for a single boss
 #[component]
 pub fn BossTabs(
     boss_with_path: BossWithPath,
@@ -201,7 +186,6 @@ pub fn BossTabs(
     on_status: EventHandler<(String, bool)>,
 ) -> Element {
     let guard = use_drawer_guard();
-    // Convert persisted string to BossTab enum, or default to Timers
     let mut active_tab_enum = use_signal(|| {
         active_tab
             .read()
@@ -210,13 +194,11 @@ pub fn BossTabs(
             .unwrap_or(BossTab::Timers)
     });
 
-    // Sync back to persisted state when tab changes
     use_effect(move || {
         let tab_str = active_tab_enum.read().as_str().to_string();
         active_tab.write().replace(tab_str);
     });
 
-    // Build encounter data from BossWithPath (no async loading needed!)
     let encounter_data = EncounterData::from_boss(&boss_with_path);
 
     let timer_count = boss_with_path.boss.timers.len();
@@ -245,7 +227,6 @@ pub fn BossTabs(
 
     rsx! {
         div { class: "boss-tabs",
-            // Tab bar with counts
             div { class: "data-tab-selector boss-views",
                 for tab in BossTab::all() {
                     {
@@ -281,7 +262,6 @@ pub fn BossTabs(
             if let Some(hint) = empty_hint {
                 EmptyDrawer { hint }
             }
-            // Tab content
             div { class: "boss-tab-body",
                 match active_tab_enum() {
                     BossTab::Timers => rsx! {

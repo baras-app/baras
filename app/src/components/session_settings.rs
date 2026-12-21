@@ -1,10 +1,4 @@
-//! Session tools in the status row, one control per job:
-//! - `AlacrityPill`: the alacrity and bias numbers HOT tracking uses (they
-//!   follow the character's spec and gear, so they live with the session,
-//!   not in Settings)
-//! - `OpTimerControl`: the operation timer, startable in one click
-//! - `BossNotesMenu`: which boss the Notes overlay shows (only rendered while
-//!   that overlay is on)
+//! The alacrity numbers follow the character's spec and gear, so they live with the session, not in Settings.
 
 use baras_types::{AlacrityPreset, formatting};
 use dioxus::prelude::*;
@@ -18,11 +12,7 @@ use crate::components::{ToastSeverity, use_toast};
 // ─────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub fn AlacrityPill(
-    /// The logging character and discipline, to tell when a saved value is in use
-    player_name: Option<String>,
-    player_discipline: Option<String>,
-) -> Element {
+pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<String>) -> Element {
     let mut open = use_signal(|| false);
     let mut alacrity = use_signal(|| 0.0f32);
     let mut latency = use_signal(|| 0i16);
@@ -63,7 +53,7 @@ pub fn AlacrityPill(
         });
     };
 
-    // Add form: discipline, character ("" = any) and value
+    // "" character = any
     let mut adding = use_signal(|| false);
     let mut new_discipline = use_signal(String::new);
     let mut new_character = use_signal(String::new);
@@ -114,7 +104,6 @@ pub fn AlacrityPill(
     )
     .filter(|p| p.alacrity_percent == alacrity());
 
-    // Other characters' values stay folded away so the list stays short
     let mut show_all = use_signal(|| false);
     let mine = |p: &AlacrityPreset| p.character.is_none() || p.character == player_name;
     let others = saved.iter().filter(|p| !mine(p)).count();
@@ -257,7 +246,6 @@ pub fn AlacrityPill(
 // Operation timer
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Hourglass + play/pause; the time and reset appear once there is time on it
 #[component]
 pub fn OpTimerControl(
     op_timer_secs: Signal<u64>,

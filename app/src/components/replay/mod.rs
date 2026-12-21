@@ -1,6 +1,3 @@
-//! Replay tab: the fight played back on a canvas, with a card per player and
-//! per enemy showing health, effects, target and cast at the playback time.
-
 mod canvas;
 mod card_view;
 mod controls;
@@ -39,22 +36,17 @@ use timer_log::TimerLog;
 use timers::{TimerBox, use_timer_replay};
 
 const CANVAS_ID: &str = "replay-canvas";
-/// Wait before loading a newly selected encounter's fight
 const LOAD_DEBOUNCE_MS: u32 = 150;
-/// A jump to a death lands this long before it
 const DEATH_LEAD_SECS: f32 = 5.0;
-/// Heights a column of cards is judged by (they follow `replay.css`): its
-/// title, a full card with the gap under it, and what the selected card adds
+/// They follow `replay.css`
 const CARDS_TITLE_PX: f64 = 22.0;
 const FULL_CARD_PX: f64 = 152.0;
 const SELECTED_EXTRA_PX: f64 = 62.0;
 
-/// Whether a column this tall shows that many full cards without scrolling
 fn fits(cards: usize, column_px: f64) -> bool {
     column_px <= 0.0 || CARDS_TITLE_PX + cards as f64 * FULL_CARD_PX + SELECTED_EXTRA_PX <= column_px
 }
 
-/// Shared by the canvas, the controls and the cards of one mounted replay
 #[derive(Clone)]
 struct ReplayState {
     loaded: Rc<Loaded>,
@@ -63,55 +55,42 @@ struct ReplayState {
     highlight: Signal<Picks>,
     player: Signal<Option<Rc<Player>>>,
     maps: Signal<Vec<MapDefinition>>,
-    /// Map entry on the canvas right now
     shown_map: Signal<Option<usize>>,
-    /// Map entry the user pinned; None follows the raid
+    /// None follows the raid
     pinned_map: Signal<Option<usize>>,
-    /// Zoom, set by the slider or the mouse wheel
     scale: Signal<f64>,
-    /// Playback speed, as a multiple of real time
     speed: Signal<f64>,
-    /// Size of everything on the map (dots, names, boxes), as a multiple of the default
     ui_scale: Signal<f64>,
     /// Cards show only health, target and cast, except the highlighted one
     compact: Signal<Option<bool>>,
     /// A column of cards is too short for full cards (what compact follows until the user chooses)
     crowded: Signal<bool>,
-    /// Whether NPCs with no name (invisible mechanic helpers) are shown
+    /// Invisible mechanic helpers
     show_unnamed: Signal<bool>,
-    /// Range rings around the highlighted entity of the left column and of the
-    /// right, and a cone in front of bosses
     show_rings: Signal<(bool, bool)>,
     show_cones: Signal<bool>,
-    /// Entities dimmed on the map, from their card
     dimmed: Signal<Vec<i64>>,
-    /// Which meter boxes are over the map, in the order of `Metric::ALL`
+    /// In the order of `Metric::ALL`
     meters: Signal<[bool; 4]>,
-    /// Meters show the last seconds instead of the whole fight so far
     recent: Signal<bool>,
-    /// The box of encounter timers and alerts is over the map
     show_timers: Signal<bool>,
-    /// The drawer listing every timer run and alert of the fight is open
     show_timer_log: Signal<bool>,
-    /// The fight's timers and alerts, replayed once the box or the drawer is first shown
+    /// Replayed once the box or the drawer is first shown
     timers: Signal<Option<ReplayTimers>>,
     /// None while the fight is still being fought
     encounter_idx: Option<u32>,
-    /// The explorer's selected time range, played on a loop; None plays the whole fight
+    /// Played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
-    /// Opens the death recap of a player's death at a time
     on_recap: EventHandler<(String, f32)>,
     phases: Rc<Vec<PhaseSegment>>,
     european: bool,
 }
 
-/// The highlighted entity of each column of cards
 #[derive(Clone, PartialEq, Default)]
 struct Picks {
-    /// The last one clicked in the left column: the focus box and rings follow it
+    /// The focus box and rings follow the last one clicked
     left: Option<i64>,
     right: Option<i64>,
-    /// More of the left column highlighted with Ctrl-click
     more: Vec<i64>,
 }
 
@@ -127,7 +106,6 @@ fn adds(e: &MouseEvent) -> bool {
 }
 
 impl ReplayState {
-    /// The pick of the column an entity's card is in
     fn pick_of<'a>(&self, picks: &'a mut Picks, id: i64) -> &'a mut Option<i64> {
         if self.is_on_left(id) {
             &mut picks.left
@@ -144,7 +122,7 @@ impl ReplayState {
             .any(|e| e.id == id && Loaded::is_on_left(e))
     }
 
-    /// Sets the highlights, and remembers them by name for the next pull
+    /// Remembered by name for the next pull
     fn set_picks(&self, picks: Picks) {
         let name = |pick: Option<i64>| {
             let entity = self.loaded.data.entities.iter().find(|e| Some(e.id) == pick)?;
@@ -157,7 +135,6 @@ impl ReplayState {
         (prefs.pick_left, prefs.pick_right) = names;
     }
 
-    /// Highlights an entity in place of those highlighted in its column
     fn select(&self, id: i64) {
         let mut picks = self.highlight.peek().clone();
         if self.is_on_left(id) {
@@ -167,7 +144,7 @@ impl ReplayState {
         self.set_picks(picks);
     }
 
-    /// Dims an entity on the map, or undims it, and remembers it by name for the next pull
+    /// Remembered by name for the next pull
     fn toggle_dimmed(&self, id: i64) {
         let mut dimmed = self.dimmed;
         let on = !dimmed.peek().contains(&id);
@@ -185,9 +162,7 @@ impl ReplayState {
         }
     }
 
-    /// The same, or clears it when it already is the only one highlighted. No entity
-    /// clears both columns. `add` (Ctrl-click) adds one of the left column to its
-    /// highlights, or takes it out of them.
+    /// Clears when already the only one highlighted; `None` clears both columns; `add` (Ctrl-click) toggles one in the left column
     fn toggle_highlight(&self, id: Option<i64>, add: bool) {
         let mut picks = self.highlight.peek().clone();
         match id {
@@ -214,7 +189,7 @@ impl ReplayState {
     }
 }
 
-/// The loaded data as a prop: equal only to itself, so it is never compared deeply
+/// Equal only to itself, so it is never compared deeply
 #[derive(Clone)]
 struct LoadedProp(Rc<Loaded>);
 
@@ -231,9 +206,7 @@ pub fn ReplayView(
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
     european: bool,
-    /// A player and a moment to open on (from a death recap)
     jump: Option<(String, f32)>,
-    /// The explorer's selected time range, when it is not the whole fight
     range: Option<(f32, f32)>,
     on_recap: EventHandler<(String, f32)>,
 ) -> Element {
@@ -450,7 +423,6 @@ fn ReplayStage(
             player.set_speed(speed);
         }
     });
-    // Remembered for the next pull
     let (compact, meters, recent, show_timers) = (state.compact, state.meters, state.recent, state.show_timers);
     let show_timer_log = state.show_timer_log;
     use_effect(move || {
@@ -488,7 +460,6 @@ fn ReplayStage(
     });
 
     let data = &state.loaded.data;
-    // NPCs come and go; players are always listed
     let present = use_memo({
         let loaded = state.loaded.clone();
         move || {
@@ -526,7 +497,6 @@ fn ReplayStage(
     let present = present();
     let crowded_left = !fits(players.len(), left_px);
     let crowded_right = !fits(enemy_players.len() + present.len(), right_px);
-    // For the toolbar's checkbox
     let mut any_crowded = state.crowded;
     use_effect(use_reactive!(|crowded_left, crowded_right| {
         any_crowded.set(crowded_left || crowded_right)
@@ -555,9 +525,7 @@ fn ReplayStage(
                 div {
                     id: WRAP_ID,
                     class: "replay-canvas-wrap",
-                    // The boxes over the map follow the size chosen for it
                     style: "--replay-ui: {ui_scale}",
-                    // A box over the map being dragged follows the pointer
                     onmousemove: move |e| {
                         let at = e.client_coordinates();
                         floating::drag_to(at.x, at.y);

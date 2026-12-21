@@ -1,9 +1,3 @@
-//! Overview group chart: every player's DPS / EHPS / DTPS / TPS over time,
-//! as lines or stacked so each band is that player's share. The metric
-//! follows the table's sort column (the tabs just set it), and hovering a
-//! table row highlights that player's line. The Alive tab swaps in one row
-//! per player, green while alive and red while dead.
-
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -21,8 +15,7 @@ use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
 const CHART_ID: &str = "overview-group-chart";
-/// Categorical slots (validated order); past sixteen players the rest fold
-/// into gray "Others"
+/// Past sixteen players the rest fold into gray "Others"
 const OTHERS: &str = "Others";
 /// `--series-1..=16` in styles.css: enough for a full 16-player raid
 const SERIES_COLORS: usize = 16;
@@ -51,9 +44,7 @@ fn metric_of(sort: OverviewColumn) -> GroupMetric {
     }
 }
 
-/// Threat plots its running total, so a drop shows as the fall it is; the
-/// rest plot a running per-second average (total so far / elapsed), like the
-/// Charts tab and the overlays: the last point equals the table's value
+/// Threat plots its running total so a drop shows; the rest a running per-second average, so the last point equals the table's value
 fn running(values: &[f64], bucket_secs: f64, metric: GroupMetric) -> Vec<f64> {
     let mut total = 0.0;
     values
@@ -81,7 +72,6 @@ fn chart_note(m: GroupMetric) -> &'static str {
     }
 }
 
-/// JS: compact number (12.3K / 1.25M), honouring the European decimal comma
 fn compact_js(eu: bool) -> String {
     let sep = if eu { "s = s.replace('.', ',');" } else { "" };
     format!(
@@ -91,8 +81,7 @@ fn compact_js(eu: bool) -> String {
 
 const MMSS: &str = "var m = Math.floor(v / 60), s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
 
-/// Tooltip: time, the group total (stacked), then every player at that
-/// second, highest first. Stacked points carry the value as `raw`.
+/// Stacked points carry the value as `raw`
 fn tooltip_js(eu: bool, stacked: bool) -> String {
     format!(
         "{TOOLTIP_ROWS_JS}\
@@ -113,8 +102,7 @@ fn tooltip_js(eu: bool, stacked: bool) -> String {
     )
 }
 
-/// Players in the table, colored in a stable (alphabetical) order. Past
-/// sixteen, the top fifteen by total keep a color and the rest share gray.
+/// Colors in a stable (alphabetical) order; past sixteen, the top fifteen by total keep a color and the rest share gray
 fn build_option(
     data: &GroupTimeSeries,
     metric: GroupMetric,
@@ -132,7 +120,6 @@ fn build_option(
     if players.is_empty() {
         return None;
     }
-    // Theme palette (--series-N in styles.css)
     let palette: Vec<String> = (1..=SERIES_COLORS).map(|i| css_var(&format!("--series-{i}"))).collect();
     players.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
     let keep = if players.len() > palette.len() {
@@ -207,9 +194,7 @@ fn build_option(
     let muted = css_var("--text-muted");
     let rule = css_var("--border-light");
 
-    // Death markers: a dashed rule per roster death in range, snapped to its
-    // bucket, named just inside the top of the plot (rows staggered once the
-    // width is known)
+    // Death markers snap to their bucket; label rows stagger once the width is known
     let last = times.len() as f64 - 1.0;
     let marks: Vec<Value> = deaths
         .iter()
@@ -257,20 +242,15 @@ fn build_option(
 pub fn OverviewGroupChart(
     encounter_idx: Option<u32>,
     time_range: TimeRange,
-    /// Table rows, in table order: the players to plot (and a refresh signal while live)
     rows: Vec<RaidOverviewRow>,
-    /// Which metric is plotted, as its table column; independent of the table's sort
     mut chart_col: Signal<OverviewColumn>,
-    /// Player whose table row is hovered
     hovered: ReadSignal<Option<String>>,
-    /// View toggles, owned by the parent so they persist across encounters
+    /// Owned by the parent so they persist across encounters
     mut alive_view: Signal<bool>,
     mut stacked: Signal<bool>,
     mut show_deaths: Signal<bool>,
     european: bool,
-    /// Encounter deaths; roster players' deaths are marked on the chart
     deaths: Vec<PlayerDeath>,
-    /// Drag across the chart to narrow the timeline to that span
     on_time_range_change: EventHandler<TimeRange>,
 ) -> Element {
     let metric = metric_of(chart_col());
@@ -366,8 +346,6 @@ pub fn OverviewGroupChart(
         });
     }));
 
-    // Table row hover → emphasize that player's series and death markers,
-    // dim the rest
     use_effect(move || {
         let name = hovered();
         let marks = drawn_marks();
@@ -376,9 +354,7 @@ pub fn OverviewGroupChart(
                 let styled: Vec<Value> = marks
                     .into_iter()
                     .map(|mut m| {
-                        // Hovered player's deaths go full opacity (bold label); everyone else's fade.
-                        // The row's line highlight puts this series in its blur state,
-                        // so each marker's blur style must match too.
+                        // Hovered player's deaths full opacity; the line highlight blurs the rest, so marker blur styles must match
                         let (line, label) = match name.as_deref() {
                             Some(n) if m["name"] == n => {
                                 (json!({ "opacity": 1 }), json!({ "fontWeight": "bold", "opacity": 1 }))
@@ -458,9 +434,7 @@ pub fn OverviewGroupChart(
     }
 }
 
-/// Alive tab: one bar per player on a seconds axis, stacked spans that
-/// alternate alive (even series) / dead (odd), in table order. Spans start at
-/// 0 and run to the end of the shown window; the axis clips to the window.
+/// Stacked spans alternate alive (even series) / dead (odd); the axis clips to the window
 fn build_alive_option(data: &GroupTimeSeries, roster: &[String], deaths: &[PlayerDeath]) -> Option<Value> {
     let len = data
         .series
@@ -540,10 +514,7 @@ fn alive_tooltip_js() -> String {
     )
 }
 
-/// Death labels sit level at the top of the plot, over their line (the label
-/// anchors above the line's end, so every row shifts down one); one that would overlap a label
-/// to its left drops a row (only crowded PvP fights stack). Labels at the
-/// plot edges align inward so they don't clip.
+/// Labels anchor above the line's end; one that would overlap a label to its left drops a row; edge labels align inward
 fn stagger_death_labels(option: &mut Value, chart_px: f64) {
     let slots = option["xAxis"]["data"].as_array().map_or(0, |a| a.len());
     let plot = chart_px - GRID_LEFT - GRID_RIGHT;
@@ -572,9 +543,7 @@ fn stagger_death_labels(option: &mut Value, chart_px: f64) {
     }
 }
 
-/// `axisLabel.interval` body: label the first bucket at or past each multiple
-/// of a round step, the finest that leaves about a dozen labels. The category
-/// axis would otherwise label as many buckets as fit, on no particular times.
+/// Labels the first bucket at or past each round step: the category axis would otherwise label buckets at no particular times
 fn tick_filter_js(option: &Value) -> String {
     let times: Vec<f64> = option["xAxis"]["data"]
         .as_array()
@@ -589,7 +558,6 @@ fn tick_filter_js(option: &Value) -> String {
     format!("return Math.floor(v / {step}) !== Math.floor((v - {bucket}) / {step});")
 }
 
-/// The death markers' `markLine.data`, if the option has any
 fn death_marks(option: &mut Value) -> Option<&mut Vec<Value>> {
     option["series"]
         .as_array_mut()?

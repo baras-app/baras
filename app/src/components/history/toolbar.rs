@@ -1,8 +1,3 @@
-//! Shared filter toolbar at the top of each view's sidebar: difficulty,
-//! group size and role up front; character, kills, dates,
-//! discipline, server, patch and tag behind "More filters". Option lists come from the overview
-//! resource; the filter itself lives in the parent so it survives tab switches.
-
 use crate::components::multi_select::{Entry, MultiSelect, discipline_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
 use dioxus::prelude::*;
@@ -26,10 +21,8 @@ const TIERS: [(&str, &str, &str); 3] = [
     ("Veteran", "fa-solid fa-shield-halved", "tier-veteran"),
     ("Master", "fa-solid fa-skull", "tier-master"),
 ];
-/// Group sizes: value, icon
 const SIZES: [(&str, &str); 2] = [("8", "fa-solid fa-user-group"), ("16", "fa-solid fa-people-group")];
 
-/// The difficulty subset in view, as colored chips (for section headers)
 #[component]
 pub fn SubsetChips(filter: Signal<PullFilter>) -> Element {
     let f = filter.read();
@@ -48,10 +41,9 @@ pub fn SubsetChips(filter: Signal<PullFilter>) -> Element {
         }
     }
 }
-/// Quick date-range presets: label and days back (None = start of this year)
+/// Label and days back (None = start of this year)
 const DATE_PRESETS: [(&str, Option<i32>); 4] = [("7d", Some(7)), ("30d", Some(30)), ("90d", Some(90)), ("Year", None)];
 
-/// `YYYY-MM-DD` for `days` ago in local time, or Jan 1 of this year
 fn preset_start(days: Option<i32>) -> String {
     const DAY_MS: f64 = 86_400_000.0;
     let d = js_sys::Date::new(&JsValue::from_f64(
@@ -67,7 +59,6 @@ fn patch_major(v: &str) -> &str {
     v.split('.').next().unwrap_or(v)
 }
 
-/// Patches newest first, under a clickable heading per major ("8.x") once there are several
 fn patch_entries(versions: &[String]) -> Vec<Entry> {
     let key = |v: &String| v.split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
     let mut sorted = versions.to_vec();
@@ -85,11 +76,9 @@ fn patch_entries(versions: &[String]) -> Vec<Entry> {
     out
 }
 
-/// The patch filter of every statistics view. With `live`, no pick means the live patch
-/// (named on the button); without, every patch.
+/// With `live`, no pick means the live patch (named on the button); without, every patch
 #[component]
 pub(super) fn PatchSelect(
-    /// Patches with data, any order
     versions: Vec<String>,
     picked: Vec<String>,
     live: bool,
@@ -121,7 +110,6 @@ pub(super) fn PatchSelect(
     }
 }
 
-/// Filters behind the toggle that are narrowing the view, for its badge
 fn extra_active(f: &PullFilter, runs: bool) -> usize {
     [&f.date_from, &f.date_to].iter().filter(|v| !v.is_empty()).count()
         + [&f.characters, &f.disciplines, &f.servers, &f.tags]
@@ -135,7 +123,6 @@ fn extra_active(f: &PullFilter, runs: bool) -> usize {
         + usize::from(f.show_hidden)
 }
 
-/// Everything narrowing the view, segmented toggles included (Clear button)
 fn active_count(f: &PullFilter, runs: bool) -> usize {
     // Clear keeps the pull threshold, so it is not something Clear would undo
     extra_active(f, runs) - usize::from(!runs && f.min_pull_secs > 0)
@@ -146,8 +133,7 @@ fn active_count(f: &PullFilter, runs: bool) -> usize {
         + usize::from(!f.game_versions.is_empty())
 }
 
-/// `runs`: the Raid Summaries view, where the role played is meaningless
-/// across a night and "kills only" means fully cleared runs.
+/// `runs`: Raid Summaries, where the role played is meaningless across a night and "kills only" means fully cleared runs
 #[component]
 pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
     let mut toast = use_toast();
@@ -257,7 +243,6 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
         }
         if *more.read() {
             div { class: "history-toolbar secondary",
-                // Switches first, then the dropdowns, then the date range
                 div { class: "history-switches",
                     ToggleSwitch {
                         label: (if runs { "Full Clears Only" } else { "Kills Only" }).to_string(),

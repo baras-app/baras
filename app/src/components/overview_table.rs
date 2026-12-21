@@ -1,9 +1,3 @@
-//! Overview stats table for the Data Explorer
-//!
-//! One table per side: PvE encounters render a single table with a group
-//! total; PvP encounters render two (friendly/enemy) with per-side totals
-//! under a colored side heading.
-
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
@@ -17,38 +11,31 @@ use baras_types::StuckVerdict;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct OverviewTableProps {
-    /// Player rows, already sorted
     pub rows: Vec<RaidOverviewRow>,
-    /// Number columns, in display order
     pub columns: Vec<OverviewColumn>,
-    /// Label of the footer row summing `rows`; no footer without one
+    /// No footer without one
     #[props(default)]
     pub total_label: Option<&'static str>,
-    /// Colored side heading above the table: (css class, text) — PvP only
+    /// PvP only: (css class, text)
     #[props(default)]
     pub side_label: Option<(&'static str, &'static str)>,
     pub sort_col: Signal<OverviewColumn>,
     pub sort_asc: Signal<bool>,
-    /// European number formatting
     pub european: bool,
-    /// Set to the row's player while the pointer is over it (group chart highlight)
     #[props(default)]
     pub hovered: Option<Signal<Option<String>>>,
-    /// Every death in the encounter, chronological; matched to rows by name + side
+    /// Chronological; matched to rows by name + side
     #[props(default)]
     pub deaths: Vec<PlayerDeath>,
-    /// Clicked a row's deaths cell: opens that player's first death
     pub on_death_click: EventHandler<PlayerDeath>,
     /// Where column picks are saved; the header gets the columns button with it
     #[props(default)]
     pub layout_state: Option<Signal<UiSessionState>>,
-    /// Parsely percentiles by player name (finished PvE kills only)
+    /// Finished PvE kills only
     #[props(default)]
     pub percentiles: HashMap<String, RatingPercentiles>,
-    /// Last tooltip line of a percentile: the rating table's age
     #[props(default)]
     pub pct_note: String,
-    /// The PvP layout is the one shown and edited
     #[props(default)]
     pub pvp: bool,
 }
@@ -228,7 +215,7 @@ pub fn OverviewTable(props: OverviewTableProps) -> Element {
     }
 }
 
-/// The percentile shown beside a column's value; 0 for unrated columns
+/// 0 for unrated columns
 fn rating(col: OverviewColumn, p: &RatingPercentiles) -> u8 {
     match col {
         OverviewColumn::Dps => p.dps,
@@ -252,8 +239,7 @@ pub fn pct_tier(pct: u8) -> &'static str {
     }
 }
 
-/// `💀 1:13` for one death, `💀 ×3` for more (times in the tooltip); empty
-/// when the player survived. PvP: tinted when the local player landed a kill.
+/// PvP: tinted when the local player landed a kill
 fn death_cell(deaths: Vec<PlayerDeath>, on_click: EventHandler<PlayerDeath>) -> Element {
     let Some(first) = deaths.first().cloned() else {
         return rsx! { td { class: "death-col" } };

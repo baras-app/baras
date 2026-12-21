@@ -1,8 +1,3 @@
-//! Encounter Editor
-//!
-//! Full CRUD for the BossEncounter DSL: timers, phases, counters, challenges, entities.
-//! Uses unified BossWithPath type and EncounterItem enum for streamlined data handling.
-
 mod area_sidebar;
 mod boss_header;
 mod challenge_form;
@@ -45,8 +40,6 @@ use crate::components::form_fields::TogglePill;
 // Shared: Inline Name Creator
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Reusable inline name input component for creating new items.
-/// Handles show/hide state internally. Calls `on_create` with the entered name.
 #[component]
 pub fn InlineNameCreator(
     button_label: &'static str,
@@ -113,7 +106,6 @@ pub fn InlineNameCreator(
 // Shared: NPC ID Chip Editor
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Chip editor for NPC IDs with +Add button
 #[component]
 pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Element {
     let mut new_input = use_signal(String::new);
@@ -133,7 +125,6 @@ pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Elem
 
     rsx! {
         div { class: "flex-col gap-xs",
-            // ID chips
             if !ids.is_empty() {
                 div { class: "flex flex-wrap gap-xs mb-xs",
                     for (idx, id) in ids.iter().enumerate() {
@@ -159,7 +150,6 @@ pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Elem
                 }
             }
 
-            // Add new ID
             div { class: "flex gap-xs",
                 input {
                     r#type: "text",
@@ -197,7 +187,6 @@ static BOSSES: GlobalSignal<Vec<BossWithPath>> = Signal::global(Vec::new);
 
 #[derive(Props, Clone, PartialEq)]
 pub struct EncounterEditorProps {
-    /// Unified UI session state (includes persisted state for this panel)
     pub state: Signal<UiSessionState>,
 }
 
@@ -209,13 +198,11 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     let mut areas = AREAS.signal();
     let mut loading_areas = use_signal(|| AREAS.peek().is_empty());
 
-    // Boss state - unified: one signal holds all bosses with their items.
-    // Always those of `selected_area_path`.
+    // Always the bosses of `selected_area_path`
     let mut bosses = BOSSES.signal();
     // Area whose bosses are being fetched; a later click supersedes it
     let mut pending_area = use_signal(|| None::<String>);
 
-    // Extract persisted state fields
     let mut selected_area_path = use_signal(|| props.state.read().encounter_builder.selected_area_path.clone());
     let mut selected_area_name = use_signal(|| props.state.read().encounter_builder.selected_area_name.clone());
     let mut expanded_boss = use_signal(|| props.state.read().encounter_builder.expanded_boss.clone());
@@ -223,7 +210,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     let mut sidebar_collapsed = use_signal(|| props.state.read().encounter_builder.sidebar_collapsed);
     let active_boss_tab = use_signal(|| props.state.read().encounter_builder.active_boss_tab.clone());
 
-    // Expanded items within each tab
     let expanded_timer = use_signal(|| props.state.read().encounter_builder.expanded_timer.clone());
     let expanded_phase = use_signal(|| props.state.read().encounter_builder.expanded_phase.clone());
     let expanded_counter = use_signal(|| props.state.read().encounter_builder.expanded_counter.clone());
@@ -233,13 +219,11 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     let hide_disabled_phases = use_signal(|| props.state.read().encounter_builder.hide_disabled_phases);
     let hide_disabled_counters = use_signal(|| props.state.read().encounter_builder.hide_disabled_counters);
 
-    // Derived: selected_area AreaListItem (reconstructed from path/name when areas load)
     let mut selected_area = use_signal(|| {
         let path = selected_area_path.peek().clone()?;
         AREAS.peek().iter().find(|a| a.file_path == path).cloned()
     });
 
-    // Sync persisted state back to unified state
     use_effect(move || {
         let mut state = props.state.write();
         state.encounter_builder.selected_area_path = selected_area_path.read().clone();
@@ -258,17 +242,14 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
         state.encounter_builder.hide_disabled_counters = *hide_disabled_counters.read();
     });
 
-    // Non-persisted UI state
     let mut show_new_area = use_signal(|| false);
     let mut show_new_boss = use_signal(|| false);
     let mut bosses_open = use_signal(|| true);
     let mut status_message = use_signal(|| None::<(String, bool)>);
 
-    // Import preview state
     let mut import_preview = use_signal(|| None::<ImportPreview>);
     let mut import_toml_content = use_signal(String::new);
 
-    // Auto-dismiss toast after 3 seconds
     use_effect(move || {
         if status_message().is_some() {
             spawn(async move {
@@ -278,18 +259,15 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
         }
     });
 
-    // Load area index on mount and restore selected area if persisted
     use_effect(move || {
         spawn(async move {
             if let Some(area_list) = api::get_area_index().await {
                 areas.set(area_list.clone());
 
-                // Restore selected area from persisted path
                 if let Some(ref path) = *selected_area_path.read()
                     && let Some(area) = area_list.iter().find(|a| &a.file_path == path)
                 {
                     selected_area.set(Some(area.clone()));
-                    // Load bosses for the restored area
                     if let Some(boss_list) = api::fetch_area_bosses(&area.file_path).await {
                         bosses.set(boss_list);
                     }
@@ -320,7 +298,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
         });
     };
 
-    // Group areas by category (with filtering)
     let grouped_areas = {
         let filter = area_filter().to_lowercase();
         let mut groups: [(&'static str, Vec<AreaListItem>); 5] = [
@@ -362,7 +339,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
         .as_ref()
         .and_then(|id| bosses.read().iter().find(|b| &b.boss.id == id).cloned());
 
-    // Area actions (header menu)
     let export_area = move |_| {
         if let Some(area) = selected_area() {
             let stem = area.name.to_lowercase().replace(' ', "_");
@@ -509,7 +485,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
                                         spawn(async move {
                                             match api::create_boss(&new_boss).await {
                                                 Ok(_) => {
-                                                    // Reload area to get fresh BossWithPath
                                                     if let Some(b) = api::fetch_area_bosses(&fp).await {
                                                         bosses.set(b);
                                                     }
@@ -562,7 +537,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
             }
         }
 
-        // New Area modal
         if show_new_area() {
             new_forms::NewAreaForm {
                 on_create: move |new_area| {
@@ -585,7 +559,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
             }
         }
 
-        // Import preview modal
         if let Some(preview) = import_preview() {
             ImportPreviewModal {
                 preview: preview,
@@ -596,7 +569,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
                     spawn(async move {
                         match api::import_encounter_toml(&content, target.as_deref()).await {
                             Ok(()) => {
-                                // Reload bosses and area index
                                 if let Some(ref path) = target
                                     && let Some(b) = api::fetch_area_bosses(path).await {
                                         bosses.set(b);
@@ -619,7 +591,6 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
             }
         }
 
-        // Toast notification (fixed bottom-right)
         if let Some((msg, is_error)) = status_message() {
             div {
                 class: "toast",

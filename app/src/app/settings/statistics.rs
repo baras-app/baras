@@ -1,6 +1,3 @@
-//! Settings → Statistics: which patches the statistics pages show, Parsely
-//! percentiles in Encounter Analysis, and replay map downloads.
-
 use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;

@@ -1,13 +1,9 @@
-//! Copy one encounter item to the clipboard as TOML, and paste such a copy onto
-//! the open boss as a new item.
-
 use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossWithPath, EncounterItem};
 
-/// "Copy" entry for an item's more menu
 #[component]
 pub(super) fn CopyItemEntry(item: EncounterItem) -> Element {
     let mut toast = use_toast();
@@ -30,7 +26,6 @@ pub(super) fn CopyItemEntry(item: EncounterItem) -> Element {
     }
 }
 
-/// Adds the copied `kind` item ("timer", "phase", …) on the clipboard to the boss
 #[component]
 pub(super) fn PasteItemButton(
     kind: &'static str,

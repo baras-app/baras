@@ -1,5 +1,3 @@
-//! Timer overlay settings tab, shared by groups A and B.
-
 use baras_types::{MAX_TIMER_EMPHASIS_SECS, TIMER_FLASH_ENABLED};
 use dioxus::prelude::*;
 
@@ -14,7 +12,6 @@ use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 /// "Within" starts here when picked
 const DEFAULT_WITHIN_SECS: u16 = 15;
 
-/// Which of the timer overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
 pub enum TimerGroup {
     A,

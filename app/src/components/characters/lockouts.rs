@@ -1,12 +1,9 @@
-//! Time and tier helpers the Characters tab shares.
-
 use baras_types::history::iso_to_ms;
 
 const MINUTE_MS: f64 = 60_000.0;
 const HOUR_MS: f64 = 3_600_000.0;
 const DAY_MS: f64 = 86_400_000.0;
 
-/// "SM" | "VM" | "NiM"
 pub fn tier_short(tier: &str) -> &'static str {
     match tier {
         "Story" => "SM",
@@ -16,7 +13,7 @@ pub fn tier_short(tier: &str) -> &'static str {
     }
 }
 
-/// "2d 4h" / "5h 12m" / "3m" until a true-UTC epoch instant
+/// Until a true-UTC epoch instant
 pub fn until(ms: i64) -> String {
     let left = ms as f64 - js_sys::Date::now();
     if left <= 0.0 {
@@ -34,7 +31,6 @@ pub fn until(ms: i64) -> String {
     }
 }
 
-/// Local-time ISO stamp → "Today" / "Yesterday" / "N days ago" / "N months ago" / "N years ago"
 pub fn ago(iso: &str) -> String {
     let Some(seen) = iso_to_ms(iso) else {
         return "never".into();

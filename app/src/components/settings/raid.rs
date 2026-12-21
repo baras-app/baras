@@ -1,5 +1,3 @@
-//! Raid frames overlay settings tab.
-
 use dioxus::prelude::*;
 
 use crate::components::Slider;
@@ -9,7 +7,6 @@ use super::draft::SettingsDraft;
 use super::page::Page;
 use super::widgets::{Check, NumberRow, OwnRow, Row};
 
-/// A px slider over one raid frame field
 fn px_slider(
     draft: SettingsDraft,
     label: &'static str,

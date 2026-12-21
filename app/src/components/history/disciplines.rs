@@ -1,7 +1,3 @@
-//! Per-discipline breakdown of one boss's pulls: how often each discipline
-//! was played and its best and average numbers. Folded from the rows the Overview tab
-//! already holds.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;
@@ -39,7 +35,7 @@ fn mean(acc: (i64, i64)) -> Option<i64> {
     (acc.1 > 0).then(|| acc.0 / acc.1)
 }
 
-/// Most played first; pulls without a detected discipline are left out
+/// Pulls without a detected discipline are left out
 pub(super) fn summarize(rows: &[PullRow]) -> Vec<DisciplineStats> {
     let mut out: Vec<DisciplineStats> = Vec::new();
     for r in rows {

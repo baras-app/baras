@@ -1,5 +1,3 @@
-//! Effects overlay settings tab, shared by groups A, B and C.
-
 use dioxus::prelude::*;
 
 use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
@@ -9,7 +7,6 @@ use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
-/// Which of the effects overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
 pub enum EffectsGroup {
     A,

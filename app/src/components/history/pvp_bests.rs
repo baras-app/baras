@@ -1,7 +1,3 @@
-//! Personal bests: the highest single match for each scoreboard number that
-//! is better when higher (not damage taken or deaths), within the page's
-//! filters. A card opens its match.
-
 use dioxus::prelude::*;
 
 use baras_types::history::PvpMatchRow;
@@ -13,9 +9,7 @@ use crate::components::use_file_opener;
 pub(super) fn PvpBests(
     rows: ReadSignal<Vec<PvpMatchRow>>,
     european: bool,
-    /// Cards that open the row (the warzone match count)
-    #[props(default)]
-    children: Element,
+    #[props(default)] children: Element,
 ) -> Element {
     let opener = use_file_opener();
     let rows = rows.read();

@@ -1,14 +1,10 @@
-//! Edit forms of the encounter and effect editors open in a drawer at the
-//! right of the editor panel, pushing the list over (CSS on `.editor-layout`).
-//! One drawer per panel; the guard asks before unsaved edits are thrown away.
-
 use dioxus::prelude::*;
 
 // ─────────────────────────────────────────────────────────────────────────
 // Size: dragged width and folded state, shared by both editors for the session
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Width (px) the user dragged the drawer to; None = the CSS default
+/// None = the CSS default
 static DRAWER_WIDTH: GlobalSignal<Option<f64>> = Signal::global(|| None);
 /// Folded until an item is opened, so a page first shows its list alone
 static DRAWER_COLLAPSED: GlobalSignal<bool> = Signal::global(|| true);
@@ -22,22 +18,19 @@ pub fn window_width() -> f64 {
         .unwrap_or(1600.0)
 }
 
-/// The CSS default width clamp(440px, 46vw, 860px)
+/// The CSS default: clamp(440px, 46vw, 860px)
 fn default_width() -> f64 {
     (window_width() * 0.46).clamp(440.0, 860.0)
 }
 
-/// `style` for `.editor-layout`: the dragged width, which both the drawer and
-/// the push padding read
+/// Both the drawer and the push padding read the dragged width
 pub fn layout_style() -> String {
     DRAWER_WIDTH()
         .map(|w| format!("--editor-drawer-w: {w:.0}px"))
         .unwrap_or_default()
 }
 
-/// Left-edge grip of a right-docked drawer: drag to resize, double-click for
-/// the default. `width` holds the dragged width (None = CSS default, which
-/// `fallback` approximates for the drag start)
+/// Double-click for the default; `fallback` approximates the CSS default for the drag start
 #[component]
 pub fn ResizeHandle(width: Signal<Option<f64>>, fallback: f64) -> Element {
     // (pointer x, width) when the drag started
@@ -66,7 +59,6 @@ pub fn ResizeHandle(width: Signal<Option<f64>>, fallback: f64) -> Element {
     }
 }
 
-/// Fold / unfold button for the drawer header
 #[component]
 fn CollapseButton() -> Element {
     let collapsed = DRAWER_COLLAPSED();
@@ -80,17 +72,13 @@ fn CollapseButton() -> Element {
     }
 }
 
-/// Shared by a panel's lists and its open drawer
 #[derive(Clone, Copy)]
 pub struct DrawerGuard {
-    /// The open form has unsaved edits
     dirty: Signal<bool>,
-    /// Action waiting on the discard prompt
     pending: Signal<Option<Callback<()>>>,
 }
 
 impl DrawerGuard {
-    /// Run `action` now, or after the user agrees to discard unsaved edits
     pub fn confirm(&self, action: impl FnMut(()) + 'static) {
         let action = Callback::new(action);
         if *self.dirty.peek() {
@@ -101,7 +89,6 @@ impl DrawerGuard {
         }
     }
 
-    /// Point `target` (a list's open item) at `value`, guarded
     pub fn switch(&self, mut target: Signal<Option<String>>, value: Option<String>) {
         self.confirm(move |_| target.set(value.clone()));
     }
@@ -148,8 +135,7 @@ pub fn DiscardPrompt() -> Element {
     }
 }
 
-/// The drawer around one item's edit form; `on_close` (none = no close
-/// button) runs through the guard; `actions` sit at the header's right
+/// `on_close` (none = no close button) runs through the guard
 #[component]
 pub fn EditorDrawer(
     title: String,
@@ -161,7 +147,6 @@ pub fn EditorDrawer(
     let guard = use_drawer_guard();
     let mut flag = guard.dirty;
     use_effect(use_reactive!(|dirty| flag.set(dirty)));
-    // Opening an item unfolds the drawer
     use_effect(|| *DRAWER_COLLAPSED.write() = false);
     // Unmounted with edits (boss or tab switch): nothing is left to guard
     // (try_: the panel owning the flag may already be gone)
@@ -187,7 +172,6 @@ pub fn EditorDrawer(
             }
             div { class: "editor-drawer-header",
                 CollapseButton {}
-                // The actions drop below the title when both do not fit
                 div { class: "editor-drawer-heading",
                     h3 { title: "{title}", onclick: move |_| if collapsed { *DRAWER_COLLAPSED.write() = false }, "{title}" }
                     if dirty {
@@ -213,8 +197,7 @@ pub fn EditorDrawer(
     }
 }
 
-/// Holds the drawer's place while the list has nothing open, so switching
-/// between lists does not resize the panel
+/// Holds the drawer's place so switching between lists does not resize the panel
 #[component]
 pub fn EmptyDrawer(hint: String) -> Element {
     let collapsed = DRAWER_COLLAPSED();

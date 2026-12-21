@@ -1,14 +1,11 @@
-//! Bulk actions on the effects the list currently shows
-
 use dioxus::prelude::*;
 
-/// One bulk action over the shown effects
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum BulkAction {
     Enabled(bool),
     Audio(bool),
     Export,
-    /// Every custom and modified effect, whatever the filters show
+    /// Whatever the filters show
     ExportOwn,
 }
 
@@ -20,8 +17,6 @@ const ACTIONS: [(BulkAction, &str, &str); 5] = [
     (BulkAction::Export, "fa-file-export", "Export"),
 ];
 
-/// The list's count as a button over the bulk menu: its entries act on the
-/// `count` effects the search and filters show, out of `total`
 #[component]
 pub(crate) fn BulkMenu(count: usize, total: usize, on_pick: EventHandler<BulkAction>) -> Element {
     let mut open = use_signal(|| false);

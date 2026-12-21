@@ -1,10 +1,4 @@
-//! Reusable labeled slider with an editable numeric value, and the themed
-//! number box (value + steppers) it uses, also usable on its own.
-//!
-//! Both drive the same `on_change` callback; the slider adds an optional
-//! static unit suffix (e.g. "px", "%").
-//! Values are expressed in display space (f64); callers convert to their
-//! stored representation inside `on_change`.
+//! Values are in display space (f64); callers convert to their stored representation inside `on_change`.
 
 use dioxus::prelude::*;
 
@@ -48,7 +42,7 @@ pub fn Slider(
     }
 }
 
-/// Number box with themed steppers; native spinners differ per webview.
+/// Native spinners differ per webview
 #[component]
 pub fn NumberInput(
     value: f64,

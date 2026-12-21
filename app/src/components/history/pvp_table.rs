@@ -1,8 +1,3 @@
-//! The PvP match table: sortable, paged, every row opens its match, and a
-//! match can be hidden from the numbers (listed dimmed while "Show hidden"
-//! is on). Sorted by date, matches sit under a divider per day (as Raid
-//! Summaries' recent runs) and show only their time.
-
 use dioxus::prelude::*;
 
 use baras_types::formatting;
@@ -30,13 +25,12 @@ enum PvpSort {
     Healing,
 }
 
-/// A table line: a day divider, or a match
 enum Row<'a> {
     Day(i64),
     Match(&'a PvpMatchRow),
 }
 
-/// Result cell: arenas carry the round score; warzones have no outcome
+/// Arenas carry the round score; warzones have no outcome
 fn result(r: &PvpMatchRow) -> (String, &'static str) {
     if !r.arena {
         return ("—".into(), "pvp-no-result");
@@ -49,8 +43,7 @@ fn result(r: &PvpMatchRow) -> (String, &'static str) {
     }
 }
 
-/// `filtered` holds every match the page's filters keep, hidden ones too.
-/// `on_hidden` fires after a match is hidden or shown again.
+/// `filtered` holds every match the page's filters keep, hidden ones too
 #[component]
 pub(super) fn PvpTable(
     filtered: ReadSignal<Vec<PvpMatchRow>>,
@@ -100,7 +93,6 @@ pub(super) fn PvpTable(
     let limit = paged.limit("pvp");
     let by_day = key == PvpSort::Date;
     let cols = if arena { 12 } else { 10 };
-    // A day divider before each date's first match when sorted by date
     let mut items: Vec<Row> = Vec::with_capacity(limit.min(listed_total) + 16);
     let mut last_day = None;
     for r in listed.iter().take(limit) {

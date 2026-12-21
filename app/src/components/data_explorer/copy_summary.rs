@@ -1,5 +1,3 @@
-//! Sharing a pull to Discord: the group or personal summary card, or one challenge.
-
 use dioxus::prelude::*;
 
 use crate::api::{self, SummaryKind};
@@ -7,12 +5,10 @@ use crate::components::nav_menu::NavMenu;
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::UiSessionState;
 
-/// Percentiles on the shared card: off to share numbers without ranking people.
-/// Kept for the session, across encounters.
+/// Off shares numbers without ranking people; kept for the session
 static WITH_PERCENTILES: GlobalSignal<bool> = Signal::global(|| true);
 
-/// Sends one card to the clipboard or a file and reports it in a toast.
-/// `pending` holds the card in flight: one request at a time.
+/// `pending` holds the card in flight: one request at a time
 fn share(
     encounter_idx: u32,
     card: SummaryKind,
@@ -22,7 +18,6 @@ fn share(
     share_as(encounter_idx, card, None, output, pending)
 }
 
-/// `share`, for a card about one named player
 fn share_as(
     encounter_idx: u32,
     card: SummaryKind,
@@ -61,8 +56,6 @@ fn icon(busy: bool, idle: &'static str) -> &'static str {
     if busy { "fa-solid fa-spinner fa-spin" } else { idle }
 }
 
-/// In the timeline's controls row: one click copies the group or personal card as an image; the
-/// rest (percentiles, text, saving) sits behind Options.
 #[component]
 pub(super) fn CopySummaryBar(encounter_idx: u32, state: Signal<UiSessionState>) -> Element {
     let pending = use_signal(|| None);
@@ -125,7 +118,6 @@ pub(super) fn CopySummaryBar(encounter_idx: u32, state: Signal<UiSessionState>) 
     }
 }
 
-/// One click copies a challenge (or one of its windows) as an image.
 #[component]
 pub(super) fn CopyChallengeButton(encounter_idx: u32, index: usize, occurrence: Option<usize>) -> Element {
     let pending = use_signal(|| None);
@@ -145,7 +137,6 @@ pub(super) fn CopyChallengeButton(encounter_idx: u32, index: usize, occurrence: 
     }
 }
 
-/// One click copies a training dummy parse as an image.
 #[component]
 pub(super) fn CopyDummyButton(encounter_idx: u32, player: String) -> Element {
     let pending = use_signal(|| None);

@@ -1,7 +1,4 @@
-//! One place every "open this log" click goes through. Opening a large log
-//! is a full re-parse that can take many seconds in a debug build, so the
-//! opener remembers what is loading, the buttons disable, and a banner shows
-//! the file until the backend reports the parse finished.
+//! A large log re-parses for many seconds in debug builds, so the opener tracks what is loading for the buttons and banner.
 
 use baras_types::history::OpenOutcome;
 use dioxus::core::spawn_forever;
@@ -13,7 +10,6 @@ use crate::types::{MainTab, UiSessionState};
 
 #[derive(Clone, Copy)]
 pub struct FileOpener {
-    /// Full path of the log being parsed, if any
     loading: Signal<Option<String>>,
     is_live_tailing: Signal<bool>,
     ui_state: Signal<UiSessionState>,
@@ -25,7 +21,7 @@ impl FileOpener {
         self.loading.read().is_some()
     }
 
-    /// Queue the open; `encounter` focuses that fight in the Data Explorer once loaded.
+    /// `encounter` focuses that fight in the Data Explorer once loaded
     pub fn open(&self, path: String, encounter: Option<u64>) {
         let mut loading = self.loading;
         let mut is_live_tailing = self.is_live_tailing;
@@ -50,15 +46,13 @@ impl FileOpener {
         });
     }
 
-    /// Open a whole log and go to Encounter Analysis, where the banner shows the parse.
-    /// (Opening one pull navigates once loaded, through the backend's `select-encounter`.)
+    /// Opening one pull instead navigates once loaded, through the backend's `select-encounter`
     pub fn open_in_analysis(&self, path: String) {
         self.open(path, None);
         let mut ui_state = self.ui_state;
         ui_state.write().active_tab = MainTab::DataExplorer;
     }
 
-    /// Restore an archived log into the log directory, then open it in Encounter Analysis.
     pub fn restore_and_open(&self, filename: String, encounter: Option<u64>) {
         let opener = *self;
         let mut loading = self.loading;
@@ -77,8 +71,7 @@ impl FileOpener {
         });
     }
 
-    /// The backend finished parsing `path` (the `FileLoaded` session update).
-    /// Safe to call from a JS callback: only writes when it is the file we wait on.
+    /// Safe from a JS callback: only writes when it is the file we wait on
     pub fn loaded(&self, path: &str) {
         let mut loading = self.loading;
         if loading.peek().as_deref() == Some(path) {
@@ -101,7 +94,6 @@ pub fn use_file_opener() -> FileOpener {
     use_context::<FileOpener>()
 }
 
-/// Fixed banner naming the log being parsed; renders nothing when idle.
 #[component]
 pub fn FileOpenBanner() -> Element {
     let opener = use_file_opener();

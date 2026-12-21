@@ -1,5 +1,3 @@
-//! Body of the ability breakdown table: target group headers and ability rows.
-
 use dioxus::prelude::*;
 use std::collections::HashSet;
 
@@ -11,7 +9,6 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::mirror_names::display_id;
 use baras_types::formatting;
 
-/// An ability-first group's rows: the ability itself, then (when opened) its entities
 #[derive(Clone, Copy, PartialEq)]
 enum RowKind {
     Plain,
@@ -61,7 +58,6 @@ pub(super) fn table_body(
     let format_number = |n: f64| formatting::format_compact_f64(n, eu);
     let format_pct = |n: f64| formatting::format_pct(n, eu);
 
-    // Compute split averages for group stats
     let group_miss_pct = |s: &GroupStats| -> f64 {
         let total = s.hits + s.miss_count;
         if total > 0 {
@@ -83,7 +79,6 @@ pub(super) fn table_body(
         }
     };
 
-    // Compute split averages for ability rows
     let ability_avg_crit = |a: &AbilityBreakdown| -> f64 {
         if a.crit_count > 0 {
             a.crit_total / a.crit_count as f64
@@ -293,7 +288,6 @@ pub(super) fn table_body(
                                     }
                                 }
                             }
-                            // Activations and Hits as columns #2 and #3
                             if show_activations {
                                 td { class: "num",
                                     if ability.activation_count > 0 {
@@ -304,9 +298,7 @@ pub(super) fn table_body(
                                 }
                             }
                             td { class: "num", "{ability.hit_count}" }
-                            // Total with inline bar
                             td { class: if is_healing_tab && ability.is_shield { "num col-shield" } else { "num col-val" }, "{format_number(ability.total_value)}" }
-                            // %
                             td { class: "num col-pct col-pct-bar",
                                 div { class: "pct-bar-track",
                                     span { class: "pct-bar-fill", style: "width: {ability.percent_of_total}%;" }

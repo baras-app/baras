@@ -1,5 +1,3 @@
-//! Encounter list sidebar: boss filter, live button and per-area encounter sections.
-
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
@@ -28,11 +26,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     } = ctx;
     repaint_with(encounters);
 
-    // Toast notifications
     let mut toast = use_toast();
 
-    // Which raid-summary run each pull belongs to; refetched when the log's
-    // encounters change or the backend writes a history file
+    // Refetched when the log's encounters change or the backend writes a history file
     let mut history_version = use_signal(|| 0u32);
     api::use_tauri_event("history-updated", move |_| {
         let _ = history_version.try_write().map(|mut w| *w += 1);
@@ -42,12 +38,10 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
         async move { api::get_session_run_links().await }
     });
 
-    // Parsely upload state for per-encounter uploads
     let mut parsely_upload = use_parsely_upload();
     let compare = use_context::<crate::components::compare::CompareCtl>();
 
     rsx! {
-        // Sidebar with encounter list
         aside { class: if *sidebar_collapsed.read() { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
             div { class: "sidebar-header",
                 div { class: "sidebar-header-row",
@@ -74,7 +68,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                             checked: *show_only_bosses.read(),
                             on_change: move |checked: bool| {
                                 show_only_bosses.set(checked);
-                                // Update parent state immediately (avoids bidirectional sync loop)
                                 if let Ok(mut state) = state.try_write() {
                                     state.data_explorer.show_only_bosses = checked;
                                 }
@@ -96,7 +89,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
             }
 
             if !*sidebar_collapsed.read() {
-                // Live button — pinned above scrollable list, always visible
                 div { class: "sidebar-live-button",
                     div {
                         class: if *auto_follow.read() { "sidebar-encounter-item selected live-query-item" } else { "sidebar-encounter-item live-query-item" },
@@ -105,12 +97,10 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                             spawn(async move {
                                 if let Some(info) = api::get_session_info().await {
                                     if info.in_combat {
-                                        // In combat: go to live buffer
                                         live_query_active.set(true);
                                         selected_encounter.set(None);
                                         live_poll_tick.set(0);
                                     } else {
-                                        // Not in combat: select latest encounter
                                         live_query_active.set(false);
                                         if let Some(list) = api::get_encounter_history().await {
                                             let latest_id = list.last().map(|e| e.encounter_id as u32);
@@ -127,7 +117,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                         span { class: "encounter-name",
                             if *live_query_active.read() { " Live Encounter" } else { " Live" }
                         }
-                        // Auto-live toggle — nested in the live button row
                         ToggleSwitch {
                             label: "auto",
                             title: "Switch to each new fight as it starts",
@@ -170,7 +159,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                 let is_collapsed = collapsed_sections().contains(&section_key);
                                 let section_key_toggle = section_key.clone();
                                 let chevron_class = if is_collapsed { "fa-chevron-right" } else { "fa-chevron-down" };
-                                // The run holding this section's most recent recorded pull
                                 let run_link = run_links.read().as_ref().and_then(|links| {
                                     area_encounters
                                         .iter()
@@ -184,7 +172,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                 let one_line = difficulty.is_none() && instance_secs.is_none();
 
                                 rsx! {
-                                    // Area header (collapsible)
                                     div {
                                         class: "sidebar-section-header",
                                         onclick: move |_| {
@@ -248,7 +235,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                     e.stop_propagation();
                                                     let mut s = state.write();
                                                     s.history.selected_run = Some((link.filename.clone(), link.start_ms));
-                                                    // Filters that would hide the run from the list
                                                     s.history.run_search.clear();
                                                     if link.is_flashpoint {
                                                         s.history.filter.flashpoints = true;
@@ -260,11 +246,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         }
                                     }
 
-                                    // Encounter items (hidden if collapsed)
                                     if !is_collapsed {
                                         for (enc, alt) in area_encounters.iter().zip(boss_bands(area_encounters)) {
                                             {
-                                                // Use actual encounter_id for parquet file lookup
                                                 let enc_idx = enc.encounter_id as u32;
                                                 let enc_id = enc.encounter_id;
                                                 let is_selected = *selected_encounter.read() == Some(enc_idx);
@@ -303,7 +287,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                             span { class: "encounter-duration", title: "Fight duration", "{formatting::format_duration(enc.duration_seconds)}" }
                                                             if let Some(time) = &enc.start_time {
                                                                 {
-                                                                    // ISO timestamp "2026-03-07T21:30:31" → "21:30:31" (or "9:30:31 PM")
                                                                     let display_time = crate::display::clock_iso(crate::display::clock_12h(), time, true);
                                                                     // Inside an instance: time since it was entered, clock time on hover
                                                                     let since_entry = enc
@@ -321,7 +304,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                     }
                                                                 }
                                                             }
-                                                            // Kill time percentile
                                                             if let Some(r) = ttk_ratings.read().get(&enc_id) {
                                                                 span {
                                                                     class: "pct-badge {pct_tier(r.pct)}",
@@ -341,7 +323,6 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                         i { class: "fa-solid fa-code-compare" }
                                                                     }
                                                                 }
-                                                                // Parsely upload / link button
                                                                 {
                                                                     if let Some(url) = persisted_link.clone() {
                                                                         rsx! {
@@ -385,13 +366,11 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                         }
                                                                     }
                                                                 }
-                                                                // Result indicator (success/wipe/unknown)
                                                                 span { class: "result-indicator {result_class}", title: result_title,
                                                                     i { class: "{result_icon}" }
                                                                 }
                                                             }
                                                         }
-                                                        // NPC names (if available)
                                                         if !npc_list.is_empty() {
                                                             div { class: "encounter-npcs", title: "{npc_list}",
                                                                 i { class: "fa-solid fa-skull-crossbones" }
@@ -413,8 +392,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     }
 }
 
-/// Per encounter, whether it sits in an alternate band: the band flips each
-/// time the boss changes, and trash stays with the boss before it.
+/// The band flips each time the boss changes; trash stays with the boss before it
 fn boss_bands(encounters: &[crate::components::encounter_types::EncounterSummary]) -> Vec<bool> {
     let mut prev = None;
     let mut alt = false;

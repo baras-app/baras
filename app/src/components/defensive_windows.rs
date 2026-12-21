@@ -1,8 +1,4 @@
-//! Damage Taken → Defensives: what landed on the selected player while their
-//! own defensives were up, one row per set of defensives active at once
-//! (overlaps are their own row, so no hit counts twice), against the time
-//! with none up. Picking a row compares each incoming ability inside it
-//! with the same ability while no defensive was up.
+//! One row per set of defensives active at once (overlaps are their own row, so no hit counts twice).
 
 use dioxus::prelude::*;
 
@@ -58,7 +54,6 @@ pub fn DefensivesView(
         .iter()
         .find(|b| !b.effect_ids.is_empty() && Some(&b.effect_ids) == picked_ids.as_ref());
 
-    // A bucket's defensives as icons and names joined by "+"
     let set_label = |ids: &[i64]| {
         if ids.is_empty() {
             return rsx! { span { class: "dcd-none", "None up" } };
@@ -145,7 +140,6 @@ pub fn DefensivesView(
     }
 }
 
-/// One table row's numbers: a bucket, or every bucket added up
 #[derive(Default)]
 struct Totals {
     secs: f32,
@@ -204,7 +198,6 @@ fn stat_cells(t: &Totals, eu: bool) -> Element {
     }
 }
 
-/// `inside` against `base`: green when it went the good way
 fn compare_class(inside: Option<f64>, base: Option<f64>, higher_is_better: bool) -> &'static str {
     match (inside, base) {
         (Some(i), Some(b)) if (i - b).abs() < 0.5 => "num",
@@ -214,7 +207,6 @@ fn compare_class(inside: Option<f64>, base: Option<f64>, higher_is_better: bool)
     }
 }
 
-/// Each ability that hit during `b`, against the same ability with no defensive up
 fn ability_compare(b: &DefensiveBucket, baseline: Option<&DefensiveBucket>, label: Element, eu: bool) -> Element {
     let empty = DefenseCounts::default();
     let base_of = |id: i64| {

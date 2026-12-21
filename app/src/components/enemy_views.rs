@@ -1,10 +1,8 @@
-//! Pieces shared by the Raid Debuffs and Aggro tabs.
-
 use dioxus::prelude::*;
 
 use crate::types::EnemyViewsState;
 
-/// The "Bosses only" pill; shown only when the fight has a boss to keep
+/// Shown only when the fight has a boss to keep
 #[component]
 pub fn BossesOnlyToggle(has_boss: bool, state: Signal<EnemyViewsState>) -> Element {
     let on = state.read().bosses_only;
@@ -22,15 +20,13 @@ pub fn BossesOnlyToggle(has_boss: bool, state: Signal<EnemyViewsState>) -> Eleme
     }
 }
 
-/// A tab's query is still running
 pub fn loading() -> Element {
     rsx! {
         div { class: "uptime-empty", span { class: "loading-late", "Loading…" } }
     }
 }
 
-/// A tab's query came back with an error (only successes are cached, so a
-/// retry asks the backend again)
+/// Only successes are cached, so a retry asks the backend again
 #[component]
 pub fn LoadFailed(on_retry: EventHandler) -> Element {
     rsx! {
@@ -41,7 +37,7 @@ pub fn LoadFailed(on_retry: EventHandler) -> Element {
     }
 }
 
-/// Live combat: these tabs read the whole fight, so they wait for its end
+/// These tabs read the whole fight, so they wait for its end
 pub fn live_notice() -> Element {
     rsx! {
         div { class: "uptime-empty", "Available once combat ends" }

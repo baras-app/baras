@@ -1,9 +1,5 @@
-//! Every overlay as the app lists it: categories in order, with each toggle's icon and
-//! tooltip. The Overlays page, the settings selector and the streaming list all read it.
-
 use crate::types::{MetricType, OverlayType};
 
-/// One overlay toggle
 pub struct OverlayDef {
     pub kind: OverlayType,
     pub icon: &'static str,
@@ -47,7 +43,6 @@ const FIXED: [(&str, &[OverlayDef]); 4] = [
     ]),
 ];
 
-/// Every overlay, by category in display order
 pub fn categories() -> Vec<(&'static str, Vec<OverlayDef>)> {
     let metric = |m: &MetricType| overlay(OverlayType::Metric(*m), metric_icon(*m), metric_tooltip(*m));
     let pvp = MetricType::pvp();
@@ -75,8 +70,7 @@ pub fn categories() -> Vec<(&'static str, Vec<OverlayDef>)> {
     out
 }
 
-/// What the bar measures and, for split bars, what each shade is
-/// (`extract_values` in the backend's `overlay/metrics.rs`)
+/// What the bar measures (`extract_values` in the backend's `overlay/metrics.rs`)
 fn metric_tooltip(metric: MetricType) -> &'static str {
     match metric {
         MetricType::Dps => "All damage dealt",
@@ -95,7 +89,6 @@ fn metric_tooltip(metric: MetricType) -> &'static str {
     }
 }
 
-/// Font Awesome icon of an overlay toggle
 fn metric_icon(metric: MetricType) -> &'static str {
     match metric {
         MetricType::Dps => "fa-solid fa-khanda",

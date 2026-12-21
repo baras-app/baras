@@ -1,5 +1,3 @@
-//! One-click starter overlays, offered on the Overlays page while none are enabled.
-
 use dioxus::prelude::*;
 use std::collections::HashSet;
 
@@ -21,7 +19,6 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>, move_m
     let mut busy = use_signal(|| false);
     let mut toast = use_toast();
 
-    // The same card as the overlay categories below it
     rsx! {
         div { class: "overlay-category mb-md text-left",
             div { class: "category-header",

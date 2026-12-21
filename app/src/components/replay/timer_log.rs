@@ -1,7 +1,3 @@
-//! Column beside the replay's map listing every encounter timer run and
-//! alert of the fight in time order. A row seeks the playback to its start;
-//! the rows on show at the playback time are lit.
-
 use dioxus::prelude::*;
 
 use baras_types::{ReplayAlert, ReplayTimer};
@@ -39,7 +35,6 @@ impl Row<'_> {
     }
 }
 
-/// A time that seeks the playback to itself when clicked
 fn time_cell(at: f32, seek: impl Fn(f32) + 'static) -> Element {
     let time = clock(at);
     rsx! {

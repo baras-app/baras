@@ -1,7 +1,3 @@
-//! Player view's rotation: both players' presses in two lanes over a window
-//! of `VIEW_SECS` that slides along the pull. The wheel over the lanes, the
-//! phase strips and a click on the line chart all move the same window.
-
 use dioxus::prelude::*;
 
 use super::navigator::tick_style;
@@ -12,24 +8,19 @@ use baras_types::formatting::format_duration_f32;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::mirror_names::{display_id, display_name};
 
-/// Seconds the lanes show at once
 pub(super) const VIEW_SECS: f32 = 30.0;
-/// Seconds between gridlines
 const GRID_SECS: f32 = 5.0;
 const GCD_PX: u32 = 24;
 const WEAVE_PX: u32 = 16;
-/// Seconds moved per pixel of wheel travel
 const WHEEL_SECS_PER_PX: f64 = 0.03;
-/// Seconds an arrow button moves the window
 const STEP_SECS: f32 = VIEW_SECS / 2.0;
 
-/// Where the window starts, kept inside a span of `len` seconds. The signal
-/// holds the last asked start, which may fall outside.
+/// The signal holds the last asked start, which may fall outside `len`
 pub(super) fn view_start(asked: f32, len: f32) -> f32 {
     asked.clamp(0.0, (len - VIEW_SECS).max(0.0))
 }
 
-/// One side's presses inside the window: GCD presses on the line, weaves raised above it
+/// GCD presses on the line, weaves raised above it
 fn lane(letter: &'static str, marks: &[CastMark], start: f32, at: f32, grid: &[f32]) -> Element {
     // An icon pressed just before the window still shows its right part
     let shown = marks
@@ -61,8 +52,7 @@ fn lane(letter: &'static str, marks: &[CastMark], start: f32, at: f32, grid: &[f
     }
 }
 
-/// Both players' presses in order, the first above the second. `at` is the
-/// window's start in seconds into the compared windows.
+/// `at` is the window's start in seconds into the compared windows
 #[component]
 pub(super) fn Rotation(
     a: Vec<CastMark>,
@@ -74,7 +64,6 @@ pub(super) fn Rotation(
 ) -> Element {
     let shown_at = view_start(at(), len);
     let pct = move |secs: f32| (secs - shown_at) / VIEW_SECS * 100.0;
-    // Seconds of the gridlines in the window, and where they fall
     let ticks: Vec<f32> = ((shown_at / GRID_SECS).ceil() as u32..=((shown_at + VIEW_SECS) / GRID_SECS).floor() as u32)
         .map(|k| k as f32 * GRID_SECS)
         .collect();
@@ -82,7 +71,6 @@ pub(super) fn Rotation(
     let last = (len - VIEW_SECS).max(0.0);
     let mut step = move |by: f32| at.set(view_start(shown_at + by, len));
     rsx! {
-        // The card's title, then which part of the pull is shown and arrows to move along it
         div { class: "compare-rot-nav",
             h4 { class: "compare-section", "Rotation" }
             button {
@@ -102,7 +90,6 @@ pub(super) fn Rotation(
                 onclick: move |_| step(STEP_SECS),
                 i { class: "fa-solid fa-chevron-right" }
             }
-            // What the two rows of a lane are
             span { class: "compare-rot-key text-muted",
                 span { title: "Pressed on the global cooldown", i { class: "fa-solid fa-minus" } " GCD" }
                 span { title: "Pressed off the global cooldown: the smaller icons, raised", i { class: "fa-solid fa-arrow-up" } " Off GCD" }

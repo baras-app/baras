@@ -1,8 +1,3 @@
-//! Challenge editing tab
-//!
-//! CRUD for boss challenge definitions.
-//! Uses ChallengeDefinition DSL type directly.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -20,10 +15,9 @@ use super::tabs::EncounterData;
 // Challenges Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Create a default challenge definition
 fn default_challenge(name: String) -> ChallengeDefinition {
     ChallengeDefinition {
-        id: String::new(), // Backend generates ID
+        id: String::new(),
         name,
         display_text: None,
         description: None,
@@ -39,7 +33,6 @@ fn default_challenge(name: String) -> ChallengeDefinition {
     }
 }
 
-/// Column names, in the order of the rows' grid
 const COLUMNS: [Column; 5] = [
     Column::new("Name", "", "Sort by name"),
     Column::new("Metric", "col-dim", "What the challenge measures"),
@@ -60,7 +53,6 @@ fn sort_text(col: usize, c: &ChallengeDefinition) -> String {
     }
 }
 
-/// Column the challenges list is sorted by (session-wide)
 static CHALLENGE_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMNS));
 
 #[component]
@@ -72,7 +64,6 @@ pub fn ChallengesTab(
     on_status: EventHandler<(String, bool)>,
 ) -> Element {
     let guard = use_drawer_guard();
-    // Extract challenges from BossWithPath
     let challenges = boss_with_path.boss.challenges.clone();
     let mut sorted_challenges = challenges.clone();
     let origin_of = |id: &str| {
@@ -88,7 +79,6 @@ pub fn ChallengesTab(
 
     rsx! {
         div { class: "def-tab",
-            // Header
             div { class: "flex items-center justify-between mb-sm editor-tab-header",
                 div { class: "flex items-center gap-sm",
                     ListCount { shown: sorted_challenges.len(), total: challenges.len(), noun: "challenges" }
@@ -142,13 +132,11 @@ pub fn ChallengesTab(
                 }
             }
 
-            // Challenge list
             if challenges.is_empty() {
                 div { class: "empty-state text-sm", "No challenges defined" }
             } else if sorted_challenges.is_empty() {
                 div { class: "empty-state text-sm", "No challenges match the filters" }
             } else {
-                // The column names sit outside the scrolling rows
                 div { class: "def-table",
                     ListHead { cols: "challenge-cols", columns: &COLUMNS, sort: CHALLENGE_SORT.signal() }
                     div { class: "def-list",
@@ -203,22 +191,18 @@ fn ChallengeRow(
     let metric_label = challenge.metric.label();
     let condition_count = challenge.conditions.len();
 
-    // Origin classification
     let is_builtin = boss_with_path.builtin_challenge_ids.contains(&challenge.id);
     let is_modified = boss_with_path.modified_challenge_ids.contains(&challenge.id);
 
-    // Clones for enable toggle closure
     let challenge_for_enable = challenge.clone();
     let challenges_for_enable = all_challenges.clone();
     let bwp_for_enable = boss_with_path.clone();
 
-    // Extract context for API calls
     let boss_id = boss_with_path.boss.id.clone();
     let file_path = boss_with_path.file_path.clone();
 
     rsx! {
         div { class: "list-item", class: if expanded { "expanded" }, class: if !challenge.enabled { "item-disabled" },
-            // Header row
             div {
                 class: "list-item-header def-row challenge-cols",
                 onclick: move |_| on_toggle.call(()),
@@ -267,7 +251,6 @@ fn ChallengeRow(
                 }
             }
 
-            // Expanded content
             if expanded {
                 {
                     let all_challenges_for_save = all_challenges.clone();
@@ -283,7 +266,6 @@ fn ChallengeRow(
                             is_builtin: is_builtin,
                             on_dirty: move |dirty: bool| is_dirty.set(dirty),
                             on_save: move |updated: ChallengeDefinition| {
-                                // Update parent state synchronously so props refresh and dirty indicator clears
                                 let mut current = all_challenges_for_save.clone();
                                 if let Some(idx) = current.iter().position(|c| c.id == updated.id) {
                                     current[idx] = updated.clone();
@@ -357,7 +339,6 @@ pub fn IdChipEditor(ids: Vec<u64>, placeholder: &'static str, on_change: EventHa
 
     rsx! {
         div { class: "flex-col gap-xs",
-            // ID chips
             if !ids.is_empty() {
                 div { class: "flex flex-wrap gap-xs mb-xs",
                     for (idx, id) in ids.iter().enumerate() {
@@ -383,7 +364,6 @@ pub fn IdChipEditor(ids: Vec<u64>, placeholder: &'static str, on_change: EventHa
                 }
             }
 
-            // Add new ID
             div { class: "flex gap-xs",
                 input {
                     r#type: "text",

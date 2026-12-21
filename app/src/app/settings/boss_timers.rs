@@ -1,6 +1,3 @@
-//! Settings → Boss Timers: the dynamic timers opt-out and what a priority
-//! block (timers tied for the boss's next turn) plays in place of its timers' own audio.
-
 use baras_types::TimerDisplay;
 use dioxus::prelude::*;
 

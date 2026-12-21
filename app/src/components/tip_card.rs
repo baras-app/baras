@@ -1,4 +1,4 @@
-//! The tip of the day card (bottom-left; toasts own bottom-right). See `crate::tips`.
+//! Bottom-left: toasts own bottom-right.
 
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
@@ -103,12 +103,10 @@ pub fn TipCard(
     }
 }
 
-/// 1-based place in the list, for review mode's counter
 fn position(t: &Tip) -> usize {
     TIPS.iter().position(|x| x.id == t.id).map_or(0, |i| i + 1)
 }
 
-/// Once the tab has rendered: click the Analysis view tab, then reveal the anchor
 async fn show(view: Option<&'static str>, anchor: Option<&'static str>) {
     gloo_timers::future::TimeoutFuture::new(100).await;
     let Some(doc) = web_sys::window().and_then(|w| w.document()) else {

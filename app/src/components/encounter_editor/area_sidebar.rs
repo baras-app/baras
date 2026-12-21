@@ -1,11 +1,10 @@
-//! Encounter editor sidebar: areas by category, and under the open area its
-//! bosses. Bosses load per area on selection, so only the open area has any.
+//! Bosses load per area on selection, so only the open area has any.
 
 use dioxus::prelude::*;
 
 use crate::types::AreaListItem;
 
-/// What the sidebar shows of a boss: id, name, enabled, final boss
+/// (id, name, enabled, final boss)
 pub type BossRow = (String, String, bool, bool);
 
 #[component]
@@ -13,9 +12,7 @@ pub fn AreaCategory(
     name: &'static str,
     areas: Vec<AreaListItem>,
     selected: Option<AreaListItem>,
-    /// Bosses of the selected area
     bosses: Vec<BossRow>,
-    /// The open area's boss list is shown
     bosses_open: bool,
     selected_boss: Option<String>,
     on_select: EventHandler<AreaListItem>,

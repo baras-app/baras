@@ -1,8 +1,3 @@
-//! Log Management actions: scan or rebuild the history store and run the
-//! cleanup rules now, as one strip in the toolbar. The rules themselves are
-//! on the Settings page; "Run cleanup" shows the exact files first and asks
-//! once, since deleted logs cannot be recovered.
-
 use dioxus::prelude::*;
 
 use crate::types::MainTab;
@@ -26,7 +21,6 @@ pub fn LibraryActions(
 ) -> Element {
     let mut show_confirm = use_signal(|| false);
 
-    // Live dry run of the rules, refreshed after a scan or a cleanup
     let mut plan = use_resource(|| async move { api::preview_log_cleanup().await.unwrap_or_default() });
     use_effect(move || {
         if matches!(*backfill.event.read(), Some(BackfillEvent::Done { .. })) {
@@ -124,7 +118,6 @@ fn is_archive(path: &str) -> bool {
     path.ends_with(".zst")
 }
 
-/// "archive 12 files (1.2 GB), delete 3 files and 4 archives (300 MB)"
 fn describe(p: &CleanupPlan) -> String {
     let archives = p.delete.iter().filter(|f| is_archive(&f.path)).count();
     let files = p.delete.len() - archives;
@@ -147,7 +140,6 @@ fn describe(p: &CleanupPlan) -> String {
     parts.join(", ")
 }
 
-/// The exact files the rules select right now, and one confirmation.
 #[component]
 fn CleanupModal(plan: CleanupPlan, on_close: EventHandler<()>, on_done: EventHandler<()>) -> Element {
     let mut toast = use_toast();

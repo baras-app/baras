@@ -1,7 +1,3 @@
-//! Boxes over the map listing each player's rate for a metric: over the whole
-//! fight so far, or over its last seconds. A PvP match lists each team on its
-//! own, with its own total.
-
 use dioxus::prelude::*;
 
 use baras_types::{PvpFaction, ReplayEntity, formatting};
@@ -40,7 +36,6 @@ impl Metric {
         }
     }
 
-    /// The per-second series of an entity the metric is read from
     pub fn series(self, e: &ReplayEntity) -> &[u32] {
         match self {
             Self::Dps => &e.damage,

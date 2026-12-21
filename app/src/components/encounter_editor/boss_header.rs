@@ -1,6 +1,3 @@
-//! One header row over the encounter editor: area › boss, the open boss's
-//! final-boss / enabled toggles, export and delete, and the area's own actions in a menu.
-
 use dioxus::prelude::*;
 
 use crate::api;
@@ -9,7 +6,6 @@ use crate::types::BossWithPath;
 #[component]
 pub fn EditorHeader(
     area_name: String,
-    /// The open boss, if any
     boss: Option<BossWithPath>,
     on_refetch: EventHandler<()>,
     on_status: EventHandler<(String, bool)>,
@@ -89,7 +85,6 @@ pub fn EditorHeader(
     }
 }
 
-/// Final-boss flag, enabled toggle, export and (for a user-created boss) delete
 #[component]
 fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: EventHandler<(String, bool)>) -> Element {
     let (id, path) = (bwp.boss.id.clone(), bwp.file_path.clone());
@@ -176,8 +171,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
     }
 }
 
-/// A boss (or with no id, the whole area) as TOML in a file the user picks;
-/// `Ok(false)` when the save dialog was cancelled
+/// No id exports the whole area; `Ok(false)` when the save dialog was cancelled
 pub(super) async fn export_encounter(boss_id: Option<&str>, file_path: &str, stem: &str) -> Result<bool, String> {
     let result = api::export_encounter_toml(boss_id, file_path).await?;
     let suffix = if result.is_bundled { "_custom" } else { "" };

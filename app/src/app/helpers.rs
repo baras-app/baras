@@ -1,5 +1,3 @@
-//! Free helper functions used by the App shell.
-
 use dioxus::prelude::*;
 use std::collections::HashSet;
 
@@ -7,8 +5,7 @@ use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::AppConfig;
 
-/// Persist one settings change as it is made; a failure is the only feedback.
-/// Call from an event handler.
+/// Call from an event handler; a failure is the only feedback
 pub(super) fn save_setting(what: &'static str, change: impl FnOnce(&mut AppConfig) + 'static) {
     let mut toast = use_toast();
     spawn(async move {
@@ -35,9 +32,6 @@ pub(super) fn is_linux() -> bool {
 // Parsely Guild Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Persist guild fields (`guilds` + `selected_guild`) to the config without
-/// touching unrelated parsely settings. Used by add/remove handlers so the
-/// chip list stays in sync with what the upload modal sees.
 pub(super) fn save_parsely_guild_fields(guilds: Vec<String>, selected: Option<String>) {
     save_setting("guilds", move |cfg| {
         cfg.parsely.guilds = guilds;
@@ -45,8 +39,6 @@ pub(super) fn save_parsely_guild_fields(guilds: Vec<String>, selected: Option<St
     });
 }
 
-/// Add the trimmed guild input to the list and persist guild fields to config.
-/// No-op if the input is empty or already present.
 pub(super) fn add_parsely_guild(
     mut input: Signal<String>,
     mut guilds: Signal<Vec<String>>,

@@ -1,5 +1,3 @@
-//! Source/target list of the two-column views, with same-named NPC spawns grouped.
-
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
@@ -10,7 +8,6 @@ use crate::components::class_icons::get_class_icon;
 use crate::types::{DataTab, ViewMode};
 use baras_types::formatting;
 
-/// Up to two initials ("Dread Master Bestia" → "DM") for rows without a class icon
 fn initials(name: &str) -> String {
     name.split_whitespace()
         .filter_map(|w| w.chars().next())
@@ -81,7 +78,6 @@ pub(super) fn entity_sidebar(
                 }
                 for nav in [format!("{:?}-{shown:?}", (ctx.shown_encounter)())] {
                 div { key: "{nav}", class: "entity-list fade-in",
-                    // Uses memoized entity_list
                     {
                     let tr = *time_range.read();
                     let duration = if tr.start != 0.0 || tr.end != 0.0 {
@@ -96,8 +92,7 @@ pub(super) fn entity_sidebar(
                     let list = entity_list();
                     let sel_name = selected_source.read().clone();
                     let sel_id = *selected_source_id.read();
-                    // Same-named NPC spawns collapse into one group row (aggregate) with
-                    // expandable members, so a wave of adds doesn't bury single enemies.
+                    // Same-named NPC spawns collapse into one group row so a wave of adds doesn't bury single enemies
                     let mut items: Vec<(EntityBreakdown, Vec<EntityBreakdown>)> = Vec::new();
                     let mut group_idx: HashMap<&str, usize> = HashMap::new();
                     for e in list.iter() {
@@ -132,8 +127,7 @@ pub(super) fn entity_sidebar(
                         let label = if *show_players_only.read() { "Group Total" } else { "All Enemies" };
                         (label, total, sel_name.is_none())
                     });
-                    // Spawns within a group read chronologically (earliest first);
-                    // ones never seen hitting sort last
+                    // Spawns read earliest first; ones never seen hitting sort last
                     for (_, members) in items.iter_mut() {
                         members.sort_by(|a, b| {
                             a.first_hit_secs
@@ -142,8 +136,6 @@ pub(super) fn entity_sidebar(
                                 .unwrap_or(std::cmp::Ordering::Equal)
                         });
                     }
-                    // For Rotation/Usage: overview DPS for non-healers, EHPS for healers
-                    // For Detailed tabs: entity total_value / duration
                     let row_values = |entity: &EntityBreakdown, is_npc: bool| -> (f64, &'static str, &'static str) {
                         match mode {
                             ViewMode::Rotation | ViewMode::Usage => {

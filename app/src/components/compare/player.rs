@@ -1,6 +1,3 @@
-//! Player view of the Compare pop-up: one player of each pull. Their
-//! rotations, their abilities, then their line over time.
-
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
@@ -23,7 +20,7 @@ fn window_of(d: &CompareSideData) -> (f32, f32) {
     d.window.map_or((0.0, 0.0), |w| (w.start, w.end - w.start))
 }
 
-/// The metric's abilities; none where the log has no per-ability split of it
+/// None where the log has no per-ability split of it
 fn abilities(d: &ComparePlayerSide, metric: Metric) -> Option<&[AbilityBreakdown]> {
     Some(match metric {
         Metric::Damage => &d.damage_abilities,
@@ -51,8 +48,7 @@ pub(super) fn PlayerView(
 ) -> Element {
     let row_a = a.data.players.iter().find(|r| r.name == player_a).cloned();
     let row_b = b.data.players.iter().find(|r| r.name == player_b).cloned();
-    // Props are plain values and the resource keeps its first closure, so it
-    // reads them through a memo
+    // Props are plain values and the resource keeps its first closure: read them through a memo
     let args = use_memo(use_reactive!(|(sa, sb, cut, player_a, player_b)| (
         sa, sb, cut, player_a, player_b
     )));
@@ -61,15 +57,12 @@ pub(super) fn PlayerView(
         async move { api::compare_players(&sa, &sb, &cut, &pa, &pb).await }
     });
     let ((start_a, len_a), (start_b, len_b)) = (window_of(&a.data), window_of(&b.data));
-    // Picked in the abilities' title
     let metric_pick = metric;
     let metric = metric_pick();
     match &*data.read() {
         None => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
         Some(Err(e)) => rsx! { p { class: "hint hint-warning", "{e}" } },
         Some(Ok(d)) => rsx! {
-            // Who this view is about, beside the data rather than only in the pickers;
-            // a dummy parse is one character against themselves
             if !is_dummy {
                 Card {
                     div { class: "compare-pair",
@@ -79,7 +72,6 @@ pub(super) fn PlayerView(
                     }
                 }
             }
-            // Titled by the rotation itself, beside its time controls
             Card {
                 Rotation { a: d.a.casts.clone(), b: d.b.casts.clone(), start_a, start_b, len: len_a.max(len_b), at }
             }
@@ -107,13 +99,11 @@ pub(super) fn PlayerView(
                     }
                 }
             }
-            // Who else died around them, in the same order as the raid view's
             Deaths { a: a.clone(), b: b.clone(), labels: labels.clone() }
         },
     }
 }
 
-/// One compared player: their side's color, icon, name and discipline
 fn pair_side(letter: &str, r: Option<&RaidOverviewRow>, rating: Option<u16>) -> Element {
     rsx! {
         span { class: "compare-pair-side compare-{letter}",
@@ -126,8 +116,7 @@ fn pair_side(letter: &str, r: Option<&RaidOverviewRow>, rating: Option<u16>) -> 
     }
 }
 
-/// One ability on both sides: total, per second, presses and crits. `id` and `name` are
-/// as first logged; mirror abilities share a row.
+/// `id` and `name` are as first logged; mirror abilities share a row
 #[derive(Default)]
 struct AbilityRow {
     id: i64,

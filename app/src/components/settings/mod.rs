@@ -1,8 +1,3 @@
-//! Overlay settings drawer: profiles, global options, and one tab per overlay.
-//!
-//! Slides in from the right so the overlay control panel stays usable beside
-//! it; the gear on any overlay toggle opens it on that overlay.
-
 mod ability_cast;
 mod alerts;
 mod boss_health;
@@ -65,18 +60,14 @@ use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
 use widgets::{ResetRow, StyleNav, TabButton};
 
-/// Top-level drawer tabs
 #[derive(Clone, Copy, PartialEq)]
 pub enum SettingsSection {
-    /// Style of the overlay picked in its selector, or of every overlay / every meter
     Overlays,
     Profiles,
     Contents,
-    /// Hiding, frame rate and icon/timer effects for every overlay
     Behavior,
 }
 
-/// Selector entries above the overlays: the styles every overlay, or every meter, follows
 pub const ALL_OVERLAYS_KEY: &str = "global";
 pub(super) const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
 
@@ -90,18 +81,15 @@ pub fn SettingsPanel(
     selected_tab: Signal<String>,
     active_profile: Signal<Option<String>>,
     overlays_enabled: Signal<std::collections::HashSet<String>>,
-    /// Overlays are unlocked, so each shows sample data
     move_mode: Signal<bool>,
-    /// Which top tab shows; lifted so a control-panel gear can switch to Overlays
+    /// Lifted so a control-panel gear can switch to Overlays
     mut section: Signal<SettingsSection>,
     on_settings_saved: EventHandler<()>,
     /// Another tab is open: stay mounted but hidden
     #[props(default)]
     parked: bool,
-    /// "Keep editing" on the leave prompt: back to the Overlays page
     on_return: EventHandler<()>,
     profile_guard: ProfileSwitchGuard,
-    /// The Contents links switch to the Effects or Timers page
     ui_state: Signal<UiSessionState>,
 ) -> Element {
     let draft = use_settings_draft(settings);
@@ -121,14 +109,11 @@ pub fn SettingsPanel(
 
     let tab = selected_tab();
     let showing_overlays = section() == SettingsSection::Overlays;
-    // One overlay picked, not one of the defaults
     let one_overlay = showing_overlays && OverlayType::from_config_key(&tab).is_some();
     let overlay_groups = crate::overlay_catalog::categories();
-    // Captured by the footer's reset button
     let (reset_key, style_key) = (tab.clone(), tab.clone());
     let reset_label = overlay_label(&tab);
 
-    // Save settings to backend
     let save_to_backend = move || {
         let new_settings = draft.current();
         async move {
@@ -158,25 +143,21 @@ pub fn SettingsPanel(
         }
     };
 
-    // Footer and leave prompt: drop the edits and put the overlays back as saved
     let discard = move |_| {
         draft.replace(settings());
         spawn(async move {
             api::refresh_overlay_settings().await;
         });
     };
-    // Says where the changes go
     let save_label = match active_profile() {
         Some(profile) => format!("Save to '{profile}'"),
         _ => "Save".to_string(),
     };
-    // The prompts' buttons stay short, so their text names the profile
     let save_hint = match active_profile() {
         Some(profile) => format!("Saving writes them to '{profile}'."),
         None => String::new(),
     };
 
-    // Sits beside the style reset
     let reset_position = rsx! {
         button {
             class: "btn btn-reset",
@@ -197,7 +178,6 @@ pub fn SettingsPanel(
         }
     };
 
-    // One reset for the whole page, pinned above it
     let pinned_reset = one_overlay.then(|| {
         rsx! {
             ResetRow {
@@ -306,7 +286,6 @@ pub fn SettingsPanel(
                         }
                     }
                 }
-                // Why edits may not be visible on the overlay right now
                 if one_overlay && !overlays_enabled.read().contains(&tab) {
                     p { class: "hint",
                         i { class: "fa-solid fa-circle-info" }

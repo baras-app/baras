@@ -1,5 +1,3 @@
-//! Entity and ability loading for the live buffer and the Detailed/Rotation/Usage/Charts tabs.
-
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
@@ -7,9 +5,7 @@ use super::ctx::{ExplorerCtx, LoadState};
 use crate::api::{self, AbilityBreakdown, DamageTakenSummary, EntityBreakdown, TimeRange};
 use crate::types::{DataTab, ViewMode};
 
-/// Entity list for Rotation/Usage/Charts: Damage + Healing totals merged, plus every
-/// other actor from the Charts roster (buff-only adds, healers with 0 dmg) at 0.
-/// Returns (sorted entities, per-entity damage totals for color coding).
+/// Damage + Healing totals merged, plus every other Charts actor (buff-only adds, 0-damage healers) at 0
 async fn load_actor_entities(idx: Option<u32>, tr: Option<&TimeRange>) -> (Vec<EntityBreakdown>, HashMap<String, f64>) {
     let (dmg, heal, roster) = futures_util::future::join3(
         api::query_entity_breakdown(DataTab::Damage, idx, tr),
@@ -47,7 +43,6 @@ async fn load_actor_entities(idx: Option<u32>, tr: Option<&TimeRange>) -> (Vec<E
     (result, dmg_map)
 }
 
-/// With no single source picked, the rows are everyone on the shown side of the sidebar
 pub(super) fn everyone_filter(has_source: bool, players_only: bool) -> Option<&'static [&'static str]> {
     match (has_source, players_only) {
         (true, _) => None,
@@ -78,50 +73,40 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
         mut npc_health,
         ..
     } = ctx;
-    // Live query polling: re-query timeline + overview data on each poll tick
-    // This is separate from the normal effects to avoid interference with historical queries
     use_effect(move || {
-        let _tick = *live_poll_tick.read(); // subscribe to poll tick changes
+        let _tick = *live_poll_tick.read();
         let is_active = *live_query_active.read();
 
         if !is_active {
             return;
         }
 
-        // Query with None = live encounter buffer
         spawn(async move {
-            // Bail if live query was deactivated while spawning
             if !*live_query_active.peek() {
                 return;
             }
 
-            // 1. Query timeline for live duration
             if let Some(tl) = api::query_encounter_timeline(None).await {
                 let dur = tl.duration_secs;
-                // Only update time_range if duration changed meaningfully (>0.5s)
-                // to avoid cascading downstream effects on every poll tick
+                // Only past 0.5s, so downstream effects don't cascade on every poll tick
                 let current_tr = *time_range.peek();
                 let new_tr = TimeRange::full(dur);
                 if (current_tr.end - new_tr.end).abs() > 0.5 || (current_tr.start - new_tr.start).abs() > 0.01 {
                     time_range.set(new_tr);
                 }
                 timeline.set(Some(tl));
-                // Only notify subscribers if timeline_state actually changed
                 if !matches!(*timeline_state.peek(), LoadState::Loaded) {
                     timeline_state.set(LoadState::Loaded);
                 }
             } else {
-                // Buffer may not be ready yet (very start of combat) — skip this tick
                 return;
             }
 
-            // 2. Query overview data
             let full_duration = timeline.read().as_ref().map(|t| t.duration_secs);
             if let Some(data) = api::query_raid_overview(None, None, full_duration).await {
                 let _ = overview_data.try_write().map(|mut w| *w = data);
             }
 
-            // 3. Query deaths + NPC health
             if let Some(deaths) = api::query_player_deaths(None).await {
                 let _ = player_deaths.try_write().map(|mut w| *w = deaths);
             }
@@ -129,8 +114,7 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                 let _ = npc_health.try_write().map(|mut w| *w = npcs);
             }
 
-            // 4. Query entity + ability breakdown for detailed/rotation/usage/charts tabs
-            // Use peek() to avoid subscribing — the live_poll_tick drives re-execution
+            // peek(): live_poll_tick drives re-execution
             let mode = *view_mode.peek();
             let tab = match mode {
                 ViewMode::Detailed(tab) => Some(tab),
@@ -138,12 +122,10 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                 _ => None,
             };
             if let Some(tab) = tab {
-                // Bail if live query was deactivated during earlier fetches
                 if !*live_query_active.peek() {
                     return;
                 }
 
-                // Load entity breakdown
                 let entity_data = if matches!(
                     mode,
                     ViewMode::Rotation | ViewMode::Usage | ViewMode::Charts | ViewMode::Uptime
@@ -155,7 +137,6 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                     api::query_entity_breakdown(tab, None, None).await.unwrap_or_default()
                 };
 
-                // Auto-select source if none selected (unless everyone was picked)
                 let everyone = *everyone_selected.peek() && matches!(mode, ViewMode::Detailed(_));
                 if selected_source.peek().is_none() && !everyone {
                     let players = entity_data
@@ -178,7 +159,6 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
 
                 let _ = entities.try_write().map(|mut w| *w = entity_data);
 
-                // Load ability breakdown for selected source
                 let src = selected_source.peek().clone();
                 let src_id = *selected_source_id.peek();
                 let mut breakdown = *breakdown_mode.peek();
@@ -203,7 +183,6 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
     });
 }
 
-/// One fetch of the entity list and what the tab shows beside it.
 pub(super) struct DetailData {
     entities: Vec<EntityBreakdown>,
     dmg_totals: Option<HashMap<String, f64>>,
@@ -212,8 +191,7 @@ pub(super) struct DetailData {
     auto_selected: Option<String>,
 }
 
-/// Fetch entities + abilities for `mode` without touching the painted signals.
-/// `None` for the views that load themselves (Overview, CombatLog).
+/// Doesn't touch the painted signals; `None` for the views that load themselves
 pub(super) async fn fetch_detail(
     ctx: ExplorerCtx,
     idx: Option<u32>,
@@ -295,7 +273,6 @@ pub(super) async fn fetch_detail(
     // it: arriving later would push the table down.
     let wants_summary = mode == ViewMode::Detailed(DataTab::DamageTaken) && (auto_selected.is_some() || everyone);
     let summary_types = everyone_filter(auto_selected.is_some(), *show_players_only.peek());
-    // Only the Detailed tabs show the ability table
     let wants_abilities = matches!(mode, ViewMode::Detailed(_));
     let (abilities, summary) = futures_util::future::join(
         async {
@@ -383,15 +360,12 @@ pub(super) fn use_detailed_loader(ctx: ExplorerCtx) {
         mut preloaded_detail,
         ..
     } = ctx;
-    // Lazy load: Detailed tab data (entities + abilities) for Damage/Healing/etc tabs
     use_effect(move || {
         let idx = *selected_encounter.read();
         let mode = *view_mode.read();
         let tr = time_range();
 
-        // During live query, the live poll effect handles data loading — skip here
-        // to avoid racing with live poll writes and causing data "waffle" between values.
-        // Also skip during live→historical transition (combat just ended, encounter not yet set)
+        // Live polling owns the data during live query and the live→historical transition (racing it makes values waffle)
         if *live_query_active.read() || *transitioning_from_live.read() {
             return;
         }
@@ -437,10 +411,7 @@ pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
         timeline,
         ..
     } = ctx;
-    // NOTE: Time range changes are now handled by the tab-specific effects above
-    // They read time_range() which triggers reload when it changes
 
-    // Reload abilities when entity filter or breakdown mode changes
     use_effect(move || {
         let players_only = *show_players_only.read();
         let breakdown = *breakdown_mode.read();
@@ -454,13 +425,10 @@ pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
         let src_id = *selected_source_id.read();
         let tr = time_range();
 
-        // During live query, the live poll effect handles data loading — skip here.
-        // Also skip during live→historical transition (combat just ended, encounter not yet set)
         if *live_query_active.read() || *transitioning_from_live.read() {
             return;
         }
 
-        // Extract tab if in detailed mode
         let Some(tab) = view.tab() else {
             return;
         };
@@ -509,7 +477,6 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
         mut dt_summary,
         ..
     } = ctx;
-    // DamageTaken summary: refetched when the source or time range changes on that tab
     use_effect(move || {
         let view = *shown_mode.read();
         let idx = *selected_encounter.read();
@@ -517,14 +484,12 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
         let src_id = *selected_source_id.read();
         let tr = time_range();
 
-        // Skip during live query to avoid cascade race conditions
         if *live_query_active.read() || *transitioning_from_live.read() {
             return;
         }
 
         let everyone = *everyone_selected.read();
         let players_only = *show_players_only.read();
-        // Only fetch for DamageTaken tab with a selected source or the group total
         if view != Some(ViewMode::Detailed(DataTab::DamageTaken)) || (src.is_none() && !everyone) {
             dt_summary.set(None);
             return;

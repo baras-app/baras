@@ -1,5 +1,3 @@
-//! Playback controls under the replay canvas
-
 use dioxus::prelude::*;
 
 use super::ReplayState;
@@ -8,13 +6,10 @@ use super::meter::Metric;
 use super::timeline::Timeline;
 
 const SPEEDS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 4.0];
-/// Sizes offered for what is on the map
 const UI_SCALES: [f64; 4] = [1.0, 1.25, 1.5, 2.0];
-/// Seconds the step buttons and arrow keys move
 const STEP_SECS: f32 = 5.0;
 
-/// Zoom range, matching the canvas. The slider is logarithmic so each step
-/// zooms by the same factor.
+/// Matches the canvas; the slider is logarithmic so each step zooms by the same factor
 const MIN_SCALE: f64 = 0.1;
 const MAX_SCALE: f64 = 60.0;
 
@@ -26,7 +21,7 @@ fn scale_to_slider(scale: f64) -> f64 {
     ((scale / MIN_SCALE).ln() / (MAX_SCALE / MIN_SCALE).ln() * 100.0).clamp(0.0, 100.0)
 }
 
-/// A combat time as mm:ss.s
+/// mm:ss.s
 pub(super) fn clock(secs: f32) -> String {
     format!("{:02}:{:04.1}", (secs / 60.0) as u32, secs % 60.0)
 }

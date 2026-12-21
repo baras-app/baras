@@ -1,7 +1,3 @@
-//! Characters tab: every character your logs have named, across servers,
-//! with the details the logs cannot know and the operations each one is
-//! locked out of until the next reset.
-
 mod editor;
 mod filter;
 mod lockouts;
@@ -34,14 +30,13 @@ enum View {
     Timers,
 }
 
-/// Toolbar multi-selects; each empty list means "any"
+/// Each empty list means "any"
 #[derive(Clone, PartialEq, Default)]
 struct RosterFilter {
     servers: Vec<String>,
     roles: Vec<String>,
     factions: Vec<String>,
     classes: Vec<String>,
-    /// Disciplines the character is geared for
     geared: Vec<String>,
 }
 
@@ -62,7 +57,6 @@ impl RosterFilter {
     }
 }
 
-/// A row with several values (classes, roles) passes when any one is picked
 fn keeps_any<'a>(picked: &[String], mut values: impl Iterator<Item = &'a str>) -> bool {
     picked.is_empty() || values.any(|v| keeps(picked, v))
 }
@@ -92,7 +86,6 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
     let mut filter: Signal<RosterFilter> = use_signal(RosterFilter::default);
     let mut show_hidden = use_signal(|| false);
     let mut view = use_signal(|| View::Roster);
-    // Modes the lockout matrix draws (Story, Veteran, Master)
     let mut matrix_tiers = use_signal(|| [true; 3]);
     // Saved by `TierPicks`; restored once per mount
     use_future(move || async move {
@@ -168,7 +161,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
         });
     };
 
-    // Boss Statistics narrowed to this character; the other filters start clean
+    // The other filters start clean
     let on_history = move |row: CharacterRow| {
         let mut state = state;
         let mut s = state.write();

@@ -1,8 +1,5 @@
-//! Shown in place of the replay while its maps are not on this computer.
-
 use dioxus::prelude::*;
 
-/// Asks before the first map download, or offers a retry after a failed one
 #[component]
 pub fn MapPrompt(failed: bool, on_download: EventHandler) -> Element {
     let (text, action) = match failed {
