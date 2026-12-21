@@ -1,192 +1,70 @@
-//! Time series queries (DPS, HPS, DTPS over time).
+//! Time series queries: one entity's chart series and the group chart.
 
 use super::*;
 
-/// Configuration for time series queries.
-struct TimeSeriesConfig<'a> {
-    /// Column to sum ("dmg_amount" or "heal_amount")
-    value_column: &'static str,
-    /// Which side of the event the entity is on ("source" or "target")
-    entity: &'static str,
-    /// Optional entity selector: a name, or `id:<instance>` for one NPC spawn
-    entity_filter: Option<&'a str>,
-    /// Exclude self-damage (source_id == target_id) from aggregation.
-    /// Only set for outgoing damage, matching the breakdown/overview pattern.
-    exclude_self_damage: bool,
-}
-
 impl EncounterQuery<'_> {
-    /// Generic time series query - buckets values over time with optional entity filter.
-    async fn query_time_series(
+    /// One entity's DPS, HPS, EHPS, DTPS, EHT and HP% over time, on one spine.
+    /// The sums come from one pass: outgoing values where the entity is the
+    /// source (DPS without self-damage), incoming where it is the target.
+    pub async fn entity_time_series(
         &self,
         bucket_ms: i64,
-        config: TimeSeriesConfig<'_>,
+        entity: Option<&str>,
         time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
+    ) -> Result<EntityTimeSeries, String> {
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
-        let value_col = config.value_column;
-
-        // Base conditions for time range (used for bounds calculation)
-        let mut tr_conditions = vec!["combat_time_secs IS NOT NULL".to_string()];
-        if let Some(tr) = time_range {
-            tr_conditions.push(tr.sql_filter());
-        }
-        let tr_filter = format!("WHERE {}", tr_conditions.join(" AND "));
-
-        // Entity-specific conditions (used for value aggregation)
-        let mut entity_conditions = tr_conditions.clone();
-        if config.exclude_self_damage {
-            entity_conditions.push("source_id != target_id".to_string());
-        }
-        if let Some(sel) = config.entity_filter {
-            entity_conditions.push(entity_match_sql(config.entity, sel));
-        }
-        let entity_filter = format!("WHERE {}", entity_conditions.join(" AND "));
-
+        let tr_filter = in_combat_filter(time_range);
+        let (src, tgt, entity_filter) = match entity {
+            Some(sel) => {
+                let (src, tgt) = (entity_match_sql("source", sel), entity_match_sql("target", sel));
+                let filter = format!("AND ({src} OR {tgt})");
+                (src, tgt, filter)
+            }
+            None => ("TRUE".to_string(), "TRUE".to_string(), String::new()),
+        };
+        let spine = bucket_spine(bucket_secs, &tr_filter);
+        let sum = |cond: &str, col: &str| format!("CAST(SUM(CASE WHEN {cond} THEN {col} END) AS DOUBLE)");
         let batches = self
             .sql(&format!(
-                r#"
-WITH bounds AS (
-    SELECT
-        CAST(MIN(FLOOR(combat_time_secs / {bucket_secs})) as BIGINT) as min_bucket,
-        CAST(MAX(FLOOR(combat_time_secs / {bucket_secs})) as BIGINT) as max_bucket
-    FROM events
-    {tr_filter}
-),
-time_series AS (
-    SELECT
-      unnest(generate_series(bounds.min_bucket, bounds.max_bucket, 1)) * {bucket_secs} * 1000 AS bucket_start_ms
-    FROM bounds
-),
-entity_ts AS (
-    SELECT CAST(FLOOR(combat_time_secs / {bucket_secs}) * {bucket_secs} * 1000 AS BIGINT) as bucket_start_ms,
-           SUM({value_col}) as total_value
-    FROM events
-    {entity_filter}
-    GROUP BY bucket_start_ms
-)
-SELECT
-    time_series.bucket_start_ms,
-    COALESCE(entity_ts.total_value, 0) as total_value
-FROM time_series
-LEFT JOIN entity_ts ON time_series.bucket_start_ms = entity_ts.bucket_start_ms
-ORDER BY time_series.bucket_start_ms
-            "#
+                "WITH {spine},
+                 entity_ts AS (
+                     SELECT CAST(FLOOR(combat_time_secs / {bucket_secs}) * {bucket_secs} * 1000 AS BIGINT) AS bucket_start_ms,
+                            {dps} AS dps, {hps} AS hps, {ehps} AS ehps, {dtps} AS dtps, {eht} AS eht
+                     FROM events {tr_filter} {entity_filter}
+                     GROUP BY bucket_start_ms
+                 )
+                 SELECT time_series.bucket_start_ms,
+                        COALESCE(dps, 0), COALESCE(hps, 0), COALESCE(ehps, 0), COALESCE(dtps, 0), COALESCE(eht, 0)
+                 FROM time_series
+                 LEFT JOIN entity_ts ON time_series.bucket_start_ms = entity_ts.bucket_start_ms
+                 ORDER BY time_series.bucket_start_ms",
+                dps = sum(&format!("{src} AND source_id != target_id"), "dmg_amount"),
+                hps = sum(&src, "heal_amount"),
+                ehps = sum(&src, "heal_effective"),
+                dtps = sum(&tgt, "dmg_amount"),
+                eht = sum(&tgt, "heal_effective"),
             ))
             .await?;
 
-        let mut results = Vec::new();
+        let mut out = EntityTimeSeries::default();
         for batch in &batches {
             let buckets = col_i64(batch, 0)?;
-            let values = col_f64(batch, 1)?;
-            for i in 0..batch.num_rows() {
-                results.push(TimeSeriesPoint {
-                    bucket_start_ms: buckets[i],
-                    total_value: values[i],
-                });
+            let series = [&mut out.dps, &mut out.hps, &mut out.ehps, &mut out.dtps, &mut out.eht];
+            for (idx, points) in series.into_iter().enumerate() {
+                let values = col_f64(batch, idx + 1)?;
+                points.extend(
+                    buckets
+                        .iter()
+                        .zip(values)
+                        .map(|(&bucket_start_ms, total_value)| TimeSeriesPoint {
+                            bucket_start_ms,
+                            total_value,
+                        }),
+                );
             }
         }
-        Ok(results)
-    }
-
-    /// Query DPS (damage per second) over time, bucketed by time interval.
-    pub async fn dps_over_time(
-        &self,
-        bucket_ms: i64,
-        source_name: Option<&str>,
-        time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.query_time_series(
-            bucket_ms,
-            TimeSeriesConfig {
-                value_column: "dmg_amount",
-                entity: "source",
-                entity_filter: source_name,
-                exclude_self_damage: true,
-            },
-            time_range,
-        )
-        .await
-    }
-
-    /// Query HPS (healing per second) over time, bucketed by time interval.
-    pub async fn hps_over_time(
-        &self,
-        bucket_ms: i64,
-        source_name: Option<&str>,
-        time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.query_time_series(
-            bucket_ms,
-            TimeSeriesConfig {
-                value_column: "heal_amount",
-                entity: "source",
-                entity_filter: source_name,
-                exclude_self_damage: false,
-            },
-            time_range,
-        )
-        .await
-    }
-
-    /// Query EHPS (effective healing per second) over time, bucketed by time interval.
-    pub async fn ehps_over_time(
-        &self,
-        bucket_ms: i64,
-        source_name: Option<&str>,
-        time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.query_time_series(
-            bucket_ms,
-            TimeSeriesConfig {
-                value_column: "heal_effective",
-                entity: "source",
-                entity_filter: source_name,
-                exclude_self_damage: false,
-            },
-            time_range,
-        )
-        .await
-    }
-
-    /// Query EHT (effective healing taken per second) over time for a target entity.
-    pub async fn eht_over_time(
-        &self,
-        bucket_ms: i64,
-        target_name: Option<&str>,
-        time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.query_time_series(
-            bucket_ms,
-            TimeSeriesConfig {
-                value_column: "heal_effective",
-                entity: "target",
-                entity_filter: target_name,
-                exclude_self_damage: false,
-            },
-            time_range,
-        )
-        .await
-    }
-
-    /// Query DTPS (damage taken per second) over time for a target entity.
-    pub async fn dtps_over_time(
-        &self,
-        bucket_ms: i64,
-        target_name: Option<&str>,
-        time_range: Option<&TimeRange>,
-    ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.query_time_series(
-            bucket_ms,
-            TimeSeriesConfig {
-                value_column: "dmg_amount",
-                entity: "target",
-                entity_filter: target_name,
-                exclude_self_damage: false,
-            },
-            time_range,
-        )
-        .await
+        out.hp = self.hp_over_time(bucket_ms, entity, time_range).await?;
+        Ok(out)
     }
 
     /// Query HP% over time for an entity, taking the last HP% per bucket.
@@ -194,7 +72,7 @@ ORDER BY time_series.bucket_start_ms
     /// Picks the last event per time bucket (by line_number) and returns
     /// hp_pct, current_hp, max_hp. Missing buckets are forward-filled with
     /// the last known value to avoid fake-zero spikes.
-    pub async fn hp_over_time(
+    async fn hp_over_time(
         &self,
         bucket_ms: i64,
         entity_name: Option<&str>,
@@ -203,39 +81,23 @@ ORDER BY time_series.bucket_start_ms
         use datafusion::arrow::array::{Float64Array, Int32Array, Int64Array};
 
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
-
-        let mut tr_conditions = vec!["combat_time_secs IS NOT NULL".to_string()];
-        if let Some(tr) = time_range {
-            tr_conditions.push(tr.sql_filter());
-        }
-        let tr_filter = format!("WHERE {}", tr_conditions.join(" AND "));
+        let tr_filter = in_combat_filter(time_range);
 
         // Without a selector every row qualifies, matching the old COALESCE(NULL, col) = col trick
         let (src_match, tgt_match) = match entity_name {
             Some(sel) => (entity_match_sql("source", sel), entity_match_sql("target", sel)),
             None => ("TRUE".to_string(), "TRUE".to_string()),
         };
-        let mut entity_conditions = tr_conditions.clone();
-        if entity_name.is_some() {
-            entity_conditions.push(format!("({src_match} OR {tgt_match})"));
-        }
-        let entity_filter = format!("WHERE {}", entity_conditions.join(" AND "));
+        let entity_filter = match entity_name {
+            Some(_) => format!("{tr_filter} AND ({src_match} OR {tgt_match})"),
+            None => tr_filter.clone(),
+        };
+        let spine = bucket_spine(bucket_secs, &tr_filter);
 
         let batches = self
             .sql(&format!(
                 r#"
-WITH bounds AS (
-    SELECT
-        CAST(MIN(FLOOR(combat_time_secs / {bucket_secs})) as BIGINT) as min_bucket,
-        CAST(MAX(FLOOR(combat_time_secs / {bucket_secs})) as BIGINT) as max_bucket
-    FROM events
-    {tr_filter}
-),
-time_series AS (
-    SELECT
-      unnest(generate_series(bounds.min_bucket, bounds.max_bucket, 1)) * {bucket_secs} * 1000 AS bucket_start_ms
-    FROM bounds
-),
+WITH {spine},
 hp_events AS (
     SELECT
         CAST(FLOOR(combat_time_secs / {bucket_secs}) * {bucket_secs} * 1000 AS BIGINT) as bucket_start_ms,
@@ -485,4 +347,28 @@ impl EncounterQuery<'_> {
         }
         Ok(out)
     }
+}
+
+/// `WHERE` for in-combat rows, optionally inside a time range
+fn in_combat_filter(time_range: Option<&TimeRange>) -> String {
+    match time_range {
+        Some(tr) => format!("WHERE combat_time_secs IS NOT NULL AND {}", tr.sql_filter()),
+        None => "WHERE combat_time_secs IS NOT NULL".to_string(),
+    }
+}
+
+/// `bounds` and `time_series` CTEs: every bucket from the first to the last
+/// row matching `filter`, so empty buckets still appear
+fn bucket_spine(bucket_secs: f64, filter: &str) -> String {
+    format!(
+        "bounds AS (
+            SELECT CAST(MIN(FLOOR(combat_time_secs / {bucket_secs})) AS BIGINT) AS min_bucket,
+                   CAST(MAX(FLOOR(combat_time_secs / {bucket_secs})) AS BIGINT) AS max_bucket
+            FROM events {filter}
+        ),
+        time_series AS (
+            SELECT unnest(generate_series(bounds.min_bucket, bounds.max_bucket, 1)) * {bucket_secs} * 1000 AS bucket_start_ms
+            FROM bounds
+        )"
+    )
 }

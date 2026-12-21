@@ -5,9 +5,8 @@
 use baras_core::query::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
     CombatLogSortColumn, DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow,
-    EncounterTimeline, EntityBreakdown, GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath,
+    EncounterTimeline, EntityBreakdown, EntityTimeSeries, GroupMetric, GroupTimeSeries, NpcHealthRow, PlayerDeath,
     RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport, TimeRange,
-    TimeSeriesPoint,
 };
 use tauri::State;
 
@@ -73,20 +72,20 @@ pub async fn query_raid_overview(
         .await
 }
 
-/// Query DPS over time with specified bucket size.
+/// One entity's chart series (DPS, HPS, EHPS, DTPS, EHT, HP%) over time.
 #[tauri::command]
-pub async fn query_dps_over_time(
+pub async fn query_entity_time_series(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
     bucket_ms: i64,
-    source_name: Option<String>,
+    entity: Option<String>,
     time_range: Option<TimeRange>,
-) -> Result<Vec<TimeSeriesPoint>, String> {
+) -> Result<EntityTimeSeries, String> {
     handle
         .register_encounter(encounter_idx)
         .await?
         .query()
-        .dps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
+        .entity_time_series(bucket_ms, entity.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -189,91 +188,6 @@ pub async fn query_encounter_timeline(
         .await?
         .query()
         .encounter_timeline()
-        .await
-}
-
-/// Query HPS over time with specified bucket size.
-#[tauri::command]
-pub async fn query_hps_over_time(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    source_name: Option<String>,
-    time_range: Option<TimeRange>,
-) -> Result<Vec<TimeSeriesPoint>, String> {
-    handle
-        .register_encounter(encounter_idx)
-        .await?
-        .query()
-        .hps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
-        .await
-}
-
-/// Query EHPS (effective healing) over time with specified bucket size.
-#[tauri::command]
-pub async fn query_ehps_over_time(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    source_name: Option<String>,
-    time_range: Option<TimeRange>,
-) -> Result<Vec<TimeSeriesPoint>, String> {
-    handle
-        .register_encounter(encounter_idx)
-        .await?
-        .query()
-        .ehps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
-        .await
-}
-
-/// Query EHT (effective healing taken) over time with specified bucket size.
-#[tauri::command]
-pub async fn query_eht_over_time(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<String>,
-    time_range: Option<TimeRange>,
-) -> Result<Vec<TimeSeriesPoint>, String> {
-    handle
-        .register_encounter(encounter_idx)
-        .await?
-        .query()
-        .eht_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
-        .await
-}
-
-/// Query HP% over time with specified bucket size.
-#[tauri::command]
-pub async fn query_hp_over_time(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<String>,
-    time_range: Option<TimeRange>,
-) -> Result<Vec<HpPoint>, String> {
-    handle
-        .register_encounter(encounter_idx)
-        .await?
-        .query()
-        .hp_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
-        .await
-}
-
-/// Query DTPS over time with specified bucket size.
-#[tauri::command]
-pub async fn query_dtps_over_time(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<String>,
-    time_range: Option<TimeRange>,
-) -> Result<Vec<TimeSeriesPoint>, String> {
-    handle
-        .register_encounter(encounter_idx)
-        .await?
-        .query()
-        .dtps_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
         .await
 }
 

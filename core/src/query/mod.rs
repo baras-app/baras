@@ -53,8 +53,8 @@ pub use baras_types::{
     CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapDamageRow, DeathRecapDamageSource,
     DeathRecapDefensive, DeathRecapEffect, DeathRecapEvent, DeathRecapEventKind, DeathRecapHealRow,
     DeathRecapHealSource, DeathRecapHpPoint, DeathRecapKillingBlow, EffectChartData, EffectUptimeCell, EffectWindow,
-    EncounterTimeline, EntityBreakdown, GcdSlot, GroupMetric, GroupTimeSeries, GroupedEntityNames, HpPoint,
-    NpcHealthRow, PhaseSegment, PlayerDeath, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis,
+    EncounterTimeline, EntityBreakdown, EntityTimeSeries, GcdSlot, GroupMetric, GroupTimeSeries, GroupedEntityNames,
+    HpPoint, NpcHealthRow, PhaseSegment, PlayerDeath, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis,
     RotationCycle, RotationEvent, SortDirection, StuckVerdict, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 

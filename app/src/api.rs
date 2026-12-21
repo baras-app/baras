@@ -1490,10 +1490,10 @@ pub async fn install_update() -> Result<(), String> {
 pub use baras_types::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
     CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapEventKind, DefensiveReport,
-    EffectChartData, EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown, GroupMetric,
-    GroupTimeSeries, GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment, PlayerDeath, PvpFaction,
-    RaidDebuffCell, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport,
-    TimeRange, TimeSeriesPoint,
+    EffectChartData, EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown,
+    EntityTimeSeries, GroupMetric, GroupTimeSeries, GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment,
+    PlayerDeath, PvpFaction, RaidDebuffCell, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis,
+    SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 
 /// Query ability breakdown for an encounter and data tab.
@@ -1645,19 +1645,19 @@ pub async fn query_npc_health(encounter_idx: Option<u32>, time_range: Option<&Ti
     from_js(result)
 }
 
-/// Query DPS over time with specified bucket size.
-pub async fn query_dps_over_time(
+/// One entity's chart series (DPS, HPS, EHPS, DTPS, EHT, HP%) over time.
+pub async fn query_entity_time_series(
     encounter_idx: Option<u32>,
     bucket_ms: i64,
-    source_name: Option<&str>,
+    entity: Option<&str>,
     time_range: Option<&TimeRange>,
-) -> Option<Vec<TimeSeriesPoint>> {
+) -> Option<EntityTimeSeries> {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
     js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "sourceName", &to_js(&source_name));
+    js_set(&obj, "entity", &to_js(&entity));
     js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_dps_over_time", obj.into()).await;
+    let result = invoke_query("query_entity_time_series", obj.into()).await;
     from_js(result)
 }
 
@@ -1879,86 +1879,6 @@ pub async fn compare_pulls(
     js_set(&obj, "cut", &to_js(cut));
     let value = try_invoke("compare_pulls", obj.into()).await?;
     from_js(value).ok_or_else(|| "Failed to read the comparison".to_string())
-}
-
-/// Query HPS over time with specified bucket size.
-pub async fn query_hps_over_time(
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    source_name: Option<&str>,
-    time_range: Option<&TimeRange>,
-) -> Option<Vec<TimeSeriesPoint>> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "sourceName", &to_js(&source_name));
-    js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_hps_over_time", obj.into()).await;
-    from_js(result)
-}
-
-/// Query EHPS (effective healing) over time with specified bucket size.
-pub async fn query_ehps_over_time(
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    source_name: Option<&str>,
-    time_range: Option<&TimeRange>,
-) -> Option<Vec<TimeSeriesPoint>> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "sourceName", &to_js(&source_name));
-    js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_ehps_over_time", obj.into()).await;
-    from_js(result)
-}
-
-/// Query EHT (effective healing taken) over time with specified bucket size.
-pub async fn query_eht_over_time(
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<&str>,
-    time_range: Option<&TimeRange>,
-) -> Option<Vec<TimeSeriesPoint>> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "targetName", &to_js(&target_name));
-    js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_eht_over_time", obj.into()).await;
-    from_js(result)
-}
-
-/// Query DTPS over time with specified bucket size.
-pub async fn query_dtps_over_time(
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<&str>,
-    time_range: Option<&TimeRange>,
-) -> Option<Vec<TimeSeriesPoint>> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "targetName", &to_js(&target_name));
-    js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_dtps_over_time", obj.into()).await;
-    from_js(result)
-}
-
-/// Query HP% over time with specified bucket size.
-pub async fn query_hp_over_time(
-    encounter_idx: Option<u32>,
-    bucket_ms: i64,
-    target_name: Option<&str>,
-    time_range: Option<&TimeRange>,
-) -> Option<Vec<HpPoint>> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
-    js_set(&obj, "targetName", &to_js(&target_name));
-    js_set(&obj, "timeRange", &to_js(&time_range));
-    let result = invoke_query("query_hp_over_time", obj.into()).await;
-    from_js(result)
 }
 
 /// Query effect uptime statistics for charts panel.

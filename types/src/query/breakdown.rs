@@ -440,6 +440,17 @@ pub struct HpPoint {
     pub max_hp: i64,
 }
 
+/// One entity's chart series, all on the same time spine
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct EntityTimeSeries {
+    pub dps: Vec<TimeSeriesPoint>,
+    pub hps: Vec<TimeSeriesPoint>,
+    pub ehps: Vec<TimeSeriesPoint>,
+    pub dtps: Vec<TimeSeriesPoint>,
+    pub eht: Vec<TimeSeriesPoint>,
+    pub hp: Vec<HpPoint>,
+}
+
 /// Time window when an effect was active (for chart highlighting).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectWindow {

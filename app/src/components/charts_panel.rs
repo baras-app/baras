@@ -782,50 +782,21 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                 Some(&tr)
             };
 
-            // Fetch all data series first, then batch-write signals to trigger
-            // only one chart redraw instead of up to 5 intermediate redraws.
-            // Without batching, each .set() between .await points allows the
-            // runtime to process re-renders, causing visible chart flicker.
-            // The series are independent, so they are requested together.
-            use futures_util::future::join3;
-            let ((new_dps, new_hps, new_ehps), (new_dtps, new_eht, new_hp)) = futures_util::future::join(
-                join3(
-                    api::query_dps_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                    api::query_hps_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                    api::query_ehps_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                ),
-                join3(
-                    api::query_dtps_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                    api::query_eht_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                    api::query_hp_over_time(idx, bucket_ms, Some(&entity), tr_opt),
-                ),
-            )
-            .await;
+            // One query returns every series; writing them with no .await in
+            // between lets Dioxus coalesce them into a single chart redraw
+            let series = api::query_entity_time_series(idx, bucket_ms, Some(&entity), tr_opt).await;
 
-            // Check epoch once after all fetches — discard if stale
+            // Discard if the entity or range changed while this was loading
             if *load_epoch.read() != current_gen {
                 return;
             }
-
-            // Batch-write all signals without any .await between them so
-            // Dioxus coalesces them into a single re-render
-            if let Some(data) = new_dps {
-                dps_data.set(data);
-            }
-            if let Some(data) = new_hps {
-                hps_data.set(data);
-            }
-            if let Some(data) = new_ehps {
-                ehps_data.set(data);
-            }
-            if let Some(data) = new_dtps {
-                dtps_data.set(data);
-            }
-            if let Some(data) = new_eht {
-                eht_data.set(data);
-            }
-            if let Some(data) = new_hp {
-                hp_data.set(data);
+            if let Some(series) = series {
+                dps_data.set(series.dps);
+                hps_data.set(series.hps);
+                ehps_data.set(series.ehps);
+                dtps_data.set(series.dtps);
+                eht_data.set(series.eht);
+                hp_data.set(series.hp);
             }
 
             loading.set(false);
