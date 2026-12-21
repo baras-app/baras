@@ -498,6 +498,16 @@ impl OverlayManager {
     }
 
     pub async fn toggle_move_mode(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
+        // Auto-hidden overlays are not spawned: unlocking brings them up, locking hides them again
+        let unlocking = !state.lock().map_err(|e| e.to_string())?.move_mode;
+        if unlocking && service.shared.auto_hide.is_auto_hidden() {
+            let config = service.config().await;
+            if config.overlay_behavior.overlays_visible {
+                let enabled = Self::enabled_kinds(&config.overlay_settings);
+                Self::show_and_save(enabled, state, service, &config).await?;
+            }
+        }
+
         let (txs, new_mode, raid_tx) = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             if !s.any_running() {
