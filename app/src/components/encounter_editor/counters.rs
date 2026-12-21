@@ -6,6 +6,7 @@ use crate::components::def_list::{
 };
 use crate::components::editor_common::{ENCOUNTER_ORIGIN, Origin, OriginBadge, OriginFilter, origin_counts};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossWithPath, CounterDefinition, EncounterItem, EntityFilter, Trigger};
 
 use super::InlineNameCreator;
@@ -86,8 +87,8 @@ pub fn CountersTab(
     hide_disabled_counters: WriteSignal<bool>,
     on_change: EventHandler<Vec<CounterDefinition>>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
+    let mut toast = use_toast();
     let guard = use_drawer_guard();
     let counters = boss_with_path.boss.counters.clone();
     let builtin_counter_ids = boss_with_path.builtin_counter_ids.clone();
@@ -128,7 +129,6 @@ pub fn CountersTab(
                             PasteItemButton {
                                 kind: "counter",
                                 boss: bwp.clone(),
-                                on_status,
                                 on_pasted: move |item| if let EncounterItem::Counter(pasted) = item {
                                     let pasted_key = pasted.id.clone();
                                     let mut current = counters_for_paste.clone();
@@ -154,10 +154,10 @@ pub fn CountersTab(
                                                 current.push(created);
                                                 on_change.call(current);
                                                 expanded_counter.set(Some(created_id));
-                                                on_status.call(("Created".to_string(), false));
+                                                toast.show("Created", ToastSeverity::Success);
                                             }
-                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                            Err(e) => on_status.call((e, true)),
+                                            Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
+                                            Err(e) => toast.show(e, ToastSeverity::Normal),
                                         }
                                     });
                                 }
@@ -199,7 +199,6 @@ pub fn CountersTab(
                                         },
                                         on_change: on_change,
                                         on_refetch: on_refetch,
-                                        on_status: on_status,
                                         on_collapse: move |_| expanded_counter.set(None),
                                         all_counters: counters_for_row,
                                     }
@@ -229,9 +228,9 @@ fn CounterRow(
     on_toggle: EventHandler<()>,
     on_change: EventHandler<Vec<CounterDefinition>>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
     on_collapse: EventHandler<()>,
 ) -> Element {
+    let mut toast = use_toast();
     let mut is_dirty = use_signal(|| false);
 
     rsx! {
@@ -278,17 +277,16 @@ fn CounterRow(
                                     current[idx] = updated.clone();
                                     on_change.call(current);
                                 }
-                                on_status.call(("Saving...".to_string(), false));
                                 let boss_id = bwp_for_save.boss.id.clone();
                                 let file_path = bwp_for_save.file_path.clone();
                                 let item = EncounterItem::Counter(updated);
                                 spawn(async move {
                                     match api::update_encounter_item(&boss_id, &file_path, &item, None).await {
                                         Ok(_) => {
-                                            on_status.call(("Saved".to_string(), false));
+                                            toast.show("Saved", ToastSeverity::Success);
                                             on_refetch.call(());
                                         }
-                                        Err(_) => on_status.call(("Failed to save".to_string(), true)),
+                                        Err(_) => toast.show("Failed to save", ToastSeverity::Normal),
                                     }
                                 });
                             },
@@ -302,7 +300,7 @@ fn CounterRow(
                                         match api::delete_encounter_item("counter", &counter_to_delete.id, &boss_id, &file_path).await {
                                             Ok(_) => {
                                                 if is_reset {
-                                                    on_status.call(("Reset to built-in".to_string(), false));
+                                                    toast.show("Reset to built-in", ToastSeverity::Success);
                                                     on_collapse.call(());
                                                     on_refetch.call(());
                                                 } else {
@@ -312,11 +310,11 @@ fn CounterRow(
                                                         .collect();
                                                     on_change.call(updated);
                                                     on_collapse.call(());
-                                                    on_status.call(("Deleted".to_string(), false));
+                                                    toast.show("Deleted", ToastSeverity::Success);
                                                 }
                                             }
                                             Err(err) => {
-                                                on_status.call((err, true));
+                                                toast.show(err, ToastSeverity::Normal);
                                             }
                                         }
                                     });

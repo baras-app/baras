@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::BossWithPath;
 
 #[component]
@@ -8,7 +9,6 @@ pub fn EditorHeader(
     area_name: String,
     boss: Option<BossWithPath>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
     on_export_area: EventHandler<()>,
     on_import: EventHandler<()>,
     /// Offered only for an area the user created
@@ -29,7 +29,7 @@ pub fn EditorHeader(
             }
             div { class: "editor-header-actions",
                 if let Some(bwp) = boss.clone() {
-                    BossActions { bwp, on_refetch, on_status }
+                    BossActions { bwp, on_refetch }
                 }
                 if let Some(delete_area) = on_delete_area.filter(|_| confirm_delete_area()) {
                     span { class: "flex items-center gap-xs",
@@ -86,7 +86,8 @@ pub fn EditorHeader(
 }
 
 #[component]
-fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: EventHandler<(String, bool)>) -> Element {
+fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>) -> Element {
+    let mut toast = use_toast();
     let (id, path) = (bwp.boss.id.clone(), bwp.file_path.clone());
     let is_final = bwp.boss.is_final_boss;
     let enabled = bwp.boss.enabled;
@@ -103,7 +104,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
                 spawn(async move {
                     match api::update_boss_is_final_boss(&bid, &fp, !is_final).await {
                         Ok(()) => on_refetch.call(()),
-                        Err(e) => on_status.call((e, true)),
+                        Err(e) => toast.show(e, ToastSeverity::Normal),
                     }
                 });
             },
@@ -117,7 +118,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
                 spawn(async move {
                     match api::update_boss_enabled(&bid, &fp, !enabled).await {
                         Ok(()) => on_refetch.call(()),
-                        Err(e) => on_status.call((e, true)),
+                        Err(e) => toast.show(e, ToastSeverity::Normal),
                     }
                 });
             },
@@ -130,9 +131,9 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
                 let (bid, fp) = (id.clone(), path.clone());
                 spawn(async move {
                     match export_encounter(Some(&bid), &fp, &bid).await {
-                        Ok(true) => on_status.call(("Boss exported".to_string(), false)),
+                        Ok(true) => toast.show("Boss exported", ToastSeverity::Success),
                         Ok(false) => {}
-                        Err(e) => on_status.call((e, true)),
+                        Err(e) => toast.show(e, ToastSeverity::Normal),
                     }
                 });
             },
@@ -149,10 +150,10 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
                         spawn(async move {
                             match api::delete_boss(&bid, &fp).await {
                                 Ok(()) => {
-                                    on_status.call(("Boss deleted".to_string(), false));
+                                    toast.show("Boss deleted", ToastSeverity::Success);
                                     on_refetch.call(());
                                 }
-                                Err(e) => on_status.call((e, true)),
+                                Err(e) => toast.show(e, ToastSeverity::Normal),
                             }
                         });
                     },

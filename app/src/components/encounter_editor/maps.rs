@@ -9,6 +9,7 @@ use crate::api;
 use crate::components::editor_common::FormCard;
 use crate::components::editor_drawer::EditorDrawer;
 use crate::components::form_fields::{CheckField, NumberField, PickField, TextField};
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::BossWithPath;
 
 fn opt_text(value: Option<f32>) -> String {
@@ -50,11 +51,8 @@ fn RectFields(rect: MapRect, on_change: EventHandler<MapRect>) -> Element {
 }
 
 #[component]
-pub fn MapsTab(
-    boss_with_path: BossWithPath,
-    on_change: EventHandler<Vec<MapDefinition>>,
-    on_status: EventHandler<(String, bool)>,
-) -> Element {
+pub fn MapsTab(boss_with_path: BossWithPath, on_change: EventHandler<Vec<MapDefinition>>) -> Element {
+    let mut toast = use_toast();
     let mut maps = use_signal(|| boss_with_path.boss.maps.clone());
     let mut is_dirty = use_signal(|| false);
     let mut is_saving = use_signal(|| false);
@@ -68,7 +66,7 @@ pub fn MapsTab(
         }
         let to_save = maps();
         if let Some((index, problem)) = to_save.iter().enumerate().find_map(|(i, m)| Some((i, m.problem()?))) {
-            on_status.call((format!("Map {} {problem}", index + 1), true));
+            toast.show(format!("Map {} {problem}", index + 1), ToastSeverity::Normal);
             return;
         }
         let (boss_id, file_path) = (boss_id.clone(), file_path.clone());
@@ -78,9 +76,9 @@ pub fn MapsTab(
                 Ok(_) => {
                     on_change.call(to_save);
                     is_dirty.set(false);
-                    on_status.call(("Maps saved".to_string(), false));
+                    toast.show("Maps saved", ToastSeverity::Success);
                 }
-                Err(e) => on_status.call((format!("Failed to save: {}", e), true)),
+                Err(e) => toast.show(format!("Failed to save: {}", e), ToastSeverity::Normal),
             }
             is_saving.set(false);
         });

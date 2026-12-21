@@ -4,6 +4,7 @@ use crate::api;
 use crate::components::ability_icon::ColorIcon;
 use crate::components::def_list::{Column, NoteMark};
 use crate::components::editor_common::{Origin, OriginBadge};
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossTimerDefinition, BossWithPath, EncounterItem};
 
 use super::tabs::EncounterData;
@@ -54,9 +55,9 @@ pub(super) fn TimerRow(
     on_toggle: EventHandler<()>,
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
     on_collapse: EventHandler<()>,
 ) -> Element {
+    let mut toast = use_toast();
     let mut is_dirty = use_signal(|| false);
     let color_hex = format!("#{:02x}{:02x}{:02x}", timer.color[0], timer.color[1], timer.color[2]);
     let shown = !timer.roles.is_empty();
@@ -73,7 +74,7 @@ pub(super) fn TimerRow(
         spawn(async move {
             let item = EncounterItem::Timer(updated);
             if let Err(e) = api::update_encounter_item(&boss_id, &file_path, &item, None).await {
-                on_status.call((format!("Failed to save: {e}"), true));
+                toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal);
             }
             on_refetch.call(());
         });
@@ -177,7 +178,6 @@ pub(super) fn TimerRow(
                     encounter_data,
                     on_change,
                     on_refetch,
-                    on_status,
                     on_collapse,
                     on_dirty: move |dirty: bool| is_dirty.set(dirty),
                 }

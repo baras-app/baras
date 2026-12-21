@@ -176,6 +176,7 @@ pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Elem
 }
 
 use crate::api;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{AreaListItem, BossWithPath, ImportPreview, Ui};
 
 pub use tabs::BossTabs;
@@ -230,19 +231,10 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
     let mut show_new_area = use_signal(|| false);
     let mut show_new_boss = use_signal(|| false);
     let mut bosses_open = use_signal(|| true);
-    let mut status_message = use_signal(|| None::<(String, bool)>);
+    let mut toast = use_toast();
 
     let mut import_preview = use_signal(|| None::<ImportPreview>);
     let mut import_toml_content = use_signal(String::new);
-
-    use_effect(move || {
-        if status_message().is_some() {
-            spawn(async move {
-                gloo_timers::future::TimeoutFuture::new(3000).await;
-                status_message.set(None);
-            });
-        }
-    });
 
     use_effect(move || {
         spawn(async move {
@@ -329,9 +321,9 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
             let stem = area.name.to_lowercase().replace(' ', "_");
             spawn(async move {
                 match export_encounter(None, &area.file_path, &stem).await {
-                    Ok(true) => status_message.set(Some(("Area exported".to_string(), false))),
+                    Ok(true) => toast.show("Area exported", ToastSeverity::Success),
                     Ok(false) => {}
-                    Err(e) => status_message.set(Some((e, true))),
+                    Err(e) => toast.show(e, ToastSeverity::Normal),
                 }
             });
         }
@@ -345,10 +337,10 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                         import_toml_content.set(content);
                         import_preview.set(Some(preview));
                     }
-                    Err(e) => status_message.set(Some((e, true))),
+                    Err(e) => toast.show(e, ToastSeverity::Normal),
                 },
                 Ok(None) => {}
-                Err(e) => status_message.set(Some((e, true))),
+                Err(e) => toast.show(e, ToastSeverity::Normal),
             }
         });
     };
@@ -367,9 +359,9 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                     if let Some(a) = api::get_area_index().await {
                         areas.set(a);
                     }
-                    status_message.set(Some(("Area deleted".to_string(), false)));
+                    toast.show("Area deleted", ToastSeverity::Success);
                 }
-                Err(e) => status_message.set(Some((e, true))),
+                Err(e) => toast.show(e, ToastSeverity::Normal),
             }
         });
     };
@@ -454,7 +446,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                         area_name: area.name.clone(),
                         boss: open_boss.clone(),
                         on_refetch: refetch_bosses,
-                        on_status: move |msg| status_message.set(Some(msg)),
                         on_export_area: export_area,
                         on_import: import_into_area,
                         on_delete_area: area.is_user.then_some(EventHandler::new(delete_area)),
@@ -473,9 +464,9 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                                     if let Some(b) = api::fetch_area_bosses(&fp).await {
                                                         bosses.set(b);
                                                     }
-                                                    status_message.set(Some(("Boss created".to_string(), false)));
+                                                    toast.show("Boss created", ToastSeverity::Success);
                                                 }
-                                                Err(e) => status_message.set(Some((e, true))),
+                                                Err(e) => toast.show(e, ToastSeverity::Normal),
                                             }
                                         });
                                         show_new_boss.set(false);
@@ -512,7 +503,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                             }
                         },
                         on_refetch: refetch_bosses,
-                        on_status: move |msg| status_message.set(Some(msg)),
                     }
                 } else if bosses.read().is_empty() {
                     div { class: "empty-state", "No bosses in this area yet" }
@@ -531,10 +521,10 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                 if let Some(a) = api::get_area_index().await {
                                     areas.set(a);
                                 }
-                                status_message.set(Some(("Area created".to_string(), false)));
+                                toast.show("Area created", ToastSeverity::Success);
                             }
                             Err(e) => {
-                                status_message.set(Some((e, true)));
+                                toast.show(e, ToastSeverity::Normal);
                             }
                         }
                     });
@@ -561,9 +551,9 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                 if let Some(a) = api::get_area_index().await {
                                     areas.set(a);
                                 }
-                                status_message.set(Some(("Import successful".to_string(), false)));
+                                toast.show("Import successful", ToastSeverity::Success);
                             }
-                            Err(e) => status_message.set(Some((e, true))),
+                            Err(e) => toast.show(e, ToastSeverity::Normal),
                         }
                     });
                     import_preview.set(None);
@@ -576,28 +566,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
             }
         }
 
-        if let Some((msg, is_error)) = status_message() {
-            div {
-                class: "toast",
-                style: "position: fixed; bottom: 20px; right: 20px; z-index: 1000; \
-                        padding: 12px 16px; border-radius: 6px; \
-                        background: var(--bg-input); border: 1px solid var(--border-strong); \
-                        box-shadow: 0 4px 12px rgba(0,0,0,0.5); \
-                        display: flex; align-items: center; gap: 12px;",
-                span {
-                    style: if is_error { "color: var(--color-error);" } else { "color: var(--color-success);" },
-                    if is_error { "✗" } else { "✓" }
-                }
-                span { "{msg}" }
-                button {
-                    title: "Dismiss",
-                    class: "btn btn-ghost btn-sm",
-                    style: "padding: 2px 6px; min-width: auto;",
-                    onclick: move |_| status_message.set(None),
-                    "×"
-                }
-            }
-        }
     }
 }
 

@@ -183,7 +183,6 @@ pub fn BossTabs(
     hide_disabled_counters: WriteSignal<bool>,
     on_boss_change: EventHandler<BossWithPath>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
     let guard = use_drawer_guard();
     let mut active_tab_enum = use_signal(|| {
@@ -276,7 +275,6 @@ pub fn BossTabs(
                                 on_boss_change.call(bwp);
                             },
                             on_refetch: on_refetch,
-                            on_status: on_status,
                         }
                     },
                     BossTab::Phases => rsx! {
@@ -291,7 +289,6 @@ pub fn BossTabs(
                                 on_boss_change.call(bwp);
                             },
                             on_refetch: on_refetch,
-                            on_status: on_status,
                         }
                     },
                     BossTab::Counters => rsx! {
@@ -306,7 +303,6 @@ pub fn BossTabs(
                                 on_boss_change.call(bwp);
                             },
                             on_refetch: on_refetch,
-                            on_status: on_status,
                         }
                     },
                     BossTab::Challenges => rsx! {
@@ -319,7 +315,6 @@ pub fn BossTabs(
                                 bwp.boss.challenges = updated_challenges;
                                 on_boss_change.call(bwp);
                             },
-                            on_status: on_status,
                         }
                     },
                     BossTab::Entities => rsx! {
@@ -331,7 +326,6 @@ pub fn BossTabs(
                                 bwp.boss.entities = updated_entities;
                                 on_boss_change.call(bwp);
                             },
-                            on_status: on_status,
                         }
                     },
                     BossTab::Maps => rsx! {
@@ -342,7 +336,6 @@ pub fn BossTabs(
                                 bwp.boss.maps = updated_maps;
                                 on_boss_change.call(bwp);
                             },
-                            on_status: on_status,
                         }
                     },
                     BossTab::Notes => rsx! {
@@ -353,7 +346,6 @@ pub fn BossTabs(
                                 bwp.boss.notes = updated_notes;
                                 on_boss_change.call(bwp);
                             },
-                            on_status: on_status,
                         }
                     },
                 }

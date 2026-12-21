@@ -31,8 +31,8 @@ pub(super) fn PasteItemButton(
     kind: &'static str,
     boss: BossWithPath,
     on_pasted: EventHandler<EncounterItem>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
+    let mut toast = use_toast();
     rsx! {
         button {
             class: "btn btn-sm",
@@ -47,9 +47,9 @@ pub(super) fn PasteItemButton(
                     match pasted {
                         Ok(item) => {
                             on_pasted.call(item);
-                            on_status.call(("Pasted".to_string(), false));
+                            toast.show("Pasted", ToastSeverity::Success);
                         }
-                        Err(e) => on_status.call((e, true)),
+                        Err(e) => toast.show(e, ToastSeverity::Normal),
                     }
                 });
             },

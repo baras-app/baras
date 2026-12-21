@@ -4,6 +4,7 @@ use crate::api;
 use crate::components::def_list::{ColSort, HideDisabled, ListCount, ListHead, name_sort, sort_by_column};
 use crate::components::editor_common::{ENCOUNTER_ORIGIN, Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{
     AlertTrigger, AudioConfig, BossTimerDefinition, BossWithPath, EncounterItem, TimerDisplayTarget, Trigger,
 };
@@ -68,8 +69,8 @@ pub fn TimersTab(
     hide_disabled_timers: WriteSignal<bool>,
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
+    let mut toast = use_toast();
     let guard = use_drawer_guard();
 
     let timers = boss_with_path.boss.timers.clone();
@@ -134,7 +135,7 @@ pub fn TimersTab(
                                 let file_path = bwp_bulk.file_path.clone();
                                 spawn(async move {
                                     if let Err(e) = api::set_all_timer_roles(&boss_id, &file_path, &new_roles).await {
-                                        on_status.call((format!("Failed to save: {e}"), true));
+                                        toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal);
                                     }
                                     on_refetch.call(());
                                 });
@@ -146,7 +147,6 @@ pub fn TimersTab(
                     PasteItemButton {
                         kind: "timer",
                         boss: boss_with_path.clone(),
-                        on_status,
                         on_pasted: move |item| if let EncounterItem::Timer(pasted) = item {
                             let pasted_id = pasted.id.clone();
                             let mut current = timers_for_paste.clone();
@@ -171,10 +171,10 @@ pub fn TimersTab(
                                         current.push(created);
                                         on_change.call(current);
                                         expanded_timer.set(Some(created_id));
-                                        on_status.call(("Created".to_string(), false));
+                                        toast.show("Created", ToastSeverity::Success);
                                     }
-                                    Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                    Err(e) => on_status.call((e, true)),
+                                    Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
+                                    Err(e) => toast.show(e, ToastSeverity::Normal),
                                 }
                             });
                         }
@@ -210,7 +210,6 @@ pub fn TimersTab(
                                         },
                                         on_change,
                                         on_refetch,
-                                        on_status,
                                         on_collapse: move |_| expanded_timer.set(None),
                                     }
                                 }

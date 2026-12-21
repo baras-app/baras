@@ -4,6 +4,7 @@ use crate::api;
 use crate::components::def_list::{ColSort, Column, ListCount, ListHead, NoteMark, name_sort, sort_by_column};
 use crate::components::editor_common::{ENCOUNTER_ORIGIN, Origin, OriginBadge, OriginFilter, origin_counts};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossWithPath, ChallengeColumns, ChallengeDefinition, ChallengeMetric, EncounterItem};
 
 use super::InlineNameCreator;
@@ -61,8 +62,8 @@ pub fn ChallengesTab(
     encounter_data: EncounterData,
     expanded_challenge: WriteSignal<Option<String>>,
     on_change: EventHandler<Vec<ChallengeDefinition>>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
+    let mut toast = use_toast();
     let guard = use_drawer_guard();
     let challenges = boss_with_path.boss.challenges.clone();
     let mut sorted_challenges = challenges.clone();
@@ -93,7 +94,6 @@ pub fn ChallengesTab(
                             PasteItemButton {
                                 kind: "challenge",
                                 boss: bwp.clone(),
-                                on_status,
                                 on_pasted: move |item| if let EncounterItem::Challenge(pasted) = item {
                                     let pasted_key = pasted.id.clone();
                                     let mut current = challenges_for_paste.clone();
@@ -119,10 +119,10 @@ pub fn ChallengesTab(
                                                 current.push(created);
                                                 on_change.call(current);
                                                 expanded_challenge.set(Some(created_id));
-                                                on_status.call(("Created".to_string(), false));
+                                                toast.show("Created", ToastSeverity::Success);
                                             }
-                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                            Err(e) => on_status.call((e, true)),
+                                            Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
+                                            Err(e) => toast.show(e, ToastSeverity::Normal),
                                         }
                                     });
                                 }
@@ -157,7 +157,6 @@ pub fn ChallengesTab(
                                             guard.switch(expanded_challenge, if is_expanded { None } else { Some(challenge_key.clone()) });
                                         },
                                         on_change: on_change,
-                                        on_status: on_status,
                                         on_collapse: move |_| expanded_challenge.set(None),
                                         all_challenges: challenges_for_row,
                                     }
@@ -184,9 +183,9 @@ fn ChallengeRow(
     encounter_data: EncounterData,
     on_toggle: EventHandler<()>,
     on_change: EventHandler<Vec<ChallengeDefinition>>,
-    on_status: EventHandler<(String, bool)>,
     on_collapse: EventHandler<()>,
 ) -> Element {
+    let mut toast = use_toast();
     let mut is_dirty = use_signal(|| false);
     let metric_label = challenge.metric.label();
     let condition_count = challenge.conditions.len();
@@ -242,7 +241,7 @@ fn ChallengeRow(
                             let item = EncounterItem::Challenge(updated);
                             spawn(async move {
                                 if let Err(e) = api::update_encounter_item(&boss_id, &file_path, &item, None).await {
-                                    on_status.call((format!("Failed to save: {e}"), true));
+                                    toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal);
                                 }
                             });
                         },
@@ -274,11 +273,10 @@ fn ChallengeRow(
                                 let boss_id = boss_id_save.clone();
                                 let file_path = file_path_save.clone();
                                 let item = EncounterItem::Challenge(updated);
-                                on_status.call(("Saving...".to_string(), false));
                                 spawn(async move {
                                     match api::update_encounter_item(&boss_id, &file_path, &item, None).await {
-                                        Ok(_) => on_status.call(("Saved".to_string(), false)),
-                                        Err(_) => on_status.call(("Failed to save".to_string(), true)),
+                                        Ok(_) => toast.show("Saved", ToastSeverity::Success),
+                                        Err(_) => toast.show("Failed to save", ToastSeverity::Normal),
                                     }
                                 });
                             },
@@ -298,10 +296,10 @@ fn ChallengeRow(
                                                     .collect();
                                                 on_change.call(updated);
                                                 on_collapse.call(());
-                                                on_status.call(("Deleted".to_string(), false));
+                                                toast.show("Deleted", ToastSeverity::Success);
                                             }
                                             Err(err) => {
-                                                on_status.call((err, true));
+                                                toast.show(err, ToastSeverity::Normal);
                                             }
                                         }
                                     });

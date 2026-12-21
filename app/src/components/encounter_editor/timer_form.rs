@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::editor_common::{ItemActions, Origin, PreviewButton, preview_audio, use_item_draft};
 use crate::components::editor_drawer::EditorDrawer;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{AlertTrigger, BossTimerDefinition, BossWithPath, EncounterItem, TimerDisplayTarget};
 
 use super::tabs::EncounterData;
@@ -22,10 +23,10 @@ pub(super) fn TimerEditForm(
     encounter_data: EncounterData,
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
-    on_status: EventHandler<(String, bool)>,
     on_collapse: EventHandler<()>,
     #[props(default)] on_dirty: EventHandler<bool>,
 ) -> Element {
+    let mut toast = use_toast();
     let timer_display = timer.clone();
     let timer_for_delete = timer.clone();
     let (mut draft, has_changes) = use_item_draft(timer.clone());
@@ -58,7 +59,7 @@ pub(super) fn TimerEditForm(
                 None
             };
             if let Some(reason) = invalid {
-                on_status.call((reason.to_string(), true));
+                toast.show(reason.to_string(), ToastSeverity::Normal);
                 return;
             }
             let mut current = timers.clone();
@@ -73,10 +74,10 @@ pub(super) fn TimerEditForm(
                             current[idx] = updated;
                             on_change.call(current);
                         }
-                        on_status.call(("Saved".to_string(), false));
+                        toast.show("Saved", ToastSeverity::Success);
                         on_refetch.call(());
                     }
-                    Err(e) => on_status.call((format!("Failed to save: {e}"), true)),
+                    Err(e) => toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal),
                 }
             });
         }
@@ -96,18 +97,18 @@ pub(super) fn TimerEditForm(
                 match api::delete_encounter_item("timer", &t.id, &boss_id, &file_path).await {
                     Ok(_) => {
                         if is_reset {
-                            on_status.call(("Reset to built-in".to_string(), false));
+                            toast.show("Reset to built-in", ToastSeverity::Success);
                             on_collapse.call(());
                             on_refetch.call(());
                         } else {
                             let filtered: Vec<_> = timers_clone.into_iter().filter(|timer| timer.id != t.id).collect();
                             on_change.call(filtered);
                             on_collapse.call(());
-                            on_status.call(("Deleted".to_string(), false));
+                            toast.show("Deleted", ToastSeverity::Success);
                         }
                     }
                     Err(err) => {
-                        on_status.call((err, true));
+                        toast.show(err, ToastSeverity::Normal);
                     }
                 }
             });
@@ -132,10 +133,10 @@ pub(super) fn TimerEditForm(
                 spawn(async move {
                     match api::reset_timer_preference_fields(&boss_id, &file_path, &timer_id, fields).await {
                         Ok(()) => {
-                            on_status.call(("Back to the built-in value".to_string(), false));
+                            toast.show("Back to the built-in value", ToastSeverity::Success);
                             on_refetch.call(());
                         }
-                        Err(e) => on_status.call((e, true)),
+                        Err(e) => toast.show(e, ToastSeverity::Normal),
                     }
                 });
             })
@@ -157,10 +158,10 @@ pub(super) fn TimerEditForm(
                         let mut current = ts;
                         current.push(new_timer);
                         on_change.call(current);
-                        on_status.call(("Duplicated".to_string(), false));
+                        toast.show("Duplicated", ToastSeverity::Success);
                     }
                     Err(e) => {
-                        on_status.call((e, true));
+                        toast.show(e, ToastSeverity::Normal);
                     }
                 }
             });

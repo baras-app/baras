@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::def_list::{ColSort, Column, ListCount, ListHead, name_sort, sort_by_column};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossWithPath, EncounterItem, EntityDefinition};
 
 use super::InlineNameCreator;
@@ -74,8 +75,8 @@ pub fn EntitiesTab(
     boss_with_path: BossWithPath,
     expanded_entity: WriteSignal<Option<String>>,
     on_change: EventHandler<Vec<EntityDefinition>>,
-    on_status: EventHandler<(String, bool)>,
 ) -> Element {
+    let mut toast = use_toast();
     let guard = use_drawer_guard();
     let entities = boss_with_path.boss.entities.clone();
     let mut sorted_entities = entities.clone();
@@ -96,7 +97,6 @@ pub fn EntitiesTab(
                             PasteItemButton {
                                 kind: "entity",
                                 boss: bwp.clone(),
-                                on_status,
                                 on_pasted: move |item| if let EncounterItem::Entity(pasted) = item {
                                     let pasted_key = pasted.name.clone();
                                     let mut current = entities_for_paste.clone();
@@ -122,10 +122,10 @@ pub fn EntitiesTab(
                                                 current.push(created);
                                                 on_change.call(current);
                                                 expanded_entity.set(Some(created_name));
-                                                on_status.call(("Created".to_string(), false));
+                                                toast.show("Created", ToastSeverity::Success);
                                             }
-                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                            Err(e) => on_status.call((e, true)),
+                                            Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
+                                            Err(e) => toast.show(e, ToastSeverity::Normal),
                                         }
                                     });
                                 }
@@ -157,7 +157,6 @@ pub fn EntitiesTab(
                                             guard.switch(expanded_entity, if is_expanded { None } else { Some(entity_key.clone()) });
                                         },
                                         on_change: on_change,
-                                        on_status: on_status,
                                         on_collapse: move |_| expanded_entity.set(None),
                                         all_entities: entities_for_row,
                                     }
@@ -183,9 +182,9 @@ fn EntityRow(
     all_entities: Vec<EntityDefinition>,
     on_toggle: EventHandler<()>,
     on_change: EventHandler<Vec<EntityDefinition>>,
-    on_status: EventHandler<(String, bool)>,
     on_collapse: EventHandler<()>,
 ) -> Element {
+    let mut toast = use_toast();
     let encounter_data = EncounterData::from_boss(&boss_with_path);
     let mut is_dirty = use_signal(|| false);
     let id_count = entity.ids.len();
@@ -237,13 +236,12 @@ fn EntityRow(
                                     .map(|e| if e.name == original_name { updated.clone() } else { e.clone() })
                                     .collect();
                                 on_change.call(new_list);
-                                on_status.call(("Saving...".to_string(), false));
                                 spawn(async move {
                                     match api::update_encounter_item(&boss_id, &file_path, &item, orig_id.as_deref()).await {
                                         Ok(_) => {
-                                            on_status.call(("Saved".to_string(), false));
+                                            toast.show("Saved", ToastSeverity::Success);
                                         }
-                                        Err(_) => on_status.call(("Failed to save".to_string(), true)),
+                                        Err(_) => toast.show("Failed to save", ToastSeverity::Normal),
                                     }
                                 });
                             },
@@ -263,10 +261,10 @@ fn EntityRow(
                                                     .collect();
                                                 on_change.call(updated);
                                                 on_collapse.call(());
-                                                on_status.call(("Deleted".to_string(), false));
+                                                toast.show("Deleted", ToastSeverity::Success);
                                             }
                                             Err(err) => {
-                                                on_status.call((err, true));
+                                                toast.show(err, ToastSeverity::Normal);
                                             }
                                         }
                                     });

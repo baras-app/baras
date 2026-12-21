@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::editor_drawer::EditorDrawer;
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::BossWithPath;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -9,11 +10,8 @@ use crate::types::BossWithPath;
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub fn NotesTab(
-    boss_with_path: BossWithPath,
-    on_change: EventHandler<Option<String>>,
-    on_status: EventHandler<(String, bool)>,
-) -> Element {
+pub fn NotesTab(boss_with_path: BossWithPath, on_change: EventHandler<Option<String>>) -> Element {
+    let mut toast = use_toast();
     let mut notes_text = use_signal(|| boss_with_path.boss.notes.clone().unwrap_or_default());
     let mut is_dirty = use_signal(|| false);
     let mut is_saving = use_signal(|| false);
@@ -33,9 +31,9 @@ pub fn NotesTab(
                 Ok(_) => {
                     on_change.call(notes_to_save);
                     is_dirty.set(false);
-                    on_status.call(("Notes saved".to_string(), false));
+                    toast.show("Notes saved", ToastSeverity::Success);
                 }
-                Err(e) => on_status.call((format!("Failed to save: {}", e), true)),
+                Err(e) => toast.show(format!("Failed to save: {}", e), ToastSeverity::Normal),
             }
             is_saving.set(false);
         });
