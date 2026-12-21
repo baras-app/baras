@@ -14,7 +14,7 @@ pub(super) fn ReplayMapSettings(initial: bool) -> Element {
     rsx! {
         SwitchRow {
             label: "Replay Maps",
-            hint: format!("1–5 MB per operation, downloaded on first replay · {stored_mb:.1} MB stored"),
+            hint: format!("Downloaded on first replay · {stored_mb:.1} MB stored"),
             checked: downloads(),
             on_change: move |on: bool| {
                 downloads.set(on);

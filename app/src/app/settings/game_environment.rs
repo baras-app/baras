@@ -45,7 +45,7 @@ pub(super) fn GameEnvironmentSettings() -> Element {
         SettingsGroup {
             id: "set-env",
             title: "Game Environment",
-            desc: "Keep a second game install, like the PTS, apart: its own log folder, history, library, characters, effects and timers. Overlays and settings are shared. Switching restarts BARAS.",
+            desc: "For a second game install, like the PTS, or to keep test logs apart from your main history.",
             note: if state.set_by_flag { "Set by the --env launch flag for this run." } else { "" },
             SettingRow {
                 label: "Environment",

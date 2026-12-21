@@ -50,8 +50,8 @@ pub(super) fn HotkeysSection() -> Element {
     rsx! {
         SettingsGroup {
             id: "set-keys",
-            title: "Hotkeys",
-            desc: "Global hotkeys. Always work while the app is running. Takes effect after a restart.",
+            title: "Global Hotkeys",
+            desc: "Takes effect after a restart.",
             if wayland().unwrap_or(false) {
                 p { class: "hint hint-warning",
                     i { class: "fa-solid fa-triangle-exclamation" }
@@ -66,15 +66,17 @@ pub(super) fn HotkeysSection() -> Element {
                 {hotkey_row("Read Raid Frame Names", hotkeys, |h| &mut h.detect_raid_names)}
             }
             {hotkey_row("Resume Live Log", hotkeys, |h| &mut h.toggle_live_mode)}
-            details { class: "app-settings-shortcuts",
-                summary { "In-App Shortcuts" }
-                ul { class: "app-settings-keys",
-                    for (key, action) in IN_APP_SHORTCUTS {
-                        li { key: "{key}", kbd { "{key}" } span { "{action}" } }
-                    }
+        }
+        SettingsGroup {
+            id: "set-shortcuts",
+            title: "In-App Shortcuts",
+            desc: "Only work while the window is focused.",
+            ul { class: "app-settings-keys",
+                for (key, action) in IN_APP_SHORTCUTS {
+                    li { key: "{key}", kbd { "{key}" } span { "{action}" } }
                 }
-                p { class: "hint", "Ignored while typing in a field, except Ctrl+S." }
             }
+            p { class: "hint", "Ignored while typing in a field, except Ctrl+S." }
         }
     }
 }

@@ -72,7 +72,6 @@ pub(super) fn GeneralSection(mut ui_state: Ui) -> Element {
             }
             SwitchRow {
                 label: "Show Item Rating",
-                hint: "Shows each player's item rating after their name, as logged at the start of each pull.",
                 checked: d.show_item_rating,
                 on_change: move |on: bool| display.update(move |d| d.show_item_rating = on),
             }

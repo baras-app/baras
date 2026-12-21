@@ -66,7 +66,7 @@ pub(super) fn AppearanceSection() -> Element {
                     }
                 }
                 // Steps, not a slider: zooming mid-drag would move the slider under the pointer
-                SettingRow { label: "UI Scale", hint: "Zooms the whole window on top of your system scaling. Large scales need a large window.",
+                SettingRow { label: "UI Scale",
                     select {
                         class: "input input-sm",
                         onchange: move |e| {
@@ -104,7 +104,6 @@ pub(super) fn AppearanceSection() -> Element {
                 }
                 SwitchRow {
                     label: "Reduce Motion",
-                    hint: "Always on when your system asks for it",
                     checked: s.reduce_motion,
                     on_change: move |on: bool| display.update(move |d| d.reduce_motion = on),
                 }

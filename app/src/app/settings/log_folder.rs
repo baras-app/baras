@@ -73,8 +73,7 @@ pub(super) fn LogFolderSection() -> Element {
                 "{count()} {noun}, {size_label(size())}"
             }
             SwitchRow {
-                label: "Scan New Logs at Startup",
-                hint: "Adds them to Statistics without opening each one",
+                label: "Scan Log History Automatically",
                 checked: auto_scan(),
                 on_change: move |on: bool| {
                     Config::save("settings", move |cfg| cfg.auto_scan_history = on);

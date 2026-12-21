@@ -17,7 +17,6 @@ pub(super) fn ParselySettings() -> Element {
         SettingsGroup {
             id: "set-parsely",
             title: "Parsely",
-            note: "Optional. Lets uploads go to your account and guild.",
             SettingRow { label: "Username",
                 input {
                     class: "input input-sm",

@@ -11,8 +11,7 @@ pub(super) fn StatisticsSection(ui_state: Ui) -> Element {
     rsx! {
         SettingsGroup { id: "set-stats", title: "Statistics",
             SwitchRow {
-                label: "Current Patch Only",
-                hint: "Boss Statistics, Raid Summaries, Dummy Parses and PvP show the newest patch until you pick patches yourself",
+                label: "Filter to Current Patch",
                 checked: ui_state.history().filter().read().live_patch,
                 on_change: move |on: bool| {
                     ui_state.history().filter().write().live_patch = on;
@@ -20,8 +19,8 @@ pub(super) fn StatisticsSection(ui_state: Ui) -> Element {
                 },
             }
             SwitchRow {
-                label: "Parsely Percentiles",
-                hint: "Ranks players by discipline on operation boss kills. Downloads ratings from parsely.io once a day.",
+                label: "Download Parsely Percentile Data",
+                hint: "Downloads ratings from parsely.io once a day.",
                 checked: config.read().parsely_percentiles,
                 on_change: move |on: bool| {
                     Config::save("settings", move |cfg| cfg.parsely_percentiles = on);

@@ -34,7 +34,7 @@ pub(super) fn StreamingSection() -> Element {
             SettingsGroup {
                 id: "set-stream",
                 title: "Streaming",
-                desc: "Shows the overlays you can see on a local web page. Add its address to OBS or another streaming app as a browser source to put them on stream.",
+                desc: "Mirrors your overlays to a local web page that OBS and other streaming tools can use as a browser source.",
                 SwitchRow {
                     label: "Overlay Browser Source",
                     checked: enabled(),

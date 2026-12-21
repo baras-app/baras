@@ -5,11 +5,12 @@ use web_sys::HtmlElement;
 /// Sections are positioned against this scroll container
 pub(super) const PANE_ID: &str = "app-settings-pane";
 
-pub(super) const SECTIONS: [(&str, &str); 12] = [
+pub(super) const SECTIONS: [(&str, &str); 13] = [
     ("set-logs", "Log Folder"),
     ("set-general", "General"),
     ("set-look", "Appearance"),
-    ("set-keys", "Hotkeys"),
+    ("set-keys", "Global Hotkeys"),
+    ("set-shortcuts", "In-App Shortcuts"),
     ("set-audio", "Audio"),
     ("set-timers", "Boss Timers"),
     ("set-stats", "Statistics"),
