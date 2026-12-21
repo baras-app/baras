@@ -13,23 +13,6 @@ pub enum ReaderError {
         source: std::io::Error,
     },
 
-    #[error("failed to memory map file {path}")]
-    MemoryMap {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-
-    #[error("encoding error in file {path}: not valid Windows-1252")]
-    Encoding { path: PathBuf },
-
-    #[error("failed to read file {path}")]
-    ReadFile {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-
     #[error("failed to seek in file {path}")]
     Seek {
         path: PathBuf,
