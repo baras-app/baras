@@ -1,7 +1,7 @@
 use std::sync::atomic::Ordering;
 
 use baras_core::context::{AppConfig, AppConfigExt};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;
 use crate::state::MutexExt;
@@ -38,6 +38,8 @@ impl ServiceHandle {
             (old, new, out, saved)
         };
         self.apply_changes(&old, &new).await?;
+        // The frontend's copy of the config follows this, whoever made the edit
+        let _ = self.app_handle.emit("config-changed", &new);
         saved.map_err(|e| format!("Failed to save settings: {e}"))?;
         Ok(out)
     }

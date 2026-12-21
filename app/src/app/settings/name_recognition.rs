@@ -6,7 +6,8 @@ use crate::components::NumberInput;
 use crate::types::AppConfig;
 
 #[component]
-pub(super) fn NameRecognitionSection(config: Signal<AppConfig>, mut ocr_enabled: Signal<bool>) -> Element {
+pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
+    let ocr_enabled = config.read().ocr_enabled;
     let mut save_images = use_signal(|| config.read().ocr_debug_dump);
     let mut keep = use_signal(|| config.read().ocr_debug_max_dumps);
 
@@ -18,13 +19,12 @@ pub(super) fn NameRecognitionSection(config: Signal<AppConfig>, mut ocr_enabled:
                 SwitchRow {
                     label: "Read Names From Raid Frames",
                     hint: "Fills the raid frames overlay with your group",
-                    checked: ocr_enabled(),
+                    checked: ocr_enabled,
                     on_change: move |on: bool| {
-                        ocr_enabled.set(on);
                         save_setting("settings", move |cfg| cfg.ocr_enabled = on);
                     },
                 }
-                if ocr_enabled() {
+                if ocr_enabled {
                     SwitchRow {
                         label: "Save Detection Images",
                         hint: "Saved to baras/ocr-debug, for reporting misread names",

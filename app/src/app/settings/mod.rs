@@ -32,30 +32,13 @@ use parsely::ParselySettings;
 use statistics::StatisticsSection;
 use streaming::StreamingSection;
 
-use crate::api;
-use crate::types::{AppConfig, Ui};
+use crate::state::{Config, use_config};
+use crate::types::Ui;
 
 #[component]
-pub(super) fn SettingsPage(
-    ui_state: Ui,
-    log_directory: Signal<String>,
-    is_watching: Signal<bool>,
-    european_number_format: Signal<bool>,
-    /// Always false on macOS
-    ocr_enabled: Signal<bool>,
-    parsely_guilds: Signal<Vec<String>>,
-    parsely_selected_guild: Signal<Option<String>>,
-) -> Element {
-    // Snapshot the sections seed their controls from; never written after load
-    let mut config = use_signal(AppConfig::default);
-    // Nothing renders until the stored values are in, so controls never flash their defaults
-    let mut loaded = use_signal(|| false);
-    use_future(move || async move {
-        if let Some(cfg) = api::get_config().await {
-            config.set(cfg);
-        }
-        loaded.set(true);
-    });
+pub(super) fn SettingsPage(ui_state: Ui, is_watching: Signal<bool>) -> Element {
+    // Sections seed their controls from it; nothing renders before the first load, so controls never flash defaults
+    let Config { value: config, loaded } = use_config();
     let mut active = use_signal(|| SECTIONS[0].0);
 
     if !loaded() {
@@ -78,17 +61,17 @@ pub(super) fn SettingsPage(
                         }
                     },
                     div { class: "app-settings-col",
-                        LogFolderSection { config, log_directory, is_watching }
-                        GeneralSection { config, ui_state, european_number_format }
+                        LogFolderSection { config, is_watching }
+                        GeneralSection { config, ui_state }
                         AppearanceSection {}
-                        HotkeysSection { config, ocr_enabled }
+                        HotkeysSection { config }
                         AudioSection { config }
                         BossTimersSection {}
                         StatisticsSection { config, ui_state }
                         div { "data-tip": "log-rules", CleanupRules {} }
-                        ParselySettings { config, guilds: parsely_guilds, selected_guild: parsely_selected_guild }
+                        ParselySettings { config }
                         StreamingSection { config }
-                        NameRecognitionSection { config, ocr_enabled }
+                        NameRecognitionSection { config }
                         GameEnvironmentSettings {}
                     }
                     // Lets the last, short sections scroll up to the top of the pane

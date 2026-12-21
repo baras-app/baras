@@ -25,11 +25,7 @@ fn Choice(options: [&'static str; 2], on: bool, on_change: EventHandler<bool>) -
 }
 
 #[component]
-pub(super) fn GeneralSection(
-    config: Signal<AppConfig>,
-    mut ui_state: Ui,
-    mut european_number_format: Signal<bool>,
-) -> Element {
+pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Element {
     let mut toast = use_toast();
     let display = use_context::<Display>();
     let d = display.settings.read().clone();
@@ -50,14 +46,11 @@ pub(super) fn GeneralSection(
             SettingRow { label: "Number Format",
                 Choice {
                     options: ["1.50K", "1,50K"],
-                    on: european_number_format(),
+                    on: config.read().european_number_format,
                     on_change: move |on: bool| {
-                        european_number_format.set(on);
                         ui_state.write().european_number_format = on;
                         spawn(async move {
-                            let Some(mut cfg) = api::get_config().await else { return };
-                            cfg.european_number_format = on;
-                            match api::update_config(&cfg).await {
+                            match api::patch_config(|cfg| cfg.european_number_format = on).await {
                                 Ok(()) => {
                                     api::refresh_overlay_settings().await;
                                 }

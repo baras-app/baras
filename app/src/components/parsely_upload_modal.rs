@@ -36,6 +36,8 @@ pub struct ParselyUploadManager {
     request: Signal<Option<ParselyUploadRequest>>,
     /// The user's last explicit "None" pick, kept for the session so later uploads default to no guild
     no_guild_default: Signal<bool>,
+    /// The user's last explicit guild pick, kept for the session; ahead of the saved guild
+    guild_pick: Signal<Option<String>>,
 }
 
 impl ParselyUploadManager {
@@ -43,6 +45,7 @@ impl ParselyUploadManager {
         Self {
             request: Signal::new(None),
             no_guild_default: Signal::new(false),
+            guild_pick: Signal::new(None),
         }
     }
 
@@ -105,12 +108,14 @@ pub fn use_parsely_upload() -> ParselyUploadManager {
 }
 
 #[component]
-pub fn ParselyUploadModal(
-    guilds: Vec<String>,
-    /// Written back on change so later opens in the session default to it
-    mut selected_guild: Signal<Option<String>>,
-) -> Element {
+pub fn ParselyUploadModal() -> Element {
     let mut manager = use_parsely_upload();
+    let config = crate::state::use_config().value;
+    let (guilds, saved_guild) = {
+        let c = config.read();
+        (c.parsely.guilds.clone(), c.parsely.selected_guild.clone())
+    };
+    let mut guild_pick = manager.guild_pick;
     let mut toast = use_toast();
 
     let request = manager.request.read();
@@ -128,7 +133,13 @@ pub fn ParselyUploadModal(
     } else {
         req.guild
             .clone()
-            .or_else(|| selected_guild.read().clone().filter(|g| guilds.iter().any(|x| x == g)))
+            .or_else(|| {
+                guild_pick
+                    .read()
+                    .clone()
+                    .or(saved_guild)
+                    .filter(|g| guilds.iter().any(|x| x == g))
+            })
             .or_else(|| guilds.first().cloned())
     };
 
@@ -248,7 +259,7 @@ pub fn ParselyUploadModal(
                                     } else {
                                         req.no_guild = false;
                                         req.guild = Some(val.clone());
-                                        selected_guild.set(Some(val));
+                                        guild_pick.set(Some(val));
                                         manager.no_guild_default.set(false);
                                     }
                                 },

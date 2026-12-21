@@ -18,11 +18,7 @@ fn size_label(bytes: u64) -> String {
 }
 
 #[component]
-pub(super) fn LogFolderSection(
-    config: Signal<AppConfig>,
-    mut log_directory: Signal<String>,
-    mut is_watching: Signal<bool>,
-) -> Element {
+pub(super) fn LogFolderSection(config: Signal<AppConfig>, mut is_watching: Signal<bool>) -> Element {
     let mut toast = use_toast();
     let mut size = use_signal(|| 0u64);
     let mut count = use_signal(|| 0usize);
@@ -32,17 +28,14 @@ pub(super) fn LogFolderSection(
         count.set(api::get_log_file_count().await);
     });
 
-    let dir = log_directory();
+    let dir = config.read().log_directory.clone();
     let noun = if count() == 1 { "log" } else { "logs" };
     let browse = move |_| {
         spawn(async move {
             let Some(path) = api::pick_log_directory().await else {
                 return;
             };
-            log_directory.set(path.clone());
-            let Some(mut cfg) = api::get_config().await else { return };
-            cfg.log_directory = path;
-            if let Err(err) = api::update_config(&cfg).await {
+            if let Err(err) = api::patch_config(|cfg| cfg.log_directory = path).await {
                 toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
                 return;
             }

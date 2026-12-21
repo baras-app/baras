@@ -42,7 +42,8 @@ fn hotkey_row(
 }
 
 #[component]
-pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool>) -> Element {
+pub(super) fn HotkeysSection(config: Signal<AppConfig>) -> Element {
+    let ocr_enabled = config.read().ocr_enabled && !super::super::helpers::is_macos();
     let hotkeys = use_signal(|| config.read().hotkeys.clone());
     let wayland = use_resource(api::is_wayland_session);
 
@@ -61,7 +62,7 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
             {hotkey_row("Lock / Unlock Overlays", hotkeys, |h| &mut h.toggle_move_mode)}
             {hotkey_row("Raid Frame Interaction", hotkeys, |h| &mut h.toggle_rearrange_mode)}
             {hotkey_row("Start / Stop Operation Timer", hotkeys, |h| &mut h.toggle_operation_timer)}
-            if ocr_enabled() {
+            if ocr_enabled {
                 {hotkey_row("Read Raid Frame Names", hotkeys, |h| &mut h.detect_raid_names)}
             }
             {hotkey_row("Resume Live Log", hotkeys, |h| &mut h.toggle_live_mode)}

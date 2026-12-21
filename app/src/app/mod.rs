@@ -23,7 +23,7 @@ mod recommended_setup;
 mod settings;
 
 use crate::overlay_catalog;
-use crate::state::{Session, use_backend_events, use_session_provider};
+use crate::state::{Config, Session, use_backend_events, use_config_provider, use_session_provider};
 use helpers::{is_macos, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
 use settings::SettingsPage;
@@ -84,10 +84,10 @@ pub fn App() -> Element {
     };
     let profile_guard = use_profile_switch_guard();
 
-    let mut log_directory = use_signal(String::new);
     // A non-Live game environment is named in the header, so its logs never pass for Live
     let game_env = use_resource(|| async { api::get_game_environments().await.active });
     let sess = use_session_provider();
+    let config = use_config_provider();
     let Session {
         info: session_info,
         watching: is_watching,
@@ -100,14 +100,13 @@ pub fn App() -> Element {
     } = sess;
     let mut ui_state = use_store(UiSessionState::default);
     let opener = use_file_opener_provider(is_live_tailing, ui_state);
-    use_backend_events(sess, overlay_status, ui_state, opener);
+    use_backend_events(sess, config, overlay_status, ui_state, opener);
     let selected_boss_id = use_signal(|| None::<String>);
 
     let mut file_browser_open = use_signal(|| false);
     let log_files = move || files.read().clone().unwrap_or_default();
     let mut upload_status = use_signal(HashMap::<String, (bool, String)>::new); // path -> (success, message)
     let mut file_browser_filter = use_signal(String::new);
-    let mut hide_small_log_files = use_signal(|| true);
     // Hundreds of rows built in one go held up the drawer's first paint past its slide-in
     let file_paged = use_paged("");
 
@@ -154,9 +153,10 @@ pub fn App() -> Element {
         String::new()
     };
 
-    let mut european_number_format = use_signal(|| false);
+    let european_number_format = use_memo(move || config.value.read().european_number_format);
     // Never available on macOS
-    let mut ocr_enabled = use_signal(|| false);
+    let ocr_enabled = use_memo(move || config.value.read().ocr_enabled && !is_macos());
+    let hide_small_log_files = use_memo(move || config.value.read().hide_small_log_files);
     crate::components::compare::use_compare_provider();
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // The backend already saved a move-mode step change
@@ -189,22 +189,15 @@ pub fn App() -> Element {
         status: overlay_status,
     });
 
-    let mut parsely_guilds = use_signal(Vec::<String>::new);
-    let mut parsely_selected_guild = use_signal(|| None::<String>);
-
     // ─────────────────────────────────────────────────────────────────────────
     // Initial Load
     // ─────────────────────────────────────────────────────────────────────────
 
     use_future(move || async move {
-        if let Some(config) = api::get_config().await {
-            log_directory.set(config.log_directory.clone());
+        if let Some(config) = config.load().await {
             overlay_settings.set(config.overlay_settings);
             profile_names.set(config.profiles.iter().map(|p| p.name.clone()).collect());
             active_profile.set(config.active_profile_name);
-            hide_small_log_files.set(config.hide_small_log_files);
-            european_number_format.set(config.european_number_format);
-            ocr_enabled.set(config.ocr_enabled && !is_macos());
             theme.load(&config.display.theme, &config.display.color_vision);
             if api::review_tips().await {
                 review_tips.set(true);
@@ -223,8 +216,6 @@ pub fn App() -> Element {
                 });
             }
             display.load(config.display.clone());
-            parsely_guilds.set(config.parsely.guilds);
-            parsely_selected_guild.set(config.parsely.selected_guild);
             ui_state.write().data_explorer.show_only_bosses = config.show_only_bosses;
             ui_state.write().data_explorer.hide_percentiles = config.hide_percentiles;
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
@@ -1081,12 +1072,7 @@ pub fn App() -> Element {
                 if active_tab() == MainTab::Settings {
                     SettingsPage {
                         ui_state,
-                        log_directory,
                         is_watching,
-                        european_number_format,
-                        ocr_enabled,
-                        parsely_guilds,
-                        parsely_selected_guild,
                     }
                 }
 
@@ -1170,15 +1156,7 @@ pub fn App() -> Element {
                                 title: "Hide files smaller than 1MB",
                                 checked: hide_small_log_files(),
                                 on_change: move |checked: bool| {
-                                    hide_small_log_files.set(checked);
-                                    let mut toast = toast;
-                                    spawn(async move {
-                                        if let Err(err) = api::patch_config(|cfg| {
-                                            cfg.hide_small_log_files = checked;
-                                        }).await {
-                                            toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                        }
-                                    });
+                                    Config::save("settings", move |cfg| cfg.hide_small_log_files = checked);
                                 },
                             }
                             button {
@@ -1553,10 +1531,7 @@ pub fn App() -> Element {
                 },
             }
 
-            ParselyUploadModal {
-                guilds: parsely_guilds.read().clone(),
-                selected_guild: parsely_selected_guild,
-            }
+            ParselyUploadModal {}
 
             crate::components::compare::CompareHost { european: *european_number_format.read() }
 

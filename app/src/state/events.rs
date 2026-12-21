@@ -2,11 +2,12 @@ use dioxus::prelude::*;
 use futures_util::StreamExt;
 use wasm_bindgen::JsValue;
 
+use super::config::Config;
 use super::session::{OpTimer, Session};
 use crate::api;
 use crate::components::OverlayStatusSignals;
 use crate::components::file_open::FileOpener;
-use crate::types::{MainTab, SessionEvent, Ui, UpdateInfo};
+use crate::types::{AppConfig, MainTab, SessionEvent, Ui, UpdateInfo};
 
 enum BackendEvent {
     Session(SessionEvent),
@@ -18,6 +19,7 @@ enum BackendEvent {
     Update(UpdateInfo),
     OpTimer(OpTimer),
     OverlayStatusChanged,
+    Config(Box<AppConfig>),
 }
 
 /// The one listener for backend state events. Tauri callbacks run outside the Dioxus runtime,
@@ -25,6 +27,7 @@ enum BackendEvent {
 /// runtime, where the stores are written normally.
 pub fn use_backend_events(
     session: Session,
+    config: Config,
     overlay_status: OverlayStatusSignals,
     mut ui_state: Ui,
     opener: FileOpener,
@@ -38,7 +41,7 @@ pub fn use_backend_events(
         session.reload_log_files().await;
         overlay_status.refresh().await;
         while let Some(event) = rx.next().await {
-            handle(event, session, overlay_status, &mut ui_state, opener).await;
+            handle(event, session, config, overlay_status, &mut ui_state, opener).await;
         }
     });
     let tx = use_hook(|| queue.tx());
@@ -54,6 +57,7 @@ pub fn use_backend_events(
     });
     on(&tx, "update-available", BackendEvent::Update);
     on(&tx, "operation-timer-tick", BackendEvent::OpTimer);
+    on(&tx, "config-changed", |c: AppConfig| BackendEvent::Config(Box::new(c)));
     on_bare(&tx, "session-ended", || BackendEvent::SessionEnded);
     on_bare(&tx, "new-session-started", || BackendEvent::NewSession);
     on_bare(&tx, "log-files-changed", || BackendEvent::LogFilesChanged);
@@ -74,6 +78,7 @@ pub fn use_backend_events(
 async fn handle(
     event: BackendEvent,
     mut session: Session,
+    mut config: Config,
     overlay_status: OverlayStatusSignals,
     ui_state: &mut Ui,
     opener: FileOpener,
@@ -105,6 +110,7 @@ async fn handle(
         BackendEvent::Update(info) => session.update.set(Some(info)),
         BackendEvent::OpTimer(tick) => session.op_timer.set(tick),
         BackendEvent::OverlayStatusChanged => overlay_status.refresh().await,
+        BackendEvent::Config(c) => config.value.set(*c),
     }
 }
 

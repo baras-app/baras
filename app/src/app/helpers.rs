@@ -1,18 +1,11 @@
 use dioxus::prelude::*;
 use std::collections::HashSet;
 
-use crate::api;
-use crate::components::{ToastSeverity, use_toast};
 use crate::types::AppConfig;
 
 /// Call from an event handler; a failure is the only feedback
 pub(super) fn save_setting(what: &'static str, change: impl FnOnce(&mut AppConfig) + 'static) {
-    let mut toast = use_toast();
-    spawn(async move {
-        if let Err(err) = api::patch_config(change).await {
-            toast.show(format!("Failed to save {what}: {err}"), ToastSeverity::Normal);
-        }
-    });
+    crate::state::Config::save(what, change);
 }
 
 /// WASM cannot cfg on the host OS, so ask the webview instead.
@@ -32,29 +25,31 @@ pub(super) fn is_linux() -> bool {
 // Parsely Guild Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub(super) fn save_parsely_guild_fields(guilds: Vec<String>, selected: Option<String>) {
+pub(super) fn add_parsely_guild(mut input: Signal<String>, config: Signal<AppConfig>) {
+    let name = input.read().trim().to_string();
+    if name.is_empty() || config.read().parsely.guilds.contains(&name) {
+        return;
+    }
+    input.set(String::new());
     save_setting("guilds", move |cfg| {
-        cfg.parsely.guilds = guilds;
-        cfg.parsely.selected_guild = selected;
+        let p = &mut cfg.parsely;
+        if !p.guilds.contains(&name) {
+            p.guilds.push(name.clone());
+        }
+        if p.selected_guild.is_none() {
+            p.selected_guild = Some(name);
+        }
     });
 }
 
-pub(super) fn add_parsely_guild(
-    mut input: Signal<String>,
-    mut guilds: Signal<Vec<String>>,
-    mut selected: Signal<Option<String>>,
-) {
-    let trimmed = input.read().trim().to_string();
-    if trimmed.is_empty() || guilds.read().iter().any(|g| g == &trimmed) {
-        return;
-    }
-    guilds.write().push(trimmed.clone());
-    if selected.read().is_none() {
-        selected.set(Some(trimmed));
-    }
-    input.set(String::new());
-
-    save_parsely_guild_fields(guilds.read().clone(), selected.read().clone());
+pub(super) fn remove_parsely_guild(name: String) {
+    save_setting("guilds", move |cfg| {
+        let p = &mut cfg.parsely;
+        p.guilds.retain(|g| *g != name);
+        if !p.selected_guild.as_ref().is_some_and(|s| p.guilds.contains(s)) {
+            p.selected_guild = p.guilds.first().cloned();
+        }
+    });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
