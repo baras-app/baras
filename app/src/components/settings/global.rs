@@ -54,7 +54,7 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
     // Behavior flags persist on toggle, independent of the draft and its Save
     let mut hide_when_not_live = use_signal(|| false);
     let mut hide_during_conversations = use_signal(|| false);
-    let mut overlay_fps = use_signal(|| 10u8);
+    let mut overlay_fps = use_signal(|| 30u8);
     let mut show_cancelled = use_signal(|| true);
     use_hook(move || {
         spawn(async move {

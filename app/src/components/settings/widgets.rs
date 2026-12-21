@@ -13,6 +13,8 @@ use crate::components::{NumberInput, Slider};
 use crate::types::Color;
 use crate::utils::{color_to_hex, parse_hex_color};
 
+use super::{ALL_METRICS_KEY, ALL_OVERLAYS_KEY};
+
 #[component]
 pub(super) fn TabButton(
     label: &'static str,
@@ -249,9 +251,20 @@ pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on
 // Per-overlay overrides of a global option
 // ─────────────────────────────────────────────────────────────────────────
 
+/// The overlay selector, so a row can open the page its value comes from
+#[derive(Clone, Copy)]
+pub(super) struct StyleNav(pub Signal<String>);
+
+impl StyleNav {
+    pub fn open(self, key: &str) {
+        let StyleNav(mut tab) = self;
+        tab.set(key.to_string());
+    }
+}
+
 /// One overridable option. Editing the control sets this overlay's own value;
 /// a globe marks a row that follows All Overlays (a chart one that follows All
-/// Metrics, when `metric`), a reset button one that was changed.
+/// Metrics, when `metric`) and opens that page, a reset button one that was changed.
 #[component]
 pub(super) fn Override(
     custom: bool,
@@ -259,10 +272,19 @@ pub(super) fn Override(
     on_reset: EventHandler<()>,
     children: Element,
 ) -> Element {
-    let (icon, follows) = match metric {
-        true => ("fa-solid fa-chart-simple", "Following All Metrics"),
-        false => ("fa-solid fa-globe", "Following All Overlays"),
+    let (icon, follows, target) = match metric {
+        true => (
+            "fa-solid fa-chart-simple",
+            "Following All Metrics. Click to open it.",
+            ALL_METRICS_KEY,
+        ),
+        false => (
+            "fa-solid fa-globe",
+            "Following All Overlays. Click to open it.",
+            ALL_OVERLAYS_KEY,
+        ),
     };
+    let nav = use_context::<StyleNav>();
     rsx! {
         div { class: if custom { "override-row custom" } else { "override-row" },
             {children}
@@ -274,7 +296,7 @@ pub(super) fn Override(
                     i { class: "fa-solid fa-rotate-left" }
                 }
             } else {
-                span { class: "override-reset override-global", title: follows,
+                button { class: "override-reset override-follow", title: follows, onclick: move |_| nav.open(target),
                     i { class: icon }
                 }
             }

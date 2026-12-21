@@ -61,7 +61,7 @@ use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
-use widgets::{ResetRow, TabButton};
+use widgets::{ResetRow, StyleNav, TabButton};
 
 /// Top-level drawer tabs
 #[derive(Clone, Copy, PartialEq)]
@@ -76,7 +76,7 @@ pub enum SettingsSection {
 
 /// Selector entries above the overlays: the styles every overlay, or every meter, follows
 pub const ALL_OVERLAYS_KEY: &str = "global";
-const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
+pub(super) const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
 
 /// Non-metric overlays as the selector groups them
 const OVERLAY_GROUPS: &[(&str, &[OverlayType])] = &[
@@ -159,6 +159,7 @@ pub fn SettingsPanel(
     ui_state: Signal<UiSessionState>,
 ) -> Element {
     let draft = use_settings_draft(settings);
+    use_context_provider(|| StyleNav(selected_tab));
     use_effect(move || profile_guard.set_dirty(draft.has_changes()));
     // The panel outlives the Overlays page (parked while another tab is open), so
     // unsaved edits keep previewing; dropping it puts the overlays back to the saved settings
@@ -362,6 +363,17 @@ pub fn SettingsPanel(
                                     }
                                 }
                             }
+                        }
+                    }
+                    for (key, icon, title) in [
+                        (ALL_OVERLAYS_KEY, "fa-solid fa-globe", "All Overlays"),
+                        (ALL_METRICS_KEY, "fa-solid fa-chart-simple", "All Metrics"),
+                    ] {
+                        button {
+                            class: if tab == key { "btn btn-ghost btn-sm active" } else { "btn btn-ghost btn-sm" },
+                            title,
+                            onclick: move |_| selected_tab.set(key.to_string()),
+                            i { class: icon }
                         }
                     }
                 }

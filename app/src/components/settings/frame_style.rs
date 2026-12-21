@@ -10,10 +10,12 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::Slider;
 
+use super::ALL_METRICS_KEY;
 use super::draft::SettingsDraft;
 use super::widgets::{
-    Check, ColorRow, FontScale, Override, OwnRow, PercentSlider, Row, SelectRow, alpha_byte, alpha_share,
+    Check, ColorRow, FontScale, Override, OwnRow, PercentSlider, Row, SelectRow, StyleNav, alpha_byte, alpha_share,
 };
+use crate::types::{OverlaySettings, OverlayType};
 
 /// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
@@ -40,7 +42,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     "Preset"
                     span {
                         class: "help-icon",
-                        title: "Sets the window style, font color and metric bar shape for every overlay. Default, StarParse and Details also set metric bar colors and icons, StarParse and Details set the metric row text, and Details numbers the rows. It also resets the bar settings under Metric Overlays and turns each overlay's Bar Border off (Default turns it on). Overlays with their own style keep it.",
+                        title: "Restyles every overlay; overlays with their own style keep theirs.",
                         "?"
                     }
                 }
@@ -54,167 +56,253 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     }
                 }
             }
-            p { class: "hint", "A preset only previews until you save; Discard puts everything back." }
-            div { class: "setting-row",
-                label { "Overlay Font" }
-                select {
-                    value: "{current_settings.overlay_font_family}",
-                    onchange: move |e: Event<FormData>| {
-                        let family = e.value();
-                        let mut new_settings = draft.current();
-                        new_settings.overlay_font_family = family.clone();
-                        draft.update(new_settings);
-                        // Applies to all overlays immediately, independent of Save
-                        spawn(async move {
-                            let _ = api::set_overlay_font_family(family).await;
-                        });
-                    },
-                    for font in system_fonts().iter() {
-                        // `selected` (not just the select's `value`) so the active
-                        // font stays chosen even though options load asynchronously.
-                        option {
-                            key: "{font}",
-                            value: "{font}",
-                            selected: *font == current_settings.overlay_font_family,
-                            "{font}"
+            GlobalRow { owners: owners(&current_settings, |o| o.font_family.is_some()),
+                div { class: "setting-row",
+                    label { "Overlay Font" }
+                    select {
+                        value: "{current_settings.overlay_font_family}",
+                        onchange: move |e: Event<FormData>| {
+                            let family = e.value();
+                            let mut new_settings = draft.current();
+                            new_settings.overlay_font_family = family.clone();
+                            draft.update(new_settings);
+                            // Applies to all overlays immediately, independent of Save
+                            spawn(async move {
+                                let _ = api::set_overlay_font_family(family).await;
+                            });
+                        },
+                        for font in system_fonts().iter() {
+                            // `selected` (not just the select's `value`) so the active
+                            // font stays chosen even though options load asynchronously.
+                            option {
+                                key: "{font}",
+                                value: "{font}",
+                                selected: *font == current_settings.overlay_font_family,
+                                "{font}"
+                            }
                         }
                     }
                 }
             }
-            PercentSlider {
-                label: "Background Opacity",
-                value: alpha_share(style.opacity),
-                min: 0.0,
-                max: 100.0,
-                step: 1.0,
-                on_change: move |v| draft.edit(|s| s.frame_style.opacity = alpha_byte(v)),
+            GlobalRow { owners: owners(&current_settings, |o| o.opacity.is_some()),
+                PercentSlider {
+                    label: "Background Opacity",
+                    value: alpha_share(style.opacity),
+                    min: 0.0,
+                    max: 100.0,
+                    step: 1.0,
+                    on_change: move |v| draft.edit(|s| s.frame_style.opacity = alpha_byte(v)),
+                }
             }
-            PercentSlider {
-                label: "Content Opacity",
-                value: alpha_share(style.content_opacity),
-                min: 0.0,
-                max: 100.0,
-                step: 1.0,
-                tooltip: "How solid the bars and icons are. Text stays solid.",
-                on_change: move |v| draft.edit(|s| s.frame_style.content_opacity = alpha_byte(v)),
+            GlobalRow { owners: owners(&current_settings, |o| o.content_opacity.is_some()),
+                PercentSlider {
+                    label: "Content Opacity",
+                    value: alpha_share(style.content_opacity),
+                    min: 0.0,
+                    max: 100.0,
+                    step: 1.0,
+                    tooltip: "How solid the bars and icons are. Text stays solid.",
+                    on_change: move |v| draft.edit(|s| s.frame_style.content_opacity = alpha_byte(v)),
+                }
             }
-            ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
-            ColorRow { label: "Font Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
-            PercentSlider {
-                label: "Font Scale",
-                value: style.font_scale,
-                min: 30.0,
-                max: 300.0,
-                step: 10.0,
-                tooltip: "Text size of every overlay. Alerts and Notes have their own Font Size; Raid Frames and Enemy Frames size text to their frames.",
-                on_change: move |v| draft.edit(|s| s.frame_style.font_scale = v),
+            GlobalRow { owners: owners(&current_settings, |o| o.background_color.is_some()),
+                ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
+            }
+            GlobalRow { owners: owners(&current_settings, |o| o.text_color.is_some()),
+                ColorRow { label: "Font Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
+            }
+            GlobalRow { owners: owners(&current_settings, |o| o.font_scale.is_some()),
+                PercentSlider {
+                    label: "Font Scale",
+                    value: style.font_scale,
+                    min: 30.0,
+                    max: 300.0,
+                    step: 10.0,
+                    tooltip: "Text size of every overlay except Alerts, Notes, Raid Frames and Enemy Frames.",
+                    on_change: move |v| draft.edit(|s| s.frame_style.font_scale = v),
+                }
             }
             details { class: "collapsible",
                 summary { class: "collapsible-summary", "Customize Style" }
-                Slider {
-                    label: "Window Corner Radius",
-                    value: style.corner_radius as f64,
-                    min: 0.0,
-                    max: MAX_CORNER_RADIUS as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.corner_radius = v as f32),
+                GlobalRow { owners: owners(&current_settings, |o| o.corner_radius.is_some()),
+                    Slider {
+                        label: "Window Corner Radius",
+                        value: style.corner_radius as f64,
+                        min: 0.0,
+                        max: MAX_CORNER_RADIUS as f64,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.corner_radius = v as f32),
+                    }
                 }
-                Slider {
-                    label: "Border Width",
-                    value: style.border_width as f64,
-                    min: 0.0,
-                    max: MAX_BORDER_WIDTH as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.border_width = v as f32),
+                GlobalRow { owners: owners(&current_settings, |o| o.border_width.is_some()),
+                    Slider {
+                        label: "Border Width",
+                        value: style.border_width as f64,
+                        min: 0.0,
+                        max: MAX_BORDER_WIDTH as f64,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.border_width = v as f32),
+                    }
                 }
-                ColorRow {
-                    label: "Border Color",
-                    value: style.border_color,
-                    disabled: style.border_width == 0.0 && style.border_glow == 0.0,
-                    on_change: move |v| draft.edit(|s| s.frame_style.border_color = v),
+                GlobalRow { owners: owners(&current_settings, |o| o.border_color.is_some()),
+                    ColorRow {
+                        label: "Border Color",
+                        value: style.border_color,
+                        disabled: style.border_width == 0.0 && style.border_glow == 0.0,
+                        on_change: move |v| draft.edit(|s| s.frame_style.border_color = v),
+                    }
                 }
-                Slider {
-                    label: "Border Glow",
-                    value: style.border_glow as f64,
-                    min: 0.0,
-                    max: MAX_BORDER_GLOW as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.border_glow = v as f32),
+                GlobalRow { owners: owners(&current_settings, |o| o.border_glow.is_some()),
+                    Slider {
+                        label: "Border Glow",
+                        value: style.border_glow as f64,
+                        min: 0.0,
+                        max: MAX_BORDER_GLOW as f64,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.border_glow = v as f32),
+                    }
                 }
-                Slider {
-                    label: "Background Shading",
-                    value: (style.background_gradient * 100.0) as f64,
-                    min: 0.0,
-                    max: 100.0,
-                    suffix: "%",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.background_gradient = v as f32 / 100.0),
+                GlobalRow { owners: owners(&current_settings, |o| o.background_gradient.is_some()),
+                    Slider {
+                        label: "Background Shading",
+                        value: (style.background_gradient * 100.0) as f64,
+                        min: 0.0,
+                        max: 100.0,
+                        suffix: "%",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.background_gradient = v as f32 / 100.0),
+                    }
                 }
-                Slider {
-                    label: "Bar Corner Radius",
-                    value: style.element_radius as f64,
-                    min: 0.0,
-                    max: MAX_CORNER_RADIUS as f64,
-                    suffix: "px",
-                    tooltip: "Corners of every bar: meters, timers, boss health and bar-mode effects. Metric Overlays can set their own.",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.element_radius = v as f32),
+                GlobalRow { owners: owners(&current_settings, |o| o.element_radius.is_some()),
+                    Slider {
+                        label: "Bar Corner Radius",
+                        value: style.element_radius as f64,
+                        min: 0.0,
+                        max: MAX_CORNER_RADIUS as f64,
+                        suffix: "px",
+                        tooltip: "Corners of every bar: meters, timers, boss health and bar-mode effects. Metric Overlays can set their own.",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.element_radius = v as f32),
+                    }
                 }
-                Slider {
-                    label: "Bar Outline",
-                    value: style.bar_outline as f64,
-                    min: 0.0,
-                    max: MAX_BORDER_WIDTH as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.bar_outline = v as f32),
+                GlobalRow { owners: owners(&current_settings, |o| o.bar_outline.is_some()),
+                    Slider {
+                        label: "Bar Outline",
+                        value: style.bar_outline as f64,
+                        min: 0.0,
+                        max: MAX_BORDER_WIDTH as f64,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.bar_outline = v as f32),
+                    }
                 }
-                ColorRow {
-                    label: "Outline Color",
-                    value: style.bar_outline_color.unwrap_or(style.border_color),
-                    disabled: style.bar_outline == 0.0,
-                    on_change: move |v| draft.edit(|s| s.frame_style.bar_outline_color = Some(v)),
+                GlobalRow { owners: owners(&current_settings, |o| o.bar_outline_color.is_some()),
+                    ColorRow {
+                        label: "Outline Color",
+                        value: style.bar_outline_color.unwrap_or(style.border_color),
+                        disabled: style.bar_outline == 0.0,
+                        on_change: move |v| draft.edit(|s| s.frame_style.bar_outline_color = Some(v)),
+                    }
                 }
-                Check {
-                    label: "One Bar Color",
-                    checked: style.bar_color.is_some(),
-                    tooltip: "Draw every bar in one color instead of its own. Overrides timer colors, class colors and each metric overlay's Bar Color.",
-                    on_change: move |on: bool| draft.edit(|s| s.frame_style.bar_color = on.then_some(DEFAULT_BAR_COLOR)),
+                GlobalRow {
+                    Check {
+                        label: "One Bar Color",
+                        checked: style.bar_color.is_some(),
+                        tooltip: "Draw every bar in one color instead of its own. Overrides timer colors, class colors and each metric overlay's Bar Color.",
+                        on_change: move |on: bool| draft.edit(|s| s.frame_style.bar_color = on.then_some(DEFAULT_BAR_COLOR)),
+                    }
                 }
                 if let Some(color) = style.bar_color {
-                    ColorRow { label: "Bar Color", value: color, on_change: move |v| draft.edit(|s| s.frame_style.bar_color = Some(v)) }
+                    GlobalRow {
+                        ColorRow { label: "Bar Color", value: color, on_change: move |v| draft.edit(|s| s.frame_style.bar_color = Some(v)) }
+                    }
                 }
-                BarTrackRow { value: style.bar_track, on_change: move |v| draft.edit(|s| s.frame_style.bar_track = v) }
-                PercentSlider {
-                    label: "Bar Gradient",
-                    value: style.bar_gradient,
-                    min: 0.0,
-                    max: (MAX_BAR_GRADIENT * 100.0) as f64,
-                    step: 2.0,
-                    on_change: move |v| draft.edit(|s| s.frame_style.bar_gradient = v),
+                GlobalRow { owners: owners(&current_settings, |o| o.bar_track.is_some()),
+                    BarTrackRow { value: style.bar_track, on_change: move |v| draft.edit(|s| s.frame_style.bar_track = v) }
                 }
-                Slider {
-                    label: "Bar Shine",
-                    value: (style.bar_shine * 100.0) as f64,
-                    min: 0.0,
-                    max: 100.0,
-                    suffix: "%",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.bar_shine = v as f32 / 100.0),
+                GlobalRow { owners: owners(&current_settings, |o| o.bar_gradient.is_some()),
+                    PercentSlider {
+                        label: "Bar Gradient",
+                        value: style.bar_gradient,
+                        min: 0.0,
+                        max: (MAX_BAR_GRADIENT * 100.0) as f64,
+                        step: 2.0,
+                        on_change: move |v| draft.edit(|s| s.frame_style.bar_gradient = v),
+                    }
                 }
-                Check {
-                    label: "Centered Titles",
-                    checked: style.title_centered,
-                    on_change: move |on: bool| draft.edit(|s| s.frame_style.title_centered = on),
+                GlobalRow { owners: owners(&current_settings, |o| o.bar_shine.is_some()),
+                    Slider {
+                        label: "Bar Shine",
+                        value: (style.bar_shine * 100.0) as f64,
+                        min: 0.0,
+                        max: 100.0,
+                        suffix: "%",
+                        on_change: move |v: f64| draft.edit(|s| s.frame_style.bar_shine = v as f32 / 100.0),
+                    }
                 }
-                Check {
-                    label: "Title Band",
-                    checked: style.title_band,
-                    tooltip: "Put overlay titles on a darker strip instead of over an underline",
-                    on_change: move |on: bool| draft.edit(|s| s.frame_style.title_band = on),
+                GlobalRow {
+                    Check {
+                        label: "Centered Titles",
+                        checked: style.title_centered,
+                        on_change: move |on: bool| draft.edit(|s| s.frame_style.title_centered = on),
+                    }
                 }
-                Check {
-                    label: "Text Outline",
-                    checked: style.text_outline,
-                    tooltip: "Draw a hard dark outline around overlay text instead of a soft shadow",
-                    on_change: move |on: bool| draft.edit(|s| s.frame_style.text_outline = on),
+                GlobalRow {
+                    Check {
+                        label: "Title Band",
+                        checked: style.title_band,
+                        tooltip: "Put overlay titles on a darker strip instead of over an underline",
+                        on_change: move |on: bool| draft.edit(|s| s.frame_style.title_band = on),
+                    }
                 }
+                GlobalRow {
+                    Check {
+                        label: "Text Outline",
+                        checked: style.text_outline,
+                        tooltip: "Draw a hard dark outline around overlay text instead of a soft shadow",
+                        on_change: move |on: bool| draft.edit(|s| s.frame_style.text_outline = on),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Pages with their own value for one global option: All Metrics first, then
+/// overlays in selector order, as (selector key, label)
+fn owners(s: &OverlaySettings, has: impl Fn(&FrameStyleOverride) -> bool) -> Vec<(&'static str, &'static str)> {
+    let set = |key: &str| s.frame_overrides.get(key).is_some_and(&has);
+    let layer = set(METRIC_STYLE_KEY).then_some((ALL_METRICS_KEY, "All Metrics"));
+    let overlays = OverlayType::all()
+        .filter(|kind| set(kind.config_key()))
+        .map(|kind| (kind.config_key(), kind.label()));
+    layer.into_iter().chain(overlays).collect()
+}
+
+/// A global option in the columns of the override rows. When All Metrics or
+/// an overlay has its own value, the slot names them and opens the first.
+#[component]
+fn GlobalRow(#[props(default)] owners: Vec<(&'static str, &'static str)>, children: Element) -> Element {
+    let nav = use_context::<StyleNav>();
+    let marker = owners.first().map(|&(target, _)| {
+        let names = owners.iter().map(|(_, label)| *label).collect::<Vec<_>>().join(", ");
+        let icon = if target == ALL_METRICS_KEY {
+            "fa-solid fa-chart-simple"
+        } else {
+            "fa-solid fa-code-branch"
+        };
+        (
+            target,
+            icon,
+            format!("Not used by {names}, which set their own. Click to open the first."),
+        )
+    });
+    rsx! {
+        div { class: "override-row",
+            {children}
+            if let Some((target, icon, title)) = marker {
+                button { class: "override-reset override-follow", title, onclick: move |_| nav.open(target),
+                    i { class: icon }
+                }
+            } else {
+                span { class: "override-reset override-global" }
             }
         }
     }

@@ -71,7 +71,7 @@ use baras_types::OverlayType;
 
 /// Locked redraw rate of the countdown overlays (`OverlayType::is_animated`),
 /// read by every overlay thread each loop; set from `AppConfig::overlay_fps`
-static OVERLAY_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(10);
+static OVERLAY_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(30);
 
 pub fn set_overlay_fps(fps: u8) {
     OVERLAY_FPS.store(u32::from(fps.clamp(5, 30)), std::sync::atomic::Ordering::Relaxed);
