@@ -36,6 +36,7 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 **Fonts and icon sets** under their own licenses:
 
 - Inter (`overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-Inter.txt](LICENSES/OFL-1.1-Inter.txt))
+- Barlow Condensed (`overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-BarlowCondensed.txt](LICENSES/OFL-1.1-BarlowCondensed.txt))
 - Font Awesome (`app/assets/fontawesome/`): see [app/assets/fontawesome/LICENSE.txt](app/assets/fontawesome/LICENSE.txt)
 
 ## Disclaimer

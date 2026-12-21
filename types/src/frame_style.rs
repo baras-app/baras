@@ -78,6 +78,8 @@ pub struct FrameStyle {
     pub title_centered: bool,
     /// Put overlay titles on a darker band instead of over an underline
     pub title_band: bool,
+    /// Hard dark outline around overlay text instead of a soft shadow
+    pub text_outline: bool,
     /// Plain overlay text; alerts and raid frames keep their own colors
     pub text_color: Color,
     /// Text size multiplier (0.3 - 3.0) of the overlays in `OverlayType::has_font_scale`
@@ -105,6 +107,7 @@ impl Default for FrameStyle {
             bar_gradient: DEFAULT_BAR_GRADIENT,
             title_centered: false,
             title_band: false,
+            text_outline: false,
             text_color: crate::appearance::overlay_colors::WHITE,
             font_scale: 1.0,
         }

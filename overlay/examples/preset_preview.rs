@@ -1,6 +1,6 @@
 //! Renders a DPS meter in each style preset to PNGs, for judging a look without the app.
 //!
-//! Run with: cargo run -p baras-overlay --example preset_preview -- DIR [WIDTH HEIGHT SCALE]
+//! Run with: cargo run -p baras-overlay --example preset_preview -- DIR [WIDTH HEIGHT SCALE FONT_SCALE]
 
 use std::path::Path;
 
@@ -24,10 +24,14 @@ fn main() {
     let dir = Path::new(args.get(1).expect("DIR"));
     let num = |i: usize, d: f32| args.get(i).and_then(|a| a.parse().ok()).unwrap_or(d);
     let (width, height, scale) = (num(2, 300.0) as u32, num(3, 260.0) as u32, num(4, 1.0));
+    let font_scale = args.get(5).and_then(|a| a.parse().ok());
 
     for preset in StylePreset::ALL {
         let mut settings = OverlaySettings::default();
         preset.apply(&mut settings);
+        if let Some(f) = font_scale {
+            settings.frame_style.font_scale = f;
+        }
         let appearance = settings.appearances.get("dps").cloned().unwrap_or_default();
         let config = OverlayConfig {
             width,
@@ -56,6 +60,7 @@ fn main() {
         ));
         overlay.frame_mut().set_fixed_scale(scale);
         overlay.frame_mut().set_style(settings.frame_style_for("dps"));
+        overlay.frame_mut().set_font_family(settings.font_family_for("dps"));
         let entries = PLAYERS.iter().map(|&(name, class, disc, dps)| MetricEntry {
             name: name.into(),
             value: dps,

@@ -29,6 +29,9 @@ static SHARED_FONT_DB: OnceLock<fontdb::Database> = OnceLock::new();
 const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
 const INTER_BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.ttf");
 const INTER_ITALIC: &[u8] = include_bytes!("../assets/fonts/Inter-Italic.ttf");
+/// Bundled condensed face for the Details style preset
+const BARLOW_CONDENSED_REGULAR: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Regular.ttf");
+const BARLOW_CONDENSED_BOLD: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Bold.ttf");
 
 /// Default overlay font family. Bundled, so always present as a fallback.
 pub const DEFAULT_FONT_FAMILY: &str = "Inter";
@@ -44,6 +47,8 @@ fn get_shared_font_db() -> fontdb::Database {
             db.load_font_data(INTER_REGULAR.to_vec());
             db.load_font_data(INTER_BOLD.to_vec());
             db.load_font_data(INTER_ITALIC.to_vec());
+            db.load_font_data(BARLOW_CONDENSED_REGULAR.to_vec());
+            db.load_font_data(BARLOW_CONDENSED_BOLD.to_vec());
             db
         })
         .clone()
