@@ -5,7 +5,7 @@ use crate::types::DotTrackerConfig;
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{Check, DynamicBackground, OwnRow, SelectRow};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -44,12 +44,6 @@ pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 // Bars only: icons have no gradient or outline
                 if cfg.layout_bar {
                     StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
-                    BorderRows {
-                        show: cfg.show_border,
-                        color: cfg.border_color,
-                        on_show: set(|c, v| c.show_border = v),
-                        on_color: move |v| draft.edit(|s| s.dot_tracker.border_color = v),
-                    }
                 }
             },
         }

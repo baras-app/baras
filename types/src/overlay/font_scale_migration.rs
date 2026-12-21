@@ -1,5 +1,7 @@
 use super::kind::MetricType;
+use super::misc::NOTES_BASE_FONT_SIZE;
 use super::settings::OverlaySettings;
+use super::timers::ALERTS_BASE_FONT_SIZE;
 
 impl OverlaySettings {
     /// The most common old scale becomes global (metric value on a tie); other overlays keep theirs as overrides.
@@ -52,6 +54,38 @@ impl OverlaySettings {
         for (key, scale) in scales {
             if scale != global {
                 self.frame_overrides.entry(key.to_string()).or_default().font_scale = Some(scale);
+            }
+        }
+    }
+
+    /// Enemy Frames' text scale becomes a Font Scale override; Alerts and Notes, all text,
+    /// fold their px size into Scale. After `migrate_font_scale` and the scale freeze. Idempotent
+    pub(super) fn migrate_own_text_sizes(&mut self) {
+        if let Some(scale) = self.enemy_frames.legacy_scale.take()
+            && scale != self.frame_style.font_scale
+        {
+            self.frame_overrides
+                .entry("enemy_frames".to_string())
+                .or_default()
+                .font_scale = Some(scale);
+        }
+        let px = [
+            (
+                "alerts",
+                self.alerts_overlay.legacy_font_size.take(),
+                ALERTS_BASE_FONT_SIZE,
+            ),
+            (
+                "notes",
+                self.notes_overlay.legacy_font_size.take(),
+                NOTES_BASE_FONT_SIZE,
+            ),
+        ];
+        for (key, size, base) in px {
+            if let Some(size) = size
+                && let Some(scale) = self.list_scale(key)
+            {
+                self.set_list_scale(key, scale * size as f32 / base);
             }
         }
     }
@@ -120,5 +154,21 @@ show_target = true
         s.migrate_legacy();
         assert_eq!(s.frame_style.font_scale, 1.4);
         assert!(s.frame_overrides.values().all(|o| o.font_scale.is_none()));
+    }
+
+    #[test]
+    fn own_text_sizes_migrate() {
+        let mut s = OverlaySettings::default();
+        s.enemy_frames.legacy_scale = Some(1.0);
+        s.alerts_overlay.legacy_font_size = Some(18);
+        s.migrate_own_text_sizes();
+        assert!(!s.frame_overrides.contains_key("enemy_frames"));
+        assert_eq!(s.list_scale("alerts"), Some(1.0));
+        s.enemy_frames.legacy_scale = Some(1.4);
+        s.scales.insert("notes".into(), 2.0);
+        s.notes_overlay.legacy_font_size = Some(21);
+        s.migrate_own_text_sizes();
+        assert_eq!(s.frame_style_for("enemy_frames").font_scale, 1.4);
+        assert_eq!(s.list_scale("notes"), Some(3.0));
     }
 }

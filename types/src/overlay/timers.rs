@@ -20,10 +20,11 @@ pub struct TimerOverlayConfig {
     pub dynamic_background: bool,
     #[serde(default)]
     pub stack_from_bottom: bool,
-    #[serde(default = "default_true")]
-    pub show_border: bool,
-    #[serde(default = "default_timer_border_color")]
-    pub border_color: Color,
+    /// Pre-merge Bar Border: read once by `migrate_bar_border`
+    #[serde(default, skip_serializing, rename = "show_border")]
+    pub legacy_show_border: Option<bool>,
+    #[serde(default, skip_serializing, rename = "border_color")]
+    pub legacy_border_color: Option<Color>,
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
     /// 0 = off
@@ -69,10 +70,6 @@ fn default_emphasize_under_secs() -> f32 {
 fn default_timer_bar_color() -> Color {
     [100, 180, 220, 255]
 }
-fn default_timer_border_color() -> Color {
-    default_overlay_border_color()
-}
-
 pub(crate) fn default_overlay_border_color() -> Color {
     [128, 128, 128, 255]
 }
@@ -86,8 +83,8 @@ impl Default for TimerOverlayConfig {
             legacy_font_scale: None,
             dynamic_background: false,
             stack_from_bottom: false,
-            show_border: true,
-            border_color: default_timer_border_color(),
+            legacy_show_border: None,
+            legacy_border_color: None,
             legacy_bar_gradient: None,
             emphasize_under_secs: default_emphasize_under_secs(),
             lead_in: LeadIn::AsDesigned,
@@ -102,8 +99,9 @@ impl Default for TimerOverlayConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlertsOverlayConfig {
     /// 18 on new installs; configs saved without it keep 12
-    #[serde(default = "default_alerts_font_size")]
-    pub font_size: u8,
+    /// Pre-Scale size in px: read once by `migrate_own_text_sizes`
+    #[serde(default, skip_serializing, rename = "font_size")]
+    pub legacy_font_size: Option<u8>,
     #[serde(default = "default_alerts_duration")]
     pub default_duration: f32,
     #[serde(default = "default_alerts_fade_duration")]
@@ -117,9 +115,8 @@ pub struct AlertsOverlayConfig {
     pub show_window: bool,
 }
 
-fn default_alerts_font_size() -> u8 {
-    12
-}
+/// Alert text at 100% Scale
+pub const ALERTS_BASE_FONT_SIZE: f32 = 18.0;
 fn default_alerts_duration() -> f32 {
     5.0
 }
@@ -130,7 +127,7 @@ fn default_alerts_fade_duration() -> f32 {
 impl Default for AlertsOverlayConfig {
     fn default() -> Self {
         Self {
-            font_size: 18,
+            legacy_font_size: None,
             default_duration: default_alerts_duration(),
             fade_duration: default_alerts_fade_duration(),
             show_icons: true,

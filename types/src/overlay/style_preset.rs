@@ -1,6 +1,7 @@
 //! Per-overlay overrides are left untouched; only Default, StarParse and Details set metric bar colors, icons and row
 //! text
 
+use super::bar_border_migration::{self, ICON_ROW_KEYS, ROW_BORDER_COLOR, ROW_BORDER_WIDTH};
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::Color;
@@ -236,16 +237,18 @@ impl StylePreset {
         // Only Default keeps Bar Border, as a new install has it
         let row_border = self == Self::Default;
         s.boss_health.show_border = row_border;
-        for t in [&mut s.timers_a_overlay, &mut s.timers_b_overlay] {
-            t.show_border = row_border;
+        for key in ICON_ROW_KEYS {
+            let o = s.frame_overrides.entry(key.to_string()).or_default();
+            if row_border {
+                bar_border_migration::row_border(o, ROW_BORDER_WIDTH, ROW_BORDER_COLOR);
+            } else {
+                o.bar_outline = None;
+                o.bar_outline_color = None;
+            }
+            if o.is_empty() {
+                s.frame_overrides.remove(key);
+            }
         }
-        for e in [&mut s.effects_a, &mut s.effects_b, &mut s.effects_c] {
-            e.show_border = row_border;
-        }
-        for c in [&mut s.cooldown_tracker, &mut s.cooldown_tracker_b] {
-            c.show_border = row_border;
-        }
-        s.dot_tracker.show_border = row_border;
         s.metric_bar_gap = l.metric_gap;
         // Any other preset takes the condensed font back off
         if self == Self::Details {

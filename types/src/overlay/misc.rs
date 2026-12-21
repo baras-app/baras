@@ -6,29 +6,19 @@ use serde::{Deserialize, Serialize};
 // Notes Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct NotesOverlayConfig {
-    #[serde(default = "default_notes_font_size")]
-    pub font_size: u8,
+    /// Pre-Scale size in px: read once by `migrate_own_text_sizes`
+    #[serde(default, skip_serializing, rename = "font_size")]
+    pub legacy_font_size: Option<u8>,
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
     #[serde(default)]
     pub dynamic_background: bool,
 }
 
-fn default_notes_font_size() -> u8 {
-    14
-}
-
-impl Default for NotesOverlayConfig {
-    fn default() -> Self {
-        Self {
-            font_size: default_notes_font_size(),
-            legacy_font_color: None,
-            dynamic_background: false,
-        }
-    }
-}
+/// Notes text at 100% Scale
+pub const NOTES_BASE_FONT_SIZE: f32 = 14.0;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Combat Time Overlay Configuration

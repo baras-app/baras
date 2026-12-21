@@ -1,4 +1,4 @@
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
@@ -96,16 +96,16 @@ impl RaidOverlaySettings {
 pub struct EnemyFramesConfig {
     #[serde(default = "default_true")]
     pub show_target: bool,
-    /// 0.5 - 2.0
-    #[serde(default = "default_scaling_factor")]
-    pub scale: f32,
+    /// Pre-Font Scale text size: read once by `migrate_enemy_frames_scale`
+    #[serde(default, skip_serializing, rename = "scale")]
+    pub legacy_scale: Option<f32>,
 }
 
 impl Default for EnemyFramesConfig {
     fn default() -> Self {
         Self {
             show_target: true,
-            scale: 1.0,
+            legacy_scale: None,
         }
     }
 }

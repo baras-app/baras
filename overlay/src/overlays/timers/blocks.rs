@@ -118,9 +118,9 @@ pub(super) fn block_of(blocks: &[Block], i: usize) -> Option<usize> {
 pub(super) fn split_row(row: &IconBarRow, tab_w: f32) -> (IconBarRow, f32) {
     let bars = IconBarRow {
         width: row.width - tab_w - TAB_GAP * row.scale,
-        border: row.border.map(|mut color| {
+        border: row.border.map(|(width, mut color)| {
             color.apply_opacity(BLOCK_INNER_OPACITY);
-            color
+            (width, color)
         }),
         ..*row
     };

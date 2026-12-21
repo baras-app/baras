@@ -70,7 +70,7 @@ impl NotesOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame.scaled(self.config.font_size as f32)
+        self.frame.scaled(baras_types::NOTES_BASE_FONT_SIZE)
     }
 
     fn line_height(&self, line: &NotesLine) -> f32 {

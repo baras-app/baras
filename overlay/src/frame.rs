@@ -148,8 +148,11 @@ impl OverlayFrame {
 
     pub(crate) fn bar_outline(&self) -> Option<(f32, Color)> {
         let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
-        let color = self.style.bar_outline_color.unwrap_or(self.style.border_color);
-        (width > 0.0).then(|| (width, color_from_rgba(color)))
+        (width > 0.0).then(|| (width, self.bar_outline_color()))
+    }
+
+    pub(crate) fn bar_outline_color(&self) -> Color {
+        color_from_rgba(self.style.bar_outline_color.unwrap_or(self.style.border_color))
     }
 
     /// At base size (unscaled)

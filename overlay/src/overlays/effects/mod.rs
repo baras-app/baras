@@ -285,11 +285,7 @@ impl EffectsOverlay {
     }
 
     fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size());
         let icon = tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon);
         let has_icon = icon.is_some();
 

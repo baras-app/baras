@@ -16,18 +16,6 @@ pub fn AlertsTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: Even
             draft,
             tab_key: tab,
             on_open_global,
-            top: rsx! {
-                OwnRow {
-                    Slider {
-                        label: "Font Size",
-                        value: cfg.font_size as f64,
-                        min: 8.0,
-                        max: 24.0,
-                        suffix: "px",
-                        on_change: move |v: f64| draft.edit(|s| s.alerts_overlay.font_size = (v as u8).clamp(8, 24)),
-                    }
-                }
-            },
             show: rsx! {
                 Check { label: "Show Icons", checked: cfg.show_icons, on_change: move |v| draft.edit(|s| s.alerts_overlay.show_icons = v) }
                 OwnRow {

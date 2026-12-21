@@ -8,9 +8,6 @@ use crate::icons::IconData;
 use crate::utils::scaled_icon;
 use crate::widgets::{ProgressBar, colors, draw_icon_placeholder};
 
-/// Width of the border setting's outline, before scaling
-const BORDER_WIDTH: f32 = 0.8;
-
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct IconBarRow {
     pub x: f32,
@@ -21,12 +18,13 @@ pub(crate) struct IconBarRow {
     /// Frame scale factor; the bar overlaps the icon by 1px at this scale
     pub scale: f32,
     pub font_size: f32,
-    pub border: Option<Color>,
+    /// The style's Bar Outline, around icon and bar together: (width in px, color)
+    pub border: Option<(f32, Color)>,
 }
 
 impl IconBarRow {
     /// Rows as wide as the overlay's content
-    pub fn new(frame: &OverlayFrame, height: f32, font_size: f32, border: Option<Color>) -> Self {
+    pub fn new(frame: &OverlayFrame, height: f32, font_size: f32) -> Self {
         Self {
             x: frame.edge_margin(),
             width: frame.content_width(),
@@ -34,7 +32,7 @@ impl IconBarRow {
             radius: frame.bar_radius(),
             scale: frame.scale_factor(),
             font_size,
-            border,
+            border: frame.bar_outline(),
         }
     }
 
@@ -61,9 +59,9 @@ impl IconBarRow {
 
         let bar_x = self.x + size - self.scale;
         let bar_width = self.width - size + self.scale;
-        bar.render(frame, bar_x, y, bar_width, size, self.font_size, self.radius);
-        if let Some(color) = self.border {
-            self.outline(frame, y, BORDER_WIDTH, color);
+        bar.render_unoutlined(frame, (bar_x, y, bar_width, size), self.font_size, self.radius);
+        if let Some((width, color)) = self.border {
+            frame.stroke_rounded_rect(self.x, y, self.width, self.height, self.radius, width, color);
         }
     }
 

@@ -186,7 +186,7 @@ impl OverlayType {
 
     /// Alerts and Notes have their own font size; raid and enemy frames size text to their frames
     pub fn has_font_scale(&self) -> bool {
-        !matches!(self, Self::Raid | Self::Alerts | Self::Notes | Self::EnemyFrames)
+        !matches!(self, Self::Raid | Self::Alerts | Self::Notes)
     }
 
     /// Redrawn at `AppConfig::overlay_fps` while locked; the rest poll at 10/s

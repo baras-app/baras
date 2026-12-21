@@ -109,7 +109,7 @@ struct Cell {
 
 impl Cell {
     fn new(frame: &OverlayFrame, config: &EnemyFramesConfig, width: f32, height: f32) -> Self {
-        let font_scale = config.scale.clamp(0.5, 2.0);
+        let font_scale = frame.font_scale();
         // Without the target its row goes to the other two
         let (name_height, bar_height) = if config.show_target {
             (height * 0.30, height * 0.40)

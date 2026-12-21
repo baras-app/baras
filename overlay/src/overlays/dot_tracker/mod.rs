@@ -253,11 +253,7 @@ impl DotTrackerOverlay {
     fn draw_bars(&mut self, target: &DotTarget, y: f32) {
         let padding = self.frame.edge_margin();
         let bar_height = self.bar_height();
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size());
         let name_font_size = self.name_font_size();
         let text_color = self.frame.text_color();
 

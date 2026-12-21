@@ -264,11 +264,7 @@ impl CooldownOverlay {
     }
 
     fn draw_bar(&mut self, entry: &CooldownEntry, y: f32, bar_height: f32) {
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size());
         let icon = tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon);
 
         // Name is optional, but always shown when there's no icon to identify the ability

@@ -1,5 +1,4 @@
 use crate::Color;
-use crate::overlay::timers::default_overlay_border_color;
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
@@ -32,11 +31,11 @@ pub struct EffectsConfig {
     #[serde(default)]
     pub stack_from_bottom: bool,
     /// Bar layout only
-    #[serde(default = "default_true")]
-    pub show_border: bool,
-    /// Bar layout only
-    #[serde(default = "default_overlay_border_color")]
-    pub border_color: Color,
+    /// Pre-merge Bar Border: read once by `migrate_bar_border`
+    #[serde(default, skip_serializing, rename = "show_border")]
+    pub legacy_show_border: Option<bool>,
+    #[serde(default, skip_serializing, rename = "border_color")]
+    pub legacy_border_color: Option<Color>,
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
 }
@@ -81,8 +80,8 @@ impl Default for EffectsConfig {
             legacy_font_scale: None,
             dynamic_background: false,
             stack_from_bottom: false,
-            show_border: true,
-            border_color: default_overlay_border_color(),
+            legacy_show_border: None,
+            legacy_border_color: None,
             legacy_bar_gradient: None,
         }
     }
@@ -111,11 +110,11 @@ pub struct CooldownTrackerConfig {
     #[serde(default)]
     pub stack_from_bottom: bool,
     /// Bar layout only
-    #[serde(default = "default_true")]
-    pub show_border: bool,
-    /// Bar layout only
-    #[serde(default = "default_overlay_border_color")]
-    pub border_color: Color,
+    /// Pre-merge Bar Border: read once by `migrate_bar_border`
+    #[serde(default, skip_serializing, rename = "show_border")]
+    pub legacy_show_border: Option<bool>,
+    #[serde(default, skip_serializing, rename = "border_color")]
+    pub legacy_border_color: Option<Color>,
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
 }
@@ -131,8 +130,8 @@ impl Default for CooldownTrackerConfig {
             dynamic_background: false,
             layout_bar: false,
             stack_from_bottom: false,
-            show_border: true,
-            border_color: default_overlay_border_color(),
+            legacy_show_border: None,
+            legacy_border_color: None,
             legacy_bar_gradient: None,
         }
     }
@@ -169,11 +168,11 @@ pub struct DotTrackerConfig {
     #[serde(default)]
     pub layout_bar: bool,
     /// Bar layout only
-    #[serde(default = "default_true")]
-    pub show_border: bool,
-    /// Bar layout only
-    #[serde(default = "default_overlay_border_color")]
-    pub border_color: Color,
+    /// Pre-merge Bar Border: read once by `migrate_bar_border`
+    #[serde(default, skip_serializing, rename = "show_border")]
+    pub legacy_show_border: Option<bool>,
+    #[serde(default, skip_serializing, rename = "border_color")]
+    pub legacy_border_color: Option<Color>,
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
 }
@@ -192,8 +191,8 @@ impl Default for DotTrackerConfig {
             stack_from_bottom: false,
             right_align_icons: false,
             layout_bar: false,
-            show_border: true,
-            border_color: default_overlay_border_color(),
+            legacy_show_border: None,
+            legacy_border_color: None,
             legacy_bar_gradient: None,
         }
     }

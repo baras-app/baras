@@ -1,3 +1,4 @@
+mod bar_border_migration;
 mod bar_gradient_migration;
 mod bar_radius_migration;
 mod bar_thickness_migration;

@@ -1,3 +1,4 @@
+use super::bar_border_migration::{ICON_ROW_KEYS, ROW_BORDER_COLOR, ROW_BORDER_WIDTH, row_border};
 use super::opacity_migration::LegacyOpacities;
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
@@ -182,13 +183,21 @@ impl Default for OverlaySettings {
             enabled: HashMap::new(),
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
-            frame_overrides: HashMap::from([(
-                METRIC_STYLE_KEY.to_string(),
-                FrameStyleOverride {
-                    bar_track: Some(crate::BarTrack::None),
-                    ..Default::default()
-                },
-            )]),
+            frame_overrides: ICON_ROW_KEYS
+                .iter()
+                .map(|key| {
+                    let mut o = FrameStyleOverride::default();
+                    row_border(&mut o, ROW_BORDER_WIDTH, ROW_BORDER_COLOR);
+                    (key.to_string(), o)
+                })
+                .chain([(
+                    METRIC_STYLE_KEY.to_string(),
+                    FrameStyleOverride {
+                        bar_track: Some(crate::BarTrack::None),
+                        ..Default::default()
+                    },
+                )])
+                .collect(),
             scales: OverlayType::all()
                 .filter(|kind| legacy_base_size(*kind).is_some())
                 .map(|kind| (kind.config_key().to_string(), 1.0))
@@ -458,6 +467,7 @@ impl OverlaySettings {
         self.migrate_challenge_style();
         self.migrate_text_color();
         self.migrate_font_scale();
+        self.migrate_own_text_sizes();
         self.migrate_bar_thickness();
         self.migrate_bar_radius();
         self.migrate_challenge_scale();
@@ -474,6 +484,7 @@ impl OverlaySettings {
                 o.bar_outline_color = o.bar_outline_color.or(o.border_color);
             }
         }
+        self.migrate_bar_border();
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }

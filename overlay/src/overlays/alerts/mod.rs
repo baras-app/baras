@@ -69,7 +69,7 @@ impl AlertsOverlay {
     }
 
     fn line_metrics(&self) -> (f32, f32, f32) {
-        let font_size = self.frame.scaled(self.config.font_size as f32);
+        let font_size = self.frame.scaled(baras_types::ALERTS_BASE_FONT_SIZE);
         // Follow the font so large alerts don't run into each other
         let line_height = self.frame.scaled(BASE_LINE_HEIGHT).max(font_size * LINE_HEIGHT_FACTOR);
         let spacing = (font_size * ENTRY_SPACING_FACTOR).max(2.0);

@@ -235,6 +235,29 @@ impl ProgressBar {
         font_size: f32,
         radius: f32,
     ) {
+        let outline = frame.bar_outline();
+        self.draw(frame, (x, y, width, height), font_size, radius, outline);
+    }
+
+    /// For a row that outlines the bar together with something beside it
+    pub(crate) fn render_unoutlined(
+        &self,
+        frame: &mut OverlayFrame,
+        (x, y, width, height): (f32, f32, f32, f32),
+        font_size: f32,
+        radius: f32,
+    ) {
+        self.draw(frame, (x, y, width, height), font_size, radius, None);
+    }
+
+    fn draw(
+        &self,
+        frame: &mut OverlayFrame,
+        (x, y, width, height): (f32, f32, f32, f32),
+        font_size: f32,
+        radius: f32,
+        outline: Option<(f32, Color)>,
+    ) {
         // A style-wide bar color replaces this bar's own fill and split colors
         let style_fill = frame.bar_color();
         let fill_color = style_fill.unwrap_or(self.fill_color);
@@ -301,7 +324,7 @@ impl ProgressBar {
             );
         }
 
-        if let Some((outline, color)) = frame.bar_outline() {
+        if let Some((outline, color)) = outline {
             let inset = outline / 2.0;
             frame.stroke_rounded_rect(
                 x + inset,

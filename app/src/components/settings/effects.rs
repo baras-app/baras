@@ -5,7 +5,7 @@ use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{Check, DynamicBackground, OwnRow, SelectRow};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum EffectsGroup {
@@ -80,12 +80,6 @@ pub fn EffectsTab(
                 // Bars only: icons have no gradient or outline
                 if cfg.layout == EffectsLayout::Bar {
                     StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
-                    BorderRows {
-                        show: cfg.show_border,
-                        color: cfg.border_color,
-                        on_show: set(|c, v| c.show_border = v),
-                        on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
-                    }
                 }
             },
         }

@@ -7,7 +7,7 @@ use crate::types::{LeadIn, OverlaySettings, TimerOverlayConfig};
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{Check, DynamicBackground, OwnRow, SelectRow};
 
 /// "Within" starts here when picked
 const DEFAULT_WITHIN_SECS: u16 = 15;
@@ -104,12 +104,6 @@ pub fn TimersTab(
             look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
                 StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
-                BorderRows {
-                    show: cfg.show_border,
-                    color: cfg.border_color,
-                    on_show: set(|c, v| c.show_border = v),
-                    on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
-                }
             },
         }
     }

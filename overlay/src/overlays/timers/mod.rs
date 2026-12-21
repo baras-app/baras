@@ -157,11 +157,7 @@ impl TimerOverlay {
 
         let scale = self.frame.scale_factor();
         let font_size = self.font_size();
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-        let row = IconBarRow::new(&self.frame, bar_height, font_size, border);
+        let row = IconBarRow::new(&self.frame, bar_height, font_size);
 
         let blocks = find_blocks(&visible);
         let tabs: Vec<(String, f32)> = blocks
@@ -228,7 +224,7 @@ impl TimerOverlay {
 
         let flash = self.flashes.flash(entry.key);
         if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
-            let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
+            let mut color = lighten_color(self.frame.bar_outline_color(), FLASH_LIGHTEN);
             color.apply_opacity(flash);
             row.outline(&mut self.frame, y, FLASH_WIDTH, color);
         }
