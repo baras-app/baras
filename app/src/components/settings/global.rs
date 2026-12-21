@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::{Slider, ToastSeverity, use_toast};
+use crate::components::Slider;
+use crate::state::Config;
 use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
@@ -65,7 +66,6 @@ pub fn BehaviorTab() -> Element {
             }
         });
     });
-    let mut toast = use_toast();
 
     rsx! {
         div { class: "settings-section",
@@ -94,7 +94,7 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         hide_when_not_live.set(enabled);
-                        crate::state::Config::save("settings", move |cfg| {
+                        Config::save("settings", move |cfg| {
                             cfg.overlay_behavior.hide_when_not_live = enabled;
                         });
                     },
@@ -109,13 +109,9 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         hide_during_conversations.set(enabled);
-                        spawn(async move {
-                            if let Err(err) = api::patch_config(|cfg| {
+                        Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.hide_during_conversations = enabled;
-                            }).await {
-                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                            }
-                        });
+                            });
                     },
                 }
                 "Hide in Conversations"
@@ -133,13 +129,9 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         animations.set(enabled);
-                        spawn(async move {
-                            if let Err(err) = api::patch_config(|cfg| {
+                        Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.animations = enabled;
-                            }).await {
-                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                            }
-                        });
+                            });
                     },
                 }
                 "Animations"
@@ -152,13 +144,9 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         icon_wipe.set(enabled);
-                        spawn(async move {
-                            if let Err(err) = api::patch_config(|cfg| {
+                        Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.icon_wipe = enabled;
-                            }).await {
-                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                            }
-                        });
+                            });
                     },
                 }
                 "Icon Countdown Wipe"
@@ -171,13 +159,9 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         show_cancelled.set(enabled);
-                        spawn(async move {
-                            if let Err(err) = api::patch_config(|cfg| {
+                        Config::save("settings", move |cfg| {
                                 cfg.timer_display.show_cancelled = enabled;
-                            }).await {
-                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                            }
-                        });
+                            });
                     },
                 }
                 "Canceled Timer X"

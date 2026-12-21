@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use crate::api::{self, BossNotesInfo};
 use crate::components::discipline_selector::ALL_DISCIPLINES;
 use crate::components::{ToastSeverity, use_toast};
-use crate::state::use_session;
+use crate::state::{Config, use_session};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Alacrity + bias
@@ -14,7 +14,6 @@ use crate::state::use_session;
 
 #[component]
 pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<String>) -> Element {
-    let toast = use_toast();
     let mut open = use_signal(|| false);
     let mut alacrity = use_signal(|| 0.0f32);
     let mut latency = use_signal(|| 0i16);
@@ -41,17 +40,10 @@ pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<Strin
     });
     let save = move || {
         let (a, l, p) = (alacrity(), latency(), presets());
-        let mut toast = toast;
-        spawn(async move {
-            if let Err(err) = api::patch_config(|cfg| {
-                cfg.alacrity_percent = a;
-                cfg.latency_ms = l;
-                cfg.alacrity_presets = p;
-            })
-            .await
-            {
-                toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-            }
+        Config::save("settings", move |cfg| {
+            cfg.alacrity_percent = a;
+            cfg.latency_ms = l;
+            cfg.alacrity_presets = p;
         });
     };
 

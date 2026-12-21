@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::{is_macos, save_setting};
+use crate::state::Config;
+
+use super::super::helpers::is_macos;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::components::NumberInput;
 use crate::types::AppConfig;
@@ -21,7 +23,7 @@ pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
                     hint: "Fills the raid frames overlay with your group",
                     checked: ocr_enabled,
                     on_change: move |on: bool| {
-                        save_setting("settings", move |cfg| cfg.ocr_enabled = on);
+                        Config::save("settings", move |cfg| cfg.ocr_enabled = on);
                     },
                 }
                 if ocr_enabled {
@@ -31,7 +33,7 @@ pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
                         checked: save_images(),
                         on_change: move |on: bool| {
                             save_images.set(on);
-                            save_setting("settings", move |cfg| cfg.ocr_debug_dump = on);
+                            Config::save("settings", move |cfg| cfg.ocr_debug_dump = on);
                         },
                     }
                     SettingRow { label: "Images to Keep", hint: "Oldest are removed first", dim: !save_images(),
@@ -43,7 +45,7 @@ pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
                             on_change: move |v: f64| {
                                 let count = v as u32;
                                 keep.set(count);
-                                save_setting("settings", move |cfg| cfg.ocr_debug_max_dumps = count);
+                                Config::save("settings", move |cfg| cfg.ocr_debug_max_dumps = count);
                             },
                         }
                     }

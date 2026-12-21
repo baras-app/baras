@@ -1,12 +1,9 @@
 use dioxus::prelude::*;
+
+use crate::state::Config;
 use std::collections::HashSet;
 
 use crate::types::AppConfig;
-
-/// Call from an event handler; a failure is the only feedback
-pub(super) fn save_setting(what: &'static str, change: impl FnOnce(&mut AppConfig) + 'static) {
-    crate::state::Config::save(what, change);
-}
 
 /// WASM cannot cfg on the host OS, so ask the webview instead.
 pub(super) fn is_macos() -> bool {
@@ -31,7 +28,7 @@ pub(super) fn add_parsely_guild(mut input: Signal<String>, config: Signal<AppCon
         return;
     }
     input.set(String::new());
-    save_setting("guilds", move |cfg| {
+    Config::save("guilds", move |cfg| {
         let p = &mut cfg.parsely;
         if !p.guilds.contains(&name) {
             p.guilds.push(name.clone());
@@ -43,7 +40,7 @@ pub(super) fn add_parsely_guild(mut input: Signal<String>, config: Signal<AppCon
 }
 
 pub(super) fn remove_parsely_guild(name: String) {
-    save_setting("guilds", move |cfg| {
+    Config::save("guilds", move |cfg| {
         let p = &mut cfg.parsely;
         p.guilds.retain(|g| *g != name);
         if !p.selected_guild.as_ref().is_some_and(|s| p.guilds.contains(s)) {

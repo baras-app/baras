@@ -3,8 +3,8 @@ use dioxus::prelude::*;
 use crate::types::Ui;
 use baras_types::{OverviewColumn, formatting};
 
-use crate::api::{self, RaidOverviewRow};
-use crate::components::{ToastSeverity, use_toast};
+use crate::api::RaidOverviewRow;
+use crate::state::Config;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Group {
@@ -372,14 +372,9 @@ pub fn column(id: OverviewColumn) -> &'static ColumnDef {
 
 #[component]
 pub fn OverviewColumnMenu(mut state: Ui, shown: Vec<OverviewColumn>, pvp: bool, mut open: Signal<bool>) -> Element {
-    let mut toast = use_toast();
     let config = crate::state::use_config().value;
     let save = use_callback(move |columns: Vec<OverviewColumn>| {
-        spawn(async move {
-            if let Err(err) = api::patch_config(move |cfg| cfg.overview_columns.set(pvp, columns)).await {
-                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-            }
-        });
+        Config::save("settings", move |cfg| cfg.overview_columns.set(pvp, columns));
     });
     let show_percentiles = !config.read().hide_percentiles;
 
@@ -393,11 +388,7 @@ pub fn OverviewColumnMenu(mut state: Ui, shown: Vec<OverviewColumn>, pvp: bool, 
                                title: "Show Parsely percentile badges",
                                onclick: move |_| {
                                    let hide = show_percentiles;
-                                   spawn(async move {
-                                       if let Err(err) = api::patch_config(move |cfg| cfg.hide_percentiles = hide).await {
-                                           toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                       }
-                                   });
+                                   Config::save("settings", move |cfg| cfg.hide_percentiles = hide);
                                },
                                i { class: if show_percentiles { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
                                " Parsely Percentiles"

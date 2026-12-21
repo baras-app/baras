@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::save_setting;
+use crate::state::Config;
+
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::segmented::Segmented;
@@ -24,7 +25,7 @@ pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Ele
                 checked: minimize_to_tray(),
                 on_change: move |on: bool| {
                     minimize_to_tray.set(on);
-                    save_setting("settings", move |cfg| cfg.minimize_to_tray = on);
+                    Config::save("settings", move |cfg| cfg.minimize_to_tray = on);
                 },
             }
             SettingRow { label: "Number Format",

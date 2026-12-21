@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::save_setting;
+use crate::state::Config;
+
 use super::onedrive_note::OneDriveNote;
 use super::rows::{SettingsGroup, SwitchRow};
 use crate::api;
@@ -76,7 +77,7 @@ pub(super) fn LogFolderSection(config: Signal<AppConfig>, mut is_watching: Signa
                 checked: auto_scan(),
                 on_change: move |on: bool| {
                     auto_scan.set(on);
-                    save_setting("settings", move |cfg| cfg.auto_scan_history = on);
+                    Config::save("settings", move |cfg| cfg.auto_scan_history = on);
                 },
             }
         }

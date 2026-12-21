@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::{is_linux, save_setting};
+use crate::state::Config;
+
+use super::super::helpers::is_linux;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{Slider, ToastSeverity, use_toast};
@@ -25,7 +27,7 @@ pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
                 checked: enabled(),
                 on_change: move |on: bool| {
                     enabled.set(on);
-                    save_setting("settings", move |cfg| cfg.audio.enabled = on);
+                    Config::save("settings", move |cfg| cfg.audio.enabled = on);
                 },
                 button {
                     class: "btn btn-sm",
@@ -51,7 +53,7 @@ pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
                     on_change: move |v: f64| {
                         let val = v.round() as u8;
                         volume.set(val);
-                        save_setting("settings", move |cfg| cfg.audio.volume = val);
+                        Config::save("settings", move |cfg| cfg.audio.volume = val);
                     },
                 }
             }
@@ -62,7 +64,7 @@ pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
                 checked: tts(),
                 on_change: move |on: bool| {
                     tts.set(on);
-                    save_setting("settings", move |cfg| cfg.audio.tts_enabled = on);
+                    Config::save("settings", move |cfg| cfg.audio.tts_enabled = on);
                 },
                 button {
                     class: "btn btn-sm",

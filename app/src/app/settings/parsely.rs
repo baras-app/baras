@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::{add_parsely_guild, remove_parsely_guild, save_setting};
+use crate::state::Config;
+
+use super::super::helpers::{add_parsely_guild, remove_parsely_guild};
 use super::rows::{SettingRow, SettingsGroup};
 use crate::types::AppConfig;
 
@@ -25,7 +27,7 @@ pub(super) fn ParselySettings(config: Signal<AppConfig>) -> Element {
                     oninput: move |e| username.set(e.value()),
                     onchange: move |e| {
                         let v = e.value();
-                        save_setting("Parsely Username", move |cfg| cfg.parsely.username = v);
+                        Config::save("Parsely Username", move |cfg| cfg.parsely.username = v);
                     },
                 }
             }
@@ -38,7 +40,7 @@ pub(super) fn ParselySettings(config: Signal<AppConfig>) -> Element {
                     oninput: move |e| password.set(e.value()),
                     onchange: move |e| {
                         let v = e.value();
-                        save_setting("Parsely Password", move |cfg| cfg.parsely.password = v);
+                        Config::save("Parsely Password", move |cfg| cfg.parsely.password = v);
                     },
                 }
             }

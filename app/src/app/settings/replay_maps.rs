@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::save_setting;
+use crate::state::Config;
+
 use super::rows::SwitchRow;
 use crate::api;
 
@@ -17,7 +18,7 @@ pub(super) fn ReplayMapSettings(initial: bool) -> Element {
             checked: downloads(),
             on_change: move |on: bool| {
                 downloads.set(on);
-                save_setting("settings", move |cfg| cfg.replay_map_downloads = on);
+                Config::save("settings", move |cfg| cfg.replay_map_downloads = on);
             },
             button {
                 class: "btn btn-sm",

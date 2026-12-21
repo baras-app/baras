@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+use crate::state::{Config, HistoryStateStoreExt, UiSessionStateStoreExt};
 
 use baras_types::history::{BackfillEvent, PullFilter, RunSummary};
 
@@ -12,7 +12,6 @@ use super::scroll::{save_scroll, use_restore_scroll};
 use super::toolbar::HistoryToolbar;
 use crate::api;
 use crate::components::toggle_switch::ToggleSwitch;
-use crate::components::{ToastSeverity, use_toast};
 use crate::types::Ui;
 
 const OPS_RAIL: &str = "hist-ops-rail";
@@ -81,7 +80,6 @@ fn effective(selected: Option<RunKey>, runs: &[&RunSummary]) -> Option<RunKey> {
 #[component]
 pub fn OperationsTab(props: OperationsProps) -> Element {
     let mut filter = props.filter;
-    let mut toast = use_toast();
     let history = props.state.history();
     let mut selected = history.selected_run();
     let mut search = history.run_search();
@@ -193,13 +191,9 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                             on_change: move |checked: bool| {
                                 filter.write().flashpoints = checked;
                                 // Remembered across restarts, like "Bosses Only"
-                                spawn(async move {
-                                    if let Err(err) = api::patch_config(|cfg| {
+                                Config::save("settings", move |cfg| {
                                         cfg.raid_summaries_include_flashpoints = checked;
-                                    }).await {
-                                        toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                                    }
-                                });
+                                    });
                             },
                         }
                     }

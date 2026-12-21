@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use super::super::helpers::save_setting;
+use crate::state::Config;
+
 use super::rows::{SettingRow, SettingsGroup};
 use crate::api;
 use crate::components::HotkeyInput;
@@ -34,7 +35,7 @@ fn hotkey_row(
                 on_change: move |v: String| {
                     let v = (!v.is_empty()).then_some(v);
                     *field(&mut hotkeys.write()) = v.clone();
-                    save_setting("hotkey", move |cfg| *field(&mut cfg.hotkeys) = v);
+                    Config::save("hotkey", move |cfg| *field(&mut cfg.hotkeys) = v);
                 },
             }
         }

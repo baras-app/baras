@@ -6,18 +6,16 @@ use wasm_bindgen::JsCast;
 use baras_types::{Density, DisplaySettings};
 
 use crate::api;
-use crate::components::{ToastManager, ToastSeverity, use_toast};
+use crate::state::Config;
 
 #[derive(Clone, Copy)]
 pub struct Display {
     pub settings: Signal<DisplaySettings>,
-    toast: ToastManager,
 }
 
 pub fn use_display() -> Display {
     let display = Display {
         settings: use_signal(DisplaySettings::default),
-        toast: use_toast(),
     };
     use_context_provider(|| display);
     display
@@ -34,12 +32,7 @@ impl Display {
     pub fn update(mut self, change: impl Fn(&mut DisplaySettings) + 'static) {
         change(&mut self.settings.write());
         self.apply();
-        let mut toast = self.toast;
-        spawn(async move {
-            if let Err(err) = api::patch_config(move |cfg| change(&mut cfg.display)).await {
-                toast.show(format!("Failed to save display settings: {err}"), ToastSeverity::Normal);
-            }
-        });
+        Config::save("display settings", move |cfg| change(&mut cfg.display));
     }
 
     fn apply(self) {

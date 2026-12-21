@@ -3,9 +3,8 @@
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 
-use crate::api;
-use crate::components::{SettingsSection, ToastSeverity, use_toast};
-use crate::state::{DataExplorerStateStoreExt, UiSessionStateStoreExt};
+use crate::components::SettingsSection;
+use crate::state::{Config, DataExplorerStateStoreExt, UiSessionStateStoreExt};
 use crate::tips::{TIPS, Tip, TipCtl, neighbour};
 use crate::types::Ui;
 
@@ -15,7 +14,6 @@ pub fn TipCard(
     settings_section: Signal<SettingsSection>,
     selected_overlay_tab: Signal<String>,
 ) -> Element {
-    let mut toast = use_toast();
     let TipCtl { mut tip, review } = use_context::<TipCtl>();
     let Some(t) = tip() else {
         return rsx! {};
@@ -68,12 +66,7 @@ pub fn TipCard(
                         }
                         tip.set(None);
                         let id = t.id;
-                        spawn(async move {
-                            let change = move |cfg: &mut crate::types::AppConfig| cfg.tips.dismissed.push(id.to_string());
-                            if let Err(err) = api::patch_config(change).await {
-                                toast.show(format!("Failed to save tip: {err}"), ToastSeverity::Normal);
-                            }
-                        });
+                        Config::save("tip", move |cfg| cfg.tips.dismissed.push(id.to_string()));
                     },
                     "Don't Show This Tip Again"
                 }

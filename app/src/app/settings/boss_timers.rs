@@ -1,7 +1,8 @@
 use baras_types::TimerDisplay;
 use dioxus::prelude::*;
 
-use super::super::helpers::save_setting;
+use crate::state::Config;
+
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::SoundPicker;
@@ -30,7 +31,7 @@ pub(super) fn BossTimersSection() -> Element {
                 on_change: move |on: bool| {
                     display.write().dynamic_timers = on;
                     display.write().smooth_model_bars = on;
-                    save_setting("settings", move |cfg| {
+                    Config::save("settings", move |cfg| {
                         cfg.timer_display.dynamic_timers = on;
                         cfg.timer_display.smooth_model_bars = on;
                     });
@@ -53,7 +54,7 @@ pub(super) fn BossTimersSection() -> Element {
                     oninput: move |e| if let Ok(secs) = e.value().parse::<u8>() {
                         let secs = secs.min(10);
                         display.write().block_countdown = secs;
-                        save_setting("settings", move |cfg| cfg.timer_display.block_countdown = secs);
+                        Config::save("settings", move |cfg| cfg.timer_display.block_countdown = secs);
                     },
                 }
                 span { class: "app-settings-unit", "sec" }
@@ -66,7 +67,7 @@ pub(super) fn BossTimersSection() -> Element {
                     on_change: move |file: Option<String>| {
                         let file = file.unwrap_or_else(|| TimerDisplay::default().block_sound);
                         display.write().block_sound.clone_from(&file);
-                        save_setting("settings", move |cfg| cfg.timer_display.block_sound = file);
+                        Config::save("settings", move |cfg| cfg.timer_display.block_sound = file);
                     },
                 }
             }

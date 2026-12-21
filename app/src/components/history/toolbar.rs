@@ -7,7 +7,7 @@ use baras_types::history::{PullFilter, live_patches};
 
 use crate::api;
 use crate::components::class_icons::get_role_icon;
-use crate::components::{ToastSeverity, use_toast};
+use crate::state::Config;
 
 /// Roles: filter value, label, role icon file (see `class_icons::get_role_icon`)
 const ROLES: [(&str, &str, &str); 3] = [
@@ -136,7 +136,6 @@ fn active_count(f: &PullFilter, runs: bool) -> usize {
 /// `runs`: Raid Summaries, where the role played is meaningless across a night and "kills only" means fully cleared runs
 #[component]
 pub fn HistoryToolbar(filter: WriteSignal<PullFilter>, runs: bool) -> Element {
-    let mut toast = use_toast();
     // Option lists are unfiltered, so they only need fetching once per mount
     let options = use_resource(move || async move {
         api::get_pull_history_overview(&PullFilter::default())
@@ -278,11 +277,7 @@ pub fn HistoryToolbar(filter: WriteSignal<PullFilter>, runs: bool) -> Element {
                             onchange: move |e| {
                                 let secs = e.value().trim().parse::<u32>().unwrap_or(0);
                                 filter.write().min_pull_secs = secs;
-                                spawn(async move {
-                                    if let Err(err) = api::patch_config(|cfg| cfg.history_min_pull_secs = secs).await {
-                                        toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                                    }
-                                });
+                                Config::save("settings", move |cfg| cfg.history_min_pull_secs = secs);
                             },
                         }
                         "s"
