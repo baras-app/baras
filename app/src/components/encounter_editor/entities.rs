@@ -72,7 +72,7 @@ static ENTITY_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMNS
 #[component]
 pub fn EntitiesTab(
     boss_with_path: BossWithPath,
-    expanded_entity: Signal<Option<String>>,
+    expanded_entity: WriteSignal<Option<String>>,
     on_change: EventHandler<Vec<EntityDefinition>>,
     on_status: EventHandler<(String, bool)>,
 ) -> Element {

@@ -64,8 +64,8 @@ static TIMER_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&timer_ro
 pub fn TimersTab(
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
-    expanded_timer: Signal<Option<String>>,
-    hide_disabled_timers: Signal<bool>,
+    expanded_timer: WriteSignal<Option<String>>,
+    hide_disabled_timers: WriteSignal<bool>,
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
     on_status: EventHandler<(String, bool)>,

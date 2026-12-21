@@ -82,8 +82,8 @@ static COUNTER_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMN
 pub fn CountersTab(
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
-    expanded_counter: Signal<Option<String>>,
-    hide_disabled_counters: Signal<bool>,
+    expanded_counter: WriteSignal<Option<String>>,
+    hide_disabled_counters: WriteSignal<bool>,
     on_change: EventHandler<Vec<CounterDefinition>>,
     on_refetch: EventHandler<()>,
     on_status: EventHandler<(String, bool)>,

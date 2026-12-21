@@ -59,7 +59,7 @@ static CHALLENGE_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLU
 pub fn ChallengesTab(
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
-    expanded_challenge: Signal<Option<String>>,
+    expanded_challenge: WriteSignal<Option<String>>,
     on_change: EventHandler<Vec<ChallengeDefinition>>,
     on_status: EventHandler<(String, bool)>,
 ) -> Element {

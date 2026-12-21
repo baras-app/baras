@@ -32,6 +32,8 @@ use crate::components::sidebar_header::SidebarHeader;
 use area_sidebar::{AreaCategory, BossRow};
 use boss_header::{EditorHeader, export_encounter};
 use dioxus::prelude::*;
+
+use crate::state::{EncounterBuilderStateStoreExt, UiSessionStateStoreExt};
 use import_preview::ImportPreviewModal;
 
 use crate::components::form_fields::TogglePill;
@@ -191,7 +193,7 @@ pub struct EncounterEditorProps {
 }
 
 #[component]
-pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
+pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
     let guard = provide_drawer_guard();
     // The lists outlive the panel, so coming back to the tab shows the last
     // known sidebar at once; the load on mount below refreshes it in place.
@@ -203,43 +205,26 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     // Area whose bosses are being fetched; a later click supersedes it
     let mut pending_area = use_signal(|| None::<String>);
 
-    let mut selected_area_path = use_signal(|| props.state.read().encounter_builder.selected_area_path.clone());
-    let mut selected_area_name = use_signal(|| props.state.read().encounter_builder.selected_area_name.clone());
-    let mut expanded_boss = use_signal(|| props.state.read().encounter_builder.expanded_boss.clone());
-    let mut area_filter = use_signal(|| props.state.read().encounter_builder.area_filter.clone());
-    let mut sidebar_collapsed = use_signal(|| props.state.read().encounter_builder.sidebar_collapsed);
-    let active_boss_tab = use_signal(|| props.state.read().encounter_builder.active_boss_tab.clone());
+    let eb = props.state.encounter_builder();
+    let mut selected_area_path = eb.selected_area_path();
+    let mut selected_area_name = eb.selected_area_name();
+    let mut expanded_boss = eb.expanded_boss();
+    let mut area_filter = eb.area_filter();
+    let mut sidebar_collapsed = eb.sidebar_collapsed();
+    let active_boss_tab = eb.active_boss_tab();
 
-    let expanded_timer = use_signal(|| props.state.read().encounter_builder.expanded_timer.clone());
-    let expanded_phase = use_signal(|| props.state.read().encounter_builder.expanded_phase.clone());
-    let expanded_counter = use_signal(|| props.state.read().encounter_builder.expanded_counter.clone());
-    let expanded_challenge = use_signal(|| props.state.read().encounter_builder.expanded_challenge.clone());
-    let expanded_entity = use_signal(|| props.state.read().encounter_builder.expanded_entity.clone());
-    let hide_disabled_timers = use_signal(|| props.state.read().encounter_builder.hide_disabled_timers);
-    let hide_disabled_phases = use_signal(|| props.state.read().encounter_builder.hide_disabled_phases);
-    let hide_disabled_counters = use_signal(|| props.state.read().encounter_builder.hide_disabled_counters);
+    let expanded_timer = eb.expanded_timer();
+    let expanded_phase = eb.expanded_phase();
+    let expanded_counter = eb.expanded_counter();
+    let expanded_challenge = eb.expanded_challenge();
+    let expanded_entity = eb.expanded_entity();
+    let hide_disabled_timers = eb.hide_disabled_timers();
+    let hide_disabled_phases = eb.hide_disabled_phases();
+    let hide_disabled_counters = eb.hide_disabled_counters();
 
     let mut selected_area = use_signal(|| {
         let path = selected_area_path.peek().clone()?;
         AREAS.peek().iter().find(|a| a.file_path == path).cloned()
-    });
-
-    use_effect(move || {
-        let mut state = props.state.write();
-        state.encounter_builder.selected_area_path = selected_area_path.read().clone();
-        state.encounter_builder.selected_area_name = selected_area_name.read().clone();
-        state.encounter_builder.expanded_boss = expanded_boss.read().clone();
-        state.encounter_builder.area_filter = area_filter.read().clone();
-        state.encounter_builder.sidebar_collapsed = *sidebar_collapsed.read();
-        state.encounter_builder.active_boss_tab = active_boss_tab.read().clone();
-        state.encounter_builder.expanded_timer = expanded_timer.read().clone();
-        state.encounter_builder.expanded_phase = expanded_phase.read().clone();
-        state.encounter_builder.expanded_counter = expanded_counter.read().clone();
-        state.encounter_builder.expanded_challenge = expanded_challenge.read().clone();
-        state.encounter_builder.expanded_entity = expanded_entity.read().clone();
-        state.encounter_builder.hide_disabled_timers = *hide_disabled_timers.read();
-        state.encounter_builder.hide_disabled_phases = *hide_disabled_phases.read();
-        state.encounter_builder.hide_disabled_counters = *hide_disabled_counters.read();
     });
 
     let mut show_new_area = use_signal(|| false);

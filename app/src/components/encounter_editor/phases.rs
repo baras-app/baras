@@ -59,8 +59,8 @@ static PHASE_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&COLUMNS)
 pub fn PhasesTab(
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
-    expanded_phase: Signal<Option<String>>,
-    hide_disabled_phases: Signal<bool>,
+    expanded_phase: WriteSignal<Option<String>>,
+    hide_disabled_phases: WriteSignal<bool>,
     on_change: EventHandler<Vec<PhaseDefinition>>,
     on_refetch: EventHandler<()>,
     on_status: EventHandler<(String, bool)>,

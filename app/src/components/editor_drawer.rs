@@ -89,7 +89,7 @@ impl DrawerGuard {
         }
     }
 
-    pub fn switch(&self, mut target: Signal<Option<String>>, value: Option<String>) {
+    pub fn switch(&self, mut target: impl Writable<Target = Option<String>> + 'static, value: Option<String>) {
         self.confirm(move |_| target.set(value.clone()));
     }
 }

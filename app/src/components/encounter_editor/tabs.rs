@@ -165,22 +165,22 @@ fn id_label(name: &str, id: &str) -> String {
     }
 }
 
-fn open<'a>(key: Signal<Option<String>>, mut ids: impl Iterator<Item = &'a String>) -> bool {
+fn open<'a>(key: WriteSignal<Option<String>>, mut ids: impl Iterator<Item = &'a String>) -> bool {
     key.read().as_ref().is_some_and(|k| ids.any(|id| id == k))
 }
 
 #[component]
 pub fn BossTabs(
     boss_with_path: BossWithPath,
-    active_tab: Signal<Option<String>>,
-    expanded_timer: Signal<Option<String>>,
-    expanded_phase: Signal<Option<String>>,
-    expanded_counter: Signal<Option<String>>,
-    expanded_challenge: Signal<Option<String>>,
-    expanded_entity: Signal<Option<String>>,
-    hide_disabled_timers: Signal<bool>,
-    hide_disabled_phases: Signal<bool>,
-    hide_disabled_counters: Signal<bool>,
+    active_tab: WriteSignal<Option<String>>,
+    expanded_timer: WriteSignal<Option<String>>,
+    expanded_phase: WriteSignal<Option<String>>,
+    expanded_counter: WriteSignal<Option<String>>,
+    expanded_challenge: WriteSignal<Option<String>>,
+    expanded_entity: WriteSignal<Option<String>>,
+    hide_disabled_timers: WriteSignal<bool>,
+    hide_disabled_phases: WriteSignal<bool>,
+    hide_disabled_counters: WriteSignal<bool>,
     on_boss_change: EventHandler<BossWithPath>,
     on_refetch: EventHandler<()>,
     on_status: EventHandler<(String, bool)>,

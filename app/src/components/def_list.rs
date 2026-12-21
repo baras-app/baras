@@ -87,7 +87,7 @@ pub fn ListCount(shown: usize, total: usize, noun: &'static str) -> Element {
 }
 
 #[component]
-pub fn HideDisabled(hidden: Signal<bool>, count: usize, noun: &'static str) -> Element {
+pub fn HideDisabled(hidden: WriteSignal<bool>, count: usize, noun: &'static str) -> Element {
     rsx! {
         if count > 0 {
             button {
