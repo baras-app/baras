@@ -36,6 +36,25 @@ impl EncounterQuery<'_> {
         Ok(given)
     }
 
+    /// Revive times per player (the player is the event's source), in order
+    async fn revives_by_player(&self) -> Result<HashMap<i64, Vec<f32>>, String> {
+        let batches = self
+            .sql(&format!(
+                "SELECT source_id, combat_time_secs FROM events \
+                 WHERE effect_id = {} AND source_entity_type IN ('Player', 'Companion') \
+                   AND combat_time_secs IS NOT NULL ORDER BY combat_time_secs ASC",
+                effect_id::REVIVED
+            ))
+            .await?;
+        let mut revives: HashMap<i64, Vec<f32>> = HashMap::new();
+        for batch in &batches {
+            for (id, time) in col_i64(batch, 0)?.into_iter().zip(col_f32(batch, 1)?) {
+                revives.entry(id).or_default().push(time);
+            }
+        }
+        Ok(revives)
+    }
+
     /// Infer friend/enemy factions for a PvP encounter by replaying stored
     /// player-to-player damage/heal events through the faction tracker, in log
     /// order — same semantics as live inference. Runs over the whole encounter
@@ -391,23 +410,7 @@ impl EncounterQuery<'_> {
             (None, HashMap::new())
         };
 
-        // Revives (the player is the event's source), per player in time order
-        let revive_batches = self
-            .sql(&format!(
-                "SELECT source_id, combat_time_secs FROM events \
-                 WHERE effect_id = {} AND source_entity_type IN ('Player', 'Companion') \
-                   AND combat_time_secs IS NOT NULL ORDER BY combat_time_secs ASC",
-                effect_id::REVIVED
-            ))
-            .await?;
-        let mut revives: HashMap<i64, Vec<f32>> = HashMap::new();
-        for batch in &revive_batches {
-            let ids = col_i64(batch, 0)?;
-            let times = col_f32(batch, 1)?;
-            for i in 0..batch.num_rows() {
-                revives.entry(ids[i]).or_default().push(times[i]);
-            }
-        }
+        let revives = self.revives_by_player().await?;
 
         let mut results = Vec::new();
         for batch in &batches {
@@ -507,24 +510,6 @@ impl EncounterQuery<'_> {
                 death_id = effect_id::DEATH,
             ))
             .await?;
-
-        // Revives (the player is the event's source), per player in time order
-        let revive_batches = self
-            .sql(&format!(
-                "SELECT source_id, combat_time_secs FROM events \
-                 WHERE effect_id = {} AND source_entity_type IN ('Player', 'Companion') \
-                   AND combat_time_secs IS NOT NULL ORDER BY combat_time_secs ASC",
-                effect_id::REVIVED
-            ))
-            .await?;
-        let mut revives: HashMap<i64, Vec<f32>> = HashMap::new();
-        for batch in &revive_batches {
-            let ids = col_i64(batch, 0)?;
-            let times = col_f32(batch, 1)?;
-            for i in 0..batch.num_rows() {
-                revives.entry(ids[i]).or_default().push(times[i]);
-            }
-        }
 
         let mut results = Vec::new();
         for batch in &batches {
