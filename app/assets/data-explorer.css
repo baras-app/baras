@@ -2228,7 +2228,7 @@
   z-index: 1;
 }
 
-.effect-table th.sortable {
+.effect-table th.sortable-header {
   cursor: pointer;
 }
 
@@ -3197,7 +3197,7 @@
   width: 5.9375rem;
 }
 
-.usage-table thead th.sortable {
+.usage-table thead th.sortable-header {
   cursor: pointer;
 }
 
@@ -3665,9 +3665,9 @@
   border-bottom: 2px solid var(--border-subtle);
 }
 
-.ability-table th.sortable:hover,
-.usage-table thead th.sortable:hover,
-.effect-table th.sortable:hover {
+.ability-table th.sortable-header:hover,
+.usage-table thead th.sortable-header:hover,
+.effect-table th.sortable-header:hover {
   background: var(--table-head-bg);
   color: var(--text-primary);
 }

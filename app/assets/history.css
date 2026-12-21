@@ -259,14 +259,6 @@
   color: var(--text-primary);
 }
 
-.pull-history-table th.sorted.desc::after {
-  content: " \25BE";
-}
-
-.pull-history-table th.sorted.asc::after {
-  content: " \25B4";
-}
-
 .pull-history-table tbody tr:hover {
   background: rgba(var(--fg-rgb), 0.04);
 }

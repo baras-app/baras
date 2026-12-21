@@ -3993,9 +3993,12 @@ a.contributor-name:hover {
   background-color: rgba(var(--fg-rgb), 0.08);
 }
 
-.sortable-header.active {
-  background-color: rgba(100, 150, 200, 0.15);
-  color: var(--text-secondary);
+.sortable-header.sorted.desc::after {
+  content: " \25BE";
+}
+
+.sortable-header.sorted.asc::after {
+  content: " \25B4";
 }
 
 .challenge-cards {
@@ -7387,7 +7390,7 @@ a.contributor-name:hover {
 }
 
 /* Sortable column headers */
-.ability-table th.sortable {
+.ability-table th.sortable-header {
   cursor: pointer;
   user-select: none;
   transition:
@@ -7395,12 +7398,12 @@ a.contributor-name:hover {
     color var(--transition-normal);
 }
 
-.ability-table th.sortable:hover {
+.ability-table th.sortable-header:hover {
   background: var(--blue-alpha-10);
   color: var(--swtor-blue);
 }
 
-.ability-table th.sortable::after {
+.ability-table th.sortable-header::after {
   content: "";
   display: inline-block;
   width: 0;
@@ -7413,13 +7416,15 @@ a.contributor-name:hover {
   border-top: 5px solid currentColor;
 }
 
-.ability-table th.sorted-asc::after {
+.ability-table th.sorted.asc::after {
+  content: "";
   opacity: 1;
   border-top: none;
   border-bottom: 5px solid currentColor;
 }
 
-.ability-table th.sorted-desc::after {
+.ability-table th.sorted.desc::after {
+  content: "";
   opacity: 1;
   border-top: 5px solid currentColor;
 }

@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 use super::ability_rows::table_body;
 use super::ctx::{ExplorerCtx, repaint_with};
 use super::grouping::AbilityGroups;
-use crate::types::{DataTab, SortColumn, SortDirection};
+use crate::components::sort::{SortState, SortTh};
+use crate::types::{DataTab, SortColumn};
 use baras_types::formatting;
 
 #[derive(Clone, Copy)]
@@ -69,7 +70,7 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
         for nav in [format!("{:?}-{tab:?}", (ctx.shown_encounter)())] {
             div { key: "{nav}", class: "ability-table-scroll fade-in",
                 table { class: table_class,
-                    {table_head(ctx.sort_column, ctx.sort_direction, cols)}
+                    {table_head(ctx.sort, cols)}
                     {table_body(ctx.grouped_abilities, ctx.expanded_abilities, cols, european)}
                     {table_foot(ctx.grouped_abilities, cols, european)}
                 }
@@ -78,11 +79,7 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
     }
 }
 
-fn table_head(
-    mut sort_column: WriteSignal<SortColumn>,
-    mut sort_direction: WriteSignal<SortDirection>,
-    cols: TableCols,
-) -> Element {
+fn table_head(sort: SortState<SortColumn>, cols: TableCols) -> Element {
     let TableCols {
         show_breakdown_col,
         show_activations,
@@ -96,45 +93,12 @@ fn table_head(
         is_outgoing_tab,
         ..
     } = cols;
-    let current_sort = *sort_column.read();
-    let current_dir = *sort_direction.read();
-
-    let sort_class = |col: SortColumn| -> &'static str {
-        if current_sort == col {
-            match current_dir {
-                SortDirection::Asc => "sortable sorted-asc",
-                SortDirection::Desc => "sortable sorted-desc",
-            }
-        } else {
-            "sortable"
-        }
-    };
-
-    let sort_click = |col: SortColumn, is_text: bool| {
-        move |_| {
-            if *sort_column.read() == col {
-                let new_dir = match *sort_direction.read() {
-                    SortDirection::Asc => SortDirection::Desc,
-                    SortDirection::Desc => SortDirection::Asc,
-                };
-                sort_direction.set(new_dir);
-            } else {
-                sort_column.set(col);
-                sort_direction.set(if is_text {
-                    SortDirection::Asc
-                } else {
-                    SortDirection::Desc
-                });
-            }
-        }
-    };
+    let first_col = if show_breakdown_col { SortColumn::Target } else { SortColumn::Ability };
 
     rsx! {
         thead {
             tr {
-                th {
-                    class: if show_breakdown_col { sort_class(SortColumn::Target) } else { sort_class(SortColumn::Ability) },
-                    onclick: if show_breakdown_col { sort_click(SortColumn::Target, true) } else { sort_click(SortColumn::Ability, true) },
+                SortTh { sort, col: first_col, asc_first: true,
                     if show_breakdown_col {
                         "{breakdown_col_label} / Ability"
                     } else if rows_are_entities {
@@ -144,137 +108,159 @@ fn table_head(
                     }
                 }
                 if show_activations {
-                    th {
-                        class: "num col-wide {sort_class(SortColumn::Activations)}",
-                        onclick: sort_click(SortColumn::Activations, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::Activations,
+                        class: "num col-wide",
                         title: "Times the ability was activated",
                         "Activations"
                     }
                 }
-                th {
-                    class: "num {sort_class(SortColumn::Hits)}",
-                    onclick: sort_click(SortColumn::Hits, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::Hits,
+                    class: "num",
                     title: "Hits and ticks landed",
                     "Hits"
                 }
-                th {
-                    class: "num col-val {sort_class(SortColumn::Total)}",
-                    onclick: sort_click(SortColumn::Total, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::Total,
+                    class: "num col-val",
                     "Total"
                 }
-                th {
-                    class: "num col-pct col-pct-bar {sort_class(SortColumn::Percent)}",
-                    onclick: sort_click(SortColumn::Percent, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::Percent,
+                    class: "num col-pct col-pct-bar",
                     title: "Share of the total",
                     "%"
                 }
                 if is_healing_tab {
-                    th {
-                        class: "num col-val col-eff col-wide {sort_class(SortColumn::Effective)}",
-                        onclick: sort_click(SortColumn::Effective, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::Effective,
+                        class: "num col-val col-eff col-wide",
                         title: "Healing that was not overheal",
                         "Effective"
                     }
-                    th {
-                        class: "num col-pct col-eff {sort_class(SortColumn::EffectivePct)}",
-                        onclick: sort_click(SortColumn::EffectivePct, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::EffectivePct,
+                        class: "num col-pct col-eff",
                         title: "Share of the healing that was effective",
                         "Eff%"
                     }
                 }
-                th {
-                    class: "num col-val {sort_class(SortColumn::Rate)}",
-                    onclick: sort_click(SortColumn::Rate, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::Rate,
+                    class: "num col-val",
                     "{rate_label}"
                 }
                 if is_healing_tab {
-                    th {
-                        class: "num col-val col-eff {sort_class(SortColumn::Effective)}",
-                        onclick: sort_click(SortColumn::Effective, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::Effective,
+                        class: "num col-val col-eff",
                         title: "Effective healing per second",
                         "EHPS"
                     }
                 }
                 if is_damage_tab {
-                    th {
-                        class: "num col-pct {sort_class(SortColumn::MissPct)}",
-                        onclick: sort_click(SortColumn::MissPct, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::MissPct,
+                        class: "num col-pct",
                         title: if is_damage_taken { "Share of attacks avoided: missed, dodged, parried or resisted" } else { "Share of attacks that did not land" },
                         if is_damage_taken { "Def%" } else { "Miss%" }
                     }
                 }
                 if is_damage_taken {
-                    th {
-                        class: "num col-pct {sort_class(SortColumn::ShldPct)}",
-                        onclick: sort_click(SortColumn::ShldPct, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::ShldPct,
+                        class: "num col-pct",
                         title: "Share of hits that were shielded",
                         "Shld%"
                     }
-                    th {
-                        class: "num col-val {sort_class(SortColumn::Absorbed)}",
-                        onclick: sort_click(SortColumn::Absorbed, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::Absorbed,
+                        class: "num col-val",
                         title: "Damage absorbed",
                         "Abs"
                     }
-                    th {
-                        class: "num col-dmg-type {sort_class(SortColumn::AttackType)}",
-                        onclick: sort_click(SortColumn::AttackType, true),
+                    SortTh {
+                        sort,
+                        col: SortColumn::AttackType,
+                        class: "num col-dmg-type",
+                        asc_first: true,
                         title: "Attack type",
                         "AT"
                     }
-                    th {
-                        class: "num col-dmg-type {sort_class(SortColumn::DamageType)}",
-                        onclick: sort_click(SortColumn::DamageType, true),
+                    SortTh {
+                        sort,
+                        col: SortColumn::DamageType,
+                        class: "num col-dmg-type",
+                        asc_first: true,
                         title: "Damage type",
                         "DT"
                     }
                 }
                 if !is_damage_taken {
-                    th {
-                        class: "num col-pct {sort_class(SortColumn::CritPct)}",
-                        onclick: sort_click(SortColumn::CritPct, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::CritPct,
+                        class: "num col-pct",
                         title: "Share of hits that were critical",
                         "Crit%"
                     }
                 }
-                th {
-                    class: "num col-avg col-avg-first {sort_class(SortColumn::Avg)}",
-                    onclick: sort_click(SortColumn::Avg, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::Avg,
+                    class: "num col-avg col-avg-first",
                     title: "Average per hit",
                     "Avg"
                 }
                 if is_damage_tab {
-                    th {
-                        class: "num col-avg {sort_class(SortColumn::AvgHit)}",
-                        onclick: sort_click(SortColumn::AvgHit, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::AvgHit,
+                        class: "num col-avg",
                         title: "Average non-critical hit",
                         "Hit"
                     }
                 }
-                th {
-                    class: "num col-avg {sort_class(SortColumn::AvgCrit)}",
-                    onclick: sort_click(SortColumn::AvgCrit, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::AvgCrit,
+                    class: "num col-avg",
                     title: "Average critical hit",
                     "Crit"
                 }
-                th {
-                    class: "num col-avg {sort_class(SortColumn::MaxHit)}",
-                    onclick: sort_click(SortColumn::MaxHit, false),
+                SortTh {
+                    sort,
+                    col: SortColumn::MaxHit,
+                    class: "num col-avg",
                     title: "Largest single hit",
                     "Max"
                 }
                 if is_outgoing_tab {
-                    th {
-                        class: "num col-avg {sort_class(SortColumn::AvgPerActivation)}",
-                        onclick: sort_click(SortColumn::AvgPerActivation, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::AvgPerActivation,
+                        class: "num col-avg",
                         title: "Average total per activation",
                         "Avg/Act"
                     }
                 }
                 if is_healing_tab {
-                    th {
-                        class: "num col-avg col-eff {sort_class(SortColumn::AvgPerActivationEff)}",
-                        onclick: sort_click(SortColumn::AvgPerActivationEff, false),
+                    SortTh {
+                        sort,
+                        col: SortColumn::AvgPerActivationEff,
+                        class: "num col-avg col-eff",
                         title: "Average effective healing per activation",
                         "Avg/Act (eff)"
                     }

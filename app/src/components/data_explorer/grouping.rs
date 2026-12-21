@@ -1,6 +1,6 @@
 use crate::api::{AbilityBreakdown, BreakdownMode};
 use crate::components::mirror_names::display_name;
-use crate::types::{SortColumn, SortDirection};
+use crate::types::SortColumn;
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct GroupStats {
@@ -29,7 +29,7 @@ pub(super) type AbilityGroups = Vec<(GroupStats, Vec<AbilityBreakdown>)>;
 pub(super) fn group_abilities(
     abilities: &[AbilityBreakdown],
     col: SortColumn,
-    dir: SortDirection,
+    desc: bool,
     mode: BreakdownMode,
     filter: &str,
 ) -> AbilityGroups {
@@ -173,10 +173,7 @@ pub(super) fn group_abilities(
                     val(a).partial_cmp(&val(b)).unwrap_or(std::cmp::Ordering::Equal)
                 }
             };
-            match dir {
-                SortDirection::Asc => cmp,
-                SortDirection::Desc => cmp.reverse(),
-            }
+            if desc { cmp.reverse() } else { cmp }
         });
         items
     };
@@ -297,11 +294,7 @@ pub(super) fn group_abilities(
         };
         match col {
             SortColumn::Target => {
-                if dir == SortDirection::Asc {
-                    cmp
-                } else {
-                    cmp.reverse()
-                }
+                if desc { cmp.reverse() } else { cmp }
             }
             _ => cmp.reverse(),
         }

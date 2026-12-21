@@ -11,7 +11,8 @@ use crate::api::{
 use crate::components::encounter_types::EncounterSummary;
 use crate::components::{ItemRatings, provide_item_ratings};
 use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt};
-use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, Ui, UsageSortColumn, ViewMode};
+use crate::components::sort::SortState;
+use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -57,12 +58,10 @@ pub(super) struct ExplorerCtx {
     pub breakdown_mode: WriteSignal<BreakdownMode>,
     pub show_players_only: WriteSignal<bool>,
     pub show_only_bosses: Memo<bool>,
-    pub sort_column: WriteSignal<SortColumn>,
-    pub sort_direction: WriteSignal<SortDirection>,
+    pub sort: SortState<SortColumn>,
     pub collapsed_sections: WriteSignal<HashSet<String>>,
     pub selected_rotation_anchor: WriteSignal<Option<i64>>,
-    pub usage_sort_column: WriteSignal<UsageSortColumn>,
-    pub usage_sort_direction: WriteSignal<SortDirection>,
+    pub usage_sort: SortState<UsageSortColumn>,
     pub usage_selected_abilities: Signal<Vec<(i64, &'static str)>>,
     pub enemy_views: WriteSignal<EnemyViewsState>,
     pub overview_sort_col: Signal<OverviewColumn>,
@@ -150,12 +149,10 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
         }
     });
     let show_players_only = use_hook(|| de.show_players_only().boxed_mut());
-    let sort_column = use_hook(|| de.sort_column().boxed_mut());
-    let sort_direction = use_hook(|| de.sort_direction().boxed_mut());
+    let sort = SortState::new(use_hook(|| de.sort().boxed_mut()));
     let collapsed_sections = use_hook(|| de.collapsed_sections().boxed_mut());
     let selected_rotation_anchor = use_hook(|| de.selected_rotation_anchor().boxed_mut());
-    let usage_sort_column = use_hook(|| de.usage_sort_column().boxed_mut());
-    let usage_sort_direction = use_hook(|| de.usage_sort_direction().boxed_mut());
+    let usage_sort = SortState::new(use_hook(|| de.usage_sort().boxed_mut()));
     let usage_selected_abilities = use_signal(Vec::<(i64, &'static str)>::new);
     let enemy_views = use_hook(|| de.enemy_views().boxed_mut());
 
@@ -265,10 +262,8 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     });
 
     let grouped_abilities = use_memo(move || {
-        let col = *sort_column.read();
-        let dir = *sort_direction.read();
         let mode = *breakdown_mode.read();
-        group_abilities(&abilities.read(), col, dir, mode, &ability_filter.read())
+        group_abilities(&abilities.read(), sort.key(), sort.is_desc(), mode, &ability_filter.read())
     });
 
     // Item ratings after player names: the shown pull's own snapshot
@@ -302,12 +297,10 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
         breakdown_mode,
         show_players_only,
         show_only_bosses,
-        sort_column,
-        sort_direction,
+        sort,
         collapsed_sections,
         selected_rotation_anchor,
-        usage_sort_column,
-        usage_sort_direction,
+        usage_sort,
         usage_selected_abilities,
         enemy_views,
         overview_sort_col,

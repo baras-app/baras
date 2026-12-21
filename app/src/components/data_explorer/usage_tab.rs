@@ -7,7 +7,8 @@ use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, Defe
 use crate::components::echarts::{TOOLTIP_ROWS_JS, set_js_fn, use_echart};
 use crate::components::id_menu::{IdContextMenu, IdMenu};
 use crate::components::mirror_names::{display_id, display_name};
-use crate::types::{SortDirection, UsageSortColumn};
+use crate::components::sort::{SortState, SortTh};
+use crate::types::UsageSortColumn;
 use crate::utils::css_var;
 use baras_types::formatting;
 
@@ -29,9 +30,9 @@ fn format_secs(secs: f32, european: bool) -> String {
     formatting::format_decimal(secs, 3, european)
 }
 
-fn sort_usage_rows(rows: &mut [AbilityUsageRow], column: UsageSortColumn, direction: SortDirection) {
+fn sort_usage_rows(rows: &mut [AbilityUsageRow], sort: SortState<UsageSortColumn>) {
     let cmp = |a: &AbilityUsageRow, b: &AbilityUsageRow| -> std::cmp::Ordering {
-        let ord = match column {
+        let ord = match sort.key() {
             UsageSortColumn::Ability => a.ability_name.to_lowercase().cmp(&b.ability_name.to_lowercase()),
             UsageSortColumn::CastCount => a.cast_count.cmp(&b.cast_count),
             UsageSortColumn::FirstCast => a
@@ -59,10 +60,7 @@ fn sort_usage_rows(rows: &mut [AbilityUsageRow], column: UsageSortColumn, direct
                 .partial_cmp(&b.max_time_between)
                 .unwrap_or(std::cmp::Ordering::Equal),
         };
-        match direction {
-            SortDirection::Asc => ord,
-            SortDirection::Desc => ord.reverse(),
-        }
+        sort.apply(ord)
     };
     rows.sort_by(cmp);
 }
@@ -128,14 +126,11 @@ pub(super) fn UsageTab(
     selected_encounter: Signal<Option<u32>>,
     selected_source: WriteSignal<Option<String>>,
     time_range: WriteSignal<TimeRange>,
-    usage_sort_column: WriteSignal<UsageSortColumn>,
-    usage_sort_direction: WriteSignal<SortDirection>,
+    sort: SortState<UsageSortColumn>,
     selected_abilities: Signal<Vec<(i64, &'static str)>>,
     timeline: Signal<Option<EncounterTimeline>>,
 ) -> Element {
     let european = crate::state::use_european();
-    let mut usage_sort_column = usage_sort_column;
-    let mut usage_sort_direction = usage_sort_direction;
     let mut selected_abilities = selected_abilities;
     let usage_data = use_resource(move || {
         let enc = *selected_encounter.read();
@@ -152,33 +147,6 @@ pub(super) fn UsageTab(
         }
     });
 
-    let sort_col = *usage_sort_column.read();
-    let sort_dir = *usage_sort_direction.read();
-
-    let mut on_sort = move |col: UsageSortColumn| {
-        if *usage_sort_column.read() == col {
-            let dir = *usage_sort_direction.read();
-            usage_sort_direction.set(match dir {
-                SortDirection::Asc => SortDirection::Desc,
-                SortDirection::Desc => SortDirection::Asc,
-            });
-        } else {
-            usage_sort_column.set(col);
-            usage_sort_direction.set(SortDirection::Desc);
-        }
-    };
-
-    let sort_indicator = move |col: UsageSortColumn| -> &'static str {
-        if sort_col == col {
-            match sort_dir {
-                SortDirection::Asc => " \u{25B2}",
-                SortDirection::Desc => " \u{25BC}",
-            }
-        } else {
-            ""
-        }
-    };
-
     let mut sorted_rows = use_signal(Vec::<AbilityUsageRow>::new);
     let usage_read = usage_data.read();
     let usage_loading = usage_read.is_none();
@@ -190,7 +158,7 @@ pub(super) fn UsageTab(
             for r in &mut sorted {
                 r.ability_name = display_name(r.ability_id, &r.ability_name).into_owned();
             }
-            sort_usage_rows(&mut sorted, sort_col, sort_dir);
+            sort_usage_rows(&mut sorted, sort);
             sorted
         }
         _ => Vec::new(),
@@ -243,45 +211,29 @@ pub(super) fn UsageTab(
             table { class: "usage-table effect-table",
                 thead {
                     tr {
-                        th {
-                            class: "ability-name-cell sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::Ability),
-                            "Action{sort_indicator(UsageSortColumn::Ability)}"
+                        SortTh { sort, col: UsageSortColumn::Ability, class: "ability-name-cell", asc_first: true,
+                            "Action"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::CastCount),
-                            "Usages{sort_indicator(UsageSortColumn::CastCount)}"
+                        SortTh { sort, col: UsageSortColumn::CastCount, class: "num",
+                            "Usages"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::FirstCast),
-                            "First Usage{sort_indicator(UsageSortColumn::FirstCast)}"
+                        SortTh { sort, col: UsageSortColumn::FirstCast, class: "num",
+                            "First Usage"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::LastCast),
-                            "Last Usage{sort_indicator(UsageSortColumn::LastCast)}"
+                        SortTh { sort, col: UsageSortColumn::LastCast, class: "num",
+                            "Last Usage"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::AvgTime),
-                            "Avg Time{sort_indicator(UsageSortColumn::AvgTime)}"
+                        SortTh { sort, col: UsageSortColumn::AvgTime, class: "num",
+                            "Avg Time"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::MedianTime),
-                            "Median{sort_indicator(UsageSortColumn::MedianTime)}"
+                        SortTh { sort, col: UsageSortColumn::MedianTime, class: "num",
+                            "Median"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::MinTime),
-                            "Min Time{sort_indicator(UsageSortColumn::MinTime)}"
+                        SortTh { sort, col: UsageSortColumn::MinTime, class: "num",
+                            "Min Time"
                         }
-                        th {
-                            class: "num sortable",
-                            onclick: move |_| on_sort(UsageSortColumn::MaxTime),
-                            "Max Time{sort_indicator(UsageSortColumn::MaxTime)}"
+                        SortTh { sort, col: UsageSortColumn::MaxTime, class: "num",
+                            "Max Time"
                         }
                     }
                 }

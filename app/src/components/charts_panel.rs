@@ -11,6 +11,7 @@ use crate::components::echarts::{
 };
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::segmented::Segmented;
+use crate::components::sort::{SortTh, use_sort};
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 use baras_types::formatting;
@@ -26,12 +27,11 @@ const SOURCE_FILTERS: [(&str, &str); 4] = [
 /// Fill opacity under a series line
 const AREA_OPACITY: f64 = 0.15;
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum EffectSort {
     Name,
     Applications,
     Uptime,
-    #[default]
     Pct,
 }
 
@@ -337,8 +337,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
 
     let mut active_effects = use_signal(Vec::<EffectChartData>::new);
     let mut passive_effects = use_signal(Vec::<EffectChartData>::new);
-    let mut effect_sort_col = use_signal(EffectSort::default);
-    let mut effect_sort_asc = use_signal(|| false);
+    let effect_sort = use_sort(EffectSort::Pct, true);
     let mut selected_effects = use_signal(Vec::<(i64, &'static str)>::new);
     let mut effect_windows = use_signal(Vec::<(i64, EffectWindow, &'static str)>::new);
     // Source filter: "all", "self", "other_players", "npcs"
@@ -608,16 +607,14 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         for e in &mut all {
             e.effect_name = display_name(e.effect_id, &e.effect_name).into_owned();
         }
-        let col = *effect_sort_col.read();
-        let asc = *effect_sort_asc.read();
         all.sort_by(|a, b| {
-            let ord = match col {
+            let ord = match effect_sort.key() {
                 EffectSort::Name => a.effect_name.cmp(&b.effect_name),
                 EffectSort::Applications => a.count.cmp(&b.count),
                 EffectSort::Uptime => a.total_duration_secs.total_cmp(&b.total_duration_secs),
                 EffectSort::Pct => a.uptime_pct.total_cmp(&b.uptime_pct),
             };
-            if asc { ord } else { ord.reverse() }
+            effect_sort.apply(ord)
         });
         all
     };
@@ -718,31 +715,11 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                         div { class: if effects_loading() { "effect-table-wrapper stale" } else { "effect-table-wrapper" },
                             table { class: "effect-table",
                                 thead {
-                                    {
-                                        let cur = *effect_sort_col.read();
-                                        let asc = *effect_sort_asc.read();
-                                        let arrow = |col: EffectSort| -> &'static str {
-                                            if cur == col { if asc { " \u{25B2}" } else { " \u{25BC}" } } else { "" }
-                                        };
-                                        let sort_click = move |col: EffectSort| {
-                                            move |_: MouseEvent| {
-                                                if *effect_sort_col.read() == col {
-                                                    let was_asc = *effect_sort_asc.peek();
-                                                    effect_sort_asc.set(!was_asc);
-                                                } else {
-                                                    effect_sort_col.set(col);
-                                                    effect_sort_asc.set(col == EffectSort::Name);
-                                                }
-                                            }
-                                        };
-                                        rsx! {
-                                            tr {
-                                                th { class: "sortable", onclick: sort_click(EffectSort::Name), "Effect{arrow(EffectSort::Name)}" }
-                                                th { class: "num sortable col-apps", title: "Applications", onclick: sort_click(EffectSort::Applications), "Apps{arrow(EffectSort::Applications)}" }
-                                                th { class: "num sortable col-uptime", onclick: sort_click(EffectSort::Uptime), "Uptime{arrow(EffectSort::Uptime)}" }
-                                                th { class: "num sortable col-pct", onclick: sort_click(EffectSort::Pct), "%{arrow(EffectSort::Pct)}" }
-                                            }
-                                        }
+                                    tr {
+                                        SortTh { sort: effect_sort, col: EffectSort::Name, asc_first: true, "Effect" }
+                                        SortTh { sort: effect_sort, col: EffectSort::Applications, class: "num col-apps", title: "Applications", "Apps" }
+                                        SortTh { sort: effect_sort, col: EffectSort::Uptime, class: "num col-uptime", "Uptime" }
+                                        SortTh { sort: effect_sort, col: EffectSort::Pct, class: "num col-pct", "%" }
                                     }
                                 }
                                 tbody {

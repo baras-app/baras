@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use baras_types::characters::{CharacterRow, OperationRef};
 
 use crate::components::class_icons::get_role_icon;
+use crate::components::sort::{SortTh, use_sort};
 
 use super::table::FactionIcon;
 
@@ -25,29 +26,16 @@ pub fn TimerMatrix(
     operations: Vec<OperationRef>,
     on_edit: EventHandler<CharacterRow>,
 ) -> Element {
-    // None keeps the roster's order; the flag is descending
-    let mut sort: Signal<Option<(Column, bool)>> = use_signal(|| None);
+    // None keeps the roster's order
+    let sort = use_sort(None, true);
     let mut rows = rows;
-    if let Some((column, desc)) = sort() {
+    if let Some(column) = sort.key() {
         let value = |r: &CharacterRow| match column {
             Column::Titles => operations.iter().filter(|o| count(r, o.area_id) > 0).count() as u32,
             Column::Operation(id) => count(r, id),
         };
-        rows.sort_by(|a, b| {
-            let ord = value(a).cmp(&value(b));
-            if desc { ord.reverse() } else { ord }
-        });
+        rows.sort_by(|a, b| sort.apply(value(a).cmp(&value(b))));
     }
-    let sort_class = move |c: Column| match sort() {
-        Some((s, true)) if s == c => "sortable-header sorted desc",
-        Some((s, false)) if s == c => "sortable-header sorted asc",
-        _ => "sortable-header",
-    };
-    // Most first, then fewest first
-    let mut on_sort = move |c: Column| {
-        let desc = !matches!(sort(), Some((s, true)) if s == c);
-        sort.set(Some((c, desc)));
-    };
 
     let earned: Vec<usize> = operations
         .iter()
@@ -63,10 +51,9 @@ pub fn TimerMatrix(
             table { class: "pull-history-table lockout-matrix timer-matrix",
                 thead {
                     tr {
-                        th { class: "matrix-char {sort_class(Column::Titles)}", title: "Sort by titles held", onclick: move |_| on_sort(Column::Titles), "Character" }
+                        SortTh { sort, col: Some(Column::Titles), class: "matrix-char", title: "Sort by titles held", "Character" }
                         for (o, n) in operations.iter().zip(earned.iter()) {
-                            th { class: "matrix-op {sort_class(Column::Operation(o.area_id))}", title: "{o.name} · {n} characters with a timer · click to sort",
-                                onclick: { let id = o.area_id; move |_| on_sort(Column::Operation(id)) },
+                            SortTh { sort, col: Some(Column::Operation(o.area_id)), class: "matrix-op", title: "{o.name} · {n} characters with a timer · click to sort",
                                 span { class: "matrix-op-name", "{o.name}" }
                                 if *n > 0 { span { class: "matrix-op-count", "{n}" } }
                                 if let Some(title) = &o.timer_title { span { class: "matrix-op-title", "{title}" } }
