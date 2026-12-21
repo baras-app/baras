@@ -149,8 +149,8 @@ pub fn App() -> Element {
 
     // Other UI state (not part of session persistence)
     let mut overlay_settings = use_signal(OverlaySettings::default);
-    let mut selected_overlay_tab = use_signal(|| "dps".to_string());
-    let mut settings_section = use_signal(|| SettingsSection::Global);
+    let mut selected_overlay_tab = use_signal(|| crate::components::ALL_OVERLAYS_KEY.to_string());
+    let mut settings_section = use_signal(|| SettingsSection::Overlays);
     // Gear on an overlay toggle: show that overlay's options in the settings panel
     let open_overlay_settings = move |key: &'static str| {
         selected_overlay_tab.set(key.to_string());
@@ -1937,7 +1937,7 @@ pub fn App() -> Element {
             // Toast notifications (rendered on top of everything)
             FileOpenBanner {}
             if !changelog_open() {
-                TipCard { ui_state, settings_section }
+                TipCard { ui_state, settings_section, selected_overlay_tab }
             }
             ToastFrame {}
         }

@@ -1,5 +1,5 @@
 //! Settings tab shared by every metric overlay (DPS, HPS, ...), keyed by its config key.
-//! Lists the overlay's own options; `Page` places the ones shared with the Global tab.
+//! Lists the overlay's own options; `Page` places the ones shared with All Overlays.
 
 use dioxus::prelude::*;
 
@@ -145,7 +145,7 @@ pub fn MetricTab(
                     }
                 }
                 if draft.current().frame_style.bar_color.is_some() {
-                    p { class: "hint", "One Bar Color is on in the Global tab, so this color and class colors are not used." }
+                    p { class: "hint", "One Bar Color is on in All Overlays, so this color and class colors are not used." }
                 }
                 FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
             },

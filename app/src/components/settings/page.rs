@@ -1,6 +1,6 @@
 //! The page of every overlay tab: one card read in the order
 //! an overlay is set up (size and layout, what it shows, how it looks). A tab
-//! supplies only its own rows; the rows shared with the Global tab are placed
+//! supplies only its own rows; the rows shared with All Overlays are placed
 //! here, so they are the same on every page.
 
 use baras_types::OverlayType;
@@ -54,7 +54,7 @@ impl Shared {
     }
 }
 
-/// How many of the rows inside the fold this overlay has changed from Global
+/// How many of the rows inside the fold this overlay has changed from All Overlays
 fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
     let o = s.frame_overrides.get(key).cloned().unwrap_or_default();
     let a = appearance_for(s, key);

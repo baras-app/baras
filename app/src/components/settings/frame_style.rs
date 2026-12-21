@@ -18,7 +18,7 @@ use super::widgets::{
 /// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
 
-/// Global window style, on the Global tab
+/// Global window style, on All Overlays
 #[component]
 pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
     let current_settings = draft.current();
@@ -252,7 +252,7 @@ pub fn TextColorRow(
     }
 }
 
-/// One style option an overlay may override; each follows the Global tab until changed
+/// One style option an overlay may override; each follows All Overlays until changed
 #[derive(Clone, Copy, PartialEq)]
 pub enum FrameRow {
     FontScale,
