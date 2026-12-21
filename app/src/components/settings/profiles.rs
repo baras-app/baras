@@ -338,11 +338,11 @@ pub fn ProfilesSection(
                 }
 
                 ul { class: "profile-rules",
-                    li { strong { "Auto-switch: " } "Character > Instance > Group size > Role" }
-                    li { strong { "Group size: " } "flashpoints and operations only" }
-                    li { strong { "Tie: " } "the profile higher in the list wins" }
+                    li { strong { "Priority: " } "Character > Instance > Group size > Role" }
+                    li { strong { "Group size: " } "instanced content only" }
+                    li { strong { "Ties: " } "the profile higher in the list wins" }
                     li { strong { "No match: " } "the default profile loads" }
-                    li { strong { "Save as new: " } "copies the current overlays" }
+                    li { strong { "Save as new: " } "copies the active profile" }
                 }
 
                 if profile_names().len() >= MAX_PROFILES {
