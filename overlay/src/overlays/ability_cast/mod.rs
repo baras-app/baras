@@ -1,8 +1,4 @@
-//! Ability Cast Overlay
-//!
-//! Displays the abilities the local player has recently activated as a
-//! newest-first list of `[icon] Ability Name` rows. Entries are pushed by the
-//! service per cast and expire on the overlay thread after `prune_secs`.
+//! Entries are pushed per cast and expire on the overlay thread after `prune_secs`.
 
 mod data;
 mod samples;
@@ -34,7 +30,6 @@ const BASE_FONT_SIZE: f32 = 12.0;
 pub struct AbilityCastOverlay {
     frame: OverlayFrame,
     config: AbilityCastOverlayConfig,
-    /// Newest first
     entries: VecDeque<AbilityCastEntry>,
 }
 
@@ -63,7 +58,6 @@ impl AbilityCastOverlay {
         self.frame.font_size(BASE_FONT_SIZE)
     }
 
-    /// Row height is the taller of the icon and the text line
     fn row_height(&self) -> f32 {
         self.icon_size().max(self.font_size() * 1.2)
     }
@@ -72,19 +66,16 @@ impl AbilityCastOverlay {
         ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
     }
 
-    /// Casts that fit the window
     fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
         rows_that_fit(available, self.row_height(), ROW_SPACING, usize::MAX)
     }
 
-    /// Keep what the window holds
     fn truncate(&mut self) {
         let capacity = self.capacity();
         self.entries.truncate(capacity);
     }
 
-    /// Prepend new casts (newest first)
     fn add_casts(&mut self, new_entries: Vec<AbilityCastEntry>) {
         for entry in new_entries {
             self.entries.push_front(entry);
@@ -92,7 +83,6 @@ impl AbilityCastOverlay {
         self.truncate();
     }
 
-    /// Entries are newest first, so the last one expires first
     fn has_expired(&self) -> bool {
         let oldest = self.entries.back();
         oldest.is_some_and(|e| e.cast_at.elapsed().as_secs_f32() >= self.config.prune_secs)
@@ -136,7 +126,6 @@ impl AbilityCastOverlay {
         self.frame.end_frame();
     }
 
-    /// Icon and name, both vertically centered on `middle`
     fn draw_cast(&mut self, entry: &AbilityCastEntry, middle: f32) {
         let x = self.frame.edge_margin();
         let size = self.icon_size();

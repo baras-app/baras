@@ -1,24 +1,15 @@
-//! What the service sends to the timer overlay
-
 use crate::icons::IconData;
 use crate::utils::share_of;
 
-/// A single timer entry for display
 #[derive(Debug, Clone)]
 pub struct TimerEntry {
     /// Stable per running bar (definition and target), across data updates
     pub key: u64,
-    /// Timer display name
     pub name: String,
-    /// Remaining time in seconds
     pub remaining_secs: f32,
-    /// Total duration in seconds (for progress calculation)
     pub total_secs: f32,
-    /// Bar color (RGBA)
     pub color: [u8; 4],
-    /// Optional ability ID for icon display
     pub icon_ability_id: Option<u64>,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<IconData>,
     /// A model-driven bar that ran out while the boss has yet to cast: held at zero as "~0"
     pub upcoming: bool,
@@ -32,7 +23,6 @@ pub struct TimerEntry {
 }
 
 impl TimerEntry {
-    /// Progress as 0.0 (expired) to 1.0 (full)
     pub(crate) fn progress(&self) -> f32 {
         self.share(self.remaining_secs)
     }
@@ -42,7 +32,6 @@ impl TimerEntry {
         self.window_secs > 0.0
     }
 
-    /// The shaded zone as a share of the bar
     pub(crate) fn window_fraction(&self) -> f32 {
         self.share(self.window_secs)
     }
@@ -56,7 +45,6 @@ impl TimerEntry {
         share_of(secs, self.total_secs).unwrap_or(0.0)
     }
 
-    /// Format remaining time as MM:SS or S.s
     pub(crate) fn format_time(&self, european: bool) -> String {
         if self.dropped {
             return String::new();
@@ -72,9 +60,7 @@ impl TimerEntry {
     }
 }
 
-/// Data sent from service to timer overlay
 #[derive(Debug, Clone, Default)]
 pub struct TimerData {
-    /// Current active timers
     pub entries: Vec<TimerEntry>,
 }

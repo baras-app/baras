@@ -1,22 +1,3 @@
-//! Reusable UI widgets for overlays
-//!
-//! These widgets provide building blocks for creating different overlay types.
-//! Each widget renders to an `OverlayFrame`.
-//!
-//! # Available Widgets
-//!
-//! - [`ProgressBar`] - Horizontal progress bar with label and value
-//! - [`LabeledValue`] - Key-value row with right-aligned value
-//! - [`CompoundRow`] - Category label with multiple distributed values
-//! - [`Clock`] - One big centered time with an optional title
-//! - [`TextRows`] - Column of headings, labeled values and separators that fits the width
-//! - [`Header`] - Section title with separator line
-//! - [`Footer`] - Summary footer with separator and value
-//! - [`IconBarRow`] - Bar row with a reserved icon column
-//! - [`IconTile`] - Square ability icon with wipe, border, countdown and corner counts
-//! - [`PlayerBars`] - Bars of players with their class or discipline icon
-//! - [`ListLayout`] - Places a list's title, rows and background
-
 mod clock;
 pub mod colors;
 mod compound_row;

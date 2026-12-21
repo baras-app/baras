@@ -1,5 +1,3 @@
-//! Example bosses drawn in move mode
-
 use baras_core::game_data::Role;
 
 use super::entry::{BossEntry, EntryIcons, Shield};
@@ -15,7 +13,6 @@ const SAMPLE_BOSSES: [(&str, f32, &str, &str); 7] = [
     ("Kephess the Undying", 0.19, "1.9M", "19.0%"),
 ];
 
-/// Bosses with every part filled in
 pub(super) fn sample_entries(count: usize) -> Vec<BossEntry<'static>> {
     SAMPLE_BOSSES
         .iter()

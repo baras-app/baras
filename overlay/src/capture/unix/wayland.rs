@@ -122,7 +122,6 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
         .format
         .ok_or_else(|| CaptureError::Unsupported("compositor offered no readable shm format".into()))?;
 
-    // Fail before the round trip if the region cannot land on the buffer.
     let (crop_x, crop_y, crop_width, crop_height) =
         device_region(region, origin, logical, (buffer_width, buffer_height)).ok_or_else(outside)?;
 
@@ -180,7 +179,6 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
     // SAFETY: `ready` means the compositor has finished writing, and the mapping
     // covers exactly `buffer_width * buffer_height * 4` bytes.
     let src = unsafe { std::slice::from_raw_parts(mapping.ptr as *const u8, mapping.len) };
-    // Crop on the way out, so only the overlay's rows are ever touched.
     let mut rgba = Vec::with_capacity(crop_width as usize * crop_height as usize * 4);
     let swap = matches!(format, Format::Xrgb8888 | Format::Argb8888);
     for row in crop_y..crop_y + crop_height {
@@ -220,7 +218,6 @@ fn pump(queue: &mut EventQueue<Capture>, state: &mut Capture, deadline: Instant)
         .map_err(|e| CaptureError::Failed(format!("Wayland dispatch failed: {e}")))
 }
 
-/// Unmaps however the function exits.
 struct Mapping {
     ptr: *mut c_void,
     len: usize,

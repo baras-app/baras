@@ -1,7 +1,3 @@
-//! DPS/HPS Meter Overlay
-//!
-//! Displays a ranked list of players with their damage/healing output.
-
 mod data;
 mod samples;
 mod values;
@@ -23,35 +19,25 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, ListLayout, PlayerBar, PlayerBars, colors, draw_divider, stacked_height};
 
-/// A specialized DPS/HPS metric overlay
 pub struct MetricOverlay {
     frame: OverlayFrame,
     entries: Vec<MetricEntry>,
     title: String,
     appearance: OverlayAppearanceConfig,
-    /// `appearance.template`, parsed
     template: MetricTemplate,
     show_empty_bars: bool,
     stack_from_bottom: bool,
     icon_mode: ClassIconMode,
-    /// Global dynamic background setting for metrics
     dynamic_background: bool,
-    /// Use European number formatting (swap `.` and `,`)
     european_number_format: bool,
-    /// Color bars by class archetype color when true
     use_class_color: bool,
-    /// Per-archetype color palette
     class_colors: ClassColorConfig,
-    /// Suppress totals column (data-driven: set during warzones)
     hide_totals: bool,
-    /// Compact signature of last rendered entries (detects no-op updates).
-    /// (value, total_value) per entry is enough — names/order only change on
-    /// join/leave/sort which also shifts the numeric signature.
+    /// (value, total_value) per entry: names/order only change when these shift too
     last_sig: Vec<(i64, i64)>,
 }
 
 impl MetricOverlay {
-    /// Create a new metric overlay
     pub fn new(
         config: OverlayConfig,
         title: &str,
@@ -82,38 +68,31 @@ impl MetricOverlay {
         })
     }
 
-    /// Update appearance config
     pub fn set_appearance(&mut self, appearance: OverlayAppearanceConfig) {
         self.template = MetricTemplate::parse(&appearance.template);
         self.appearance = appearance;
     }
 
-    /// Update show empty bars setting
     pub(crate) fn set_show_empty_bars(&mut self, show: bool) {
         self.show_empty_bars = show;
     }
 
-    /// Update stack from bottom setting
     pub(crate) fn set_stack_from_bottom(&mut self, stack: bool) {
         self.stack_from_bottom = stack;
     }
 
-    /// Update icon display mode
     pub(crate) fn set_icon_mode(&mut self, mode: ClassIconMode) {
         self.icon_mode = mode;
     }
 
-    /// Update dynamic background setting
     pub(crate) fn set_dynamic_background(&mut self, dynamic: bool) {
         self.dynamic_background = dynamic;
     }
 
-    /// Update the metric entries
     pub fn set_entries(&mut self, entries: Vec<MetricEntry>) {
         self.entries = entries;
     }
 
-    /// Set the title
     pub fn set_title(&mut self, title: &str) {
         self.title = title.to_string();
     }
@@ -128,13 +107,11 @@ impl MetricOverlay {
         )
     }
 
-    /// Gap between bars in flat pixels: never scaled, so growing the overlay
-    /// spends the window on bars rather than whitespace. 0 = connected
+    /// Flat pixels, never scaled, so growing the overlay buys bars, not whitespace. 0 = connected
     fn bar_gap(&self) -> f32 {
         self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
     }
 
-    /// Rows that fit the window; `divided` leaves room for the line between factions
     fn capacity(&self, sizes: &MetricSizes, divided: bool) -> usize {
         let divider = if divided { sizes.divider_height } else { 0.0 };
         rows_that_fit(
@@ -149,7 +126,6 @@ impl MetricOverlay {
         self.show_empty_bars || entry.value != 0
     }
 
-    /// The rows the window has room for; see `select_rows`
     fn visible<'a>(&self, entries: &'a [MetricEntry], sizes: &MetricSizes) -> Vec<&'a MetricEntry> {
         let select = |divided| {
             select_rows(
@@ -160,14 +136,12 @@ impl MetricOverlay {
             )
         };
         let mut rows = select(false);
-        // Both factions shown: the divider takes room too
         if rows.iter().any(|&i| entries[i].is_enemy) && rows.iter().any(|&i| !entries[i].is_enemy) {
             rows = select(true);
         }
         rows.into_iter().map(|i| &entries[i]).collect()
     }
 
-    /// Render the metric; in move mode samples fill the rows the settings show
     pub fn render(&mut self) {
         let live = std::mem::take(&mut self.entries);
         if self.frame.is_in_move_mode() {
@@ -218,19 +192,16 @@ impl MetricOverlay {
         let width = self.frame.content_width();
         let text_color = self.frame.text_color();
 
-        // Columns showing totals are suppressed during warzones
         let template = if self.hide_totals {
             Cow::Owned(self.template.clone().without_totals())
         } else {
             Cow::Borrowed(&self.template)
         };
         let eu = self.european_number_format;
-        // Group sums cover every friendly player, shown or cut by the window
-        // (enemy rows would inflate the group total in PvP)
+        // Every friendly player, shown or cut (enemy rows would inflate the PvP group total)
         let friendly = || entries.iter().filter(|e| !e.is_enemy);
         let rate_sum: i64 = friendly().map(|e| e.value).sum();
         let max_value = visible.iter().map(|e| e.value).fold(1, i64::max);
-        // The local player's place on their own side, and whether rows above them are cut
         let own_rank = visible.iter().position(|e| e.is_local).map(|i| {
             let own = visible[i];
             let row = 1 + visible[..i].iter().filter(|e| e.is_enemy == own.is_enemy).count();
@@ -293,7 +264,6 @@ impl MetricOverlay {
         self.frame.end_frame();
     }
 
-    /// Class color, then the entry's own color, then the configured one
     fn bar_color(&self, entry: &MetricEntry) -> Color {
         let configured = color_from_rgba(self.appearance.bar_color);
         if self.use_class_color {
@@ -309,10 +279,8 @@ impl MetricOverlay {
     }
 }
 
-/// The `capacity` highest shown values, in their original order: entries are
-/// sorted friendly then enemy, so just taking the first ones would let
-/// friendlies fill the list before any enemy appears. With `always_show_self`
-/// the local player takes the lowest row when outside
+/// Top `capacity` values in original order: entries are sorted friendly then enemy, so the first
+/// ones would hide every enemy. With `always_show_self` the local player takes the last row
 fn select_rows(
     entries: &[MetricEntry],
     capacity: usize,
@@ -338,8 +306,7 @@ fn select_rows(
 impl Overlay for MetricOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         if let OverlayData::Metrics(data) = data {
-            // Skip render when numeric state is unchanged (service may emit
-            // DataUpdated more often than values actually tick).
+            // The service may send DataUpdated more often than values tick
             let changed = data.hide_totals != self.hide_totals
                 || data.entries.len() != self.last_sig.len()
                 || data
@@ -399,7 +366,6 @@ impl Overlay for MetricOverlay {
 mod tests {
     use super::*;
 
-    /// `count` players with values `count..=1`, one of them the local player
     fn sample_entries(count: usize, local_index: usize) -> Vec<MetricEntry> {
         (0..count)
             .map(|i| {

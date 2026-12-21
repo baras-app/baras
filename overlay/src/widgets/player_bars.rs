@@ -1,5 +1,3 @@
-//! Bars of players with their class or discipline icon
-
 use baras_types::ClassIconMode;
 use tiny_skia::Color;
 
@@ -8,11 +6,9 @@ use crate::frame::OverlayFrame;
 use crate::name_cover::NameAlias;
 use crate::widgets::{ProgressBar, draw_icon_placeholder};
 
-/// Look shared by every player's bar in a list
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct PlayerBars {
     pub x: f32,
-    /// Icon and bar together
     pub width: f32,
     pub height: f32,
     pub radius: f32,
@@ -26,12 +22,10 @@ pub(crate) struct PlayerBars {
 #[derive(Debug, Clone)]
 pub(crate) struct PlayerBar<'a> {
     pub name: &'a str,
-    /// Drawn before the name ("1. ")
     pub rank: Option<usize>,
     pub role: Option<Role>,
     pub class_icon: Option<&'a str>,
     pub discipline_icon: Option<&'a str>,
-    /// The local player's text is bold
     pub is_local: bool,
     pub progress: f32,
     pub color: Color,
@@ -42,7 +36,6 @@ pub(crate) struct PlayerBar<'a> {
 }
 
 impl PlayerBars {
-    /// Draw one player with the top at `y`
     pub fn draw(&mut self, frame: &mut OverlayFrame, y: f32, player: &PlayerBar) {
         let &mut Self {
             x,

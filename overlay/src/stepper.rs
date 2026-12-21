@@ -4,7 +4,6 @@ use crate::frame::OverlayFrame;
 use crate::widgets::{Align, TextLine, TextLook, colors};
 use tiny_skia::Color;
 
-/// Gap between the panel edge and the buttons
 const PANEL_PAD: f32 = 4.0;
 const PANEL_RADIUS: f32 = 5.0;
 const BUTTON: f32 = 18.0;
@@ -28,7 +27,6 @@ pub enum StepperId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepRequest {
     pub id: StepperId,
-    /// -1 or +1
     pub delta: i8,
 }
 
@@ -65,16 +63,13 @@ pub struct StepperLayout {
     pub bounds: Rect,
     /// Measured label widths, kept so a window resize re-anchors without re-measuring text
     pub label_widths: Vec<f32>,
-    /// The panel's bottom edge this layout was anchored to
     pub bottom: f32,
-    /// Horizontal center it was anchored to (`None` = flush left)
     pub center: Option<f32>,
 }
 
 impl StepperLayout {
-    /// The panel sits on the bottom edge at `bottom`, clear of the headers that fill the top:
-    /// flush left, or centered on `center` (keeps the corners free for aligning to game UI).
-    /// Rows stack downward inside it; every label gets the widest label's width.
+    /// On the bottom edge, clear of the headers: flush left, or centered (corners free for game UI).
+    /// Every label gets the widest label's width
     pub fn new(label_widths: &[f32], bottom: f32, center: Option<f32>) -> Self {
         let label_width = label_widths.iter().copied().fold(0.0, f32::max);
         let width = BUTTON * 2.0 + GAP * 2.0 + label_width;
@@ -117,12 +112,10 @@ impl StepperLayout {
         }
     }
 
-    /// Whether the panel clears the top and left edges and the right edge `right`
     pub(crate) fn fits(&self, right: f32) -> bool {
         self.bounds.y >= 0.0 && self.bounds.x >= 0.0 && self.bounds.x + self.bounds.w <= right
     }
 
-    /// The request for a click at (x, y), if it lands on a − or + button
     pub fn hit(&self, steppers: &[Stepper], x: f32, y: f32) -> Option<StepRequest> {
         self.rows.iter().zip(steppers).find_map(|(row, stepper)| {
             let delta = if row.minus.contains(x, y) {
@@ -151,10 +144,8 @@ impl OverlayFrame {
         StepperLayout::new(&widths, bottom, center)
     }
 
-    /// `held` lights the button being pressed
     pub fn draw_steppers(&mut self, steppers: &[Stepper], layout: &StepperLayout, held: Option<StepRequest>) {
-        // A darker, near-opaque shade of the overlay's own background, so the panel
-        // reads as part of the window over the header and rows beneath
+        // Darker shade of the background, so the panel reads as part of the window
         let [r, g, b, _] = self.background_color();
         let shade = |c: u8| (f32::from(c) * 0.5) as u8;
         let panel_bg = Color::from_rgba8(shade(r), shade(g), shade(b), 240);
@@ -162,11 +153,8 @@ impl OverlayFrame {
         let button_pressed = Color::from_rgba8(255, 255, 255, 70);
         let text_color = Color::from_rgba8(240, 240, 240, 255);
 
-        // Flush left, the bottom-left corner follows the window's rounding. The fill
-        // covers the window border there, so the panel's own left and bottom sides
-        // retrace it (same inset, width and radius as the frame's move-mode border),
-        // keeping the window outline unbroken with the panel inside it. Centered, only
-        // the bottom edge is shared, so both bottom corners stay square
+        // Flush left, the panel covers the window border at the rounded corner, so it retraces it
+        // (same inset, width, radius); centered, only the bottom edge is shared, corners stay square
         let p = layout.bounds;
         let radii = if layout.center.is_some() {
             [PANEL_RADIUS, PANEL_RADIUS, 0.0, 0.0]

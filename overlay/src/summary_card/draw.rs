@@ -1,4 +1,3 @@
-//! Pieces every summary card shares: canvas, palette, header, footer, badge.
 //! Positions and font sizes are in logical units; the canvas multiplies by `SCALE`.
 
 use tiny_skia::Color;
@@ -47,7 +46,6 @@ pub(super) struct Canvas {
     buf: Vec<u8>,
     w: u32,
     h: u32,
-    /// Logical width
     pub(super) width: f32,
 }
 
@@ -94,14 +92,12 @@ impl Canvas {
         );
     }
 
-    /// Draws text ending at `right`; returns its left edge.
     pub(super) fn text_right(&mut self, text: &str, right: f32, y: f32, size: f32, c: [u8; 3], bold: bool) -> f32 {
         let x = right - self.text_width(text, size, bold);
         self.text(text, x, y, size, c, bold);
         x
     }
 
-    /// The text, or its longest prefix plus an ellipsis that fits `max_w`.
     pub(super) fn truncate(&mut self, text: &str, size: f32, bold: bool, max_w: f32) -> String {
         if self.text_width(text, size, bold) <= max_w {
             return text.to_string();
@@ -155,7 +151,6 @@ impl Canvas {
         );
     }
 
-    /// Translucent block, for the share bars behind challenge rows.
     pub(super) fn tint(&mut self, x: f32, y: f32, w: f32, h: f32, c: [u8; 3], alpha: u8) {
         self.renderer.fill_rect(
             &mut self.buf,
@@ -169,12 +164,10 @@ impl Canvas {
         );
     }
 
-    /// Percentile in its tier color on a faint pill, in the `BADGE_W` slot starting at `x`.
     pub(super) fn badge(&mut self, pct: u8, x: f32, baseline: f32) {
         self.pill(&pct.to_string(), x, baseline, BADGE_W, tier_color(pct));
     }
 
-    /// Bold 11px text centered on a faint pill of its own color.
     pub(super) fn pill(&mut self, text: &str, x: f32, baseline: f32, width: f32, c: [u8; 3]) {
         self.renderer.fill_rounded_rect(
             &mut self.buf,
@@ -237,7 +230,6 @@ impl Canvas {
         }
     }
 
-    /// Boss with its outcome, subtitle and time; returns the y below the header rule.
     pub(super) fn header(&mut self, card: &SummaryCard) -> f32 {
         let right = self.width - PAD;
         let kill = matches!(card.outcome, Outcome::Kill);
@@ -298,8 +290,6 @@ impl Canvas {
         String::new()
     }
 
-    /// Rule, left text, the Parsely link when it leaves the left text room, and
-    /// the app name; `top` is where the rule goes.
     pub(super) fn footer(&mut self, top: f32, left: &str, link: Option<&str>) {
         self.rule(top, RULE);
         let mut name_left = self.text_right("BARAS", self.width - PAD, top + 20.0, 11.0, DIM, true);
@@ -317,7 +307,6 @@ impl Canvas {
 
 pub(super) const FOOTER_H: f32 = 32.0;
 
-/// Height of `header` for this card, rule included.
 pub(super) fn header_height(card: &SummaryCard) -> f32 {
     match &card.outcome {
         Outcome::Wipe(bosses) if !bosses.is_empty() => 85.0,

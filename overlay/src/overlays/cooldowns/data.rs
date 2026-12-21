@@ -1,42 +1,28 @@
-//! What the service sends to the cooldown overlay
-
 use crate::icons::IconData;
 use crate::overlays::entity_label;
 use crate::utils::share_of;
 use crate::widgets::colors;
 
-/// A single cooldown entry for display
 #[derive(Debug, Clone)]
 pub struct CooldownEntry {
-    /// Ability ID for identification
     pub ability_id: u64,
-    /// Display name of the ability
     pub name: String,
-    /// Remaining cooldown in seconds
     pub remaining_secs: f32,
-    /// Total cooldown duration in seconds
     pub total_secs: f32,
-    /// Ability ID for icon lookup
     pub icon_ability_id: u64,
-    /// Charge count (0 = don't show, 1 = single charge, 2+ = show count)
+    /// 0 = don't show, 1 = single charge, 2+ = show count
     pub charges: u8,
-    /// Max charges (for display purposes)
     pub max_charges: u8,
-    /// Color (RGBA) - used as fallback if no icon
+    /// Fallback if no icon
     pub color: [u8; 4],
-    /// Source entity name (who cast)
     pub source_name: String,
-    /// Target entity name (target of ability)
     pub target_name: String,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<IconData>,
-    /// Whether to show the icon (true) or use colored square (false)
+    /// False = colored square
     pub show_icon: bool,
-    /// Whether to display the source entity name
     pub display_source: bool,
-    /// Whether to display the target entity name
     pub show_target: bool,
-    /// Whether cooldown is in "ready" state (remaining <= cooldown_ready_secs)
+    /// remaining <= cooldown_ready_secs
     pub is_in_ready_state: bool,
 }
 
@@ -50,7 +36,6 @@ impl CooldownEntry {
         h.finish()
     }
 
-    /// Countdown text color: light blue in the ready window, otherwise `base`
     pub(super) fn time_color(&self, base: tiny_skia::Color) -> tiny_skia::Color {
         if self.is_in_ready_state {
             colors::cooldown_ready()
@@ -59,7 +44,6 @@ impl CooldownEntry {
         }
     }
 
-    /// Source/target annotation, if any flag is set and the name is known
     pub(super) fn entity_label(&self) -> Option<String> {
         entity_label(
             self.display_source,
@@ -69,18 +53,16 @@ impl CooldownEntry {
         )
     }
 
-    /// Progress as 0.0 (just started) to 1.0 (ready)
+    /// 0.0 (just started) to 1.0 (ready)
     pub(crate) fn progress(&self) -> f32 {
         share_of(self.total_secs - self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
-    /// Format remaining time
     pub(crate) fn format_time(&self, european: bool) -> String {
         baras_types::formatting::format_countdown(self.remaining_secs, "s", "Ready", european)
     }
 }
 
-/// Data sent from service to cooldown overlay
 #[derive(Debug, Clone, Default)]
 pub struct CooldownData {
     pub entries: Vec<CooldownEntry>,

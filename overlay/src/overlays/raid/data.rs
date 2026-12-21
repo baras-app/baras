@@ -1,5 +1,3 @@
-//! What the service sends to the raid overlay
-
 use std::time::Instant;
 
 use tiny_skia::Color;
@@ -7,7 +5,6 @@ use tiny_skia::Color;
 use crate::icons::IconData;
 use crate::utils::color_from_rgba;
 
-/// Player role for icon display
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PlayerRole {
     #[default]
@@ -27,28 +24,20 @@ impl PlayerRole {
     }
 }
 
-/// A tracked effect on a player (buff, debuff, HoT, etc.)
 #[derive(Debug, Clone)]
 pub struct RaidEffect {
-    /// Unique ID for this effect instance
     pub effect_id: u64,
-    /// Display name of the effect
     pub name: String,
-    /// Number of stacks/charges (0 = no stacking display)
+    /// 0 = no stacking display
     pub charges: u8,
-    /// Show the charge count even at 1 (default hides counts below 2)
     pub show_single_stack: bool,
-    /// When this effect expires (None = permanent until removed)
+    /// None = permanent until removed
     pub expires_at: Option<Instant>,
-    /// Total duration of the effect (for fill percentage calculation)
     pub duration: Option<std::time::Duration>,
-    /// Color for the effect indicator
     pub color: Color,
     pub icon_ability_id: u64,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<IconData>,
-    /// Per-effect icon toggle from the effect definition; combined with the
-    /// overlay-level `show_effect_icons` config (both must be true to render an icon)
+    /// Per-effect toggle; an icon renders only if the overlay's `show_effect_icons` is on too
     pub show_icon: bool,
 }
 
@@ -83,7 +72,6 @@ impl RaidEffect {
         self
     }
 
-    /// Set the effect duration (used for fill percentage calculation)
     pub fn with_duration(mut self, duration: std::time::Duration) -> Self {
         self.duration = Some(duration);
         self
@@ -94,32 +82,26 @@ impl RaidEffect {
         self
     }
 
-    /// Set color from RGBA u8 array (convenience for external code)
     pub fn with_color_rgba(mut self, rgba: [u8; 4]) -> Self {
         self.color = color_from_rgba(rgba);
         self
     }
 
-    /// Set the ability whose icon to show, and its picture
     pub fn with_icon(mut self, ability_id: u64, icon: IconData) -> Self {
         self.icon_ability_id = ability_id;
         self.icon = Some(icon);
         self
     }
 
-    /// Set the per-effect icon toggle
     pub fn with_show_icon(mut self, show_icon: bool) -> Self {
         self.show_icon = show_icon;
         self
     }
 
-    /// Check if the effect has expired
     pub(crate) fn is_expired(&self) -> bool {
         self.expires_at.is_some_and(|exp| exp <= Instant::now())
     }
 
-    /// Calculate the fill percentage (0.0 = expired, 1.0 = full duration remaining)
-    /// Returns 1.0 if no duration/expiry is set (permanent effect)
     pub(crate) fn fill_percent(&self) -> f32 {
         match (self.expires_at, self.duration) {
             (Some(expires), Some(duration)) => {
@@ -131,29 +113,21 @@ impl RaidEffect {
                     (remaining.as_secs_f32() / duration.as_secs_f32()).clamp(0.0, 1.0)
                 }
             }
-            _ => 1.0, // Permanent effect or no duration info
+            _ => 1.0,
         }
     }
 }
 
-/// A single player frame in the raid display
 #[derive(Debug, Clone)]
 pub struct RaidFrame {
-    /// Visual slot position (0-15 for a 16-player raid)
     pub slot: u8,
-    /// Player entity ID (None if slot is empty)
+    /// None = empty slot
     pub player_id: Option<i64>,
-    /// Player display name
     pub name: String,
-    /// Current HP percentage (0.0 - 1.0)
     pub hp_percent: f32,
-    /// Player's role
     pub role: PlayerRole,
-    /// Class icon filename (e.g., "assassin.png") for class icon display
     pub class_icon: Option<String>,
-    /// Active effects on this player
     pub effects: Vec<RaidEffect>,
-    /// Is this the local player?
     pub is_self: bool,
     /// The reading fitted two or more players equally well. Pulses in
     /// rearrange mode so the user can see which frames to sort out.
@@ -161,7 +135,6 @@ pub struct RaidFrame {
 }
 
 impl RaidFrame {
-    /// Create an empty frame at the given slot
     pub fn empty(slot: u8) -> Self {
         Self {
             slot,
@@ -181,7 +154,6 @@ impl RaidFrame {
         self.name.is_empty()
     }
 
-    /// Clear the frame (remove player)
     pub fn clear(&mut self) {
         self.player_id = None;
         self.name.clear();
@@ -193,13 +165,11 @@ impl RaidFrame {
         self.ambiguous = false;
     }
 
-    /// Remove all expired effects
     pub(crate) fn prune_expired_effects(&mut self) {
         self.effects.retain(|e| !e.is_expired());
     }
 }
 
-/// Data update for the raid overlay
 #[derive(Debug, Clone)]
 pub struct RaidFrameData {
     pub frames: Vec<RaidFrame>,

@@ -37,7 +37,6 @@ impl IconCache {
 
     /// `icon_name` is lowercase, like every name in icons.csv and icons.zip
     fn get_icon_by_name(&self, icon_name: &str) -> Option<IconData> {
-        // Fast path: check cache
         {
             let cache = self.cache.lock().ok()?;
             if let Some(data) = cache.get(icon_name) {
@@ -100,7 +99,6 @@ fn load_icon_csv(path: &Path) -> Result<HashMap<u64, String>, String> {
 }
 
 fn decode_png(data: &[u8]) -> Option<IconData> {
-    // (unchanged from original)
     let decoder = png::Decoder::new(std::io::Cursor::new(data));
     let mut reader = decoder.read_info().ok()?;
     let mut buf = vec![0; reader.output_buffer_size()?];

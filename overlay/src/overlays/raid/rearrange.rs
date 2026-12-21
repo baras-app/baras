@@ -1,5 +1,3 @@
-//! Rearrange mode: names, clear buttons and click-to-swap on top of the frames
-
 use tiny_skia::Color;
 
 use super::layout::slot_radius;
@@ -9,37 +7,29 @@ use crate::widgets::{Align, TextLine, TextLook, colors};
 /// One breath of an ambiguous frame's border.
 const AMBIGUOUS_PULSE_SECS: f32 = 1.2;
 
-/// State for the click-to-swap interaction
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SwapState {
-    /// Currently selected slot for swapping (first click)
     pub selected_slot: Option<u8>,
 }
 
 impl SwapState {
-    /// Handle a click on a slot
-    /// Returns Some((a, b)) if a swap should occur between slots a and b
     pub(crate) fn on_click(&mut self, slot: u8) -> Option<(u8, u8)> {
         match self.selected_slot {
             None => {
-                // First click: select this slot
                 self.selected_slot = Some(slot);
                 None
             }
             Some(first) if first == slot => {
-                // Clicked same slot: deselect
                 self.selected_slot = None;
                 None
             }
             Some(first) => {
-                // Second click on different slot: perform swap
                 self.selected_slot = None;
                 Some((first, slot))
             }
         }
     }
 
-    /// Cancel selection (e.g., on Escape or background click)
     pub(crate) fn cancel(&mut self) {
         self.selected_slot = None;
     }
@@ -64,7 +54,6 @@ impl RaidOverlay {
             colors::raid_clear_button(),
         );
 
-        // One letter per row, centered in the pill.
         let letters = ["C", "L", "E", "A", "R"];
         let row = (h - w * 0.8) / letters.len() as f32;
         let mut font_size = (row * 0.9).min(w * 0.7);
@@ -81,9 +70,7 @@ impl RaidOverlay {
         }
     }
 
-    /// Provisional orange, breathing between dim and full.
-    ///
-    /// Slow on purpose: this is a "sort these out" hint, not an alarm.
+    /// Slow on purpose: a "sort these out" hint, not an alarm
     fn ambiguous_pulse(&self) -> Color {
         let phase = (self.pulse_since.elapsed().as_secs_f32() / AMBIGUOUS_PULSE_SECS) * std::f32::consts::TAU;
         // 0.35..1.0, so the border never disappears entirely.
@@ -93,7 +80,6 @@ impl RaidOverlay {
         color
     }
 
-    /// Draw the clickable slot with its player's name and clear button
     pub(super) fn draw_rearrange_slot(&mut self, raid_frame: &RaidFrame) {
         let (x, y, w, h) = self.slot_bounds(raid_frame.slot);
         let radius = slot_radius(h);
@@ -112,7 +98,6 @@ impl RaidOverlay {
         self.frame
             .stroke_rounded_rect(x + 1.0, y + 1.0, w - 2.0, h - 2.0, radius - 1.0, border_width, border);
 
-        // Scaled with the frame height for readability
         let font_size = (h * 0.28).clamp(8.0, 16.0) * 1.1;
         let right = x + w - 4.0;
         let baseline = y + h - 4.0;
@@ -121,10 +106,8 @@ impl RaidOverlay {
             return;
         }
 
-        // Orange until a name is tied to a log player, white once it is. A
-        // channel besides color: "…" above a name still waiting for its player
-        // to appear in the log. Ellipsis, not "?": pending is waiting, a
-        // question mark reads as broken.
+        // Orange until a name is tied to a log player, white once it is; "…" marks one still waiting
+        // (an ellipsis, not "?": pending is waiting, a question mark reads as broken)
         let max_width = (w - 8.0 - self.icons_width(raid_frame)).max(0.0);
         let name = self
             .frame
@@ -151,8 +134,7 @@ impl RaidOverlay {
             .draw(&mut self.frame, right, baseline);
     }
 
-    /// Handle a click in rearrange mode
-    /// Instead of modifying local state, we queue actions for the registry.
+    /// Queues registry actions instead of modifying local state
     pub(super) fn handle_rearrange_click(&mut self, px: f32, py: f32) {
         // Per-frame clear buttons win over everything else, including the
         // Clear All pill on the same edge: a near-miss must clear one slot,
@@ -170,19 +152,14 @@ impl RaidOverlay {
             return;
         }
 
-        // Then check slot selection for swapping
         if let Some(slot) = self.hit_test(px, py) {
             if let Some((a, b)) = self.swap_state.on_click(slot) {
-                // Apply swap locally for immediate visual feedback
                 self.swap_frames(a, b);
-                // Queue swap action so the registry stays in sync
                 self.pending_registry_actions.push(RaidRegistryAction::SwapSlots(a, b));
             } else {
-                // Selection changed (first click or deselect same slot)
                 self.needs_render = true;
             }
         } else {
-            // Clicked outside any slot - deselect
             self.swap_state.cancel();
             self.needs_render = true;
         }

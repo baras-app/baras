@@ -1,13 +1,9 @@
-//! Example challenge cards drawn in move mode
-
 use baras_core::context::ChallengeColumns;
 
 use super::{ChallengeEntry, PlayerContribution};
 use crate::overlays::samples::SAMPLE_PLAYERS;
 
-/// Build `n` sample challenge cards for the move-mode preview so the user
-/// sees real card sizing — including reserved slots — while positioning the
-/// window. Values are static; the normal render path draws them.
+/// Static values the normal render path draws, so move mode shows real card sizing
 pub(super) fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
     const CARDS: [(&str, f32); 8] = [
         ("Add Damage", 154.0),

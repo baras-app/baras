@@ -1,9 +1,3 @@
-//! Combat Time Overlay
-//!
-//! A standalone overlay displaying the current encounter's combat time.
-//! Supports an optional title with separator, glow-rendered text for
-//! transparent background readability, and clears immediately on combat end.
-
 mod data;
 
 use baras_types::CombatTimeOverlayConfig;
@@ -20,7 +14,6 @@ use crate::widgets::Clock;
 // Layout Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 160.0;
 const BASE_HEIGHT: f32 = 60.0;
 
@@ -31,7 +24,6 @@ const TITLE_SPACING: f32 = 3.0;
 // Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Standalone combat time overlay
 pub struct CombatTimeOverlay {
     frame: OverlayFrame,
     config: CombatTimeOverlayConfig,
@@ -39,7 +31,6 @@ pub struct CombatTimeOverlay {
 }
 
 impl CombatTimeOverlay {
-    /// Create a new combat time overlay
     pub fn new(window_config: OverlayConfig, config: CombatTimeOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Combat Time");
@@ -51,12 +42,10 @@ impl CombatTimeOverlay {
         })
     }
 
-    /// Update the overlay configuration
     pub(crate) fn set_config(&mut self, config: CombatTimeOverlayConfig) {
         self.config = config;
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         // Cleared when combat ends
         if self.data.encounter_time_secs == 0 {

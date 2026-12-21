@@ -1,5 +1,3 @@
-//! Example timers drawn in move mode
-
 use super::TimerEntry;
 use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_icon};
 

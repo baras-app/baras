@@ -1,5 +1,3 @@
-//! One boss: bar, gutter and effect icons
-
 use baras_core::game_data::Role;
 use baras_types::BossHealthConfig;
 
@@ -21,7 +19,6 @@ const PLACEHOLDER_ICONS: usize = 3;
 /// What one boss shows, live or as a sample. The config decides which parts are drawn
 pub(super) struct BossEntry<'a> {
     pub name: &'a str,
-    /// Health left, 0 to 1
     pub progress: f32,
     pub health: String,
     pub percent: String,
@@ -33,21 +30,17 @@ pub(super) struct BossEntry<'a> {
 }
 
 pub(super) struct Shield<'a> {
-    /// Share of the shield left
     pub progress: f32,
     pub amount: String,
-    /// Ability id and its picture
     pub icon: Option<(u64, &'a IconData)>,
 }
 
 pub(super) enum EntryIcons<'a> {
     Effects(Vec<(&'a BossEffectIcon, String)>),
-    /// Empty slots, in move mode
     Placeholders,
 }
 
 impl BossEntry<'_> {
-    /// Draw the entry with its top at `y`
     pub fn draw(&self, frame: &mut OverlayFrame, config: &BossHealthConfig, layout: &EntryLayout, y: f32) {
         let (x, width, bar_height) = (layout.bar_x, layout.bar_width, layout.bar_height);
         let bar_y = layout.bar_y(y);
@@ -61,7 +54,6 @@ impl BossEntry<'_> {
             .render(frame, x, bar_y, width, bar_height, layout.font_size, radius);
 
         if let Some((percent, _)) = self.marker.filter(|_| config.show_hp_markers) {
-            // Slightly thinner than the border
             let line_width = 0.6 * layout.scale;
             let line_x = x + percent / 100.0 * width - line_width / 2.0;
             let color = color_from_rgba(MARKER_LINE_COLOR);
@@ -88,8 +80,6 @@ impl BossEntry<'_> {
         }
     }
 
-    /// Name above the HP value on the left, the percent large on the right.
-    /// Without the HP value the name takes the bar's full height.
     fn draw_bar_text(&self, frame: &mut OverlayFrame, config: &BossHealthConfig, layout: &EntryLayout, bar_y: f32) {
         let color = frame.text_color();
         let padding = 4.0 * layout.scale;
@@ -152,7 +142,6 @@ impl BossEntry<'_> {
         }
 
         if let Some((percent, label)) = self.marker.filter(|_| config.show_hp_markers) {
-            // Only make room for what is there
             let max_width = if shield.is_some() {
                 width * 0.4
             } else if target.is_some() {
@@ -184,7 +173,6 @@ impl BossEntry<'_> {
         }
 
         if let Some(shield) = shield {
-            // Icon and amount centered together
             let icon_width = shield.icon.map_or(0.0, |_| icon_size + icon_gap);
             let text_width = frame.measure_icon_text(&shield.amount, font_size);
             let group_x = x + (width - icon_width - text_width) / 2.0;
@@ -205,7 +193,6 @@ impl BossEntry<'_> {
                         icon: tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon),
                         gray: false,
                         color: color_from_rgba(effect.color),
-                        // The time elapsed
                         dimmed: 1.0 - effect.progress(),
                         border: IconBorder::Auto,
                         center: Some(IconText {

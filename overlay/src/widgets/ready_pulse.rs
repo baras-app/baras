@@ -14,7 +14,6 @@ pub(crate) struct ReadyPulses {
 }
 
 impl ReadyPulses {
-    /// Start a pulse for each id that just became ready
     pub(crate) fn start(&mut self, ids: impl IntoIterator<Item = u64>) {
         let now = Instant::now();
         for id in ids {
@@ -37,14 +36,12 @@ impl ReadyPulses {
         !self.started.is_empty()
     }
 
-    /// Whether this id's pulse is still playing
     pub(crate) fn is_playing(&self, id: u64) -> bool {
         self.started
             .iter()
             .any(|(other, t)| *other == id && t.elapsed() < PULSE)
     }
 
-    /// How far this id's pulse has played (0 to 1), if it's playing
     fn phase(&self, id: u64) -> Option<f32> {
         self.started
             .iter()
@@ -58,7 +55,6 @@ impl ReadyPulses {
         self.phase(id).map_or(0.0, |t| 1.0 - t)
     }
 
-    /// A ring around the icon that grows outward and fades over the pulse
     pub fn draw(&self, frame: &mut OverlayFrame, id: u64, x: f32, y: f32, size: f32, radius: f32) {
         let Some(t) = self.phase(id) else {
             return;

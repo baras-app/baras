@@ -1,5 +1,3 @@
-//! Example cooldowns drawn in move mode
-
 use super::CooldownEntry;
 use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_entity, sample_icon};
 

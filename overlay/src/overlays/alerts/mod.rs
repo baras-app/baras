@@ -1,8 +1,3 @@
-//! Alerts Text Overlay
-//!
-//! Displays triggered alert text in a chat-like window.
-//! Alerts stack from top (newest first) and fade out after their duration.
-
 mod data;
 mod samples;
 
@@ -24,16 +19,13 @@ const BASE_LINE_HEIGHT: f32 = 16.0;
 const LINE_HEIGHT_FACTOR: f32 = 1.25;
 const ENTRY_SPACING_FACTOR: f32 = 0.35;
 
-/// Alerts text overlay
 pub struct AlertsOverlay {
     frame: OverlayFrame,
     config: AlertsOverlayConfig,
-    /// Active alerts (managed internally, newest first)
     entries: Vec<AlertEntry>,
 }
 
 impl AlertsOverlay {
-    /// Create a new alerts overlay
     pub fn new(window_config: OverlayConfig, config: AlertsOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Alerts");
@@ -47,7 +39,6 @@ impl AlertsOverlay {
         Ok(overlay)
     }
 
-    /// Update the config
     pub fn set_config(&mut self, config: AlertsOverlayConfig) {
         if config.show_window {
             self.frame.clear_background_alpha();
@@ -57,35 +48,26 @@ impl AlertsOverlay {
         self.config = config;
     }
 
-    /// Add new alerts (prepends to show newest first).
-    /// Alerts carrying an id replace the existing entry with that id in-place
-    /// rather than stacking — used for live-updating countdown timers.
+    /// An alert with an id replaces the entry with that id in place (live countdowns)
     pub fn add_alerts(&mut self, new_alerts: Vec<AlertEntry>) {
         for alert in new_alerts.into_iter().rev() {
-            // Dedup by id: if an entry with this id already exists, replace it
-            // in place (preserving position) so the countdown text updates
-            // smoothly without re-sorting or stacking duplicates.
             if let Some(ref id) = alert.id
                 && let Some(existing) = self.entries.iter_mut().find(|e| e.id.as_deref() == Some(id.as_str()))
             {
                 *existing = alert;
                 continue;
             }
-            // Prepend new alerts (newest at top)
             self.entries.insert(0, alert);
         }
-        // Keep what the window holds
         let capacity = self.capacity();
         self.entries.truncate(capacity);
     }
 
-    /// Remove expired alerts
     fn prune_expired(&mut self) {
         let fade_duration = self.config.fade_duration;
         self.entries.retain(|e| !e.is_expired(fade_duration));
     }
 
-    /// Font size, line height and spacing of one alert
     fn line_metrics(&self) -> (f32, f32, f32) {
         let font_size = self.frame.scaled(self.config.font_size as f32);
         // Follow the font so large alerts don't run into each other
@@ -98,7 +80,6 @@ impl AlertsOverlay {
         ListLayout::untitled(false, self.config.dynamic_background)
     }
 
-    /// Alerts that fit the window
     fn capacity(&self) -> usize {
         let (_, line_height, spacing) = self.line_metrics();
         rows_that_fit(
@@ -109,7 +90,6 @@ impl AlertsOverlay {
         )
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         self.prune_expired();
 
@@ -129,7 +109,6 @@ impl AlertsOverlay {
     }
 }
 
-/// Optional icon and text, centered together and fading with the alert
 fn draw_alert(frame: &mut OverlayFrame, config: &AlertsOverlayConfig, entry: &AlertEntry, y: f32, font_size: f32) {
     let opacity = entry.opacity(config.fade_duration);
     let baseline = y + font_size;

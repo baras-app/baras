@@ -1,9 +1,3 @@
-//! DOT Tracker Overlay
-//!
-//! Displays DOTs on enemy targets as rows of icons per target.
-//! Each row shows the target name followed by DOT icons with countdowns.
-//! Supports tracking multiple targets (6-8).
-
 mod data;
 mod samples;
 
@@ -27,21 +21,18 @@ const SPACING: f32 = 4.0;
 const ICON_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 10.0;
 const BASE_NAME_WIDTH: f32 = 100.0;
-/// Bar mode font size (sized for the 20px default icon / 24px bar)
+/// Sized for the 20px default icon / 24px bar
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 
-/// DOT tracker overlay - rows of targets with DOT icons
 pub struct DotTrackerOverlay {
     frame: OverlayFrame,
     config: DotTrackerConfig,
     data: DotTrackerData,
-    /// Last rendered state for dirty checking: Vec of (target_id, Vec of (effect_id, remaining_bits))
     last_rendered: Vec<(i64, Vec<(u64, u32)>)>,
     european_number_format: bool,
 }
 
 impl DotTrackerOverlay {
-    /// Create a new DOT tracker overlay
     pub fn new(window_config: OverlayConfig, config: DotTrackerConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label(TITLE);
@@ -55,23 +46,19 @@ impl DotTrackerOverlay {
         })
     }
 
-    /// Update the config
     pub(crate) fn set_config(&mut self, config: DotTrackerConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();
     }
 
-    /// Update the data
     pub fn set_data(&mut self, data: DotTrackerData) {
         self.data = data;
     }
 
-    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         let in_move_mode = self.frame.is_in_move_mode();
         if in_move_mode {
-            // Always repaint
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.targets);
@@ -96,12 +83,10 @@ impl DotTrackerOverlay {
         self.frame.font_size(base)
     }
 
-    /// Target name above its bars
     fn name_font_size(&self) -> f32 {
         self.font_size() * 0.85
     }
 
-    /// Width of the target names left of the icons
     fn name_width(&self) -> f32 {
         self.frame.font_size(BASE_NAME_WIDTH)
     }
@@ -139,7 +124,6 @@ impl DotTrackerOverlay {
         }
     }
 
-    /// Sample targets that fill the window at the current scale
     fn sample_targets(&self) -> Vec<DotTarget> {
         const BAR_DOTS: usize = 2;
         let dots = if self.config.layout_bar {
@@ -157,7 +141,6 @@ impl DotTrackerOverlay {
         sample_targets(targets, dots)
     }
 
-    /// Targets with dots, in order, as many as the window holds (one at least)
     fn fitting<'a>(&self, targets: &'a [DotTarget]) -> Vec<&'a DotTarget> {
         let available = self.layout().available_height(&self.frame);
         let spacing = self.target_spacing();
@@ -178,7 +161,6 @@ impl DotTrackerOverlay {
     }
 
     fn render_layout(&mut self, targets: &[DotTarget]) {
-        // Skip render if nothing visible changed (but always render at least once)
         let visible = self.fitting(targets);
         let moving_pixels = if self.config.layout_bar {
             self.frame.content_width()
@@ -214,7 +196,6 @@ impl DotTrackerOverlay {
         self.frame.end_frame();
     }
 
-    /// Target name with its DOT icons beside it
     fn draw_icons(&mut self, target: &DotTarget, y: f32) {
         let padding = self.frame.edge_margin();
         let font_size = self.font_size();
@@ -234,7 +215,6 @@ impl DotTrackerOverlay {
                 icon: tile_icon(dot.icon_ability_id, &dot.icon, dot.show_icon),
                 gray: false,
                 color: color_from_rgba(dot.color),
-                // The time elapsed
                 dimmed: 1.0 - dot.progress(),
                 border: IconBorder::Auto,
                 center: self.config.show_countdown.then(|| IconText {
@@ -249,7 +229,6 @@ impl DotTrackerOverlay {
         }
     }
 
-    /// Up to two lines, centered around `middle`
     fn draw_wrapped_name(&mut self, name: &str, x: f32, middle: f32, font_size: f32) {
         const MAX_LINES: usize = 2;
         let text_color = self.frame.text_color();
@@ -271,7 +250,6 @@ impl DotTrackerOverlay {
         }
     }
 
-    /// Target name with a bar per DOT below it
     fn draw_bars(&mut self, target: &DotTarget, y: f32) {
         let padding = self.frame.edge_margin();
         let bar_height = self.bar_height();

@@ -1,7 +1,4 @@
-//! Filled rectangles with smooth edges and rounded corners.
-//!
-//! They are most of a frame. Only pixels near the border need their coverage
-//! worked out; the rest of each row is filled in one go.
+//! Only pixels near the border need coverage worked out; the rest of each row is filled in one go.
 
 use tiny_skia::Color;
 
@@ -12,7 +9,6 @@ type Rgba = [u8; 4];
 
 pub(crate) enum Fill {
     Flat(Color),
-    /// Fades from one point and color to another, straight across or straight down
     Gradient {
         from: (f32, f32),
         to: (f32, f32),
@@ -22,7 +18,6 @@ pub(crate) enum Fill {
 }
 
 impl Fill {
-    /// Color of the pixel at `(x, y)`
     fn at(&self, x: f32, y: f32) -> Rgba {
         let (start, end, t) = match *self {
             Fill::Flat(color) => (color, color, 0.0),
@@ -43,13 +38,11 @@ impl Fill {
         ]
     }
 
-    /// Whether the color differs between columns
     fn is_across(&self) -> bool {
         matches!(self, Fill::Gradient { from, to, .. } if from.0 != to.0)
     }
 }
 
-/// A rectangle with rounded corners
 struct Shape {
     left: f32,
     top: f32,
@@ -72,7 +65,6 @@ impl Shape {
         }
     }
 
-    /// How much of the pixel at `(x, y)` is inside
     fn coverage(&self, x: f32, y: f32) -> f32 {
         let (cx, cy) = (x + 0.5, y + 0.5);
         let on_left = cx * 2.0 < self.left + self.right;
@@ -107,7 +99,6 @@ pub(crate) fn fill_shape(
     }
 }
 
-/// Draw a border of `width` centered on the rectangle's edge
 pub(crate) fn stroke_shape(
     buffer: &mut [u8],
     window: (u32, u32),
@@ -123,7 +114,6 @@ pub(crate) fn stroke_shape(
     }
 }
 
-/// Fill a shape, except for a hole in it
 fn draw(buffer: &mut [u8], window: (u32, u32), shape: &Shape, hole: Option<&Shape>, fill: &Fill) {
     let origin = (shape.left.floor(), shape.top.floor());
     let size = (shape.right.ceil() - origin.0, shape.bottom.ceil() - origin.1);
@@ -199,7 +189,6 @@ fn shade(alpha: u8, coverage: f32) -> u8 {
     (f32::from(alpha) * coverage + 0.5) as u8
 }
 
-/// How much of the pixel starting at `pixel` lies between `start` and `end`
 fn overlap(pixel: f32, start: f32, end: f32) -> f32 {
     (end.min(pixel + 1.0) - start.max(pixel)).clamp(0.0, 1.0)
 }

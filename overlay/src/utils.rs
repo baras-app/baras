@@ -1,8 +1,3 @@
-//! Common utility functions for overlay rendering
-//!
-//! These are shared across different overlay types.
-//! Number formatting is delegated to `baras_types::formatting` for consistency.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -10,15 +5,11 @@ use tiny_skia::Color;
 
 use crate::icons::IconData;
 
-// Re-export formatting functions from baras-types for convenience
-
-/// Convert [u8; 4] RGBA array to tiny_skia Color
 #[inline]
 pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
     Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3])
 }
 
-/// `part` of `total` as 0.0 to 1.0, None without a total
 pub(crate) fn share_of(part: f32, total: f32) -> Option<f32> {
     (total > 0.0).then(|| (part / total).clamp(0.0, 1.0))
 }
@@ -41,16 +32,13 @@ pub(crate) fn visible_time(remaining: f32, total: f32, pixels: f32) -> u32 {
     }
 }
 
-/// The range of every font scale setting
 pub(crate) fn clamp_font_scale(font_scale: f32) -> f32 {
     font_scale.clamp(0.3, 3.0)
 }
 
-/// (ability id, size in pixels, grayscale) to scaled RGBA
 type ScaledIcons = HashMap<(u64, u32, bool), Arc<Vec<u8>>>;
 
-/// An icon scaled to `px`, in gray if asked. Scaled once and shared by every
-/// overlay, so calling this on each draw is cheap
+/// Scaled once and shared by every overlay, so calling this on each draw is cheap
 pub fn scaled_icon(ability_id: u64, icon: &IconData, px: u32, gray: bool) -> Arc<Vec<u8>> {
     static CACHE: OnceLock<Mutex<ScaledIcons>> = OnceLock::new();
     let (w, h, ref rgba) = **icon;
@@ -72,7 +60,6 @@ pub fn scaled_icon(ability_id: u64, icon: &IconData, px: u32, gray: bool) -> Arc
     cache().entry(key).or_insert_with(|| Arc::new(scaled)).clone()
 }
 
-/// Desaturate an RGBA buffer in place (luma-weighted, slightly dimmed).
 fn desaturate_rgba(rgba: &mut [u8]) {
     for px in rgba.as_chunks_mut::<4>().0 {
         let luma = (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32) * 0.7;
@@ -83,9 +70,7 @@ fn desaturate_rgba(rgba: &mut [u8]) {
     }
 }
 
-/// Scale icon to target size using nearest-neighbor sampling.
-/// Transparent margins baked into the source art (game icons often carry a
-/// 1-2px empty right/bottom edge) are trimmed so the icon fills the target.
+/// Nearest-neighbor; trims the transparent margins game icons often carry (1-2px right/bottom)
 fn scale_icon(src: &[u8], src_w: u32, src_h: u32, target_size: u32) -> Vec<u8> {
     let (off_x, off_y, crop_w, crop_h) = opaque_bounds(src, src_w, src_h);
     let mut dest = vec![0u8; (target_size * target_size * 4) as usize];
@@ -106,8 +91,6 @@ fn scale_icon(src: &[u8], src_w: u32, src_h: u32, target_size: u32) -> Vec<u8> {
     dest
 }
 
-/// Bounding box (x, y, w, h) of the non-transparent pixels in an RGBA buffer.
-/// Returns the full image if it is entirely transparent.
 fn opaque_bounds(src: &[u8], w: u32, h: u32) -> (u32, u32, u32, u32) {
     const ALPHA_MIN: u8 = 8;
     let (mut min_x, mut min_y, mut max_x, mut max_y) = (w, h, 0u32, 0u32);

@@ -1,5 +1,3 @@
-//! Places a list: title on top, rows below it, background behind both
-
 use crate::frame::OverlayFrame;
 use crate::widgets::Header;
 
@@ -7,12 +5,10 @@ use crate::widgets::Header;
 pub(crate) struct ListLayout<'a> {
     pub title: Option<&'a str>,
     pub title_font_size: f32,
-    /// Space above and below the title's line
     pub title_spacing: f32,
     /// Draw the title as a row this tall, `title_spacing` below it, instead of
     /// a text line with its separator
     pub title_row: Option<f32>,
-    /// Keeps rows, and the title above them, at the bottom of the window
     pub stack_from_bottom: bool,
     /// Stacked from the bottom, cut off the first row instead of the last when
     /// the window is too short
@@ -51,14 +47,11 @@ impl ListLayout<'_> {
         )
     }
 
-    /// Height the window leaves for rows
     pub fn available_height(&self, frame: &OverlayFrame) -> f32 {
         frame.height() as f32 - frame.edge_margin() * 2.0 - self.title_height(frame)
     }
 
-    /// Begin the frame, draw the title and return where the first row goes.
-    /// `rows_height` is all rows with the gaps between them, 0 without rows
-    /// (see [`stacked_height`]).
+    /// Returns where the first row goes. `rows_height` includes the gaps, 0 without rows
     pub fn begin(&self, frame: &mut OverlayFrame, rows_height: f32) -> f32 {
         let padding = frame.edge_margin();
         let title_height = self.title_height(frame);
@@ -91,7 +84,6 @@ impl ListLayout<'_> {
     }
 }
 
-/// Height of `count` rows with `gap` between them
 pub(crate) fn stacked_height(count: usize, row: f32, gap: f32) -> f32 {
     count as f32 * row + count.saturating_sub(1) as f32 * gap
 }

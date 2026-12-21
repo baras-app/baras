@@ -1,8 +1,3 @@
-//! Notes Overlay
-//!
-//! Displays encounter notes in a text overlay.
-//! Notes are written in Markdown format and displayed with basic formatting.
-
 mod data;
 mod parse;
 mod samples;
@@ -19,7 +14,7 @@ pub use data::NotesData;
 use parse::{NotesLine, TextSpan, parse_lines};
 use samples::{SAMPLE_BOSS, SAMPLE_TEXT};
 
-/// Base layout values (at 100% scale)
+/// At 100% scale
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_HEADER_SPACING: f32 = 6.0;
 /// Around the text, not scaled
@@ -28,18 +23,14 @@ const PADDING: f32 = 8.0;
 const TITLE_COLOR: [u8; 4] = [255, 220, 100, 255];
 const SECTION_COLOR: [u8; 4] = [200, 200, 255, 255];
 
-/// Notes text overlay
 pub struct NotesOverlay {
     frame: OverlayFrame,
     config: NotesOverlayConfig,
-    /// Current notes data
     data: NotesData,
-    /// Cached parsed lines for rendering
     lines: Vec<NotesLine>,
 }
 
 impl NotesOverlay {
-    /// Create a new notes overlay
     pub fn new(window_config: OverlayConfig, config: NotesOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Notes");
@@ -52,24 +43,20 @@ impl NotesOverlay {
         })
     }
 
-    /// Update the config
     pub(crate) fn set_config(&mut self, config: NotesOverlayConfig) {
         self.config = config;
     }
 
-    /// Set the notes data and parse it for rendering
     pub fn set_data(&mut self, data: NotesData) {
         self.data = data;
         self.lines = parse_lines(&self.data.text);
     }
 
-    /// Clear the notes
     pub fn clear(&mut self) {
         self.data = NotesData::default();
         self.lines.clear();
     }
 
-    /// Render the overlay; in move mode a sample stands in
     pub fn render(&mut self) {
         if self.frame.is_in_move_mode() {
             self.render_layout(SAMPLE_BOSS, &parse_lines(SAMPLE_TEXT));
@@ -164,7 +151,6 @@ fn draw_line(frame: &mut OverlayFrame, line: &NotesLine, baseline: f32, font_siz
     }
 }
 
-/// Widest cell of every column in the table that `lines` starts with
 fn table_column_widths(frame: &mut OverlayFrame, lines: &[NotesLine], font_size: f32) -> Vec<f32> {
     let mut widths: Vec<f32> = Vec::new();
     for row in lines.iter().take_while(|line| line.is_table_row()) {
@@ -176,7 +162,6 @@ fn table_column_widths(frame: &mut OverlayFrame, lines: &[NotesLine], font_size:
     widths
 }
 
-/// Draw spans left to right from `x`
 fn draw_spans(frame: &mut OverlayFrame, spans: &[TextSpan], mut x: f32, y: f32, size: f32, color: Color) {
     for span in spans.iter().filter(|s| !s.text.is_empty()) {
         frame.draw_text_with_glow(&span.text, x, y, size, color, span.bold, span.italic);
@@ -206,7 +191,6 @@ impl Overlay for NotesOverlay {
                 self.set_data(notes_data);
                 true
             } else {
-                // Return true if we went from empty to non-empty or vice versa
                 was_empty != is_empty
             }
         } else {

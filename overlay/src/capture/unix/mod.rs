@@ -1,5 +1,3 @@
-//! Linux capture: Wayland where the session offers it, X11 otherwise.
-
 #[cfg(target_os = "linux")]
 mod portal;
 mod wayland;
@@ -51,13 +49,8 @@ pub async fn enable_portal() -> Result<(), CaptureError> {
     portal::enable().await
 }
 
-/// Map a global logical rectangle onto an output's capture buffer.
-///
-/// Buffers are device pixels, overlay geometry is logical. The factor comes from
-/// the sizes the compositor reported — `wl_output`'s own scale is an integer and
-/// wrong under fractional scaling.
-///
-/// Clamped to the buffer. `None` when the region lies outside it.
+/// Buffers are device pixels, overlay geometry logical. The factor comes from reported sizes:
+/// `wl_output`'s integer scale is wrong under fractional scaling. Clamped; `None` when outside.
 pub(crate) fn device_region(
     region: (i32, i32, u32, u32),
     output_origin: (i32, i32),
@@ -94,13 +87,11 @@ mod tests {
     /// everywhere else, so it is tested rather than left to a compositor.
     #[test]
     fn device_region_scales_the_rectangle() {
-        // 1:1 — the region is already in device pixels.
         assert_eq!(
             device_region((100, 50, 400, 200), (0, 0), (1920, 1080), (1920, 1080)),
             Some((100, 50, 400, 200))
         );
 
-        // 2x HiDPI.
         assert_eq!(
             device_region((100, 50, 400, 200), (0, 0), (1920, 1080), (3840, 2160)),
             Some((200, 100, 800, 400))
@@ -119,7 +110,6 @@ mod tests {
 
     #[test]
     fn device_region_is_relative_to_its_output() {
-        // Second monitor starting at x=1920, captured at 2x.
         assert_eq!(
             device_region((2020, 50, 400, 200), (1920, 0), (1920, 1080), (3840, 2160)),
             Some((200, 100, 800, 400))
@@ -128,7 +118,6 @@ mod tests {
 
     #[test]
     fn device_region_clamps_and_rejects_the_unusable() {
-        // Overhanging rectangles keep the part on the output.
         assert_eq!(
             device_region((-50, -50, 200, 200), (0, 0), (1920, 1080), (1920, 1080)),
             Some((0, 0, 150, 150))
@@ -137,7 +126,6 @@ mod tests {
             device_region((4000, 0, 100, 100), (0, 0), (1920, 1080), (1920, 1080)),
             None
         );
-        // A compositor that reported nothing usable.
         assert_eq!(device_region((0, 0, 100, 100), (0, 0), (0, 0), (1920, 1080)), None);
     }
 }

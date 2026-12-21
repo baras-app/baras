@@ -1,5 +1,3 @@
-//! What the service sends to the PvP scorecard overlay
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PvpScorecardData {
     /// Header text, e.g. "Arena · Orbital Station"

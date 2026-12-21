@@ -1,5 +1,3 @@
-//! Reading player names off the game's raid frames: the button, the capture and its messages
-
 use std::time::Instant;
 
 use super::{RaidOverlay, RaidRegistryAction};
@@ -94,7 +92,6 @@ impl RaidOverlay {
         });
     }
 
-    /// Show messages from a running detection and drop the last one once it has been read
     pub(super) fn poll_detection(&mut self) {
         // Progress messages arrive mid-run ("Downloading OCR models..."), so
         // a message does not end the run — the sender dropping does.
@@ -200,9 +197,6 @@ impl RaidOverlay {
         self.frame.measure_text(text, font_size).0 <= max_width
     }
 
-    /// Break a message into lines that fit `max_width`.
-    ///
-    /// Breaks at commas if possible, otherwise spaces.
     fn wrap_lines(&mut self, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
         let text = text.trim();
         if text.is_empty() {
@@ -244,9 +238,6 @@ impl RaidOverlay {
     }
 }
 
-/// Split a message after each comma, keeping the comma.
-///
-/// Whitespace is dropped.
 fn comma_clauses(text: &str) -> Vec<String> {
     let mut clauses = Vec::new();
     let mut start = 0;

@@ -1,9 +1,3 @@
-//! Personal Stats Overlay
-//!
-//! Displays the primary player's combat statistics as text items.
-//! Supports both single-value rows (info stats, APM) and compound
-//! multi-value rows (damage group, healing group, etc.).
-
 mod data;
 mod values;
 
@@ -22,10 +16,8 @@ use values::{StatRow, category_color, pull_count_len};
 const BASE_FONT_SIZE: f32 = 13.0;
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
-/// Row font relative to the base font size
 const ROW_FONT_RATIO: f32 = 0.85;
 
-/// Personal stats overlay showing player metrics as text
 pub struct PersonalOverlay {
     frame: OverlayFrame,
     config: PersonalOverlayConfig,
@@ -36,7 +28,6 @@ pub struct PersonalOverlay {
 }
 
 impl PersonalOverlay {
-    /// Create a new personal overlay
     pub fn new(window_config: OverlayConfig, config: PersonalOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Personal Stats");
@@ -50,19 +41,15 @@ impl PersonalOverlay {
         })
     }
 
-    /// Update the config
     pub fn set_config(&mut self, config: PersonalOverlayConfig) {
         self.config = config;
     }
 
-    /// Update the stats
     pub fn set_stats(&mut self, stats: PersonalStats) {
         self.stats = stats;
     }
 
-    /// The visible stats as rows. Drops legacy and hidden stats, plus
-    /// separators that would lead the list or double up (e.g. when every row
-    /// between two separators is hidden).
+    /// Drops legacy and hidden stats, and separators that would lead the list or double up
     fn build_rows(&self) -> Vec<TextRow> {
         let font_color = self.frame.text_color();
         let label_color = self.config.label_color.map_or(font_color, color_from_rgba);
@@ -95,7 +82,6 @@ impl PersonalOverlay {
         rows
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         let scale = self.frame.scale_factor();
         let style = TextRowsStyle {

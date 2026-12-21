@@ -17,10 +17,8 @@ const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
 /// How much of the border setting's outline is left on rows inside a block
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 
-/// One entry per possible block id
 const TIE_SLOTS: usize = u8::MAX as usize + 1;
 
-/// Rows `start..=end` of the visible list share one outline and one countdown tab
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Block {
     pub start: usize,
@@ -113,12 +111,10 @@ pub(super) fn find_blocks(visible: &[&TimerEntry]) -> Vec<Block> {
     blocks
 }
 
-/// Index of the block row `i` belongs to, if any
 pub(super) fn block_of(blocks: &[Block], i: usize) -> Option<usize> {
     blocks.iter().position(|b| (b.start..=b.end).contains(&i))
 }
 
-/// A block row with a fainter border, narrowed to leave room for a tab `tab_w` wide, and the tab's left edge
 pub(super) fn split_row(row: &IconBarRow, tab_w: f32) -> (IconBarRow, f32) {
     let bars = IconBarRow {
         width: row.width - tab_w - TAB_GAP * row.scale,
@@ -131,12 +127,10 @@ pub(super) fn split_row(row: &IconBarRow, tab_w: f32) -> (IconBarRow, f32) {
     (bars, row.x + row.width - tab_w)
 }
 
-/// Width of a tab showing `time`
 pub(super) fn tab_width(frame: &mut OverlayFrame, time: &str, font_size: f32, scale: f32) -> f32 {
     frame.measure_icon_text(time, font_size) + TAB_PAD * scale * 2.0
 }
 
-/// Draw a tab: a solid `fill` box with the countdown centered in dark text
 pub(super) fn draw_tab(
     frame: &mut OverlayFrame,
     (x, y, w, h): (f32, f32, f32, f32),

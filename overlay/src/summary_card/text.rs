@@ -1,5 +1,3 @@
-//! Text version of the group card: a Discord code block with padded columns.
-
 use super::{BossResult, ChallengeCard, DummyCard, Outcome, RunCard, SummaryCard};
 use baras_types::formatting::{format_compact, format_duration, format_pct_f32};
 

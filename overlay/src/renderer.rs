@@ -1,7 +1,3 @@
-//! Software renderer using tiny-skia and cosmic-text
-//!
-//! This provides cross-platform 2D rendering for overlay content.
-//! All rendering is done on the CPU and produces an RGBA pixel buffer.
 #![allow(clippy::too_many_arguments)]
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -18,27 +14,17 @@ use tiny_skia::{Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMu
 // Shared Font Database
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Global font database, initialized once and shared across all renderers.
-/// Each overlay thread clones this database (cheap - uses Arc internally)
-/// to create its own FontSystem, avoiding repeated system font scanning.
+/// Scanned once; each overlay thread clones it (Arc inside) for its own FontSystem
 static SHARED_FONT_DB: OnceLock<fontdb::Database> = OnceLock::new();
 
-/// Bundled Inter font (Regular + Bold + Italic) so overlays render with a
-/// consistent typeface across Windows/macOS/Linux without depending on
-/// whichever fonts the host happens to have installed.
 const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
 const INTER_BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.ttf");
 const INTER_ITALIC: &[u8] = include_bytes!("../assets/fonts/Inter-Italic.ttf");
-/// Bundled condensed face for the Details style preset
 const BARLOW_CONDENSED_REGULAR: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Regular.ttf");
 const BARLOW_CONDENSED_BOLD: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Bold.ttf");
 
-/// Default overlay font family. Bundled, so always present as a fallback.
 pub const DEFAULT_FONT_FAMILY: &str = "Inter";
 
-/// Get a clone of the shared font database.
-/// First call initializes by scanning system fonts and registering the
-/// bundled Inter faces; subsequent calls are cheap clones.
 fn get_shared_font_db() -> fontdb::Database {
     SHARED_FONT_DB
         .get_or_init(|| {
@@ -54,15 +40,12 @@ fn get_shared_font_db() -> fontdb::Database {
         .clone()
 }
 
-/// Cached list of Latin-capable font families (computed once — scanning every
-/// face's glyph coverage touches font files, so we don't want to repeat it).
+/// Computed once: scanning glyph coverage touches every font file
 static LATIN_FONT_FAMILIES: OnceLock<Vec<String>> = OnceLock::new();
 
-/// Representative Latin letters a usable Roman-text font must cover. Fonts that
-/// can't map these (Hebrew/Arabic/CJK-only, symbol/icon fonts) are filtered out.
+/// Filters out fonts that can't map these (Hebrew/Arabic/CJK-only, symbol/icon fonts)
 const LATIN_PROBE: [char; 6] = ['A', 'a', 'g', 'R', 'z', 'e'];
 
-/// Whether a face has cmap glyphs for the Latin probe characters.
 fn face_supports_latin(db: &fontdb::Database, id: fontdb::ID) -> bool {
     db.with_face_data(id, |data, index| match ttf_parser::Face::parse(data, index) {
         Ok(face) => LATIN_PROBE.iter().all(|&c| face.glyph_index(c).is_some()),
@@ -71,9 +54,6 @@ fn face_supports_latin(db: &fontdb::Database, id: fontdb::ID) -> bool {
     .unwrap_or(false)
 }
 
-/// Enumerate the distinct font family names available on this system that can
-/// render Roman/Latin text (plus the bundled Inter), sorted alphabetically.
-/// Used to populate the font picker. Computed once and cached.
 pub fn available_font_families() -> Vec<String> {
     LATIN_FONT_FAMILIES
         .get_or_init(|| {
@@ -90,22 +70,16 @@ pub fn available_font_families() -> Vec<String> {
         .clone()
 }
 
-/// Maximum entries in the text shaping cache (LRU eviction when exceeded)
 const TEXT_CACHE_MAX_ENTRIES: usize = 512;
 
-/// Cached result of text shaping
 struct CachedText {
-    /// Pre-shaped glyphs ready for rendering
     glyphs: Vec<LayoutGlyph>,
     width: f32,
     height: f32,
-    /// LRU tracking: incremented on each access
     last_used: u64,
-    /// This text as drawn with an outline, one per outline and subpixel position used
     outlined: Vec<((Outline, u8), OutlinedText)>,
 }
 
-/// Style half of the text cache key: (font size rounded to tenths, is_bold, is_italic).
 /// Text is the inner key so a lookup hashes a `&str` instead of scanning or allocating.
 type TextStyleKey = (u32, bool, bool);
 
@@ -113,34 +87,24 @@ fn style_key(font_size: f32, bold: bool, italic: bool) -> TextStyleKey {
     ((font_size * 10.0).round() as u32, bold, italic)
 }
 
-/// A software renderer for overlay content
 pub struct Renderer {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    /// Cache of shaped text to avoid re-shaping every frame
     text_cache: HashMap<TextStyleKey, HashMap<String, CachedText>>,
     text_cache_len: usize,
-    /// Counter for LRU tracking
     cache_access_counter: u64,
-    /// Active font family name (resolved from the shared DB at shaping time).
-    /// Global setting; changing it clears the text cache.
+    /// Changing it clears the text cache
     font_family: String,
-    /// Whether the active family actually has a bold / italic face. When it
-    /// doesn't, we avoid requesting that weight/style so the text stays in the
-    /// selected family instead of falling back to a different font (e.g. the
-    /// bundled Inter Bold).
+    /// Without a bold/italic face, don't request it, or the shaper falls back to another family
     font_has_bold: bool,
     font_has_italic: bool,
 }
 
-/// Inspect the shared DB for whether `family` provides a bold face and an
-/// italic face. Returns `(has_bold, has_italic)`.
 fn family_face_support(db: &fontdb::Database, family: &str) -> (bool, bool) {
     let mut has_bold = false;
     let mut has_italic = false;
     for face in db.faces() {
         if face.families.iter().any(|(n, _)| n == family) {
-            // Weight 600+ (semibold/bold) counts as a usable bold face.
             if face.weight.0 >= 600 {
                 has_bold = true;
             }
@@ -153,13 +117,7 @@ fn family_face_support(db: &fontdb::Database, family: &str) -> (bool, bool) {
 }
 
 impl Renderer {
-    /// Create a new renderer
-    ///
-    /// Uses a shared font database to avoid repeatedly scanning system fonts.
-    /// The first renderer created will initialize the database; subsequent
-    /// renderers clone it cheaply (fontdb uses Arc internally).
     pub fn new() -> Self {
-        // Get system locale for proper text shaping
         let locale = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string());
 
         Self {
@@ -169,14 +127,11 @@ impl Renderer {
             text_cache_len: 0,
             cache_access_counter: 0,
             font_family: DEFAULT_FONT_FAMILY.to_string(),
-            // Bundled Inter ships Regular + Bold + Italic.
             font_has_bold: true,
             font_has_italic: true,
         }
     }
 
-    /// Set the font family used for all text. A blank name resets to the
-    /// bundled default. Clears the shaped-text cache so the change takes effect.
     pub fn set_font_family(&mut self, family: &str) {
         let family = if family.is_empty() { DEFAULT_FONT_FAMILY } else { family };
         if self.font_family != family {
@@ -189,13 +144,11 @@ impl Renderer {
         }
     }
 
-    /// Evict least recently used entries if cache is too large
     fn evict_lru_if_needed(&mut self) {
         if self.text_cache_len <= TEXT_CACHE_MAX_ENTRIES {
             return;
         }
 
-        // Find the oldest entries to remove (remove ~25% of cache)
         let target_size = TEXT_CACHE_MAX_ENTRIES * 3 / 4;
         let mut entries: Vec<_> = self
             .text_cache
@@ -213,37 +166,27 @@ impl Renderer {
         self.text_cache_len = target_size;
     }
 
-    /// Ensure text is cached, shaping if needed. Returns (width, height).
     fn ensure_cached(&mut self, text: &str, font_size: f32) -> (f32, f32) {
         self.ensure_cached_styled(text, font_size, false, false)
     }
 
-    /// Ensure text is cached with styling options. Returns (width, height).
     fn ensure_cached_styled(&mut self, text: &str, font_size: f32, bold: bool, italic: bool) -> (f32, f32) {
         let style = style_key(font_size, bold, italic);
 
         self.cache_access_counter += 1;
         let current_access = self.cache_access_counter;
 
-        // Fast path: check cache without allocation
         if let Some(cached) = self.text_cache.get_mut(&style).and_then(|texts| texts.get_mut(text)) {
             cached.last_used = current_access;
             return (cached.width, cached.height);
         }
 
-        // Cache miss - shape the text
         let metrics = Metrics::new(font_size, font_size * 1.2);
         let mut text_buffer = Buffer::new(&mut self.font_system, metrics);
 
-        // Clone the family name so the immutable borrow of `self.font_family`
-        // doesn't conflict with the mutable `self.font_system` borrow below.
         let family = self.font_family.clone();
-        // Only request bold/italic when the active family actually provides that
-        // face. Otherwise the shaper would fall back to a *different* family that
-        // does (e.g. bundled Inter Bold), breaking the chosen-font consistency.
-        // Tabular figures: every digit gets the same advance, so countdowns and
-        // meter values don't jitter sideways as they change. Fonts without the
-        // feature (and monospaced ones) are unaffected.
+        // Bold/italic only when the family has that face, else the shaper picks a different family.
+        // Tabular figures, so countdowns and meter values don't jitter sideways
         let mut features = FontFeatures::new();
         features.enable(FeatureTag::new(b"tnum"));
         let mut attrs = Attrs::new().family(Family::Name(&family)).font_features(features);
@@ -256,7 +199,6 @@ impl Renderer {
         text_buffer.set_text(text, &attrs, Shaping::Advanced, None);
         text_buffer.shape_until_scroll(&mut self.font_system, false);
 
-        // Extract glyph data for caching
         let mut glyphs = Vec::new();
         let mut width = 0.0f32;
         let mut height = 0.0f32;
@@ -278,7 +220,6 @@ impl Renderer {
             outlined: Vec::new(),
         };
 
-        // Store in cache (only allocate String here on miss)
         self.text_cache
             .entry(style)
             .or_default()
@@ -289,25 +230,20 @@ impl Renderer {
         (width, height)
     }
 
-    /// Create a new pixel buffer (RGBA format)
     pub fn create_buffer(width: u32, height: u32) -> Vec<u8> {
         vec![0u8; (width * height * 4) as usize]
     }
 
-    /// Clear a pixel buffer with a color
     pub fn clear(&self, buffer: &mut [u8], width: u32, height: u32, color: Color) {
         if let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) {
             pixmap.fill(color);
         }
     }
 
-    /// Draw a filled rectangle
     pub fn fill_rect(&self, buffer: &mut [u8], width: u32, height: u32, x: f32, y: f32, w: f32, h: f32, color: Color) {
         self.fill_corner_rounded_rect(buffer, width, height, x, y, w, h, [0.0; 4], color);
     }
 
-    /// Draw a filled diamond (square rotated 45°) centered at (cx, cy) with
-    /// the given point-to-center radius.
     pub(crate) fn fill_diamond(
         &self,
         buffer: &mut [u8],
@@ -341,7 +277,6 @@ impl Renderer {
         pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
     }
 
-    /// Draw a rounded rectangle (filled)
     pub(crate) fn fill_rounded_rect(
         &self,
         buffer: &mut [u8],
@@ -357,10 +292,7 @@ impl Renderer {
         self.fill_corner_rounded_rect(buffer, width, height, x, y, w, h, [radius; 4], color);
     }
 
-    /// Draw a filled rectangle with per-corner radii (see [`CornerRadii`]).
-    /// Used for depleting fills inside rounded containers: square top edge
-    /// while partial, so the fill hugs the container's bottom rounding
-    /// without poking past it.
+    /// For depleting fills in rounded containers: square top while partial hugs the bottom rounding
     pub(crate) fn fill_corner_rounded_rect(
         &self,
         buffer: &mut [u8],
@@ -376,8 +308,7 @@ impl Renderer {
         fill_shape(buffer, (width, height), (x, y, w, h), radii, &Fill::Flat(color));
     }
 
-    /// Fill a rounded rectangle fading between two points, straight across or
-    /// straight down. They are independent of the rectangle, so a segment can show its own fade under another one
+    /// Gradient points are independent of the rectangle, so a segment can show its own fade under another
     pub(crate) fn fill_rounded_rect_gradient(
         &self,
         buffer: &mut [u8],
@@ -402,7 +333,6 @@ impl Renderer {
         fill_shape(buffer, (width, height), (x, y, w, h), [radius; 4], &fill);
     }
 
-    /// Draw a rounded rectangle outline
     pub(crate) fn stroke_rounded_rect(
         &self,
         buffer: &mut [u8],
@@ -419,7 +349,6 @@ impl Renderer {
         self.stroke_corner_rounded_rect(buffer, width, height, x, y, w, h, [radius; 4], stroke_width, color);
     }
 
-    /// Stroke a rectangle outline with per-corner radii (see [`CornerRadii`])
     pub(crate) fn stroke_corner_rounded_rect(
         &self,
         buffer: &mut [u8],
@@ -436,7 +365,6 @@ impl Renderer {
         stroke_shape(buffer, (width, height), (x, y, w, h), radii, stroke_width, color);
     }
 
-    /// Draw a dashed rounded rectangle outline (useful for alignment guides)
     pub(crate) fn stroke_rounded_rect_dashed(
         &self,
         buffer: &mut [u8],
@@ -478,7 +406,6 @@ impl Renderer {
         pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
     }
 
-    /// Draw text at the specified position with bold/italic styling
     pub(crate) fn draw_text_styled(
         &mut self,
         buffer: &mut [u8],
@@ -492,7 +419,6 @@ impl Renderer {
         bold: bool,
         italic: bool,
     ) {
-        // Ensure text is cached (shapes if needed)
         let _ = self.ensure_cached_styled(text, font_size, bold, italic);
 
         // Borrowed straight from the cache field, leaving `swash_cache` and `font_system` free below
@@ -521,8 +447,7 @@ impl Renderer {
         }
     }
 
-    /// Draw text over its dark outline, which fades with the text. The finished
-    /// pixels are cached: drawing the outline takes 8 copies of the text per ring
+    /// Cached: the outline takes 8 copies of the text per ring
     pub(crate) fn draw_text_outlined(
         &mut self,
         buffer: &mut [u8],
@@ -562,19 +487,14 @@ impl Renderer {
             .draw(buffer, (buf_width, buf_height), position, color);
     }
 
-    /// Measure text dimensions (uses shaping cache, no glyph clone)
     pub fn measure_text(&mut self, text: &str, font_size: f32) -> (f32, f32) {
         self.ensure_cached(text, font_size)
     }
 
-    /// Measure text dimensions with style options (bold text is wider)
     pub fn measure_text_styled(&mut self, text: &str, font_size: f32, bold: bool, italic: bool) -> (f32, f32) {
         self.ensure_cached_styled(text, font_size, bold, italic)
     }
 
-    /// Draw an RGBA image at the specified position with scaling
-    ///
-    /// The image is alpha-blended onto the buffer, its alpha scaled by `opacity`.
     pub(crate) fn draw_image(
         &self,
         buffer: &mut [u8],
@@ -594,7 +514,6 @@ impl Renderer {
         draw_scaled(buffer, (buf_width, buf_height), image_data, size, place, opacity);
     }
 
-    /// Draw premultiplied square pixels as they are, faded by `opacity`
     pub(crate) fn draw_sprite(
         &self,
         buffer: &mut [u8],
@@ -624,43 +543,35 @@ impl Default for Renderer {
     }
 }
 
-/// Create a rounded rectangle path
 fn create_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia::Path> {
     create_corner_rounded_rect_path(x, y, w, h, [r; 4])
 }
 
-/// Corner radii clockwise from the top-left: top-left, top-right, bottom-right,
-/// bottom-left. 0 is a square corner.
+/// Clockwise from the top-left; 0 is a square corner
 pub(crate) type CornerRadii = [f32; 4];
 
-/// Rounded rect path with independent corner radii
 fn create_corner_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, radii: CornerRadii) -> Option<tiny_skia::Path> {
     let [tl, tr, br, bl] = radii.map(|r| r.min(w / 2.0).min(h / 2.0));
 
     let mut pb = PathBuilder::new();
 
-    // Start at top-left, after the corner
     pb.move_to(x + tl, y);
 
-    // Top edge and top-right corner
     pb.line_to(x + w - tr, y);
     if tr > 0.0 {
         pb.quad_to(x + w, y, x + w, y + tr);
     }
 
-    // Right edge and bottom-right corner
     pb.line_to(x + w, y + h - br);
     if br > 0.0 {
         pb.quad_to(x + w, y + h, x + w - br, y + h);
     }
 
-    // Bottom edge and bottom-left corner
     pb.line_to(x + bl, y + h);
     if bl > 0.0 {
         pb.quad_to(x, y + h, x, y + h - bl);
     }
 
-    // Left edge and top-left corner
     pb.line_to(x, y + tl);
     if tl > 0.0 {
         pb.quad_to(x, y, x + tl, y);
@@ -675,7 +586,6 @@ pub(crate) fn mul_255(a: u8, b: u8) -> u8 {
     (u16::from(a) * u16::from(b) / 255) as u8
 }
 
-/// Blend a color onto a premultiplied pixel
 pub fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
     if alpha == 0 {
         return;
@@ -686,8 +596,6 @@ pub fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
     }
 }
 
-/// Blend an RGBA image into the `(x, y, width, height)` box, scaled to the nearest
-/// pixel, its alpha scaled by `opacity`
 pub(crate) fn draw_scaled(
     buffer: &mut [u8],
     window: (u32, u32),
@@ -713,8 +621,7 @@ pub(crate) fn draw_scaled(
     });
 }
 
-/// Visit the visible part of a `(x, y, width, height)` box row by row: the window's
-/// pixels, the row and the first column, both counted from the box's corner
+/// Row by row: the window's pixels, the row and first column counted from the box's corner
 pub(crate) fn for_each_row(
     buffer: &mut [u8],
     (window_width, window_height): (u32, u32),

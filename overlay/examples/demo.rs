@@ -30,12 +30,10 @@ fn window(namespace: &str, width: u32, height: u32) -> OverlayConfig {
     }
 }
 
-/// Render at `fps` until the window closes; `tick` gets the seconds since start.
 fn run<O: Overlay>(overlay: O, fps: u64, mut tick: impl FnMut(&mut O, f32)) {
     run_pair::<O, O>(overlay, None, fps, |overlay, _, elapsed| tick(overlay, elapsed));
 }
 
-/// `run` with an optional second window rendered on the same clock
 fn run_pair<O: Overlay, P: Overlay>(
     mut overlay: O,
     mut second: Option<P>,
@@ -229,7 +227,6 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
     Ok(())
 }
 
-/// The boss's priority board at `t`
 fn board_data(
     board: &[baras_types::ReplayBoard],
     t: f32,

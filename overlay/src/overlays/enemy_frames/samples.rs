@@ -1,8 +1,5 @@
-//! Example enemy frames drawn in move mode
-
 use super::EnemyFrame;
 
-/// Dummy frames rendered in move mode so the overlay can be positioned
 pub(super) fn placeholder_frames() -> Vec<EnemyFrame> {
     (1..=8)
         .map(|i| EnemyFrame {

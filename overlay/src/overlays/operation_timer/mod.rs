@@ -1,9 +1,4 @@
-//! Operation Timer Overlay
-//!
-//! A persistent timer overlay that tracks elapsed time across an entire
-//! operation run (raid instance). Unlike CombatTime which resets each
-//! encounter, this timer persists across encounters, trash, and wipes.
-//! Supports an optional title showing the operation name.
+//! Unlike CombatTime, persists across encounters, trash and wipes.
 
 mod data;
 
@@ -19,7 +14,6 @@ use baras_types::{OperationTimerOverlayConfig, formatting};
 // Layout Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 160.0;
 const BASE_HEIGHT: f32 = 60.0;
 
@@ -31,7 +25,6 @@ const TITLE_SPACING: f32 = 2.0;
 // Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Persistent operation timer overlay
 pub struct OperationTimerOverlay {
     frame: OverlayFrame,
     config: OperationTimerOverlayConfig,
@@ -39,7 +32,6 @@ pub struct OperationTimerOverlay {
 }
 
 impl OperationTimerOverlay {
-    /// Create a new operation timer overlay
     pub fn new(window_config: OverlayConfig, config: OperationTimerOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Op Timer");
@@ -51,12 +43,10 @@ impl OperationTimerOverlay {
         })
     }
 
-    /// Update the overlay configuration
     pub(crate) fn set_config(&mut self, config: OperationTimerOverlayConfig) {
         self.config = config;
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         let title = self.data.operation_name.as_deref().unwrap_or("Op Timer");
         let clock = Clock {

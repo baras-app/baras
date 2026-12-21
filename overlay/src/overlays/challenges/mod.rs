@@ -1,9 +1,3 @@
-//! Challenge tracking overlay
-//!
-//! Displays challenge metrics during boss encounters. Each challenge is rendered
-//! as its own "card" showing the challenge title, duration, and per-player bars
-//! with contribution percentages.
-
 mod data;
 mod samples;
 
@@ -28,7 +22,6 @@ use baras_types::{
 /// Smallest squeeze, so cards stay readable when more are running than fit
 const MIN_SHRINK: f32 = 0.5;
 
-/// A card's height at these sizes
 fn card_height(sizes: &CardSizes, challenge: &ChallengeEntry) -> f32 {
     sizes.card_height(challenge.by_player.len())
 }
@@ -41,7 +34,6 @@ fn tallest_card(sizes: &CardSizes, challenges: &[&ChallengeEntry]) -> f32 {
 // Challenge Overlay
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Overlay displaying multiple challenge metrics as stacked cards
 pub struct ChallengeOverlay {
     frame: OverlayFrame,
     data: ChallengeData,
@@ -77,7 +69,6 @@ impl ChallengeOverlay {
         self.config = config;
     }
 
-    /// Sizes at the user's scale
     fn base_sizes(&self) -> CardSizes {
         CardSizes::new(
             self.frame.scale_factor(),
@@ -89,8 +80,7 @@ impl ChallengeOverlay {
         )
     }
 
-    /// Width of every card: the whole window stacked; side by side the
-    /// card's own width, narrowed only when they would overflow the window
+    /// The whole window stacked; side by side the card's own width, narrowed only to fit
     fn card_width(&self, count: usize) -> f32 {
         let area = self.frame.content_width();
         match self.config.layout {
@@ -103,7 +93,6 @@ impl ChallengeOverlay {
         }
     }
 
-    /// Sizes at the user's scale, shrunk when the cards overflow the window
     fn sizes(&self, challenges: &[&ChallengeEntry], card_width: f32) -> CardSizes {
         let sizes = self.base_sizes();
         if challenges.is_empty() {
@@ -127,7 +116,6 @@ impl ChallengeOverlay {
     }
 
     pub(crate) fn render_overlay(&mut self) {
-        // Move mode shows the full cards the window is meant to hold
         let samples = self
             .frame
             .is_in_move_mode()
@@ -159,8 +147,7 @@ impl ChallengeOverlay {
             height => height + padding * 2.0,
         };
 
-        // Stacking from the end: the bottom, or the right side by side.
-        // Content that overflows the window starts at the top
+        // Stacking from the end (bottom, or right side by side); overflow starts at the top
         let (mut x_cursor, mut content_y) = (padding, 0.0);
         if self.config.stack_from_end && count > 0 {
             match self.config.layout {
@@ -187,7 +174,6 @@ impl ChallengeOverlay {
         self.frame.end_frame();
     }
 
-    /// Title, a bar per player and the group's total
     fn draw_card(&mut self, challenge: &ChallengeEntry, x: f32, y: f32, width: f32, sizes: &CardSizes) {
         let eu = self.european_number_format;
         self.draw_title(challenge, x, y, width, sizes);
@@ -242,7 +228,6 @@ impl ChallengeOverlay {
         }
     }
 
-    /// Challenge name with the duration on its right
     fn draw_title(&mut self, challenge: &ChallengeEntry, x: f32, y: f32, width: f32, sizes: &CardSizes) {
         let mut header = Header::new(&challenge.name).with_color(self.frame.text_color());
         if self.appearance.show_duration {
@@ -253,10 +238,8 @@ impl ChallengeOverlay {
     }
 }
 
-/// The best players with their rank. The local player always shows: pinned in
-/// the last row with their real rank when outside
+/// The local player always shows, pinned in the last row with their real rank when outside
 fn shown_players(by_player: &[PlayerContribution]) -> Vec<(usize, &PlayerContribution)> {
-    // Sorted by value, so position is rank
     let mut ranked = (1..).zip(by_player);
     let mut players: Vec<_> = ranked.by_ref().take(CARD_MAX_PLAYERS).collect();
     if let Some(own) = ranked.find(|(_, p)| p.is_local)
@@ -267,7 +250,6 @@ fn shown_players(by_player: &[PlayerContribution]) -> Vec<(usize, &PlayerContrib
     players
 }
 
-/// Center and right column of a player's bar or the footer
 fn column_texts(
     columns: ChallengeColumns,
     total: i64,
@@ -287,8 +269,7 @@ fn column_texts(
     }
 }
 
-/// The challenge's bar color; a window's card is lighter so it reads apart
-/// from its total at a glance
+/// A window's card is lighter so it reads apart from its total
 fn challenge_color(challenge: &ChallengeEntry, default: Color) -> Color {
     let c = challenge.color.unwrap_or(default);
     if !challenge.is_occurrence {
@@ -304,7 +285,6 @@ fn challenge_color(challenge: &ChallengeEntry, default: Color) -> Color {
 impl Overlay for ChallengeOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         if let OverlayData::Challenges(challenge_data) = data {
-            // Skip render if both old and new have no challenges
             let old_empty = self.data.entries.is_empty();
             let new_empty = challenge_data.entries.is_empty();
             self.set_data(challenge_data);

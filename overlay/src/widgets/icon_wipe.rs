@@ -1,5 +1,3 @@
-//! Countdown wipe over an ability or effect icon
-
 use crate::frame::OverlayFrame;
 use crate::widgets::colors;
 

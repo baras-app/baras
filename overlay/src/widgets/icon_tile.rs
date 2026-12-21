@@ -1,5 +1,3 @@
-//! Ability icon with everything drawn on it
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
@@ -12,27 +10,22 @@ use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_wipe};
 pub(crate) struct IconTile<'a> {
     /// Ability id and its picture; without one the tile is a `color` square
     pub icon: Option<(u64, &'a IconData)>,
-    /// Draw the picture in gray
     pub gray: bool,
     pub color: Color,
     /// Share of the icon the wipe dims, from the top (0 = clear)
     pub dimmed: f32,
     pub border: IconBorder,
-    /// Centered text (countdown, big stack count)
     pub center: Option<IconText<'a>>,
     pub badges: &'a [(IconCorner, IconText<'a>)],
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum IconBorder {
-    /// Nothing around the icon
     None,
-    /// Only the dark outline
     Outline,
     /// Outline and a border: white around a picture, the square's own color
     /// otherwise, so it stays recognizable under the wipe
     Auto,
-    /// Outline and a border in this color
     Color(Color),
 }
 
@@ -50,7 +43,6 @@ pub(crate) enum IconCorner {
     BottomRight,
 }
 
-/// An entry's icon for [`IconTile`], unless its icon is missing or turned off
 pub fn tile_icon(ability_id: u64, icon: &Option<IconData>, show: bool) -> Option<(u64, &IconData)> {
     icon.as_ref().filter(|_| show).map(|icon| (ability_id, icon))
 }
@@ -58,7 +50,6 @@ pub fn tile_icon(ability_id: u64, icon: &Option<IconData>, show: bool) -> Option
 impl<'a> IconTile<'a> {
     pub(crate) const RADIUS: f32 = 3.0;
 
-    /// Only the picture, or a neutral square without one
     pub fn plain(icon: Option<(u64, &'a IconData)>) -> Self {
         Self {
             icon,

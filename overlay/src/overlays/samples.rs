@@ -1,5 +1,3 @@
-//! Shared helpers for the move-mode sample entries that list overlays draw.
-
 use std::sync::{Arc, OnceLock};
 
 use crate::class_icons::Role;
@@ -25,7 +23,6 @@ pub(crate) const SAMPLE_COLOR: [u8; 4] = [90, 140, 200, 255];
 /// Ability id carried by sample entries; never a real cached icon
 pub(crate) const SAMPLE_ICON_ID: u64 = u64::MAX;
 
-/// Shared solid-color icon for sample entries, built once
 pub fn sample_icon() -> IconData {
     static ICON: OnceLock<IconData> = OnceLock::new();
     ICON.get_or_init(|| {

@@ -1,8 +1,3 @@
-//! Cooldown Tracker Overlay
-//!
-//! Displays ability cooldowns as a vertical list of icons with countdown timers.
-//! Shows cooldowns sorted by remaining time with optional ability names.
-
 mod data;
 mod samples;
 
@@ -25,27 +20,21 @@ const BASE_ROW_SPACING: f32 = 2.0;
 /// A cooldown last seen this close to done that then disappears is treated as
 /// having finished (not cleared early), so it gets a ready pulse
 const FINISH_WINDOW_SECS: f32 = 1.0;
-/// Peak lightening of a bar's fill as its ready flash starts (bar layout)
 const READY_FLASH_LIGHTEN: f32 = 0.85;
 const BASE_FONT_SIZE: f32 = 11.0;
 
-/// Cooldown overlay - vertical list of ability cooldowns
 pub struct CooldownOverlay {
     frame: OverlayFrame,
     config: CooldownTrackerConfig,
     data: CooldownData,
-    /// Last rendered state for dirty checking: (ability_id, charges, is_in_ready_state, remaining_bits)
     last_rendered: Vec<(u64, u8, bool, u32)>,
     european_number_format: bool,
-    /// Cooldowns that just came off cooldown: a glow around the icon, or a
-    /// flash of the bar in bar layout
     ready_pulses: ReadyPulses,
     /// Cooldowns that ran out and were dropped, shown as Ready while they pulse
     held_ready: Vec<CooldownEntry>,
 }
 
 impl CooldownOverlay {
-    /// Create a new cooldown overlay
     pub fn new(window_config: OverlayConfig, config: CooldownTrackerConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Cooldowns");
@@ -61,20 +50,17 @@ impl CooldownOverlay {
         })
     }
 
-    /// Update the config
     pub(crate) fn set_config(&mut self, config: CooldownTrackerConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();
     }
 
-    /// Update the data
     pub fn set_data(&mut self, mut data: CooldownData) {
         if crate::animation::is_enabled() {
             self.track_ready(&mut data);
         }
 
-        // Sort by remaining time if configured
         if self.config.sort_by_remaining {
             data.entries.sort_by(|a, b| {
                 a.remaining_secs
@@ -85,8 +71,7 @@ impl CooldownOverlay {
         self.data = data;
     }
 
-    /// Start ready pulses. A cooldown that reaches its ready state
-    /// pulses in place; one that runs out and is dropped without a ready window
+    /// A cooldown reaching its ready state pulses in place; one dropped without a ready window
     /// (no `cooldown_ready_secs`, or a preview) is held as Ready while it pulses
     fn track_ready(&mut self, data: &mut CooldownData) {
         let prev = &self.data.entries;
@@ -141,7 +126,6 @@ impl CooldownOverlay {
             .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
     }
 
-    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         // A pulse that just ended left its last frame on screen: repaint it away
         if self.ready_pulses.prune() {
@@ -151,7 +135,6 @@ impl CooldownOverlay {
 
         let in_move_mode = self.frame.is_in_move_mode();
         if in_move_mode {
-            // Always repaint
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.entries);
@@ -192,15 +175,12 @@ impl CooldownOverlay {
         }
     }
 
-    /// Entries that fit the window at the current scale
     fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
         rows_that_fit(available, self.row_height(), BASE_ROW_SPACING, usize::MAX)
     }
 
     fn render_layout(&mut self, entries: &[CooldownEntry]) {
-        // Skip render if nothing visible changed (but always render at least once,
-        // and keep drawing while a ready pulse plays)
         let capacity = self.capacity();
         let visible = entries.iter().take(capacity);
         let moving_pixels = if self.config.layout_bar {
@@ -234,7 +214,6 @@ impl CooldownOverlay {
         self.frame.end_frame();
     }
 
-    /// Icon with the name and countdown beside it
     fn draw_icon(&mut self, entry: &CooldownEntry, y: f32, icon_size: f32) {
         let padding = self.frame.edge_margin();
         let font_size = self.font_size();
@@ -255,7 +234,6 @@ impl CooldownOverlay {
             icon: tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon),
             gray: false,
             color: color_from_rgba(entry.color),
-            // The cooldown left
             dimmed: 1.0 - entry.progress(),
             border: IconBorder::Color(entry.time_color(colors::white())),
             center: None,
@@ -265,7 +243,6 @@ impl CooldownOverlay {
         self.ready_pulses
             .draw(&mut self.frame, entry.key(), padding, y, icon_size, IconTile::RADIUS);
 
-        // Countdown beside the icon, or below the name
         let time = entry.format_time(self.european_number_format);
         let time_color = entry.time_color(text_color);
         let mut lines = vec![TextLine::new(&time, font_size, time_color, TextLook::Heavy)];
@@ -294,9 +271,7 @@ impl CooldownOverlay {
         let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
         let icon = tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon);
 
-        // Label: optional charges prefix + name + optional source.
-        // Name is optional, but always shown when there's no icon to
-        // identify the ability.
+        // Name is optional, but always shown when there's no icon to identify the ability
         let mut label = String::new();
         if entry.charges > 1 {
             label.push_str(&format!("{}x ", entry.charges));
@@ -308,7 +283,6 @@ impl CooldownOverlay {
             label.push_str(&format!(" ({entity})"));
         }
 
-        // Flashes bright as it comes off cooldown, then fades back
         let flash = self.ready_pulses.flash(entry.key());
         let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
         let text_color = self.frame.text_color();

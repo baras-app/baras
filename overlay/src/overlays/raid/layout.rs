@@ -1,21 +1,15 @@
-//! Raid grid geometry: slots, buttons, hit tests and window sizing for a grid change
-
 use baras_types::RaidOverlaySettings;
 
 use super::RaidOverlay;
 use crate::platform::MonitorInfo;
 
-/// Layout configuration for the raid grid
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RaidGridLayout {
-    /// Number of columns
     pub columns: u8,
-    /// Number of rows
     pub rows: u8,
 }
 
 impl RaidGridLayout {
-    /// Create a layout from config-defined columns/rows
     pub fn from_config(settings: &RaidOverlaySettings) -> Self {
         Self {
             columns: settings.grid_columns.clamp(1, 6),
@@ -23,7 +17,6 @@ impl RaidGridLayout {
         }
     }
 
-    /// Total number of slots
     pub(crate) fn capacity(&self) -> u8 {
         self.columns * self.rows
     }
@@ -35,7 +28,6 @@ impl Default for RaidGridLayout {
     }
 }
 
-/// Base dimensions for scaling calculations
 pub(super) const BASE_WIDTH: f32 = 220.0;
 pub(super) const BASE_HEIGHT: f32 = 180.0;
 const BASE_PADDING: f32 = 8.0;
@@ -72,7 +64,7 @@ pub(crate) fn raid_slot_geometry(
 }
 
 impl RaidSlotGeometry {
-    /// (x, y, width, height) of a slot, filling columns top to bottom
+    /// Fills columns top to bottom
     fn slot(&self, slot: u8, rows: u8) -> (f32, f32, f32, f32) {
         let x = self.padding + (slot / rows) as f32 * (self.frame_width + self.gap);
         let y = self.padding + (slot % rows) as f32 * (self.frame_height + self.gap);
@@ -80,7 +72,6 @@ impl RaidSlotGeometry {
     }
 }
 
-/// Corner radius of a frame of this height
 pub(super) fn slot_radius(height: f32) -> f32 {
     (height * 0.1).clamp(2.0, 6.0)
 }
@@ -95,7 +86,6 @@ impl RaidOverlay {
         )
     }
 
-    /// Calculate the pixel bounds for a given slot (column-first ordering)
     pub(super) fn slot_bounds(&self, slot: u8) -> (f32, f32, f32, f32) {
         self.geometry().slot(slot, self.layout.rows)
     }
@@ -125,11 +115,8 @@ impl RaidOverlay {
         px >= x && px < x + w && py >= y && py < y + h
     }
 
-    /// Top-left corner: the far side of the overlay from the detect button,
-    /// so a miss on one cannot land on the other.
-    /// A labeled vertical pill rather than an "×": it must not be mistaken
-    /// for the per-frame clear button. Vertically centered on the top row
-    /// of frames, clear of the detect button in the corner.
+    /// Top-left, far from the detect button so a miss on one cannot land on the other. A labeled
+    /// vertical pill, not an "×", so it can't be mistaken for the per-frame clear button.
     pub(super) fn clear_all_button_bounds(&self) -> (f32, f32, f32, f32) {
         let (x, _, size, _) = self.detect_button_bounds();
         let geometry = self.geometry();
@@ -147,7 +134,6 @@ impl RaidOverlay {
         h >= w * 2.0 && px >= x && px < x + w && py >= y && py < y + h
     }
 
-    /// Find which slot (if any) contains the given point
     pub(super) fn hit_test(&self, px: f32, py: f32) -> Option<u8> {
         for slot in 0..self.layout.capacity() {
             let (x, y, w, h) = self.slot_bounds(slot);
@@ -158,14 +144,12 @@ impl RaidOverlay {
         None
     }
 
-    /// Per-frame clear ("x") button: (x, y, size), top-right of the slot
     pub(super) fn clear_button_rect(&self, slot: u8) -> (f32, f32, f32) {
         let (x, y, w, h) = self.slot_bounds(slot);
         let size = (h * 0.35).clamp(12.0, 18.0);
         (x + w - size - 3.0, y + 3.0, size)
     }
 
-    /// Slot whose clear button contains the point (occupied frames only)
     pub(super) fn clear_button_slot_at(&self, px: f32, py: f32) -> Option<u8> {
         self.frames
             .iter()

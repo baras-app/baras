@@ -1,9 +1,4 @@
-//! Compound row widget for displaying a label with multiple values
-//!
-//! Renders a category label on the left and multiple values in right-aligned
-//! columns. Rows that share a [`CompoundLayout`] line their columns up and use
-//! the same value font size. Used for grouped personal stats like
-//! "Damage  6.5K  45.2K"
+//! Rows sharing a [`CompoundLayout`] line their columns up and use the same value font size.
 
 use tiny_skia::Color;
 
@@ -17,11 +12,9 @@ const LABEL_GAP: f32 = 0.4;
 /// Gap between value columns, relative to value font size
 const COLUMN_GAP: f32 = 0.5;
 
-/// A value with an optional prefix drawn directly before it (e.g. "*" before "32.5%")
 #[derive(Debug, Clone)]
 pub(crate) struct CompoundValue {
     pub prefix: Option<&'static str>,
-    /// Prefix font size relative to the value font size
     pub prefix_scale: f32,
     pub value: String,
 }
@@ -56,19 +49,15 @@ impl CompoundValue {
     }
 }
 
-/// Shared column widths and row scale for a set of compound rows
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CompoundLayout {
-    /// Column widths measured at the unscaled font size
     col_widths: Vec<f32>,
     font_size: f32,
     scale: f32,
 }
 
 impl CompoundLayout {
-    /// Measure all rows and pick the largest scale (down to `MIN_VALUE_SCALE`)
-    /// at which the widest label plus the value grid fits. Labels and values
-    /// shrink together so their proportions stay fixed.
+    /// Largest scale (down to `MIN_VALUE_SCALE`) at which the widest label plus the value grid fits
     pub fn new<'a>(
         frame: &mut OverlayFrame,
         rows: impl IntoIterator<Item = &'a CompoundRow>,
@@ -101,7 +90,6 @@ impl CompoundLayout {
         }
     }
 
-    /// Font size of the rows using this layout, shrunk to fit
     pub(crate) fn fitted_font_size(&self) -> f32 {
         self.font_size * self.scale
     }
@@ -112,7 +100,6 @@ impl CompoundLayout {
     }
 }
 
-/// A row displaying a label and multiple right-aligned value columns
 #[derive(Debug, Clone)]
 pub(crate) struct CompoundRow {
     pub label: String,
@@ -141,12 +128,6 @@ impl CompoundRow {
         self
     }
 
-    /// Render the row with `y` as the text baseline.
-    ///
-    /// The value grid sits flush with the right edge; each value is
-    /// right-aligned in its column. Rows with fewer values than the layout
-    /// leave their trailing columns empty. Label and values render at the
-    /// layout's scale.
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, layout: &CompoundLayout) {
         let s = layout.scale;
         let vfs = layout.fitted_font_size();

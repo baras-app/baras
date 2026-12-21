@@ -1,5 +1,3 @@
-//! Run card: one operation or flashpoint run, one row per boss.
-
 use baras_types::formatting::{format_duration, format_pct_f32};
 
 use super::draw::{Canvas, DIM, FOOTER_H, KILL, MUTED, PAD, ROW_RULE, RULE, TEXT, WIPE};

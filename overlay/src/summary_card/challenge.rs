@@ -1,5 +1,3 @@
-//! Challenge card: one challenge window, one row per player.
-
 use super::draw::{BADGE_W, Canvas, FOOTER_H, MUTED, PAD, ROW_RULE, RULE, TEXT};
 use super::{CardImage, ChallengeCard};
 use crate::class_icons::get_discipline_icon;

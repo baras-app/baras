@@ -1,9 +1,4 @@
-//! Boss Priority Overlay
-//!
-//! The boss's AI as it really runs: when its current cast ends, it takes the highest-priority ability
-//! that is ready. Top: a bar filling toward that next major cast, the next ability inside it (a
-//! random pick lists every candidate), the countdown on its right. Below: one row per ability in fixed priority order, each filling
-//! to the moment its cooldown ends; equal priorities share an outline, the next pick has a gold border.
+//! The boss's AI: when its current cast ends it takes the highest-priority ready ability.
 //! Everything comes from casts already made, so it changes only when the boss casts.
 
 mod data;
@@ -41,7 +36,6 @@ const CANCEL_SHOW_SECS: f32 = 3.0;
 // Overlay
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Sizes at the current scale
 struct Layout {
     scale: f32,
     padding: f32,
@@ -74,12 +68,10 @@ impl Layout {
         }
     }
 
-    /// Icons sit inside the row, 2px from its edge
     fn icon_size(&self) -> f32 {
         (self.row_height - 4.0 * self.scale).round().max(1.0)
     }
 
-    /// A group of several rows has room for its outline
     fn group_height(&self, rows: usize) -> f32 {
         let padding = if rows > 1 { self.group_padding * 2.0 } else { 0.0 };
         stacked_height(rows, self.row_height, self.row_gap) + padding
@@ -150,7 +142,6 @@ impl BossPriorityOverlay {
     }
 }
 
-/// Runs of equal priority
 fn groups(rows: &[BossPriorityRow]) -> impl Iterator<Item = &[BossPriorityRow]> {
     rows.chunk_by(|a, b| a.prio == b.prio)
 }
@@ -228,7 +219,6 @@ fn draw_countdown(
     }
 }
 
-/// Rows of equal priority, inside a shared outline when there are several
 fn draw_group(
     frame: &mut OverlayFrame,
     config: &BossPriorityOverlayConfig,
@@ -261,7 +251,6 @@ fn draw_group(
     }
 }
 
-/// One ability, filling to the moment its cooldown ends; outlined when it is the next pick
 fn draw_row(
     frame: &mut OverlayFrame,
     config: &BossPriorityOverlayConfig,
@@ -310,7 +299,6 @@ fn draw_row(
     draw_icon(frame, &row.ability, x, y, layout);
 }
 
-/// Draws the ability's icon inside a row at (x, y), returning the x after it
 fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y: f32, layout: &Layout) -> f32 {
     let inset = 2.0 * layout.scale;
     let icon = tile_icon(ability.icon_ability_id, &ability.icon, true);

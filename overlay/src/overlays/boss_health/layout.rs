@@ -1,9 +1,5 @@
-//! Sizes and positions inside one boss entry
-//!
-//! Entries render at the overlay's scale and only shrink when more bosses are
-//! alive than the window holds. Every part keeps its space whether or not it
-//! is shown right now, so neither effects landing mid-fight nor a missing
-//! target resize anything.
+//! Entries only shrink when more bosses are alive than the window holds. Every part keeps
+//! its space whether shown or not, so effects landing mid-fight or a missing target resize nothing.
 
 use baras_types::{
     BOSS_ENTRY_SPACING, BOSS_PADDING, BossHealthConfig, BossRows, ICON_ROW_GAP, IconPosition, is_icon_row,
@@ -15,24 +11,19 @@ use crate::widgets::stacked_height;
 /// Icon slots reserved when the effect icons sit beside the bar (left/right):
 /// horizontal space is scarce there, so extras are dropped.
 const SIDE_ICON_SLOTS: usize = 4;
-/// Gap between adjacent effect icons.
 const ICON_SPACING: f32 = 2.0;
 /// Smallest squeeze, so entries stay readable when many bosses are alive
 const MIN_COMPRESSION: f32 = 0.4;
 
-/// One entry from the top: icons when above, the bar, the gutter, icons when below
 pub(super) struct EntryLayout {
-    /// The overlay's scale
     pub scale: f32,
     pub padding: f32,
-    /// Gap between entries
     pub spacing: f32,
     pub bar_x: f32,
     pub bar_width: f32,
     pub bar_height: f32,
     /// Strip under the bar; 0 with every gutter element turned off
     pub gutter_height: f32,
-    /// Multiply the element radius by this
     pub radius_scale: f32,
     pub font_size: f32,
     pub gutter_font_size: f32,
@@ -42,19 +33,16 @@ pub(super) struct EntryLayout {
     icon_row_height: f32,
 }
 
-/// Where the effect icons of one entry go
 pub(super) struct IconStrip {
     pub x: f32,
     pub y: f32,
     pub size: f32,
-    /// From one icon to the next; negative when growing leftward
     pub advance: f32,
     /// Slots reserved beside the bar; None = a full-width row without a limit
     pub slots: Option<usize>,
 }
 
 impl EntryLayout {
-    /// The layout for `count` entries at `scale` in a window of this size
     pub fn new(
         config: &BossHealthConfig,
         scale: f32,
@@ -103,7 +91,6 @@ impl EntryLayout {
         }
     }
 
-    /// Bar and gutter, which read as one shape
     pub(crate) fn unit_height(&self) -> f32 {
         self.bar_height + self.gutter_height
     }
@@ -112,7 +99,6 @@ impl EntryLayout {
         self.unit_height() + self.icon_row_height
     }
 
-    /// Window height `count` entries take, padding included; 0 for none
     pub(crate) fn content_height(&self, count: usize) -> f32 {
         match stacked_height(count, self.entry_height(), self.spacing) {
             0.0 => 0.0,
@@ -120,7 +106,6 @@ impl EntryLayout {
         }
     }
 
-    /// Top of the bar in an entry starting at `y`
     pub(crate) fn bar_y(&self, y: f32) -> f32 {
         match self.icon_position {
             IconPosition::Top => y + self.icon_row_height,

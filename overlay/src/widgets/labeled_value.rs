@@ -1,13 +1,8 @@
-//! Labeled value widget for displaying key-value pairs
-//!
-//! Renders a label on the left and a value right-aligned on the right.
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::widgets::{Align, TextLine, TextLook, colors};
 
-/// A row displaying a label and right-aligned value
 #[derive(Debug, Clone)]
 pub struct LabeledValue {
     pub label: String,
@@ -53,8 +48,7 @@ impl LabeledValue {
         self
     }
 
-    /// Render the row with `y` as the text baseline and `width` as the total row width.
-    /// The value keeps priority; the label is truncated to the space left beside it.
+    /// `y` is the baseline; the value keeps priority and the label truncates to the space left
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32) {
         let value_width = TextLine::new(&self.value, font_size, self.value_color, TextLook::Glow)
             .with_bold(self.value_bold)

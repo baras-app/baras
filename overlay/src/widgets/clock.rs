@@ -1,5 +1,3 @@
-//! One big centered time with an optional title above it
-
 use crate::frame::OverlayFrame;
 use crate::widgets::{Align, Header, TextLine, TextLook, Underline};
 
@@ -25,7 +23,6 @@ impl Clock<'_> {
         frame.font_size(BASE_FONT_SIZE)
     }
 
-    /// Total height with the padding above and below
     pub fn height(&self, frame: &OverlayFrame) -> f32 {
         let title = Header::space(
             self.title.is_some(),

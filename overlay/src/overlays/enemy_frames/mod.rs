@@ -1,11 +1,4 @@
-//! Enemy HP Frames Overlay (PvP)
-//!
-//! An enemy-team mirror of the SWTOR operations frames: one compact cell per
-//! enemy player showing HP (total + %), name + discipline, an HP bar colored
-//! by class, and their current target. Frames keep stable first-seen slots.
-//!
-//! Extensibility: `EnemyFrame` carries a `guarded` flag (blue accent) and is
-//! the intended home for future per-frame highlights (debuff tracking, etc.).
+//! Frames keep stable first-seen slots.
 
 mod data;
 mod samples;
@@ -27,7 +20,6 @@ use crate::widgets::{Align, ProgressBar, TextLine, TextLook, colors};
 // Layout Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 320.0;
 const BASE_HEIGHT: f32 = 240.0;
 const BASE_PADDING: f32 = 4.0;
@@ -68,7 +60,6 @@ impl EnemyFramesOverlay {
     }
 
     pub fn render(&mut self) {
-        // Move mode shows placeholder frames so the user can position and size the overlay
         let sampling = self.frame.is_in_move_mode();
         let samples = sampling.then(placeholder_frames);
         let enemies = samples.as_ref().unwrap_or(&self.data.frames);
@@ -77,10 +68,8 @@ impl EnemyFramesOverlay {
             return;
         }
 
-        // Ops-frame layout: 4 enemies (arena) fill one column, 8 (warzone)
-        // two. Cells are always sized for the full warzone grid, so a
-        // partially-seen team leaves empty window space rather than
-        // stretching frames to fill it.
+        // Cells are sized for the full warzone grid (8 in two columns): a partly seen team leaves
+        // empty space rather than stretching frames
         let padding = self.frame.scaled(BASE_PADDING);
         let gap = self.frame.scaled(BASE_GAP);
         let cell_size = |window: u32, cells: usize| {
@@ -105,13 +94,11 @@ impl EnemyFramesOverlay {
     }
 }
 
-/// Sizes inside every enemy's cell: name line, HP bar, then the target
 struct Cell {
     width: f32,
     height: f32,
     radius: f32,
     inset: f32,
-    /// The bar is the tallest row: it carries the HP value and percent
     name_height: f32,
     bar_height: f32,
     bar_radius: f32,
@@ -159,7 +146,6 @@ impl Cell {
 
         self.draw_name(frame, enemy, x + inset, y);
 
-        // Value left, percent right
         let hp = enemy.hp_fraction();
         let mut bar = ProgressBar::new("", hp)
             .with_fill_color(bar_color)
@@ -193,7 +179,6 @@ impl Cell {
         }
     }
 
-    /// Discipline icon and name, with the seconds since last seen on the right
     fn draw_name(&self, frame: &mut OverlayFrame, enemy: &EnemyFrame, x: f32, y: f32) {
         let font_size = self.name_font_size;
         let middle = y + self.name_height / 2.0;

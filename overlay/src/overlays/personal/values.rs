@@ -1,5 +1,3 @@
-//! What each personal stat shows
-
 use baras_core::context::{PersonalStat, PersonalStatCategory};
 use baras_types::formatting;
 use tiny_skia::Color;
@@ -10,7 +8,6 @@ use crate::widgets::{CompoundValue, colors};
 /// Size of single-letter value prefixes ("e" effective, "d" defense, "s" shield)
 const LETTER_PREFIX_SCALE: f32 = 0.7;
 
-/// One formatted value, and whether there is nothing to report yet
 pub(super) struct StatValue {
     pub value: CompoundValue,
     is_empty: bool,
@@ -24,7 +21,6 @@ impl StatValue {
         }
     }
 
-    /// Small letter in front of the value
     fn letter(mut self, prefix: &'static str) -> Self {
         self.value = self.value.with_prefix(prefix).with_prefix_scale(LETTER_PREFIX_SCALE);
         self

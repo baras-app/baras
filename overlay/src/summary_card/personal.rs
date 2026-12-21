@@ -1,5 +1,3 @@
-//! Personal card: one player's numbers from a pull.
-
 use super::draw::{BADGE_W, Canvas, DIM, FOOTER_H, MUTED, PAD, TEXT, header_height};
 use super::{CardImage, SummaryCard};
 use crate::class_icons::{Role, get_discipline_icon};

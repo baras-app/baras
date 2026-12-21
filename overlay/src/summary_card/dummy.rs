@@ -1,5 +1,3 @@
-//! Dummy parse card: one player's training dummy numbers, as Parsely ranks them.
-
 use baras_types::formatting::{format_decimal, format_duration};
 
 use super::draw::{BADGE_W, Canvas, FOOTER_H, MUTED, PAD, RULE, TEXT};

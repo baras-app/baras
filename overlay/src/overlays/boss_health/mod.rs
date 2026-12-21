@@ -1,8 +1,3 @@
-//! Boss Health Bar Overlay
-//!
-//! Displays real-time health bars for boss NPCs in the current encounter.
-//! Supports HP threshold markers (vertical lines at key HP%) and shield bars.
-
 mod data;
 mod entry;
 mod layout;
@@ -23,18 +18,15 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{share_of, visible_time};
 
-/// Boss health bar overlay
 pub struct BossHealthOverlay {
     frame: OverlayFrame,
     config: BossHealthConfig,
     data: BossHealthData,
     european_number_format: bool,
-    /// `visible_state()` of the last data
     last_state: u64,
 }
 
 impl BossHealthOverlay {
-    /// Create a new boss health overlay
     pub fn new(window_config: OverlayConfig, config: BossHealthConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Boss Health");
@@ -48,17 +40,14 @@ impl BossHealthOverlay {
         })
     }
 
-    /// Update the config
     pub fn set_config(&mut self, config: BossHealthConfig) {
         self.config = config;
     }
 
-    /// Update the data
     pub fn set_data(&mut self, data: BossHealthData) {
         self.data = data;
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         let scale = self.frame.scale_factor();
         let window = (self.frame.width() as f32, self.frame.height() as f32);
@@ -89,7 +78,6 @@ impl BossHealthOverlay {
         self.frame.end_frame();
     }
 
-    /// Changes when the bars would look different
     fn visible_state(&self) -> u64 {
         /// About the size icons are drawn at: decides how often their wipe redraws
         const ICON_PIXELS: f32 = 32.0;

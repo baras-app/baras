@@ -1,6 +1,3 @@
-//! What the service sends to the personal overlay
-
-/// Data for the personal overlay
 #[derive(Debug, Clone, Default)]
 pub struct PersonalStats {
     pub encounter_name: Option<String>,

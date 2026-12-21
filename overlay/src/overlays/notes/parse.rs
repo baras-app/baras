@@ -1,6 +1,5 @@
 //! Markdown subset parser for the notes overlay
 
-/// A text span with styling
 #[derive(Debug, Clone)]
 pub(super) struct TextSpan {
     pub text: String,
@@ -18,10 +17,8 @@ impl TextSpan {
     }
 }
 
-/// A processed line of notes text with styling
 #[derive(Debug, Clone, Default)]
 pub(super) struct NotesLine {
-    /// The styled text spans to display
     pub spans: Vec<TextSpan>,
     /// Table cells (`| a | b |` rows); columns align across consecutive rows
     pub cells: Vec<Vec<TextSpan>>,
@@ -46,7 +43,6 @@ impl NotesLine {
     }
 }
 
-/// Parse the markdown text into renderable lines
 pub(super) fn parse_lines(text: &str) -> Vec<NotesLine> {
     let mut lines: Vec<NotesLine> = Vec::new();
 
@@ -130,7 +126,6 @@ fn prefixed(prefix: String, content: &str) -> NotesLine {
     NotesLine::text(spans)
 }
 
-/// Parse inline `**bold**` / `*italic*` formatting into styled spans
 fn parse_inline_spans(text: &str) -> Vec<TextSpan> {
     let mut spans = Vec::new();
     let mut current = String::new();
@@ -168,7 +163,6 @@ fn parse_inline_spans(text: &str) -> Vec<TextSpan> {
     spans
 }
 
-/// Try to parse a numbered list item (e.g., "1. text")
 fn parse_numbered_list(text: &str) -> Option<(&str, &str)> {
     let (num, rest) = text.split_once('.')?;
     if num.is_empty() || !num.chars().all(|c| c.is_ascii_digit()) {

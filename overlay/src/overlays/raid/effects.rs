@@ -1,12 +1,9 @@
-//! What a frame shows of its player: effect squares, role and class icon
-
 use tiny_skia::Color;
 
 use super::{RaidEffect, RaidFrame, RaidOverlay};
 use crate::class_icons::{get_role_icon, get_white_class_icon};
 use crate::widgets::{Align, IconTile, TextLine, TextLook, colors, draw_icon_veil, tile_icon};
 
-/// Effect size bounds (in pixels before scaling)
 const EFFECT_SIZE_MIN: f32 = 8.0;
 const EFFECT_SIZE_MAX: f32 = 36.0;
 
@@ -26,7 +23,6 @@ impl RaidOverlay {
         self.config.effect_size.clamp(EFFECT_SIZE_MIN, EFFECT_SIZE_MAX)
     }
 
-    /// Where the first effect of a frame at `(x, y)` goes
     fn effects_origin(&self, x: f32, y: f32) -> (f32, f32) {
         let clamp = |offset: f32| offset.clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX);
         (
@@ -35,7 +31,6 @@ impl RaidOverlay {
         )
     }
 
-    /// Dashed square where a frame's first effect goes, shown in move mode
     pub(super) fn draw_placeholder_effect(&mut self, x: f32, y: f32) {
         let size = self.effect_size();
         let (x, y) = self.effects_origin(x, y);
@@ -65,9 +60,7 @@ impl RaidOverlay {
         }
     }
 
-    /// Icon, or a square that empties as time runs out
     fn draw_effect(&mut self, effect: &RaidEffect, x: f32, y: f32, size: f32) {
-        // Overlay toggle AND per-effect flag
         let show_icon = self.config.show_effect_icons && effect.show_icon;
         let icon = tile_icon(effect.icon_ability_id, &effect.icon, show_icon);
         let remaining = effect.fill_percent();
@@ -106,7 +99,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Dark square with a fill whose top edge sinks as `remaining` shrinks
     fn draw_effect_fill(&mut self, mut color: Color, remaining: f32, x: f32, y: f32, size: f32) {
         self.frame
             .fill_rounded_rect(x, y, size, size, EFFECT_RADIUS, colors::effect_bar_bg());
@@ -135,7 +127,6 @@ impl RaidOverlay {
         (self.geometry().frame_height * 0.3).clamp(10.0, 20.0)
     }
 
-    /// Names of the role icon (tanks and healers only) and class icon to show
     fn icon_names<'a>(&self, raid_frame: &'a RaidFrame) -> (Option<&'static str>, Option<&'a str>) {
         (
             raid_frame.role.icon_name().filter(|_| self.config.show_role_icons),
@@ -146,7 +137,6 @@ impl RaidOverlay {
         )
     }
 
-    /// Width the role and class icon take at the bottom left of a frame, 0 without any
     pub(super) fn icons_width(&self, raid_frame: &RaidFrame) -> f32 {
         let (role, class) = self.icon_names(raid_frame);
         match role.is_some() as u8 + class.is_some() as u8 {
@@ -155,8 +145,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Role and class icon side by side at the frame's bottom left, so they show
-    /// whatever the effect size
     pub(super) fn draw_role_and_class(&mut self, raid_frame: &RaidFrame, (x, y, w, h): (f32, f32, f32, f32)) {
         let (role, class) = self.icon_names(raid_frame);
         let size = self.role_icon_size();

@@ -1,13 +1,3 @@
-//! Overlay frame abstraction
-//!
-//! `OverlayFrame` encapsulates the common chrome shared by all overlay types:
-//! - Background and border drawn from the overlay's `FrameStyle`
-//! - Interactive border when in move mode
-//! - Resize indicator in the corner
-//! - Scaling calculations based on window dimensions
-//!
-//! This allows overlay implementations to focus solely on their content rendering.
-
 #![allow(clippy::too_many_arguments)]
 use crate::class_icons::ClassIcon;
 use crate::manager::OverlayWindow;
@@ -23,7 +13,6 @@ use baras_types::frame_style::{FrameStyle, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MA
 use std::time::{Duration, Instant};
 use tiny_skia::Color;
 
-/// Flat margin list overlays keep inside the window border
 use baras_types::EDGE_MARGIN;
 
 /// Heavy-outline text at or above this size (px) gets a second outline ring
@@ -33,46 +22,38 @@ const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
 enum FrameScale {
     /// Set by the user; the window size only sets bounds (list overlays)
     Fixed(f32),
-    /// Follows the window's size relative to a base size
-    Window { base_width: f32, base_height: f32 },
+    Window {
+        base_width: f32,
+        base_height: f32,
+    },
 }
 
-/// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
     window: OverlayWindow,
     /// Replaces the style's opacity (overlays that draw their own background)
     alpha_override: Option<u8>,
     style: FrameStyle,
     scale: FrameScale,
-    /// Optional label shown in move mode to identify the overlay
     label: Option<String>,
     steppers: Vec<Stepper>,
-    /// Measured stepper layout, kept until the labels or font change; clicks are matched against it
     stepper_layout: Option<StepperLayout>,
-    /// Whether the frame set the interactive region for the steppers
     stepper_region: bool,
-    /// Steppers sit bottom-center instead of bottom-left
     steppers_centered: bool,
     pending_steps: Vec<StepRequest>,
-    /// A held stepper button and when it next repeats
     held_step: Option<(StepRequest, Instant)>,
-    /// A stepper button was pressed or released, so its highlight needs a redraw
     stepper_dirty: bool,
-    /// Names drawn this frame (only filled while the streaming mirror runs)
+    /// Only filled while the streaming mirror runs
     name_covers: Vec<NameCover>,
 }
 
-/// A held stepper button waits this long before repeating, like a held key
 const STEP_REPEAT_DELAY: Duration = Duration::from_millis(400);
 const STEP_REPEAT_INTERVAL: Duration = Duration::from_millis(80);
 
 impl OverlayFrame {
-    /// A frame with a fixed scale, 100% until `set_fixed_scale`
     pub fn new(config: OverlayConfig) -> Result<Self, PlatformError> {
         Self::with_scale(config, FrameScale::Fixed(1.0))
     }
 
-    /// A frame whose content scales with the window, 100% at the base size
     pub fn window_scaled(config: OverlayConfig, base_width: f32, base_height: f32) -> Result<Self, PlatformError> {
         Self::with_scale(
             config,
@@ -103,23 +84,19 @@ impl OverlayFrame {
         })
     }
 
-    /// Force the background alpha (0-255), ignoring the style's opacity.
-    /// Forcing 0 also drops the style's border and glow: the window is meant to be invisible
+    /// Ignores the style's opacity; 0 also drops border and glow (meant to be invisible)
     pub(crate) fn set_background_alpha(&mut self, alpha: u8) {
         self.alpha_override = Some(alpha);
     }
 
-    /// Back to the style's own background opacity
     pub(crate) fn clear_background_alpha(&mut self) {
         self.alpha_override = None;
     }
 
-    /// Set the background color, border and corner radius
     pub fn set_style(&mut self, style: FrameStyle) {
         self.style = style;
     }
 
-    /// A content color with its alpha scaled by the style's content opacity
     #[inline]
     fn fade(&self, mut color: Color) -> Color {
         if self.style.content_opacity < 255 {
@@ -128,8 +105,7 @@ impl OverlayFrame {
         color
     }
 
-    /// Draw shapes and images at `opacity` (0-1) on top of the content opacity.
-    /// Text keeps its own color's alpha
+    /// `opacity` (0-1) applies to shapes and images on top of content opacity; text keeps its own alpha
     pub(crate) fn with_opacity(&mut self, opacity: f32, draw: impl FnOnce(&mut Self)) {
         let content_opacity = self.style.content_opacity;
         self.style.content_opacity = (f32::from(content_opacity) * opacity).round() as u8;
@@ -137,12 +113,10 @@ impl OverlayFrame {
         self.style.content_opacity = content_opacity;
     }
 
-    /// Set the overlay label (shown in move mode)
     pub(crate) fn set_label(&mut self, label: impl Into<String>) {
         self.label = Some(label.into());
     }
 
-    /// Set the font family used for all text rendering on this overlay
     pub fn set_font_family(&mut self, family: &str) {
         self.window.set_font_family(family);
         self.stepper_layout = None;
@@ -152,59 +126,49 @@ impl OverlayFrame {
     // Scaling
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// The overlay's background color, before the move-mode or opacity alpha
     pub(crate) fn background_color(&self) -> [u8; 4] {
         self.style.background_color
     }
 
-    /// Corner radius of the window background, scaled
     pub(crate) fn corner_radius(&self) -> f32 {
         self.scaled(self.style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS))
     }
 
-    /// The resolved style this frame draws with
     pub(crate) fn style(&self) -> &FrameStyle {
         &self.style
     }
 
-    /// Color of plain overlay text
     pub(crate) fn text_color(&self) -> Color {
         color_from_rgba(self.style.text_color)
     }
 
-    /// Fill color that replaces every bar's own, if set
     pub(crate) fn bar_color(&self) -> Option<Color> {
         self.style.bar_color.map(color_from_rgba)
     }
 
-    /// Width and color of the outline drawn around bars, if any
     pub(crate) fn bar_outline(&self) -> Option<(f32, Color)> {
         let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
         let color = self.style.bar_outline_color.unwrap_or(self.style.border_color);
         (width > 0.0).then(|| (width, color_from_rgba(color)))
     }
 
-    /// Corner radius of bars inside the overlay, at base size (unscaled)
+    /// At base size (unscaled)
     pub(crate) fn element_radius(&self) -> f32 {
         self.style.element_radius.clamp(0.0, MAX_CORNER_RADIUS)
     }
 
-    /// Corner radius of bars in lists, scaled
     pub(crate) fn bar_radius(&self) -> f32 {
         self.element_radius() * self.scale_factor()
     }
 
-    /// Unscaled gap between the window edge and list content, clear of the border
     pub(crate) fn edge_margin(&self) -> f32 {
         EDGE_MARGIN + self.style.border_width.clamp(0.0, MAX_BORDER_WIDTH)
     }
 
-    /// Width between the edge margins
     pub(crate) fn content_width(&self) -> f32 {
         self.width() as f32 - self.edge_margin() * 2.0
     }
 
-    /// Set a list overlay's scale
     pub fn set_fixed_scale(&mut self, scale: f32) {
         self.scale = FrameScale::Fixed(scale);
         self.set_steppers(vec![Stepper {
@@ -213,30 +177,24 @@ impl OverlayFrame {
         }]);
     }
 
-    /// Put the steppers at the bottom center, keeping the corners free
     pub(crate) fn set_steppers_centered(&mut self, centered: bool) {
         self.steppers_centered = centered;
         self.stepper_layout = None;
     }
 
-    /// Replace the move-mode steppers
     pub fn set_steppers(&mut self, steppers: Vec<Stepper>) {
         self.steppers = steppers;
         self.stepper_layout = None;
     }
 
-    /// Whether a stepper press or release needs a redraw (clears the flag)
     pub fn take_stepper_dirty(&mut self) -> bool {
         std::mem::take(&mut self.stepper_dirty)
     }
 
-    /// Stepper clicks since the last call
     pub fn take_pending_steps(&mut self) -> Vec<StepRequest> {
         std::mem::take(&mut self.pending_steps)
     }
 
-    /// The fixed scale, or the geometric mean of the
-    /// window's width and height ratios vs the base size
     pub(crate) fn scale_factor(&self) -> f32 {
         match self.scale {
             FrameScale::Fixed(scale) => scale,
@@ -251,18 +209,15 @@ impl OverlayFrame {
         }
     }
 
-    /// Scale a base value by the current scale factor
     #[inline]
     pub(crate) fn scaled(&self, base_value: f32) -> f32 {
         base_value * self.scale_factor()
     }
 
-    /// The style's font scale, clamped to what overlays lay out for
     pub(crate) fn font_scale(&self) -> f32 {
         clamp_font_scale(self.style.font_scale)
     }
 
-    /// Scaled font size with the user's font scale setting applied
     pub(crate) fn font_size(&self, base: f32) -> f32 {
         self.scaled(base * self.font_scale())
     }
@@ -279,25 +234,16 @@ impl OverlayFrame {
     // Frame rendering
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Begin a new frame with the background over the full window: clear and
-    /// draw background + border.
-    ///
-    /// Call this or `begin_content` at the start of render(), then draw your
-    /// content, then call `end_frame()`.
     pub(crate) fn begin_frame(&mut self) {
         self.begin_content(false, 0.0, 0.0);
     }
 
-    /// A whole frame with nothing to show: no background when `dynamic`
     pub(crate) fn draw_empty(&mut self, dynamic: bool) {
         self.begin_content(dynamic, 0.0, 0.0);
         self.end_frame();
     }
 
-    /// Begin a new frame with the background only behind the content when
-    /// `dynamic`, over the full window otherwise. The window keeps its size.
-    ///
-    /// Move mode always fills the window, so the user sees what they drag.
+    /// Background only behind the content when `dynamic`; move mode fills the window so the user sees what they drag
     pub(crate) fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
@@ -306,11 +252,9 @@ impl OverlayFrame {
         let in_move_mode = self.window.is_interactive() && self.window.is_drag_enabled();
         let edged = !in_move_mode && self.alpha_override != Some(0);
 
-        // Clear with transparent
         self.window.clear(colors::transparent());
         self.name_covers.clear();
 
-        // Calculate background alpha
         // In move mode: use 20% of normal alpha, but always at least 20% visible for draggability
         let alpha = self.alpha_override.unwrap_or(style.opacity);
         let alpha = if in_move_mode {
@@ -319,7 +263,6 @@ impl OverlayFrame {
             alpha
         };
 
-        // Draw background if there's any alpha to show
         let (bg_y, bg_height) = if dynamic && !in_move_mode {
             (content_y, content_height.min(height - content_y))
         } else {
@@ -362,7 +305,6 @@ impl OverlayFrame {
             );
         }
 
-        // Glow fading inward from the border, one pixel ring at a time
         let glow = style.border_glow.clamp(0.0, MAX_BORDER_GLOW).round() as u32;
         if edged && glow > 0 {
             let [r, g, b, a] = style.border_color;
@@ -385,8 +327,7 @@ impl OverlayFrame {
             }
         }
 
-        // Draw border only in move mode (interactive AND drag enabled)
-        // Rearrange mode is interactive but drag disabled - no border
+        // Rearrange mode is interactive but drag disabled: no border
         if in_move_mode {
             self.window.stroke_rounded_rect(
                 1.0,
@@ -398,7 +339,6 @@ impl OverlayFrame {
                 colors::frame_border(),
             );
 
-            // Draw overlay label centered in move mode
             if let Some(label) = self.label.clone() {
                 let font_size = self.scaled(12.0).max(10.0);
                 let label_color = Color::from_rgba8(180, 180, 180, 200);
@@ -409,16 +349,12 @@ impl OverlayFrame {
         }
     }
 
-    /// End the frame: draw resize indicator and commit
-    ///
-    /// Call this after drawing your content.
     pub(crate) fn end_frame(&mut self) {
         self.draw_move_mode_steppers();
         self.draw_resize_indicator();
         self.window.commit();
     }
 
-    /// Draw the steppers and make their area clickable, if they fit in the window
     fn draw_move_mode_steppers(&mut self) {
         if !self.is_in_move_mode() || self.steppers.is_empty() {
             self.clear_stepper_region();
@@ -449,17 +385,13 @@ impl OverlayFrame {
         self.steppers = steppers;
     }
 
-    /// Only clear a region the frame set
     fn clear_stepper_region(&mut self) {
         if std::mem::take(&mut self.stepper_region) {
             self.set_interactive_region(None);
         }
     }
 
-    /// Draw the resize grip indicator in the bottom-right corner
-    /// Only shown in move mode (interactive AND drag enabled)
     fn draw_resize_indicator(&mut self) {
-        // Only show resize grip in move mode, not rearrange mode
         if !self.window.is_drag_enabled() {
             return;
         }
@@ -477,8 +409,6 @@ impl OverlayFrame {
             colors::resize_indicator()
         };
 
-        // Draw filled triangle in bottom-right corner using scanlines
-        // Triangle goes from top-right to bottom-left to bottom-right
         let num_lines = indicator_size as i32;
         for i in 0..num_lines {
             let line_width = (i + 1) as f32;
@@ -492,7 +422,6 @@ impl OverlayFrame {
     // Drawing helpers (delegate to window)
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Draw text with bold/italic styling
     pub(crate) fn draw_text_styled(
         &mut self,
         text: &str,
@@ -506,7 +435,6 @@ impl OverlayFrame {
         self.window.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
 
-    /// Text with a soft dark outline, for text on bars and backgrounds
     pub(crate) fn draw_text_with_glow(
         &mut self,
         text: &str,
@@ -540,10 +468,8 @@ impl OverlayFrame {
     // Heavy outline: text over icons or floating over the game world
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Text with a near-opaque outline that gains a second ring at larger
-    /// sizes, for text with no solid backing (over icons, or over the game
-    /// when the background is transparent). Doesn't change layout; the outline
-    /// fades with the text's own alpha. `x`/`y` are left and baseline
+    /// Second outline ring at larger sizes, for text with no solid backing (over icons or the game).
+    /// Doesn't change layout; the outline fades with the text's own alpha. `x`/`y` are left and baseline
     pub fn draw_text_heavy(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, bold: bool) {
         let rings = if font_size >= HEAVY_TEXT_THICK_OUTLINE_SIZE {
             2
@@ -571,20 +497,16 @@ impl OverlayFrame {
             .draw_text_outlined(text, x, y, font_size, color, bold, false, outline);
     }
 
-    /// Width of icon text, which is drawn bold
+    /// Icon text is drawn bold
     pub fn measure_icon_text(&mut self, text: &str, font_size: f32) -> f32 {
         self.measure_text_styled(text, font_size, true, false).0
     }
 
-    /// `draw_text_heavy` with a single outline ring at any size, for dense
-    /// layouts of small squares (raid frames) where a thick halo adds clutter
     pub fn draw_text_heavy_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, bold: bool) {
         self.draw_text_heavy_rings(text, x, y, font_size, color, bold, 1);
     }
 
-    /// Dark ring just outside an icon so it stands out on bright game scenes,
-    /// matching the heavy text outline. Leaves room for the icon's own inner
-    /// border. `radius` is the icon's corner radius
+    /// Dark ring just outside an icon, leaving room for its own inner border
     pub(crate) fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32) {
         let ring = (size / 16.0).max(1.0);
         let color = colors::text_outline_heavy();
@@ -592,8 +514,6 @@ impl OverlayFrame {
         self.stroke_rounded_rect(x - half, y - half, size + ring, size + ring, radius + half, ring, color);
     }
 
-    /// Icon text on a dark rounded plate, for corner counts (stacks, charges,
-    /// budgets) that must read on any icon. `x`/`y` are the text's left and baseline
     pub fn draw_icon_badge(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
         let width = self.measure_icon_text(text, font_size);
         // Digits sit on the baseline with no descenders: the plate covers cap height
@@ -610,26 +530,20 @@ impl OverlayFrame {
         self.draw_text_heavy(text, x, y, font_size, color, true);
     }
 
-    /// Measure text dimensions
     pub fn measure_text(&mut self, text: &str, font_size: f32) -> (f32, f32) {
         self.window.measure_text(text, font_size)
     }
 
-    /// Measure text dimensions with style options
     pub fn measure_text_styled(&mut self, text: &str, font_size: f32, bold: bool, italic: bool) -> (f32, f32) {
         self.window.measure_text_styled(text, font_size, bold, italic)
     }
 
-    /// Truncate `text` with "…" so it fits `max_width`, measured in the same
-    /// weight it will be drawn with. Returns an empty string if not even the
-    /// ellipsis fits.
     pub fn truncate_to_width(&mut self, text: &str, max_width: f32, font_size: f32, bold: bool) -> String {
         if self.measure_text_styled(text, font_size, bold, false).0 <= max_width {
             return text.to_string();
         }
         let chars: Vec<char> = text.chars().collect();
         let mut buf = String::with_capacity(text.len() + 3);
-        // Binary search the longest prefix that fits with the ellipsis appended
         let (mut lo, mut hi) = (0usize, chars.len().saturating_sub(1));
         while lo < hi {
             let mid = (lo + hi).div_ceil(2);
@@ -652,8 +566,7 @@ impl OverlayFrame {
         buf
     }
 
-    /// `truncate_to_width`, cutting the text before its last `tail_len` bytes
-    /// so that tail stays readable ("Dread Master… - 12")
+    /// Keeps the last `tail_len` bytes readable ("Dread Master… - 12")
     pub(crate) fn truncate_keeping_tail(
         &mut self,
         text: &str,
@@ -670,7 +583,6 @@ impl OverlayFrame {
         self.truncate_to_width(head, max_width - tail_width, font_size, bold) + tail
     }
 
-    /// Draw an RGBA image at the specified position with scaling
     pub(crate) fn draw_image(
         &mut self,
         image_data: &[u8],
@@ -693,8 +605,6 @@ impl OverlayFrame {
         );
     }
 
-    /// Draw a class, role or discipline icon with a 1px shadow all around,
-    /// similar to SWTOR's icon shadow style
     pub fn draw_class_icon(&mut self, icon: ClassIcon, x: f32, y: f32, size: f32) {
         if let Some(sprite) = icon.sprite(size as u32) {
             let opacity = self.style.content_opacity;
@@ -702,22 +612,18 @@ impl OverlayFrame {
         }
     }
 
-    /// Draw a filled rectangle
     pub(crate) fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
         self.window.fill_rect(x, y, w, h, self.fade(color));
     }
 
-    /// Draw a filled diamond centered at (cx, cy)
     pub(crate) fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
         self.window.fill_diamond(cx, cy, radius, self.fade(color));
     }
 
-    /// Draw a filled rounded rectangle
     pub(crate) fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
         self.window.fill_rounded_rect(x, y, w, h, radius, self.fade(color));
     }
 
-    /// Draw a filled rectangle with per-corner radii
     pub(crate) fn fill_corner_rounded_rect(
         &mut self,
         x: f32,
@@ -731,9 +637,6 @@ impl OverlayFrame {
             .fill_corner_rounded_rect(x, y, w, h, radii, self.fade(color));
     }
 
-    /// Draw a filled rounded rectangle with a linear gradient fading
-    /// `start_color` to `end_color` from `grad_from` to `grad_to`, which are
-    /// independent of the rect bounds.
     pub(crate) fn fill_rounded_rect_gradient(
         &mut self,
         x: f32,
@@ -751,7 +654,6 @@ impl OverlayFrame {
             .fill_rounded_rect_gradient(x, y, w, h, radius, grad_from, grad_to, start_color, end_color);
     }
 
-    /// Draw a rounded rectangle outline
     pub(crate) fn stroke_rounded_rect(
         &mut self,
         x: f32,
@@ -766,7 +668,6 @@ impl OverlayFrame {
             .stroke_rounded_rect(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
-    /// Stroke a rectangle outline with per-corner radii
     pub(crate) fn stroke_corner_rounded_rect(
         &mut self,
         x: f32,
@@ -781,7 +682,6 @@ impl OverlayFrame {
             .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, self.fade(color));
     }
 
-    /// Draw a dashed rounded rectangle outline (useful for alignment guides)
     pub(crate) fn stroke_rounded_rect_dashed(
         &mut self,
         x: f32,
@@ -802,37 +702,30 @@ impl OverlayFrame {
     // Window access
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Get immutable access to the underlying window
     pub fn window(&self) -> &OverlayWindow {
         &self.window
     }
 
-    /// Get mutable access to the underlying window
     pub fn window_mut(&mut self) -> &mut OverlayWindow {
         &mut self.window
     }
 
-    /// Get the window width
     pub fn width(&self) -> u32 {
         self.window.width()
     }
 
-    /// Get the window height
     pub fn height(&self) -> u32 {
         self.window.height()
     }
 
-    /// Get the current X position
     pub(crate) fn x(&self) -> i32 {
         self.window.x()
     }
 
-    /// Get the current Y position
     pub(crate) fn y(&self) -> i32 {
         self.window.y()
     }
 
-    /// Poll for events (non-blocking), returns false if should close
     pub(crate) fn poll_events(&mut self) -> bool {
         let open = self.window.poll_events();
         let now = Instant::now();
@@ -858,33 +751,26 @@ impl OverlayFrame {
         open
     }
 
-    /// Check if position/size changed since last check
     pub(crate) fn take_position_dirty(&mut self) -> bool {
         self.window.take_position_dirty()
     }
 
-    /// Check if currently in interactive mode (move mode)
     pub(crate) fn is_interactive(&self) -> bool {
         self.window.is_interactive()
     }
 
-    /// Check if in move mode (interactive AND drag enabled)
-    /// This is the state where overlays show preview content and can be repositioned
     pub(crate) fn is_in_move_mode(&self) -> bool {
         self.window.is_interactive() && self.window.is_drag_enabled()
     }
 
-    /// Check if pointer is in the resize corner
     pub(crate) fn in_resize_corner(&self) -> bool {
         self.window.in_resize_corner()
     }
 
-    /// Check if currently resizing
     pub(crate) fn is_resizing(&self) -> bool {
         self.window.is_resizing()
     }
 
-    /// Enable or disable click-through mode
     pub(crate) fn set_click_through(&mut self, enabled: bool) {
         // Don't wait for the next draw: a region left on a click-through window swallows game clicks
         if enabled {
@@ -893,27 +779,22 @@ impl OverlayFrame {
         self.window.set_click_through(enabled);
     }
 
-    /// Keep one sub-rectangle clickable while the rest stays click-through
     pub(crate) fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
         self.window.set_interactive_region(region);
     }
 
-    /// Enable or disable window dragging when interactive
     pub(crate) fn set_drag_enabled(&mut self, enabled: bool) {
         self.window.set_drag_enabled(enabled);
     }
 
-    /// Take a pending click position (if any)
     pub(crate) fn take_pending_click(&mut self) -> Option<(f32, f32)> {
         self.window.take_pending_click()
     }
 
-    /// Set the window position
     pub fn set_position(&mut self, x: i32, y: i32) {
         self.window.set_position(x, y);
     }
 
-    /// Set the window size
     pub fn set_size(&mut self, width: u32, height: u32) {
         self.window.set_size(width, height);
     }

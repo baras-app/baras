@@ -1,5 +1,3 @@
-//! Example boss priorities drawn in move mode
-
 use super::{BossPriorityAbility, BossPriorityData, BossPriorityRow};
 use crate::overlays::samples::{SAMPLE_ICON_ID, sample_icon};
 

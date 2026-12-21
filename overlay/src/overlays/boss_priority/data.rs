@@ -1,5 +1,3 @@
-//! What the service sends to the boss priority overlay
-
 use crate::icons::IconData;
 
 /// Rows the cast bar ends within this of count as ready for the pick
@@ -22,7 +20,6 @@ pub struct BossPriorityRow {
     pub ready_in: Option<f32>,
     /// Seconds until the boss could pick it: also after a lockout window
     pub free_in: Option<f32>,
-    /// Length of the cooldown in progress, for the fill
     pub cooldown_secs: f32,
 }
 
@@ -42,16 +39,14 @@ pub struct BossPriorityData {
 }
 
 impl BossPriorityData {
-    /// Progress toward the next major cast, 0 to 1
     pub(super) fn progress(&self) -> f32 {
         let Some(next_in) = self.next_in else { return 0.0 };
         let total = self.since_cast + next_in.max(0.0);
         if total > 0.0 { self.since_cast / total } else { 1.0 }
     }
 
-    /// What the boss casts next: the highest priority ready when the hold ends, or later when every
-    /// ready ability is behind a lockout window or still cooling down. Several = a random pick.
-    /// Only changes when the boss casts
+    /// Highest priority ready when the hold ends, or later if all ready ones are locked out or cooling.
+    /// Several = a random pick.
     pub(super) fn next_rows(&self) -> Vec<&BossPriorityRow> {
         let Some(soonest) = self.rows.iter().filter_map(|r| r.free_in).reduce(f32::min) else {
             return Vec::new();

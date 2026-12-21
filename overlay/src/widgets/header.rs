@@ -1,40 +1,29 @@
-//! Header widget for section titles with separator lines
-//!
-//! Renders a title with an optional separator line below.
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::widgets::{Align, TextLine, TextLook, colors};
 use crate::widgets::{ProgressBar, text::BASELINE_DROP};
 
-/// How far the line under a title reaches
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Underline {
-    /// The header's full width
     Full,
-    /// Only as wide as the title text
     Title,
 }
 
 /// Unscaled thickness of the line under a title
 const SEPARATOR_THICKNESS: f32 = 0.2;
 
-/// A thin horizontal line
 pub fn draw_separator(frame: &mut OverlayFrame, x: f32, y: f32, width: f32, color: Color) {
     let thickness = frame.scaled(SEPARATOR_THICKNESS);
     frame.fill_rect(x, y, width, thickness, color);
 }
 
-/// Thickness of [`draw_divider`], not scaled
 pub use baras_types::DIVIDER_THICKNESS;
 
-/// A line between groups of rows
 pub fn draw_divider(frame: &mut OverlayFrame, x: f32, y: f32, width: f32) {
     frame.fill_rect(x, y, width, DIVIDER_THICKNESS, colors::separator_line());
 }
 
-/// A section header with title and separator
 #[derive(Debug, Clone)]
 pub struct Header {
     pub title: String,
@@ -76,19 +65,7 @@ impl Header {
         self
     }
 
-    /// Render the header and return the y position after rendering.
-    /// A title wider than `width` is cut with "…".
-    ///
-    /// # Arguments
-    /// * `frame` - The overlay frame to render to
-    /// * `x` - Left edge x position
-    /// * `y` - Top y position
-    /// * `width` - Total width available
-    /// * `font_size` - Font size for title
-    /// * `spacing` - Spacing after separator
-    ///
-    /// # Returns
-    /// The y position after the header (ready for next content)
+    /// Returns the y after the header; a title wider than `width` is cut with "…"
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32, spacing: f32) -> f32 {
         let band = frame.style().title_band;
         let scale = frame.scale_factor();
@@ -126,8 +103,6 @@ impl Header {
         }
     }
 
-    /// Draw the title and right text centered on `middle`; returns the x and
-    /// width the underline spans
     fn draw_texts(&self, frame: &mut OverlayFrame, x: f32, width: f32, middle: f32, font_size: f32) -> (f32, f32) {
         let (centered, band) = (frame.style().title_centered, frame.style().title_band);
         let mut title_space = width;
@@ -156,13 +131,11 @@ impl Header {
         }
     }
 
-    /// Total height a header uses (title + separator + trailing gap).
-    /// Layout code reserves this up front; `render` returns `y + height`.
+    /// Title + separator + trailing gap; `render` returns `y + height`
     pub fn height(font_size: f32, spacing: f32, scale: f32) -> f32 {
         baras_types::header_height(font_size, spacing, scale)
     }
 
-    /// `height` when the header is shown, 0 otherwise
     pub(crate) fn space(show: bool, font_size: f32, spacing: f32, scale: f32) -> f32 {
         if show {
             Self::height(font_size, spacing, scale)
@@ -172,15 +145,9 @@ impl Header {
     }
 }
 
-/// A footer with separator and one or two right-aligned values
-///
-/// Supports both single-column (just rate or just total) and two-column
-/// (total + rate) layouts to match the progress bar display.
 #[derive(Debug, Clone)]
 pub struct Footer {
-    /// Primary value displayed on the right (e.g., rate sum)
     pub value: String,
-    /// Secondary value displayed in center (e.g., total sum)
     pub secondary_value: Option<String>,
     pub color: Color,
 }
@@ -194,7 +161,6 @@ impl Footer {
         }
     }
 
-    /// Set secondary value (displayed in center, e.g., total sum)
     pub(crate) fn with_secondary(mut self, value: impl Into<String>) -> Self {
         self.secondary_value = Some(value.into());
         self
@@ -205,15 +171,12 @@ impl Footer {
         self
     }
 
-    /// Render the footer with the top of its text at `y`, in the columns of the
-    /// progress bars above it
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32) {
         // The text's baseline sits one font size below the top
         let height = font_size * 2.0 * (1.0 - BASELINE_DROP);
         self.render_row(frame, (x, y, width, height), font_size);
     }
 
-    /// Render the footer centered in a row of the list, in the bars' columns
     pub fn render_row(&self, frame: &mut OverlayFrame, row: (f32, f32, f32, f32), font_size: f32) {
         let mut columns = ProgressBar::new("", 0.0)
             .with_text_color(self.color)

@@ -1,6 +1,4 @@
-//! Embedded class icons with role-based tinting
-//!
-//! Icons are embedded as PNGs and only kept decoded at the sizes they are drawn at.
+//! Icons stay as PNGs, decoded only at the sizes they are drawn at.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -8,7 +6,6 @@ use std::sync::{Arc, LazyLock, Mutex};
 use crate::outlined_text::SURROUNDING;
 use crate::renderer::draw_scaled;
 
-/// One of the embedded icons
 #[derive(Clone, Copy)]
 pub struct ClassIcon {
     png: &'static [u8],
@@ -16,7 +13,6 @@ pub struct ClassIcon {
     tint: Option<[u8; 3]>,
 }
 
-/// RGBA pixels of an icon
 pub(crate) struct DecodedIcon {
     pub rgba: Vec<u8>,
     pub width: u32,
@@ -80,7 +76,6 @@ fn recolor(rgba: &mut [u8], color: [u8; 3]) {
     }
 }
 
-/// Role for determining icon tint color
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
     Tank,
@@ -109,7 +104,6 @@ impl From<baras_core::game_data::Role> for Role {
     }
 }
 
-// Embed all class icons at compile time
 static ICON_DATA: &[(&str, &[u8])] = &[
     ("assassin", include_bytes!("../assets/class/assassin.png")),
     ("bountyhunter", include_bytes!("../assets/class/bountyhunter.png")),
@@ -137,7 +131,6 @@ static ICON_DATA: &[(&str, &[u8])] = &[
     ("vanguard", include_bytes!("../assets/class/vanguard.png")),
 ];
 
-// Embed discipline icons at compile time
 static DISCIPLINE_ICON_DATA: &[(&str, &[u8])] = &[
     (
         "advanced-prototype",
@@ -210,7 +203,6 @@ static DISCIPLINE_ICON_DATA: &[(&str, &[u8])] = &[
     ("watchman", include_bytes!("../assets/discipline/watchman.png")),
 ];
 
-// Embed role icons at compile time
 static ROLE_ICON_DATA: &[(&str, &[u8])] = &[
     ("icon_tank", include_bytes!("../assets/role/icon_tank.png")),
     ("icon_heal", include_bytes!("../assets/role/icon_heal.png")),
@@ -222,70 +214,45 @@ fn find(icons: &[(&str, &'static [u8])], name: &str) -> Option<ClassIcon> {
     Some(ClassIcon { png, tint: None })
 }
 
-/// Map discipline icon names to their parent class icon names.
-/// This allows the overlay to resolve discipline-based icon names (e.g., "lightning")
-/// to the corresponding class silhouette PNG (e.g., "sorcerer").
 fn discipline_to_class(name: &str) -> Option<&'static str> {
     match name {
-        // Sorcerer
         "lightning" | "madness" | "corruption" => Some("sorcerer"),
-        // Assassin
         "hatred" | "darkness" | "deception" => Some("assassin"),
-        // Juggernaut
         "vengeance" | "immortal" | "rage" => Some("juggernaut"),
-        // Marauder
         "annihilation" | "carnage" | "fury" => Some("marauder"),
-        // Mercenary
         "arsenal" | "innovative-ordnance" | "bodyguard" => Some("mercenary"),
-        // Powertech
         "shield-tech" | "pyrotech" | "advanced-prototype" => Some("powertech"),
-        // Operative
         "concealment" | "lethality" | "medicine" => Some("operative"),
-        // Sniper
         "marksmanship" | "engineering" | "virulence" => Some("sniper"),
-        // Sage
         "telekinetics" | "seer" | "balance" => Some("sage"),
-        // Shadow
         "infiltration" | "kinetic-combat" | "serenity" => Some("shadow"),
-        // Guardian
         "focus" | "vigilance" | "defense" => Some("guardian"),
-        // Sentinel
         "combat" | "watchman" | "concentration" => Some("sentinel"),
-        // Commando
         "gunnery" | "assault-specialist" | "combat-medic" => Some("commando"),
-        // Vanguard
         "plasmatech" | "shield-specialist" | "tactics" => Some("vanguard"),
-        // Scoundrel
         "scrapper" | "ruffian" | "sawbones" => Some("scoundrel"),
-        // Gunslinger
         "sharpshooter" | "saboteur" | "dirty-fighting" => Some("gunslinger"),
         _ => None,
     }
 }
 
-/// Get a class icon by name. Accepts class names (e.g., "assassin", "assassin.png")
-/// or discipline names (e.g., "lightning", "lightning.png") which are resolved to
-/// their parent class icon.
+/// Accepts class or discipline names (resolved to the class), with or without `.png`
 pub fn get_class_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
     find(ICON_DATA, key).or_else(|| find(ICON_DATA, discipline_to_class(key)?))
 }
 
-/// Get a role icon by name (e.g., "icon_tank", "icon_heal", or "icon_tank.png")
 pub fn get_role_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
     find(ROLE_ICON_DATA, key)
 }
 
-/// Get a discipline icon by name (e.g., "lightning", "lightning.png").
-/// Returns `None` if the discipline is unknown.
 pub fn get_discipline_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
     find(DISCIPLINE_ICON_DATA, key)
 }
 
-/// Get a class icon as a role-colored silhouette (preserves alpha, all visible pixels
-/// set to the role's light tint color). Useful for overlays where icons sit on colored bars.
+/// Role-tinted silhouette, for icons on colored bars
 pub fn get_role_colored_class_icon(name: &str, role: Role) -> Option<ClassIcon> {
     let tint = Some(role.tint_color());
     Some(ClassIcon {
@@ -294,7 +261,6 @@ pub fn get_role_colored_class_icon(name: &str, role: Role) -> Option<ClassIcon> 
     })
 }
 
-/// Get a class icon as a white silhouette (preserves alpha, all visible pixels white)
 pub fn get_white_class_icon(name: &str) -> Option<ClassIcon> {
     let tint = Some([255; 3]);
     Some(ClassIcon {
@@ -303,7 +269,6 @@ pub fn get_white_class_icon(name: &str) -> Option<ClassIcon> {
     })
 }
 
-/// Decode PNG data to RGBA
 fn decode_png(data: &[u8]) -> Option<DecodedIcon> {
     let decoder = png::Decoder::new(std::io::Cursor::new(data));
     let mut reader = decoder.read_info().ok()?;

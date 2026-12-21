@@ -1,4 +1,3 @@
-//! Progress bar widget for displaying metrics
 #![allow(clippy::too_many_arguments)]
 use baras_types::frame_style::{BarTrack, MAX_BAR_GRADIENT};
 use tiny_skia::Color;
@@ -30,8 +29,6 @@ fn draw_cross(frame: &mut OverlayFrame, cx: f32, cy: f32, half: f32, scale: f32,
     }
 }
 
-/// Lighten a color by blending it toward white
-/// `amount` is 0.0 (no change) to 1.0 (full white)
 pub fn lighten_color(color: Color, amount: f32) -> Color {
     let amount = amount.clamp(0.0, 1.0);
     Color::from_rgba(
@@ -43,8 +40,6 @@ pub fn lighten_color(color: Color, amount: f32) -> Color {
     .unwrap_or(color)
 }
 
-/// Darken a color by blending it toward black, used as the trailing edge of a
-/// single-color gradient. `amount` is 0.0 (no change) to 1.0 (full black).
 pub fn darken_color(color: Color, amount: f32) -> Color {
     let factor = 1.0 - amount.clamp(0.0, 1.0);
     Color::from_rgba(
@@ -56,10 +51,6 @@ pub fn darken_color(color: Color, amount: f32) -> Color {
     .unwrap_or(color)
 }
 
-/// Draw the placeholder for a reserved icon slot: a square tinted darker than
-/// the paired bar with a small lighter diamond, so icon-less bars read as one
-/// piece with the icon column instead of leaving a hole or a detached gray
-/// block. Shared by every bar layout that reserves an icon column.
 pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32, bar_color: Color) {
     frame.fill_rounded_rect(x, y, w, h, radius, darken_color(bar_color, 0.5));
     frame.fill_diamond(
@@ -74,18 +65,9 @@ pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h
 const TRACK_DARKEN: f32 = 0.45;
 const TRACK_ALPHA: f32 = 1.0;
 
-/// Shallower darkening for the secondary (overdrawn) segment of a split bar, so
-/// the boss/adds boundary is a gentle step rather than a hard shadow where the
-/// primary's bright edge meets the secondary's dark edge.
+/// Shallower for a split bar's secondary segment: a gentle step at the boss/adds seam, not a hard shadow
 const SEAM_DARKEN: f32 = 0.25;
 
-/// A horizontal progress bar with label and optional center/right text
-///
-/// Layout options:
-/// - Label only: `| Name                    |`
-/// - Label + right: `| Name              Value |`
-/// - Label + center + right: `| Name    Center   Value |` (3-column, smaller font)
-/// - Label + center: `| Name           Center   |`
 #[derive(Debug, Clone)]
 pub struct ProgressBar {
     pub label: String,
@@ -93,24 +75,14 @@ pub struct ProgressBar {
     pub fill_color: Color,
     pub bg_color: Color,
     pub text_color: Color,
-    /// Optional text displayed in center (e.g., total value)
     pub center_text: Option<String>,
-    /// Optional text displayed on right (e.g., per-second rate)
     pub right_text: Option<String>,
-    /// Color of the right text; `None` uses `text_color`
     pub right_text_color: Option<Color>,
-    /// Optional split progress for boss/add visualization (0.0-1.0 relative to total progress)
-    /// When set, draws primary portion first, then secondary portion
+    /// Primary share (0.0-1.0) of the fill for boss/add bars; the rest is secondary
     pub split_progress: Option<f32>,
-    /// Optional custom color for the secondary (right) portion of split bars
-    /// If None, uses a lightened version of fill_color
     pub split_color: Option<Color>,
-    /// Optional offset for label text start position (for icon space)
     pub label_offset: f32,
-    /// Whether to render text in bold (default: false)
     pub bold_text: bool,
-    /// Fade the fill from a darkened `fill_color` (left) to itself (right), by
-    /// the frame style's `bar_gradient`. Set by overlays whose bars offer it
     pub gradient: bool,
     /// Outlined zone from the left edge: (share of the bar, share of one GCD cell, outline color)
     pub window: Option<(f32, f32, Color)>,
@@ -145,7 +117,6 @@ impl ProgressBar {
         }
     }
 
-    /// The bar of a list row: bold text in the overlay's text color
     pub fn for_list(frame: &OverlayFrame, label: impl Into<String>, progress: f32, color: Color) -> Self {
         Self::new(label, progress)
             .with_fill_color(color)
@@ -154,7 +125,6 @@ impl ProgressBar {
             .with_gradient(true)
     }
 
-    /// Draw the frame style's gradient on this bar
     pub(crate) fn with_gradient(mut self, gradient: bool) -> Self {
         self.gradient = gradient;
         self
@@ -170,13 +140,11 @@ impl ProgressBar {
         self
     }
 
-    /// Set offset for label text (to make room for icon)
     pub(crate) fn with_label_offset(mut self, offset: f32) -> Self {
         self.label_offset = offset;
         self
     }
 
-    /// Enable bold text rendering
     pub(crate) fn with_bold_text(mut self) -> Self {
         self.bold_text = true;
         self
@@ -192,53 +160,41 @@ impl ProgressBar {
         self
     }
 
-    /// Outline the bar from its left edge to `fraction` (a timer's "could land now" zone)
     pub(crate) fn with_window(mut self, fraction: f32, cell_fraction: f32, color: Color) -> Self {
         self.window = Some((fraction.clamp(0.0, 1.0), cell_fraction.max(0.0), color));
         self
     }
 
-    /// Draw an X where the right text goes (a timer whose ability is no longer coming)
     pub(crate) fn with_cross(mut self, color: Color) -> Self {
         self.cross = Some(color);
         self
     }
 
-    /// Set right text (e.g., per-second rate)
     pub fn with_right_text(mut self, text: impl Into<String>) -> Self {
         self.right_text = Some(text.into());
         self
     }
 
-    /// Color the right text differently from the label (e.g. a countdown)
     pub(crate) fn with_right_text_color(mut self, color: Color) -> Self {
         self.right_text_color = Some(color);
         self
     }
 
-    /// Set split progress for boss/add visualization
-    /// The value represents the primary portion as a fraction of total progress (0.0-1.0)
     pub fn with_split(mut self, primary_fraction: f32) -> Self {
         self.split_progress = Some(primary_fraction.clamp(0.0, 1.0));
         self
     }
 
-    /// Check if this is a 3-column layout (has both center and right text)
     fn is_three_column(&self) -> bool {
         self.center_text.is_some() && self.right_text.is_some()
     }
 
-    /// Draw a fill segment, applying the single-color gradient when enabled.
-    /// The gradient spans the rect's own width.
     fn draw_fill(&self, frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
         let darken = frame.style().bar_gradient.clamp(0.0, MAX_BAR_GRADIENT);
         self.draw_fill_span(frame, x, y, w, h, radius, color, x, x + w, darken);
     }
 
-    /// Draw a fill segment whose gradient spans `[grad_x0, grad_x1]` rather than
-    /// the rect itself, darkening the leading edge by `darken`. Used for the
-    /// secondary (overdrawn) portion of a split bar so its visible slice shows
-    /// its own dark→light fade with a softened seam.
+    /// Gradient spans `[grad_x0, grad_x1]`, not the rect, with the leading edge darkened by `darken`
     fn draw_fill_span(
         &self,
         frame: &mut OverlayFrame,
@@ -269,7 +225,6 @@ impl ProgressBar {
         }
     }
 
-    /// Render the progress bar to an OverlayFrame
     pub fn render(
         &self,
         frame: &mut OverlayFrame,
@@ -284,7 +239,6 @@ impl ProgressBar {
         let style_fill = frame.bar_color();
         let fill_color = style_fill.unwrap_or(self.fill_color);
 
-        // Draw the track: none, the bar's own dark one, or a dark shade of the fill
         let track = frame.style().bar_track;
         let track_tint = track == BarTrack::Tinted;
         match track {
@@ -297,22 +251,18 @@ impl ProgressBar {
             }
         }
 
-        // Draw fill (with optional split for primary/secondary visualization)
         let fill_width = width * self.progress;
         if fill_width > 0.0 {
             // Tinted tracks (StarParse look) draw one solid fill, no split
             if let Some(primary_fraction) = self.split_progress.filter(|_| !track_tint) {
-                // Split bar: draw full fill as secondary color, then primary on top
                 let secondary_color = self
                     .split_color
                     .filter(|_| style_fill.is_none())
                     .unwrap_or_else(|| lighten_color(fill_color, 0.4));
                 let primary_width = fill_width * primary_fraction;
 
-                // Secondary fills the full width (so outer corners stay rounded),
-                // but its gradient spans only the visible right segment so the
-                // secondary (e.g. blue shield) shows its own dark→light fade
-                // instead of just the light tail of a full-width gradient.
+                // Secondary spans the full width (outer corners stay rounded); its gradient only the visible
+                // segment, so it shows its own fade
                 self.draw_fill_span(
                     frame,
                     x,
@@ -326,12 +276,10 @@ impl ProgressBar {
                     SEAM_DARKEN,
                 );
 
-                // Draw primary segment on top (covers the secondary's left/padded region)
                 if primary_width > 0.0 {
                     self.draw_fill(frame, x, y, primary_width, height, radius, fill_color);
                 }
             } else {
-                // Normal single-color fill
                 self.draw_fill(frame, x, y, fill_width, height, radius, fill_color);
             }
         }
@@ -378,7 +326,6 @@ impl ProgressBar {
             frame.fill_rect(x, y + height - line, zone, line, color);
             frame.fill_rect(x, y, line, height, color);
             frame.fill_rect(x + zone - line, y, line, height, color);
-            // one cell per GCD, counted back from the zero
             for offset in gcd_dividers(zone, width * cell_fraction) {
                 frame.fill_rect(x + zone - offset - line / 2.0, y, line, height, color);
             }
@@ -398,7 +345,6 @@ impl ProgressBar {
         self.draw_texts(frame, (x, y, width, height), font_size);
     }
 
-    /// The label and columns of a bar covering `(x, y, width, height)`
     pub(super) fn draw_texts(
         &self,
         frame: &mut OverlayFrame,
@@ -411,13 +357,9 @@ impl ProgressBar {
         let is_three_col = self.is_three_column();
         let bold = self.bold_text;
 
-        // Use smaller font for 3-column layout to fit everything
         let effective_font_size = if is_three_col { font_size * 0.85 } else { font_size };
 
-        // Calculate column widths for proper layout
-        // 3-column: name gets ~45%, center gets ~27%, right gets ~28%
-        // 2-column with right text: name gets remaining space after right text
-        // 2-column with center only: name gets ~55%
+        // 3-column: name ~45%, center ~27%, right ~28%; center only: name ~55%
         let (name_width, right_start) = if is_three_col {
             let name_w = width * 0.42;
             let center_w = width * 0.29;
@@ -433,9 +375,8 @@ impl ProgressBar {
                 .max(0.0);
             (name_w, right_start)
         } else if let Some(ref right) = self.right_text {
-            // Measure actual right text width and give the rest to name
             let (right_width, _) = frame.measure_text_styled(right, effective_font_size, bold, false);
-            let right_reserved = right_width + text_padding * 3.0; // padding on both sides + gap
+            let right_reserved = right_width + text_padding * 3.0;
             let name_w = width - right_reserved;
             (name_w, x + name_w)
         } else if self.center_text.is_some() {
@@ -445,7 +386,6 @@ impl ProgressBar {
             (width - text_padding * 2.0, x)
         };
 
-        // Draw label on the left (truncated to fit, with optional offset for icon)
         let label_start = x + text_padding + self.label_offset;
         let available_for_label = name_width - text_padding * 2.0 - self.label_offset;
         let display_label =
@@ -494,7 +434,6 @@ impl ProgressBar {
             .with_bold(bold)
             .draw_middle(frame, label_start, middle);
 
-        // Draw right text (rightmost position)
         if let Some(right) = &self.right_text {
             let color = self.right_text_color.unwrap_or(self.text_color);
             TextLine::on_bar(right, effective_font_size, color)
@@ -503,7 +442,6 @@ impl ProgressBar {
                 .draw_middle(frame, x + width - text_padding * 2.0, middle);
         }
 
-        // Draw center text, right-aligned within its column, or in the bar without a right text
         if let Some(center) = &self.center_text {
             let column_end = if is_three_col { right_start } else { x + width };
             TextLine::on_bar(center, effective_font_size, self.text_color)

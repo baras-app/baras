@@ -1,5 +1,3 @@
-//! Platform screen capture used by raid-frame detection.
-//!
 //! Captures include the overlay itself, so callers blank it first.
 
 #[cfg(target_os = "windows")]
@@ -63,21 +61,16 @@ fn log_timing(
     );
 }
 
-/// A captured region, top-down, 4 bytes per pixel.
-///
-/// A scaled display returns more pixels than were asked for; downsampling would
-/// throw away detail recognition wants. Compare `width` against the requested
-/// width to recover the factor.
+/// Top-down, 4 bytes per pixel. A scaled display returns more pixels than asked for (kept for
+/// recognition detail): compare `width` with the requested width to recover the factor.
 #[derive(Debug)]
 pub struct CapturedImage {
     pub width: u32,
     pub height: u32,
-    /// RGBA, row-major, `width * height * 4` bytes.
     pub rgba: Vec<u8>,
 }
 
 impl CapturedImage {
-    /// Pixel at `(x, y)` as `(r, g, b, a)`, or `None` when out of bounds.
     pub fn pixel(&self, x: u32, y: u32) -> Option<(u8, u8, u8, u8)> {
         if x >= self.width || y >= self.height {
             return None;
@@ -87,9 +80,7 @@ impl CapturedImage {
         Some((pixel[0], pixel[1], pixel[2], pixel[3]))
     }
 
-    /// Copy a sub-rectangle out of this image, clamped to its bounds.
-    ///
-    /// Returns `None` when the requested rectangle lies entirely outside.
+    /// Clamped to its bounds; None when entirely outside
     pub fn crop(&self, x: i32, y: i32, width: u32, height: u32) -> Option<CapturedImage> {
         let expected = (self.width as usize)
             .checked_mul(self.height as usize)?
@@ -162,15 +153,10 @@ mod tests {
 
 #[derive(Debug)]
 pub enum CaptureError {
-    /// Display server or graphics API unreachable.
     ConnectionFailed(String),
-    /// The platform or compositor does not support region capture.
     Unsupported(String),
-    /// Screen capture needs user approval.
     PermissionRequired(String),
-    /// Requested region is empty or off-screen.
     InvalidRegion(String),
-    /// Capture was attempted but produced nothing usable.
     Failed(String),
 }
 
@@ -224,9 +210,7 @@ pub async fn enable_portal() -> Result<(), CaptureError> {
 
 impl std::error::Error for CaptureError {}
 
-/// Capture a screen region in global desktop coordinates.
-///
-/// The overlay must be hidden first — see the module docs.
+/// Global desktop coordinates; the overlay must be hidden first
 pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<CapturedImage, CaptureError> {
     if width == 0 || height == 0 {
         return Err(CaptureError::InvalidRegion(format!("{width}x{height} has no area")));

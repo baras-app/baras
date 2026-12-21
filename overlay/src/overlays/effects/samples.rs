@@ -1,5 +1,3 @@
-//! Example effects drawn in move mode
-
 use super::EffectEntry;
 use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_entity, sample_icon};
 

@@ -1,5 +1,3 @@
-//! Example casts drawn in move mode
-
 use std::collections::VecDeque;
 use std::time::Instant;
 

@@ -1,7 +1,3 @@
-//! Timer Bar Overlay
-//!
-//! Displays countdown timers for boss mechanics, ability cooldowns, etc.
-
 mod blocks;
 mod data;
 mod samples;
@@ -21,29 +17,24 @@ use crate::widgets::{
     IconBarRow, ListLayout, ProgressBar, ReadyPulses, darken_color, lighten_color, stacked_height, tile_icon,
 };
 
-/// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
-/// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
-/// A tie block: a thin outline in the overlay's text color, with the outlines of the rows inside faded
+/// Tie block outline in the text color; the rows inside get faded outlines
 const BLOCK_BORDER_WIDTH: f32 = 1.0;
 /// The block outline stays quiet: the countdown tab carries the block
 const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
 /// The countdown tab: the text color darkened to a muted gray, so a block never outshines other bars
 const BLOCK_TAB_DARKEN: f32 = 0.4;
-/// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
 const FLASH_REARM_SECS: f32 = 1.5;
-/// How far the flash lightens the user's border color (0-1)
 const FLASH_LIGHTEN: f32 = 0.7;
 
 /// Above this perceived brightness (0-1) a bar is light, and its window outline turns dark
 const LIGHT_BAR: f32 = 0.6;
 
-/// The window outline: the text color on dark and mid bars, black on light ones
 fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::Color {
     let brightness = 0.299 * bar.red() + 0.587 * bar.green() + 0.114 * bar.blue();
     if brightness > LIGHT_BAR {
@@ -57,7 +48,6 @@ fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::C
 const DROPPED_DARKEN: f32 = 0.55;
 const DROPPED_TEXT_ALPHA: f32 = 0.55;
 
-/// Timer bar overlay
 pub struct TimerOverlay {
     frame: OverlayFrame,
     config: TimerOverlayConfig,
@@ -70,7 +60,6 @@ pub struct TimerOverlay {
 }
 
 impl TimerOverlay {
-    /// Create a new timer overlay
     pub fn new(window_config: OverlayConfig, config: TimerOverlayConfig, label: &str) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label(label);
@@ -85,12 +74,10 @@ impl TimerOverlay {
         })
     }
 
-    /// Update the config
     pub fn set_config(&mut self, config: TimerOverlayConfig) {
         self.config = config;
     }
 
-    /// Update the data
     pub fn set_data(&mut self, data: TimerData) {
         self.data = data;
     }
@@ -119,12 +106,9 @@ impl TimerOverlay {
         }
     }
 
-    /// Render the overlay
     pub fn render(&mut self) {
         self.flashes.prune();
 
-        // Sort entries soonest-first so the window keeps the most urgent
-        // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
             level_blocks(&mut self.data.entries);
@@ -154,15 +138,13 @@ impl TimerOverlay {
         ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
     }
 
-    /// Bars that fit the window
     fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
         rows_that_fit(available, self.bar_height(), ENTRY_SPACING, usize::MAX)
     }
 
     fn render_rows(&mut self, entries: &[TimerEntry]) {
-        // When stacking from bottom, render the visible window in reverse so
-        // the soonest-to-expire entry sits at the bottom (closest to the eye).
+        // From the bottom, reversed so the soonest sits at the bottom
         let mut visible: Vec<&TimerEntry> = entries.iter().take(self.capacity()).collect();
         if self.config.stack_from_bottom {
             visible.reverse();
@@ -181,7 +163,6 @@ impl TimerOverlay {
             .then(|| color_from_rgba(self.config.border_color));
         let row = IconBarRow::new(&self.frame, bar_height, font_size, border);
 
-        // tie blocks: one outline, one countdown in a tab the rows stop short of
         let blocks = find_blocks(&visible);
         let tabs: Vec<(String, f32)> = blocks
             .iter()
@@ -217,7 +198,6 @@ impl TimerOverlay {
         self.frame.end_frame();
     }
 
-    /// One timer. `in_block`: its block's tab shows the time
     fn draw_bar(&mut self, entry: &TimerEntry, row: &IconBarRow, y: f32, in_block: bool) {
         let text_color = self.frame.text_color();
         let bar_color = color_from_rgba(entry.color);
@@ -230,7 +210,6 @@ impl TimerOverlay {
         let mut bar =
             ProgressBar::for_list(&self.frame, &entry.name, entry.progress(), bar_color).with_right_text(time);
         if entry.dropped {
-            // held still and dimmed, the X where its time was
             let mut dimmed = text_color;
             dimmed.apply_opacity(DROPPED_TEXT_ALPHA);
             bar = bar
@@ -255,7 +234,6 @@ impl TimerOverlay {
         }
     }
 
-    /// Outline around a block's bars, just outside them
     fn draw_block_outline(&mut self, row: &IconBarRow, y: f32, height: f32) {
         let scale = self.frame.scale_factor();
         let pad = (GROUP_PAD * scale).min(ENTRY_SPACING * 0.5);
@@ -279,13 +257,11 @@ impl TimerOverlay {
 
 impl Overlay for TimerOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
-        // Handle both TimersA and TimersB data (same data structure)
         let timer_data = match data {
             OverlayData::TimersA(d) | OverlayData::TimersB(d) => d,
             _ => return false,
         };
-        // Skip render only when transitioning empty → empty
-        // Active timers need every frame for smooth bar animation
+        // Skip only empty → empty: active timers need every frame for smooth bars
         let was_empty = self.data.entries.is_empty();
         let is_empty = timer_data.entries.is_empty();
         self.set_data(timer_data);
@@ -293,7 +269,6 @@ impl Overlay for TimerOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        // Handle both TimersA and TimersB config (same config structure)
         let (OverlayConfigUpdate::TimersA(timer_config, european)
         | OverlayConfigUpdate::TimersB(timer_config, european)) = config
         else {

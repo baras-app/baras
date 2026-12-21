@@ -1,7 +1,4 @@
-//! PvP Scorecard Overlay
-//!
-//! The local player's own scoreboard line for the current/last warzone match
-//! or arena round, as raw totals in the in-game scoreboard's order.
+//! The local player's scoreboard line for the current/last match, in the in-game scoreboard's order.
 
 mod data;
 
@@ -58,7 +55,6 @@ impl PvpScorecardOverlay {
         formatting::format_thousands_eu(&formatting::format_thousands(n), self.european_number_format)
     }
 
-    /// Label, value and value color, colored like the personal overlay's categories
     fn rows(&self, d: &PvpScorecardData, plain: Color) -> [(&'static str, String, Color); 7] {
         [
             ("Medals", d.medals.to_string(), colors::yellow()),

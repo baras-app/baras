@@ -1,9 +1,3 @@
-//! Effects Overlay
-//!
-//! Consolidated overlay for displaying effect icons with countdowns.
-//! Supports both horizontal (row) and vertical (column) layouts.
-//! Used for the Effects A, B and C overlays.
-
 mod data;
 mod samples;
 
@@ -27,31 +21,25 @@ const BASE_FONT_SIZE: f32 = 10.0;
 /// Icon-layout fonts track the configured icon size so countdown/stack text
 /// stays proportional; at the default 32px icon this equals BASE_FONT_SIZE.
 const ICON_FONT_RATIO: f32 = BASE_FONT_SIZE / 32.0;
-/// Bar mode dimensions (matches timer overlay style)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 /// Name and source/target text under the icons, relative to the font size
 const NAME_BELOW_SCALE: f32 = 0.85;
 const LABEL_BELOW_SCALE: f32 = 0.75;
 const BELOW_GAP: f32 = 2.0;
 
-/// Uptime placeholders, while the effect is not active
 const INACTIVE_FILL: [u8; 4] = [90, 90, 90, 200];
 const INACTIVE_BORDER: [u8; 4] = [160, 160, 160, 160];
 
-/// Effects overlay - displays effect icons in horizontal or vertical layout
 pub struct EffectsOverlay {
     frame: OverlayFrame,
     config: EffectsConfig,
     data: EffectsData,
-    /// Last rendered state for dirty checking: (effect_id, stacks, inactive, stack_priority, remaining_bits)
     last_rendered: Vec<(u64, u8, bool, bool, u32)>,
-    /// Header text: "Effects A", "Effects B" or "Effects C"
     title: String,
     european_number_format: bool,
 }
 
 impl EffectsOverlay {
-    /// Create a new effects overlay
     pub fn new(window_config: OverlayConfig, config: EffectsConfig, title: &str) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label(title);
@@ -66,23 +54,19 @@ impl EffectsOverlay {
         })
     }
 
-    /// Update the config
     pub(crate) fn set_config(&mut self, config: EffectsConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();
     }
 
-    /// Update the data
     pub fn set_data(&mut self, data: EffectsData) {
         self.data = data;
     }
 
-    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         let in_move_mode = self.frame.is_in_move_mode();
         if in_move_mode {
-            // Always repaint
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.effects);
@@ -119,7 +103,6 @@ impl EffectsOverlay {
         }
     }
 
-    /// Height of the name and source/target text under the horizontal icons
     fn below_icon_height(&self, effects: &[EffectEntry]) -> f32 {
         let font_size = self.font_size();
         let mut visible = effects.iter().take(self.capacity());
@@ -145,7 +128,6 @@ impl EffectsOverlay {
         }
     }
 
-    /// Entries that fit the window at the current scale
     fn capacity(&self) -> usize {
         let (available, size) = match self.config.layout {
             EffectsLayout::Horizontal => {
@@ -161,7 +143,6 @@ impl EffectsOverlay {
     }
 
     fn render_layout(&mut self, effects: &[EffectEntry]) {
-        // Skip render if nothing visible changed (but always render at least once)
         let capacity = self.capacity();
         let visible = effects.iter().take(capacity);
         let moving_pixels = match self.config.layout {
@@ -211,14 +192,11 @@ impl EffectsOverlay {
         self.frame.end_frame();
     }
 
-    /// Countdown text, unless the overlay or the effect hides it
     fn time_text(&self, effect: &EffectEntry) -> Option<String> {
         (self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0)
             .then(|| effect.format_time(self.european_number_format))
     }
 
-    /// Icon with the countdown in the center and the stacks in a corner, or
-    /// the other way around with stack priority
     fn draw_icon(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32) {
         let font_size = self.font_size();
         let stacks_first = (self.config.stack_priority || effect.stack_priority) && effect.stacks >= 1;
@@ -259,7 +237,6 @@ impl EffectsOverlay {
             icon: tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon),
             gray: effect.inactive,
             color: color_from_rgba(if effect.inactive { INACTIVE_FILL } else { effect.color }),
-            // The time elapsed
             dimmed: 1.0 - effect.progress(),
             border: if effect.inactive {
                 IconBorder::Color(color_from_rgba(INACTIVE_BORDER))
@@ -272,7 +249,6 @@ impl EffectsOverlay {
         tile.render(&mut self.frame, x, y, icon_size);
     }
 
-    /// Name and source/target centered under the icon
     fn draw_text_below(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32) {
         let font_size = self.font_size();
         let text_color = self.frame.text_color();
@@ -294,7 +270,6 @@ impl EffectsOverlay {
         }
     }
 
-    /// Name and source/target to the right of the icon, around its `middle`
     fn draw_text_beside(&mut self, effect: &EffectEntry, icon_right: f32, middle: f32) {
         let font_size = self.font_size();
         let line = |text, font_size| TextLine::new(text, font_size, self.frame.text_color(), TextLook::Heavy);
@@ -318,10 +293,8 @@ impl EffectsOverlay {
         let icon = tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon);
         let has_icon = icon.is_some();
 
-        // Label: optional name + optional source. With an icon the stack count
-        // is drawn inside the icon, otherwise it's prefixed to the label text.
-        // Name is optional, but always shown when there's no icon to
-        // identify the effect.
+        // With an icon the stack count is drawn inside it, else prefixed to the label.
+        // The name always shows when there's no icon to identify the effect.
         let mut label = String::new();
         if effect.stacks > 0 && !has_icon && !effect.stack_in_text {
             label.push_str(&format!("{}x ", effect.stacks));
@@ -337,7 +310,6 @@ impl EffectsOverlay {
             label.push_str(&format!(" ({entity})"));
         }
 
-        // Inactive uptime entries render as an empty gray bar
         let (bar_color, progress) = if effect.inactive {
             (color_from_rgba(INACTIVE_FILL), 0.0)
         } else {

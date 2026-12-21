@@ -1,5 +1,3 @@
-//! Example targets drawn in move mode
-
 use super::{DotEntry, DotTarget};
 use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_icon};
 

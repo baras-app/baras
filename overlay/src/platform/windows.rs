@@ -1,10 +1,5 @@
-//! Windows platform implementation for overlay windows
-//!
-//! Uses Win32 API to create transparent, always-on-top overlay windows
-//! with click-through support.
 #![allow(clippy::too_many_arguments)]
 
-// Debug logging macro - uses tracing for structured logging
 macro_rules! overlay_log {
     ($($arg:tt)*) => {
         tracing::debug!(target: "win_overlay", "{}", format!($($arg)*));
@@ -47,8 +42,6 @@ use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 // Standalone Monitor Enumeration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Raw monitor data collected during enumeration.
-/// Defined at module level so it can be used by both the enum callback and processing code.
 struct RawMonitor {
     device_name: String,
     x: i32,
@@ -58,7 +51,6 @@ struct RawMonitor {
     is_primary: bool,
 }
 
-/// Callback for EnumDisplayMonitors - collects monitor info into a Vec<RawMonitor>
 unsafe extern "system" fn enum_monitors_callback(
     hmonitor: HMONITOR,
     _hdc: HDC,
@@ -74,7 +66,6 @@ unsafe extern "system" fn enum_monitors_callback(
         if GetMonitorInfoW(hmonitor, &mut info.monitorInfo) != false {
             let rc = info.monitorInfo.rcMonitor;
 
-            // Convert device name (wide string) to String
             let name_len = info
                 .szDevice
                 .iter()
@@ -96,25 +87,10 @@ unsafe extern "system" fn enum_monitors_callback(
     }
 }
 
-/// Look up the stable hardware device path for a GDI display device name.
-///
-/// Uses the CCD API (`QueryDisplayConfig` + `DisplayConfigGetDeviceInfo`) to
-/// obtain the monitor's kernel device interface path, e.g.:
-/// `\\?\DISPLAY#DELA0B7#5&3a7fcf8c&0&UID8193#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}`
-///
-/// This path is stable across reboots, sleep/wake, and session changes because
-/// it is derived from the monitor's EDID (manufacturer + product code) and the
-/// PCI bus location of the adapter output — not from the GDI enumeration order.
-///
-/// # Arguments
-/// * `gdi_device_name` — the `szDevice` string from `MONITORINFOEXW`, e.g. `\\.\DISPLAY2`
-///
-/// # Returns
-/// `Some(path)` on success, `None` if the CCD API fails or returns no match
-/// (e.g. virtual/headless displays, some VM drivers).
+/// CCD monitor device path for a GDI name (`\\.\DISPLAY2`): stable across reboots, sleep and
+/// session changes (EDID + adapter PCI location), unlike GDI order. None on virtual/headless/VM displays.
 fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
     unsafe {
-        // Step 1: size the buffers
         let mut num_paths: u32 = 0;
         let mut num_modes: u32 = 0;
         let err = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut num_paths, &mut num_modes);
@@ -126,7 +102,6 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
             return None;
         }
 
-        // Step 2: query the display config
         let mut paths = vec![windows::Win32::Devices::Display::DISPLAYCONFIG_PATH_INFO::default(); num_paths as usize];
         let mut modes = vec![windows::Win32::Devices::Display::DISPLAYCONFIG_MODE_INFO::default(); num_modes as usize];
         let err = QueryDisplayConfig(
@@ -143,10 +118,8 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
         }
         paths.truncate(num_paths as usize);
 
-        // Normalize the GDI device name for comparison (trim null padding)
         let gdi_wide: Vec<u16> = gdi_device_name.encode_utf16().collect();
 
-        // Step 3: for each path, get the source name and compare to gdi_device_name
         for path in &paths {
             let mut src_name = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
                 header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
@@ -162,7 +135,6 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
                 continue;
             }
 
-            // Convert viewGdiDeviceName ([u16; 32]) to a comparable slice
             let src_len = src_name
                 .viewGdiDeviceName
                 .iter()
@@ -171,10 +143,9 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
             let src_slice = &src_name.viewGdiDeviceName[..src_len];
 
             if src_slice != gdi_wide.as_slice() {
-                continue; // not the right source
+                continue;
             }
 
-            // Step 4: found the matching source — now get the target device name
             let mut tgt_name = DISPLAYCONFIG_TARGET_DEVICE_NAME {
                 header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
                     r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
@@ -193,14 +164,13 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
                 return None;
             }
 
-            // Convert monitorDevicePath ([u16; 128]) to String
             let path_len = tgt_name
                 .monitorDevicePath
                 .iter()
                 .position(|&c| c == 0)
                 .unwrap_or(tgt_name.monitorDevicePath.len());
             if path_len == 0 {
-                return None; // empty path — treat as unsupported
+                return None;
             }
             let device_path = String::from_utf16_lossy(&tgt_name.monitorDevicePath[..path_len]).to_string();
             return Some(device_path);
@@ -214,22 +184,12 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
     }
 }
 
-/// Convert raw monitor data to MonitorInfo with stable hardware-path-based IDs.
-///
-/// ID priority:
-///   1. `monitorDevicePath` from CCD API — stable hardware identity tied to
-///      EDID manufacturer/product and PCI bus location.
-///   2. Geometry fingerprint `"WxH@X,Y"` — stable as long as the user does not
-///      rearrange monitors in Display Settings; used when the CCD API is
-///      unavailable (VMs, some headless drivers).
-///
-/// The raw GDI device name (`\\.\DISPLAYn`) is intentionally NOT used as the
-/// ID because Windows can reassign those numbers between sessions.
+/// ID: CCD device path, else geometry `WxH@X,Y` (VMs). Never the GDI `\\.\DISPLAYn`,
+/// which Windows reassigns between sessions.
 fn raw_monitors_to_info(raw_monitors: Vec<RawMonitor>) -> Vec<MonitorInfo> {
     raw_monitors
         .into_iter()
         .map(|raw| {
-            // Try CCD API first for a hardware-stable path, fall back to geometry fingerprint.
             let id = get_monitor_device_path(&raw.device_name).unwrap_or_else(|| {
                 overlay_log!(
                     "raw_monitors_to_info: CCD path unavailable for '{}', using geometry fingerprint",
@@ -250,8 +210,6 @@ fn raw_monitors_to_info(raw_monitors: Vec<RawMonitor>) -> Vec<MonitorInfo> {
         .collect()
 }
 
-/// Get all connected monitors without requiring an existing overlay window.
-/// This is useful for converting saved relative positions to absolute before spawning.
 pub fn get_all_monitors() -> Vec<MonitorInfo> {
     overlay_log!("get_all_monitors: enumerating displays...");
     let mut raw_monitors: Vec<RawMonitor> = Vec::new();
@@ -278,7 +236,6 @@ pub fn get_all_monitors() -> Vec<MonitorInfo> {
     monitors
 }
 
-/// Windows overlay implementation
 pub(crate) struct WindowsOverlay {
     hwnd: HWND,
     hdc_mem: HDC,
@@ -289,13 +246,12 @@ pub(crate) struct WindowsOverlay {
     x: i32,
     y: i32,
     pixel_data: Vec<u8>,
-    bgra_buffer: Vec<u8>, // Pre-allocated buffer for RGBA->BGRA conversion
-    content_dirty: bool,  // Track if pixel content changed
+    bgra_buffer: Vec<u8>,
+    content_dirty: bool,
     click_through: bool,
     snap: super::snap::Snap,
     position_dirty: bool,
 
-    // Interaction state
     pointer_x: i32,
     pointer_y: i32,
     is_dragging: bool,
@@ -306,16 +262,13 @@ pub(crate) struct WindowsOverlay {
     drag_enabled: bool,
     pending_click: Option<(f32, f32)>,
     region_press_held: bool,
-    /// Sub-rectangle that stays clickable while click-through is on.
     interactive_region: Option<(i32, i32, u32, u32)>,
     // WS_EX_TRANSPARENT is toggled when this changes.
     region_hot: bool,
-    // Drag tracking - uses screen coordinates for stable movement
     drag_start_screen_x: i32,
     drag_start_screen_y: i32,
     drag_start_win_x: i32,
     drag_start_win_y: i32,
-    // Resize tracking - uses client coordinates (size changes, not position)
     resize_start_x: i32,
     resize_start_y: i32,
     pending_width: u32,
@@ -323,13 +276,8 @@ pub(crate) struct WindowsOverlay {
     running: bool,
 }
 
-// NOTE: WindowsOverlay intentionally does NOT implement Send.
-// Win32 HWND handles must be used from the thread that created them.
-// The message queue is tied to the creating thread, so SetWindowLongPtrW,
-// PeekMessageW, and other window operations fail when called from a different thread.
-//
-// The spawn_overlay_with_factory function creates the overlay INSIDE the spawned
-// thread to ensure correct threading.
+// Not Send: HWNDs and their message queue belong to the creating thread,
+// so spawn_overlay_with_factory creates the overlay inside its thread.
 
 impl WindowsOverlay {
     fn register_class() -> Result<(), PlatformError> {
@@ -350,7 +298,7 @@ impl WindowsOverlay {
 
             let atom = RegisterClassExW(&wc);
             if atom == 0 {
-                // Class may already be registered, which is fine
+                // Already registered is fine
                 let err = std::io::Error::last_os_error();
                 if err.raw_os_error() != Some(1410) {
                     // ERROR_CLASS_ALREADY_EXISTS
@@ -394,7 +342,6 @@ impl WindowsOverlay {
 
             SelectObject(self.hdc_mem, self.hbitmap.into());
 
-            // Resize pixel buffers
             let size = (self.width * self.height * 4) as usize;
             self.pixel_data.resize(size, 0);
             self.bgra_buffer.resize(size, 0);
@@ -403,8 +350,7 @@ impl WindowsOverlay {
         Ok(())
     }
 
-    /// Frees the memory DC, then its bitmap (a bitmap still selected into a DC
-    /// cannot be deleted).
+    /// DC first: a bitmap still selected into a DC cannot be deleted
     fn release_dib_section(&mut self) {
         unsafe {
             if !self.hdc_mem.is_invalid() {
@@ -419,7 +365,6 @@ impl WindowsOverlay {
     }
 
     fn update_layered_window(&mut self) {
-        // Skip expensive pixel operations if content hasn't changed
         if !self.content_dirty {
             return;
         }
@@ -453,7 +398,6 @@ impl WindowsOverlay {
                 DIB_RGB_COLORS,
             );
 
-            // Use UpdateLayeredWindow for per-pixel alpha
             let pt_src = POINT { x: 0, y: 0 };
             let pt_dst = POINT { x: self.x, y: self.y };
             let size = windows::Win32::Foundation::SIZE {
@@ -487,7 +431,6 @@ impl WindowsOverlay {
         ResizeEdges::at(x as f64, y as f64, self.width, self.height)
     }
 
-    /// The pointer is over `edges`: light the grip and match the cursor
     fn hover(&mut self, edges: ResizeEdges) {
         // Mid-resize the grabbed edges hold, wherever the pointer is
         let edges = if self.is_resizing { self.resize_edges } else { edges };
@@ -505,8 +448,7 @@ impl WindowsOverlay {
         };
         unsafe {
             let handle = LoadCursorW(None, id).unwrap_or_default();
-            // window_proc re-applies it on WM_SETCURSOR, which would otherwise
-            // reset the class arrow on every move
+            // window_proc re-applies it on WM_SETCURSOR, or the class arrow returns on every move
             SetWindowLongPtrW(self.hwnd, GWLP_USERDATA, handle.0 as isize);
             SetCursor(Some(handle));
         }
@@ -535,7 +477,6 @@ impl WindowsOverlay {
         }
     }
 
-    /// Update partial click-through from the current cursor position.
     fn update_region_hot(&mut self) {
         if self.interactive_region.is_none() {
             if self.region_hot {
@@ -581,13 +522,9 @@ impl OverlayPlatform for WindowsOverlay {
         Self::register_class()?;
         overlay_log!("  Window class registered");
 
-        // Convert relative position to absolute screen coordinates
-        // Uses the shared resolution function for consistent fallback behavior
         let monitors = get_all_monitors();
         let (raw_x, raw_y) =
             super::resolve_absolute_position(config.x, config.y, config.target_monitor_id.as_deref(), &monitors);
-        // Clamp to ensure the overlay is visible on an actual monitor,
-        // not in a dead zone between monitors of different dimensions.
         let (abs_x, abs_y) = super::ensure_visible_on_monitor(raw_x, raw_y, config.width, config.height, &monitors);
         overlay_log!(
             "  Absolute position: ({},{}) target_monitor={:?}{}",
@@ -648,7 +585,7 @@ impl OverlayPlatform for WindowsOverlay {
             y: abs_y,
             pixel_data: vec![0u8; (config.width * config.height * 4) as usize],
             bgra_buffer: vec![0u8; (config.width * config.height * 4) as usize],
-            content_dirty: true, // Initial render needed
+            content_dirty: true,
             click_through: config.click_through,
             snap: super::snap::Snap::new(&config.namespace, config.snap_to_grid),
             position_dirty: false,
@@ -678,7 +615,6 @@ impl OverlayPlatform for WindowsOverlay {
         overlay.create_dib_section()?;
         overlay_log!("  DIB section created");
 
-        // Show window
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
@@ -711,11 +647,9 @@ impl OverlayPlatform for WindowsOverlay {
     }
 
     fn set_position(&mut self, x: i32, y: i32) {
-        // Clamp position to virtual screen bounds (all monitors combined)
         let monitors = self.get_monitors();
         let (clamped_x, clamped_y) = super::clamp_to_virtual_screen(x, y, self.width, self.height, &monitors);
 
-        // Skip if position unchanged
         if clamped_x == self.x && clamped_y == self.y {
             return;
         }
@@ -797,9 +731,7 @@ impl OverlayPlatform for WindowsOverlay {
         overlay_log!("HWND={:?}: set_drag_enabled({})", self.hwnd, enabled);
         self.drag_enabled = enabled;
         if !enabled {
-            // Cancel any in-progress drag
             self.is_dragging = false;
-            // Back to the arrow; move mode picks its cursor up on the next move
             self.hover(ResizeEdges::default());
         }
     }
@@ -857,7 +789,6 @@ impl OverlayPlatform for WindowsOverlay {
                     return false;
                 }
 
-                // Handle mouse messages for drag/resize
                 match msg.message {
                     WM_LBUTTONDOWN if self.click_through && self.region_hot => {
                         let x = (msg.lParam.0 & 0xFFFF) as i16 as i32;
@@ -884,8 +815,6 @@ impl OverlayPlatform for WindowsOverlay {
                             self.drag_enabled
                         );
 
-                        // Resize and drag are only available when drag_enabled (move mode)
-                        // When drag_enabled=false (rearrange mode), all clicks go to the overlay
                         if self.drag_enabled {
                             if self.is_in_interactive_region(x, y) {
                                 overlay_log!("  Click is inside the interactive region");
@@ -904,7 +833,6 @@ impl OverlayPlatform for WindowsOverlay {
                             } else {
                                 overlay_log!("  Starting drag");
                                 self.is_dragging = true;
-                                // Use screen coordinates for stable drag
                                 let mut pt = POINT::default();
                                 let _ = GetCursorPos(&mut pt);
                                 self.drag_start_screen_x = pt.x;
@@ -914,7 +842,6 @@ impl OverlayPlatform for WindowsOverlay {
                                 let _ = SetCapture(self.hwnd);
                             }
                         } else {
-                            // Drag disabled (rearrange mode) - report click to overlay
                             overlay_log!("  Storing pending click for overlay");
                             self.pending_click = Some((x as f32, y as f32));
                         }
@@ -923,7 +850,6 @@ impl OverlayPlatform for WindowsOverlay {
                         if self.is_dragging || self.is_resizing {
                             overlay_log!("HWND={:?}: WM_LBUTTONUP - ending drag/resize", self.hwnd);
                         }
-                        // Size is updated live during resize, no need to apply on release
                         self.region_press_held = false;
                         self.is_dragging = false;
                         self.is_resizing = false;
@@ -941,7 +867,7 @@ impl OverlayPlatform for WindowsOverlay {
                         }
 
                         if self.is_dragging {
-                            // Use screen coordinates for stable drag (no oscillation)
+                            // Screen coordinates for stable drag (no oscillation)
                             let mut pt = POINT::default();
                             let _ = GetCursorPos(&mut pt);
                             let dx = pt.x - self.drag_start_screen_x;
@@ -955,7 +881,6 @@ impl OverlayPlatform for WindowsOverlay {
                             );
                             self.set_position(x, y);
                         } else if self.is_resizing {
-                            // Resize uses client coordinates (size changes, position doesn't)
                             let (dx, dy) = self.resize_edges.mask(x - self.resize_start_x, y - self.resize_start_y);
                             let raw_w = (self.pending_width as i32 + dx)
                                 .max(MIN_OVERLAY_SIZE as i32)
@@ -966,13 +891,10 @@ impl OverlayPlatform for WindowsOverlay {
                             let (snapped_w, snapped_h) =
                                 self.snap.size(self.x, self.y, raw_w, raw_h, self.resize_edges, (0, 0));
 
-                            // Live resize - update immediately for visual feedback
                             if snapped_w != self.width || snapped_h != self.height {
                                 self.set_size(snapped_w, snapped_h);
-                                // Restore raw values for accurate delta accumulation
                                 self.pending_width = raw_w;
                                 self.pending_height = raw_h;
-                                // Update resize start for next delta
                                 self.resize_start_x = x;
                                 self.resize_start_y = y;
                             }
@@ -984,8 +906,6 @@ impl OverlayPlatform for WindowsOverlay {
                         return false;
                     }
                     _ => {
-                        // Log unexpected messages for debugging (but not too verbose)
-                        // Common messages to ignore: WM_NCHITTEST (132), WM_SETCURSOR (32), WM_PAINT (15)
                         if msg.message != 132 && msg.message != 32 && msg.message != 15 && msg.message != 512 {
                             overlay_log!("HWND={:?}: Unhandled message: {}", self.hwnd, msg.message);
                         }
@@ -999,7 +919,6 @@ impl OverlayPlatform for WindowsOverlay {
     }
 
     fn get_monitors(&self) -> Vec<MonitorInfo> {
-        // Reuse the standalone function for consistency
         get_all_monitors()
     }
 }
@@ -1018,20 +937,16 @@ impl Drop for WindowsOverlay {
     }
 }
 
-/// Window procedure for overlay windows
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
-        // A overlay still receives mouse input, but never takes
-        // focus from the SWTOR when being clicked.
+        // Mouse input without taking focus from SWTOR
         WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
         WM_NCHITTEST => {
-            // Return HTTRANSPARENT for click-through when in locked mode
-            // The actual click-through is handled by WS_EX_TRANSPARENT style
+            // Click-through is handled by WS_EX_TRANSPARENT
             LRESULT(HTCLIENT as isize)
         }
-        WM_ERASEBKGND => LRESULT(1), // Don't erase background
-        // Keep the cursor `hover` picked (stored in GWLP_USERDATA) instead of
-        // the class arrow; unset until the first hover
+        WM_ERASEBKGND => LRESULT(1),
+        // The cursor `hover` picked (GWLP_USERDATA), not the class arrow; unset until the first hover
         WM_SETCURSOR if (lparam.0 & 0xFFFF) as u32 == HTCLIENT => {
             let handle = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) };
             if handle == 0 {
@@ -1044,7 +959,6 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
     }
 }
 
-/// Convert a &str to a null-terminated wide string
 fn wide_string(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }

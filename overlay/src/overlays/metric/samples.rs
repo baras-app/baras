@@ -1,5 +1,3 @@
-//! Sample rows a metric overlay draws in move mode when it has nothing live.
-
 use std::sync::Arc;
 
 use baras_core::PlayerMetrics;

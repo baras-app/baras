@@ -1,7 +1,4 @@
-//! X11 platform implementation for overlay windows
-//!
-//! Uses XCB via x11rb for transparent, always-on-top overlay windows
-//! with click-through support. Requires a compositor for transparency.
+//! Requires a compositor for transparency.
 
 use std::fs::File;
 use std::os::fd::AsFd;
@@ -20,7 +17,6 @@ use x11rb::wrapper::ConnectionExt as _;
 use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 
-// Atoms needed for EWMH hints
 atom_manager! {
     pub AtomCollection: AtomCollectionCookie {
         _NET_WM_WINDOW_TYPE,
@@ -82,7 +78,6 @@ pub fn get_all_monitors() -> Vec<MonitorInfo> {
 // X11 Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// SHM buffer for efficient pixel transfer
 struct ShmBuffer {
     seg_id: shm::Seg,
     ptr: *mut u8,
@@ -103,11 +98,9 @@ pub struct X11Overlay {
     y: i32,
     depth: u8,
 
-    // Pixel buffers
-    pixel_data: Vec<u8>, // RGBA from renderer
+    pixel_data: Vec<u8>,
     shm_buffer: ShmBuffer,
 
-    // Interaction state
     click_through: bool,
     snap: super::snap::Snap,
     drag_enabled: bool,
@@ -123,13 +116,11 @@ pub struct X11Overlay {
     region_press_held: bool,
     interactive_region: Option<(i32, i32, u32, u32)>,
 
-    // Drag tracking (root coordinates for stability)
     drag_start_root_x: i32,
     drag_start_root_y: i32,
     drag_start_win_x: i32,
     drag_start_win_y: i32,
 
-    // Resize tracking
     resize_start_x: i32,
     resize_start_y: i32,
     pending_width: u32,
@@ -139,7 +130,6 @@ pub struct X11Overlay {
 }
 
 impl X11Overlay {
-    /// Find a 32-bit ARGB visual for transparency
     fn find_argb_visual(screen: &Screen) -> Option<(Visualid, u8)> {
         for depth in &screen.allowed_depths {
             if depth.depth == 32 {
@@ -153,18 +143,15 @@ impl X11Overlay {
         None
     }
 
-    /// Create a shared memory buffer for efficient pixel transfer
     fn create_shm_buffer(conn: &RustConnection, width: u32, height: u32) -> Result<ShmBuffer, PlatformError> {
         let size = (width * height * 4) as usize;
 
-        // Create anonymous shared memory
         let fd = memfd_create(c"baras-x11-buffer", MemfdFlags::CLOEXEC)
             .map_err(|e| PlatformError::BufferError(format!("memfd_create failed: {}", e)))?;
 
         rustix::fs::ftruncate(&fd, size as u64)
             .map_err(|e| PlatformError::BufferError(format!("ftruncate failed: {}", e)))?;
 
-        // Memory map it
         let ptr = unsafe {
             mmap(
                 std::ptr::null_mut(),
@@ -177,7 +164,6 @@ impl X11Overlay {
             .map_err(|e| PlatformError::BufferError(format!("mmap failed: {}", e)))?
         };
 
-        // Attach to X server
         let seg_id = conn
             .generate_id()
             .map_err(|e| PlatformError::BufferError(e.to_string()))?;
@@ -194,24 +180,20 @@ impl X11Overlay {
         })
     }
 
-    /// Recreate SHM buffer after resize
     fn recreate_shm_buffer(&mut self) -> Result<(), PlatformError> {
-        // Detach old segment
         let _ = self.conn.shm_detach(self.shm_buffer.seg_id);
         unsafe {
             rustix::mm::munmap(self.shm_buffer.ptr as *mut _, self.shm_buffer.size).ok();
         }
 
-        // Create new buffer
         self.shm_buffer = Self::create_shm_buffer(&self.conn, self.width, self.height)?;
         self.pixel_data.resize((self.width * self.height * 4) as usize, 0);
 
         Ok(())
     }
 
-    /// Set EWMH hints for overlay behavior
     fn setup_window_hints(&self) -> Result<(), PlatformError> {
-        // Window type: dock (stays on top, no decorations)
+        // Dock: stays on top, no decorations
         self.conn
             .change_property32(
                 PropMode::REPLACE,
@@ -222,7 +204,6 @@ impl X11Overlay {
             )
             .map_err(|e| PlatformError::Other(e.to_string()))?;
 
-        // Window state: above, skip taskbar/pager
         self.conn
             .change_property32(
                 PropMode::REPLACE,
@@ -240,10 +221,8 @@ impl X11Overlay {
         Ok(())
     }
 
-    /// Update input shape for click-through
     fn update_input_shape(&self) {
         if self.click_through {
-            // Empty input region - clicks pass through
             let _ = self.conn.shape_rectangles(
                 shape::SO::SET,
                 shape::SK::INPUT,
@@ -254,7 +233,6 @@ impl X11Overlay {
                 &[],
             );
         } else {
-            // Full window is interactive
             let rect = Rectangle {
                 x: 0,
                 y: 0,
@@ -308,7 +286,6 @@ impl X11Overlay {
         ids
     }
 
-    /// The pointer is over `edges`: light the grip and match the cursor
     fn hover(&mut self, edges: ResizeEdges) {
         // Mid-resize the grabbed edges hold, wherever the pointer is
         let edges = if self.is_resizing { self.resize_edges } else { edges };
@@ -336,7 +313,6 @@ impl OverlayPlatform for X11Overlay {
     fn new(config: OverlayConfig) -> Result<Self, PlatformError> {
         let (conn, screen_num) = x11rb::connect(None).map_err(|e| PlatformError::ConnectionFailed(e.to_string()))?;
 
-        // Intern atoms
         let atoms = AtomCollection::new(&conn)
             .map_err(|e| PlatformError::Other(e.to_string()))?
             .reply()
@@ -346,7 +322,6 @@ impl OverlayPlatform for X11Overlay {
         let screen = &setup.roots[screen_num];
         let root = screen.root;
 
-        // Check for required extensions
         conn.shape_query_version()
             .map_err(|_| PlatformError::UnsupportedFeature("Shape extension".into()))?
             .reply()
@@ -357,22 +332,18 @@ impl OverlayPlatform for X11Overlay {
             .reply()
             .map_err(|_| PlatformError::UnsupportedFeature("SHM extension".into()))?;
 
-        // Find 32-bit visual for transparency
         let (visual, depth) = Self::find_argb_visual(screen)
             .ok_or_else(|| PlatformError::UnsupportedFeature("32-bit ARGB visual".into()))?;
 
-        // Create colormap for 32-bit visual
         let colormap = conn.generate_id().map_err(|e| PlatformError::Other(e.to_string()))?;
         conn.create_colormap(ColormapAlloc::NONE, colormap, root, visual)
             .map_err(|e| PlatformError::Other(e.to_string()))?;
 
-        // Resolve absolute position
         let monitors = get_all_monitors();
         let (raw_x, raw_y) =
             super::resolve_absolute_position(config.x, config.y, config.target_monitor_id.as_deref(), &monitors);
         let (abs_x, abs_y) = super::ensure_visible_on_monitor(raw_x, raw_y, config.width, config.height, &monitors);
 
-        // Create window
         let window = conn.generate_id().map_err(|e| PlatformError::Other(e.to_string()))?;
 
         let win_aux = CreateWindowAux::new()
@@ -405,12 +376,10 @@ impl OverlayPlatform for X11Overlay {
         )
         .map_err(|e| PlatformError::Other(e.to_string()))?;
 
-        // Create graphics context
         let gc = conn.generate_id().map_err(|e| PlatformError::Other(e.to_string()))?;
         conn.create_gc(gc, window, &CreateGCAux::new())
             .map_err(|e| PlatformError::Other(e.to_string()))?;
 
-        // Create SHM buffer
         let shm_buffer = Self::create_shm_buffer(&conn, config.width, config.height)?;
 
         let resize_cursors = Self::create_resize_cursors(&conn);
@@ -454,7 +423,6 @@ impl OverlayPlatform for X11Overlay {
         overlay.setup_window_hints()?;
         overlay.update_input_shape();
 
-        // Map window
         overlay
             .conn
             .map_window(window)
@@ -512,7 +480,6 @@ impl OverlayPlatform for X11Overlay {
         self.pending_width = width;
         self.pending_height = height;
 
-        // Recreate SHM buffer for new size
         let _ = self.recreate_shm_buffer();
 
         let _ = self
@@ -545,7 +512,6 @@ impl OverlayPlatform for X11Overlay {
         self.drag_enabled = enabled;
         if !enabled {
             self.is_dragging = false;
-            // Back to the plain cursor; move mode picks it up on the next motion
             self.hover(ResizeEdges::default());
         }
     }
@@ -678,7 +644,6 @@ impl OverlayPlatform for X11Overlay {
 
                         if snapped_w != self.width || snapped_h != self.height {
                             self.set_size(snapped_w, snapped_h);
-                            // Restore raw values for accurate delta accumulation
                             self.pending_width = raw_w;
                             self.pending_height = raw_h;
                             self.resize_start_x = x;
@@ -706,7 +671,6 @@ impl OverlayPlatform for X11Overlay {
 
 impl Drop for X11Overlay {
     fn drop(&mut self) {
-        // Clean up SHM
         let _ = self.conn.shm_detach(self.shm_buffer.seg_id);
         unsafe {
             rustix::mm::munmap(self.shm_buffer.ptr as *mut _, self.shm_buffer.size).ok();

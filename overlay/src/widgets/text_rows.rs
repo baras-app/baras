@@ -1,14 +1,8 @@
-//! A column of text rows sharing one font size and one value grid
-//!
-//! [`TextRows::fit`] shrinks the text until every row fits the width and works
-//! out the positions; [`TextRows::draw`] draws them.
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::widgets::{CompoundLayout, CompoundRow, DIVIDER_THICKNESS, LabeledValue, draw_divider};
 
-/// Heading text relative to the other rows
 const HEADING_RATIO: f32 = 1.1;
 /// Smallest size heading text shrinks to before truncating
 const MIN_HEADING_SCALE: f32 = 0.55;
@@ -17,7 +11,6 @@ const MIN_LINE_RATIO: f32 = 1.1;
 
 pub(crate) enum TextRow {
     Separator,
-    /// Bold text without a label
     Heading {
         text: String,
         color: Color,
@@ -34,9 +27,7 @@ pub(crate) enum TextRow {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct TextRowsStyle {
     pub padding: f32,
-    /// Row font size before shrinking to fit
     pub font_size: f32,
-    /// Grows when the text would overlap the next row
     pub line_height: f32,
 }
 
@@ -47,7 +38,6 @@ pub(crate) struct TextRows {
     row_font: f32,
     heading_font: f32,
     style: TextRowsStyle,
-    /// Total height with the padding above and below
     pub height: f32,
 }
 
@@ -131,7 +121,6 @@ fn content_width(frame: &OverlayFrame, style: &TextRowsStyle) -> f32 {
     frame.width() as f32 - style.padding * 2.0
 }
 
-/// One size for all headings: the smallest any of them needs to fit
 fn fit_headings(frame: &mut OverlayFrame, rows: &[TextRow], width: f32, full_font: f32) -> f32 {
     let mut font = full_font;
     for row in rows {

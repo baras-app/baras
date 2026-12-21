@@ -1,8 +1,3 @@
-//! Raid Frame Overlay
-//!
-//! Displays a grid of player frames showing health, effects, and role icons.
-//! Supports click-to-swap rearrangement of frames.
-
 mod data;
 mod detect;
 mod effects;
@@ -30,18 +25,16 @@ use crate::widgets::colors;
 // Interaction Mode
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Interaction mode for the overlay
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InteractionMode {
     #[default]
-    Normal, // click_through = true, clicks pass through
-    Move,      // click_through = false, drag = move window
-    Rearrange, // click_through = false, click = swap slots
+    Normal,
+    Move,
+    Rearrange,
 }
 
 impl InteractionMode {
-    /// Only in rearrange mode: move mode is for aligning the frame, and the
-    /// button would sit in the middle of the drag surface.
+    /// Not in move mode: the button would sit in the middle of the drag surface
     fn shows_detect_button(self) -> bool {
         crate::capture::SUPPORTED && matches!(self, Self::Rearrange)
     }
@@ -53,56 +46,39 @@ impl InteractionMode {
 
 const FRAME_SPACING_MAX: f32 = 75.0;
 
-/// Frame backgrounds in rearrange mode are nearly transparent (~10%)
 const REARRANGE_ALPHA: u8 = 25;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Raid Overlay
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Minimum interval between renders in Normal mode (10 FPS = 100ms)
-/// This reduces CPU usage significantly while still providing smooth timer countdowns
+/// Normal mode render cap (10 FPS), enough for timer countdowns
 const RENDER_INTERVAL: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// The complete raid frame overlay
 pub struct RaidOverlay {
     frame: OverlayFrame,
-    /// Player frames indexed by slot position
     frames: Vec<RaidFrame>,
-    /// Grid layout configuration
     layout: RaidGridLayout,
-    /// Current interaction mode
     interaction_mode: InteractionMode,
-    /// Current swap selection state
     swap_state: SwapState,
-    /// Appearance configuration
     config: RaidOverlaySettings,
-    /// Dirty flag - when true, the overlay needs to be re-rendered
-    /// In rearrange mode, we skip rendering when this is false to save CPU
     needs_render: bool,
-    /// `visible_state()` of the current frames
     visible_state: u64,
-    /// Clock the ambiguous pulse runs off.
     pulse_since: Instant,
-    /// Last render timestamp for frame rate limiting
     last_render: Instant,
-    /// Pending registry actions to be sent to the service
     pending_registry_actions: Vec<RaidRegistryAction>,
     detection_result_rx: Option<std::sync::mpsc::Receiver<String>>,
-    /// Whether the current run has reported anything yet, so a sender that
-    /// dies silently can be told apart from one that finished.
+    /// Tells a sender that died silently apart from one that finished
     detection_result_seen: bool,
     detection_message: Option<(String, Instant)>,
 }
 
 impl RaidOverlay {
-    /// Create a new raid overlay
     pub fn new(window_config: OverlayConfig, config: RaidOverlaySettings) -> Result<Self, PlatformError> {
         let layout = RaidGridLayout::from_config(&config);
         let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Raid Frames");
 
-        // Initialize empty frames for all slots
         let capacity = layout.capacity() as usize;
         let frames = (0..capacity).map(|i| RaidFrame::empty(i as u8)).collect();
 
@@ -113,17 +89,16 @@ impl RaidOverlay {
             interaction_mode: InteractionMode::Normal,
             swap_state: SwapState::default(),
             config,
-            needs_render: true, // Initial render needed
+            needs_render: true,
             visible_state: 0,
             pulse_since: Instant::now(),
-            last_render: Instant::now() - RENDER_INTERVAL, // Allow immediate first render
+            last_render: Instant::now() - RENDER_INTERVAL,
             pending_registry_actions: Vec::new(),
             detection_result_rx: None,
             detection_result_seen: false,
             detection_message: None,
         };
 
-        // Establish correct initial state for Normal mode (background_alpha = 0)
         overlay.set_interaction_mode(InteractionMode::Normal);
         overlay.set_grid_steppers();
 
@@ -142,13 +117,11 @@ impl RaidOverlay {
     // Frame Management
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Swap two frames by slot index
     pub(crate) fn swap_frames(&mut self, a: u8, b: u8) {
         let a_idx = a as usize;
         let b_idx = b as usize;
 
         if a_idx < self.frames.len() && b_idx < self.frames.len() {
-            // Swap the frame contents but keep slot indices correct
             self.frames.swap(a_idx, b_idx);
             self.frames[a_idx].slot = a;
             self.frames[b_idx].slot = b;
@@ -156,7 +129,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Clear all frames (except self)
     pub(crate) fn clear_all_frames(&mut self) {
         for frame in &mut self.frames {
             if !frame.is_self {
@@ -166,25 +138,18 @@ impl RaidOverlay {
         self.needs_render = true;
     }
 
-    /// Update frames from data
-    ///
-    /// Important: Incoming data only contains occupied slots.
-    /// We must clear all frames first, then apply incoming data,
-    /// otherwise cleared slots retain their old content.
+    /// Incoming data has only occupied slots: clear every frame first or cleared slots keep old content
     pub fn set_frames(&mut self, new_frames: Vec<RaidFrame>) {
-        // First, clear all frames to empty state
         for frame in &mut self.frames {
             frame.clear();
         }
 
-        // Then apply incoming data (only occupied slots)
         for new_frame in new_frames {
             if let Some(existing) = self.frames.get_mut(new_frame.slot as usize) {
                 *existing = new_frame;
             }
         }
 
-        // Prune expired effects from all frames
         for frame in &mut self.frames {
             frame.prune_expired_effects();
         }
@@ -196,7 +161,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Changes when the frames would look different
     fn visible_state(&self) -> u64 {
         let size = self.effect_size();
         let mut state = DefaultHasher::new();
@@ -263,8 +227,7 @@ impl RaidOverlay {
         self.needs_render = true;
     }
 
-    /// The frame only shows them in move mode, bottom-center so the corners
-    /// stay free for lining up with the game's raid frame
+    /// Move mode only, bottom-center so the corners stay free for lining up with the game's raid frame
     fn set_grid_steppers(&mut self) {
         self.frame.set_steppers_centered(true);
         self.frame.set_steppers(vec![
@@ -283,8 +246,7 @@ impl RaidOverlay {
     // Interaction Mode
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Keep clicks around the button out of the window drag handler. Move mode
-    /// leaves the region to the frame, which owns it for the grid steppers
+    /// Keeps clicks on the button out of the drag handler; move mode leaves the region to the steppers
     fn refresh_interactive_region(&mut self) {
         if self.interaction_mode == InteractionMode::Move {
             return;
@@ -303,33 +265,29 @@ impl RaidOverlay {
         self.frame.set_interactive_region(region);
     }
 
-    /// Set the interaction mode
     pub fn set_interaction_mode(&mut self, mode: InteractionMode) {
         self.interaction_mode = mode;
         self.needs_render = true;
 
         match mode {
             InteractionMode::Normal => {
-                // Normal mode: fully transparent overlay, clicks pass through
                 self.frame.set_click_through(true);
                 self.frame.set_drag_enabled(true);
-                self.frame.set_background_alpha(0); // Fully transparent container
+                self.frame.set_background_alpha(0);
                 self.swap_state.cancel();
             }
             InteractionMode::Move => {
-                // Move mode: semi-transparent container, dashed frame borders for alignment
                 self.frame.set_click_through(false);
                 self.frame.set_drag_enabled(true);
-                self.frame.set_background_alpha(120); // Semi-transparent so overlay bounds are visible
+                self.frame.set_background_alpha(120);
                 self.swap_state.cancel();
                 // Drop the detect button's region; the frame sets the steppers' on its next draw
                 self.frame.set_interactive_region(None);
             }
             InteractionMode::Rearrange => {
-                // Rearrange mode: transparent container, clicks go to overlay for swapping
                 self.frame.set_click_through(false);
                 self.frame.set_drag_enabled(false);
-                self.frame.set_background_alpha(0); // Fully transparent container
+                self.frame.set_background_alpha(0);
             }
         }
 
@@ -340,16 +298,11 @@ impl RaidOverlay {
     // Rendering
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Render the overlay
-    ///
-    /// Only when something changed, except in move mode (responsive drag and resize)
     pub fn render(&mut self) {
         let now = Instant::now();
 
         match self.interaction_mode {
             InteractionMode::Rearrange => {
-                // Only render on state change (click, data update, etc.),
-                // unless a frame is pulsing and needs the clock.
                 let pulsing = self.frames.iter().any(|f| f.ambiguous);
                 let pulse_due = pulsing && now.duration_since(self.last_render) >= RENDER_INTERVAL;
                 if !self.needs_render && !pulse_due {
@@ -366,14 +319,12 @@ impl RaidOverlay {
             }
         }
 
-        // Clear dirty flag and update last render time
         self.needs_render = false;
         self.last_render = now;
 
         self.frame.begin_frame();
 
-        // Temporarily move frames out of self so we can pass &RaidFrame while
-        // also holding &mut self for drawing. No allocation — Vec header swap only.
+        // Taken out so &RaidFrame and &mut self can coexist; a Vec header swap, no allocation
         let frames = std::mem::take(&mut self.frames);
 
         for raid_frame in &frames {
@@ -396,16 +347,13 @@ impl RaidOverlay {
         self.frame.end_frame();
     }
 
-    /// Render a single player frame
     fn draw_slot(&mut self, raid_frame: &RaidFrame) {
         let bounds = self.slot_bounds(raid_frame.slot);
         let (x, y, w, h) = bounds;
         let radius = slot_radius(h);
 
         match self.interaction_mode {
-            // Fully invisible frames: only what is drawn on them shows
             InteractionMode::Normal => {}
-            // Dashed outlines for alignment, and where effects will go
             InteractionMode::Move => {
                 let (line_width, dash, gap) = (1.5, 6.0, 4.0);
                 let color = colors::raid_guide();
@@ -448,8 +396,7 @@ impl Overlay for RaidOverlay {
             // Before the layout: a resize pads the new grid with the new spacing
             self.config = raid_config;
             self.set_layout(layout, resize);
-            // background_alpha is owned by the interaction mode (set_interaction_mode),
-            // not by config — Normal/Rearrange = 0, Move = 120 (hardcoded).
+            // background_alpha belongs to the interaction mode, not config
             self.needs_render = true;
         }
     }
@@ -465,7 +412,6 @@ impl Overlay for RaidOverlay {
 
         self.poll_detection();
 
-        // Mark dirty if window was resized/moved (affects layout calculations)
         if self.frame.take_position_dirty() {
             self.needs_render = true;
         }
@@ -543,7 +489,6 @@ mod tests {
     #[test]
     fn detect_button_only_shows_in_rearrange_mode() {
         assert!(!InteractionMode::Normal.shows_detect_button());
-        // Move mode is for aligning the frame; the button stays out of it.
         assert!(!InteractionMode::Move.shows_detect_button());
         assert_eq!(
             InteractionMode::Rearrange.shows_detect_button(),

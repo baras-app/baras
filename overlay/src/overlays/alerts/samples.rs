@@ -1,5 +1,3 @@
-//! Example alerts drawn in move mode
-
 use super::AlertEntry;
 use crate::overlays::samples::{SAMPLE_ICON_ID, sample_icon};
 

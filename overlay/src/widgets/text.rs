@@ -1,5 +1,3 @@
-//! One line of text: cut to fit, aligned and placed
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
@@ -10,7 +8,6 @@ pub(super) const BASELINE_DROP: f32 = 0.35;
 /// Between the lines beside an icon
 const LINE_GAP: f32 = 2.0;
 
-/// What keeps text readable over what is behind it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextLook {
     /// Soft dark glow: on bars and the overlay's background
@@ -23,7 +20,6 @@ pub enum TextLook {
     Plain,
 }
 
-/// Which point of the text `x` is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
     Left,
@@ -55,7 +51,6 @@ impl<'a> TextLine<'a> {
         }
     }
 
-    /// Bold text on a bar
     pub fn on_bar(text: &'a str, font_size: f32, color: Color) -> Self {
         Self::new(text, font_size, color, TextLook::Glow).with_bold(true)
     }
@@ -70,13 +65,11 @@ impl<'a> TextLine<'a> {
         self
     }
 
-    /// Cut the text with "…" beyond this width
     pub(crate) fn with_max_width(mut self, max_width: f32) -> Self {
         self.max_width = Some(max_width.max(0.0));
         self
     }
 
-    /// Draw with the text's baseline at `y`, returning the width drawn
     pub fn draw(&self, frame: &mut OverlayFrame, x: f32, y: f32) -> f32 {
         let &Self {
             font_size, color, bold, ..
@@ -100,15 +93,13 @@ impl<'a> TextLine<'a> {
         width
     }
 
-    /// Draw with the text vertically centered on `middle`, returning the width drawn
     pub fn draw_middle(&self, frame: &mut OverlayFrame, x: f32, middle: f32) -> f32 {
         self.draw(frame, x, middle + self.font_size * BASELINE_DROP)
     }
 }
 
-/// Draw one or two lines at `x`, vertically centered together on an icon's
-/// `middle` and cut at the content's right edge. Returns the last line's right
-/// end and baseline
+/// One or two lines centered together on an icon's `middle`, cut at the content's right edge.
+/// Returns the last line's right end and baseline
 pub fn draw_beside_icon(frame: &mut OverlayFrame, x: f32, middle: f32, lines: &[TextLine]) -> (f32, f32) {
     let max_width = frame.width() as f32 - frame.edge_margin() - x;
     let height: f32 = lines.iter().map(|line| line.font_size).sum();
@@ -123,7 +114,6 @@ pub fn draw_beside_icon(frame: &mut OverlayFrame, x: f32, middle: f32, lines: &[
     end
 }
 
-/// Break `text` on spaces into lines that fit `max_width`; a longer word overflows
 pub fn wrap_words(frame: &mut OverlayFrame, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for word in text.split_whitespace() {
