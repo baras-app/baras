@@ -157,7 +157,8 @@ pub(super) fn Board(
                                 rsx! {
                                     tr {
                                         key: "{t.name}",
-                                        class: format!("{}{}", if pickable { "pick" } else { "" }, if is_active { " active" } else { "" }),
+                                        class: if pickable { "pick" },
+                                        class: if is_active { "active" },
                                         onclick: move |_| if let Some(h) = &on_pick { h.call(name.clone()) },
                                         td { class: "name", title: t.tip.as_deref().unwrap_or(&t.name),
                                             if let Some(icon) = t.icon.as_deref().and_then(get_class_icon) {

@@ -128,7 +128,9 @@ pub fn lock_filter_block(
                                             let key = key.clone();
                                             rsx! {
                                                 button {
-                                                    class: format!("op-mode tier-{}{}{}", t.to_lowercase(), if n == 0 { " none" } else { "" }, if lit { " lit" } else { "" }),
+                                                    class: "op-mode tier-{t.to_lowercase()}",
+                                                    class: if n == 0 { "none" },
+                                                    class: if lit { "lit" },
                                                     title: "{tier_short(t)}: {n} {noun} · click to show only them",
                                                     disabled: n == 0 && !lit,
                                                     onclick: move |_| filter.write().toggle(&key, t),

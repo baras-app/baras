@@ -110,7 +110,10 @@ pub fn DefensivesView(
                                 };
                                 rsx! {
                                     tr {
-                                        class: format!("dcd-row{}{}{}", if is_base { " base" } else { "" }, if is_picked { " picked" } else { "" }, if low { " low" } else { "" }),
+                                        class: "dcd-row",
+                                        class: if is_base { "base" },
+                                        class: if is_picked { "picked" },
+                                        class: if low { "low" },
                                         title: if low { "Few hits or little time: the rates are not reliable" } else { "" },
                                         onclick: move |_| if !is_base {
                                             let same = picked.peek().as_ref() == Some(&ids);

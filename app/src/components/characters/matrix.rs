@@ -49,7 +49,8 @@ pub fn TierPicks(tiers: Signal<[bool; 3]>) -> Element {
         div { class: "matrix-tier-picks", title: "Modes shown in the lockout matrix",
             for (i, t) in TIERS.iter().enumerate() {
                 button {
-                    class: format!("matrix-tier-pick tier-{}{}", t.to_lowercase(), if on[i] { " on" } else { "" }),
+                    class: "matrix-tier-pick tier-{t.to_lowercase()}",
+                    class: if on[i] { "on" },
                     onclick: move |_| {
                         let mut v = *tiers.read();
                         v[i] = !v[i];
