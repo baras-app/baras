@@ -1,5 +1,4 @@
 use crate::display::MONTHS;
-use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -14,9 +13,7 @@ use baras_types::history::PullRow;
 
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 
-use crate::components::echarts::{
-    dispose_chart, escape, init_chart, json_to_js, next_animation_frame, on_column_click, set_js_fn, set_option_replace,
-};
+use crate::components::echarts::{escape, on_column_click, set_js_fn, use_echart};
 
 /// Carried on every data item as `pick`, so the click handler only deserializes what ECharts hands back
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -375,84 +372,71 @@ fn options(rows: &[PullRow], kills_only: bool) -> [(&'static str, Option<Value>)
 
 #[component]
 pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<ChartPick>>, kills_only: bool) -> Element {
-    let [(_, dps), (_, ehps), (_, nights)] = options(&chronological(&pulls), kills_only);
+    // The charts keep their first build closure: the plain prop reaches them through a memo
+    let kills_only = use_memo(use_reactive!(|kills_only| kills_only));
+    let charts = use_memo(move || options(&chronological(&pulls), kills_only()));
+    let [dps, ehps, nights] = charts.read().each_ref().map(|(_, o)| o.is_some());
     // Click handlers live as long as the component; replaced on every refresh
-    let handlers: Rc<RefCell<Vec<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(Vec::new())));
-
-    // The effect keeps its first closure, so it rebuilds from the resource
-    // itself rather than capturing this render's options. The chart divs
-    // exist after this render; two frames give them a size.
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the options are built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let charts = options(&chronological(&pulls), kills_only);
+    let handlers: Rc<RefCell<[Option<Closure<dyn FnMut(JsValue)>>; 3]>> =
+        use_hook(|| Rc::new(RefCell::new([None, None, None])));
+    for (slot, id) in CHART_IDS.into_iter().enumerate() {
         let handlers = handlers.clone();
-        spawn(async move {
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let mut fresh = Vec::new();
-            for (id, option) in &charts {
-                match option {
-                    Some(option) => {
-                        if let (Some(chart), Some(js)) = (init_chart(id), json_to_js(option)) {
-                            if let Some(ticks) = option.get("_ticks") {
-                                apply_period_ticks(&js, ticks);
-                            } else {
-                                set_js_fn(
-                                    &js,
-                                    &["xAxis", "axisLabel", "formatter"],
-                                    "v",
-                                    "var p = v.split(' '); return p.length > 2 ? p[0] + ' ' + p[1] : v;",
-                                );
-                            }
-                            if option.get("_mmss").is_some() {
-                                let mmss = "var m = Math.floor(v / 60), s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
-                                set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", mmss);
-                                set_js_fn(&js, &["tooltip", "valueFormatter"], "v", mmss);
-                            }
-                            if option.get("_pull_tooltip").is_some() {
-                                set_js_fn(&js, &["tooltip", "formatter"], "params", PULL_TOOLTIP);
-                            }
-                            set_option_replace(&chart, &js);
-                            // A click anywhere in a pull's column picks it (what the tooltip shows)
-                            let handler = Closure::new(move |data: JsValue| {
-                                let hit =
-                                    js_sys::Reflect::get(&data, &JsValue::from_str("pick")).unwrap_or(JsValue::NULL);
-                                if let Ok(hit) = serde_wasm_bindgen::from_value::<ChartPick>(hit) {
-                                    // Outside the Dioxus runtime (JS callback), so never panic on a lock
-                                    let _ = pick.try_write().map(|mut w| {
-                                        *w = if w.as_ref() == Some(&hit) { None } else { Some(hit) };
-                                    });
-                                }
-                            });
-                            on_column_click(&chart, &handler);
-                            fresh.push(handler);
-                        }
-                    }
-                    None => dispose_chart(id),
-                }
-            }
-            *handlers.borrow_mut() = fresh;
-        });
-    });
-    use_drop(|| {
-        for id in CHART_IDS {
-            dispose_chart(id);
-        }
-    });
+        use_echart(
+            id,
+            move || charts.read()[slot].1.clone(),
+            move |chart, js, option| {
+                handlers.borrow_mut()[slot] = Some(prepare_pull_chart(chart, js, option, pick));
+            },
+        );
+    }
 
     // Still fetching: an empty card, not the "nothing recorded" text
     let loading = pulls.read().is_none();
     rsx! {
         div { class: "history-charts",
-            ChartSlot { id: DPS_ID, has_data: dps.is_some(), loading, empty: "No DPS recorded for you on these pulls" }
-            ChartSlot { id: EHPS_ID, has_data: ehps.is_some(), loading, empty: "No healing recorded for you on these pulls" }
-            ChartSlot { id: NIGHTS_ID, has_data: nights.is_some(), loading, empty: "No pulls" }
+            ChartSlot { id: DPS_ID, has_data: dps, loading, empty: "No DPS recorded for you on these pulls" }
+            ChartSlot { id: EHPS_ID, has_data: ehps, loading, empty: "No healing recorded for you on these pulls" }
+            ChartSlot { id: NIGHTS_ID, has_data: nights, loading, empty: "No pulls" }
         }
     }
+}
+
+/// Formatters for one pull chart; a click anywhere in a pull's column picks it (what the tooltip shows)
+fn prepare_pull_chart(
+    chart: &JsValue,
+    js: &JsValue,
+    option: &Value,
+    mut pick: Signal<Option<ChartPick>>,
+) -> Closure<dyn FnMut(JsValue)> {
+    if let Some(ticks) = option.get("_ticks") {
+        apply_period_ticks(js, ticks);
+    } else {
+        set_js_fn(
+            js,
+            &["xAxis", "axisLabel", "formatter"],
+            "v",
+            "var p = v.split(' '); return p.length > 2 ? p[0] + ' ' + p[1] : v;",
+        );
+    }
+    if option.get("_mmss").is_some() {
+        let mmss = "var m = Math.floor(v / 60), s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
+        set_js_fn(js, &["yAxis", "axisLabel", "formatter"], "v", mmss);
+        set_js_fn(js, &["tooltip", "valueFormatter"], "v", mmss);
+    }
+    if option.get("_pull_tooltip").is_some() {
+        set_js_fn(js, &["tooltip", "formatter"], "params", PULL_TOOLTIP);
+    }
+    let handler = Closure::new(move |data: JsValue| {
+        let hit = js_sys::Reflect::get(&data, &JsValue::from_str("pick")).unwrap_or(JsValue::NULL);
+        if let Ok(hit) = serde_wasm_bindgen::from_value::<ChartPick>(hit) {
+            // Outside the Dioxus runtime (JS callback), so never panic on a lock
+            let _ = pick.try_write().map(|mut w| {
+                *w = if w.as_ref() == Some(&hit) { None } else { Some(hit) };
+            });
+        }
+    });
+    on_column_click(chart, &handler);
+    handler
 }
 
 /// Keyed on `has_data` so the host is recreated (and the ECharts instance re-bound) on change

@@ -12,9 +12,7 @@ use super::pvp_trends::{
     AXIS_COMPACT, METRICS, TOOLTIP, chronological, match_click, option, set_match_labels, use_match_opener,
 };
 use super::pvp_winrate;
-use crate::components::echarts::{
-    dispose_chart, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
-};
+use crate::components::echarts::{set_js_fn, use_echart};
 use crate::components::modal::Modal;
 
 const ZOOM_ID: &str = "hist-pvp-zoom";
@@ -39,48 +37,44 @@ impl Zoomed {
 pub(super) fn PvpChartZoom(rows: ReadSignal<Vec<PvpMatchRow>>, chart: Zoomed, on_close: EventHandler<()>) -> Element {
     let european = crate::state::use_european();
     let clicked = use_match_opener();
-    // The effect keeps its first closure: read the plain props through a memo
+    // The chart keeps its first build closure: read the plain props through a memo
     let props = use_memo(use_reactive!(|(european, chart)| (european, chart)));
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
-    use_effect(move || {
-        let (european, chart) = props();
-        let rows = rows.read();
-        let (mut opt, tooltip, compact_axis) = match chart {
-            Zoomed::Metric(i) => {
-                let mut opt = option(&METRICS[i], &chronological(&rows), european);
-                opt["grid"] = json!({ "left": 56, "right": 20, "top": 40, "bottom": 32 });
-                opt["xAxis"]["axisLabel"]["fontSize"] = json!(11);
-                opt["yAxis"]["axisLabel"]["fontSize"] = json!(11);
-                opt["yAxis"]["splitNumber"] = json!(5);
-                opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
-                (opt, TOOLTIP, true)
-            }
-            Zoomed::WinRate => {
-                let Some(mut opt) = pvp_winrate::option(&rows) else {
-                    return;
-                };
-                pvp_winrate::enlarge(&mut opt);
-                (opt, pvp_winrate::TOOLTIP, false)
-            }
-        };
-        opt["title"]["textStyle"]["fontSize"] = json!(14);
-        let handler = handler.clone();
-        spawn(async move {
-            // The dialog exists after this render; two frames give it a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            if let (Some(chart), Some(js)) = (init_chart(ZOOM_ID), json_to_js(&opt)) {
-                set_js_fn(&js, &["tooltip", "formatter"], "params", tooltip);
-                if compact_axis {
-                    set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
+    use_echart(
+        ZOOM_ID,
+        move || {
+            let (european, chart) = props();
+            let rows = rows.read();
+            let mut opt = match chart {
+                Zoomed::Metric(i) => {
+                    let mut opt = option(&METRICS[i], &chronological(&rows), european);
+                    opt["grid"] = json!({ "left": 56, "right": 20, "top": 40, "bottom": 32 });
+                    opt["xAxis"]["axisLabel"]["fontSize"] = json!(11);
+                    opt["yAxis"]["axisLabel"]["fontSize"] = json!(11);
+                    opt["yAxis"]["splitNumber"] = json!(5);
+                    opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
+                    opt
                 }
-                set_match_labels(&js, &opt, 12);
-                set_option_replace(&chart, &js);
-                *handler.borrow_mut() = Some(match_click(&chart, clicked));
+                Zoomed::WinRate => {
+                    let mut opt = pvp_winrate::option(&rows)?;
+                    pvp_winrate::enlarge(&mut opt);
+                    opt
+                }
+            };
+            opt["title"]["textStyle"]["fontSize"] = json!(14);
+            Some(opt)
+        },
+        move |chart, js, opt| {
+            if matches!(props.peek().1, Zoomed::Metric(_)) {
+                set_js_fn(js, &["tooltip", "formatter"], "params", TOOLTIP);
+                set_js_fn(js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
+            } else {
+                set_js_fn(js, &["tooltip", "formatter"], "params", pvp_winrate::TOOLTIP);
             }
-        });
-    });
-    use_drop(|| dispose_chart(ZOOM_ID));
+            set_match_labels(js, opt, 12);
+            *handler.borrow_mut() = Some(match_click(chart, clicked));
+        },
+    );
 
     rsx! {
         Modal {

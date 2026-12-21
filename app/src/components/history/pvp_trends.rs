@@ -14,11 +14,8 @@ use baras_types::history::{PvpMatchRow, PvpStats};
 use super::charts::{axis_text, chart_title, chart_tooltip, grid_lines};
 use super::overview::short_ts;
 use super::pvp_zoom::{PvpChartZoom, Zoomed};
-use crate::components::echarts::{
-    dispose_chart, escape, init_chart, json_to_js, next_animation_frame, on_column_click, set_js_fn, set_option_replace,
-};
+use crate::components::echarts::{escape, on_column_click, set_js_fn, use_echart};
 use crate::components::use_file_opener;
-use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
 // HTML, so the theme's variables resolve there
@@ -283,52 +280,27 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
     let european = crate::state::use_european();
     let clicked = use_match_opener();
     let has_data = rows.read().iter().filter(|r| r.stats.is_some()).count() >= 2;
-    // The effect keeps its first closure: read the plain prop through a memo
+    // The charts keep their first build closure: read the plain prop through a memo
     let eu = use_memo(use_reactive!(|european| european));
-    let handlers: Rc<RefCell<Vec<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(Vec::new())));
     let mut zoomed = use_signal(|| None::<usize>);
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the options are built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let european = eu();
-        let rows = rows.read();
-        let matches = chronological(&rows);
-        let options: Vec<(&'static str, Option<Value>)> = METRICS
-            .iter()
-            .map(|m| (m.id, (matches.len() >= 2).then(|| option(m, &matches, european))))
-            .collect();
-        let handlers = handlers.clone();
-        spawn(async move {
-            // The hosts exist after this render; two frames give them a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let mut fresh = Vec::new();
-            for (id, option) in &options {
-                let Some(option) = option else {
-                    dispose_chart(id);
-                    continue;
-                };
-                let (Some(chart), Some(js)) = (init_chart(id), json_to_js(option)) else {
-                    continue;
-                };
-                set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
-                set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
-                set_match_labels(&js, option, 5);
-                set_option_replace(&chart, &js);
-                let handler = match_click(&chart, clicked);
-                fresh.push(handler);
-            }
-            *handlers.borrow_mut() = fresh;
-        });
-    });
-    use_drop(|| {
-        for m in &METRICS {
-            dispose_chart(m.id);
-        }
-    });
+    for m in &METRICS {
+        // Click handler lives as long as the component; replaced on every refresh
+        let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
+        use_echart(
+            m.id,
+            move || {
+                let rows = rows.read();
+                let matches = chronological(&rows);
+                (matches.len() >= 2).then(|| option(m, &matches, eu()))
+            },
+            move |chart, js, option| {
+                set_js_fn(js, &["tooltip", "formatter"], "params", TOOLTIP);
+                set_js_fn(js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
+                set_match_labels(js, option, 5);
+                *handler.borrow_mut() = Some(match_click(chart, clicked));
+            },
+        );
+    }
 
     rsx! {
         if has_data {

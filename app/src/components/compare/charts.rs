@@ -6,10 +6,9 @@ use baras_types::formatting::{format_thousands, format_thousands_eu};
 
 use super::metric::Metric;
 use super::rotation::VIEW_SECS;
-use crate::components::echarts::{
-    TOOLTIP_ROWS_JS, dispose_chart, escape, init_chart, json_to_js, next_animation_frame, register_x_click, set_js_fn,
-    set_option_replace,
-};
+use wasm_bindgen::JsValue;
+
+use crate::components::echarts::{TOOLTIP_ROWS_JS, escape, register_x_click, set_js_fn, use_echart};
 use crate::components::history::{axis_text, chart_tooltip, grid_lines, legend_text};
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
@@ -191,28 +190,24 @@ fn y_axis(name: &str) -> Value {
     })
 }
 
-fn render(id: &str, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
-    let (Some(chart), Some(js)) = (init_chart(id), json_to_js(option)) else {
-        return;
-    };
+fn prepare(id: &'static str, chart: &JsValue, js: &JsValue, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
     set_js_fn(
-        &js,
+        js,
         &["tooltip", "formatter"],
         "params",
         &format!("{TOOLTIP_ROWS_JS}{tooltip}"),
     );
-    set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", CLOCK);
+    set_js_fn(js, &["xAxis", "axisLabel", "formatter"], "v", CLOCK);
     match option["yAxis"].as_array() {
         Some(axes) => {
             for i in 0..axes.len() {
-                set_js_fn(&js, &["yAxis", &i.to_string(), "axisLabel", "formatter"], "v", SHORT);
+                set_js_fn(js, &["yAxis", &i.to_string(), "axisLabel", "formatter"], "v", SHORT);
             }
         }
-        None => set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", SHORT),
+        None => set_js_fn(js, &["yAxis", "axisLabel", "formatter"], "v", SHORT),
     }
-    set_option_replace(&chart, &js);
     if let Some(mut at) = jump {
-        register_x_click(id, &chart, move |x| at.set(x as f32 - VIEW_SECS / 2.0));
+        register_x_click(id, chart, move |x| at.set(x as f32 - VIEW_SECS / 2.0));
     }
 }
 
@@ -229,7 +224,7 @@ pub(super) fn OverTime(
     #[props(default)] burst: bool,
 ) -> Element {
     let european = crate::state::use_european();
-    // Props are plain values and the effect keeps its first closure, so it
+    // Props are plain values and the charts keep their first build closure, so it
     // reads them through a memo
     let data = use_memo(use_reactive!(|(
         a,
@@ -243,62 +238,61 @@ pub(super) fn OverTime(
     )| (
         a, b, start_a, start_b, metric, names, european, burst
     )));
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the option is built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
+    // Both options come from one pass over the series; colors resolve from CSS, so the theme is read
+    let theme = try_use_context::<ActiveTheme>();
+    let options = use_memo(move || {
+        if let Some(ActiveTheme(t)) = theme {
             t.read();
         }
         let (a, b, start_a, start_b, metric, names, european, burst) = data();
-        spawn(async move {
-            // The hosts exist after this render; two frames give them a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let (la, lb) = (totals(&a, start_a), totals(&b, start_b));
-            let max_t = la.last().map_or(0.0, |p| p.0).max(lb.last().map_or(0.0, |p| p.0));
-            let (c1, c2) = side_colors();
-            let mut rate = base(max_t, 34);
-            rate["legend"] = json!({ "top": 4, "right": 10, "textStyle": legend_text() });
-            let running = y_axis(&format!("Running {}", metric.unit()));
-            let mut series = vec![
-                rate_series(&names.0, &la, &c1, european),
-                rate_series(&names.1, &lb, &c2, european),
-            ];
-            if burst {
-                // The legend moves to the middle, clear of both axis names
-                if let Some(l) = rate["legend"].as_object_mut() {
-                    l.remove("right");
-                }
-                rate["legend"]["left"] = json!("center");
-                let mut right = running;
-                right["position"] = json!("right");
-                right["splitLine"] = json!({ "show": false });
-                right["nameTextStyle"]["align"] = json!("right");
-                rate["yAxis"] = json!([y_axis(&format!("Burst {}", metric.unit())), right]);
-                rate["grid"]["right"] = json!(56);
-                for s in &mut series {
-                    s["yAxisIndex"] = json!(1);
-                }
-                series.push(burst_series(&names.0, &la, &c1, european));
-                series.push(burst_series(&names.1, &lb, &c2, european));
-            } else {
-                rate["yAxis"] = running;
+        let (la, lb) = (totals(&a, start_a), totals(&b, start_b));
+        let max_t = la.last().map_or(0.0, |p| p.0).max(lb.last().map_or(0.0, |p| p.0));
+        let (c1, c2) = side_colors();
+        let mut rate = base(max_t, 34);
+        rate["legend"] = json!({ "top": 4, "right": 10, "textStyle": legend_text() });
+        let running = y_axis(&format!("Running {}", metric.unit()));
+        let mut series = vec![
+            rate_series(&names.0, &la, &c1, european),
+            rate_series(&names.1, &lb, &c2, european),
+        ];
+        if burst {
+            // The legend moves to the middle, clear of both axis names
+            if let Some(l) = rate["legend"].as_object_mut() {
+                l.remove("right");
             }
-            rate["series"] = json!(series);
-            render(RATE_ID, &rate, jump, TOOLTIP);
-
-            let mut lead = base(max_t, 30);
-            // Times line up under the rate chart, which has a right axis with bursts
-            lead["grid"]["right"] = rate["grid"]["right"].clone();
-            lead["yAxis"] = y_axis(lead_words(metric).0);
-            lead["series"] = lead_series(&la, &lb, &names, metric, european);
-            render(LEAD_ID, &lead, jump, LEAD_TOOLTIP);
-        });
+            rate["legend"]["left"] = json!("center");
+            let mut right = running;
+            right["position"] = json!("right");
+            right["splitLine"] = json!({ "show": false });
+            right["nameTextStyle"]["align"] = json!("right");
+            rate["yAxis"] = json!([y_axis(&format!("Burst {}", metric.unit())), right]);
+            rate["grid"]["right"] = json!(56);
+            for s in &mut series {
+                s["yAxisIndex"] = json!(1);
+            }
+            series.push(burst_series(&names.0, &la, &c1, european));
+            series.push(burst_series(&names.1, &lb, &c2, european));
+        } else {
+            rate["yAxis"] = running;
+        }
+        rate["series"] = json!(series);
+        let mut lead = base(max_t, 30);
+        // Times line up under the rate chart, which has a right axis with bursts
+        lead["grid"]["right"] = rate["grid"]["right"].clone();
+        lead["yAxis"] = y_axis(lead_words(metric).0);
+        lead["series"] = lead_series(&la, &lb, &names, metric, european);
+        (rate, lead)
     });
-    use_drop(|| {
-        dispose_chart(RATE_ID);
-        dispose_chart(LEAD_ID);
-    });
+    use_echart(
+        RATE_ID,
+        move || Some(options.read().0.clone()),
+        move |chart, js, option| prepare(RATE_ID, chart, js, option, jump, TOOLTIP),
+    );
+    use_echart(
+        LEAD_ID,
+        move || Some(options.read().1.clone()),
+        move |chart, js, option| prepare(LEAD_ID, chart, js, option, jump, LEAD_TOOLTIP),
+    );
     let (class, title) = match jump {
         Some(_) => (
             "hist-chart-surface compare-jump",

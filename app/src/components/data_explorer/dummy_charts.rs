@@ -11,11 +11,9 @@ use baras_types::{DummyParse, GcdAnalysis};
 
 use crate::components::ability_icon::{AbilityIcon, fetch_icon_url};
 use crate::components::echarts::{
-    TOOLTIP_ROWS_JS, dispose_chart, escape, get_chart, init_chart, json_to_js, next_animation_frame, set_chart_option,
-    set_js_fn, set_option_replace,
+    TOOLTIP_ROWS_JS, escape, get_chart, json_to_js, set_chart_option, set_js_fn, use_echart,
 };
 use crate::components::mirror_names::{display_id, display_name};
-use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
 const TIMELINE_ID: &str = "dummy-gcd-timeline";
@@ -152,7 +150,6 @@ pub(super) fn PressTimeline(
 ) -> Element {
     let european = crate::state::use_european();
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
-    let active_theme = try_use_context::<ActiveTheme>();
     // Icons for the tooltip, looked up once per parse and naming preference
     use_effect(move || {
         let ids: BTreeSet<i64> = parse
@@ -176,35 +173,25 @@ pub(super) fn PressTimeline(
             }
         });
     });
-    use_effect(move || {
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let Some(option) = parse
-            .read()
-            .as_ref()
-            .and_then(|p| p.as_ref())
-            .map(|p| timeline_option(p, selected(), european))
-        else {
-            return;
-        };
-        let handler = handler.clone();
-        spawn(async move {
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let (Some(chart), Some(js)) = (init_chart(TIMELINE_ID), json_to_js(&option)) else {
-                return;
-            };
-            set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", MMSS_JS);
-            set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", "return v + ' s';");
-            set_js_fn(&js, &["series", "0", "renderItem"], "params, api", PRESS_BLOCK_JS);
+    use_echart(
+        TIMELINE_ID,
+        move || {
+            let parse = parse.read();
+            parse
+                .as_ref()
+                .and_then(|p| p.as_ref())
+                .map(|p| timeline_option(p, selected(), european))
+        },
+        move |chart, js, _| {
+            set_js_fn(js, &["xAxis", "axisLabel", "formatter"], "v", MMSS_JS);
+            set_js_fn(js, &["yAxis", "axisLabel", "formatter"], "v", "return v + ' s';");
+            set_js_fn(js, &["series", "0", "renderItem"], "params, api", PRESS_BLOCK_JS);
             set_js_fn(
-                &js,
+                js,
                 &["tooltip", "formatter"],
                 "params",
                 &format!("{TOOLTIP_ROWS_JS}{TIMELINE_TOOLTIP}"),
             );
-            set_option_replace(&chart, &js);
             let pick = Closure::new(move |index: JsValue| {
                 let hit = index.as_f64().map(|i| i as usize);
                 // Outside the Dioxus runtime (JS callback), so never panic on a lock
@@ -213,10 +200,10 @@ pub(super) fn PressTimeline(
                     .map(|mut w| *w = if *w == hit { None } else { hit });
             });
             let install = js_sys::Function::new_with_args("chart, cb", NEAREST_CLICK_JS);
-            let _ = install.call2(&JsValue::NULL, &chart, pick.as_ref().unchecked_ref());
+            let _ = install.call2(&JsValue::NULL, chart, pick.as_ref().unchecked_ref());
             *handler.borrow_mut() = Some(pick);
-        });
-    });
+        },
+    );
     // An empty merge redraws the blocks without resetting the zoom
     use_effect(move || {
         let id = hovered().map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
@@ -227,7 +214,6 @@ pub(super) fn PressTimeline(
             set_chart_option(&chart, &js_sys::Object::new());
         }
     });
-    use_drop(|| dispose_chart(TIMELINE_ID));
 
     rsx! {
         div { class: "overview-chart-box",
@@ -392,42 +378,34 @@ const HISTOGRAM_TOOLTIP: &str = "var d = params.data;\
 #[component]
 pub(super) fn IntervalDensity(parse: Resource<Option<DummyParse>>, hovered: ReadSignal<Option<i64>>) -> Element {
     let european = crate::state::use_european();
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let hover = hovered();
-        let option = parse.read().as_ref().and_then(|p| p.as_ref()).and_then(|p| {
+    use_echart(
+        DENSITY_ID,
+        move || {
+            let hover = hovered();
+            let parse = parse.read();
+            let p = parse.as_ref().and_then(|p| p.as_ref())?;
             let gaps = hover.map(|id| ability_gaps(&p.gcd, id)).filter(|g| !g.is_empty());
             match gaps {
-                Some(gaps) => Some((histogram_option(&p.gcd, &gaps, european), true)),
-                None => density_option(&p.gcd).map(|o| (o, false)),
+                Some(gaps) => Some(histogram_option(&p.gcd, &gaps, european)),
+                None => density_option(&p.gcd),
             }
-        });
-        spawn(async move {
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let Some((option, histogram)) = option else {
-                return dispose_chart(DENSITY_ID);
-            };
-            if let (Some(chart), Some(js)) = (init_chart(DENSITY_ID), json_to_js(&option)) {
-                set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", "return v + ' s';");
-                let body = if histogram { HISTOGRAM_TOOLTIP } else { DENSITY_TOOLTIP };
-                set_js_fn(
-                    &js,
-                    &["tooltip", "formatter"],
-                    "params",
-                    &format!("{TOOLTIP_ROWS_JS}{ORDINAL_JS}{body}"),
-                );
-                if histogram {
-                    set_js_fn(&js, &["series", "0", "renderItem"], "params, api", HIST_BAR_JS);
-                }
-                set_option_replace(&chart, &js);
+        },
+        |_, js, option| {
+            // Only the histogram draws its own bars
+            let histogram = option["series"][0]["type"] == "custom";
+            set_js_fn(js, &["xAxis", "axisLabel", "formatter"], "v", "return v + ' s';");
+            let body = if histogram { HISTOGRAM_TOOLTIP } else { DENSITY_TOOLTIP };
+            set_js_fn(
+                js,
+                &["tooltip", "formatter"],
+                "params",
+                &format!("{TOOLTIP_ROWS_JS}{ORDINAL_JS}{body}"),
+            );
+            if histogram {
+                set_js_fn(js, &["series", "0", "renderItem"], "params, api", HIST_BAR_JS);
             }
-        });
-    });
-    use_drop(|| dispose_chart(DENSITY_ID));
+        },
+    );
 
     let read = parse.read();
     let Some(gcd) = read.as_ref().and_then(|p| p.as_ref()).map(|p| &p.gcd) else {
