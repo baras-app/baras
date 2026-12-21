@@ -79,7 +79,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
                     tracing::warn!("PendingUpdate mutex poisoned, recovering");
                     poisoned.into_inner()
                 })
-                .take()
+                .clone()
         })
         .ok_or("No pending update available")?;
 
