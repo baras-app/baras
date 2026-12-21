@@ -20,6 +20,7 @@ use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::overview_table::pct_tier;
+use crate::components::sort::{SortTh, use_sort};
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::use_file_opener;
 
@@ -163,8 +164,7 @@ pub fn DummyTab(backfill: Backfill, state: crate::types::Ui) -> Element {
     let compare = use_context::<crate::components::compare::CompareCtl>();
     let mut filter = use_signal(DummyFilter::default);
     let paged = use_paged("dummy");
-    let mut sort_key = use_signal(|| DummySort::Date);
-    let mut sort_desc = use_signal(|| true);
+    let sort = use_sort(DummySort::Date, true);
     let mut show_hidden = use_signal(|| false);
 
     let mut parses = use_resource(|| async move { api::get_dummy_parses().await.unwrap_or_default() });
@@ -202,33 +202,16 @@ pub fn DummyTab(backfill: Backfill, state: crate::types::Ui) -> Element {
         rows.extend(hidden);
     }
     rows.sort_by(|a, b| {
-        let ord = match *sort_key.read() {
+        let ord = match sort.key() {
             DummySort::Date => a.timestamp.cmp(&b.timestamp),
             DummySort::Dps => a.dps.cmp(&b.dps),
             DummySort::Apm => a.apm.total_cmp(&b.apm),
             DummySort::Ttk => a.duration_seconds.cmp(&b.duration_seconds),
         };
-        if *sort_desc.read() { ord.reverse() } else { ord }
+        sort.apply(ord)
     });
-    let mut on_sort = move |key: DummySort| {
-        if *sort_key.read() == key {
-            sort_desc.toggle();
-        } else {
-            sort_key.set(key);
-            sort_desc.set(key != DummySort::Ttk);
-        }
-    };
-    let by_day = *sort_key.read() == DummySort::Date;
+    let by_day = sort.key() == DummySort::Date;
     let mut last_day = None;
-    let sort_class = move |k: DummySort| {
-        if *sort_key.read() != k {
-            "sortable-header"
-        } else if *sort_desc.read() {
-            "sortable-header sorted desc"
-        } else {
-            "sortable-header sorted asc"
-        }
-    };
 
     let characters = distinct(all.iter().map(|r| r.character.clone()));
     let disciplines = distinct(all.iter().filter_map(|r| r.discipline.clone()));
@@ -382,13 +365,13 @@ pub fn DummyTab(backfill: Backfill, state: crate::types::Ui) -> Element {
                     table { class: "pull-history-table",
                         thead {
                             tr {
-                                th { class: sort_class(DummySort::Date), onclick: move |_| on_sort(DummySort::Date), "Date" }
+                                SortTh { sort, col: DummySort::Date, "Date" }
                                 th { "Character" }
                                 th { "Discipline" }
                                 th { "Dummy HP" }
-                                th { class: sort_class(DummySort::Ttk), onclick: move |_| on_sort(DummySort::Ttk), "TTK" }
-                                th { class: sort_class(DummySort::Dps), onclick: move |_| on_sort(DummySort::Dps), "DPS" }
-                                th { class: sort_class(DummySort::Apm), onclick: move |_| on_sort(DummySort::Apm), "APM" }
+                                SortTh { sort, col: DummySort::Ttk, asc_first: true, "TTK" }
+                                SortTh { sort, col: DummySort::Dps, "DPS" }
+                                SortTh { sort, col: DummySort::Apm, "APM" }
                                 th { "Crit" }
                                 th { "Crit Dmg" }
                                 th {}

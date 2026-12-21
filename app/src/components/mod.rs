@@ -57,6 +57,7 @@ pub mod session_status;
 pub mod settings;
 pub mod sidebar_header;
 pub mod slider;
+pub mod sort;
 pub mod sound_picker;
 pub mod threat;
 pub mod timer_prefs_notice;
