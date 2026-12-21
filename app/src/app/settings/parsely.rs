@@ -1,13 +1,13 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::super::helpers::{add_parsely_guild, remove_parsely_guild};
 use super::rows::{SettingRow, SettingsGroup};
-use crate::types::AppConfig;
 
 #[component]
-pub(super) fn ParselySettings(config: Signal<AppConfig>) -> Element {
+pub(super) fn ParselySettings() -> Element {
+    let config = use_config().value;
     let guilds = config.read().parsely.guilds.clone();
     let mut guild_input = use_signal(String::new);
     let mut username = use_signal(|| config.read().parsely.username.clone());

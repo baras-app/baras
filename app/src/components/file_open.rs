@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
-use crate::state::UiSessionStateStoreExt;
+use crate::state::{UiSessionStateStoreExt, use_session};
 use crate::types::{MainTab, Ui};
 
 #[derive(Clone, Copy)]
@@ -80,8 +80,9 @@ impl FileOpener {
     }
 }
 
-pub fn use_file_opener_provider(is_live_tailing: Signal<bool>, ui_state: Ui) -> FileOpener {
+pub fn use_file_opener_provider(ui_state: Ui) -> FileOpener {
     let toast = use_toast();
+    let is_live_tailing = use_session().live_tailing;
     use_context_provider(|| FileOpener {
         loading: Signal::new_in_scope(None, ScopeId::ROOT),
         is_live_tailing,

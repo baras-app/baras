@@ -2,11 +2,12 @@ use dioxus::prelude::*;
 
 use super::replay_maps::ReplayMapSettings;
 use super::rows::{SettingsGroup, SwitchRow};
-use crate::state::{Config, HistoryStateStoreExt, UiSessionStateStoreExt};
-use crate::types::{AppConfig, Ui};
+use crate::state::{Config, HistoryStateStoreExt, UiSessionStateStoreExt, use_config};
+use crate::types::Ui;
 
 #[component]
-pub(super) fn StatisticsSection(config: Signal<AppConfig>, ui_state: Ui) -> Element {
+pub(super) fn StatisticsSection(ui_state: Ui) -> Element {
+    let config = use_config().value;
     rsx! {
         SettingsGroup { id: "set-stats", title: "Statistics",
             SwitchRow {

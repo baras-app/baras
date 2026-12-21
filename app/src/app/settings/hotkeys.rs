@@ -1,13 +1,11 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::rows::{SettingRow, SettingsGroup};
 use crate::api;
 use crate::components::HotkeyInput;
 use baras_types::HotkeySettings;
-
-use crate::types::AppConfig;
 
 const IN_APP_SHORTCUTS: [(&str, &str); 9] = [
     ("Esc", "Close the topmost dialog, drawer or fullscreen view"),
@@ -43,7 +41,8 @@ fn hotkey_row(
 }
 
 #[component]
-pub(super) fn HotkeysSection(config: Signal<AppConfig>) -> Element {
+pub(super) fn HotkeysSection() -> Element {
+    let config = use_config().value;
     let ocr_enabled = config.read().ocr_enabled && !super::super::helpers::is_macos();
     let hotkeys = use_signal(|| config.read().hotkeys.clone());
     let wayland = use_resource(api::is_wayland_session);

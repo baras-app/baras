@@ -1,12 +1,11 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config, use_session};
 
 use super::onedrive_note::OneDriveNote;
 use super::rows::{SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::AppConfig;
 
 /// "16.2 GB" from a megabyte up, "850.0 MB" below
 fn size_label(bytes: u64) -> String {
@@ -19,11 +18,13 @@ fn size_label(bytes: u64) -> String {
 }
 
 #[component]
-pub(super) fn LogFolderSection(config: Signal<AppConfig>, mut is_watching: Signal<bool>) -> Element {
+pub(super) fn LogFolderSection() -> Element {
+    let config = use_config().value;
+    let mut is_watching = use_session().watching;
     let mut toast = use_toast();
     let mut size = use_signal(|| 0u64);
     let mut count = use_signal(|| 0usize);
-    let mut auto_scan = use_signal(|| config.read().auto_scan_history);
+    let auto_scan = use_memo(move || config.read().auto_scan_history);
     use_future(move || async move {
         size.set(api::get_log_directory_size().await);
         count.set(api::get_log_file_count().await);
@@ -76,7 +77,6 @@ pub(super) fn LogFolderSection(config: Signal<AppConfig>, mut is_watching: Signa
                 hint: "Adds them to Statistics without opening each one",
                 checked: auto_scan(),
                 on_change: move |on: bool| {
-                    auto_scan.set(on);
                     Config::save("settings", move |cfg| cfg.auto_scan_history = on);
                 },
             }

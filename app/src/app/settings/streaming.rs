@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::state::use_config;
+
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{AppConfig, OverlayType, WEB_OVERLAY_URL};
+use crate::types::{OverlayType, WEB_OVERLAY_URL};
 
 /// Read by the browser source page (`stream_overlay.rs`)
 const URL_OPTIONS: [(&str, &str); 4] = [
@@ -23,7 +25,8 @@ fn overlays() -> impl Iterator<Item = OverlayType> {
 }
 
 #[component]
-pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
+pub(super) fn StreamingSection() -> Element {
+    let config = use_config().value;
     let mut toast = use_toast();
     let mut enabled = use_signal(|| config.read().web_overlay_enabled);
     rsx! {

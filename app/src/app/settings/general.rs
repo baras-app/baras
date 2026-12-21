@@ -1,20 +1,21 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::segmented::Segmented;
 use crate::components::{NumberInput, ToastSeverity, use_toast};
 use crate::display::Display;
-use crate::types::{AppConfig, Ui};
+use crate::types::Ui;
 
 #[component]
-pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Element {
+pub(super) fn GeneralSection(mut ui_state: Ui) -> Element {
+    let config = use_config().value;
     let mut toast = use_toast();
     let display = use_context::<Display>();
     let d = display.settings.read().clone();
-    let mut minimize_to_tray = use_signal(|| config.read().minimize_to_tray);
+    let minimize_to_tray = use_memo(move || config.read().minimize_to_tray);
     // The reset hour lives in characters.json with the rest of the character data
     let mut reset_hour = use_resource(|| async move { api::get_lockout_reset_hour().await.unwrap_or(12) });
 
@@ -24,7 +25,6 @@ pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Ele
                 label: "Minimize to Tray on Close",
                 checked: minimize_to_tray(),
                 on_change: move |on: bool| {
-                    minimize_to_tray.set(on);
                     Config::save("settings", move |cfg| cfg.minimize_to_tray = on);
                 },
             }

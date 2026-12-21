@@ -103,7 +103,7 @@ pub fn App() -> Element {
         ..
     } = sess;
     let ui_state = use_store(UiSessionState::default);
-    let opener = use_file_opener_provider(is_live_tailing, ui_state);
+    let opener = use_file_opener_provider(ui_state);
     use_backend_events(sess, config, overlay_status, ui_state, opener);
     let selected_boss_id = use_signal(|| None::<String>);
 
@@ -1032,10 +1032,7 @@ pub fn App() -> Element {
                 // Settings Tab
                 // ─────────────────────────────────────────────────────────────
                 if active_tab() == MainTab::Settings {
-                    SettingsPage {
-                        ui_state,
-                        is_watching,
-                    }
+                    SettingsPage { ui_state }
                 }
 
                 // ─────────────────────────────────────────────────────────────

@@ -1,19 +1,19 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::super::helpers::is_linux;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{Slider, ToastSeverity, use_toast};
-use crate::types::AppConfig;
 
 #[component]
-pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
+pub(super) fn AudioSection() -> Element {
+    let config = use_config().value;
     let mut toast = use_toast();
-    let mut enabled = use_signal(|| config.read().audio.enabled);
+    let enabled = use_memo(move || config.read().audio.enabled);
     let mut volume = use_signal(|| config.read().audio.volume);
-    let mut tts = use_signal(|| config.read().audio.tts_enabled);
+    let tts = use_memo(move || config.read().audio.tts_enabled);
     let tts_hint = if is_linux() {
         "Reads alerts aloud when no sound is set (needs espeak)"
     } else {
@@ -26,7 +26,6 @@ pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
                 label: "Sound",
                 checked: enabled(),
                 on_change: move |on: bool| {
-                    enabled.set(on);
                     Config::save("settings", move |cfg| cfg.audio.enabled = on);
                 },
                 button {
@@ -63,7 +62,6 @@ pub(super) fn AudioSection(config: Signal<AppConfig>) -> Element {
                 dim: !enabled(),
                 checked: tts(),
                 on_change: move |on: bool| {
-                    tts.set(on);
                     Config::save("settings", move |cfg| cfg.audio.tts_enabled = on);
                 },
                 button {

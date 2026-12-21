@@ -32,13 +32,13 @@ use parsely::ParselySettings;
 use statistics::StatisticsSection;
 use streaming::StreamingSection;
 
-use crate::state::{Config, use_config};
+use crate::state::use_config;
 use crate::types::Ui;
 
 #[component]
-pub(super) fn SettingsPage(ui_state: Ui, is_watching: Signal<bool>) -> Element {
+pub(super) fn SettingsPage(ui_state: Ui) -> Element {
     // Sections seed their controls from it; nothing renders before the first load, so controls never flash defaults
-    let Config { value: config, loaded } = use_config();
+    let loaded = use_config().loaded;
     let mut active = use_signal(|| SECTIONS[0].0);
 
     if !loaded() {
@@ -61,17 +61,17 @@ pub(super) fn SettingsPage(ui_state: Ui, is_watching: Signal<bool>) -> Element {
                         }
                     },
                     div { class: "app-settings-col",
-                        LogFolderSection { config, is_watching }
-                        GeneralSection { config, ui_state }
+                        LogFolderSection {}
+                        GeneralSection { ui_state }
                         AppearanceSection {}
-                        HotkeysSection { config }
-                        AudioSection { config }
+                        HotkeysSection {}
+                        AudioSection {}
                         BossTimersSection {}
-                        StatisticsSection { config, ui_state }
+                        StatisticsSection { ui_state }
                         div { "data-tip": "log-rules", CleanupRules {} }
-                        ParselySettings { config }
-                        StreamingSection { config }
-                        NameRecognitionSection { config }
+                        ParselySettings {}
+                        StreamingSection {}
+                        NameRecognitionSection {}
                         GameEnvironmentSettings {}
                     }
                     // Lets the last, short sections scroll up to the top of the pane

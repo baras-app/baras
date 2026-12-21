@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::super::helpers::is_macos;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::components::NumberInput;
-use crate::types::AppConfig;
 
 #[component]
-pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
+pub(super) fn NameRecognitionSection() -> Element {
+    let config = use_config().value;
     let ocr_enabled = config.read().ocr_enabled;
-    let mut save_images = use_signal(|| config.read().ocr_debug_dump);
+    let save_images = use_memo(move || config.read().ocr_debug_dump);
     let mut keep = use_signal(|| config.read().ocr_debug_max_dumps);
 
     rsx! {
@@ -32,7 +32,6 @@ pub(super) fn NameRecognitionSection(config: Signal<AppConfig>) -> Element {
                         hint: "Saved to baras/ocr-debug, for reporting misread names",
                         checked: save_images(),
                         on_change: move |on: bool| {
-                            save_images.set(on);
                             Config::save("settings", move |cfg| cfg.ocr_debug_dump = on);
                         },
                     }
