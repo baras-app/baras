@@ -1,17 +1,18 @@
 //! Signal handler bridging parser signals to the service
 
-use super::operation_timer::{Now, OperationTimerState};
+use super::operation_timer::{Now, emit_tick};
+use super::operation_timer_driver::OperationTimerDriver;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::context::{ProfileContextTracker, resolve};
-use baras_core::encounter::CombatEncounter;
 use baras_core::game_data::Discipline;
 use baras_core::{GameSignal, SignalHandler};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{InstanceKind, OverlayType, ProfileContext};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use tauri::AppHandle;
 use tokio::sync::mpsc;
 use tracing::info;
 
@@ -35,11 +36,9 @@ pub(super) struct CombatSignalHandler {
     profile_context_seeded: bool,
     /// Whether we've already requested the process monitor for this tailing session
     monitor_requested: bool,
-    /// Whether the active boss definition has is_final_boss = true.
-    /// Captured in BossEncounterDetected and consumed in CombatEnded.
-    /// (The encounter arg in CombatEnded is already the new empty encounter,
-    ///  so we must snapshot this flag earlier.)
-    current_boss_is_final: bool,
+    /// Sends the operation timer's ticks
+    app_handle: AppHandle,
+    timer: OperationTimerDriver,
 }
 
 impl CombatSignalHandler {
@@ -49,6 +48,7 @@ impl CombatSignalHandler {
         session_event_tx: mpsc::UnboundedSender<SessionEvent>,
         overlay_tx: mpsc::Sender<OverlayUpdate>,
         cmd_tx: mpsc::Sender<ServiceCommand>,
+        app_handle: AppHandle,
     ) -> Self {
         let last_id = shared.last_player_id.load(Ordering::SeqCst);
         let local_player_id = if last_id != 0 { Some(last_id) } else { None };
@@ -63,7 +63,8 @@ impl CombatSignalHandler {
             deferred_profile_context: None,
             profile_context_seeded: false,
             monitor_requested: false,
-            current_boss_is_final: false,
+            app_handle,
+            timer: OperationTimerDriver::default(),
         }
     }
 
@@ -105,13 +106,6 @@ impl CombatSignalHandler {
     fn current_area_kind(&mut self) -> InstanceKind {
         self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
     }
-
-    /// Run one operation timer transition with the current time; a changed clock ticks
-    fn drive_timer(&self, transition: impl FnOnce(&mut OperationTimerState, Now) -> bool) {
-        if transition(&mut self.shared.operation_timer.locked(), Now::current()) {
-            let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-        }
-    }
 }
 
 impl SignalHandler for CombatSignalHandler {
@@ -135,6 +129,7 @@ impl SignalHandler for CombatSignalHandler {
             }
         }
 
+        let timer_prev_kind = OperationTimerDriver::wants(signal).then(|| self.current_area_kind());
         match signal {
             GameSignal::CombatStarted { .. } => {
                 self.shared.in_combat.store(true, Ordering::SeqCst);
@@ -156,7 +151,7 @@ impl SignalHandler for CombatSignalHandler {
                         .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
                 }
             }
-            GameSignal::CombatEnded { timestamp, success, .. } => {
+            GameSignal::CombatEnded { .. } => {
                 self.shared.in_combat.store(false, Ordering::SeqCst);
                 if let Some(context) = self.deferred_profile_context.take() {
                     self.send_profile_context(context);
@@ -165,27 +160,6 @@ impl SignalHandler for CombatSignalHandler {
                 let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
                 // Clear boss health and timer overlays
                 let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
-
-                // Auto-stop operation timer when the final boss is KILLED (not wiped).
-                // `success` comes from the signal and is set by determine_success() at the
-                // emit site; `current_boss_is_final` was snapshotted at BossEncounterDetected
-                // because `encounter` here is the new empty encounter (push_new_encounter()
-                // already ran).
-                //
-                // Only in live mode — historical replays should not drive the timer.
-                if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                    && self.current_boss_is_final
-                    && *success
-                {
-                    let kind = self.current_area_kind();
-                    self.drive_timer(|t, now| t.on_final_kill(kind, *timestamp, now));
-                }
-                // Only reset the final-boss flag on a successful kill. On a wipe the
-                // group will retry the same boss, so we must keep the flag set so the
-                // next CombatEnded (the actual kill) can stop the timer.
-                if *success {
-                    self.current_boss_is_final = false;
-                }
             }
             GameSignal::PlayerInitialized { entity_id, name, .. } => {
                 self.tracker().set_character(resolve(*name));
@@ -268,14 +242,11 @@ impl SignalHandler for CombatSignalHandler {
                 }
             GameSignal::AreaEntered {
                 area_id,
-                area_name,
                 difficulty_id,
                 timestamp,
                 ..
             } => {
-                let prev_kind = self.current_area_kind();
                 self.tracker().set_area(*area_id, *difficulty_id);
-                let new_kind = self.current_area_kind();
                 // Note: area definitions are installed synchronously in process_event via definition_loader
                 let current = self.shared.current_area_id.load(Ordering::SeqCst);
                 let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
@@ -322,28 +293,12 @@ impl SignalHandler for CombatSignalHandler {
                     let _ = self.cmd_tx.try_send(ServiceCommand::AreaChanged(*area_id));
 
                 }
-                // The game logs an instance entry twice, without and then with its difficulty,
-                // so a zone-in reads as leaving to the open world and entering: both undo cleanly
-                if is_live && prev_kind != new_kind {
-                    let name = area_display_name(encounter, *area_id, area_name);
-                    self.drive_timer(|t, now| {
-                        t.on_area_kind_changed(prev_kind, new_kind, *area_id, *difficulty_id, name, now)
-                    });
-                }
             }
             GameSignal::BossEncounterDetected {
                 definition_idx,
                 boss_name,
                 ..
             } => {
-                // Snapshot is_final_boss from this boss definition.
-                // We must do it here because by the time CombatEnded fires, push_new_encounter()
-                // has already run and encounter will be the new, empty encounter.
-                self.current_boss_is_final = encounter
-                    .boss_definitions()
-                    .get(*definition_idx)
-                    .is_some_and(|d| d.is_final_boss);
-
                 // Send notes for this specific boss to the overlay
                 if let Some(def) = encounter.boss_definitions().get(*definition_idx)
                         && let Some(notes) = &def.notes
@@ -354,27 +309,10 @@ impl SignalHandler for CombatSignalHandler {
                                 };
                                 let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
                             }
-
-                // First boss pull: fallback start for operations without a
-                // region-based `timer_start` (or if that region was never logged).
-                if matches!(self.current_area_kind(), InstanceKind::Operation)
-                    && self.shared.is_live_tailing.load(Ordering::SeqCst)
-                {
-                    self.drive_timer(OperationTimerState::auto_start);
-                }
             }
             GameSignal::OperationTimerStart { entity_id, .. } => {
-                // A player crossed the area's achievement start line.
-                // A `[area.timer_start]` region is explicit opt-in, so no area-kind gate.
                 info!(entity_id, "Operation timer start region crossed");
-                if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                    self.drive_timer(OperationTimerState::auto_start);
-                }
             }
-            GameSignal::InstanceReset { run_started, .. } if self.shared.is_live_tailing.load(Ordering::SeqCst) => {
-                    let kind = self.current_area_kind();
-                    self.drive_timer(|t, now| t.on_instance_reset(kind, *run_started, now));
-                }
             GameSignal::AbilityActivated {
                 ability_id,
                 ability_name,
@@ -390,19 +328,14 @@ impl SignalHandler for CombatSignalHandler {
             }
             _ => {}
         }
+        if let Some(prev) = timer_prev_kind {
+            let kind = self.current_area_kind();
+            let live = self.shared.is_live_tailing.load(Ordering::SeqCst);
+            if let Some(transition) = self.timer.forward(signal, encounter, prev, kind, live)
+                && self.shared.operation_timer.locked().apply(transition, Now::current())
+            {
+                emit_tick(&self.shared.operation_timer, &self.app_handle, &self.overlay_tx);
+            }
+        }
     }
-}
-
-/// The area's name from its loaded definitions (the parser loads them before dispatching
-/// AreaEntered), else as logged. PvP areas all show as "PvP".
-fn area_display_name(encounter: &CombatEncounter, area_id: i64, logged: &str) -> String {
-    if baras_core::game_data::is_pvp_area(area_id) {
-        return "PvP".to_string();
-    }
-    encounter
-        .boss_definitions()
-        .iter()
-        .find(|d| d.area_id == area_id)
-        .filter(|d| !d.area_name.is_empty())
-        .map_or_else(|| logged.to_string(), |d| d.area_name.clone())
 }

@@ -23,6 +23,7 @@ mod history;
 mod info;
 pub mod map_store;
 mod operation_timer;
+mod operation_timer_driver;
 pub mod parsely_ratings;
 mod player_icons;
 pub(crate) mod process_monitor;
@@ -107,8 +108,6 @@ pub enum ServiceCommand {
     },
     /// The local player's discipline changed: use its saved alacrity, if any
     ApplyAlacrityPreset,
-    /// Emit the current operation timer state to the frontend and overlay
-    EmitOperationTimerTick,
 }
 
 /// Updates sent to the overlay system
@@ -408,9 +407,6 @@ impl CombatService {
                             if self.shared.is_live_tailing.load(Ordering::SeqCst) {
                                 self.shared.operation_timer.locked().manual_stop(Now::current());
                                 self.emit_operation_timer_tick();
-                                // Also send final state to overlay
-                                let data = self.shared.operation_timer.locked().to_overlay_data(Now::current());
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
                             }
                         }
                         ServiceCommand::ResetOperationTimer => {
@@ -418,13 +414,7 @@ impl CombatService {
                             if self.shared.is_live_tailing.load(Ordering::SeqCst) {
                                 self.shared.operation_timer.locked().reset();
                                 self.emit_operation_timer_tick();
-                                // Send cleared state to overlay
-                                let data = self.shared.operation_timer.locked().to_overlay_data(Now::current());
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
                             }
-                        }
-                        ServiceCommand::EmitOperationTimerTick => {
-                            self.emit_operation_timer_tick();
                         }
                         ServiceCommand::ApplyAlacrityPreset => {
                             if let Some(session) = self.shared.session.read().await.as_ref() {

@@ -4,8 +4,10 @@ use super::{CombatService, OverlayUpdate};
 use crate::state::MutexExt;
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
+use std::sync::Mutex;
 use std::time::Instant;
-use tauri::Emitter;
+use tauri::{AppHandle, Emitter};
+use tokio::sync::mpsc;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Clock
@@ -267,24 +269,27 @@ impl OperationTimerState {
     }
 }
 
+/// Send the clock to the session box and the overlays: the one way a tick goes out
+pub(super) fn emit_tick(
+    timer: &Mutex<OperationTimerState>,
+    app_handle: &AppHandle,
+    overlay_tx: &mpsc::Sender<OverlayUpdate>,
+) {
+    let data = timer.locked().to_overlay_data(Now::current());
+    let _ = app_handle.emit(
+        "operation-timer-tick",
+        serde_json::json!({
+            "elapsed_secs": data.elapsed_secs,
+            "is_running": data.is_running,
+            "operation_name": data.operation_name,
+        }),
+    );
+    let _ = overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
+}
+
 impl CombatService {
-    /// Emit the current operation timer state to the frontend via Tauri event
-    /// and to the overlay via the overlay update channel.
     pub(super) fn emit_operation_timer_tick(&self) {
-        let data = self.shared.operation_timer.locked().to_overlay_data(Now::current());
-
-        // Send to frontend (session box UI)
-        let _ = self.app_handle.emit(
-            "operation-timer-tick",
-            serde_json::json!({
-                "elapsed_secs": data.elapsed_secs,
-                "is_running": data.is_running,
-                "operation_name": data.operation_name,
-            }),
-        );
-
-        // Send to overlay
-        let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
+        emit_tick(&self.shared.operation_timer, &self.app_handle, &self.overlay_tx);
     }
 }
 

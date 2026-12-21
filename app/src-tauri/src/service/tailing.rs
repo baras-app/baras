@@ -142,6 +142,7 @@ impl CombatService {
             session_event_tx.clone(),
             self.overlay_tx.clone(),
             self.cmd_tx.clone(),
+            self.app_handle.clone(),
         );
         session.add_signal_handler(Box::new(handler));
 
