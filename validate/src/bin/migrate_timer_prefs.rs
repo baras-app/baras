@@ -1,6 +1,4 @@
-//! Run the timer preference migration on a config dir, from the repo root:
-//! `cargo run -p baras-validate --bin migrate_timer_prefs -- <config dir> [--dry-run]`.
-//! The bundled definitions and timer history come from `definitions/encounters`.
+//! `cargo run -p baras-validate --bin migrate_timer_prefs -- <config dir> [--dry-run]` from the repo root.
 
 use std::path::{Path, PathBuf};
 

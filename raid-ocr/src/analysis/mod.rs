@@ -1,5 +1,3 @@
-//! Find and prepare raid-frame text without loading an OCR model.
-
 pub mod bands;
 pub mod preprocess;
 pub mod text;

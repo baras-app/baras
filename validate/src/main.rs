@@ -1,6 +1,4 @@
-//! Dev CLI over combat logs: effect-tracker timelines (`--effects-timeline`)
-//! and boss map pages (`--map-pages`). Timers are checked in the app's Replay
-//! tab, which runs the real pipeline (`baras_core::timers::replay_timers`).
+//! Timers are checked in the app's Replay tab (`baras_core::timers::replay_timers`), not here.
 
 mod effects_timeline;
 mod map_pages;

@@ -1,10 +1,4 @@
-//! Write the crops handed to recognition, and what came back, to disk.
-//!
-//! The text alone cannot say whether a misread came from the crop, the
-//! preprocessing or the decoder. The images can.
-//!
-//! Every failure here is swallowed: a diagnostic that
-//! breaks detection is worse than no diagnostic.
+//! Every failure here is swallowed: a diagnostic that breaks detection is worse than none.
 
 use std::fmt::Write as _;
 use std::fs::File;
@@ -14,12 +8,12 @@ use std::path::{Path, PathBuf};
 use crate::analysis::{Band, BandKind, PreparedCrop};
 use baras_overlay::capture::CapturedImage;
 
-/// Root of the dump tree: `<config>/baras/ocr-debug/`.
+/// `<config>/baras/ocr-debug/`
 fn dump_root() -> Option<PathBuf> {
     baras_core::paths::config_dir().map(|d| d.join("ocr-debug"))
 }
 
-/// Where dumps are written: `<config>/baras/ocr-debug/<timestamp>/`.
+/// `<config>/baras/ocr-debug/<timestamp>/`
 fn session_dir() -> Option<PathBuf> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S%.3f").to_string();
     let dir = dump_root()?.join(stamp);
@@ -27,11 +21,7 @@ fn session_dir() -> Option<PathBuf> {
     Some(dir)
 }
 
-/// Delete the oldest dumps so that this pass's dump brings the tree to at
-/// most `max_dumps` entries.
-///
-/// Checked only when a new dump is about to be written, so leaving the option
-/// on costs nothing on a pass that is not dumping.
+/// Counts the dump about to be written; checked only when dumping, so leaving the option on is free.
 fn prune(max_dumps: u32) {
     let keep = max_dumps.saturating_sub(1) as usize;
     let Some(root) = dump_root() else { return };
@@ -56,17 +46,12 @@ fn prune(max_dumps: u32) {
     }
 }
 
-/// One detection pass worth of images and readings.
 pub struct DebugDump {
     dir: PathBuf,
     notes: String,
 }
 
 impl DebugDump {
-    /// Create a dump directory for this pass, or `None` if it cannot be made.
-    ///
-    /// Prunes to `max_dumps` first, counting the dump about to be written, so
-    /// the tree never holds more than that many detections.
     pub fn new(slot_count: usize, max_dumps: u32) -> Option<Self> {
         prune(max_dumps);
         let dir = session_dir()?;
@@ -85,13 +70,11 @@ impl DebugDump {
         &self.dir
     }
 
-    /// Record the whole captured region, so slot alignment can be checked.
     pub fn capture(&mut self, image: &CapturedImage) {
         let _ = writeln!(self.notes, "capture {}x{} -> capture.png", image.width, image.height);
         write_rgba(&self.dir.join("capture.png"), image);
     }
 
-    /// Record one slot's rectangle within the capture.
     pub fn slot(&mut self, slot: u8, rect: (i32, i32, u32, u32)) {
         let _ = writeln!(
             self.notes,
@@ -100,7 +83,6 @@ impl DebugDump {
         );
     }
 
-    /// Record where the slot's health bar was found, or how it was made up.
     pub fn bar(&mut self, slot: u8, bar: Option<(u32, u32)>, inferred: bool) {
         let _ = match bar {
             Some((top, height)) if inferred => writeln!(
@@ -112,12 +94,10 @@ impl DebugDump {
         };
     }
 
-    /// Record a slot that produced no bands at all.
     pub fn no_bands(&mut self, slot: u8) {
         let _ = writeln!(self.notes, "  (slot {slot}: no bands detected)");
     }
 
-    /// Record one crop, its text, and what the caller made of it.
     pub fn band(&mut self, slot: u8, band: &Band, crop: &PreparedCrop, text: &str, outcome: &str) {
         let kind = match band.kind {
             BandKind::Name => "name",
@@ -136,7 +116,6 @@ impl DebugDump {
         write_gray(&self.dir.join(file), crop);
     }
 
-    /// Record a band whose crop could not be prepared.
     pub fn band_skipped(&mut self, band: &Band, reason: &str) {
         let _ = writeln!(
             self.notes,
@@ -145,7 +124,6 @@ impl DebugDump {
         );
     }
 
-    /// Flush the notes. Consumes the dump so it cannot be written twice.
     pub fn finish(self) {
         let path = self.dir.join("readings.txt");
         if let Err(e) = std::fs::write(&path, self.notes) {
@@ -156,7 +134,7 @@ impl DebugDump {
     }
 }
 
-/// Write an 8-bit grayscale PNG. Failures are logged, never propagated.
+/// Failures are logged, never propagated.
 fn write_gray(path: &Path, crop: &PreparedCrop) {
     if crop.gray.len() != (crop.width as usize * crop.height as usize) {
         tracing::warn!("Skipping malformed debug crop for {path:?}");
@@ -176,7 +154,6 @@ fn write_gray(path: &Path, crop: &PreparedCrop) {
     }
 }
 
-/// Write the captured region as RGBA.
 fn write_rgba(path: &Path, image: &CapturedImage) {
     let expected = image.width as usize * image.height as usize * 4;
     if image.rgba.len() < expected {

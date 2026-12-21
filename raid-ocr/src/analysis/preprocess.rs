@@ -1,8 +1,3 @@
-//! Prepare a raid-frame band for recognition.
-//!
-//! Crops are contrast-stretched and scaled to the
-//! recognition model's 64 px input height.
-
 use fast_image_resize::images::Image;
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 
@@ -10,14 +5,12 @@ use baras_overlay::capture::CapturedImage;
 
 use super::bands::{Band, BandKind, name_text_span};
 
-/// Target height for a preprocessed crop: the recognition model's input height.
-/// Land on it exactly and ocrs resamples nothing; miss it and ocrs rescales on
-/// top of our own, through whatever height we stopped at.
+/// The recognition model's input height: land on it exactly and ocrs resamples nothing.
 const TARGET_HEIGHT: u32 = 64;
-/// Vertical padding for small band-position errors.
+/// Absorbs small band-position errors.
 const PAD_Y: i32 = 2;
 
-/// A crop ready for recognition: 8-bit grayscale, top-down.
+/// 8-bit grayscale, top-down.
 #[derive(Debug, Clone)]
 pub struct PreparedCrop {
     pub width: u32,
@@ -26,10 +19,8 @@ pub struct PreparedCrop {
 }
 
 impl PreparedCrop {
-    /// Narrow to a column span, pixels within it unchanged.
-    ///
-    /// `None` when the span is empty or changes nothing: recognition rescales
-    /// to the model's width, so even a one-column trim shifts every glyph.
+    /// `None` when the span is empty or changes nothing: recognition rescales to the model's width,
+    /// so even a one-column trim shifts every glyph.
     pub fn narrowed(&self, left: u32, right: u32) -> Option<PreparedCrop> {
         let right = right.min(self.width);
         if right <= left || (left == 0 && right == self.width) {
@@ -49,7 +40,6 @@ impl PreparedCrop {
         })
     }
 
-    /// Expand to RGB, which is what `ocrs` accepts as input.
     pub fn to_rgb(&self) -> Vec<u8> {
         let mut rgb = Vec::with_capacity(self.gray.len() * 3);
         for &v in &self.gray {
@@ -61,13 +51,9 @@ impl PreparedCrop {
     }
 }
 
-/// Extract and condition one band from a slot image.
-///
-/// Returns `None` when the band lies outside the slot or has no area.
 pub fn prepare(slot: &CapturedImage, band: &Band) -> Option<PreparedCrop> {
     let (left, width) = match band.kind {
-        // Just the text: the frame border and the buff icons read as letters,
-        // and a tight crop magnifies the glyphs more at the model's height.
+        // The border and buff icons read as letters, and a tight crop magnifies the glyphs more.
         BandKind::Name => {
             let (left, right) = name_text_span(slot, band);
             (left, right.saturating_sub(left).max(1))
@@ -82,9 +68,7 @@ pub fn prepare(slot: &CapturedImage, band: &Band) -> Option<PreparedCrop> {
     )?;
 
     let gray = match band.kind {
-        // Health digits are light on saturated red: suppressing the red channel
-        // separates glyph from bar far more cleanly than luminance alone, which
-        // reads a bright red bar and white text as similar values.
+        // Suppressing red separates light digits from the bar far better than luminance.
         BandKind::Health => to_gray_suppressing_red(&crop),
         BandKind::Name => to_gray(&crop),
     };
@@ -97,8 +81,7 @@ pub fn prepare(slot: &CapturedImage, band: &Band) -> Option<PreparedCrop> {
     );
 
     let scaled = upscale_lanczos3(stretched, crop.width, crop.height, out_w, out_h);
-    // The resizer reports a rejected geometry as an empty buffer; a crop whose
-    // pixels do not match its size would corrupt the canvas it is packed onto.
+    // The resizer reports a rejected geometry as an empty buffer; a mismatched crop would corrupt the packed canvas.
     if scaled.len() != (out_w * out_h) as usize {
         return None;
     }
@@ -119,11 +102,6 @@ fn to_gray(img: &CapturedImage) -> Vec<u8> {
         .collect()
 }
 
-/// Grayscale that treats red as background.
-///
-/// The health bar is strongly red while its digits are near-white, so weighting
-/// green and blue heavily and subtracting red pushes the bar toward black and
-/// leaves the glyphs bright.
 fn to_gray_suppressing_red(img: &CapturedImage) -> Vec<u8> {
     img.rgba
         .as_chunks::<4>()
@@ -138,9 +116,7 @@ fn to_gray_suppressing_red(img: &CapturedImage) -> Vec<u8> {
         .collect()
 }
 
-/// Rescale the intensity range so the darkest pixel becomes 0 and the brightest
-/// 255. Raid frames are translucent, so raw crops often occupy a narrow band of
-/// mid grays that thresholding would flatten entirely.
+/// Raid frames are translucent, so raw crops often occupy a narrow band of mid grays.
 fn stretch_contrast(gray: &[u8]) -> Vec<u8> {
     let (min, max) = gray.iter().fold((255u8, 0u8), |(lo, hi), &v| (lo.min(v), hi.max(v)));
 
@@ -154,31 +130,12 @@ fn stretch_contrast(gray: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-/// Lanczos-3 upscale: a sharper reconstruction than bilinear, at the cost of
-/// ringing around hard edges.
+/// Library behaviors, so they are not re-derived from the pixels:
+/// - 8-bit buffer between passes (measured: moved 9 of 266 readings, in neither direction; gets the SIMD kernels).
+/// - Kernel truncated and renormalized at the border, not edge-repeated: name crops are flush against glyphs.
+/// - Coefficients sum to 1 and results saturate, so no brightness or overshoot handling is needed.
 ///
-/// `fast_image_resize` picks an SSE4.1/AVX2 kernel at runtime and falls back to
-/// scalar, so this needs no target features of its own. Takes `src` by value:
-/// the resizer wants an owned buffer, and the caller has no use for it after.
-///
-/// Three behaviors are the library's rather than ours, recorded here so they
-/// are not re-derived from the pixels:
-///
-/// - The buffer between the horizontal and vertical passes is 8-bit, not
-///   floating point, so the first pass' ringing is rounded before the second
-///   sees it. Measured against a full-precision implementation this moved 9 of
-///   266 readings, in neither direction; the 8-bit path is the one that gets
-///   the SIMD kernels.
-/// - At the image border the kernel is truncated and the surviving weights
-///   renormalized, rather than the edge pixel being repeated. Our name crops
-///   are cut flush against the glyphs, so repeating would invent ink that is
-///   not there. [`name_text_span`] pads by the kernel radius to keep real
-///   pixels under the window at the first and last letter.
-/// - Coefficients are normalized to sum to 1 and results saturate into 0..=255,
-///   so neither overall brightness nor ringing overshoot needs handling here.
-///
-/// Returns an empty buffer if the resizer rejects the geometry, which keeps the
-/// failure shaped like the "band outside the slot" case `prepare` already has.
+/// Returns an empty buffer if the resizer rejects the geometry.
 fn upscale_lanczos3(src: Vec<u8>, src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> Vec<u8> {
     if src_w == 0 || src_h == 0 {
         return Vec::new();
@@ -251,11 +208,9 @@ mod tests {
         assert_eq!(upscale_lanczos3(src.clone(), 2, 2, 2, 2), src);
     }
 
-    /// Guards the reason for choosing Lanczos over bilinear: the glyph edge
-    /// arrives at recognition as an edge, not a ramp.
+    /// Why Lanczos over bilinear: the glyph edge arrives at recognition as an edge, not a ramp.
     #[test]
     fn upscale_keeps_an_edge_sharp() {
-        // A vertical edge: dark half, bright half.
         let src: Vec<u8> = (0..8 * 8).map(|i| if i % 8 < 4 { 0 } else { 255 }).collect();
         let out = upscale_lanczos3(src, 8, 8, 32, 32);
         assert_eq!(out.len(), 32 * 32);
@@ -269,8 +224,7 @@ mod tests {
         assert!(ramp <= 8, "edge spread over {ramp} px, expected a narrow step");
     }
 
-    /// The resizer must not be handed a degenerate source: `prepare` clamps
-    /// crops to at least 1x1, and this is the shape that arrives.
+    /// `prepare` clamps crops to at least 1x1, and this is the shape that arrives.
     #[test]
     fn upscale_survives_a_single_pixel_source() {
         let out = upscale_lanczos3(vec![128u8], 1, 1, 8, 8);
@@ -311,7 +265,6 @@ mod tests {
         };
 
         let crop = prepare(&slot, &band).expect("band lies inside the slot");
-        // The 10 px source crop becomes 64 px high, so width scales by 6.4.
         assert_eq!(crop.width, 480);
     }
 

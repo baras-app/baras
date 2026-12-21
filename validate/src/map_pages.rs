@@ -1,15 +1,7 @@
-//! Map pages per boss (`--map-pages`).
-//!
-//! Replays a whole log and, for each boss fight in it, tallies which pages of
-//! the map index (`pages.v2.toml` of the maps repository) the players stood on.
-//! Prints one `boss id<TAB>image` line per page a fight really used, by the
-//! rule the Replay tab narrows an area's pages with: a position counts for the
-//! first (smallest) page containing it, and a page needs 1/20 of a fight's
-//! positions, except the one the players pulled on (each player's first position).
-//! Unlike the Replay tab, a page contains a position only where its image draws
-//! something (or no page draws it): rectangles overlap into blank corners.
-//! `just bake-boss-maps` unions these over many logs into the `map_pages` of
-//! the bundled boss definitions.
+//! Same rule the Replay tab narrows pages with: a position counts for the first (smallest) page
+//! containing it, and a page needs 1/20 of a fight's positions, except the pull page (each player's
+//! first position). Unlike the Replay tab, a page only contains positions where its image draws
+//! something: rectangles overlap into blank corners. `just bake-boss-maps` unions these over many logs.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -49,7 +41,6 @@ struct Area {
 struct Fight<'a> {
     total: u32,
     pages: BTreeMap<&'a str, u32>,
-    /// Players already seen, and the page each was first seen on
     seen: HashSet<i64>,
     pulled: BTreeMap<&'a str, u32>,
 }
@@ -86,7 +77,6 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
     });
     session.set_definition_loader(Arc::new(loader));
 
-    // (encounter, boss id) → positions in the fight, per page image, and players' first positions per page
     let mut fights: BTreeMap<(u64, String), Fight> = BTreeMap::new();
     for event in content
         .lines()

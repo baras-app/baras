@@ -1,8 +1,3 @@
-//! Where a map page's image draws something (`--map-pages`).
-//!
-//! Page rectangles overlap, and a page often leaves part of its rectangle
-//! blank: a position counts for a page only where the image holds something.
-
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::PathBuf;
@@ -10,10 +5,9 @@ use std::path::PathBuf;
 use baras_types::MapDefinition;
 use image_webp::WebPDecoder;
 
-/// Alpha below this is blank (lossy alpha leaves faint noise)
+/// Lossy alpha leaves faint noise below this
 const ALPHA_MIN: u8 = 16;
-/// Meters around a position searched for drawn pixels: a raid against a wall
-/// stands where the glow fades out
+/// Meters searched around a position: a raid against a wall stands where the glow fades out
 const REACH_M: f32 = 2.0;
 
 struct Alpha {
@@ -22,7 +16,6 @@ struct Alpha {
     alpha: Vec<u8>,
 }
 
-/// The pages' images, decoded the first time a position asks for one
 pub struct PageImages {
     dir: PathBuf,
     /// `None` when the image could not be read: its whole rectangle counts
@@ -37,7 +30,6 @@ impl PageImages {
         }
     }
 
-    /// Whether `page`'s image draws something at or near a world position
     pub fn draws(&mut self, page: &MapDefinition, (x, y): (f32, f32)) -> bool {
         let dir = &self.dir;
         let Some(img) = self
@@ -82,7 +74,7 @@ fn load(dir: &std::path::Path, image: &str) -> Option<Alpha> {
     }
 }
 
-/// The image's alpha channel; `None` for an opaque image
+/// `None` for an opaque image
 fn decode(bytes: Vec<u8>) -> Result<Option<Alpha>, image_webp::DecodingError> {
     let mut decoder = WebPDecoder::new(Cursor::new(bytes))?;
     if !decoder.has_alpha() {

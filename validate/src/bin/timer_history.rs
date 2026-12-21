@@ -1,5 +1,4 @@
-//! Builds `definitions/encounters/timer_history.json`: every shipped version of each bundled
-//! boss timer, read from all release tags plus the working tree. Run with `just timer-history`.
+//! Builds `definitions/encounters/timer_history.json` from all release tags plus the working tree. `just timer-history`.
 
 use std::path::Path;
 use std::process::Command;
@@ -14,7 +13,7 @@ fn git(args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-/// Boss definition files at a tag (every toml under the definitions root except effects)
+/// Every toml under the definitions root except effects
 fn files_at(tag: &str) -> Vec<String> {
     git(&["ls-tree", "-r", "--name-only", tag, DEFS])
         .lines()

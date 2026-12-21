@@ -1,8 +1,3 @@
-//! OCR orchestration for SWTOR raid frames.
-//!
-//! This is separate from Tauri so recorded frames can run through the same
-//! pipeline as live captures. Unreadable rows stay unassigned.
-
 pub mod analysis;
 pub mod cpu;
 pub mod debug_dump;
@@ -24,10 +19,8 @@ use baras_core::raid_detect::{
 };
 use baras_overlay::capture::CapturedImage;
 
-/// A slot rectangle within the captured overlay image.
 pub type SlotRect = (u8, i32, i32, u32, u32);
 
-/// Usable slot labels when there is no combat-log roster to match against.
 pub fn ocr_only_names(observations: &[RowObservation]) -> Vec<(u8, String)> {
     observations
         .iter()
@@ -41,37 +34,22 @@ pub fn ocr_only_names(observations: &[RowObservation]) -> Vec<(u8, String)> {
         .collect()
 }
 
-/// Tidy a raw reading for display.
-///
-/// Provisional names are shown to the user verbatim, so the stray glyph the
-/// crop's left edge picks up — `[VENNDRICK`, `|AZURIS` — reaches the screen and
-/// reads as a bug even though matching discards it. SWTOR names contain only
-/// letters, one space, one hyphen and up to two apostrophes, so anything else at
-/// either end cannot belong to a real name and is safe to drop.
-///
-/// Only the ends are touched. A reading is still a guess, and rewriting the
-/// middle would make a wrong guess harder to recognize as wrong.
+/// SWTOR names hold only letters, one space, one hyphen and up to two apostrophes, so a stray
+/// glyph at either end (`[VENNDRICK`) is dropped. The middle is never rewritten.
 fn clean_for_display(text: &str) -> String {
     let trimmed = text.trim_matches(|c: char| !c.is_alphabetic());
 
-    // The other shape this artifact takes is a lone leading letter before a
-    // space (`I CHIE SIA`). SWTOR requires at least three characters either side
-    // of a space, so a one- or two-letter first part cannot be genuine.
+    // SWTOR requires at least three characters either side of a space (`I CHIE SIA`).
     match trimmed.split_once(' ') {
         Some((first, rest)) if first.chars().count() < 3 && !rest.trim().is_empty() => rest.trim().to_string(),
         _ => trimmed.to_string(),
     }
 }
 
-/// Read the names in a captured overlay region. Empty slots are omitted.
 pub fn observe_slots(image: &CapturedImage, slots: &[SlotRect]) -> Reading {
     observe_slots_dumping(image, slots, None)
 }
 
-/// [`observe_slots`], optionally recording every crop and reading to disk.
-///
-/// The dump lives here because this is the only place a crop and the text it
-/// produced exist at the same time.
 pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump: Option<&mut DebugDump>) -> Reading {
     if let Some(dump) = dump.as_deref_mut() {
         dump.capture(image);
@@ -107,17 +85,11 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
         })
         .collect();
 
-    // Names only: the bars were already reconciled. Positions are compared
-    // relative to each slot's bar, so a borrowed bar never acts as an anchor.
-    //
-    // Slots holding no frame are not weeded out here: a dead player's cell is
-    // dimmed until nothing geometric distinguishes it from bare scenery, so
-    // every slot gets its crop and the text detector arbitrates — background
-    // yields a crop with no text and drops out on its own.
+    // No empty-slot weeding here: a dead player's dimmed cell looks like scenery, so every slot
+    // gets its crop and the text detector arbitrates.
     harmonize_names(&mut per_slot_bands, &bars, &inferred);
 
-    // Prepare everything first: crops can only overlap once they all exist.
-    // Bands outside their slot stay `None` so readings keep lining up.
+    // Crops can only overlap once they all exist. Bands outside their slot stay `None` so readings line up.
     let mut crops: Vec<(usize, Band, Option<PreparedCrop>)> = Vec::new();
     for (slot_index, (slot_image, slot_bands)) in slot_images.iter().zip(&per_slot_bands).enumerate() {
         let Some(slot_image) = slot_image else {
@@ -132,7 +104,6 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
     let (trimmed, textless) = narrow_names(&mut crops);
     let detection_ms = detection_started.elapsed().as_millis() as u64;
 
-    // Health is a second look, so set its crops aside rather than read them.
     let mut held: Vec<HeldHealth> = Vec::new();
     for (slot_index, band, crop) in &crops {
         if band.kind == BandKind::Health
@@ -240,8 +211,7 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
             }
         }
 
-        // Empty is the detector's verdict, not geometry's: no bar of its own
-        // and no text anywhere in its crop.
+        // Empty is the detector's verdict: no bar of its own and no text in its crop.
         let state = if observation.name_text.is_some() {
             SlotState::Read
         } else if inferred[slot_index] && textless.contains(&slot_index) {
@@ -256,7 +226,6 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
         }
     }
 
-    // Per slot: a count cannot show "slot 3 is always empty".
     let layout: String = states
         .iter()
         .map(|(_, s)| match s {
@@ -280,30 +249,20 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
     }
 }
 
-/// One pass over the frames, health prepared but not yet read.
 pub struct Reading {
     pub rows: Vec<RowObservation>,
-    /// What each slot turned out to hold, in slot order.
     pub states: Vec<(u8, SlotState)>,
     held: Vec<HeldHealth>,
 }
 
-/// What a slot turned out to hold.
-///
-/// A slot with no bar of its own and no text anywhere in its crop is empty,
-/// not a failed reading: telling a user we could not read four names when the
-/// group is four players short is wrong.
+/// No bar and no text means empty, not a failed reading: the group may just be short.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlotState {
-    /// A name was read.
     Read,
-    /// A frame is there, the name is not legible.
     Unreadable,
-    /// No frame here.
     Empty,
 }
 
-/// A health crop prepared but not recognized.
 struct HeldHealth {
     row: usize,
     band: Band,
@@ -311,8 +270,7 @@ struct HeldHealth {
 }
 
 impl Reading {
-    /// Read health for `rows`. Crops read here are dropped, so asking twice is
-    /// free.
+    /// Crops read here are dropped, so asking twice is free.
     pub fn read_health(&mut self, rows: &[usize], mut dump: Option<&mut DebugDump>) -> usize {
         let wanted: Vec<usize> = (0..self.held.len())
             .filter(|&i| rows.contains(&self.held[i].row))
@@ -357,7 +315,6 @@ impl Reading {
             read += 1;
         }
 
-        // Drop what we read, keep the rest.
         let mut keep = wanted.iter().peekable();
         let mut index = 0;
         self.held.retain(|_| {
@@ -372,8 +329,7 @@ impl Reading {
     }
 }
 
-/// One reading per crop from a batched result. The batch fails as a whole, so
-/// a failure is reported against every crop in it.
+/// The batch fails as a whole, so a failure is reported against every crop in it.
 fn spread(batch: Result<Vec<String>, engine::OcrError>, len: usize) -> Vec<Result<String, engine::OcrError>> {
     match batch {
         Ok(texts) => texts.into_iter().map(Ok).collect(),
@@ -381,18 +337,13 @@ fn spread(batch: Result<Vec<String>, engine::OcrError>, len: usize) -> Vec<Resul
     }
 }
 
-/// Narrow name crops to the columns detection finds text in, dropping those
-/// with none. Health digits sit on the bar, already bounded, so they are left.
-///
-/// Returns crops trimmed, and slots with no text. Different outcomes, counted
-/// apart.
+/// Health digits sit on the bar, already bounded, so only names are narrowed.
 fn narrow_names(crops: &mut [(usize, Band, Option<PreparedCrop>)]) -> (usize, Vec<usize>) {
     if engine::warm().is_err() {
         return (0, Vec::new());
     }
 
-    // Which entries to ask about, and the crops themselves. Detection packs
-    // them onto one canvas, so they go in together rather than one per thread.
+    // Detection packs them onto one canvas, so they go in together.
     let asked: Vec<usize> = crops
         .iter()
         .enumerate()
@@ -423,8 +374,6 @@ fn narrow_names(crops: &mut [(usize, Band, Option<PreparedCrop>)]) -> (usize, Ve
     (changed, textless)
 }
 
-/// Reads every crop in one batch. Lines up with `crops`, `None` where there
-/// was nothing to read.
 fn recognize_all(crops: &[(usize, Band, Option<PreparedCrop>)]) -> Vec<Option<Result<String, engine::OcrError>>> {
     let present: Vec<&PreparedCrop> = crops.iter().filter_map(|e| e.2.as_ref()).collect();
     let mut readings = spread(engine::recognize_many(&present), present.len()).into_iter();
@@ -434,7 +383,6 @@ fn recognize_all(crops: &[(usize, Band, Option<PreparedCrop>)]) -> Vec<Option<Re
         .collect()
 }
 
-/// Full detection pass: read the screen, then match against known players.
 pub fn detect(image: &CapturedImage, slots: &[SlotRect], candidates: &[PlayerCandidate]) -> Vec<RowAssignment> {
     let mut reading = observe_slots(image, slots);
     tracing::debug!(
@@ -446,10 +394,7 @@ pub fn detect(image: &CapturedImage, slots: &[SlotRect], candidates: &[PlayerCan
     assign_with_health(&mut reading, candidates, None).0
 }
 
-/// Match on names, then re-match the unsettled rows with their health read.
-///
-/// Health is only worth its recognition pass where names could not decide: a
-/// tie between two candidates, or a name too weak to stand alone.
+/// Health is only read where names could not decide: a tie, or a name too weak to stand alone.
 pub fn assign_with_health(
     reading: &mut Reading,
     candidates: &[PlayerCandidate],
@@ -472,7 +417,6 @@ pub fn assign_with_health(
     let (retried, retried_decisions) =
         assign_rows_explained(&reading.rows, candidates, &config.clone().with_health_rescue());
 
-    // Whether health earns its pass is still open; this answers it live.
     let before: Vec<(usize, i64)> = assignments.iter().map(|a| (a.row, a.entity_id)).collect();
     let after: Vec<(usize, i64)> = retried.iter().map(|a| (a.row, a.entity_id)).collect();
     let gained = after.iter().filter(|a| !before.contains(a)).count();
@@ -488,7 +432,6 @@ pub fn assign_with_health(
     (retried, retried_decisions)
 }
 
-/// Rows a second signal could still settle.
 fn rows_needing_health(decisions: &[RowDecision], config: &MatchConfig) -> Vec<usize> {
     decisions
         .iter()
@@ -496,7 +439,6 @@ fn rows_needing_health(decisions: &[RowDecision], config: &MatchConfig) -> Vec<u
             let Some(best) = d.best.as_ref() else {
                 return false;
             };
-            // Two candidates within the margin, or one that almost cleared the bar.
             best.total - d.runner_up < config.min_margin
                 || (best.name_score >= HEALTH_RESCUE_FLOOR && best.name_score < config.min_confidence)
         })
@@ -510,7 +452,6 @@ mod display_tests {
 
     #[test]
     fn strips_the_left_edge_artifact() {
-        // Observed live: the crop's left edge yields a stray glyph.
         assert_eq!(clean_for_display("[VENNDRICK"), "VENNDRICK");
         assert_eq!(clean_for_display("|AZURIS"), "AZURIS");
         assert_eq!(clean_for_display("|MORE ORDER"), "MORE ORDER");
@@ -519,8 +460,6 @@ mod display_tests {
 
     #[test]
     fn strips_a_lone_leading_letter_before_a_space() {
-        // SWTOR requires three characters either side of a space, so a one-letter
-        // first part is an artifact rather than a name part.
         assert_eq!(clean_for_display("I CHIE SIA"), "CHIE SIA");
         assert_eq!(clean_for_display("ISOA"), "ISOA", "no space, leave it alone");
     }
@@ -530,7 +469,6 @@ mod display_tests {
         assert_eq!(clean_for_display("FRYKANYSUYA"), "FRYKANYSUYA");
         assert_eq!(clean_for_display("MORE ORDER"), "MORE ORDER");
         assert_eq!(clean_for_display("Test Long-name"), "Test Long-name");
-        // Interior punctuation is part of the name and must survive.
         assert_eq!(clean_for_display("T'EST ALPHA"), "T'EST ALPHA");
     }
 }

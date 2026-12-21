@@ -1,15 +1,6 @@
-//! baras-parse-worker - Subprocess for parsing combat log files.
-//!
-//! This binary is spawned by the main BARAS app to parse historical files.
-//! It runs in a separate process so memory fragmentation doesn't affect the main app.
-//!
+//! Subprocess for historical parsing; a separate process keeps memory fragmentation out of the app.
 //! Usage: baras-parse-worker <file_path> <session_id> <output_dir> [definitions_dir] [--summary-only]
 //!        baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only]
-//!
-//! `--summary-only` skips parquet output (summaries still go to stdout).
-//! `--backfill` records pull history for every log in a directory (see `backfill.rs`).
-//!
-//! Output: JSON to stdout with encounter summaries and final byte position.
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
@@ -48,10 +39,8 @@ use tracing_subscriber::filter::EnvFilter;
 // ─────────────────────────────────────────────────────────────────────────────
 
 struct FastEncounterWriter {
-    // Core event identity
     timestamp: TimestampMillisecondBuilder,
     line_number: UInt64Builder,
-    // Source entity
     source_id: Int64Builder,
     source_name: StringBuilder,
     source_class_id: Int64Builder,
@@ -62,7 +51,6 @@ struct FastEncounterWriter {
     source_y: Float32Builder,
     source_z: Float32Builder,
     source_facing: Float32Builder,
-    // Target entity
     target_id: Int64Builder,
     target_name: StringBuilder,
     target_class_id: Int64Builder,
@@ -74,15 +62,12 @@ struct FastEncounterWriter {
     target_y: Float32Builder,
     target_z: Float32Builder,
     target_facing: Float32Builder,
-    // Action
     ability_id: Int64Builder,
     ability_name: StringBuilder,
-    // Effect
     effect_id: Int64Builder,
     effect_name: StringBuilder,
     effect_type_id: Int64Builder,
     effect_type_name: StringBuilder,
-    // Damage details
     dmg_amount: Int32Builder,
     dmg_effective: Int32Builder,
     dmg_absorbed: Int32Builder,
@@ -91,14 +76,11 @@ struct FastEncounterWriter {
     is_crit: BooleanBuilder,
     is_reflect: BooleanBuilder,
     defense_type_id: Int64Builder,
-    // Healing details
     heal_amount: Int32Builder,
     heal_effective: Int32Builder,
-    // Other combat values
     threat: Float32Builder,
     charges: Int32Builder,
     resource_amount: Float32Builder,
-    // Encounter metadata
     encounter_idx: UInt32Builder,
     combat_time_secs: Float32Builder,
     phase_id: StringBuilder,
@@ -106,12 +88,10 @@ struct FastEncounterWriter {
     area_name: StringBuilder,
     boss_name: StringBuilder,
     difficulty: StringBuilder,
-    // Shield attribution context
     shield_effect_ids: Int64Builder,
     shield_source_ids: Int64Builder,
     shield_amounts: Int64Builder,
     shield_list_offsets: Vec<Option<(usize, usize)>>,
-    // Row count
     len: usize,
 }
 
@@ -177,12 +157,10 @@ impl FastEncounterWriter {
 
     #[inline]
     fn append_event(&mut self, event: &CombatEvent, cache: &SessionCache, encounter_idx: u32) {
-        // Core identity
         self.timestamp
             .append_value(event.timestamp.and_utc().timestamp_millis());
         self.line_number.append_value(event.line_number);
 
-        // Source entity
         self.source_id.append_value(event.source_entity.log_id);
         self.source_name.append_value(resolve(event.source_entity.name));
         self.source_class_id.append_value(event.source_entity.class_id);
@@ -196,7 +174,6 @@ impl FastEncounterWriter {
         self.source_z.append_option(src_pos.map(|p| p.z));
         self.source_facing.append_option(src_pos.map(|p| p.facing));
 
-        // Target entity
         self.target_id.append_value(event.target_entity.log_id);
         self.target_name.append_value(resolve(event.target_entity.name));
         self.target_class_id.append_value(event.target_entity.class_id);
@@ -211,17 +188,14 @@ impl FastEncounterWriter {
         self.target_z.append_option(tgt_pos.map(|p| p.z));
         self.target_facing.append_option(tgt_pos.map(|p| p.facing));
 
-        // Action
         self.ability_id.append_value(event.action.action_id);
         self.ability_name.append_value(resolve(event.action.name));
 
-        // Effect
         self.effect_id.append_value(event.effect.effect_id);
         self.effect_name.append_value(resolve(event.effect.effect_name));
         self.effect_type_id.append_value(event.effect.type_id);
         self.effect_type_name.append_value(resolve(event.effect.type_name));
 
-        // Damage details
         self.dmg_amount.append_value(event.details.dmg_amount);
         self.dmg_effective.append_value(event.details.dmg_effective);
         self.dmg_absorbed.append_value(event.details.dmg_absorbed);
@@ -231,23 +205,18 @@ impl FastEncounterWriter {
         self.is_reflect.append_value(event.details.is_reflect);
         self.defense_type_id.append_value(event.details.defense_type_id);
 
-        // Healing details
         self.heal_amount.append_value(event.details.heal_amount);
         self.heal_effective.append_value(event.details.heal_effective);
 
-        // Other combat values
         self.threat.append_value(event.details.threat);
         self.charges.append_value(event.details.charges);
         self.resource_amount.append_value(event.details.resource_amount);
 
-        // Encounter metadata - computed inline, no intermediate struct
         let enc = cache.current_encounter();
         let boss_def = enc.active_boss_definition();
-        // Borrow phase reference to avoid cloning on every event
         let current_phase = enc.mechanics.current_phase.as_deref();
 
-        // Capped at victory_triggered_at (if set) so grace-period events don't
-        // inflate MAX(combat_time_secs) beyond the effective encounter end time.
+        // Capped at victory_triggered_at so grace-period events don't inflate MAX(combat_time_secs).
         let combat_time = enc.lifecycle.compute_combat_time_secs(event.timestamp);
 
         self.encounter_idx.append_value(encounter_idx);
@@ -265,7 +234,6 @@ impl FastEncounterWriter {
                 Some(cache.current_area.difficulty_name.as_str())
             });
 
-        // Shield credits of this event (computed once by the processor)
         let credits = cache.shields.credits();
         if credits.is_empty() {
             self.shield_list_offsets.push(None);
@@ -287,7 +255,6 @@ impl FastEncounterWriter {
         self.len == 0
     }
 
-    /// Finish builders and return a RecordBatch. Builders are left empty and ready for reuse.
     fn take_batch(&mut self) -> Option<RecordBatch> {
         if self.is_empty() {
             return None;
@@ -295,7 +262,6 @@ impl FastEncounterWriter {
 
         let schema = ENCOUNTER_SCHEMA.clone();
 
-        // Build the shield_credits List<Struct> array
         let shield_credits_array = {
             let struct_fields = Fields::from(vec![
                 Field::new("effect_id", DataType::Int64, false),
@@ -313,7 +279,6 @@ impl FastEncounterWriter {
             )
             .ok()?;
 
-            // Build offsets and nulls for the list
             let mut offsets: Vec<i32> = Vec::with_capacity(self.shield_list_offsets.len() + 1);
             let mut nulls: Vec<bool> = Vec::with_capacity(self.shield_list_offsets.len());
             offsets.push(0);
@@ -398,7 +363,6 @@ impl FastEncounterWriter {
         RecordBatch::try_new(schema, columns).ok()
     }
 
-    /// Write a RecordBatch to a parquet file (can be called from any thread)
     fn write_batch_to_file(batch: RecordBatch, path: PathBuf) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let schema = batch.schema();
         let file = File::create(&path)?;
@@ -461,7 +425,6 @@ impl FastEncounterWriter {
             Field::new("area_name", DataType::Utf8, false),
             Field::new("boss_name", DataType::Utf8, true),
             Field::new("difficulty", DataType::Utf8, true),
-            // Shield attribution
             Field::new(
                 "shield_credits",
                 DataType::List(Arc::new(Field::new(
@@ -489,16 +452,13 @@ const fn entity_type_str(entity_type: &EntityType) -> &'static str {
     }
 }
 
-/// Static schema to avoid recreation on every batch write.
 static ENCOUNTER_SCHEMA: LazyLock<Arc<Schema>> = LazyLock::new(FastEncounterWriter::build_schema);
 
-/// Initialize logging, writing to BARAS_LOG_PATH if set, otherwise stderr.
 fn init_logging() {
     let filter = EnvFilter::builder()
         .with_default_directive(tracing::Level::INFO.into())
         .from_env_lossy();
 
-    // If BARAS_LOG_PATH is set, append to that file (shared with main app)
     if let Ok(path) = std::env::var("BARAS_LOG_PATH")
         && let Ok(file) = std::fs::OpenOptions::new().create(true).append(true).open(&path)
     {
@@ -511,7 +471,6 @@ fn init_logging() {
         return;
     }
 
-    // Fallback to stderr
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(true)
@@ -520,13 +479,11 @@ fn init_logging() {
 }
 
 fn main() {
-    // Dev builds: the app checks the worker was built from the same code as itself
     #[cfg(debug_assertions)]
     if std::env::args().nth(1).as_deref() == Some("--build-id") {
         println!("{}", env!("BARAS_DEV_BUILD_ID"));
         return;
     }
-    // Initialize tracing subscriber (parse-worker is separate process, needs its own)
     init_logging();
     // The app discards stderr, so panic text goes to the log too
     let default_hook = std::panic::take_hook();
@@ -566,21 +523,16 @@ fn main() {
     let output_dir = PathBuf::from(&args[3]);
     let definitions_dir = args.get(4).map(PathBuf::from);
 
-    // Ensure output directory exists
     if let Err(e) = fs::create_dir_all(&output_dir) {
         tracing::error!(error = %e, "Failed to create output dir");
         std::process::exit(1);
     }
 
-    // User custom directory for definitions
     let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
 
-    // Build area index from both bundled and custom definitions (lightweight - only reads headers)
-    // Custom definitions can override bundled ones (e.g., for new areas like flashpoints)
     let area_index = {
         let mut index = baras_core::dsl::AreaIndex::new();
 
-        // Index bundled definitions
         if let Some(ref dir) = definitions_dir {
             match build_area_index(dir) {
                 Ok(bundled_index) => {
@@ -593,7 +545,6 @@ fn main() {
             }
         }
 
-        // Index custom definitions (can add new areas or override bundled)
         if let Some(ref dir) = user_dir
             && dir.exists()
         {
@@ -618,8 +569,7 @@ fn main() {
             let mut output = output;
             output.elapsed_ms = timer.elapsed().as_millis();
 
-            // Output JSON to stdout for main process; a closed pipe means the
-            // app is gone and nobody is left to read it
+            // A closed pipe means the app is gone
             if let Ok(json) = serde_json::to_string(&output) {
                 let _ = writeln!(std::io::stdout(), "{json}");
             }
@@ -647,7 +597,6 @@ fn parse_file(
     user_dir: Option<PathBuf>,
     summary_only: bool,
 ) -> Result<ParseWorkerOutput, String> {
-    // Extract session date from filename
     let date_stamp = file_path
         .file_name()
         .and_then(|f| f.to_str())
@@ -655,13 +604,11 @@ fn parse_file(
         .map(|(_, dt)| dt)
         .ok_or("Invalid log filename")?;
 
-    // Memory-map the file
     let file = fs::File::open(file_path).map_err(|e| format!("Failed to open file: {}", e))?;
     let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("Failed to mmap: {}", e))? };
     let bytes = mmap.as_ref();
     let end_pos = bytes.len() as u64;
 
-    // Find line boundaries
     let mut line_ranges: Vec<(usize, usize)> = Vec::new();
     let mut start = 0;
     for end in memchr_iter(b'\n', bytes) {
@@ -674,7 +621,6 @@ fn parse_file(
         line_ranges.push((start, bytes.len()));
     }
 
-    // Parallel parse
     let parser = LogParser::for_file(file_path, date_stamp);
     let events: Vec<CombatEvent> = line_ranges
         .par_iter()
@@ -697,9 +643,8 @@ fn parse_file(
         dropped.report(file_path);
     }
 
-    // A log resumed after a crash or disconnect has no entry lines: replay
-    // them from the previous log's history when it shows the same player
-    // in the same instance
+    // A log resumed after a crash/disconnect has no entry lines: replay them from the previous
+    // log's history when it shows the same player in the same instance
     let mut events = events;
     let mut resumed_from = None;
     if events
@@ -726,15 +671,11 @@ fn parse_file(
     let event_count = events.len();
     let last_event_time = events.last().map(|e| e.timestamp);
 
-    // Process events and write encounters (definitions loaded lazily on AreaEntered)
     let (mut cache, mut incomplete_line) =
         process_and_write_encounters(events, output_dir, area_index, user_dir, summary_only)?;
     cache.resumed_from = resumed_from;
-    // Summary-only (history scans) has no live parser to hand an open fight
-    // to: close it at the last event so a log cut off mid-fight (a quit
-    // warzone, a crash) still records it, as opening the log does. Not in a
-    // log the game may still be writing: its fight is still going, and the
-    // live session records it when it ends
+    // Summary-only has no live parser to hand an open fight to: close it at the last event so a log
+    // cut off mid-fight still records it. Not for a log the game may still be writing.
     if summary_only
         && !is_being_written(file_path)
         && let Some(at) = last_event_time
@@ -743,18 +684,15 @@ fn parse_file(
         incomplete_line = None;
     }
 
-    // If there's an incomplete encounter, set end_pos to the byte position of its first line
-    // and line_count to match that line number for correct tailing
+    // An open encounter resumes tailing from its first line
     let (final_end_pos, final_line_count) = if let Some(line_num) = incomplete_line {
-        // line_num is 1-based, line_ranges is 0-based
         let line_idx = (line_num - 1) as usize;
         let byte_pos = if line_idx < line_ranges.len() {
             line_ranges[line_idx].0 as u64
         } else {
             end_pos
         };
-        // Reader uses current_line as the line number for the FIRST line it reads
-        // So we pass the line number of the incomplete encounter's first line
+        // The reader uses current_line as the number of the FIRST line it reads
         tracing::debug!(
             incomplete_line = line_num,
             byte_pos,
@@ -762,9 +700,7 @@ fn parse_file(
         );
         (byte_pos, line_num)
     } else {
-        // No incomplete encounter - start at end of file
-        // Next line to be read would be line_count + 1, but reader increments after use
-        // So we pass total lines; next read will be parsed as line (total + 1) after increment
+        // The reader increments after use, so pass the total line count
         (end_pos, line_ranges.len() as u64)
     };
 
@@ -788,10 +724,8 @@ fn process_and_write_encounters(
 > {
     use std::sync::mpsc;
 
-    // Spawn background writer thread
     let (tx, rx) = mpsc::channel::<(RecordBatch, PathBuf)>();
-    // Encounter files are independent, so each one is encoded on the rayon
-    // pool (idle once parsing is done) instead of queueing behind one writer.
+    // Encounter files are independent: encode each on the (now idle) rayon pool.
     let writer_thread = std::thread::spawn(move || {
         rayon::in_place_scope(|scope| {
             for (batch, path) in rx {
@@ -810,13 +744,11 @@ fn process_and_write_encounters(
     let mut pending_write = false;
     let output_dir = output_dir.to_path_buf();
 
-    // Track the first line number of the current incomplete encounter
     let mut incomplete_encounter_first_line: Option<u64> = None;
     let mut local_player_set = false;
     let mut needs_timer_snapshot = false;
 
     for event in events {
-        // Load boss definitions lazily when we see AreaEntered for an area we have definitions for
         use baras_core::game_data::effect_type_id;
         if event.effect.type_id == effect_type_id::AREAENTERED {
             let area_id = event.effect.effect_id;
@@ -829,15 +761,12 @@ fn process_and_write_encounters(
                         tracing::info!(area_id, count = bosses.len(), "Loaded boss definitions for area");
                         needs_timer_snapshot = bosses.iter().any(|b| b.needs_timer_snapshot());
 
-                        // Load only phase/counter-relevant timers into the TimerManager
-                        // to minimize per-event overhead (full timer set is only needed
-                        // for overlay/audio which the parse worker doesn't use)
+                        // Only phase/counter-relevant timers: the worker has no overlay/audio
                         let filtered_bosses: Vec<_> = bosses
                             .iter()
                             .map(|boss| {
                                 let relevant_ids = boss.phase_relevant_timer_ids();
                                 if relevant_ids.is_empty() {
-                                    // No phase-relevant timers — strip all timers
                                     let mut filtered = boss.clone();
                                     filtered.def.timers.clear();
                                     filtered
@@ -871,7 +800,6 @@ fn process_and_write_encounters(
 
         // ─── Timer manager integration (for timer-based phase/counter triggers) ───
 
-        // Detect local player for timer context (first player entity seen)
         if !local_player_set {
             if event.source_entity.entity_type == EntityType::Player {
                 timer_manager.set_local_player_id(event.source_entity.log_id);
@@ -882,16 +810,14 @@ fn process_and_write_encounters(
             }
         }
 
-        // Update timer snapshot on encounter so timer_time_remaining conditions work
-        // Only computed when definitions actually use TimerTimeRemaining conditions
+        // Only computed when definitions use TimerTimeRemaining conditions
         if needs_timer_snapshot {
             let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
             let enc = cache.current_encounter_mut();
             enc.mechanics.update_timer_snapshot(snapshot);
         }
 
-        // Dispatch signals to the timers. Their events can change counters and
-        // phases, which produce new signals for the timers, until it settles.
+        // Timer events can change counters and phases, producing new signals, until it settles.
         timer_manager.handle_signals(&signals, cache.current_encounter());
         for _ in 0..10 {
             let events = timer_manager.take_batch_events();
@@ -904,13 +830,11 @@ fn process_and_write_encounters(
 
         // ─── End timer manager integration ───
 
-        // Track first line of current encounter (reset on combat end)
         if incomplete_encounter_first_line.is_none() {
             incomplete_encounter_first_line = Some(event.line_number);
         }
 
-        // Only write events that were accumulated (same filtering as live parquet)
-        // NOTE: This runs AFTER timer processing so phase state reflects timer-driven transitions
+        // After timer processing, so phase state reflects timer-driven transitions
         if was_accumulated && !summary_only {
             writer.append_event(&event, &cache, current_encounter_idx);
         }
@@ -929,23 +853,19 @@ fn process_and_write_encounters(
                 current_encounter_idx += 1;
             }
             pending_write = false;
-            // Reset for next encounter
             incomplete_encounter_first_line = None;
         }
     }
 
-    // Write any remaining events (final incomplete encounter) to parquet
-    // The main process will handle this correctly by continuing with the same encounter ID
+    // The app continues the final incomplete encounter with the same encounter ID
     if let Some(batch) = writer.take_batch() {
         let filename = encounter_filename(current_encounter_idx);
         let path = output_dir.join(&filename);
         let _ = tx.send((batch, path));
     } else {
-        // No incomplete encounter, so clear the tracking
         incomplete_encounter_first_line = None;
     }
 
-    // Close channel and wait for writer thread to finish
     drop(tx);
     let _ = writer_thread.join();
 

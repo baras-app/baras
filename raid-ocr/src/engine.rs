@@ -1,8 +1,5 @@
-//! Text recognition for prepared raid-frame crops.
-//!
-//! Recognition is told the whole crop is one line, so it can never answer "no
-//! text here". Detection narrows the crop first. Both models are downloaded on
-//! first use and loaded once per process.
+//! Recognition treats the whole crop as one line, so it can never answer "no text here";
+//! detection narrows the crop first.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -15,8 +12,7 @@ use sha2::{Digest, Sha256};
 
 use crate::analysis::PreparedCrop;
 
-// Upstream ocrs bucket first; our mirror at baras-app/ocr-models is the
-// fallback when the bucket is unreachable or serves a different hash.
+// Upstream ocrs bucket first; our mirror is the fallback when it is unreachable or serves a different hash.
 const RECOGNITION_MODEL_URLS: &[&str] = &[
     "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.rten",
     "https://raw.githubusercontent.com/baras-app/ocr-models/main/text-recognition.rten",
@@ -33,20 +29,17 @@ const DETECTION_MODEL_SHA256: &str = "f15cfb56bd02c4bf478a20343986504a1f01e1665c
 
 const MIN_MODEL_BYTES: u64 = 1_000_000;
 
-/// Peak text probability a column must reach. Glyphs measure 0.94 and up,
-/// border and icons around 0.56. The word boxes are useless here: binarized far
-/// lower, so an icon touching the last letter joins its box.
+/// Glyphs measure 0.94 and up, border and icons around 0.56. Word boxes are useless here:
+/// binarized far lower, so an icon touching the last letter joins its box.
 const TEXT_COLUMN_CONFIDENCE: f32 = 0.65;
 
-/// Columns kept either side of the detected text, for antialiased edges.
 const SPAN_PAD: u32 = 2;
 
-/// The detection model's input, which it pads up to and shrinks down to. A
-/// batch stays inside it so nothing is scaled.
+/// The detection model's input size; a batch stays inside it so nothing is scaled.
 const CANVAS_ROWS: u32 = 800;
 const CANVAS_COLS: u32 = 600;
 
-/// Black rows between packed crops, so one crop's mask cannot reach the next.
+/// Keeps one crop's mask from reaching the next.
 const BATCH_GAP: u32 = 8;
 
 #[derive(Debug, Clone)]
@@ -66,29 +59,24 @@ impl std::fmt::Display for OcrError {
 
 impl std::error::Error for OcrError {}
 
-/// Where downloaded models are cached.
 fn models_dir() -> Option<PathBuf> {
     baras_core::paths::config_dir().map(|p| p.join("models"))
 }
 
-/// Where the downloaded recognition model is cached.
 pub fn model_path() -> Option<PathBuf> {
     models_dir().map(|d| d.join("text-recognition.rten"))
 }
 
-/// Where the downloaded detection model is cached.
 pub fn detection_model_path() -> Option<PathBuf> {
     models_dir().map(|d| d.join("text-detection.rten"))
 }
 
-/// Whether both models have already been downloaded.
 pub fn model_is_present() -> bool {
     [model_path(), detection_model_path()]
         .iter()
         .all(|p| p.as_ref().is_some_and(|p| p.exists()))
 }
 
-/// Download whichever models are not already cached.
 pub async fn ensure_model() -> Result<(), OcrError> {
     let recognition = model_path().ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
     let detection = detection_model_path().ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
@@ -103,10 +91,8 @@ pub async fn ensure_model() -> Result<(), OcrError> {
     ensure_one(&detection, "detection", DETECTION_MODEL_URLS, DETECTION_MODEL_SHA256).await
 }
 
-/// Download one model if the cached copy is missing or unreadable.
 async fn ensure_one(path: &std::path::Path, kind: &str, urls: &[&str], sha256: &str) -> Result<(), OcrError> {
-    // A cached file of plausible size is trusted: it was hash-checked before it
-    // was written, and `engine()` reports one that fails to load.
+    // A cached file of plausible size is trusted: it was hash-checked before it was written.
     if let Ok(metadata) = std::fs::metadata(path)
         && metadata.len() >= MIN_MODEL_BYTES
     {
@@ -136,7 +122,6 @@ async fn ensure_one(path: &std::path::Path, kind: &str, urls: &[&str], sha256: &
                 break;
             }
             Err(e) => {
-                // Log failed mirrors even when a fallback works.
                 tracing::warn!("OCR {kind} model not available from {url}: {e}");
                 failures.push(format!("{url}: {e}"));
             }
@@ -149,8 +134,7 @@ async fn ensure_one(path: &std::path::Path, kind: &str, urls: &[&str], sha256: &
         )));
     };
 
-    // Write beside the target and rename, so an interrupted download cannot
-    // leave a truncated file where a model is expected.
+    // Write beside the target and rename, so an interrupted download cannot leave a truncated model.
     let temp = path.with_extension("part");
     std::fs::write(&temp, &bytes).map_err(|e| OcrError::ModelUnavailable(format!("cannot write model: {e}")))?;
     if let Err(e) = std::fs::rename(&temp, path) {
@@ -192,10 +176,8 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
-/// Process-wide engine, built once on first use.
 static ENGINE: OnceLock<Mutex<Option<Arc<OcrEngine>>>> = OnceLock::new();
 
-/// Load a cached model, naming it when it is missing.
 fn load(path: Option<PathBuf>, kind: &str) -> Result<Model, OcrError> {
     let path = path.ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
     if !path.exists() {
@@ -230,23 +212,13 @@ fn engine() -> Result<Arc<OcrEngine>, OcrError> {
     Ok(built)
 }
 
-/// Load the engine now, on this thread.
-///
-/// This holds the engine lock.
-/// RTen loads on its own thread pool.
+/// Holds the engine lock.
 pub fn warm() -> Result<(), OcrError> {
     engine().map(|_| ())
 }
 
-/// Recognize the text in many prepared crops at once.
-///
-/// Each crop is treated as a single text line covering the whole crop, since
-/// band detection already isolated it. The crops are stacked onto one canvas
-/// and handed to recognition together: ocrs groups lines of similar width into
-/// one model run, where reading them one at a time ran the model once per crop
-/// and held one set of activations per crop in flight.
-///
-/// Readings line up with `crops`; a crop with nothing legible reads as `""`.
+/// Stacked onto one canvas: ocrs batches lines of similar width into one model run instead of one run
+/// (and one set of activations) per crop. A crop with nothing legible reads as `""`.
 pub fn recognize_many(crops: &[&PreparedCrop]) -> Result<Vec<String>, OcrError> {
     if crops.is_empty() {
         return Ok(Vec::new());
@@ -282,10 +254,7 @@ pub fn recognize_many(crops: &[&PreparedCrop]) -> Result<Vec<String>, OcrError> 
         .collect())
 }
 
-/// Stack crops top to bottom on one black canvas, `BATCH_GAP` rows apart.
-///
-/// Returns the canvas and each crop's top row on it. Unused canvas stays
-/// black, which both models read as "nothing here".
+/// Unused canvas stays black, which both models read as "nothing here".
 fn pack(crops: &[&PreparedCrop]) -> (PreparedCrop, Vec<u32>) {
     let width = crops.iter().map(|c| c.width).max().unwrap_or(0);
     let height = crops.iter().map(|c| c.height).sum::<u32>() + BATCH_GAP * crops.len().saturating_sub(1) as u32;
@@ -304,14 +273,8 @@ fn pack(crops: &[&PreparedCrop]) -> (PreparedCrop, Vec<u32>) {
     (PreparedCrop { width, height, gray }, tops)
 }
 
-/// Columns the detection model is confident hold text, for many crops.
-///
-/// `Some(None)` means no text at all: an empty frame, which recognition would
-/// answer with a stray letter. The outer `None` is a crop we could not judge;
-/// callers keep it whole rather than lose the slot.
-///
-/// Detection runs the full network on a fixed canvas whatever the input, so
-/// crops are packed onto one canvas per inference instead of one each.
+/// `Some(None)` = no text (recognition would answer with a stray letter); `None` = could not judge.
+/// Detection runs the full network on a fixed canvas, so crops are packed onto one per inference.
 pub fn text_spans(crops: &[&PreparedCrop]) -> Vec<Option<Option<Span>>> {
     let mut out = vec![None; crops.len()];
     let mut batch: Vec<usize> = Vec::new();
@@ -337,14 +300,12 @@ pub fn text_spans(crops: &[&PreparedCrop]) -> Vec<Option<Option<Span>>> {
     out
 }
 
-/// One crop's span, on its own canvas.
 pub fn text_span(crop: &PreparedCrop) -> Result<Option<Span>, OcrError> {
     let engine = engine()?;
     let spans = detect(&engine, crop, &[(0, crop.width, crop.height)])?;
     Ok(spans.into_iter().next().flatten())
 }
 
-/// Stack a batch onto one canvas, detect once, then read each crop's rows back.
 fn detect_batch(crops: &[&PreparedCrop], batch: &[usize], out: &mut [Option<Option<Span>>]) {
     let (Some(&first), Ok(engine)) = (batch.first(), engine()) else {
         return;
@@ -372,10 +333,7 @@ fn detect_batch(crops: &[&PreparedCrop], batch: &[usize], out: &mut [Option<Opti
     }
 }
 
-/// Detect once, then read a span out of each region of the mask.
-///
-/// The mask stays in here: naming its type would mean depending on
-/// `rten-tensor` directly, and every caller wants spans anyway.
+/// The mask stays in here: naming its type would mean depending on `rten-tensor` directly.
 fn detect(engine: &OcrEngine, crop: &PreparedCrop, regions: &[Region]) -> Result<Vec<Option<Span>>, OcrError> {
     let rgb = crop.to_rgb();
     let source = ImageSource::from_bytes(&rgb, (crop.width, crop.height))
@@ -404,10 +362,8 @@ fn detect(engine: &OcrEngine, crop: &PreparedCrop, regions: &[Region]) -> Result
         .collect())
 }
 
-/// The widest run of text columns, bridging word spaces.
 fn span_from_lit(lit: &[bool], width: u32, height: u32) -> Option<Span> {
-    // Word spaces read as unlit. Bridge them; anything wider is the icon gap.
-    // Measured at the crop's fixed height.
+    // Bridge word spaces; anything wider is the icon gap.
     let max_gap = (height.max(1) / 2) as usize;
     let mut best: Option<Run> = None;
     let mut current: Option<Run> = None;
@@ -439,16 +395,14 @@ fn span_from_lit(lit: &[bool], width: u32, height: u32) -> Option<Span> {
     })
 }
 
-/// Left and right column of a crop's text.
 pub type Span = (u32, u32);
 
-/// One crop's place on a packed canvas: `(top, width, height)`.
+/// `(top, width, height)`
 type Region = (u32, u32, u32);
 
-/// Inclusive first and last lit column of a run.
+/// Inclusive
 type Run = (usize, usize);
 
-/// The longer of two runs.
 fn wider(a: Option<Run>, b: Option<Run>) -> Option<Run> {
     match (a, b) {
         (Some(a), Some(b)) if b.1 - b.0 > a.1 - a.0 => Some(b),

@@ -1,12 +1,5 @@
-//! Effect-tracker timeline replay (`--effects-timeline`).
-//!
-//! Replays a whole log through a live-mode `ParsingSession` with the bundled
-//! effect and encounter definitions, ticks the tracker in log time after each
-//! timestamp's lines, and writes one line per observable change. Only the tracker's public
-//! outputs are read, so the timeline stays comparable across internal
-//! refactors: an unchanged timeline means unchanged behavior on that log.
-//! Audio is polled right after each tick, so the tick/audio race in live
-//! mode is replayed in one fixed order.
+//! Replays a log through a live-mode `ParsingSession` and writes one line per observable tracker change.
+//! Only public outputs are read, so an unchanged timeline means unchanged behavior across refactors.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -32,7 +25,6 @@ struct Snap {
     displayed: bool,
 }
 
-/// Event counts per definition, for the coverage summary
 #[derive(Default)]
 struct Counts {
     apply: u32,
@@ -94,8 +86,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
     while let Some(event) = events.next() {
         let ts = event.timestamp;
         session.process_event(event);
-        // Live ticks only when the reader catches up, and the game flushes a
-        // timestamp's lines together: tick once per timestamp, not per line.
+        // The game flushes a timestamp's lines together: tick once per timestamp, not per line.
         if events.peek().is_some_and(|next| next.timestamp == ts) {
             continue;
         }
@@ -123,8 +114,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         }
         countdowns_prev = countdowns;
 
-        // Live runs tick() and the audio poll on separate loops; replay
-        // fixes the order (tick first) so runs are comparable.
+        // Live runs tick() and the audio poll on separate loops; replay fixes the order (tick first).
         for audio in t.take_audio_at(ts) {
             lines_out.push(match audio {
                 Cue::Countdown { name, seconds, .. } => format!("AUDIO_COUNTDOWN {name:?} {seconds}"),
@@ -219,8 +209,7 @@ fn fmt_time(t: Option<NaiveDateTime>) -> String {
     t.map_or_else(|| "-".to_string(), |t| t.format("%H:%M:%S%.3f").to_string())
 }
 
-/// Per code path: definitions that exercise it and how many timeline events
-/// they produced. A zero row means this log can't confirm behavior there.
+/// A zero row means this log can't confirm behavior on that code path.
 fn print_coverage(defs: &DefinitionSet, counts: &BTreeMap<String, Counts>) {
     let paths: [(&str, fn(&EffectDefinition) -> bool); 8] = [
         ("single_instance", |d| d.single_instance_per_target),

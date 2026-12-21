@@ -1,8 +1,7 @@
-// Dev build ID shared by the parse worker's and the app's build scripts (`include!`d by both).
-// Debug builds only: a hash of every source the worker's parsing depends on, so the app can tell
-// a worker built from the same code as itself. Release builds emit nothing.
+// `include!`d by the worker's and the app's build scripts. Debug only: hash of the sources the
+// worker's parsing depends on, so the app can tell a worker built from the same code.
 
-/// Workspace paths (from the workspace root) whose contents decide what the worker computes
+/// Paths from the workspace root
 const DEV_BUILD_INPUTS: &[&str] = &[
     "Cargo.lock",
     "core/Cargo.toml",

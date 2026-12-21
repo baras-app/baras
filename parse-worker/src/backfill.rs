@@ -1,10 +1,4 @@
-//! Backfill mode: record pull history for every log in a directory and in
-//! the archive.
-//!
-//! Each log is parsed by a child copy of this binary in `--summary-only`
-//! mode (no parquet output), so memory stays flat across hundreds of files.
-//! The child's JSON summary is turned into a `LogHistory` file exactly as the
-//! app does after a historical open.
+//! Each log is parsed by a child copy of this binary in `--summary-only` mode, so memory stays flat.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -15,15 +9,12 @@ use baras_core::library::{ArchivedLog, archived_logs};
 use baras_core::state::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
-/// Machine-readable progress for the app; humans get stderr. False once the
-/// app has closed its end of the pipe (it exited or restarted), so the run
-/// stops instead of `println!` panicking on the broken pipe.
+/// False once the app closed the pipe, so the run stops instead of `println!` panicking.
 fn emit(event: &BackfillEvent) -> bool {
     serde_json::to_string(event).map_or(true, |json| writeln!(std::io::stdout(), "{json}").is_ok())
 }
 
-/// `stale_only` skips logs whose history file was written by the current
-/// store version from the log exactly as it is on disk (see `HistoryHeader`).
+/// `stale_only` skips logs whose history matches the current store version and the log on disk.
 pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let tmp_out = history_dir().map_err(|e| e.to_string())?.join(".backfill-tmp");
@@ -40,7 +31,6 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
         })
         .map(Source::Raw)
         .collect();
-    // The app passes a user-chosen archive folder; without it this is the default
     baras_core::library::set_archive_dir_from_env();
     files.extend(archived_logs().into_iter().map(Source::Archived));
     files.sort_by(|a, b| a.name().cmp(b.name()));
@@ -64,9 +54,7 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
             }
             continue;
         }
-        // An archive is inflated next to the worker's scratch output and
-        // parsed from there; the copy carries the original mtime, so the
-        // history header matches the archive afterwards
+        // The copy carries the original mtime, so the history header matches the archive
         let extracted = match source {
             Source::Raw(_) => None,
             Source::Archived(a) => match std::fs::create_dir_all(&tmp_out).and_then(|()| a.extract(&tmp_out)) {
@@ -177,7 +165,6 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
     Ok(())
 }
 
-/// A log to scan: raw in the directory, or compressed in the archive.
 enum Source {
     Raw(PathBuf),
     Archived(ArchivedLog),
@@ -198,8 +185,6 @@ impl Source {
         }
     }
 
-    /// History file exists, is at the current version, and matches the log's
-    /// length and mtime.
     fn is_current(&self) -> bool {
         let Some(header) = history_file_for(self.name())
             .ok()

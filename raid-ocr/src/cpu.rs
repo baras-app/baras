@@ -1,8 +1,5 @@
-//! CPU details included in raid detection logs.
-
 use std::sync::OnceLock;
 
-/// CPU brand, SIMD level, and thread count.
 pub fn summary() -> &'static str {
     static SUMMARY: OnceLock<String> = OnceLock::new();
     SUMMARY.get_or_init(build_summary)
@@ -29,7 +26,6 @@ fn simd_level() -> &'static str {
 
 #[cfg(target_arch = "aarch64")]
 fn simd_level() -> &'static str {
-    // NEON is part of the aarch64 baseline.
     "neon"
 }
 
@@ -45,7 +41,6 @@ fn platform_brand() -> Option<String> {
     #[cfg(target_arch = "x86_64")]
     use std::arch::x86_64::{__cpuid, CpuidResult};
 
-    // The brand string is stored in extended leaves 2 through 4.
     let highest_extended = __cpuid(0x8000_0000).eax;
     if highest_extended < 0x8000_0004 {
         return None;
@@ -59,7 +54,6 @@ fn platform_brand() -> Option<String> {
         }
     }
 
-    // Normalize the padded 48-byte brand string.
     let text = String::from_utf8_lossy(&bytes);
     let brand = text.trim_matches('\0').split_whitespace().collect::<Vec<_>>().join(" ");
     (!brand.is_empty()).then_some(brand)

@@ -1,15 +1,5 @@
-//! Replay recorded debug dumps through the current detection pipeline.
-//!
-//! Each dump directory holds the `capture.png` a live pass saw and the
-//! readings it produced at the time (`readings.txt`). Re-running the capture
-//! through the current code and diffing the two shows exactly what a change
-//! did across every recorded frame — an A/B test over real data.
-//!
-//! Usage:
-//!   cargo run -p baras-raid-ocr --example replay --release -- ~/.config/baras/ocr-debug
-//!
-//! Arguments are dump directories or parents of them. Only name readings are
-//! compared; slots whose reading did not change are counted but not printed.
+//! Re-runs recorded debug dumps through the current code and diffs name readings against `readings.txt`.
+//! `cargo run -p baras-raid-ocr --example replay --release -- ~/.config/baras/ocr-debug`
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -69,7 +59,6 @@ fn main() {
         for &(slot, ..) in &rects {
             let old = old_names.get(&slot).map(String::as_str).unwrap_or("-");
             let new = new_names.get(&slot).map(String::as_str).unwrap_or("-");
-            // A slot unreadable both times is not a comparison.
             if old == "-" && new == "-" {
                 continue;
             }
@@ -92,7 +81,6 @@ fn main() {
     }
 }
 
-/// Slot rectangles and the name reading each slot produced live.
 fn parse_readings(text: &str) -> (Vec<SlotRect>, BTreeMap<u8, String>) {
     let mut rects = Vec::new();
     let mut names = BTreeMap::new();
