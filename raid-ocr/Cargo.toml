@@ -22,7 +22,6 @@ ocrs = "0.14"
 rten = { version = "0.28", default-features = false, features = ["rten_format"] }
 rten-imageproc = "0.28"
 
-dirs = { workspace = true }
 reqwest = { workspace = true }
 sha2 = { workspace = true }
 tracing = { workspace = true }
