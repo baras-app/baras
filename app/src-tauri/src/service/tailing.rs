@@ -1,20 +1,19 @@
-//! Log file tailing and the overlay data loops
+//! Log file tailing and the session's overlay data loops
 
-use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
-use super::cues::{dispatch, take_cues};
-use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_data};
+use super::effects_loop::effects_loop;
 use super::operation_timer::Now;
-use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
-use super::timer_data::build_timer_data;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
-use baras_core::context::{ParsingSession, instance_context, resolve};
+use crate::state::SharedState;
+use baras_core::Reader;
+use baras_core::context::{IStr, ParsingSession, instance_context, resolve};
+use baras_core::encounter::EncounterState;
 use baras_core::game_data::{Difficulty, Discipline};
-use baras_core::{DisplayTarget, Reader};
-use baras_overlay::OverlayData;
-use baras_types::{OverlayType, ProfileContext};
-use std::path::PathBuf;
+use baras_core::state::SessionCache;
+use baras_core::state::ipc::ParseWorkerOutput;
+use baras_types::ProfileContext;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::Emitter;
@@ -62,7 +61,7 @@ async fn fallback_streaming_parse(
 
         // Check if we're mid-combat
         let in_combat = if let Some(cache) = &session_guard.session_cache {
-            cache.current_encounter().lifecycle.state == baras_core::encounter::EncounterState::InCombat
+            cache.current_encounter().lifecycle.state == EncounterState::InCombat
         } else {
             false
         };
@@ -84,91 +83,20 @@ impl CombatService {
     pub(super) async fn start_tailing(&mut self, path: PathBuf) {
         info!(path = %path.display(), "Starting to tail log file");
         self.stop_tailing().await;
-
-        // Clear old parquet data from previous session
-        if let Err(e) = baras_core::storage::clear_data_dir() {
-            warn!(error = %e, "Failed to clear data directory");
-        }
-
-        // Clear all overlay data when switching files
-        let _ = self.overlay_tx.try_send(OverlayUpdate::ClearAllData);
-
-        // Clear raid registry when switching files (new session = fresh state)
-        self.shared.raid_registry.locked().clear();
-        // A conversation never spans log files
-        self.shared.auto_hide.set_in_conversation(false);
-        // Entity ids do not survive a session change, so neither can the
-        // ability-cast roster (a user frame clear deliberately keeps it).
-        self.shared.ability_roster.locked().clear();
-        *self.shared.pvp_ocr_roster_started_at.locked() = None;
+        self.reset_for_new_file();
 
         // Create trigger channel for signal-driven metrics updates (tokio channel - no spawn_blocking needed)
-        let (trigger_tx, mut trigger_rx) = mpsc::channel::<MetricsTrigger>(8);
+        let (trigger_tx, trigger_rx) = mpsc::channel::<MetricsTrigger>(8);
         // Create channel for frontend session events (replaces polling).
         // Unbounded tokio channel: `send` is sync (usable from the signal handler)
         // and `recv().await` never parks a runtime worker thread.
-        let (session_event_tx, mut session_event_rx) = mpsc::unbounded_channel::<SessionEvent>();
+        let (session_event_tx, session_event_rx) = mpsc::unbounded_channel::<SessionEvent>();
 
-        let mut session = ParsingSession::new(path.clone(), self.definitions.clone());
-
-        // Historical opens never render effect overlays — skip effect
-        // evaluation entirely (a resume-live re-runs start_tailing fresh)
-        if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-            session.disable_effect_tracking();
-        }
-
-        // Load timer preferences into the session's timer manager (Live mode only)
-        if let Some(prefs_path) = baras_core::paths::timer_preferences_file()
-            && let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-            && let Err(e) = mgr.load_preferences(&prefs_path)
-        {
-            warn!(error = %e, "Failed to load timer preferences");
-        }
-
-        // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
-        // the parse for a change made meanwhile)
-        session.set_timer_display(self.shared.config.read().await.timer_display.clone());
-        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
-
-        // Area definitions install synchronously on AreaEntered
-        session.set_definition_loader(self.definition_loader());
-
-        // Reset area tracking for new session
-        self.shared.current_area_id.store(0, Ordering::SeqCst);
-
-        // Add signal handler that triggers metrics on combat state changes
-        let handler = CombatSignalHandler::new(
-            self.shared.clone(),
-            trigger_tx.clone(),
-            session_event_tx.clone(),
-            self.overlay_tx.clone(),
-            self.cmd_tx.clone(),
-            self.app_handle.clone(),
-        );
-        session.add_signal_handler(Box::new(handler));
-
+        let session = self
+            .new_session(path.clone(), trigger_tx.clone(), session_event_tx.clone())
+            .await;
         let session = Arc::new(RwLock::new(session));
-
-        // Spawn task to emit session events to frontend (event-driven, not polled)
-        // and persist pull history once each fight's summary has landed.
-        //
-        // Holds only a `Weak` to the session: the session owns the signal handler
-        // that owns the sender, so a strong ref here would keep both alive forever
-        // and this task would never see the channel close after stop_tailing.
-        let app_handle = self.app_handle.clone();
-        let event_session = Arc::downgrade(&session);
-        tokio::spawn(async move {
-            while let Some(event) = session_event_rx.recv().await {
-                if matches!(event, SessionEvent::CombatEnded)
-                    && let Some(session) = event_session.upgrade()
-                {
-                    history::persist_pull_history(&session, &app_handle).await;
-                }
-                // Emit event to frontend - they can fetch fresh data
-                let _ = app_handle.emit("session-updated", format!("{:?}", event));
-            }
-        });
+        self.spawn_session_events(&session, session_event_rx);
 
         // Update shared state
         *self.shared.session.write().await = Some(session.clone());
@@ -203,222 +131,10 @@ impl CombatService {
         // in-process parse
         let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
 
-        match parsed {
+        let in_combat = match parsed {
             Ok(parse_result) => {
-                let mut session_guard = session.write().await;
-
-                // CRITICAL: Restore byte/line positions for live-tailing to work
-                session_guard.current_byte = Some(parse_result.end_pos);
-                session_guard.current_line = Some(parse_result.line_count);
-
-                // Import session state from subprocess using shared IPC contract
-                let mut player_context = None;
-                if let Some(cache) = &mut session_guard.session_cache {
-                    // Restore player, area, disciplines, and encounter history
-                    let generation_count = cache.restore_from_worker_output(&parse_result);
-
-                    debug!(
-                        area_id = parse_result.area.area_id,
-                        area_name = %parse_result.area.area_name,
-                        difficulty_id = parse_result.area.difficulty_id,
-                        generation = generation_count,
-                        "Imported state from subprocess"
-                    );
-
-                    // Sync current_area_id from subprocess so timer definition reloads work
-                    if parse_result.area.area_id != 0 {
-                        self.shared
-                            .current_area_id
-                            .store(parse_result.area.area_id, Ordering::SeqCst);
-                    }
-
-                    // Capture player context before releasing cache borrow.
-                    // discipline_id comes from player_disciplines (not cache.player,
-                    // which doesn't have it after worker restore)
-                    if cache.player_initialized {
-                        let disc_id = cache
-                            .player_disciplines
-                            .get(&cache.player.id)
-                            .map(|p| p.discipline_id)
-                            .unwrap_or(0);
-                        let area = (cache.current_area.area_id, cache.current_area.difficulty_id);
-                        player_context = Some((cache.player.id, disc_id, cache.player.name, area));
-                    }
-
-                    // Check if there's an incomplete encounter (parquet file exists but no summary)
-                    // If so, we'll continue with that encounter ID instead of creating a new one
-                    let incomplete_encounter_exists = {
-                        let incomplete_parquet = encounters_dir.join(baras_core::storage::encounter_filename(
-                            parse_result.encounter_count as u32,
-                        ));
-                        incomplete_parquet.exists()
-                    };
-
-                    if incomplete_encounter_exists {
-                        // There's an incomplete encounter written to parquet
-                        // Continue with the same encounter ID but increment next_encounter_id
-                        // so the next encounter after this one has the correct ID
-                        cache.set_next_encounter_id(parse_result.encounter_count as u64 + 1);
-
-                        // Don't call push_new_encounter() - we'll continue accumulating
-                        // to the existing encounter (ID 0) and it will be written with the correct ID
-                        // Update the current encounter's area context
-                        let difficulty = Difficulty::from_difficulty_id(cache.current_area.difficulty_id);
-                        let area_id = if cache.current_area.area_id != 0 {
-                            Some(cache.current_area.area_id)
-                        } else {
-                            None
-                        };
-                        let area_name = if cache.current_area.area_name.is_empty() {
-                            None
-                        } else {
-                            Some(cache.current_area.area_name.clone())
-                        };
-                        let area_entered_line = cache.current_area.entered_at_line;
-
-                        let enc = cache.current_encounter_mut();
-                        enc.id = parse_result.encounter_count as u64;
-                        enc.ident.set_difficulty(difficulty);
-                        enc.ident.set_area(area_id, area_name, area_entered_line);
-                    } else {
-                        // All encounters were finalized
-                        // Set next ID to continue from where subprocess left off
-                        cache.set_next_encounter_id(parse_result.encounter_count as u64);
-
-                        // Create fresh encounter with correct area context
-                        cache.push_new_encounter();
-                    }
-                }
-
-                // Sync player context to effect tracker and shared state so
-                // discipline-scoped effects and profile auto-switching work
-                // immediately (handler missed historical signals from subprocess)
-                if let Some((player_id, discipline_id, name, (area_id, difficulty_id))) = player_context {
-                    if let Some(tracker) = session_guard.effect_tracker()
-                        && let Ok(mut tracker) = tracker.lock()
-                    {
-                        tracker.set_player_context(player_id, discipline_id);
-                    }
-                    self.shared.last_player_id.store(player_id, Ordering::SeqCst);
-                    if let Some(discipline) = Discipline::from_guid(discipline_id) {
-                        let role = discipline.role();
-                        self.shared.last_player_role.store(role.to_u8(), Ordering::SeqCst);
-                        // Pick the profile now: the signals that normally drive
-                        // auto-switching were consumed by the subprocess, so a change
-                        // while the app was closed would otherwise keep the wrong profile
-                        // until the next area transition. Idempotent (skips if already
-                        // active) and gated on is_live_tailing, so historical opens never switch.
-                        // A file without an area yet (disconnect log) waits for its AreaEntered.
-                        if area_id != 0 {
-                            let (instance, group_size) = instance_context(area_id, difficulty_id);
-                            let context = ProfileContext {
-                                character: resolve(name).to_string(),
-                                instance,
-                                group_size,
-                                role,
-                            };
-                            // The live handler starts from it, so the next pull doesn't re-decide
-                            *self.shared.profile_context.locked() = Some(context.clone());
-                            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
-                        }
-                    }
-                }
-
-                // Enable live parquet writing (continues from where subprocess left off)
-                session_guard.enable_live_parquet(encounters_dir.clone(), parse_result.encounter_count as u32);
-
-                // Install the current area's definitions (before releasing lock)
-                session_guard.restore_area_definitions();
-                if let Some(bosses) = session_guard.area_bosses(parse_result.area.area_id) {
-                    self.send_notes_from_bosses(bosses);
-                }
-
-                session_guard.finalize_session();
-                session_guard.sync_timer_context();
-
-                // Historical opens: the worker rewinds end_pos so live
-                // tailing can replay an encounter left open at EOF
-                // (e.g. logged out mid-warzone). Live mode wants that
-                // replay; a historical file must not tick like live
-                // combat, so consume the tail here and close the
-                // encounter at its last event.
-                if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                    let session_date = session_guard.game_session_date.unwrap_or_default();
-                    match reader.read_log_file_streaming_from(
-                        session_date,
-                        parse_result.end_pos,
-                        parse_result.line_count,
-                        |event| session_guard.process_event(event),
-                    ) {
-                        Ok((eof_pos, next_line, event_count)) => {
-                            session_guard.current_byte = Some(eof_pos);
-                            session_guard.current_line = Some(next_line);
-                            if event_count > 0 {
-                                info!(event_count, "Consumed handoff tail for historical open");
-                            }
-                        }
-                        Err(e) => {
-                            warn!(error = %e, "Failed to consume handoff tail");
-                        }
-                    }
-                    session_guard.finalize_open_encounter();
-                }
-
-                // Record this log's pulls for the Historical tab
-                if let Some(history) = history::build_pull_history(&session_guard) {
-                    history::save_in_background(history, self.app_handle.clone());
-                }
-
-                // Check if we're starting mid-encounter (live mode only)
-                // This enables overlays to display data immediately when app starts during combat
-                let mid_combat_startup = if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                    false
-                } else if let Some(cache) = &session_guard.session_cache {
-                    let enc = cache.current_encounter();
-                    use baras_core::encounter::EncounterState;
-                    if enc.lifecycle.state == EncounterState::InCombat {
-                        info!(
-                            encounter_id = enc.id,
-                            "Detected mid-combat startup - will enable overlays"
-                        );
-                        true
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                };
-
-                let run_start = session_guard
-                    .session_cache
-                    .as_ref()
-                    .and_then(|c| c.recorded_run_start());
-                drop(session_guard);
-
-                info!(
-                    event_count = parse_result.event_count,
-                    encounter_count = parse_result.encounter_count,
-                    elapsed_ms = parse_result.elapsed_ms,
-                    "Subprocess parse completed"
-                );
-
-                // Resuming live mid-instance (app restart, reconnect): the clock picks up
-                // the run so far. Historical opens never drive it.
-                if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                    && let Some(at) = run_start
-                    && self.shared.operation_timer.locked().backfill(at, Now::current())
-                {
-                    info!(run_started = %at, "Backfilled the operation timer");
-                    self.emit_operation_timer_tick();
-                }
-
-                // If we detected mid-combat startup, set in_combat BEFORE emitting event
-                // This ensures frontend gets correct state when it fetches session info
-                if mid_combat_startup {
-                    self.shared.in_combat.store(true, std::sync::atomic::Ordering::SeqCst);
-                    let _ = trigger_tx.try_send(MetricsTrigger::CombatStarted);
-                    let _ = session_event_tx.send(SessionEvent::CombatStarted);
-                }
+                self.import_worker_result(&session, &reader, &parse_result, &encounters_dir)
+                    .await
             }
             Err(e) => {
                 error!(error = %e, "Parse worker failed, falling back to in-process parse");
@@ -430,12 +146,18 @@ impl CombatService {
                 )
                 .await;
                 if in_combat {
-                    self.shared.in_combat.store(true, std::sync::atomic::Ordering::SeqCst);
-                    let _ = trigger_tx.try_send(MetricsTrigger::CombatStarted);
-                    let _ = session_event_tx.send(SessionEvent::CombatStarted);
                     info!("Detected mid-combat startup (fallback parse)");
                 }
+                in_combat
             }
+        };
+
+        // Starting mid-encounter: set in_combat BEFORE emitting the event, so the
+        // frontend gets the correct state when it fetches session info
+        if in_combat {
+            self.shared.in_combat.store(true, Ordering::SeqCst);
+            let _ = trigger_tx.try_send(MetricsTrigger::CombatStarted);
+            let _ = session_event_tx.send(SessionEvent::CombatStarted);
         }
 
         info!(elapsed_ms = timer.elapsed().as_millis() as u64, "Parse completed");
@@ -453,356 +175,463 @@ impl CombatService {
         // Trigger initial metrics send after file processing
         let _ = trigger_tx.try_send(MetricsTrigger::InitialLoad);
 
-        // Set alacrity/latency from config for duration calculations
-        // The parsed part of the log emitted no DisciplineChanged
-        self.apply_alacrity_preset().await;
-        {
-            let session_guard = session.read().await;
-            let config = self.shared.config.read().await;
-            session_guard.set_effect_alacrity(config.alacrity_percent);
-            session_guard.set_effect_latency(config.latency_ms);
-            session_guard.set_timer_display(config.timer_display.clone());
-            session_guard.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
+        self.apply_session_settings(&session).await;
+        let stale_alert_cutoff = stale_alert_cutoff(&session, &path).await;
+
+        self.tail_handle = Some(tokio::spawn(tail_loop(reader, path)));
+        self.metrics_handle = Some(tokio::spawn(metrics_loop(
+            self.shared.clone(),
+            self.overlay_tx.clone(),
+            trigger_rx,
+        )));
+        self.effects_handle = Some(tokio::spawn(effects_loop(
+            self.shared.clone(),
+            self.overlay_tx.clone(),
+            self.audio_tx.clone(),
+            self.icon_cache.clone(),
+            stale_alert_cutoff,
+        )));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Session Setup
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Drop what belongs to the previous file
+    fn reset_for_new_file(&self) {
+        // Clear old parquet data from previous session
+        if let Err(e) = baras_core::storage::clear_data_dir() {
+            warn!(error = %e, "Failed to clear data directory");
         }
 
-        // Alerts at or before the file's last line at open (e.g. an encounter the
-        // worker rewound for replay) must not fire. Game time, read before the
-        // tail task starts: comparing against the OS clock breaks when the game's
-        // clock differs (e.g. a Wine/Proton timezone mismatch). The worker path
-        // processes no events in-session, so fall back to the file's last line.
-        let stale_alert_cutoff = {
-            let session_guard = session.read().await;
-            session_guard
-                .last_event_time
-                .or_else(|| {
-                    let session_date = session_guard.game_session_date.unwrap_or_default();
-                    baras_core::context::extract_last_event_time(&path, session_date)
-                        .ok()
-                        .flatten()
-                })
-                .unwrap_or(chrono::NaiveDateTime::MIN)
-        };
+        // Clear all overlay data when switching files
+        let _ = self.overlay_tx.try_send(OverlayUpdate::ClearAllData);
 
-        // The file's last line is as old as the file's last write: without this
-        // the lines replayed below would count as happening now, and effects
-        // from a session that ended hours ago would show as active.
-        if stale_alert_cutoff != chrono::NaiveDateTime::MIN
-            && let Ok(age) = std::fs::metadata(&path)
-                .and_then(|m| m.modified())
-                .map(|t| t.elapsed().unwrap_or_default())
-            && let Ok(age) = chrono::Duration::from_std(age)
-        {
-            session.read().await.set_effects_opened_at(stale_alert_cutoff, age);
+        // Clear raid registry when switching files (new session = fresh state)
+        self.shared.raid_registry.locked().clear();
+        // A conversation never spans log files
+        self.shared.auto_hide.set_in_conversation(false);
+        // Entity ids do not survive a session change, so neither can the
+        // ability-cast roster (a user frame clear deliberately keeps it).
+        self.shared.ability_roster.locked().clear();
+        *self.shared.pvp_ocr_roster_started_at.locked() = None;
+    }
+
+    /// A parsing session for the file, with its settings and the signal handler
+    async fn new_session(
+        &self,
+        path: PathBuf,
+        trigger_tx: mpsc::Sender<MetricsTrigger>,
+        session_event_tx: mpsc::UnboundedSender<SessionEvent>,
+    ) -> ParsingSession {
+        let mut session = ParsingSession::new(path, self.definitions.clone());
+
+        // Historical opens never render effect overlays — skip effect
+        // evaluation entirely (a resume-live re-runs start_tailing fresh)
+        if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
+            session.disable_effect_tracking();
         }
 
-        // Spawn the tail task to watch for new lines
-        // The tail loop is "immortal" - it only exits via task abort or initialization failure
-        let path_for_logging = path.clone();
-        let tail_handle = tokio::spawn(async move {
-            match reader.tail_log_file().await {
-                Ok(()) => {
-                    // This is unreachable in normal operation since the loop is immortal
-                    // Only happens if task is aborted
-                    debug!(path = %path_for_logging.display(), "Tail task ended");
+        // Load timer preferences into the session's timer manager (Live mode only)
+        if let Some(prefs_path) = baras_core::paths::timer_preferences_file()
+            && let Some(timer_mgr) = session.timer_manager()
+            && let Ok(mut mgr) = timer_mgr.lock()
+            && let Err(e) = mgr.load_preferences(&prefs_path)
+        {
+            warn!(error = %e, "Failed to load timer preferences");
+        }
+
+        // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
+        // the parse for a change made meanwhile)
+        session.set_timer_display(self.shared.config.read().await.timer_display.clone());
+        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
+
+        // Area definitions install synchronously on AreaEntered
+        session.set_definition_loader(self.definition_loader());
+
+        // Reset area tracking for new session
+        self.shared.current_area_id.store(0, Ordering::SeqCst);
+
+        // Add signal handler that triggers metrics on combat state changes
+        let handler = CombatSignalHandler::new(
+            self.shared.clone(),
+            trigger_tx,
+            session_event_tx,
+            self.overlay_tx.clone(),
+            self.cmd_tx.clone(),
+            self.app_handle.clone(),
+        );
+        session.add_signal_handler(Box::new(handler));
+        session
+    }
+
+    /// Emit session events to the frontend (event-driven, not polled) and persist
+    /// pull history once each fight's summary has landed.
+    ///
+    /// Holds only a `Weak` to the session: the session owns the signal handler
+    /// that owns the sender, so a strong ref here would keep both alive forever
+    /// and this task would never see the channel close after stop_tailing.
+    fn spawn_session_events(
+        &self,
+        session: &Arc<RwLock<ParsingSession>>,
+        mut session_event_rx: mpsc::UnboundedReceiver<SessionEvent>,
+    ) {
+        let app_handle = self.app_handle.clone();
+        let event_session = Arc::downgrade(session);
+        tokio::spawn(async move {
+            while let Some(event) = session_event_rx.recv().await {
+                if matches!(event, SessionEvent::CombatEnded)
+                    && let Some(session) = event_session.upgrade()
+                {
+                    history::persist_pull_history(&session, &app_handle).await;
                 }
-                Err(e) => {
-                    // Initialization failed (couldn't open file, seek, etc.)
-                    error!(
-                        error = %e,
-                        path = %path_for_logging.display(),
-                        "Tail task failed to initialize"
-                    );
-                }
+                // Emit event to frontend - they can fetch fresh data
+                let _ = app_handle.emit("session-updated", format!("{:?}", event));
             }
         });
+    }
 
-        // Spawn signal-driven metrics task
-        let shared = self.shared.clone();
-        let overlay_tx = self.overlay_tx.clone();
-        let metrics_handle = tokio::spawn(async move {
-            loop {
-                // Check for triggers with timeout to allow task cancellation
-                let trigger = tokio::time::timeout(std::time::Duration::from_millis(100), trigger_rx.recv()).await;
+    /// Set alacrity/latency from config for duration calculations: the parsed part
+    /// of the log emitted no DisciplineChanged
+    async fn apply_session_settings(&self, session: &Arc<RwLock<ParsingSession>>) {
+        self.apply_alacrity_preset().await;
+        let session_guard = session.read().await;
+        let config = self.shared.config.read().await;
+        session_guard.set_effect_alacrity(config.alacrity_percent);
+        session_guard.set_effect_latency(config.latency_ms);
+        session_guard.set_timer_display(config.timer_display.clone());
+        session_guard.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
+    }
 
-                let trigger = match trigger {
-                    Ok(Some(t)) => t,
-                    Ok(None) => break,  // Channel closed
-                    Err(_) => continue, // Timeout - check again
-                };
+    // ─────────────────────────────────────────────────────────────────────────
+    // Worker Import
+    // ─────────────────────────────────────────────────────────────────────────
 
-                // Calculate and send unified combat data
+    /// Restore the session from the parse worker's output. Returns whether the
+    /// session is mid-combat (live mode only).
+    async fn import_worker_result(
+        &self,
+        session: &Arc<RwLock<ParsingSession>>,
+        reader: &Reader,
+        parse_result: &ParseWorkerOutput,
+        encounters_dir: &Path,
+    ) -> bool {
+        let mut session_guard = session.write().await;
+
+        // CRITICAL: Restore byte/line positions for live-tailing to work
+        session_guard.current_byte = Some(parse_result.end_pos);
+        session_guard.current_line = Some(parse_result.line_count);
+
+        // Import session state from subprocess using shared IPC contract
+        let mut player_context = None;
+        if let Some(cache) = &mut session_guard.session_cache {
+            // Restore player, area, disciplines, and encounter history
+            let generation_count = cache.restore_from_worker_output(parse_result);
+
+            debug!(
+                area_id = parse_result.area.area_id,
+                area_name = %parse_result.area.area_name,
+                difficulty_id = parse_result.area.difficulty_id,
+                generation = generation_count,
+                "Imported state from subprocess"
+            );
+
+            // Sync current_area_id from subprocess so timer definition reloads work
+            if parse_result.area.area_id != 0 {
+                self.shared
+                    .current_area_id
+                    .store(parse_result.area.area_id, Ordering::SeqCst);
+            }
+
+            // Capture player context before releasing cache borrow.
+            // discipline_id comes from player_disciplines (not cache.player,
+            // which doesn't have it after worker restore)
+            if cache.player_initialized {
+                let disc_id = cache
+                    .player_disciplines
+                    .get(&cache.player.id)
+                    .map(|p| p.discipline_id)
+                    .unwrap_or(0);
+                let area = (cache.current_area.area_id, cache.current_area.difficulty_id);
+                player_context = Some((cache.player.id, disc_id, cache.player.name, area));
+            }
+
+            resume_encounter(cache, parse_result, encounters_dir);
+        }
+
+        if let Some((player_id, discipline_id, name, (area_id, difficulty_id))) = player_context {
+            self.sync_player_context(&session_guard, player_id, discipline_id, name, area_id, difficulty_id);
+        }
+
+        // Enable live parquet writing (continues from where subprocess left off)
+        session_guard.enable_live_parquet(encounters_dir.to_path_buf(), parse_result.encounter_count as u32);
+
+        // Install the current area's definitions (before releasing lock)
+        session_guard.restore_area_definitions();
+        if let Some(bosses) = session_guard.area_bosses(parse_result.area.area_id) {
+            self.send_notes_from_bosses(bosses);
+        }
+
+        session_guard.finalize_session();
+        session_guard.sync_timer_context();
+
+        let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
+        if !is_live {
+            consume_handoff_tail(&mut session_guard, reader, parse_result);
+        }
+
+        // Record this log's pulls for the Historical tab
+        if let Some(history) = history::build_pull_history(&session_guard) {
+            history::save_in_background(history, self.app_handle.clone());
+        }
+
+        // Check if we're starting mid-encounter (live mode only)
+        // This enables overlays to display data immediately when app starts during combat
+        let mid_combat_startup = is_live
+            && session_guard.session_cache.as_ref().is_some_and(|cache| {
+                let enc = cache.current_encounter();
+                let in_combat = enc.lifecycle.state == EncounterState::InCombat;
+                if in_combat {
+                    info!(
+                        encounter_id = enc.id,
+                        "Detected mid-combat startup - will enable overlays"
+                    );
+                }
+                in_combat
+            });
+
+        let run_start = session_guard
+            .session_cache
+            .as_ref()
+            .and_then(|c| c.recorded_run_start());
+        drop(session_guard);
+
+        info!(
+            event_count = parse_result.event_count,
+            encounter_count = parse_result.encounter_count,
+            elapsed_ms = parse_result.elapsed_ms,
+            "Subprocess parse completed"
+        );
+
+        // Resuming live mid-instance (app restart, reconnect): the clock picks up
+        // the run so far. Historical opens never drive it.
+        if self.shared.is_live_tailing.load(Ordering::SeqCst)
+            && let Some(at) = run_start
+            && self.shared.operation_timer.locked().backfill(at, Now::current())
+        {
+            info!(run_started = %at, "Backfilled the operation timer");
+            self.emit_operation_timer_tick();
+        }
+
+        mid_combat_startup
+    }
+
+    /// Sync player context to effect tracker and shared state so
+    /// discipline-scoped effects and profile auto-switching work
+    /// immediately (handler missed historical signals from subprocess)
+    fn sync_player_context(
+        &self,
+        session: &ParsingSession,
+        player_id: i64,
+        discipline_id: i64,
+        name: IStr,
+        area_id: i64,
+        difficulty_id: i64,
+    ) {
+        if let Some(tracker) = session.effect_tracker()
+            && let Ok(mut tracker) = tracker.lock()
+        {
+            tracker.set_player_context(player_id, discipline_id);
+        }
+        self.shared.last_player_id.store(player_id, Ordering::SeqCst);
+        let Some(discipline) = Discipline::from_guid(discipline_id) else {
+            return;
+        };
+        let role = discipline.role();
+        self.shared.last_player_role.store(role.to_u8(), Ordering::SeqCst);
+        // Pick the profile now: the signals that normally drive
+        // auto-switching were consumed by the subprocess, so a change
+        // while the app was closed would otherwise keep the wrong profile
+        // until the next area transition. Idempotent (skips if already
+        // active) and gated on is_live_tailing, so historical opens never switch.
+        // A file without an area yet (disconnect log) waits for its AreaEntered.
+        if area_id != 0 {
+            let (instance, group_size) = instance_context(area_id, difficulty_id);
+            let context = ProfileContext {
+                character: resolve(name).to_string(),
+                instance,
+                group_size,
+                role,
+            };
+            // The live handler starts from it, so the next pull doesn't re-decide
+            *self.shared.profile_context.locked() = Some(context.clone());
+            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
+        }
+    }
+}
+
+/// Continue the encounter ids where the worker left off
+fn resume_encounter(cache: &mut SessionCache, parse_result: &ParseWorkerOutput, encounters_dir: &Path) {
+    // Check if there's an incomplete encounter (parquet file exists but no summary)
+    // If so, we'll continue with that encounter ID instead of creating a new one
+    let incomplete_encounter_exists = encounters_dir
+        .join(baras_core::storage::encounter_filename(
+            parse_result.encounter_count as u32,
+        ))
+        .exists();
+
+    if !incomplete_encounter_exists {
+        // All encounters were finalized
+        // Set next ID to continue from where subprocess left off
+        cache.set_next_encounter_id(parse_result.encounter_count as u64);
+
+        // Create fresh encounter with correct area context
+        cache.push_new_encounter();
+        return;
+    }
+
+    // There's an incomplete encounter written to parquet
+    // Continue with the same encounter ID but increment next_encounter_id
+    // so the next encounter after this one has the correct ID
+    cache.set_next_encounter_id(parse_result.encounter_count as u64 + 1);
+
+    // Don't call push_new_encounter() - we'll continue accumulating
+    // to the existing encounter (ID 0) and it will be written with the correct ID
+    // Update the current encounter's area context
+    let difficulty = Difficulty::from_difficulty_id(cache.current_area.difficulty_id);
+    let area_id = if cache.current_area.area_id != 0 {
+        Some(cache.current_area.area_id)
+    } else {
+        None
+    };
+    let area_name = if cache.current_area.area_name.is_empty() {
+        None
+    } else {
+        Some(cache.current_area.area_name.clone())
+    };
+    let area_entered_line = cache.current_area.entered_at_line;
+
+    let enc = cache.current_encounter_mut();
+    enc.id = parse_result.encounter_count as u64;
+    enc.ident.set_difficulty(difficulty);
+    enc.ident.set_area(area_id, area_name, area_entered_line);
+}
+
+/// Historical opens: the worker rewinds end_pos so live tailing can replay an
+/// encounter left open at EOF (e.g. logged out mid-warzone). Live mode wants that
+/// replay; a historical file must not tick like live combat, so consume the tail
+/// here and close the encounter at its last event.
+fn consume_handoff_tail(session: &mut ParsingSession, reader: &Reader, parse_result: &ParseWorkerOutput) {
+    let session_date = session.game_session_date.unwrap_or_default();
+    match reader.read_log_file_streaming_from(session_date, parse_result.end_pos, parse_result.line_count, |event| {
+        session.process_event(event)
+    }) {
+        Ok((eof_pos, next_line, event_count)) => {
+            session.current_byte = Some(eof_pos);
+            session.current_line = Some(next_line);
+            if event_count > 0 {
+                info!(event_count, "Consumed handoff tail for historical open");
+            }
+        }
+        Err(e) => {
+            warn!(error = %e, "Failed to consume handoff tail");
+        }
+    }
+    session.finalize_open_encounter();
+}
+
+/// Alerts at or before the file's last line at open (e.g. an encounter the
+/// worker rewound for replay) must not fire. Game time, read before the
+/// tail task starts: comparing against the OS clock breaks when the game's
+/// clock differs (e.g. a Wine/Proton timezone mismatch). The worker path
+/// processes no events in-session, so fall back to the file's last line.
+async fn stale_alert_cutoff(session: &Arc<RwLock<ParsingSession>>, path: &Path) -> chrono::NaiveDateTime {
+    let cutoff = {
+        let session_guard = session.read().await;
+        session_guard
+            .last_event_time
+            .or_else(|| {
+                let session_date = session_guard.game_session_date.unwrap_or_default();
+                baras_core::context::extract_last_event_time(path, session_date)
+                    .ok()
+                    .flatten()
+            })
+            .unwrap_or(chrono::NaiveDateTime::MIN)
+    };
+
+    // The file's last line is as old as the file's last write: without this
+    // the lines replayed below would count as happening now, and effects
+    // from a session that ended hours ago would show as active.
+    if cutoff != chrono::NaiveDateTime::MIN
+        && let Ok(age) = std::fs::metadata(path)
+            .and_then(|m| m.modified())
+            .map(|t| t.elapsed().unwrap_or_default())
+        && let Ok(age) = chrono::Duration::from_std(age)
+    {
+        session.read().await.set_effects_opened_at(cutoff, age);
+    }
+    cutoff
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Session Tasks
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Watch the file for new lines. The tail loop is "immortal": it only exits via
+/// task abort or initialization failure
+async fn tail_loop(reader: Reader, path: PathBuf) {
+    match reader.tail_log_file().await {
+        Ok(()) => {
+            // This is unreachable in normal operation since the loop is immortal
+            // Only happens if task is aborted
+            debug!(path = %path.display(), "Tail task ended");
+        }
+        Err(e) => {
+            // Initialization failed (couldn't open file, seek, etc.)
+            error!(
+                error = %e,
+                path = %path.display(),
+                "Tail task failed to initialize"
+            );
+        }
+    }
+}
+
+/// Signal-driven metrics: one update per trigger, polled while in combat
+async fn metrics_loop(
+    shared: Arc<SharedState>,
+    overlay_tx: mpsc::Sender<OverlayUpdate>,
+    mut trigger_rx: mpsc::Receiver<MetricsTrigger>,
+) {
+    loop {
+        // Check for triggers with timeout to allow task cancellation
+        let trigger = tokio::time::timeout(std::time::Duration::from_millis(100), trigger_rx.recv()).await;
+
+        let trigger = match trigger {
+            Ok(Some(t)) => t,
+            Ok(None) => break,  // Channel closed
+            Err(_) => continue, // Timeout - check again
+        };
+
+        // Calculate and send unified combat data
+        if let Some(data) = calculate_combat_data(&shared).await
+            && !data.metrics.is_empty()
+        {
+            let _ = overlay_tx.try_send(OverlayUpdate::DataUpdated(data));
+        }
+
+        // For CombatStarted, start polling during combat
+        if matches!(trigger, MetricsTrigger::CombatStarted) {
+            // Poll during active combat
+            while shared.in_combat.load(Ordering::SeqCst) {
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+
                 if let Some(data) = calculate_combat_data(&shared).await
                     && !data.metrics.is_empty()
                 {
                     let _ = overlay_tx.try_send(OverlayUpdate::DataUpdated(data));
                 }
-
-                // For CombatStarted, start polling during combat
-                if matches!(trigger, MetricsTrigger::CombatStarted) {
-                    // Poll during active combat
-                    while shared.in_combat.load(Ordering::SeqCst) {
-                        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-
-                        if let Some(data) = calculate_combat_data(&shared).await
-                            && !data.metrics.is_empty()
-                        {
-                            let _ = overlay_tx.try_send(OverlayUpdate::DataUpdated(data));
-                        }
-                    }
-                }
             }
-        });
-
-        // Spawn effects + boss health + audio sampling task (polls continuously)
-        // Uses adaptive sleep: fast when active, slow (500ms) when idle
-        let shared = self.shared.clone();
-        let overlay_tx = self.overlay_tx.clone();
-        let audio_tx = self.audio_tx.clone();
-        let icon_cache = self.icon_cache.clone();
-        let effects_handle = tokio::spawn(async move {
-            // Track previous state to avoid redundant updates
-            let mut last_raid_effect_count: usize = 0;
-
-            // Track previous state for new overlays to avoid redundant updates
-            let mut last_effects_a_count: usize = 0;
-            let mut last_effects_b_count: usize = 0;
-            let mut last_effects_c_count: usize = 0;
-            let mut last_cooldowns_count: usize = 0;
-            let mut last_cooldowns_b_count: usize = 0;
-            let mut last_dot_tracker_count: usize = 0;
-
-            // Throttle stale-recovery checks to once per second
-            let mut last_stale_check = tokio::time::Instant::now();
-
-            // Set by the effect audio pass: keeps the fast poll while an effect
-            // still has countdown/offset/expiration audio to play
-            let mut effect_audio_pending = false;
-
-            loop {
-                // Check which overlays are active to determine sleep interval
-                let active = |kind| shared.is_overlay_active(kind);
-                let raid_active = active(OverlayType::Raid);
-                let boss_active = active(OverlayType::BossHealth);
-                // Both timer overlays are built together
-                let timer_active = active(OverlayType::TimersA) || active(OverlayType::TimersB);
-                let board_active = active(OverlayType::BossPriority);
-                let effects_a_active = active(OverlayType::EffectsA);
-                let effects_b_active = active(OverlayType::EffectsB);
-                let effects_c_active = active(OverlayType::EffectsC);
-                let cooldowns_active = active(OverlayType::Cooldowns);
-                let cooldowns_b_active = active(OverlayType::CooldownsB);
-                let dot_tracker_active = active(OverlayType::DotTracker);
-                let in_combat = shared.in_combat.load(Ordering::Relaxed);
-                let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
-
-                // Determine if any work needs to be done
-                let any_overlay_active = raid_active
-                    || boss_active
-                    || timer_active
-                    || board_active
-                    || effects_a_active
-                    || effects_b_active
-                    || effects_c_active
-                    || cooldowns_active
-                    || cooldowns_b_active
-                    || dot_tracker_active;
-                let needs_audio = is_live && (in_combat || raid_active || effect_audio_pending);
-
-                // Adaptive sleep: fast when active, slow when idle
-                // 30ms matches tail polling for consistent ~60ms max latency
-                let sleep_ms = if any_overlay_active || needs_audio { 30 } else { 500 };
-                tokio::time::sleep(std::time::Duration::from_millis(sleep_ms)).await;
-
-                // Liveness facts like a new file getting content change without an event:
-                // while hidden, recheck once a second so overlays come back
-                if shared.auto_hide.is_auto_hidden() && last_stale_check.elapsed() >= std::time::Duration::from_secs(1)
-                {
-                    last_stale_check = tokio::time::Instant::now();
-                    let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-                }
-
-                // Skip processing if nothing needs updating
-                if !any_overlay_active && !needs_audio {
-                    continue;
-                }
-
-                // Update whenever there are effects (or always in rearrange mode)
-                if raid_active {
-                    // Only a newly registered player can settle a provisional slot.
-                    if shared.roster_changed.swap(false, Ordering::Relaxed) {
-                        promote_provisional_slots(&shared).await;
-                    }
-
-                    let rearranging = shared.rearrange_mode.load(Ordering::Relaxed);
-                    if let Some(data) = build_raid_frame_data(&shared, rearranging, icon_cache.as_ref()).await {
-                        let effect_count: usize = data.frames.iter().map(|f| f.effects.len()).sum();
-                        // Always send in rearrange mode, otherwise only when effects exist/changed
-                        if (rearranging || effect_count > 0 || last_raid_effect_count > 0)
-                            && overlay_tx
-                                .try_send(OverlayUpdate::Data(OverlayData::Raid(data)))
-                                .is_err()
-                        {
-                            warn!("Overlay channel full, dropped raid effects update");
-                        }
-                        last_raid_effect_count = effect_count;
-                    } else if rearranging {
-                        // In rearrange mode, send empty data to keep overlay rendering
-                        if overlay_tx
-                            .try_send(OverlayUpdate::Data(OverlayData::Raid(baras_overlay::RaidFrameData {
-                                frames: vec![],
-                            })))
-                            .is_err()
-                        {
-                            warn!("Overlay channel full, dropped raid effects clear");
-                        }
-                        last_raid_effect_count = 0;
-                    } else {
-                        last_raid_effect_count = 0;
-                    }
-                }
-                if effects_a_active {
-                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsA).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_effects_a_count,
-                        data,
-                        |d| d.effects.len(),
-                        OverlayData::EffectsA,
-                        "effects A",
-                    );
-                }
-
-                if effects_b_active {
-                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsB).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_effects_b_count,
-                        data,
-                        |d| d.effects.len(),
-                        OverlayData::EffectsB,
-                        "effects B",
-                    );
-                }
-
-                if effects_c_active {
-                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsC).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_effects_c_count,
-                        data,
-                        |d| d.effects.len(),
-                        OverlayData::EffectsC,
-                        "effects C",
-                    );
-                }
-
-                if cooldowns_active {
-                    let data = build_cooldowns_data(&shared, icon_cache.as_ref(), DisplayTarget::Cooldowns).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_cooldowns_count,
-                        data,
-                        |d| d.entries.len(),
-                        OverlayData::Cooldowns,
-                        "cooldowns",
-                    );
-                }
-
-                if cooldowns_b_active {
-                    let data = build_cooldowns_data(&shared, icon_cache.as_ref(), DisplayTarget::CooldownsB).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_cooldowns_b_count,
-                        data,
-                        |d| d.entries.len(),
-                        OverlayData::CooldownsB,
-                        "cooldowns B",
-                    );
-                }
-
-                if dot_tracker_active {
-                    let data = build_dot_tracker_data(&shared, icon_cache.as_ref()).await;
-                    send_if_shown(
-                        &overlay_tx,
-                        &mut last_dot_tracker_count,
-                        data,
-                        |d| d.targets.len(),
-                        OverlayData::DotTracker,
-                        "DOT tracker",
-                    );
-                }
-
-                // Boss health: only poll when in combat
-                if boss_active
-                    && in_combat
-                    && let Some(data) = build_boss_health_data(&shared, icon_cache.as_ref()).await
-                    && overlay_tx
-                        .try_send(OverlayUpdate::Data(OverlayData::BossHealth(data)))
-                        .is_err()
-                {
-                    warn!("Overlay channel full, dropped boss health update");
-                }
-
-                // Cues: always in live mode (alerts can fire at combat end, effects count down out of combat)
-                effect_audio_pending = false;
-                let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
-                if is_live {
-                    let (due, pending) = take_cues(&shared, in_combat).await;
-                    effect_audio_pending = pending;
-                    dispatch(due, stale_alert_cutoff, &audio_tx, &overlay_tx);
-                }
-
-                // Timers A / B and Boss Priority: only in combat
-                if is_live
-                    && in_combat
-                    && (timer_active || board_active)
-                    && let Some(bundle) = build_timer_data(&shared, icon_cache.as_ref(), board_active).await
-                {
-                    if let Some(board) = bundle.boss_priority
-                        && overlay_tx
-                            .try_send(OverlayUpdate::Data(OverlayData::BossPriority(board)))
-                            .is_err()
-                    {
-                        warn!("Overlay channel full, dropped boss priority update");
-                    }
-                    if timer_active {
-                        if overlay_tx
-                            .try_send(OverlayUpdate::Data(OverlayData::TimersA(bundle.timers_a)))
-                            .is_err()
-                        {
-                            warn!("Overlay channel full, dropped timers A update");
-                        }
-                        if overlay_tx
-                            .try_send(OverlayUpdate::Data(OverlayData::TimersB(bundle.timers_b)))
-                            .is_err()
-                        {
-                            warn!("Overlay channel full, dropped timers B update");
-                        }
-                    }
-                }
-            }
-        });
-
-        self.tail_handle = Some(tail_handle);
-        self.metrics_handle = Some(metrics_handle);
-        self.effects_handle = Some(effects_handle);
+        }
     }
-}
-
-/// Send built overlay data, but only while there is something to show: one
-/// empty update goes out after the last non-empty one, then nothing.
-fn send_if_shown<D: Default>(
-    overlay_tx: &mpsc::Sender<OverlayUpdate>,
-    last_count: &mut usize,
-    data: Option<D>,
-    count: fn(&D) -> usize,
-    wrap: fn(D) -> OverlayData,
-    what: &str,
-) {
-    let data = data.unwrap_or_default();
-    let shown = count(&data);
-    if (shown > 0 || *last_count > 0) && overlay_tx.try_send(OverlayUpdate::Data(wrap(data))).is_err() {
-        warn!(overlay = what, "Overlay channel full, dropped update");
-    }
-    *last_count = shown;
 }

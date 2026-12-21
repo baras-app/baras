@@ -18,6 +18,7 @@ mod dev_worker;
 mod directory;
 mod dummy_parse;
 mod effect_data;
+mod effects_loop;
 mod handler;
 mod history;
 mod info;
