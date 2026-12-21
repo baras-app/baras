@@ -113,7 +113,7 @@ pub(super) fn ContentsTab(ui_state: Ui) -> Element {
                 "."
             }
             match loaded {
-                None => rsx! { p { class: "hint-subtle", "Loading..." } },
+                None => rsx! { p { class: "hint-subtle", "Loading…" } },
                 Some(c) => rsx! {
                     for (kind, _) in ROUTABLE {
                         {

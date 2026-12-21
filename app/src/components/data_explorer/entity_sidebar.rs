@@ -159,7 +159,7 @@ pub(super) fn entity_sidebar(
                     };
                     rsx! {
                     if items.is_empty() {
-                        div { class: "empty-message", "Nothing recorded in this range" }
+                        div { class: "empty-state", "Nothing recorded in this range" }
                     }
                     if let Some((label, total, is_selected)) = everyone_row {
                         {

@@ -214,8 +214,8 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                     }
                     div { id: OPS_RAIL, class: "sidebar-encounter-list", onscroll: move |_| save_scroll(OPS_RAIL),
                         if !loading && visible.is_empty() {
-                            div { class: "sidebar-empty",
-                                i { class: "fa-solid fa-dungeon" }
+                            div { class: "empty-state-guidance",
+                                i { class: "fa-solid fa-dungeon empty-state-icon" }
                                 p { "No operation runs" }
                                 p { class: "hint", "Widen the filters, or re-scan your logs from the Logs tab." }
                             }
@@ -324,7 +324,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                         }
                     }
                 } else if !loading {
-                    div { class: "sidebar-empty",
+                    div { class: "empty-state",
                         p { "No runs under these filters" }
                     }
                 }

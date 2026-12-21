@@ -240,7 +240,7 @@ pub(super) fn UsageTab(
                 tbody {
                     if rows.is_empty() && !usage_loading {
                         tr {
-                            td { colspan: "8", class: "empty-message",
+                            td { colspan: "8", class: "empty-state",
                                 if selected_source.read().is_some() {
                                     "No abilities used in this range."
                                 } else {

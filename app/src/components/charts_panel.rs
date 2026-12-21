@@ -710,7 +710,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                     if sorted_effects.is_empty() && effects_loading() {
                         div { class: "effects-loading", i { class: "fa-solid fa-spinner fa-spin" } }
                     } else if sorted_effects.is_empty() {
-                        div { class: "effects-empty", "No effects" }
+                        div { class: "hint-subtle text-xs", "No effects" }
                     } else {
                         div { class: if effects_loading() { "effect-table-wrapper stale" } else { "effect-table-wrapper" },
                             table { class: "effect-table",

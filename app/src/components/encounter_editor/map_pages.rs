@@ -101,7 +101,7 @@ pub fn MapPagesTable(file_path: String, maps: Vec<MapDefinition>, boss_pages: Ve
                 on_close: move |_| preview.set(None),
                 match url {
                     Some(src) => rsx! { img { src, alt: "{title}" } },
-                    None => rsx! { div { class: "text-sm text-muted", "Loading..." } },
+                    None => rsx! { div { class: "text-sm text-muted", "Loading…" } },
                 }
             }
         }

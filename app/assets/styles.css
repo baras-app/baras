@@ -1761,10 +1761,6 @@ button:active:not(:disabled),
   opacity: 1;
 }
 
-.dashboard-empty-text {
-  color: var(--text-muted);
-}
-
 .dashboard-status-icon.warning {
   color: var(--swtor-orange);
 }
@@ -3272,16 +3268,6 @@ details[open] .collapsible-summary::before {
   padding: 0.5em;
 }
 
-.file-browser-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  padding: 2em;
-  color: var(--text-muted);
-  font-size: 0.9em;
-}
-
 .file-item {
   display: flex;
   justify-content: space-between;
@@ -4549,13 +4535,6 @@ a.contributor-name:hover {
   display: flex;
   flex-direction: column;
   gap: 0.4em;
-}
-
-.conditions-editor-empty {
-  color: var(--text-tertiary);
-  font-size: 0.85em;
-  font-style: italic;
-  padding: 0.3em 0;
 }
 
 /* Condition card (each condition in the list) */
@@ -6781,25 +6760,6 @@ a.contributor-name:hover {
   text-align: left;
 }
 
-.sidebar-empty {
-  text-align: center;
-  padding: 2em 1em;
-  color: var(--text-muted);
-}
-
-.sidebar-empty i {
-  font-size: 2em;
-  margin-bottom: 0.5em;
-  display: block;
-  opacity: 0.5;
-}
-
-.sidebar-empty .hint {
-  font-size: 0.85em;
-  color: var(--text-disabled);
-  margin-top: 0.5em;
-}
-
 /* Section headers (area grouping) */
 .sidebar-section-header {
   display: flex;
@@ -8277,6 +8237,7 @@ a.contributor-name:hover {
 .empty-state-guidance .hint {
   font-size: 0.85em;
   color: var(--text-disabled);
+  max-width: 36em;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════

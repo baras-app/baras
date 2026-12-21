@@ -363,7 +363,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 }
 
                 if loading() {
-                    div { class: "empty-state loading-late", "Loading effects..." }
+                    div { class: "empty-state loading-late", "Loading effects…" }
                 } else if filtered_effects().is_empty() && draft_effect().is_none() {
                     if effects().is_empty() {
                         div { class: "empty-state-guidance",

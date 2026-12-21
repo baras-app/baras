@@ -118,7 +118,7 @@ pub fn ConditionsEditor(
     rsx! {
         div { class: "conditions-editor",
             if conditions.is_empty() {
-                span { class: "conditions-editor-empty", "No conditions (always active)" }
+                span { class: "hint-subtle text-sm", "No conditions (always active)" }
             }
 
             for (idx, condition) in conditions.iter().enumerate() {

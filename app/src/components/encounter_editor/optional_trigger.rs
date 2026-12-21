@@ -31,7 +31,7 @@ pub(super) fn OptionalTrigger(
                     }
                     button { class: "btn btn-sm w-fit", onclick: move |_| on_change.call(None), "Remove {noun} Trigger" }
                 } else {
-                    span { class: "conditions-editor-empty", "{empty}" }
+                    span { class: "hint-subtle text-sm", "{empty}" }
                     button {
                         class: "btn btn-sm w-fit",
                         onclick: move |_| on_change.call(Some(initial.clone())),

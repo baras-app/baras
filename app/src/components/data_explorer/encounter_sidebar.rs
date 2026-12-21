@@ -124,8 +124,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                 }
                 div { class: "sidebar-encounter-list",
                     if encounters().is_empty() {
-                        div { class: "sidebar-empty",
-                            i { class: "fa-solid fa-inbox" }
+                        div { class: "empty-state-guidance",
+                            i { class: "fa-solid fa-inbox empty-state-icon" }
                             p { "No encounters" }
                             p { class: "hint", "Load a log file to see encounters" }
                         }

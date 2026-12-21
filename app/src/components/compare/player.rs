@@ -59,7 +59,7 @@ pub(super) fn PlayerView(
     let metric_pick = metric;
     let metric = metric_pick();
     match &*data.read() {
-        None => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
+        None => rsx! { div { class: "empty-state-guidance text-muted", "Loading…" } },
         Some(Err(e)) => rsx! { p { class: "hint hint-warning", "{e}" } },
         Some(Ok(d)) => rsx! {
             if !is_dummy {

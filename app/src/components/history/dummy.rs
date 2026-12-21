@@ -294,8 +294,8 @@ pub fn DummyTab(backfill: Backfill, state: crate::types::Ui) -> Element {
             }
 
             if loaded && all.is_empty() {
-                div { class: "pvp-empty",
-                    i { class: "fa-solid fa-bullseye" }
+                div { class: "empty-state-guidance",
+                    i { class: "fa-solid fa-bullseye empty-state-icon" }
                     p { "No training dummy kills recorded yet." }
                     p { class: "hint", "Only parses that kill the dummy are listed. Logs scanned before this view existed need one re-scan." }
                     button { class: "btn btn-sm", disabled: backfill.running(), onclick: move |_| backfill.start(true),

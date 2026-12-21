@@ -197,7 +197,7 @@ pub(super) fn ChallengeEditForm(
                         SubSection { title: "Conditions", help: "Events count toward the challenge only when every condition holds",
                             div { class: "flex-col gap-xs",
                                 if draft().conditions.is_empty() {
-                                    span { class: "conditions-editor-empty", "No conditions (matches all events)" }
+                                    span { class: "hint-subtle text-sm", "No conditions (matches all events)" }
                                 } else {
                                     for (idx, condition) in draft().conditions.iter().enumerate() {
                                         ChallengeConditionRow {

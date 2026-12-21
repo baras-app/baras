@@ -121,7 +121,7 @@ pub(super) fn table_body(
         tbody {
             if grouped_abilities().iter().all(|(_, abilities)| abilities.is_empty()) {
                 tr {
-                    td { colspan: "{cols.count()}", class: "empty-message", "Nothing recorded for this selection in this range" }
+                    td { colspan: "{cols.count()}", class: "empty-state", "Nothing recorded for this selection in this range" }
                 }
             }
             if let Some(ability) = &only_ability {

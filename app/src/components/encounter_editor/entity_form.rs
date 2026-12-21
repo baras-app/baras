@@ -309,7 +309,7 @@ fn ShieldEditor(
             SubSection { title: "HP Values",
                 div { class: "flex-col gap-xs",
                     if shield.hp.is_empty() {
-                        span { class: "conditions-editor-empty", "No HP values defined" }
+                        span { class: "hint-subtle text-sm", "No HP values defined" }
                     }
                     for (j, entry) in shield.hp.iter().cloned().enumerate() {
                         div {

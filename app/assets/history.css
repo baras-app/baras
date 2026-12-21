@@ -1884,25 +1884,6 @@
   color: var(--text-muted);
 }
 
-.pvp-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5em;
-  padding: 3em 1em;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.pvp-empty > i {
-  font-size: 2em;
-  color: var(--text-muted);
-}
-
-.pvp-empty .hint {
-  max-width: 36em;
-}
-
 .pvp-board td.name .discipline-icon {
   width: 1.1em;
   height: 1.1em;

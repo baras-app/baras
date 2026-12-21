@@ -265,7 +265,7 @@ fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
 
     let mut focused = false;
     let body = match (&*candidates.read(), &*data.read()) {
-        (None, _) => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
+        (None, _) => rsx! { div { class: "empty-state-guidance text-muted", "Loading…" } },
         (Some(Err(e)), _) => rsx! { p { class: "hint hint-warning", "{e}" } },
         (Some(Ok(c)), _) if c.others.is_empty() && c.is_dummy => rsx! {
             div { class: "empty-state-guidance",
@@ -288,7 +288,7 @@ fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
                 .find(|p| &p.row.filename != opened);
             let what = match other {
                 Some(p) => format!("Reading the Log of {}...", picker::day(&p.row.timestamp)),
-                None => "Loading...".into(),
+                None => "Loading…".into(),
             };
             rsx! { div { class: "empty-state-guidance text-muted", "{what}" } }
         }

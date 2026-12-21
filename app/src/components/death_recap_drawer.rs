@@ -133,7 +133,7 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                 {
                     match state {
                         None => rsx! {
-                            div { class: "recap-loading loading-late", "Loading recap..." }
+                            div { class: "recap-loading loading-late", "Loading recap…" }
                         },
                         Some(None) => rsx! {
                             div { class: "recap-loading", "No recap data available for this death." }
@@ -286,7 +286,7 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, roster: Vec<RaidOverviewR
     rsx! {
         div {
             if rows.is_empty() {
-                div { class: "recap-empty", "No damage taken in window" }
+                div { class: "hint-subtle text-xs p-sm", "No damage taken in window" }
             } else {
                 table { class: "recap-table",
                     thead {
@@ -358,7 +358,7 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, roster: Vec<RaidOvervie
     rsx! {
         div {
             if rows.is_empty() {
-                div { class: "recap-empty", "No healing received in window" }
+                div { class: "hint-subtle text-xs p-sm", "No healing received in window" }
             } else {
                 table { class: "recap-table",
                     thead {

@@ -242,8 +242,8 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                     }
                     div { id: OV_RAIL, class: "sidebar-encounter-list", onscroll: move |_| save_scroll(OV_RAIL),
                         if !loading && groups.is_empty() {
-                            div { class: "sidebar-empty",
-                                i { class: "fa-solid fa-clock-rotate-left" }
+                            div { class: "empty-state-guidance",
+                                i { class: "fa-solid fa-clock-rotate-left empty-state-icon" }
                                 p { "No recorded pulls" }
                                 p { class: "hint", "Widen the filters, or re-scan your logs from the Logs tab." }
                             }

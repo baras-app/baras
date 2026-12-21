@@ -59,7 +59,7 @@ pub(super) fn ReplayPair(
     });
     let maps = maps.read().clone().unwrap_or_default();
     match &*fights.read() {
-        None => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
+        None => rsx! { div { class: "empty-state-guidance text-muted", "Loading…" } },
         Some(Err(e)) => rsx! { p { class: "hint hint-warning", "{e}" } },
         // Keyed by the pair the fights are of: another pair mounts fresh players
         Some(Ok(((ka, kb), (fa, fb)))) => rsx! {

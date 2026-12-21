@@ -1795,13 +1795,6 @@
   height: 16px;
 }
 
-.recap-empty {
-  padding: var(--space-sm);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-style: italic;
-}
-
 .recap-ledger {
   overflow-y: auto;
   border: 1px solid var(--border-light);
@@ -2175,13 +2168,6 @@
 
 .effects-section h4 .filter-pills + .filter-pills {
   margin-left: var(--space-xs);
-}
-
-.effects-empty {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-style: italic;
-  padding: var(--space-xs);
 }
 
 /* Effect table wrapper — fills available space in its section, scrollable */
@@ -3273,13 +3259,6 @@
 
 .ability-id-muted {
   color: var(--text-muted);
-}
-
-.empty-message {
-  text-align: center;
-  padding: 24px;
-  color: var(--text-secondary);
-  font-style: italic;
 }
 
 /* Timeline Chart */

@@ -409,7 +409,7 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
 
                     div { class: "sidebar-encounter-list",
                         if loading_areas() {
-                            div { class: "sidebar-empty loading-late", "Loading..." }
+                            div { class: "empty-state loading-late", "Loading…" }
                         } else {
                             for (name, group) in grouped_areas {
                                 if !group.is_empty() {

@@ -733,16 +733,16 @@ pub fn App() -> Element {
                             div { class: "dashboard-toggle-row dashboard-empty-state",
                                 if !live_tailing {
                                     i { class: "fa-solid fa-spinner fa-spin dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "Loading file..." }
+                                    span { class: "text-muted", "Loading file…" }
                                 } else if log_files().is_empty() {
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "Ensure " }
+                                    span { class: "text-muted", "Ensure " }
                                     span {
                                         class: "settings-link",
                                         onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
                                         "combat logging is enabled"
                                     }
-                                    span { class: "dashboard-empty-text", " and " }
+                                    span { class: "text-muted", " and " }
                                     span {
                                         class: "settings-link",
                                         onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
@@ -750,10 +750,10 @@ pub fn App() -> Element {
                                     }
                                 } else if watching {
                                     i { class: "fa-solid fa-hourglass-half dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "Waiting for player..." }
+                                    span { class: "text-muted", "Waiting for player..." }
                                 } else {
                                     i { class: "fa-solid fa-inbox dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "No active session" }
+                                    span { class: "text-muted", "No active session" }
                                 }
                                 SessionStatusChip { live_tailing, watching, prior: false, on_restart: restart_watcher, on_resume: resume_live }
                             }
@@ -765,9 +765,9 @@ pub fn App() -> Element {
                                 div { class: "dashboard-toggle-row dashboard-empty-state",
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon warning" }
                                     if session.as_ref().is_some_and(|s| s.area_resume_pending) {
-                                        span { class: "dashboard-empty-text", "Log resumed after a disconnect: engage an NPC to restore the area, boss encounters and timers" }
+                                        span { class: "text-muted", "Log resumed after a disconnect: engage an NPC to restore the area, boss encounters and timers" }
                                     } else {
-                                        span { class: "dashboard-empty-text", "Incomplete log file: boss encounters and timers unavailable" }
+                                        span { class: "text-muted", "Incomplete log file: boss encounters and timers unavailable" }
                                     }
                                     SessionStatusChip { live_tailing, watching, prior: false, on_restart: restart_watcher, on_resume: resume_live }
                                 }
@@ -1181,12 +1181,12 @@ pub fn App() -> Element {
                             file_paged.on_scroll(FILE_LIST, &key, files.read().as_ref().map_or(0, Vec::len));
                         },
                         if files.read().is_none() {
-                            div { class: "file-browser-empty",
+                            div { class: "empty-state",
                                 i { class: "fa-solid fa-spinner fa-spin" }
-                                " Loading files..."
+                                " Loading files…"
                             }
                         } else if log_files().is_empty() {
-                            div { class: "file-browser-empty",
+                            div { class: "empty-state",
                                 "Ensure "
                                 span {
                                     class: "settings-link",
@@ -1241,7 +1241,7 @@ pub fn App() -> Element {
                                 let shown = file_paged.limit(&format!("{filter}|{hide_small}"));
                                 rsx! {
                                     if filtered.is_empty() {
-                                        div { class: "file-browser-empty",
+                                        div { class: "empty-state",
                                             if filter.trim().is_empty() {
                                                 "Every log is under 1MB: turn off \"Hide <1MB\" to see them"
                                             } else {
