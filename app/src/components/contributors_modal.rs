@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::modal::Modal;
 
 struct Contributor {
     name: &'static str,
@@ -84,68 +85,54 @@ pub fn ContributorsModal(open: Signal<bool>) -> Element {
     }
 
     rsx! {
-        div {
-            class: "modal-backdrop",
-            onclick: move |_| open.set(false),
-            div {
-                class: "changelog-modal contributors-modal",
-                onclick: move |e| e.stop_propagation(),
-                div { class: "changelog-header",
-                    h3 {
-                        i { class: "fa-solid fa-heart" }
-                        " Contributors"
-                    }
-                    button {
-                        class: "btn btn-close",
-                        onclick: move |_| open.set(false),
-                        title: "Close",
-                        i { class: "fa-solid fa-xmark" }
+        Modal {
+            title: "Contributors",
+            icon: "fa-heart",
+            sheet: true,
+            class: "contributors-modal",
+            close_button: true,
+            on_close: move |_| open.set(false),
+            p { class: "contributors-intro",
+                "Thank you to the community members who contributed their time and energy into providing feedback, timer and effect definitions, or code contributions to this project."
+            }
+            ul { class: "contributors-list",
+                for c in CONTRIBUTORS.iter() {
+                    li { key: "{c.name}",
+                        if let Some(url) = c.url {
+                            a {
+                                class: "contributor-name",
+                                href: "#",
+                                onclick: move |e| {
+                                    e.prevent_default();
+                                    spawn(async move {
+                                        api::open_url(url).await;
+                                    });
+                                },
+                                "{c.name}"
+                            }
+                        } else {
+                            span { class: "contributor-name", "{c.name}" }
+                        }
+                        span { class: "contributor-role", "{c.role}" }
                     }
                 }
-                div { class: "changelog-content",
-                    p { class: "contributors-intro",
-                        "Thank you to the community members who contributed their time and energy into providing feedback, timer and effect definitions, or code contributions to this project."
-                    }
-                    ul { class: "contributors-list",
-                        for c in CONTRIBUTORS.iter() {
-                            li { key: "{c.name}",
-                                if let Some(url) = c.url {
-                                    a {
-                                        class: "contributor-name",
-                                        href: "#",
-                                        onclick: move |e| {
-                                            e.prevent_default();
-                                            spawn(async move {
-                                                api::open_url(url).await;
-                                            });
-                                        },
-                                        "{c.name}"
-                                    }
-                                } else {
-                                    span { class: "contributor-name", "{c.name}" }
-                                }
-                                span { class: "contributor-role", "{c.role}" }
-                            }
+            }
+            h4 { class: "contributors-section", "Third-Party Model" }
+            ul { class: "contributors-list",
+                for m in MODELS.iter() {
+                    li { key: "{m.name}",
+                        a {
+                            class: "contributor-name",
+                            href: "#",
+                            onclick: move |e| {
+                                e.prevent_default();
+                                spawn(async move {
+                                    api::open_url(m.url).await;
+                                });
+                            },
+                            "{m.name}"
                         }
-                    }
-                    h4 { class: "contributors-section", "Third-Party Model" }
-                    ul { class: "contributors-list",
-                        for m in MODELS.iter() {
-                            li { key: "{m.name}",
-                                a {
-                                    class: "contributor-name",
-                                    href: "#",
-                                    onclick: move |e| {
-                                        e.prevent_default();
-                                        spawn(async move {
-                                            api::open_url(m.url).await;
-                                        });
-                                    },
-                                    "{m.name}"
-                                }
-                                span { class: "contributor-role", "{m.role} · {m.license}" }
-                            }
-                        }
+                        span { class: "contributor-role", "{m.role} · {m.license}" }
                     }
                 }
             }

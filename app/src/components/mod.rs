@@ -37,6 +37,7 @@ pub mod history;
 pub mod hotkey_input;
 pub mod id_menu;
 pub mod mirror_names;
+pub mod modal;
 pub mod modifier_editor;
 pub mod multi_select;
 pub mod nav_menu;
