@@ -9,7 +9,7 @@ use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, PhaseType};
-use crate::game_data::{Difficulty, register_defined_entity, register_hp_overlay_entity};
+use crate::game_data::{Difficulty, set_defined_entities};
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
@@ -650,7 +650,7 @@ impl SessionCache {
     }
 
     /// Load boss definitions for the current area.
-    /// Replaces any existing definitions and registers HP overlay entities.
+    /// Replaces any existing definitions and their boss flags.
     /// Also updates the current encounter with the new definitions.
     ///
     /// When `force` is true, the current encounter's definitions are always replaced
@@ -662,19 +662,12 @@ impl SessionCache {
     /// Dread Fortress → Scum and Villainy) correctly update the pre-combat encounter
     /// with fresh definitions.
     pub fn load_boss_definitions(&mut self, definitions: Vec<LoadedBoss>, force: bool) {
-        // Register HP overlay entities for name lookup, and every entity's boss flag
-        for def in &definitions {
-            for entity in &def.entities {
-                for &npc_id in &entity.ids {
-                    register_defined_entity(npc_id, entity.is_boss);
-                }
-            }
-            for entity in def.hp_overlay_entities() {
-                for &npc_id in &entity.ids {
-                    register_hp_overlay_entity(npc_id, &entity.name);
-                }
-            }
-        }
+        set_defined_entities(
+            definitions
+                .iter()
+                .flat_map(|def| &def.entities)
+                .flat_map(|entity| entity.ids.iter().map(|&id| (id, entity.is_boss))),
+        );
         let definitions = Arc::new(definitions);
         self.boss_definitions = Arc::clone(&definitions);
 

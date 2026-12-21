@@ -23,9 +23,7 @@ mod world_bosses;
 
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 pub use attack_types::ATTACK_TYPES;
-pub use boss_registry::{
-    clear_boss_registry, defined_is_boss, lookup_registered_name, register_defined_entity, register_hp_overlay_entity,
-};
+pub use boss_registry::{defined_is_boss, definitions_loaded, set_defined_entities};
 pub use bosses::{BossInfo, ContentType, Difficulty, difficulty_id, is_boss, lookup_boss};
 pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};

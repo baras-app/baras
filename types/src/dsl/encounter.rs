@@ -242,11 +242,6 @@ impl BossEncounterDefinition {
         self.entities.iter().find(|e| e.ids.contains(&id))
     }
 
-    /// Get all entities that should show on the HP overlay
-    pub fn hp_overlay_entities(&self) -> impl Iterator<Item = &EntityDefinition> {
-        self.entities.iter().filter(|e| e.shows_on_hp_overlay())
-    }
-
     /// Get all NPC IDs that trigger encounter detection
     pub fn encounter_trigger_ids(&self) -> impl Iterator<Item = i64> + '_ {
         self.entities
