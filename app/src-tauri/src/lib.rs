@@ -315,7 +315,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::delete_character,
         commands::restore_character,
         commands::toggle_geared,
-        commands::toggle_conquest,
+        commands::set_conquest,
         commands::get_lockout_reset_hour,
         commands::set_lockout_reset_hour,
         commands::add_manual_lock,

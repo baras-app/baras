@@ -267,6 +267,33 @@
   vertical-align: middle;
 }
 
+.char-conquest {
+  margin-left: 0.4em;
+  font-size: 0.8em;
+  color: var(--color-success);
+}
+
+/* Equal shares, so the centered columns line up; name and guild take the rest */
+.conquest-table .conquest-center {
+  width: 16%;
+  text-align: center;
+}
+
+.conquest-table .matrix-char-btn {
+  vertical-align: middle;
+}
+
+.conquest-table .conquest-toggle {
+  width: 2.5em;
+  color: var(--text-disabled);
+}
+
+.conquest-table .conquest-toggle.done {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
 .char-faction {
   display: inline-block;
   width: 20px;

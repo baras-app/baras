@@ -39,8 +39,8 @@ pub async fn toggle_geared(key: String, name: String, handle: State<'_, ServiceH
 }
 
 #[tauri::command]
-pub async fn toggle_conquest(key: String, handle: State<'_, ServiceHandle>) -> Result<bool, String> {
-    Ok(handle.toggle_conquest(&key))
+pub async fn set_conquest(key: String, done: bool, handle: State<'_, ServiceHandle>) -> Result<bool, String> {
+    Ok(handle.set_conquest(&key, done))
 }
 
 #[tauri::command]

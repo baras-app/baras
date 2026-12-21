@@ -173,15 +173,17 @@ impl CharacterStore {
         }
     }
 
-    /// Ticks for this week, or clears a tick already made this week
-    pub fn toggle_conquest(&mut self, key: &str, now_ms: i64) {
+    /// Sets the user's intent, not a flip, so a page left open across the reset can't invert it.
+    /// Clearing drops only this week's tick; an older one stays as the last completion.
+    pub fn set_conquest(&mut self, key: &str, done: bool, now_ms: i64) {
         let reset = super::lockouts::last_weekly_reset(now_ms, self.reset_hour_utc);
         let tick = &mut self.record_mut(key).conquest_ms;
-        *tick = if tick.is_some_and(|t| t > reset) {
-            None
-        } else {
-            Some(now_ms)
-        };
+        let this_week = tick.is_some_and(|t| t > reset);
+        if done && !this_week {
+            *tick = Some(now_ms);
+        } else if !done && this_week {
+            *tick = None;
+        }
     }
 
     pub fn add_manual_lock(&mut self, key: &str, lock: ManualLock) {
@@ -317,20 +319,25 @@ mod tests {
     const HOUR_MS: i64 = 3_600_000;
 
     #[test]
-    fn toggle_conquest_sets_then_clears_same_week() {
+    fn set_conquest_sets_then_clears_same_week() {
         let mut s = CharacterStore::default();
-        s.toggle_conquest("A@B", MONDAY_MS);
+        s.set_conquest("A@B", true, MONDAY_MS);
         assert_eq!(s.characters["A@B"].conquest_ms, Some(MONDAY_MS));
-        s.toggle_conquest("A@B", MONDAY_MS + HOUR_MS);
+        s.set_conquest("A@B", true, MONDAY_MS + HOUR_MS);
+        assert_eq!(s.characters["A@B"].conquest_ms, Some(MONDAY_MS));
+        s.set_conquest("A@B", false, MONDAY_MS + HOUR_MS);
         assert_eq!(s.characters["A@B"].conquest_ms, None);
     }
 
     #[test]
-    fn toggle_conquest_after_reset_sets_again() {
+    fn set_conquest_across_reset_follows_intent() {
         let mut s = CharacterStore::default();
-        s.toggle_conquest("A@B", MONDAY_MS);
+        s.set_conquest("A@B", true, MONDAY_MS);
         let next_week = MONDAY_MS + 2 * 24 * HOUR_MS;
-        s.toggle_conquest("A@B", next_week);
+        // A stale "done" clicked to undo after the reset: last week's tick stays as the last completion
+        s.set_conquest("A@B", false, next_week);
+        assert_eq!(s.characters["A@B"].conquest_ms, Some(MONDAY_MS));
+        s.set_conquest("A@B", true, next_week);
         assert_eq!(s.characters["A@B"].conquest_ms, Some(next_week));
     }
 }

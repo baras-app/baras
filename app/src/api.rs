@@ -632,10 +632,11 @@ pub async fn toggle_geared(key: &str, name: &str) -> Result<bool, String> {
     from_js(result).ok_or_else(|| "Failed to parse response".to_string())
 }
 
-pub async fn toggle_conquest(key: &str) -> Result<bool, String> {
+pub async fn set_conquest(key: &str, done: bool) -> Result<bool, String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "key", &JsValue::from_str(key));
-    let result = try_invoke("toggle_conquest", obj.into()).await?;
+    js_set(&obj, "done", &JsValue::from_bool(done));
+    let result = try_invoke("set_conquest", obj.into()).await?;
     from_js(result).ok_or_else(|| "Failed to parse response".to_string())
 }
 

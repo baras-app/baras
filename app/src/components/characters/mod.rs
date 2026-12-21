@@ -158,9 +158,9 @@ pub fn CharactersPanel(state: Ui) -> Element {
         });
     };
 
-    let on_conquest = move |key: String| {
+    let on_conquest = move |(key, done): (String, bool)| {
         spawn(async move {
-            match api::toggle_conquest(&key).await {
+            match api::set_conquest(&key, done).await {
                 Ok(true) => roster.restart(),
                 _ => toast.show("Failed to save the character", ToastSeverity::Normal),
             }
@@ -261,11 +261,9 @@ pub fn CharactersPanel(state: Ui) -> Element {
                         div { class: "k", "Daily Reset" }
                         div { class: "v small", {until(data.next_daily_reset_ms)} }
                     }
-                    if *view.read() == View::Conquest {
-                        div { class: "history-card", title: "Characters shown with conquest done this week",
-                            div { class: "k", "Conquest" }
-                            div { class: "v", "{conquest_done} / {rows.len()}" }
-                        }
+                    div { class: "history-card", title: "Characters shown with conquest completed this week",
+                        div { class: "k", "Conquest" }
+                        div { class: "v", "{conquest_done} / {rows.len()}" }
                     }
                 }
                 {lock_filter_block(&data.operations, &pool, locked_for)}

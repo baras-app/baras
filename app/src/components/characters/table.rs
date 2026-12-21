@@ -130,6 +130,7 @@ pub fn CharacterTable(
                                     td { class: "char-name",
                                         FactionIcon { faction: row.faction }
                                         span { "{row.name}" }
+                                        if row.conquest_done { i { class: "fa-solid fa-flag-checkered char-conquest", title: "Conquest done this week" } }
                                         if !row.saved { i { class: "fa-regular fa-circle char-auto", title: "Found in your logs; not saved yet. Edit to add details." } }
                                     }
                                     td { if row.server.is_empty() { span { class: "text-muted", "Unknown" } } else { "{row.server}" } }
