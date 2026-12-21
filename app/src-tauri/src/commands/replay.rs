@@ -19,17 +19,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session
-            .session_cache
-            .as_ref()
-            .and_then(|cache| {
-                cache
-                    .encounter_history
-                    .summaries()
-                    .iter()
-                    .find(|s| s.encounter_id == encounter_idx as u64)
-            })
-            .ok_or("Encounter not found")?;
+        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
         let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)
         else {
             return Ok(ReplayTimers::default());
@@ -103,17 +93,7 @@ pub async fn get_replay_maps(
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session
-            .session_cache
-            .as_ref()
-            .and_then(|cache| {
-                cache
-                    .encounter_history
-                    .summaries()
-                    .iter()
-                    .find(|s| s.encounter_id == encounter_idx as u64)
-            })
-            .ok_or("Encounter not found")?;
+        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
         // A PvP match has no boss: it is replayed on the pages of its zone
         if summary.boss_name.is_none() && !is_pvp_area(summary.area_id) {
             return Ok(ready(Vec::new()));

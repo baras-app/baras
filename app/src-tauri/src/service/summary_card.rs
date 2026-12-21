@@ -105,47 +105,40 @@ impl ServiceHandle {
     /// `percentiles: false` leaves every rating off, for sharing without ranking people.
     pub async fn summary_card(&self, encounter_idx: u32, percentiles: bool) -> Result<SummaryCard, String> {
         // Copy what the card needs so the session lock isn't held over the queries
-        let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = {
-            let session_guard = self.shared.session.read().await;
-            let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-            let summary = session
-                .session_cache
-                .as_ref()
-                .and_then(|c| {
-                    c.encounter_history
-                        .summaries()
-                        .iter()
-                        .find(|s| s.encounter_id == encounter_idx as u64)
-                })
-                .ok_or("Encounter not found")?;
-            let boss = summary.boss_name.clone().ok_or("Not a boss encounter")?;
-            if summary.partial {
-                return Err("Encounter still in progress".to_string());
-            }
-            let date = summary.start_time.as_deref().and_then(card_date);
-            let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
-                .into_iter()
-                .flatten()
-                .filter(|part| !part.is_empty())
-                .collect::<Vec<_>>()
-                .join(" · ");
-            let alive: Vec<(String, f32)> = summary
-                .progress
-                .iter()
-                .flat_map(|p| &p.bosses)
-                .filter(|b| !b.dead)
-                .map(|b| (b.name.clone(), b.lowest_pct))
-                .collect();
-            (
-                boss,
-                subtitle,
-                summary.success,
-                summary.duration_seconds,
-                alive,
-                summary.parsely_link.clone(),
-                item_ratings(&summary.player_metrics),
-            )
-        };
+        let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = self
+            .shared
+            .read_session(|session| -> Result<_, String> {
+                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let boss = summary.boss_name.clone().ok_or("Not a boss encounter")?;
+                if summary.partial {
+                    return Err("Encounter still in progress".to_string());
+                }
+                let date = summary.start_time.as_deref().and_then(card_date);
+                let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
+                    .into_iter()
+                    .flatten()
+                    .filter(|part| !part.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                let alive: Vec<(String, f32)> = summary
+                    .progress
+                    .iter()
+                    .flat_map(|p| &p.bosses)
+                    .filter(|b| !b.dead)
+                    .map(|b| (b.name.clone(), b.lowest_pct))
+                    .collect();
+                Ok((
+                    boss,
+                    subtitle,
+                    summary.success,
+                    summary.duration_seconds,
+                    alive,
+                    summary.parsely_link.clone(),
+                    item_ratings(&summary.player_metrics),
+                ))
+            })
+            .await
+            .ok_or("No active session")??;
 
         let (european, rated, show_rating) = {
             let config = self.shared.config.read().await;
@@ -225,83 +218,76 @@ impl ServiceHandle {
         challenge: usize,
         occurrence: Option<usize>,
     ) -> Result<ChallengeCard, String> {
-        let (mut card, duration_secs, challenge_name, item_ratings) = {
-            let session_guard = self.shared.session.read().await;
-            let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-            let summary = session
-                .session_cache
-                .as_ref()
-                .and_then(|c| {
-                    c.encounter_history
-                        .summaries()
+        let (mut card, duration_secs, challenge_name, item_ratings) = self
+            .shared
+            .read_session(|session| -> Result<_, String> {
+                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let c = summary.challenges.get(challenge).ok_or("Challenge not found")?;
+                let windows = c.occurrences.len();
+                let (name, total, per_second, window_secs, by_player) = match occurrence {
+                    Some(i) => {
+                        let o = c.occurrences.get(i).ok_or("Challenge window not found")?;
+                        let name = format!("{} ({} of {windows})", c.name, i + 1);
+                        (name, o.total_value, o.per_second, o.duration_secs, &o.by_player)
+                    }
+                    None => (
+                        c.name.clone(),
+                        c.total_value,
+                        c.per_second,
+                        c.duration_secs,
+                        &c.by_player,
+                    ),
+                };
+                let time = baras_types::formatting::format_duration(summary.duration_seconds);
+                let date = summary.start_time.as_deref().and_then(card_date);
+                let ended = if summary.success {
+                    format!("Kill {time}")
+                } else {
+                    format!("Wipe {time}")
+                };
+                let join = |parts: [Option<String>; 2]| {
+                    parts
+                        .into_iter()
+                        .flatten()
+                        .filter(|part| !part.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" · ")
+                };
+                let columns = c.columns.as_str();
+                let card = ChallengeCard {
+                    name,
+                    context: join([
+                        summary.boss_name.clone().or_else(|| Some(summary.display_name.clone())),
+                        summary.difficulty.clone(),
+                    ]),
+                    footer: join([date, Some(ended)]),
+                    parsely_link: summary.parsely_link.clone(),
+                    total,
+                    per_second,
+                    duration_secs: window_secs,
+                    show_total: matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly"),
+                    show_per_second: matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly"),
+                    show_percent: matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly"),
+                    color: c.color.map(|[r, g, b, _]| [r, g, b]),
+                    players: by_player
                         .iter()
-                        .find(|s| s.encounter_id == encounter_idx as u64)
-                })
-                .ok_or("Encounter not found")?;
-            let c = summary.challenges.get(challenge).ok_or("Challenge not found")?;
-            let windows = c.occurrences.len();
-            let (name, total, per_second, window_secs, by_player) = match occurrence {
-                Some(i) => {
-                    let o = c.occurrences.get(i).ok_or("Challenge window not found")?;
-                    let name = format!("{} ({} of {windows})", c.name, i + 1);
-                    (name, o.total_value, o.per_second, o.duration_secs, &o.by_player)
-                }
-                None => (
-                    c.name.clone(),
-                    c.total_value,
-                    c.per_second,
-                    c.duration_secs,
-                    &c.by_player,
-                ),
-            };
-            let time = baras_types::formatting::format_duration(summary.duration_seconds);
-            let date = summary.start_time.as_deref().and_then(card_date);
-            let ended = if summary.success {
-                format!("Kill {time}")
-            } else {
-                format!("Wipe {time}")
-            };
-            let join = |parts: [Option<String>; 2]| {
-                parts
-                    .into_iter()
-                    .flatten()
-                    .filter(|part| !part.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" · ")
-            };
-            let columns = c.columns.as_str();
-            let card = ChallengeCard {
-                name,
-                context: join([
-                    summary.boss_name.clone().or_else(|| Some(summary.display_name.clone())),
-                    summary.difficulty.clone(),
-                ]),
-                footer: join([date, Some(ended)]),
-                parsely_link: summary.parsely_link.clone(),
-                total,
-                per_second,
-                duration_secs: window_secs,
-                show_total: matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly"),
-                show_per_second: matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly"),
-                show_percent: matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly"),
-                color: c.color.map(|[r, g, b, _]| [r, g, b]),
-                players: by_player
-                    .iter()
-                    .map(|p| ChallengePlayer {
-                        name: p.name.clone(),
-                        icon: None,
-                        item_rating: None,
-                        value: p.value,
-                        per_second: p.per_second,
-                        percent: p.percent,
-                        pct: 0,
-                    })
-                    .collect(),
-                european: false,
-            };
-            let ratings = item_ratings(&summary.player_metrics);
-            (card, summary.duration_seconds, c.name.clone(), ratings)
-        };
+                        .map(|p| ChallengePlayer {
+                            name: p.name.clone(),
+                            icon: None,
+                            item_rating: None,
+                            value: p.value,
+                            per_second: p.per_second,
+                            percent: p.percent,
+                            pct: 0,
+                        })
+                        .collect(),
+                    european: false,
+                };
+                let ratings = item_ratings(&summary.player_metrics);
+                Ok((card, summary.duration_seconds, c.name.clone(), ratings))
+            })
+            .await
+            .ok_or("No active session")??;
 
         let show_rating = {
             let config = self.shared.config.read().await;

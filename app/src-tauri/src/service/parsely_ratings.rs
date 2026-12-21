@@ -419,15 +419,13 @@ impl ServiceHandle {
     /// Kill time percentile of one finished kill; None when it is unrated or
     /// its table can't be had.
     pub async fn parsely_ttk_rating(&self, encounter_idx: u32) -> Option<TtkRating> {
-        let (path, duration) = {
-            let session_guard = self.shared.session.read().await;
-            let session = session_guard.as_ref()?.read().await;
-            let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
-            let summary = summaries
-                .iter()
-                .find(|s| s.encounter_id == encounter_idx as u64 && s.success && !s.partial)?;
-            (summary.parsely_rating.clone()?, summary.duration_seconds)
-        };
+        let (path, duration) = self
+            .shared
+            .read_session(|session| {
+                let summary = session.summary(encounter_idx).filter(|s| s.success && !s.partial)?;
+                Some((summary.parsely_rating.clone()?, summary.duration_seconds))
+            })
+            .await??;
         self.ttk_rating(&path, duration).await
     }
 
@@ -517,7 +515,7 @@ impl ServiceHandle {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
             let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
-            let summary = summaries.iter().find(|s| s.encounter_id == encounter_idx as u64)?;
+            let summary = session.summary(encounter_idx)?;
             if !challenges::is_rated(summary) {
                 return Some(EncounterRatings::default());
             }
