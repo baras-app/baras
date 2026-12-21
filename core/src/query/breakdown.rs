@@ -18,6 +18,11 @@ pub(super) fn miss_ids_csv() -> String {
     MISS_IDS.iter().map(|id| id.to_string()).collect::<Vec<_>>().join(",")
 }
 
+/// `part` as a percentage of `whole`, 0 when there is no whole
+fn pct(part: f64, whole: f64) -> f64 {
+    if whole > 0.0 { part / whole * 100.0 } else { 0.0 }
+}
+
 impl EncounterQuery<'_> {
     /// Query ability breakdown for any data tab.
     /// - entity_name: For outgoing tabs (Damage/Healing), filters by source_name.
@@ -919,51 +924,19 @@ impl EncounterQuery<'_> {
         let total_absorbed = absorbed_self + absorbed_given;
         Ok(DamageTakenSummary {
             internal_elemental_total: ie_total,
-            internal_elemental_pct: if total_damage > 0.0 {
-                ie_total / total_damage * 100.0
-            } else {
-                0.0
-            },
+            internal_elemental_pct: pct(ie_total, total_damage),
             kinetic_energy_total: ke_total,
-            kinetic_energy_pct: if total_damage > 0.0 {
-                ke_total / total_damage * 100.0
-            } else {
-                0.0
-            },
+            kinetic_energy_pct: pct(ke_total, total_damage),
             force_tech_total: ft_total,
-            force_tech_pct: if total_damage > 0.0 {
-                ft_total / total_damage * 100.0
-            } else {
-                0.0
-            },
+            force_tech_pct: pct(ft_total, total_damage),
             melee_ranged_total: mr_total,
-            melee_ranged_pct: if total_damage > 0.0 {
-                mr_total / total_damage * 100.0
-            } else {
-                0.0
-            },
-            avoided_pct: if total_attempts > 0.0 {
-                avoided_count / total_attempts * 100.0
-            } else {
-                0.0
-            },
-            shielded_pct: if hit_count > 0.0 {
-                shielded_count / hit_count * 100.0
-            } else {
-                0.0
-            },
+            melee_ranged_pct: pct(mr_total, total_damage),
+            avoided_pct: pct(avoided_count, total_attempts),
+            shielded_pct: pct(shielded_count, hit_count),
             absorbed_self_total: absorbed_self,
-            absorbed_self_pct: if total_damage + total_absorbed > 0.0 {
-                absorbed_self / (total_damage + total_absorbed) * 100.0
-            } else {
-                0.0
-            },
+            absorbed_self_pct: pct(absorbed_self, total_damage + total_absorbed),
             absorbed_given_total: absorbed_given,
-            absorbed_given_pct: if total_damage + total_absorbed > 0.0 {
-                absorbed_given / (total_damage + total_absorbed) * 100.0
-            } else {
-                0.0
-            },
+            absorbed_given_pct: pct(absorbed_given, total_damage + total_absorbed),
         })
     }
 }

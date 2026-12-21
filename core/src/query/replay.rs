@@ -164,13 +164,8 @@ impl EncounterQuery<'_> {
                 // Lines with no combat time are outside the fight: those after
                 // it are skipped, those before it (the previous fight winding
                 // down, the walk here) only say who had whom targeted
-                let (t, before) = match times[i] {
-                    Some(t) => {
-                        started |= t > 0.0;
-                        (t.max(0.0), false)
-                    }
-                    None if !started => (0.0, true),
-                    None => continue,
+                let Some((t, before)) = replay_time(times[i], &mut started) else {
+                    continue;
                 };
                 duration = duration.max(t);
                 let mut ids = [0i64; 2];
@@ -309,5 +304,18 @@ impl EncounterQuery<'_> {
             casts,
             effects,
         })
+    }
+}
+
+/// A row's replay time: in-combat rows at their time (from 0:00), rows before
+/// the pull at 0:00 flagged `before`, rows after the fight `None`
+pub(super) fn replay_time(time: Option<f32>, started: &mut bool) -> Option<(f32, bool)> {
+    match time {
+        Some(t) => {
+            *started |= t > 0.0;
+            Some((t.max(0.0), false))
+        }
+        None if !*started => Some((0.0, true)),
+        None => None,
     }
 }

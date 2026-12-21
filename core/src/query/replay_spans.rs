@@ -79,13 +79,8 @@ impl EncounterQuery<'_> {
             let stamps = col_timestamp_ms(batch, 11)?;
             for i in 0..batch.num_rows() {
                 // Before the pull everything happens at 0:00 for now
-                let (t, before) = match times[i] {
-                    Some(t) => {
-                        started |= t > 0.0;
-                        (t.max(0.0), false)
-                    }
-                    None if !started => (0.0, true),
-                    None => continue,
+                let Some((t, before)) = super::replay::replay_time(times[i], &mut started) else {
+                    continue;
                 };
                 if !before && pull_ms.is_none() {
                     pull_ms = Some(stamps[i] - (t * 1000.0) as i64);
