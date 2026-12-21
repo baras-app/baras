@@ -724,6 +724,8 @@ parsely_slug = "the-last-daughter"
 name = "Vunsilla Akossa"
 difficulties = ["story", "veteran"]
 is_final_boss = true
+hold_combat_until_victory = true
+victory_trigger = { type = "entity_death", selector = [4946380690817024] }
 
 [[boss.entities]]
 name = "Vunsilla Akossa"
@@ -731,3 +733,4 @@ ids = [4946380690817024]
 is_boss = true
 is_kill_target = true
 triggers_encounter = true
+single_instance = true
