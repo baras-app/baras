@@ -109,7 +109,7 @@ pub fn CharacterTable(
                         th { "Classes" }
                         th { title: "Click to highlight", "Disciplines Geared" }
                         th { title: "From the highlighted disciplines", "Roles Geared" }
-                        th { title: "Latest logged per discipline", "Item Rating" }
+                        th { title: "Highest logged", "Item Rating" }
                         th { title: "Lowest level the highest logged item rating allows", "Level" }
                         th { "Guild" }
                         th { "Crew Skills" }

@@ -38,6 +38,8 @@ struct IndexedLog {
     logged_name: String,
     logged_server: String,
     started_ms: i64,
+    /// Own rating as last logged, fights or not: `(ms, rating, discipline)`
+    rating: Option<(i64, u16, String)>,
     /// Older store version, or log bytes changed since; decided from the file header at load.
     stale: bool,
     rows: Vec<PullRow>,
@@ -121,6 +123,10 @@ impl PullIndex {
                         .unwrap_or_default();
                     let started_ms = history.started_at.map(|t| t.and_utc().timestamp_millis()).unwrap_or(0);
                     let character = history.character();
+                    let rating = history.player.as_ref().and_then(|p| {
+                        let ms = p.last_seen_at.map_or(started_ms, |t| t.and_utc().timestamp_millis());
+                        Some((ms, p.item_rating?, p.discipline_name.clone()))
+                    });
                     self.logs.insert(
                         name,
                         IndexedLog {
@@ -132,6 +138,7 @@ impl PullIndex {
                             character,
                             server,
                             started_ms,
+                            rating,
                             stale,
                             rows,
                             pvp,
@@ -224,6 +231,7 @@ impl PullIndex {
             character: &l.character,
             server: &l.server,
             started_ms: l.started_ms,
+            rating: l.rating.as_ref().map(|(ms, r, d)| (*ms, *r, d.as_str())),
             rows: &l.rows,
         })
     }
@@ -234,6 +242,7 @@ pub struct LogRef<'a> {
     pub character: &'a str,
     pub server: &'a str,
     pub started_ms: i64,
+    pub rating: Option<(i64, u16, &'a str)>,
     pub rows: &'a [PullRow],
 }
 

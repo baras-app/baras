@@ -19,6 +19,8 @@ struct Seen<'a> {
     server: String,
     last_ms: i64,
     rows: Vec<&'a PullRow>,
+    /// Log headers' own ratings, logged on zoning in too, so a log with no fights still counts
+    ratings: Vec<(i64, u16, &'a str)>,
 }
 
 impl Seen<'_> {
@@ -49,15 +51,21 @@ fn logged_classes(rows: &[&PullRow]) -> Vec<Class> {
     classes
 }
 
-fn item_rating(rows: &[&PullRow]) -> Option<DisciplineRating> {
-    let r = rows
+/// `(ms, rating, discipline)` from pulls and log headers
+fn ratings<'a>(s: &Seen<'a>) -> impl Iterator<Item = (i64, u16, &'a str)> {
+    s.rows
         .iter()
-        .filter(|r| r.item_rating.is_some())
-        .max_by_key(|r| r.start_ms)?;
+        .filter_map(|r| Some((r.start_ms, r.item_rating?, r.discipline.as_deref().unwrap_or_default())))
+        .chain(s.ratings.iter().copied())
+}
+
+fn highest_rating(s: &Seen) -> Option<DisciplineRating> {
+    let (ms, item_rating, discipline) = ratings(s).max_by_key(|(ms, rating, _)| (*rating, *ms))?;
+    let date = crate::history::iso_of(ms);
     Some(DisciplineRating {
-        item_rating: r.item_rating?,
-        discipline: r.discipline.clone().unwrap_or_default(),
-        date: r.timestamp.get(..10).unwrap_or(&r.timestamp).to_string(),
+        item_rating,
+        discipline: discipline.to_string(),
+        date: date.get(..10).unwrap_or(&date).to_string(),
     })
 }
 
@@ -144,6 +152,7 @@ pub fn roster(
         });
         s.note(log.started_ms, last_events.get(log.filename).copied(), log.rows);
         s.rows.extend(log.rows);
+        s.ratings.extend(log.rating);
     }
     // A log that never named its server joins the one character of that
     // name we know about; with several (or none) it stands alone
@@ -171,6 +180,7 @@ pub fn roster(
         });
         s.note(log.started_ms, last_events.get(log.filename).copied(), log.rows);
         s.rows.extend(log.rows);
+        s.ratings.extend(log.rating);
     }
 
     let logged = logged_timers(index, catalog, meta, &log_keys);
@@ -212,8 +222,10 @@ pub fn roster(
                 classes_auto,
                 disciplines: classes.iter().map(|c| disciplines_of(*c)).collect(),
                 geared: r.geared.clone(),
-                item_rating: item_rating(pulls),
-                min_level: pulls.iter().filter_map(|r| r.item_rating).max().and_then(level_floor),
+                item_rating: s.and_then(highest_rating),
+                min_level: s
+                    .and_then(|s| ratings(s).map(|(_, r, _)| r).max())
+                    .and_then(level_floor),
                 geared_roles: r
                     .geared
                     .iter()
