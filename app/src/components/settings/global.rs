@@ -102,8 +102,6 @@ pub fn BehaviorTab() -> Element {
                                 cfg.overlay_behavior.hide_when_not_live = enabled;
                                 if let Err(err) = api::update_config(&cfg).await {
                                     toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                } else {
-                                    api::apply_not_live_auto_hide().await;
                                 }
                             }
                         });

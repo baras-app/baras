@@ -71,9 +71,7 @@ impl CombatService {
 
         // Resume live tailing mode (restart means we want to watch for new files)
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
-        let _ = self
-            .overlay_tx
-            .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
+        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
 
         // Start new watcher (reads directory from config)
         self.start_watcher().await;
@@ -155,9 +153,7 @@ impl CombatService {
             clear_uptime_tracking(&self.shared).await;
             // Emit event so frontend can show "session ended" indicator
             let _ = self.app_handle.emit("session-ended", ());
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: false });
+            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
             return;
         }
 
@@ -226,9 +222,7 @@ impl CombatService {
             );
             self.pending_file = None;
             self.pending_file_interval = None;
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
+            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
             self.start_tailing(path).await;
         }
     }
@@ -427,8 +421,8 @@ impl CombatService {
 
     /// Start monitoring the game process continuously.
     ///
-    /// Updates `shared.game_running` on every poll and emits `NotLiveStateChanged`
-    /// events on transitions so the overlay auto-hide system can react.
+    /// Updates `shared.game_running` on every poll and reconciles the overlay
+    /// auto-hide on transitions.
     /// Runs for the lifetime of the tailing session (stopped by `stop_tailing`).
     /// Only one monitor runs at a time; calling this while one is active is a no-op.
     pub(super) fn start_process_monitor(&mut self) {
@@ -450,12 +444,14 @@ impl CombatService {
                             // Game just closed
                             info!("Game process no longer detected");
                             clear_uptime_tracking(&shared).await;
-                            let _ = overlay_tx.try_send(OverlayUpdate::NotLiveStateChanged { is_live: false });
                         } else if !was_running && is_running {
                             // Game just launched — set the starting flag so stale-recovery
                             // stays blocked until a fresh session confirms a new character.
                             info!("Game process detected; waiting for fresh log session before restoring overlays");
                             shared.auto_hide.set_game_starting(true);
+                        }
+                        if was_running != is_running {
+                            let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
                         }
 
                         was_running = is_running;

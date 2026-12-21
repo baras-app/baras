@@ -6,6 +6,7 @@
 use baras_core::context::{AppConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use super::spawn::{PendingOverlay, spawn_overlay};
@@ -313,7 +314,7 @@ impl OverlayManager {
         }
 
         // Don't spawn if auto-hide is active — overlay is enabled in config
-        // and will appear when auto-hide clears via temporary_show_all()
+        // and will appear when auto-hide clears via reconcile_auto_hide()
         if service.shared.auto_hide.is_auto_hidden() {
             return Ok(true);
         }
@@ -438,7 +439,6 @@ impl OverlayManager {
         let handle = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             if matches!(kind, OverlayType::Raid) {
-                s.rearrange_mode = false;
                 service.set_rearrange_mode(false);
             }
             let handle = s.remove(kind);
@@ -459,7 +459,7 @@ impl OverlayManager {
     /// Show all enabled overlays.
     /// Always records intent (overlays_visible=true) in config, but if auto-hide
     /// is active the overlays are not actually spawned — they will appear when
-    /// auto-hide clears via temporary_show_all().
+    /// auto-hide clears via reconcile_auto_hide().
     pub async fn show_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<Vec<MetricType>, String> {
         // Update visibility in config (always — this records user intent)
         service
@@ -512,7 +512,7 @@ impl OverlayManager {
     }
 
     /// Temporarily hide all overlays (does NOT persist to config).
-    /// Used for auto-hide during conversations. Overlays the user is moving stay up:
+    /// Used by the auto-hide. Overlays the user is moving stay up:
     /// locking them applies the hide.
     pub async fn temporary_hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Drain and shutdown all overlays (no config update)
@@ -531,52 +531,51 @@ impl OverlayManager {
         Ok(true)
     }
 
-    /// Restore overlays after an auto-hide condition clears (does NOT modify config).
-    /// Only respawns overlays if no auto-hide condition remains active and
-    /// global visibility is still enabled in config.
-    pub async fn temporary_show_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<(), String> {
+    /// Apply the auto-hide the current inputs and settings call for, touching windows only
+    /// when it differs from the applied one. Combat shows the overlays whatever the other
+    /// inputs say: there is no conversation in combat, and no combat without the live game.
+    pub async fn reconcile_auto_hide(state: &SharedOverlayState, service: &ServiceHandle) {
+        let shared = &service.shared;
         let config = service.config().await;
-
-        // Only restore if global visibility is still enabled in config
-        if !config.overlay_behavior.overlays_visible {
-            return Ok(());
+        let behavior = &config.overlay_behavior;
+        let in_combat = shared.in_combat.load(Ordering::SeqCst)
+            && shared.is_live_tailing.load(Ordering::SeqCst)
+            && shared.game_running.load(Ordering::SeqCst);
+        let hide = !in_combat
+            && ((behavior.hide_during_conversations && shared.auto_hide.is_in_conversation())
+                || (behavior.hide_when_not_live && shared.is_session_not_live().await));
+        if shared.auto_hide.set_hidden(hide) == hide {
+            return;
         }
-
-        // Don't restore if another auto-hide condition is still active
-        if service.shared.auto_hide.is_auto_hidden() {
-            return Ok(());
+        if hide {
+            let _ = Self::temporary_hide_all(state, service).await;
+        } else if behavior.overlays_visible {
+            let enabled = Self::enabled_kinds(&config.overlay_settings);
+            let _ = Self::show_overlays(enabled, state, service, &config).await;
         }
-
-        let enabled = Self::enabled_kinds(&config.overlay_settings);
-        Self::show_overlays(enabled, state, service, &config).await?;
-
-        Ok(())
+        service.emit_overlay_status_changed();
     }
 
     /// Toggle move mode for all overlays.
     /// Returns the new move mode state.
     pub async fn toggle_move_mode(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
-        let (txs, new_mode, raid_tx, was_rearranging) = {
+        let (txs, new_mode, raid_tx) = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             if !s.any_running() {
                 return Err("No overlays running".to_string());
             }
             s.move_mode = !s.move_mode;
-            let was_rearranging = s.rearrange_mode;
-            if s.move_mode {
-                s.rearrange_mode = false;
-            }
             let txs: Vec<_> = s.all_txs().into_iter().cloned().collect();
             let raid_tx = s.get_tx(OverlayType::Raid).cloned();
-            (txs, s.move_mode, raid_tx, was_rearranging)
+            (txs, s.move_mode, raid_tx)
         };
 
         // Turn off rearrange mode first if entering move mode
-        if was_rearranging && new_mode {
-            service.set_rearrange_mode(false);
-            if let Some(ref tx) = raid_tx {
-                let _ = tx.send(OverlayCommand::SetRearrangeMode(false)).await;
-            }
+        if new_mode
+            && service.shared.rearrange_mode.swap(false, Ordering::SeqCst)
+            && let Some(tx) = raid_tx
+        {
+            let _ = tx.send(OverlayCommand::SetRearrangeMode(false)).await;
         }
 
         // Broadcast move mode to all overlays
@@ -611,23 +610,16 @@ impl OverlayManager {
 
     /// Toggle raid rearrange mode.
     pub async fn toggle_rearrange(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
-        let (raid_tx, new_mode) = {
-            let mut s = state.lock().map_err(|e| e.to_string())?;
-            if !s.is_running(OverlayType::Raid) {
-                return Ok(false);
-            }
-            s.rearrange_mode = !s.rearrange_mode;
-            (s.get_tx(OverlayType::Raid).cloned(), s.rearrange_mode)
+        let Some(raid_tx) = state
+            .lock()
+            .map_err(|e| e.to_string())?
+            .get_tx(OverlayType::Raid)
+            .cloned()
+        else {
+            return Ok(false);
         };
-
-        // Update shared state flag for rendering loop
-        service.set_rearrange_mode(new_mode);
-
-        if let Some(tx) = raid_tx {
-            let _ = tx.send(OverlayCommand::SetRearrangeMode(new_mode)).await;
-        }
-
-        // Notify frontend to update UI buttons
+        let new_mode = !service.shared.rearrange_mode.fetch_xor(true, Ordering::SeqCst);
+        let _ = raid_tx.send(OverlayCommand::SetRearrangeMode(new_mode)).await;
         service.emit_overlay_status_changed();
 
         Ok(new_mode)

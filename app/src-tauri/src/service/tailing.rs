@@ -95,6 +95,8 @@ impl CombatService {
 
         // Clear raid registry when switching files (new session = fresh state)
         self.shared.raid_registry.locked().clear();
+        // A conversation never spans log files
+        self.shared.auto_hide.set_in_conversation(false);
         // Entity ids do not survive a session change, so neither can the
         // ability-cast roster (a user frame clear deliberately keeps it).
         self.shared.ability_roster.locked().clear();
@@ -443,26 +445,10 @@ impl CombatService {
         history::restore_parsely_links(&session, &self.shared).await;
         let _ = self.app_handle.emit("session-updated", "FileLoaded");
 
-        // Check if this live session is actually not-live (game closed, no player,
-        // or newest log file is blank). This catches the case where the app starts
-        // tailing an old/empty file. We emit unconditionally — the router checks the setting.
-        //
-        // Clear game_starting first so the liveness check below is not blocked by it —
-        // the parse completing is exactly the point where we have enough information to
-        // make the call. If the session is still not-live (stale/empty) we re-apply the
-        // block via NotLiveStateChanged { is_live: false }.
+        // The parse completing is the point where liveness can be judged (game closed,
+        // no player, newest log blank), so the game-starting hold ends here
         self.shared.auto_hide.set_game_starting(false);
-        if self.shared.is_session_not_live().await {
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: false });
-        } else {
-            // Session IS live (player detected, recent data) — tell the router so it
-            // can clear not-live auto-hide.
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
-        }
+        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
 
         // Trigger initial metrics send after file processing
         let _ = trigger_tx.try_send(MetricsTrigger::InitialLoad);
@@ -628,16 +614,12 @@ impl CombatService {
                 let sleep_ms = if any_overlay_active || needs_audio { 30 } else { 500 };
                 tokio::time::sleep(std::time::Duration::from_millis(sleep_ms)).await;
 
-                // Periodic stale-recovery: if the session was flagged not-live (e.g. game
-                // closed, newest file blank), check whether conditions have changed. This
-                // lets overlays restore when the game relaunches or a new file gets content.
-                if shared.auto_hide.is_not_live_active()
-                    && last_stale_check.elapsed() >= std::time::Duration::from_secs(1)
+                // Liveness facts like a new file getting content change without an event:
+                // while hidden, recheck once a second so overlays come back
+                if shared.auto_hide.is_auto_hidden() && last_stale_check.elapsed() >= std::time::Duration::from_secs(1)
                 {
                     last_stale_check = tokio::time::Instant::now();
-                    if !shared.is_session_not_live().await {
-                        let _ = overlay_tx.try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
-                    }
+                    let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
                 }
 
                 // Skip processing if nothing needs updating

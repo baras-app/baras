@@ -3,6 +3,7 @@
 //! Commands for showing, hiding, and configuring overlays.
 
 use baras_types::OverlayStatus;
+use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
@@ -61,50 +62,6 @@ pub async fn hide_all_overlays(
     OverlayManager::hide_all(&state, &service).await
 }
 
-/// Apply or remove the "not live" auto-hide based on current session state.
-/// Called by the frontend when the user toggles the hide_when_not_live setting.
-/// Ensures overlay display state is immediately synchronized with the new setting.
-#[tauri::command]
-pub async fn apply_not_live_auto_hide(
-    state: State<'_, SharedOverlayState>,
-    service: State<'_, ServiceHandle>,
-) -> Result<bool, String> {
-    let config = service.config().await;
-    let shared = &service.shared;
-
-    if config.overlay_behavior.hide_when_not_live {
-        // Setting was just enabled — check if the session is currently not live.
-        // We check both the tracked condition flag (from prior NotLiveStateChanged
-        // events that may have fired while the setting was off) AND the async
-        // session check (for conditions like stale session that don't emit events).
-        let should_hide = shared.auto_hide.is_session_not_live() || shared.is_session_not_live().await;
-
-        if should_hide {
-            let was_hidden = shared.auto_hide.is_auto_hidden();
-            shared.auto_hide.set_not_live(true);
-
-            // Only tear down windows if we're transitioning to hidden
-            if !was_hidden {
-                let _ = OverlayManager::temporary_hide_all(&state, &service).await;
-            }
-            service.emit_overlay_status_changed();
-            return Ok(true);
-        }
-    } else {
-        // Setting was just disabled — clear the not-live flag
-        if shared.auto_hide.is_not_live_active() {
-            shared.auto_hide.set_not_live(false);
-            // temporary_show_all checks is_auto_hidden() internally,
-            // so if conversation hiding is still active, overlays stay hidden
-            let _ = OverlayManager::temporary_show_all(&state, &service).await;
-            service.emit_overlay_status_changed();
-            return Ok(true);
-        }
-    }
-
-    Ok(false)
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Move Mode and Status
 // ─────────────────────────────────────────────────────────────────────────────
@@ -142,17 +99,17 @@ pub async fn get_overlay_status(
     state: State<'_, SharedOverlayState>,
     service: State<'_, ServiceHandle>,
 ) -> Result<OverlayStatus, String> {
-    let (move_mode, rearrange_mode, offscreen) = {
+    let (move_mode, offscreen) = {
         let s = state.lock().map_err(|e| e.to_string())?;
         let offscreen = s.offscreen.iter().map(|k| k.config_key().to_string()).collect();
-        (s.move_mode, s.rearrange_mode, offscreen)
+        (s.move_mode, offscreen)
     };
     let config = service.config().await;
     Ok(OverlayStatus {
         enabled: config.overlay_settings.enabled_types().into_iter().collect(),
         overlays_visible: config.overlay_behavior.overlays_visible,
         move_mode,
-        rearrange_mode,
+        rearrange_mode: service.shared.rearrange_mode.load(Ordering::SeqCst),
         auto_hidden: service.shared.auto_hide.is_auto_hidden(),
         offscreen,
     })

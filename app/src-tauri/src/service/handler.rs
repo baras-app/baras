@@ -17,7 +17,7 @@ use baras_types::history::{
     ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
     ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 use super::{AreaVisitInfo, CombatData, LogFileInfo, ServiceCommand, SessionInfo, cleanup};
 use crate::state::MutexExt;
@@ -436,6 +436,13 @@ impl ServiceHandle {
             self.send(ServiceCommand::ReloadTimerDefinitions).await?;
         }
 
+        let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);
+        if (old_hide.hide_when_not_live, old_hide.hide_during_conversations)
+            != (new_hide.hide_when_not_live, new_hide.hide_during_conversations)
+        {
+            let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
+            crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
+        }
         if old.log_directory != new.log_directory {
             self.send(ServiceCommand::DirectoryChanged).await?;
         }

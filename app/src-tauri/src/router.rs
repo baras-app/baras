@@ -519,19 +519,6 @@ async fn process_overlay_update(
             ];
             send_all(overlay_state, shared, payloads).await;
         }
-        OverlayUpdate::CombatStarted => {
-            // Safety fallback: combat starting lifts ALL auto-hide conditions immediately,
-            // regardless of settings. If overlays were temporarily hidden (conversation or
-            // not-live), force-clear those flags and restore the windows. We do NOT restore
-            // if the user has globally disabled overlays — only temporary auto-hides are lifted.
-            let was_hidden = shared.auto_hide.is_auto_hidden();
-            shared.auto_hide.set_conversation(false);
-            shared.auto_hide.set_not_live(false);
-            if was_hidden {
-                let _ = OverlayManager::temporary_show_all(overlay_state, service_handle).await;
-                service_handle.emit_overlay_status_changed();
-            }
-        }
         OverlayUpdate::CombatEnded => {
             // Challenges is left out on purpose: its final snapshot stays visible
             // until the next encounter starts or the data is cleared
@@ -545,79 +532,15 @@ async fn process_overlay_update(
                 OverlayType::BossPriority,
             ];
             send_all(overlay_state, shared, cleared(kinds)).await;
+            OverlayManager::reconcile_auto_hide(overlay_state, service_handle).await;
         }
         OverlayUpdate::ClearAllData => {
             // Switching files; the operation timer's state lives in the service
             let running = running_overlays(overlay_state);
             send_all(overlay_state, shared, cleared(running)).await;
         }
-        OverlayUpdate::ConversationStarted => {
-            // Check if auto-hide during conversations is enabled
-            let hide_enabled = shared.config.read().await.overlay_behavior.hide_during_conversations;
-            if !hide_enabled {
-                return;
-            }
-
-            // Set the conversation flag — if we're transitioning from not-hidden
-            // to hidden, actually tear down the overlay windows
-            let was_hidden = shared.auto_hide.is_auto_hidden();
-            shared.auto_hide.set_conversation(true);
-
-            if !was_hidden {
-                let _ = OverlayManager::temporary_hide_all(overlay_state, service_handle).await;
-            }
-            service_handle.emit_overlay_status_changed();
-        }
-        OverlayUpdate::ConversationEnded => {
-            // Only act if we were actually in conversation auto-hide
-            if !shared.auto_hide.is_conversation_active() {
-                return;
-            }
-
-            // Clear the conversation flag — temporary_show_all checks
-            // is_auto_hidden() internally, so if not-live is still active
-            // overlays will stay hidden
-            shared.auto_hide.set_conversation(false);
-            let _ = OverlayManager::temporary_show_all(overlay_state, service_handle).await;
-            service_handle.emit_overlay_status_changed();
-        }
-        OverlayUpdate::NotLiveStateChanged { is_live } => {
-            // Always track the raw condition state so apply_not_live_auto_hide
-            // knows the current state when the user toggles the setting ON
-            shared.auto_hide.set_session_not_live(!is_live);
-
-            // Check if auto-hide when not live is enabled
-            let hide_enabled = shared.config.read().await.overlay_behavior.hide_when_not_live;
-            if !hide_enabled {
-                return;
-            }
-
-            if !is_live {
-                // Session is no longer live — set the flag, hide if needed
-                let was_hidden = shared.auto_hide.is_auto_hidden();
-                shared.auto_hide.set_not_live(true);
-
-                if !was_hidden {
-                    let _ = OverlayManager::temporary_hide_all(overlay_state, service_handle).await;
-                }
-            } else {
-                // Session is live again — but verify the session is truly live
-                // before restoring. This prevents a flash when resuming live tailing
-                // to a stale/empty session: the is_live:true event fires from the
-                // mode switch, but the underlying session is still not-live.
-                if !shared.auto_hide.is_not_live_active() {
-                    return;
-                }
-                if shared.is_session_not_live().await {
-                    // Session is still effectively not-live; correct the condition
-                    // flag and keep overlays hidden
-                    shared.auto_hide.set_session_not_live(true);
-                    return;
-                }
-                shared.auto_hide.set_not_live(false);
-                let _ = OverlayManager::temporary_show_all(overlay_state, service_handle).await;
-            }
-            service_handle.emit_overlay_status_changed();
+        OverlayUpdate::AutoHideInputChanged => {
+            OverlayManager::reconcile_auto_hide(overlay_state, service_handle).await;
         }
     }
 }
