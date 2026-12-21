@@ -202,25 +202,6 @@ pub async fn preview_overlay_entry(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Operation Timer Commands
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[tauri::command]
-pub async fn start_operation_timer(service: State<'_, ServiceHandle>) -> Result<(), String> {
-    service.start_operation_timer().await
-}
-
-#[tauri::command]
-pub async fn stop_operation_timer(service: State<'_, ServiceHandle>) -> Result<(), String> {
-    service.stop_operation_timer().await
-}
-
-#[tauri::command]
-pub async fn reset_operation_timer(service: State<'_, ServiceHandle>) -> Result<(), String> {
-    service.reset_operation_timer().await
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Raid Registry Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
