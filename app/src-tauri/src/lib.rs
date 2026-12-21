@@ -164,11 +164,32 @@ fn setup(
     let _ = tray::setup_tray(app.handle());
     #[cfg(target_os = "linux")]
     desktop_entry::repair_if_stale();
+    #[cfg(windows)]
+    remove_stale_app_exe();
 
     #[cfg(desktop)]
     updater::spawn_update_check(app.handle().clone());
 
     Ok(())
+}
+
+/// Pre-rename installs shipped `app.exe`. The installer's own delete fails while the old process is
+/// still exiting, leaving shortcuts that launch the stale build. Runs from the installed
+/// `baras.exe` only (next to `uninstall.exe`), so dev builds and other folders are untouched.
+#[cfg(windows)]
+fn remove_stale_app_exe() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let Some(dir) = exe.parent() else { return };
+    let stale = dir.join("app.exe");
+    if exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("baras.exe"))
+        && dir.join("uninstall.exe").is_file()
+        && stale.is_file()
+    {
+        match std::fs::remove_file(&stale) {
+            Ok(()) => tracing::info!(path = %stale.display(), "Removed stale app.exe"),
+            Err(e) => tracing::warn!(error = %e, "Failed to remove stale app.exe"),
+        }
+    }
 }
 
 fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
