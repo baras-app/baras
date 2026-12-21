@@ -1462,8 +1462,8 @@
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  background: var(--blue-alpha-10, rgba(74, 158, 255, 0.1));
-  border: 1px solid var(--blue-alpha-20, rgba(74, 158, 255, 0.2));
+  background: var(--blue-alpha-10);
+  border: 1px solid var(--blue-alpha-20);
   color: var(--swtor-blue);
   font-size: 0.75rem;
   font-weight: 500;

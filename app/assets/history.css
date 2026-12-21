@@ -733,7 +733,7 @@
 .lib-tag.nim { color: var(--text-red); background: rgba(220, 60, 60, 0.12); }
 .lib-tag.hm { color: var(--text-gold); background: rgba(220, 160, 40, 0.12); }
 .lib-tag.sm { color: var(--color-success); background: var(--color-success-bg); }
-.lib-tag.pvp { color: var(--swtor-blue-bright); background: rgba(74, 158, 255, 0.15); }
+.lib-tag.pvp { color: var(--swtor-blue-bright); background: var(--blue-alpha-15); }
 .lib-tag.wb { color: var(--text-violet); background: rgba(170, 110, 230, 0.14); }
 .lib-tag.misc { color: var(--text-muted); }
 .lib-tag.dc { color: var(--text-gold); background: none; border: 1px solid rgba(220, 160, 40, 0.35); }
@@ -827,7 +827,7 @@
   padding: 0.3em 0.7em;
   border: 1px solid var(--swtor-blue);
   border-radius: 4px;
-  background: rgba(74, 158, 255, 0.1);
+  background: var(--blue-alpha-10);
   font-size: 0.85em;
   color: var(--text-secondary);
 }
@@ -867,7 +867,7 @@
   gap: 0.35em;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(74, 158, 255, 0.12);
+  background: var(--blue-alpha-10);
   color: var(--swtor-blue-bright);
   font-size: 0.8em;
 }
@@ -1017,7 +1017,7 @@
 .history-card .sub.slower { color: var(--color-warning); }
 
 .run-player-me td {
-  background: rgba(74, 158, 255, 0.06);
+  background: var(--blue-alpha-5);
 }
 
 .history-card .v.ok { color: var(--color-success); }
@@ -1300,7 +1300,7 @@
 .subset-chip.tier-story { color: var(--color-success); background: rgba(46, 204, 113, 0.18); }
 .subset-chip.tier-veteran { color: var(--text-gold); background: rgba(220, 160, 40, 0.15); }
 .subset-chip.tier-master { color: var(--text-red); background: rgba(220, 60, 60, 0.15); }
-.subset-chip.size { color: var(--swtor-blue-bright); background: rgba(74, 158, 255, 0.18); }
+.subset-chip.size { color: var(--swtor-blue-bright); background: var(--blue-alpha-20); }
 .subset-chip.any { color: var(--text-muted); background: rgba(var(--fg-rgb), 0.06); font-weight: 500; }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -1543,7 +1543,7 @@
   border-radius: 10px;
   font-size: 0.85em;
   color: var(--swtor-blue-bright);
-  background: rgba(74, 158, 255, 0.12);
+  background: var(--blue-alpha-10);
 }
 
 /* "More filters" and "Clear filters" share one row of the rail toolbar */

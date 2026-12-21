@@ -151,7 +151,7 @@ select:hover,
 select:focus,
 .select-trigger:focus {
   outline: none;
-  border-color: #6a8aba;
+  border-color: var(--swtor-blue-dim);
 }
 
 .select-trigger {
@@ -951,7 +951,7 @@ a {
 }
 
 a:hover {
-  color: var(--swtor-blue-bright, #6ab0ff);
+  color: var(--swtor-blue-bright);
 }
 
 h1 {
@@ -1465,8 +1465,8 @@ button:active:not(:disabled),
 .btn-visible:hover {
   background: linear-gradient(
     180deg,
-    rgba(74, 158, 255, 0.28) 0%,
-    rgba(55, 100, 155, 0.2) 100%
+    var(--blue-alpha-25) 0%,
+    var(--blue-alpha-15) 100%
   );
   box-shadow: 0 0 15px var(--swtor-blue-glow);
 }
@@ -2333,7 +2333,7 @@ details[open] .collapsible-summary::before {
 }
 
 .setting-row input.slider-value-input:focus {
-  border-color: #6a8aba;
+  border-color: var(--swtor-blue-dim);
 }
 
 /* Hide native spinners (WebKit/Chromium); Firefox handled via appearance above */
@@ -3083,13 +3083,13 @@ details[open] .collapsible-summary::before {
 
 /* Checked state */
 .toggle-switch input:checked + .toggle-slider {
-  background: rgba(106, 138, 186, 0.3);
-  border-color: #6a8aba;
+  background: var(--blue-alpha-20);
+  border-color: var(--swtor-blue-dim);
 }
 
 .toggle-switch input:checked + .toggle-slider::before {
   transform: translateX(14px);
-  background: #8ab4f8;
+  background: var(--swtor-blue);
 }
 
 /* Hover state */
@@ -3098,7 +3098,7 @@ details[open] .collapsible-summary::before {
 }
 
 .toggle-switch-label:hover input:checked + .toggle-slider {
-  border-color: #7a9aca;
+  border-color: var(--swtor-blue);
 }
 
 /* profile-selector, profile-dropdown, profile-save-btn, btn-create-profile styles
@@ -3320,7 +3320,7 @@ details[open] .collapsible-summary::before {
 
 .file-item .btn-open:hover:not(:disabled) {
   background: var(--blue-alpha-25);
-  border-color: rgba(74, 158, 255, 0.5);
+  border-color: var(--border-accent-heavy);
   box-shadow: 0 0 10px var(--blue-alpha-20);
 }
 
@@ -3454,8 +3454,8 @@ details[open] .collapsible-summary::before {
 }
 
 .file-areas .area-tag.diff-pvp {
-  background: rgba(74, 158, 255, 0.12);
-  border-color: rgba(74, 158, 255, 0.45);
+  background: var(--blue-alpha-10);
+  border-color: var(--border-accent-heavy);
   color: var(--swtor-blue-bright);
 }
 
@@ -3883,7 +3883,7 @@ a.contributor-name:hover {
 
 .parsely-upload-btn:hover {
   color: var(--swtor-blue);
-  background: rgba(74, 158, 255, 0.1);
+  background: var(--blue-alpha-10);
 }
 
 .parsely-upload-btn:disabled {
@@ -4433,8 +4433,8 @@ a.contributor-name:hover {
 
 .search-input:focus {
   outline: none;
-  border-color: rgba(100, 160, 255, 0.5);
-  box-shadow: 0 0 0 2px rgba(100, 160, 255, 0.15);
+  border-color: var(--border-accent-heavy);
+  box-shadow: 0 0 0 2px var(--blue-alpha-15);
 }
 
 .search-input::placeholder {
@@ -6153,7 +6153,7 @@ a.contributor-name:hover {
 
 .list-item.expanded > .list-item-header,
 .list-item.expanded > .list-item-header:hover {
-  background: rgba(74, 158, 255, 0.18);
+  background: var(--blue-alpha-20);
 }
 
 .list-item.expanded > .list-item-header .font-medium {

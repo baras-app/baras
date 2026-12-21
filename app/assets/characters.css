@@ -173,7 +173,7 @@
 }
 
 .op-filter-badge.active {
-  background: rgba(74, 158, 255, 0.22);
+  background: var(--blue-alpha-20);
   border-color: var(--swtor-blue);
   border-left-color: var(--swtor-blue);
   color: var(--text-primary);
@@ -199,7 +199,7 @@
 
 .op-seg button.on {
   color: var(--text-primary);
-  background: rgba(74, 158, 255, 0.22);
+  background: var(--blue-alpha-20);
 }
 
 /* Bosses of one picked operation and mode, in kill order */
@@ -421,7 +421,7 @@ button.char-gear.active img,
 .character-form input[type="text"]:focus,
 .character-form textarea:focus {
   outline: none;
-  border-color: #6a8aba;
+  border-color: var(--swtor-blue-dim);
 }
 
 .character-form textarea {
