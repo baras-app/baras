@@ -371,6 +371,16 @@ impl SharedState {
             None
         }
     }
+
+    /// Read-only `with_session`: copy out what's needed, the lock ends with `f`
+    pub async fn read_session<F, T>(&self, f: F) -> Option<T>
+    where
+        F: FnOnce(&ParsingSession) -> T,
+    {
+        let session_lock = self.session.read().await;
+        let session = session_lock.as_ref()?.read().await;
+        Some(f(&session))
+    }
 }
 
 /// Lock a mutex whether or not a panicking thread poisoned it: the data is

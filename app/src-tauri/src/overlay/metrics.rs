@@ -6,8 +6,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use baras_core::PlayerMetrics;
-use baras_core::game_data::Role as GameRole;
-use baras_overlay::{Color, MetricEntry, Role as OverlayRole};
+use baras_overlay::{Color, MetricEntry};
 
 use baras_types::MetricType;
 
@@ -151,11 +150,7 @@ pub fn create_entries_for_type(
             let class_icon = m.class_icon.clone();
             let discipline_icon = m.discipline.map(|d| d.icon_name().to_string());
             let class_name = m.class_name.clone();
-            let role = m.discipline.map(|d| match d.role() {
-                GameRole::Tank => OverlayRole::Tank,
-                GameRole::Healer => OverlayRole::Healer,
-                GameRole::Dps => OverlayRole::Damage,
-            });
+            let role = m.discipline.map(|d| d.role().into());
             let is_local = m.entity_id == local_player_id;
             let is_enemy = m.pvp_faction == Some(baras_core::encounter::PvpFaction::Enemy);
             (
@@ -224,11 +219,7 @@ pub fn create_incoming_damage_entries(
         .map(|row| {
             let mut entry = MetricEntry::new(&row.name, row.rate, max_value).with_total(row.total);
             if let Some(m) = metrics.iter().find(|m| m.entity_id == row.entity_id) {
-                let role = m.discipline.map(|d| match d.role() {
-                    GameRole::Tank => OverlayRole::Tank,
-                    GameRole::Healer => OverlayRole::Healer,
-                    GameRole::Dps => OverlayRole::Damage,
-                });
+                let role = m.discipline.map(|d| d.role().into());
                 if let Some(icon) = m.class_icon.clone() {
                     if let Some(role) = role {
                         entry = entry.with_class_icon(icon, role);

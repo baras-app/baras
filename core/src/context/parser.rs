@@ -762,6 +762,16 @@ impl ParsingSession {
         self.encounter_writer.as_ref()
     }
 
+    /// The finished encounter's summary in this session's history
+    pub fn summary(&self, encounter_id: u32) -> Option<&crate::EncounterSummary> {
+        self.session_cache
+            .as_ref()?
+            .encounter_history
+            .summaries()
+            .iter()
+            .find(|s| s.encounter_id == encounter_id as u64)
+    }
+
     /// Sync timer context from session cache (call after initial file parse).
     ///
     /// Previously this synced area/difficulty to TimerManager's EncounterContext.
