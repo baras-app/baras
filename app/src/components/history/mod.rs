@@ -51,7 +51,6 @@ pub(crate) use run_table::day_label;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct HistoryPanelProps {
-    pub european: bool,
     pub state: Ui,
     pub view: HistorySubTab,
 }
@@ -198,7 +197,6 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
             match tab {
                 HistorySubTab::Overview => rsx! {
                     OverviewTab {
-                        european: props.european,
                         state: props.state,
                         filter,
                         backfill,
@@ -206,7 +204,6 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                 },
                 HistorySubTab::Operations => rsx! {
                     OperationsTab {
-                        european: props.european,
                         state: props.state,
                         filter,
                         backfill,
@@ -217,10 +214,10 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                     LibraryTab { state: props.state, backfill, cleanup, status }
                 },
                 HistorySubTab::Pvp => rsx! {
-                    PvpTab { european: props.european, backfill, state: props.state }
+                    PvpTab { backfill, state: props.state }
                 },
                 HistorySubTab::Dummy => rsx! {
-                    DummyTab { european: props.european, backfill, state: props.state }
+                    DummyTab { backfill, state: props.state }
                 },
             }
         }

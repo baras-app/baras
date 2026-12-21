@@ -91,7 +91,7 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 #[component]
-pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
+pub fn PvpTab(backfill: Backfill, state: Ui) -> Element {
     let mut toast = use_toast();
     let history = state.history();
     let config = crate::state::use_config().value;
@@ -377,13 +377,13 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                         }
                         WinRateChart { rows }
                     }
-                    PvpBests { rows, european }
+                    PvpBests { rows, }
                 } else {
-                    PvpBests { rows, european,
+                    PvpBests { rows,
                         div { class: "history-card", div { class: "k", "Matches" } div { class: "v", "{total}" } }
                     }
                 }
-                PvpTrends { rows, european }
+                PvpTrends { rows, }
 
                 div { class: "pvp-boards",
                     Board { title: "Maps", icon: "fa-solid fa-map", rows: map_board, record: is_arena, active: f.maps.clone(), on_pick: pick_map }
@@ -400,7 +400,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                     HeadToHead { person: f.person.clone(), rows, arena: is_arena }
                 }
 
-                PvpTable { filtered, arena: is_arena, show_hidden: show_hidden(), european, paged, on_hidden: move |_| matches.restart() }
+                PvpTable { filtered, arena: is_arena, show_hidden: show_hidden(), paged, on_hidden: move |_| matches.restart() }
             }
         }
     }

@@ -22,7 +22,6 @@ pub struct OverviewTableProps {
     pub side_label: Option<(&'static str, &'static str)>,
     pub sort_col: Signal<OverviewColumn>,
     pub sort_asc: Signal<bool>,
-    pub european: bool,
     #[props(default)]
     pub hovered: Option<Signal<Option<String>>>,
     /// Chronological; matched to rows by name + side
@@ -43,9 +42,10 @@ pub struct OverviewTableProps {
 
 #[component]
 pub fn OverviewTable(props: OverviewTableProps) -> Element {
+    let european = crate::state::use_european();
     let mut sort_col = props.sort_col;
     let mut sort_asc = props.sort_asc;
-    let eu = props.european;
+    let eu = european;
     let mut menu_open = use_signal(|| false);
     let cols: Vec<&'static ColumnDef> = props.columns.iter().map(|&id| column(id)).collect();
     let cur = *sort_col.read();

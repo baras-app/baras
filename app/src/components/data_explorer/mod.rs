@@ -181,7 +181,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                         shown_mode.set(Some(ViewMode::CombatLog));
                                     }
                                 },
-                                european: eu,
                             }
                         }
                     }
@@ -194,8 +193,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             DummyParseView {
                                 encounter_idx,
                                 player,
-                                european: eu,
-                                chart: overview_view::overview_chart(ctx, eu),
+                                chart: overview_view::overview_chart(ctx),
                             }
                         } else {
                             {overview_view(ctx, eu)}
@@ -214,7 +212,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             duration_secs: ctx.timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                             overview: ctx.overview_data,
                             state: ctx.enemy_views,
-                            european: eu,
                         }
                     } else if matches!(shown, ViewMode::Aggro) {
                         ThreatView {
@@ -224,7 +221,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             duration_secs: ctx.timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                             overview: ctx.overview_data,
                             state: ctx.enemy_views,
-                            european: eu,
                         }
                     } else if matches!(shown, ViewMode::Replay) && !ctx.replay_available(shown_encounter()) {
                         div { class: "uptime-empty", "Replay is available for operation boss fights and PvP matches that have a map" }
@@ -246,7 +242,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             is_pvp: ctx.is_pvp(shown_encounter()),
                             phases: ctx.timeline.read().as_ref().map(|t| t.phases.clone()).unwrap_or_default(),
                             maps: ctx.replay_maps.read().1.maps.clone(),
-                            european: eu,
                             jump: (ctx.replay_jump)(),
                             range: ctx
                                 .timeline
@@ -288,7 +283,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                     encounter_idx: shown_encounter(),
                     player_name: d.name.clone(),
                     death_time_secs: d.death_time_secs,
-                    european: eu,
                     on_close: move |_| recap_death.set(None),
                     player: overview_table_data.read().rows.iter().find(|r| r.name == d.name && r.faction == d.faction).cloned(),
                     roster: overview_table_data.read().rows.clone(),

@@ -205,7 +205,6 @@ pub fn ReplayView(
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
-    european: bool,
     jump: Option<(String, f32)>,
     range: Option<(f32, f32)>,
     on_recap: EventHandler<(String, f32)>,
@@ -221,7 +220,7 @@ pub fn ReplayView(
     let loaded = fight.read();
     match loaded.as_ref() {
         Some(Some(loaded)) => rsx! {
-            ReplayStage { loaded: loaded.clone(), encounter_idx, is_pvp, phases, maps, european, jump, range, on_recap }
+            ReplayStage { loaded: loaded.clone(), encounter_idx, is_pvp, phases, maps, jump, range, on_recap }
         },
         Some(None) => rsx! { LoadFailed { on_retry: move |_| fight.restart() } },
         None => loading(),
@@ -235,11 +234,11 @@ fn ReplayStage(
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
-    european: bool,
     jump: Option<(String, f32)>,
     range: Option<(f32, f32)>,
     on_recap: EventHandler<(String, f32)>,
 ) -> Element {
+    let european = crate::state::use_european();
     let state = use_hook(|| {
         // Settings and highlights carry over from the last pull watched
         let prefs = PREFS.peek().clone();

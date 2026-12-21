@@ -45,3 +45,9 @@ impl Config {
         });
     }
 }
+
+/// The number format setting; re-renders only when it changes, not on every config save
+pub fn use_european() -> bool {
+    let config = use_config().value;
+    use_memo(move || config.read().european_number_format)()
+}

@@ -20,7 +20,6 @@ const OPS_MAIN: &str = "hist-ops-main";
 
 #[derive(Props, Clone, PartialEq)]
 pub struct OperationsProps {
-    pub european: bool,
     pub state: Ui,
     pub filter: WriteSignal<PullFilter>,
     pub backfill: Backfill,
@@ -272,7 +271,6 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                             RunDetailView {
                                 key: "{current_key}",
                                 detail,
-                                european: props.european,
                                 known_tags,
                                 tier: current_tier,
                                 on_change: move |_| {

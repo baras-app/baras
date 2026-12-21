@@ -249,10 +249,10 @@ pub fn OverviewGroupChart(
     mut alive_view: Signal<bool>,
     mut stacked: Signal<bool>,
     mut show_deaths: Signal<bool>,
-    european: bool,
     deaths: Vec<PlayerDeath>,
     on_time_range_change: EventHandler<TimeRange>,
 ) -> Element {
+    let european = crate::state::use_european();
     let metric = metric_of(chart_col());
     let roster: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
     // Colors resolve from CSS when the option is built; reading the theme

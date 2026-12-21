@@ -10,7 +10,7 @@ use crate::components::overview_table::OverviewTable;
 use baras_types::formatting;
 
 /// PvP plots the friendly side only (shares across sides are meaningless)
-pub(super) fn overview_chart(ctx: ExplorerCtx, eu: bool) -> Element {
+pub(super) fn overview_chart(ctx: ExplorerCtx) -> Element {
     let ExplorerCtx {
         shown_encounter,
         mut time_range,
@@ -34,7 +34,6 @@ pub(super) fn overview_chart(ctx: ExplorerCtx, eu: bool) -> Element {
             alive_view: overview_alive_view,
             stacked: overview_stacked,
             show_deaths: overview_show_deaths,
-            european: eu,
             deaths: player_deaths.read().clone(),
             on_time_range_change: move |r: TimeRange| time_range.set(r),
         }
@@ -90,7 +89,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                        columns: columns.clone(),
                                        sort_col: overview_sort_col,
                                        sort_asc: overview_sort_asc,
-                                       european: eu,
                                        deaths: deaths.clone(),
                                        on_death_click: open_death,
                                        hovered: Some(overview_hovered),
@@ -104,7 +102,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                        columns: columns.clone(),
                                        sort_col: overview_sort_col,
                                        sort_asc: overview_sort_asc,
-                                       european: eu,
                                        deaths: deaths.clone(),
                                        on_death_click: open_death,
                                    }
@@ -115,7 +112,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                            columns: columns.clone(),
                                            sort_col: overview_sort_col,
                                            sort_asc: overview_sort_asc,
-                                           european: eu,
                                            deaths: deaths.clone(),
                                            on_death_click: open_death,
                                        }
@@ -131,7 +127,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                        columns: columns.clone(),
                                        sort_col: overview_sort_col,
                                        sort_asc: overview_sort_asc,
-                                       european: eu,
                                        deaths: deaths.clone(),
                                        on_death_click: open_death,
                                        hovered: Some(overview_hovered),
@@ -152,7 +147,7 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                            }
                        }
 
-                       {overview_chart(ctx, eu)}
+                       {overview_chart(ctx)}
 
                        {
                            let npcs = npc_health.read();

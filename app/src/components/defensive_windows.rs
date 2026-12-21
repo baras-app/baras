@@ -18,8 +18,8 @@ pub fn DefensivesView(
     time_range: TimeRange,
     duration_secs: f32,
     player: Option<String>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let mut picked = use_signal(|| None::<Vec<i64>>);
     let queried = player.clone();
     let report = use_resource(use_reactive!(

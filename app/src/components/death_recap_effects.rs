@@ -24,7 +24,8 @@ fn stack_spans(e: &DeathRecapEffect) -> Vec<(f32, f32, Option<i32>)> {
 }
 
 #[component]
-pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_time: f32, european: bool) -> Element {
+pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_time: f32) -> Element {
+    let european = crate::state::use_european();
     // None = all, Some(true) = enemy-applied, Some(false) = friendly
     let mut side = use_signal(|| None::<bool>);
     if effects.is_empty() {
@@ -109,7 +110,8 @@ pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_tim
 }
 
 #[component]
-pub fn RecapDefensives(defensives: Vec<DeathRecapDefensive>, death_time: f32, european: bool) -> Element {
+pub fn RecapDefensives(defensives: Vec<DeathRecapDefensive>, death_time: f32) -> Element {
+    let european = crate::state::use_european();
     rsx! {
         div { class: "recap-defensives",
             h5 { "Defensives Used" }

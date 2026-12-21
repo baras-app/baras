@@ -29,8 +29,8 @@ pub fn ThreatEvents(
     on: Option<String>,
     state: Signal<EnemyViewsState>,
     roster: Roster,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let shown = state.read().aggro_event_kind;
     let rows: Vec<&ThreatEvent> = events.iter().filter(|e| shown.is_none_or(|k| k == e.kind)).collect();
     let pills = [

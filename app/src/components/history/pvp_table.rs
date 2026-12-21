@@ -49,10 +49,10 @@ pub(super) fn PvpTable(
     filtered: ReadSignal<Vec<PvpMatchRow>>,
     arena: bool,
     show_hidden: bool,
-    european: bool,
     paged: Paged,
     on_hidden: EventHandler<()>,
 ) -> Element {
+    let european = crate::state::use_european();
     let opener = use_file_opener();
     let mut sort_key = use_signal(|| PvpSort::Date);
     let mut sort_desc = use_signal(|| true);

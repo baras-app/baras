@@ -6,11 +6,8 @@ use super::pvp_trends::{METRICS, shown};
 use crate::components::use_file_opener;
 
 #[component]
-pub(super) fn PvpBests(
-    rows: ReadSignal<Vec<PvpMatchRow>>,
-    european: bool,
-    #[props(default)] children: Element,
-) -> Element {
+pub(super) fn PvpBests(rows: ReadSignal<Vec<PvpMatchRow>>, #[props(default)] children: Element) -> Element {
+    let european = crate::state::use_european();
     let opener = use_file_opener();
     let rows = rows.read();
     let has_stats = rows.iter().any(|r| r.stats.is_some());

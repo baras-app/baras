@@ -94,7 +94,8 @@ fn rank((tier, size): Difficulty) -> (u8, u8) {
 }
 
 #[component]
-pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>, european: bool) -> Element {
+pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>) -> Element {
+    let european = crate::state::use_european();
     let opener = use_file_opener();
     let mut picked = use_signal(|| None::<Difficulty>);
     let read = pulls.read();

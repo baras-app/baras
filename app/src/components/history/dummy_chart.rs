@@ -81,7 +81,8 @@ fn trend_option(rows: &[DummyRow], european: bool) -> Option<Value> {
 }
 
 #[component]
-pub(super) fn DummyTrend(rows: Vec<DummyRow>, european: bool) -> Element {
+pub(super) fn DummyTrend(rows: Vec<DummyRow>) -> Element {
+    let european = crate::state::use_european();
     let has_data = rows.iter().filter(|r| r.discipline.is_some()).count() >= 2;
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo

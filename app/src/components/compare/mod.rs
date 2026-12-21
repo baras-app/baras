@@ -105,7 +105,7 @@ pub(super) struct Shown {
 }
 
 #[component]
-pub fn CompareHost(european: bool) -> Element {
+pub fn CompareHost() -> Element {
     let mut open = use_context::<CompareCtl>().0;
     let Some(opened) = open() else { return rsx! {} };
     let key = match &opened {
@@ -113,7 +113,7 @@ pub fn CompareHost(european: bool) -> Element {
         Opened::Pull { filename, start_ms } => format!("{filename}:{start_ms}"),
     };
     rsx! {
-        CompareModal { key: "{key}", opened, european, on_close: move |_| open.set(None) }
+        CompareModal { key: "{key}", opened, on_close: move |_| open.set(None) }
     }
 }
 
@@ -190,7 +190,7 @@ pub(super) fn Card(#[props(default)] title: Option<String>, children: Element) -
 }
 
 #[component]
-fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> Element {
+fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
     // Every name here passes its own side's rating: none comes from a view behind the pop-up
     provide_item_ratings(ItemRatings::default);
     let candidates = use_resource(move || {
@@ -463,7 +463,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                             }
                             match (who, sides) {
                                 (who, _) if v == View::Challenges => rsx! {
-                                    ChallengesView { a: left, b: right, labels: names, focus: who, european }
+                                    ChallengesView { a: left, b: right, labels: names, focus: who, }
                                 },
                                 (who, Some((sa, sb))) if v == View::Replay && !c.is_dummy => rsx! {
                                     ReplayPair { sa, sb, area_id: c.a.row.area_id, area: c.a.row.operation.clone(), boss: c.a.row.boss.clone(), a: left, b: right, labels: names, who, cache: replay_cache }
@@ -471,7 +471,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                                 (Some((player_a, player_b)), Some((sa, sb))) => rsx! {
                                     PlayerView {
                                         sa, sb, cut: cut(), player_a, player_b,
-                                        a: left, b: right, metric, labels: names, european, at: rot_at,
+                                        a: left, b: right, metric, labels: names, at: rot_at,
                                         is_dummy: c.is_dummy,
                                     }
                                 },
@@ -480,14 +480,14 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                                     MetricTitle { prefix: "Players by", metric }
                                     PlayerTable {
                                         a: left.data.clone(), b: right.data.clone(),
-                                        metric: m, labels: names.clone(), loggers: loggers.clone(), european,
+                                        metric: m, labels: names.clone(), loggers: loggers.clone(),
                                         on_focus: move |pair| {
                                             b_chosen.set(false);
                                             focus.set(Some(pair));
                                         },
                                     }
                                     if m == Metric::Taken {
-                                        TakenTable { a: left.data.clone(), b: right.data.clone(), labels: names.clone(), european }
+                                        TakenTable { a: left.data.clone(), b: right.data.clone(), labels: names.clone(), }
                                     }
                                     }
                                     Deaths { a: left.clone(), b: right.clone(), labels: names.clone() }
@@ -500,7 +500,6 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                                                 start_b: start(&right.data),
                                                 metric: m,
                                                 names,
-                                                european,
                                             }
                                         }
                                     }

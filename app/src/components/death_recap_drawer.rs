@@ -21,7 +21,6 @@ pub struct DeathRecapDrawerProps {
     pub encounter_idx: Option<u32>,
     pub player_name: String,
     pub death_time_secs: f32,
-    pub european: bool,
     pub on_close: EventHandler<()>,
     #[props(default)]
     pub player: Option<RaidOverviewRow>,
@@ -56,7 +55,6 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
         });
     }));
 
-    let eu = props.european;
     let time_str = formatting::format_duration(props.death_time_secs as i64);
     let state = recap.read().clone();
     let phase_chip = state
@@ -143,7 +141,6 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                             RecapBody {
                                 key: "{r.death_time_secs}",
                                 recap: r,
-                                european: eu,
                                 roster: props.roster.clone(),
                             }
                         },
@@ -155,7 +152,8 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
 }
 
 #[component]
-fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) -> Element {
+fn RecapBody(recap: DeathRecap, roster: Vec<RaidOverviewRow>) -> Element {
+    let european = crate::state::use_european();
     let r = &recap;
     let eu = european;
     let fmt = move |n: i64| formatting::format_compact(n, eu);
@@ -244,16 +242,15 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                     }
                 }
                 if show_healing() {
-                    HealingReceivedTable { rows: r.healing_rows.clone(), european: eu, roster }
+                    HealingReceivedTable { rows: r.healing_rows.clone(), roster }
                 } else {
-                    DamageTakenTable { rows: r.damage_rows.clone(), european: eu, roster }
+                    DamageTakenTable { rows: r.damage_rows.clone(), roster }
                 }
             }
 
             super::death_recap_effects::RecapDefensives {
                 defensives: r.defensives.clone(),
                 death_time: r.death_time_secs,
-                european: eu,
             }
 
             div { class: "recap-split",
@@ -261,7 +258,6 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 effects: r.effects.clone(),
                 window_start: r.window_start_secs,
                 death_time: r.death_time_secs,
-                european: eu,
             }
 
             div { class: "recap-ledger-wrap",
@@ -289,7 +285,8 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
 }
 
 #[component]
-fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: Vec<RaidOverviewRow>) -> Element {
+fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, roster: Vec<RaidOverviewRow>) -> Element {
+    let european = crate::state::use_european();
     let mut expanded = use_signal(|| None::<i64>);
     let fmt = move |n: i64| formatting::format_compact(n, european);
 
@@ -360,7 +357,8 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: V
 }
 
 #[component]
-fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster: Vec<RaidOverviewRow>) -> Element {
+fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, roster: Vec<RaidOverviewRow>) -> Element {
+    let european = crate::state::use_european();
     let mut expanded = use_signal(|| None::<i64>);
     let fmt = move |n: i64| formatting::format_compact(n, european);
 

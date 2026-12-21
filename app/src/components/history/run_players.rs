@@ -101,13 +101,8 @@ enum Col {
 
 /// `has_trash`: history carries trash fights (version 9+), else totals are boss pulls only; `combat_secs` is boss plus trash time, for the Active share
 #[component]
-pub(super) fn RunPlayers(
-    players: Vec<RunPlayer>,
-    me: String,
-    has_trash: bool,
-    combat_secs: i64,
-    european: bool,
-) -> Element {
+pub(super) fn RunPlayers(players: Vec<RunPlayer>, me: String, has_trash: bool, combat_secs: i64) -> Element {
+    let european = crate::state::use_european();
     let mut sort = use_signal(|| (Col::Metric(Metric::Damage), true));
     let (by, desc) = *sort.read();
     // Bumped on every sort or filter change: rows are rebuilt rather than moved,

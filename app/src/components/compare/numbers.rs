@@ -94,12 +94,8 @@ pub(super) fn Head(
 }
 
 #[component]
-pub(super) fn TakenTable(
-    a: Shared<CompareSideData>,
-    b: Shared<CompareSideData>,
-    labels: (String, String),
-    european: bool,
-) -> Element {
+pub(super) fn TakenTable(a: Shared<CompareSideData>, b: Shared<CompareSideData>, labels: (String, String)) -> Element {
+    let european = crate::state::use_european();
     // Per second of each side's own window, so unequal windows compare fairly
     let secs = |d: &CompareSideData| d.window.map(|w| ((w.end - w.start) as f64).max(1.0));
     let (secs_a, secs_b) = (secs(&a), secs(&b));
@@ -238,9 +234,9 @@ pub(super) fn PlayerTable(
     metric: Metric,
     labels: (String, String),
     loggers: (String, String),
-    european: bool,
     on_focus: EventHandler<(String, String)>,
 ) -> Element {
+    let european = crate::state::use_european();
     // One row per pair: the same player, else the same discipline, else the same role
     let mut rows: Vec<(Option<&RaidOverviewRow>, Option<&RaidOverviewRow>)> =
         pair_players(&a.players, &b.players, |r| metric.of(r))

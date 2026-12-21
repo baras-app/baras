@@ -591,13 +591,12 @@ pub struct ChartsPanelProps {
     /// Instance id when the selection is one NPC spawn among same-named copies
     pub selected_source_id: Signal<Option<i64>>,
     #[props(default)]
-    pub european: bool,
-    #[props(default)]
     pub on_time_range_change: EventHandler<TimeRange>,
 }
 
 #[component]
 pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
+    let european = crate::state::use_european();
     let mut time_range_signal = use_signal(|| props.time_range);
 
     let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
@@ -1179,7 +1178,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                                                     }
                                                     td { class: "num", "{effect.count}" }
                                                     td { class: "num", "{formatting::format_duration_f32(effect.total_duration_secs)}" }
-                                                    td { class: "num", "{formatting::format_pct_f32(effect.uptime_pct, props.european)}" }
+                                                    td { class: "num", "{formatting::format_pct_f32(effect.uptime_pct, european)}" }
                                                 }
                                             }
                                         }

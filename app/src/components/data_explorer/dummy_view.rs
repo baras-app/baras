@@ -84,8 +84,8 @@ fn ability_cell(id: i64, name: &str) -> Element {
 }
 
 #[component]
-pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, european: bool, chart: Element) -> Element {
-    let eu = european;
+pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Element) -> Element {
+    let eu = crate::state::use_european();
 
     // Props are plain values, so the fetch is keyed on a memo of them
     let name = player.name.clone();
@@ -214,11 +214,11 @@ pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, european: 
                         div { class: "history-card", div { class: "k", "Longest" } div { class: "v", {secs(stats.4)} } }
                     }
                     if !gcd.presses.is_empty() {
-                        IntervalDensity { parse: resource, hovered: focused, european: eu }
+                        IntervalDensity { parse: resource, hovered: focused, }
                     }
                     }
                     if !gcd.presses.is_empty() {
-                        PressTimeline { parse: resource, selected, hovered: focused, european: eu }
+                        PressTimeline { parse: resource, selected, hovered: focused, }
                     }
                 }
             }

@@ -54,8 +54,8 @@ pub fn RaidDebuffCoverage(
     /// None for every enemy shown
     on: Option<String>,
     overview: Signal<Vec<RaidOverviewRow>>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let overview = overview.read();
     let compact = |n: f64| formatting::format_compact_f64(n, european);
     let icon = |name: &str| {

@@ -153,7 +153,6 @@ pub fn App() -> Element {
         String::new()
     };
 
-    let european_number_format = use_memo(move || config.value.read().european_number_format);
     // Never available on macOS
     let ocr_enabled = use_memo(move || config.value.read().ocr_enabled && !is_macos());
     let hide_small_log_files = use_memo(move || config.value.read().hide_small_log_files);
@@ -1075,7 +1074,6 @@ pub fn App() -> Element {
                 // ─────────────────────────────────────────────────────────────
                 if let Some(view) = active_tab().history_view() {
                     HistoryPanel {
-                        european: *european_number_format.read(),
                         state: ui_state,
                         view,
                     }
@@ -1527,7 +1525,7 @@ pub fn App() -> Element {
 
             ParselyUploadModal {}
 
-            crate::components::compare::CompareHost { european: *european_number_format.read() }
+            crate::components::compare::CompareHost { }
 
             FileOpenBanner {}
             if !changelog_open() {

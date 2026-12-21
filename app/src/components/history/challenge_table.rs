@@ -37,7 +37,8 @@ fn averages(rows: &[&PullRow], name: &str) -> (Option<(i64, Option<f32>)>, Optio
 }
 
 #[component]
-pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>, european: bool) -> Element {
+pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>) -> Element {
+    let european = crate::state::use_european();
     let opener = use_file_opener();
     let mut open = use_signal(HashSet::<String>::new);
     let read = pulls.read();

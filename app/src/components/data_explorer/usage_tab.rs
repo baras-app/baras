@@ -222,8 +222,8 @@ pub(super) fn UsageTab(
     usage_sort_direction: Signal<SortDirection>,
     selected_abilities: Signal<Vec<(i64, &'static str)>>,
     timeline: Signal<Option<EncounterTimeline>>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let mut usage_sort_column = usage_sort_column;
     let mut usage_sort_direction = usage_sort_direction;
     let mut selected_abilities = selected_abilities;

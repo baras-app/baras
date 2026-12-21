@@ -27,8 +27,8 @@ pub fn EffectUptimeView(
     selected_source: Option<String>,
     selected_source_id: Option<i64>,
     icons: Memo<HashMap<String, String>>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let mut targets = use_signal(|| Targets::All);
     // Timeline selection: a row (effect), a column (target), or a cell (both;
     // shown as the target's timeline with that effect emphasized)

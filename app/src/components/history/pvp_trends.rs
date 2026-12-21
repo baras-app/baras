@@ -279,7 +279,8 @@ pub(super) fn match_click(chart: &JsValue, mut clicked: Signal<Option<(String, u
 }
 
 #[component]
-pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> Element {
+pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
+    let european = crate::state::use_european();
     let clicked = use_match_opener();
     let has_data = rows.read().iter().filter(|r| r.stats.is_some()).count() >= 2;
     // The effect keeps its first closure: read the plain prop through a memo
@@ -343,7 +344,7 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
                 }
             }
             if let Some(i) = zoomed() {
-                PvpChartZoom { rows, european, chart: Zoomed::Metric(i), on_close: move |_| zoomed.set(None) }
+                PvpChartZoom { rows, chart: Zoomed::Metric(i), on_close: move |_| zoomed.set(None) }
             }
         }
     }

@@ -161,8 +161,8 @@ pub fn ThreatView(
     duration_secs: f32,
     overview: Signal<Vec<RaidOverviewRow>>,
     state: Signal<EnemyViewsState>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     // The whole fight, once per encounter (and cached); ranges are cut from it
     let mut fight = use_resource(use_reactive!(|encounter_idx| async move {
         api::query_threat_report(encounter_idx).await
@@ -355,7 +355,6 @@ pub fn ThreatView(
                     on: enemy.map(str::to_string),
                     state,
                     roster: roster.clone(),
-                    european,
                 }
             }
         }

@@ -16,13 +16,11 @@ pub struct RotationViewProps {
     pub selected_anchor: Signal<Option<i64>>,
     #[props(default)]
     pub on_range_change: Option<EventHandler<TimeRange>>,
-    #[props(default)]
-    pub european: bool,
 }
 
 #[component]
 pub fn RotationView(props: RotationViewProps) -> Element {
-    let eu = props.european;
+    let eu = crate::state::use_european();
     let format_number = move |value: f64| formatting::format_compact_f64(value, eu);
     let format_pct = move |count: i64, total: i64| formatting::format_pct_ratio(count, total, eu);
 

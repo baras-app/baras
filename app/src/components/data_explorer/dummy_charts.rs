@@ -149,8 +149,8 @@ pub(super) fn PressTimeline(
     parse: Resource<Option<DummyParse>>,
     selected: Signal<Option<usize>>,
     hovered: ReadSignal<Option<i64>>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
     let active_theme = try_use_context::<ActiveTheme>();
     // Icons for the tooltip, looked up once per parse and naming preference
@@ -390,11 +390,8 @@ const HISTOGRAM_TOOLTIP: &str = "var d = params.data;\
 
 /// While `hovered` names an ability: its histogram of times to the next press instead
 #[component]
-pub(super) fn IntervalDensity(
-    parse: Resource<Option<DummyParse>>,
-    hovered: ReadSignal<Option<i64>>,
-    european: bool,
-) -> Element {
+pub(super) fn IntervalDensity(parse: Resource<Option<DummyParse>>, hovered: ReadSignal<Option<i64>>) -> Element {
+    let european = crate::state::use_european();
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         if let Some(ActiveTheme(t)) = active_theme {

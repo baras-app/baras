@@ -62,8 +62,6 @@ pub struct CombatLogProps {
     pub on_range_change: Option<EventHandler<TimeRange>>,
     #[props(default)]
     pub on_ready: Option<EventHandler<()>>,
-    #[props(default)]
-    pub european: bool,
 }
 
 /// Negative before the pull
@@ -239,7 +237,7 @@ fn event_type_class(row: &CombatLogRow) -> &'static str {
 
 #[component]
 pub fn CombatLog(props: CombatLogProps) -> Element {
-    let eu = props.european;
+    let eu = crate::state::use_european();
     let format_number = move |n: i32| formatting::format_thousands_eu(&formatting::format_thousands(n), eu);
 
     let mut time_range_signal = use_signal(|| props.time_range);

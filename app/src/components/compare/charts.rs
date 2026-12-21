@@ -225,10 +225,10 @@ pub(super) fn OverTime(
     start_b: f64,
     metric: Metric,
     names: (String, String),
-    european: bool,
     #[props(default)] jump: Option<Signal<f32>>,
     #[props(default)] burst: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo
     let data = use_memo(use_reactive!(|(

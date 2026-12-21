@@ -8,13 +8,7 @@ use super::numbers::{Head, cell, change_cell, player_cell};
 use super::{Card, Shown};
 
 #[component]
-pub(super) fn ChallengesView(
-    a: Shown,
-    b: Shown,
-    labels: (String, String),
-    focus: Option<(String, String)>,
-    european: bool,
-) -> Element {
+pub(super) fn ChallengesView(a: Shown, b: Shown, labels: (String, String), focus: Option<(String, String)>) -> Element {
     // Side A's order; only challenges both pulls have
     let shared: Vec<(CompareChallenge, CompareChallenge)> = a
         .data
@@ -36,7 +30,6 @@ pub(super) fn ChallengesView(
                 ratings: (a.data.item_ratings.clone(), b.data.item_ratings.clone()),
                 labels: labels.clone(),
                 focus: focus.clone(),
-                european,
             }
         }
     }
@@ -72,8 +65,8 @@ fn ChallengeCard(
     ratings: (HashMap<String, u16>, HashMap<String, u16>),
     labels: (String, String),
     focus: Option<(String, String)>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     // 0 is the whole pull, N the N-th occurrence
     let mut occ = use_signal(|| 0usize);
     // With both, the total leads as on the challenge overlay

@@ -165,7 +165,7 @@ pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
                 }
             }
             if zoomed() {
-                PvpChartZoom { rows, european: false, chart: Zoomed::WinRate, on_close: move |_| zoomed.set(false) }
+                PvpChartZoom { rows, chart: Zoomed::WinRate, on_close: move |_| zoomed.set(false) }
             }
         } else {
             div { class: "hist-chart-surface pvp-winrate chart-empty", "Win rate needs two decided matches" }

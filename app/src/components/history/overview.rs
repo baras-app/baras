@@ -23,7 +23,6 @@ const OV_TABLE: &str = "hist-ov-table";
 
 #[derive(Props, Clone, PartialEq)]
 pub struct OverviewProps {
-    pub european: bool,
     pub state: Ui,
     pub filter: WriteSignal<PullFilter>,
     pub backfill: Backfill,
@@ -80,7 +79,7 @@ pub(super) fn result_badge(row: &PullRow, eu: bool) -> (String, &'static str) {
 
 #[component]
 pub fn OverviewTab(props: OverviewProps) -> Element {
-    let eu = props.european;
+    let eu = crate::state::use_european();
     let filter = props.filter;
     let opener = use_file_opener();
     let compare = use_context::<crate::components::compare::CompareCtl>();
@@ -353,12 +352,12 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                         div { class: "history-card dmg", title: "Your highest DPS on a kill", div { class: "k", "Max DPS" } div { class: "v", {fmt_opt(max_dps)} } }
                     }
                     PullCharts { pulls, pick, kills_only: filter.read().kills_only }
-                    super::challenge_bests::ChallengeBests { pulls, european: eu }
+                    super::challenge_bests::ChallengeBests { pulls, }
                     StatTabBar { tab: stat_tab }
                     if stat_tab() == StatTab::Disciplines {
-                        super::disciplines::DisciplineTable { stats: by_discipline, filter, european: eu }
+                        super::disciplines::DisciplineTable { stats: by_discipline, filter, }
                     } else if stat_tab() == StatTab::Challenges {
-                        super::challenge_table::ChallengeTable { pulls, european: eu }
+                        super::challenge_table::ChallengeTable { pulls, }
                     } else if let Some(p) = picked.as_ref() {
                         div { class: "history-pick",
                             i { class: "fa-solid fa-filter" }

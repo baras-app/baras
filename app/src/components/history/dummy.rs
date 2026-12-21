@@ -157,8 +157,8 @@ fn discipline_cell(role_icon: Option<&str>, icon: Option<&str>, name: &str) -> E
 }
 
 #[component]
-pub fn DummyTab(european: bool, backfill: Backfill, state: crate::types::Ui) -> Element {
-    let eu = european;
+pub fn DummyTab(backfill: Backfill, state: crate::types::Ui) -> Element {
+    let eu = crate::state::use_european();
     let opener = use_file_opener();
     let compare = use_context::<crate::components::compare::CompareCtl>();
     let mut filter = use_signal(DummyFilter::default);
@@ -336,7 +336,7 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: crate::types::Ui) -> 
                     }
                 }
 
-                DummyTrend { rows: kills.clone(), european: eu }
+                DummyTrend { rows: kills.clone(), }
 
                 if lines.len() > 1 {
                     div { class: "discipline-breakdown discipline-breakdown-table",

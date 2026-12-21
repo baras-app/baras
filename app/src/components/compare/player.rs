@@ -42,7 +42,6 @@ pub(super) fn PlayerView(
     b: Shown,
     metric: Signal<Metric>,
     labels: (String, String),
-    european: bool,
     at: Signal<f32>,
     #[props(default)] is_dummy: bool,
 ) -> Element {
@@ -79,7 +78,7 @@ pub(super) fn PlayerView(
             Card {
                 MetricTitle { prefix: "Abilities by", metric: metric_pick }
                 if abilities(&d.a, metric).is_some() {
-                    AbilityTable { a: d.a.clone(), b: d.b.clone(), len_a, len_b, metric, labels: labels.clone(), european }
+                    AbilityTable { a: d.a.clone(), b: d.b.clone(), len_a, len_b, metric, labels: labels.clone(), }
                 } else {
                     div { class: "empty-state-guidance text-muted", "No Ability Breakdown for {metric.label()}" }
                 }
@@ -93,7 +92,6 @@ pub(super) fn PlayerView(
                         start_b: start_b as f64,
                         metric,
                         names: labels.clone(),
-                        european,
                         jump: at,
                         burst: true,
                     }
@@ -139,8 +137,8 @@ fn AbilityTable(
     len_b: f32,
     metric: Metric,
     labels: (String, String),
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     // Effective healing, so overheal never counts
     let amount = |r: &AbilityBreakdown| {
         if matches!(metric, Metric::Healing | Metric::HealingTaken) {

@@ -31,12 +31,11 @@ fn vs_median(secs: i64, median: Option<i64>) -> Option<(String, &'static str)> {
 #[component]
 pub fn RunDetailView(
     detail: Resource<Option<RunDetail>>,
-    european: bool,
     known_tags: Vec<String>,
     tier: Option<TierClears>,
     on_change: EventHandler<()>,
 ) -> Element {
-    let eu = european;
+    let eu = crate::state::use_european();
     let opener = use_file_opener();
     let mut toast = use_toast();
     let mut tag_input = use_signal(String::new);
@@ -351,7 +350,6 @@ pub fn RunDetailView(
             me: run.character.clone(),
             has_trash: run.instance_secs.is_some(),
             combat_secs: run.pull_secs + trash_secs,
-            european: eu,
         }
 
         div { class: "run-section",

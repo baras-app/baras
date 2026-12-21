@@ -40,7 +40,6 @@ pub(super) fn detailed_view(
         class_icon_lookup,
         ..
     } = ctx;
-    let eu = european;
     let current_tab = if let ViewMode::Detailed(tab) = shown {
         Some(tab)
     } else {
@@ -77,7 +76,6 @@ pub(super) fn detailed_view(
                                     time_range: tr,
                                     selected_source: selected_source,
                                     selected_source_id: selected_source_id,
-                                    european: eu,
                                     on_time_range_change: move |new_range: TimeRange| {
                                         time_range.set(new_range);
                                     },
@@ -107,7 +105,6 @@ pub(super) fn detailed_view(
                         on_range_change: move |new_range: TimeRange| {
                             time_range.set(new_range);
                         },
-                        european: eu,
                     }
                 }
                 }
@@ -130,7 +127,6 @@ pub(super) fn detailed_view(
                         selected_source: selected_source.read().clone(),
                         selected_source_id: *selected_source_id.read(),
                         icons: class_icon_lookup,
-                        european: eu,
                     }
                 }
                 }
@@ -154,7 +150,6 @@ pub(super) fn detailed_view(
                         usage_sort_direction: usage_sort_direction,
                         selected_abilities: usage_selected_abilities,
                         timeline: timeline,
-                        european: eu,
                     }
                 }
                 }
@@ -179,7 +174,6 @@ pub(super) fn detailed_view(
                             div { class: "damage-taken-summary",
                                 DtSummaryTable {
                                     title: "Damage types",
-                                    european: eu,
                                     rows: vec![
                                         ("Internal / Elemental", s.map(|s| s.internal_elemental_pct), s.map(|s| s.internal_elemental_total)),
                                         ("Kinetic / Energy", s.map(|s| s.kinetic_energy_pct), s.map(|s| s.kinetic_energy_total)),
@@ -189,7 +183,6 @@ pub(super) fn detailed_view(
                                 }
                                 DtSummaryTable {
                                     title: "Mitigation",
-                                    european: eu,
                                     rows: vec![
                                         ("Avoided", s.map(|s| s.avoided_pct), None),
                                         ("Shielded", s.map(|s| s.shielded_pct), None),
@@ -307,7 +300,6 @@ pub(super) fn detailed_view(
                         time_range: time_range(),
                         duration_secs: timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                         player: selected_source.read().clone(),
-                        european: eu,
                     }
                 } else {
                     {ability_table(ctx, current_tab, european)}

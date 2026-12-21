@@ -42,8 +42,8 @@ pub fn RaidDebuffsView(
     /// To tell who could have applied a debuff
     overview: Signal<Vec<RaidOverviewRow>>,
     state: Signal<EnemyViewsState>,
-    european: bool,
 ) -> Element {
+    let european = crate::state::use_european();
     let mut targets = use_resource(use_reactive!(|(encounter_idx, time_range)| async move {
         let tr = (time_range.end > 0.0).then_some(time_range);
         api::query_raid_debuffs(encounter_idx, tr.as_ref()).await
@@ -211,7 +211,7 @@ pub fn RaidDebuffsView(
                         }
                     }
                 }
-                RaidDebuffCoverage { rows: coverage, on: picked.clone(), overview, european }
+                RaidDebuffCoverage { rows: coverage, on: picked.clone(), overview, }
             }
         }
     }

@@ -6,7 +6,8 @@ use baras_types::formatting;
 pub type DtRow = (&'static str, Option<f64>, Option<f64>);
 
 #[component]
-pub fn DtSummaryTable(title: &'static str, rows: Vec<DtRow>, european: bool) -> Element {
+pub fn DtSummaryTable(title: &'static str, rows: Vec<DtRow>) -> Element {
+    let european = crate::state::use_european();
     rsx! {
         div { class: "dt-summary-table",
             div { class: "dt-summary-title", "{title}" }

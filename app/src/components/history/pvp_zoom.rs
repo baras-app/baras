@@ -35,12 +35,8 @@ impl Zoomed {
 }
 
 #[component]
-pub(super) fn PvpChartZoom(
-    rows: ReadSignal<Vec<PvpMatchRow>>,
-    european: bool,
-    chart: Zoomed,
-    on_close: EventHandler<()>,
-) -> Element {
+pub(super) fn PvpChartZoom(rows: ReadSignal<Vec<PvpMatchRow>>, chart: Zoomed, on_close: EventHandler<()>) -> Element {
+    let european = crate::state::use_european();
     let clicked = use_match_opener();
     // The effect keeps its first closure: read the plain props through a memo
     let props = use_memo(use_reactive!(|(european, chart)| (european, chart)));
