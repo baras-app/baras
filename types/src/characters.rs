@@ -175,6 +175,9 @@ pub struct CharacterRow {
     pub geared: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_rating: Option<DisciplineRating>,
+    /// Lowest level the highest logged item rating allows
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_level: Option<u8>,
     #[serde(default)]
     pub geared_roles: BTreeSet<String>,
     pub crew_skills: Vec<String>,

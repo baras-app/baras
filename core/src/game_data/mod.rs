@@ -12,6 +12,7 @@ mod discipline_abilities;
 mod effects;
 mod internal_names;
 mod interrupt_abilities;
+mod level_floor;
 #[cfg(feature = "query")]
 mod long_cooldowns;
 mod mirror_abilities;
@@ -44,6 +45,7 @@ pub(crate) use internal_names::{internal_name, model_ability_name};
 #[cfg(feature = "query")]
 pub(crate) use interrupt_abilities::CLEANSE_ABILITIES;
 pub(crate) use interrupt_abilities::INTERRUPT_ABILITIES;
+pub use level_floor::level_floor;
 #[cfg(feature = "query")]
 pub(crate) use long_cooldowns::is_long_cooldown;
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};

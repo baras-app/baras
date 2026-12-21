@@ -10,7 +10,7 @@ use baras_types::history::{PullFilter, PullRow};
 
 use super::lockouts::{lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
-use crate::game_data::{Class, Discipline, Role, release_rank};
+use crate::game_data::{Class, Discipline, Role, level_floor, release_rank};
 use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
 
 #[derive(Default)]
@@ -213,6 +213,7 @@ pub fn roster(
                 disciplines: classes.iter().map(|c| disciplines_of(*c)).collect(),
                 geared: r.geared.clone(),
                 item_rating: item_rating(pulls),
+                min_level: pulls.iter().filter_map(|r| r.item_rating).max().and_then(level_floor),
                 geared_roles: r
                     .geared
                     .iter()

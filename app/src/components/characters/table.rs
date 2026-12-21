@@ -110,6 +110,7 @@ pub fn CharacterTable(
                         th { title: "Click to highlight", "Disciplines Geared" }
                         th { title: "From the highlighted disciplines", "Roles Geared" }
                         th { title: "Latest logged per discipline", "Item Rating" }
+                        th { title: "Lowest level the highest logged item rating allows", "Level" }
                         th { "Guild" }
                         th { "Crew Skills" }
                         SortTh { sort, col: SortKey::LastSeen, "Last Seen" }
@@ -119,7 +120,7 @@ pub fn CharacterTable(
                 }
                 tbody {
                     if rows.is_empty() {
-                        tr { td { colspan: "11", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
+                        tr { td { colspan: "12", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
                     }
                     for row in rows.iter() {
                         {
@@ -180,6 +181,13 @@ pub fn CharacterTable(
                                             span { title: "{r.discipline} · {crate::display::date_short(&r.date)}", "{r.item_rating}" }
                                         } else {
                                             span { class: "text-muted", "—" }
+                                        }
+                                    }
+                                    td {
+                                        match row.min_level {
+                                            Some(85) => rsx! { "85" },
+                                            Some(l) => rsx! { "{l}+" },
+                                            None => rsx! { span { class: "text-muted", "—" } },
                                         }
                                     }
                                     td { "{row.guild}" }
