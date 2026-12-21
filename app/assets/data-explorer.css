@@ -2472,6 +2472,27 @@
   content: '\00a0'; /* Non-breaking space */
 }
 
+/* Column widths come from --w-* on the scroll container, set by the resize handles */
+.log-time { width: var(--w-time); min-width: var(--w-time); }
+.log-source { width: var(--w-source); min-width: var(--w-source); }
+.log-type { width: var(--w-type); min-width: var(--w-type); }
+.log-target { width: var(--w-target); min-width: var(--w-target); }
+.log-ability { width: var(--w-ability); min-width: var(--w-ability); }
+.log-effect { width: var(--w-effect); min-width: var(--w-effect); }
+.log-value { width: var(--w-value); min-width: var(--w-value); }
+.log-absorbed { width: var(--w-absorbed); min-width: var(--w-absorbed); }
+.log-overheal { width: var(--w-overheal); min-width: var(--w-overheal); }
+.log-mitigation { width: var(--w-mitigation); min-width: var(--w-mitigation); }
+.log-dmg-type { width: var(--w-dmg-type); min-width: var(--w-dmg-type); }
+.log-threat { width: var(--w-threat); min-width: var(--w-threat); }
+
+.col-resize-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  cursor: col-resize;
+}
+
 /* Resize handle — absolutely positioned inside each header cell (position: relative) */
 .log-resize-handle {
   position: absolute;
@@ -2601,7 +2622,6 @@
    ───────────────────────────────────────────────────────────────────────────── */
 
 .log-mitigation {
-  width: 3.75rem;
   flex-shrink: 0;
   text-align: center;
   color: var(--text-violet);
@@ -2746,11 +2766,6 @@
   font-size: 0.6875rem;
   opacity: 0.7;
   flex-shrink: 0;
-}
-
-/* Overheal header with tooltip */
-.log-overheal-header {
-  cursor: help;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
