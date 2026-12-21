@@ -27,9 +27,15 @@ impl ServiceHandle {
             })
             .collect();
         self.with_pull_index(move |index| {
-            let store = shared.character_store.locked();
+            let mut store = shared.character_store.locked();
             let meta = shared.library_meta.locked();
-            baras_core::characters::roster(index, &store, &catalog, &meta, &last_events)
+            let roster = baras_core::characters::roster(index, &store, &catalog, &meta, &last_events);
+            if store.keep_ratings(&roster.rows)
+                && let Err(e) = store.save()
+            {
+                tracing::warn!(error = %e, "Failed to save characters.json");
+            }
+            roster
         })
         .await
         .unwrap_or_default()

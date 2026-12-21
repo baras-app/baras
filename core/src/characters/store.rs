@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use baras_types::characters::{
-    CHARACTER_NOTE_MAX, CREW_SKILLS, CharacterRecord, DEFAULT_RESET_HOUR_UTC, MAX_CLASSES, MAX_CREW_SKILLS, ManualLock,
-    character_key,
+    CHARACTER_NOTE_MAX, CREW_SKILLS, CharacterRecord, CharacterRow, DEFAULT_RESET_HOUR_UTC, DisciplineRating,
+    MAX_CLASSES, MAX_CREW_SKILLS, ManualLock, character_key,
 };
 
 use crate::game_data::Class;
@@ -24,6 +24,9 @@ pub struct CharacterStore {
     /// Characters the user removed; discovery never brings them back
     #[serde(default)]
     pub hidden: BTreeSet<String>,
+    /// Highest rating per character key, kept after its logs are deleted; not a record, so discovery stays unsaved
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub best_ratings: BTreeMap<String, DisciplineRating>,
 }
 
 fn default_reset_hour() -> u8 {
@@ -37,6 +40,7 @@ impl Default for CharacterStore {
             reset_hour_utc: DEFAULT_RESET_HOUR_UTC,
             characters: BTreeMap::new(),
             hidden: BTreeSet::new(),
+            best_ratings: BTreeMap::new(),
         }
     }
 }
@@ -107,6 +111,12 @@ impl CharacterStore {
         for r in renames {
             let old = character_key(&r.old_name, &r.old_server);
             let new = character_key(&r.new_name, &r.new_server);
+            if !self.best_ratings.contains_key(&new)
+                && let Some(rating) = self.best_ratings.remove(&old)
+            {
+                self.best_ratings.insert(new.clone(), rating);
+                moved = true;
+            }
             if self.characters.contains_key(&new) || self.hidden.contains(&new) {
                 continue;
             }
@@ -118,6 +128,23 @@ impl CharacterStore {
             }
         }
         moved
+    }
+
+    /// True when any row's rating beat the kept one
+    pub fn keep_ratings(&mut self, rows: &[CharacterRow]) -> bool {
+        let mut rose = false;
+        for row in rows {
+            if let Some(r) = &row.item_rating
+                && self
+                    .best_ratings
+                    .get(&row.key)
+                    .is_none_or(|kept| r.item_rating > kept.item_rating)
+            {
+                self.best_ratings.insert(row.key.clone(), r.clone());
+                rose = true;
+            }
+        }
+        rose
     }
 
     pub fn restore(&mut self, key: &str) -> bool {
@@ -239,5 +266,38 @@ mod tests {
         s.remove("Gone@Star Forge");
         assert!(!s.apply_renames(&[rename("Kept", "Gone")]));
         assert!(s.characters.contains_key("Kept@Star Forge"));
+    }
+
+    fn row(key: &str, rating: u16) -> CharacterRow {
+        CharacterRow {
+            key: key.into(),
+            item_rating: Some(DisciplineRating {
+                item_rating: rating,
+                discipline: "Hatred".into(),
+                date: "2026-12-21".into(),
+            }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn keep_ratings_only_rises() {
+        let mut s = CharacterStore::default();
+        assert!(s.keep_ratings(&[row("A@B", 343)]));
+        assert!(!s.keep_ratings(&[row("A@B", 330)]));
+        assert_eq!(s.best_ratings["A@B"].item_rating, 343);
+        assert!(s.keep_ratings(&[row("A@B", 360)]));
+        assert_eq!(s.best_ratings["A@B"].item_rating, 360);
+        // Discovered characters stay unsaved
+        assert!(s.characters.is_empty());
+    }
+
+    #[test]
+    fn rename_moves_kept_rating() {
+        let mut s = CharacterStore::default();
+        s.keep_ratings(&[row("Old@Star Forge", 343)]);
+        assert!(s.apply_renames(&[rename("Old", "New")]));
+        assert_eq!(s.best_ratings["New@Star Forge"].item_rating, 343);
+        assert!(!s.best_ratings.contains_key("Old@Star Forge"));
     }
 }

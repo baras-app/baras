@@ -200,6 +200,11 @@ pub fn roster(
                 (None, None) => unreachable!("key came from one of the two maps"),
             };
             let pulls = s.map(|s| s.rows.as_slice()).unwrap_or(&[]);
+            let item_rating = s
+                .and_then(highest_rating)
+                .into_iter()
+                .chain(store.best_ratings.get(&key).cloned())
+                .max_by_key(|r| r.item_rating);
             let classes_auto = r.classes.is_empty();
             let classes: Vec<Class> = if classes_auto {
                 logged_classes(pulls)
@@ -222,10 +227,8 @@ pub fn roster(
                 classes_auto,
                 disciplines: classes.iter().map(|c| disciplines_of(*c)).collect(),
                 geared: r.geared.clone(),
-                item_rating: s.and_then(highest_rating),
-                min_level: s
-                    .and_then(|s| ratings(s).map(|(_, r, _)| r).max())
-                    .and_then(level_floor),
+                min_level: item_rating.as_ref().and_then(|r| level_floor(r.item_rating)),
+                item_rating,
                 geared_roles: r
                     .geared
                     .iter()
