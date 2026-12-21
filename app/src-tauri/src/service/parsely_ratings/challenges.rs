@@ -242,10 +242,16 @@ mod tests {
     fn wipe_is_not_rated() {
         let kill = EncounterSummary {
             success: true,
+            start_time: Some("9999-01-01T00:00:00".into()),
             ..Default::default()
         };
         assert!(is_rated(&kill));
         assert!(!is_rated(&EncounterSummary::default()));
+        let old_patch = EncounterSummary {
+            start_time: Some("2000-01-01T00:00:00".into()),
+            ..kill.clone()
+        };
+        assert!(!is_rated(&old_patch));
         assert!(!is_rated(&EncounterSummary { partial: true, ..kill }));
     }
 }
