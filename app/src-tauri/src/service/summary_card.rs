@@ -139,7 +139,7 @@ impl ServiceHandle {
             let config = self.shared.config.read().await;
             (
                 config.european_number_format,
-                percentiles && kill && config.parsely_percentiles && !config.hide_percentiles,
+                percentiles && kill && config.parsely_percentiles,
                 config.display.show_item_rating,
             )
         };

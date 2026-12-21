@@ -154,7 +154,8 @@ pub struct AppConfig {
     pub timer_display: crate::TimerDisplay,
     #[serde(default)]
     pub show_only_bosses: bool,
-    #[serde(default)]
+    /// Pre-merge hide toggle: read once on load to turn `parsely_percentiles` off, never written
+    #[serde(default, skip_serializing)]
     pub hide_percentiles: bool,
     #[serde(default)]
     pub show_log_ids: bool,

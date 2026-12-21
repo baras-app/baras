@@ -93,7 +93,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
     let dummy = dummy_target(ctx);
     let config = crate::state::use_config().value;
     let eu = *use_memo(move || config.read().european_number_format).read();
-    let hide_percentiles = use_memo(move || config.read().hide_percentiles);
+    let hide_percentiles = use_memo(move || !config.read().parsely_percentiles);
 
     rsx! {
         div { class: if hide_percentiles() { "data-explorer hide-percentiles" } else { "data-explorer" },

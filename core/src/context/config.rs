@@ -132,6 +132,9 @@ impl AppConfigExt for AppConfig {
                 if config.light_theme && config.display.theme.is_empty() {
                     config.display.theme = "light".into();
                 }
+                if config.hide_percentiles {
+                    config.parsely_percentiles = false;
+                }
                 config.parsely.migrate_legacy();
                 if let Ok(p) = &path {
                     parsely_credentials::load(&mut config.parsely, &raw, p);

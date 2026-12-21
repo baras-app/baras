@@ -376,25 +376,23 @@ pub fn OverviewColumnMenu(mut state: Ui, shown: Vec<OverviewColumn>, pvp: bool, 
     let save = use_callback(move |columns: Vec<OverviewColumn>| {
         Config::save("settings", move |cfg| cfg.overview_columns.set(pvp, columns));
     });
-    let show_percentiles = !config.read().hide_percentiles;
+    let show_percentiles = config.read().parsely_percentiles;
 
     rsx! {
            if open() {
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                    div { class: "nav-menu-list overview-columns-list",
-                       if config.read().parsely_percentiles {
-                           button {
-                               class: if show_percentiles { "nav-menu-item active" } else { "nav-menu-item" },
-                               title: "Show Parsely percentile badges",
-                               onclick: move |_| {
-                                   let hide = show_percentiles;
-                                   Config::save("settings", move |cfg| cfg.hide_percentiles = hide);
-                               },
-                               i { class: if show_percentiles { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
-                               " Parsely Percentiles"
-                           }
-                           div { class: "nav-menu-divider" }
+                       button {
+                           class: if show_percentiles { "nav-menu-item active" } else { "nav-menu-item" },
+                           title: "Download and show Parsely percentile badges",
+                           onclick: move |_| {
+                               let on = !show_percentiles;
+                               Config::save("settings", move |cfg| cfg.parsely_percentiles = on);
+                           },
+                           i { class: if show_percentiles { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
+                           " Parsely Percentiles"
                        }
+                       div { class: "nav-menu-divider" }
                        div { class: "multi-select-group", if pvp { "Columns: PvP" } else { "Columns: PvE" } }
                        for (i, id) in shown.iter().copied().enumerate() {
                            {
