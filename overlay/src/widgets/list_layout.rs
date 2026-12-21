@@ -9,6 +9,9 @@ pub struct ListLayout<'a> {
     pub title_font_size: f32,
     /// Space above and below the title's line
     pub title_spacing: f32,
+    /// Draw the title as a row this tall, `title_spacing` below it, instead of
+    /// a text line with its separator
+    pub title_row: Option<f32>,
     /// Keeps rows, and the title above them, at the bottom of the window
     pub stack_from_bottom: bool,
     /// Stacked from the bottom, cut off the first row instead of the last when
@@ -25,6 +28,7 @@ impl ListLayout<'_> {
             title: None,
             title_font_size: 0.0,
             title_spacing: 0.0,
+            title_row: None,
             stack_from_bottom,
             keep_last_row: true,
             dynamic_background,
@@ -32,6 +36,13 @@ impl ListLayout<'_> {
     }
 
     fn title_height(&self, frame: &OverlayFrame) -> f32 {
+        if let Some(row) = self.title_row {
+            return if self.title.is_some() {
+                row + self.title_spacing
+            } else {
+                0.0
+            };
+        }
         Header::space(
             self.title.is_some(),
             self.title_font_size,
@@ -68,14 +79,13 @@ impl ListLayout<'_> {
         frame.begin_content(self.dynamic_background, title_y - padding, content_height);
         if let Some(title) = self.title {
             let width = frame.content_width();
-            Header::new(title).with_color(frame.text_color()).render(
-                frame,
-                padding,
-                title_y,
-                width,
-                self.title_font_size,
-                self.title_spacing,
-            );
+            let header = Header::new(title).with_color(frame.text_color());
+            match self.title_row {
+                Some(row) => header.render_row(frame, padding, title_y, width, row, self.title_font_size),
+                None => {
+                    header.render(frame, padding, title_y, width, self.title_font_size, self.title_spacing);
+                }
+            }
         }
         rows_y
     }

@@ -14,11 +14,15 @@ impl OverlaySettings {
     /// with the other legacy fields and never written back.
     pub(super) fn migrate_bar_track(&mut self) {
         let tint = self.frame_style.legacy_bar_track_tint.take();
-        let metric = self.legacy_metric_show_background_bar.take().unwrap_or(false);
+        let metric_toggle = self.legacy_metric_show_background_bar.take();
+        let metric = metric_toggle.unwrap_or(false);
         for a in self.default_appearances.values_mut() {
             a.overrides.legacy_show_background_bar = None;
         }
-        let Some(tint) = tint else { return };
+        // Configs from before v2026.12.15 lack the tint but always saved the metric toggle
+        let Some(tint) = tint.or(metric_toggle.is_some().then_some(false)) else {
+            return;
+        };
         let track = |show: bool| match (tint, show) {
             (true, _) => BarTrack::Tinted,
             (false, true) => BarTrack::Dark,
@@ -65,6 +69,15 @@ mod tests {
         again.migrate_legacy();
         assert_eq!(again.frame_style, s.frame_style);
         assert_eq!(again.frame_overrides, s.frame_overrides);
+    }
+
+    #[test]
+    fn configs_before_tint_still_migrate() {
+        let old = "metric_show_background_bar = false\n[frame_style]\nopacity = 180\n";
+        let mut s: OverlaySettings = toml::from_str(old).unwrap();
+        s.migrate_legacy();
+        assert_eq!(s.frame_style_for("timers_a").bar_track, BarTrack::Dark);
+        assert_eq!(s.frame_style_for("dps").bar_track, BarTrack::None);
     }
 
     #[test]

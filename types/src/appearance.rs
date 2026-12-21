@@ -172,9 +172,6 @@ pub struct OverlayAppearanceConfig {
     pub legacy_font_color: Option<Color>,
     #[serde(default = "default_bar_color")]
     pub bar_color: Color,
-    /// Pre-window-height row limit; read once by `migrate_max_entries`
-    #[serde(default, skip_serializing, rename = "max_entries")]
-    pub legacy_max_entries: Option<u8>,
     /// The local player takes the last row, with their rank, when cut from the list
     #[serde(default)]
     pub always_show_self: bool,
@@ -287,7 +284,6 @@ impl Default for OverlayAppearanceConfig {
             show_class_icons: true,
             legacy_font_color: None,
             bar_color: overlay_colors::DPS,
-            legacy_max_entries: None,
             always_show_self: false,
             show_rank: false,
             template: default_metric_template(),

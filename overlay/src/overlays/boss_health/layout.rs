@@ -111,6 +111,14 @@ impl EntryLayout {
         self.unit_height() + self.icon_row_height
     }
 
+    /// Window height `count` entries take, padding included; 0 for none
+    pub fn content_height(&self, count: usize) -> f32 {
+        match stacked_height(count, self.entry_height(), self.spacing) {
+            0.0 => 0.0,
+            height => height + self.padding * 2.0,
+        }
+    }
+
     /// Top of the bar in an entry starting at `y`
     pub fn bar_y(&self, y: f32) -> f32 {
         match self.icon_position {

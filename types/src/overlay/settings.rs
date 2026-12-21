@@ -592,7 +592,6 @@ impl OverlaySettings {
         }
         self.migrate_bar_gradient();
         self.migrate_bar_track();
-        self.migrate_max_entries();
         // The bar outline drew in the border color until it had its own
         if self.frame_style.bar_outline_color.is_none() {
             self.frame_style.bar_outline_color = Some(self.frame_style.border_color);

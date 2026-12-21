@@ -17,9 +17,12 @@ pub enum Underline {
     Title,
 }
 
+/// Unscaled thickness of the line under a title
+const SEPARATOR_THICKNESS: f32 = 0.2;
+
 /// A thin horizontal line
 pub fn draw_separator(frame: &mut OverlayFrame, x: f32, y: f32, width: f32, color: Color) {
-    let thickness = 0.2 * frame.scale_factor();
+    let thickness = frame.scaled(SEPARATOR_THICKNESS);
     frame.fill_rect(x, y, width, thickness, color);
 }
 
@@ -87,7 +90,7 @@ impl Header {
     /// # Returns
     /// The y position after the header (ready for next content)
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32, spacing: f32) -> f32 {
-        let (centered, band) = (frame.style().title_centered, frame.style().title_band);
+        let band = frame.style().title_band;
         let scale = frame.scale_factor();
         let title_y = y + font_size;
         let sep_y = title_y + spacing + 2.0;
@@ -100,12 +103,39 @@ impl Header {
                 colors::header_band(),
             );
         }
+        let line = self.draw_texts(frame, x, width, title_y - font_size * BASELINE_DROP, font_size);
+        if !band {
+            draw_separator(frame, line.0, sep_y, line.1, self.color);
+        }
+
+        y + Self::height(font_size, spacing, scale)
+    }
+
+    /// Render the header as one row of a list: `height` tall, its text centered
+    /// like a bar's, the band filling the row or the line at its bottom
+    pub fn render_row(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, height: f32, font_size: f32) {
+        let band = frame.style().title_band;
+        if band {
+            let radius = frame.bar_radius();
+            frame.fill_rounded_rect(x, y, width, height, radius, colors::header_band());
+        }
+        let line = self.draw_texts(frame, x, width, y + height / 2.0, font_size);
+        if !band {
+            let thickness = frame.scaled(SEPARATOR_THICKNESS);
+            frame.fill_rect(line.0, y + height - thickness, line.1, thickness, self.color);
+        }
+    }
+
+    /// Draw the title and right text centered on `middle`; returns the x and
+    /// width the underline spans
+    fn draw_texts(&self, frame: &mut OverlayFrame, x: f32, width: f32, middle: f32, font_size: f32) -> (f32, f32) {
+        let (centered, band) = (frame.style().title_centered, frame.style().title_band);
         let mut title_space = width;
         if let Some((text, right_font_size)) = &self.right_text {
             let right_width = TextLine::new(text, *right_font_size, self.color, TextLook::Glow)
                 .with_align(Align::Right)
-                .draw_middle(frame, x + width, title_y - font_size * BASELINE_DROP);
-            title_space -= right_width + 4.0 * scale;
+                .draw_middle(frame, x + width, middle);
+            title_space -= right_width + frame.scaled(4.0);
         }
         let centered = self.centered || centered;
         let (align, anchor) = if centered {
@@ -118,17 +148,12 @@ impl Header {
             .with_bold(band)
             .with_align(align)
             .with_max_width(title_space)
-            .draw(frame, anchor, title_y);
-        if !band {
-            let (line_x, line_width) = match self.underline {
-                Underline::Full => (x, width),
-                Underline::Title if centered => (anchor - title_width / 2.0, title_width),
-                Underline::Title => (x, title_width),
-            };
-            draw_separator(frame, line_x, sep_y, line_width, self.color);
+            .draw_middle(frame, anchor, middle);
+        match self.underline {
+            Underline::Full => (x, width),
+            Underline::Title if centered => (anchor - title_width / 2.0, title_width),
+            Underline::Title => (x, title_width),
         }
-
-        y + Self::height(font_size, spacing, scale)
     }
 
     /// Total height a header uses (title + separator + trailing gap).
@@ -183,12 +208,17 @@ impl Footer {
     /// Render the footer with the top of its text at `y`, in the columns of the
     /// progress bars above it
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32) {
+        // The text's baseline sits one font size below the top
+        let height = font_size * 2.0 * (1.0 - BASELINE_DROP);
+        self.render_row(frame, (x, y, width, height), font_size);
+    }
+
+    /// Render the footer centered in a row of the list, in the bars' columns
+    pub fn render_row(&self, frame: &mut OverlayFrame, row: (f32, f32, f32, f32), font_size: f32) {
         let mut columns = ProgressBar::new("", 0.0)
             .with_text_color(self.color)
             .with_right_text(&self.value);
         columns.center_text = self.secondary_value.clone();
-        // The text's baseline sits one font size below the top
-        let height = font_size * 2.0 * (1.0 - BASELINE_DROP);
-        columns.draw_texts(frame, (x, y, width, height), font_size);
+        columns.draw_texts(frame, row, font_size);
     }
 }
