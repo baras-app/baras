@@ -408,9 +408,10 @@ pub async fn query_parsely_ttk_ratings(
 pub async fn query_dummy_parse(
     encounter_idx: u32,
     source_name: String,
+    time_range: Option<baras_types::TimeRange>,
     handle: State<'_, ServiceHandle>,
 ) -> Result<baras_types::DummyParse, String> {
-    handle.dummy_parse(encounter_idx, source_name).await
+    handle.dummy_parse(encounter_idx, source_name, time_range).await
 }
 
 /// With `local_only`, None means the table has to be downloaded first (ask again without it).

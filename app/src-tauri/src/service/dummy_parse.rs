@@ -1,10 +1,15 @@
-use baras_types::DummyParse;
+use baras_types::{DummyParse, TimeRange};
 
 use super::ServiceHandle;
 
 impl ServiceHandle {
-    /// Percentiles for a kill only.
-    pub async fn dummy_parse(&self, encounter_idx: u32, source_name: String) -> Result<DummyParse, String> {
+    /// Percentiles for a whole-fight kill only; `range` narrows every stat to that window.
+    pub async fn dummy_parse(
+        &self,
+        encounter_idx: u32,
+        source_name: String,
+        range: Option<TimeRange>,
+    ) -> Result<DummyParse, String> {
         // Copy what the lookup needs so the session lock isn't held over a query or fetch
         let (mut parse, discipline, rating_path) = self
             .shared
@@ -26,7 +31,7 @@ impl ServiceHandle {
                         ..Default::default()
                     },
                     player.discipline,
-                    summary.parsely_rating.clone().filter(|_| killed),
+                    summary.parsely_rating.clone().filter(|_| killed && range.is_none()),
                 ))
             })
             .await
@@ -35,8 +40,19 @@ impl ServiceHandle {
         {
             let ctx = self.register_encounter(Some(encounter_idx)).await?;
             let query = ctx.query();
-            (parse.crit_pct, parse.crit_damage_pct) = query.query_crit_shares(&source_name).await?;
-            parse.gcd = query.query_gcd_analysis(&source_name).await?;
+            (parse.crit_pct, parse.crit_damage_pct) = query.query_crit_shares(&source_name, range.as_ref()).await?;
+            parse.gcd = query.query_gcd_analysis(&source_name, range.as_ref()).await?;
+        }
+
+        if let Some(tr) = range {
+            let duration = tr.end - tr.start;
+            let rows = self
+                .query_raid_overview(Some(encounter_idx), Some(tr), Some(duration))
+                .await?;
+            let row = rows.iter().find(|r| r.name == source_name);
+            parse.dps = row.map_or(0, |r| r.dps.round() as i64);
+            parse.apm = row.map_or(0.0, |r| r.apm as f32);
+            parse.duration_secs = duration;
         }
 
         if let Some((path, discipline)) = rating_path.zip(discipline) {
@@ -89,7 +105,7 @@ impl ServiceHandle {
                 config.display.show_item_rating,
             )
         };
-        let parse = self.dummy_parse(encounter_idx, source_name.clone()).await?;
+        let parse = self.dummy_parse(encounter_idx, source_name.clone(), None).await?;
         let pct = parse.percentiles.filter(|_| rated).unwrap_or_default();
         Ok(baras_overlay::summary_card::DummyCard {
             player: source_name,

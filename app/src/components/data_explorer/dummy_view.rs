@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 
 use baras_types::formatting;
-use baras_types::{DummyParse, GcdPress, LONG_GCD_MARGIN_SECS, RatingSource, is_long_gap, percentile_label};
+use baras_types::{DummyParse, GcdPress, LONG_GCD_MARGIN_SECS, RatingSource, TimeRange, is_long_gap, percentile_label};
 
 use super::ctx::ExplorerCtx;
 use super::dummy_charts::{IntervalDensity, PressTimeline, ability_gaps, quantile};
@@ -84,15 +84,25 @@ fn ability_cell(id: i64, name: &str) -> Element {
 }
 
 #[component]
-pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Element) -> Element {
+pub(super) fn DummyParseView(
+    encounter_idx: u32,
+    player: DummyPlayer,
+    /// Set when narrowed from the whole fight
+    range: Option<TimeRange>,
+    chart: Element,
+) -> Element {
     let eu = crate::state::use_european();
 
     // Props are plain values, so the fetch is keyed on a memo of them
     let name = player.name.clone();
-    let key = use_memo(use_reactive!(|(encounter_idx, name)| (encounter_idx, name)));
+    let key = use_memo(use_reactive!(|(encounter_idx, name, range)| (
+        encounter_idx,
+        name,
+        range
+    )));
     let resource = use_resource(move || {
-        let (idx, name) = key();
-        async move { api::query_dummy_parse(idx, &name).await }
+        let (idx, name, range) = key();
+        async move { api::query_dummy_parse(idx, &name, range.as_ref()).await }
     });
     // Index into `gcd.presses`, shared by the timeline and the press table
     let mut selected = use_signal(|| None::<usize>);
@@ -130,6 +140,7 @@ pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Ele
     let dps = formatting::format_thousands_eu(&formatting::format_thousands(parse.dps as i32), eu);
     let secs = |v: f32| format!("{} s", formatting::format_decimal(v, 3, eu));
     let gcd = &parse.gcd;
+    let ttk_label = if range.is_some() { "Duration" } else { "TTK" };
 
     let mut presses: Vec<(usize, &GcdPress)> = gcd.presses.iter().enumerate().collect();
     presses.sort_by(|a, b| b.1.interval_secs.total_cmp(&a.1.interval_secs));
@@ -180,9 +191,11 @@ pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Ele
                 StatCard { label: "Crit Rate", value: format!("{} %", dec(parse.crit_pct)), pct: pcts.map(|p| p.crit), source: source_info.clone(), count }
                 StatCard { label: "Crit Dmg", value: format!("{} %", dec(parse.crit_damage_pct)), pct: pcts.map(|p| p.crit_damage), source: source_info.clone(), count }
                 StatCard { label: "APM", value: dec(parse.apm), pct: pcts.map(|p| p.apm), source: source_info.clone(), count }
-                StatCard { label: "TTK", value: formatting::format_duration_ms(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count: source_info.total }
+                StatCard { label: ttk_label, value: formatting::format_duration_ms(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count: source_info.total }
             }
-            if !parse.killed {
+            if range.is_some() {
+                p { class: "overview-ratings-note", "Parsely percentiles rate the whole fight only." }
+            } else if !parse.killed {
                 p { class: "overview-ratings-note", "Only parses that kill the dummy are rated on Parsely." }
             } else if pcts.is_none() {
                 p { class: "overview-ratings-note", "Parsely percentiles unavailable" }

@@ -12,15 +12,23 @@ use crate::game_data::is_off_gcd;
 /// one); buffs and pre-casts there are not part of the parse
 const IN_COMBAT: &str = "combat_time_secs >= 0";
 
+fn combat_filter(range: Option<&TimeRange>) -> String {
+    match range {
+        Some(tr) => format!("{IN_COMBAT} AND {}", tr.sql_filter()),
+        None => IN_COMBAT.to_string(),
+    }
+}
+
 impl EncounterQuery<'_> {
     /// `(crit rate, crit damage share)` of a player's damage, each 0-100.
-    pub async fn query_crit_shares(&self, source_name: &str) -> Result<(f32, f32), String> {
+    pub async fn query_crit_shares(&self, source_name: &str, range: Option<&TimeRange>) -> Result<(f32, f32), String> {
         let sql = format!(
             "SELECT COUNT(*), SUM(CASE WHEN is_crit THEN 1 ELSE 0 END), \
                     SUM(dmg_amount), SUM(CASE WHEN is_crit THEN dmg_amount ELSE 0 END) \
              FROM events WHERE dmg_amount > 0 AND source_id != target_id AND source_name = '{}' \
-               AND {IN_COMBAT}",
-            sql_escape(source_name)
+               AND {}",
+            sql_escape(source_name),
+            combat_filter(range)
         );
         let pct = |part: f64, whole: f64| {
             if whole > 0.0 {
@@ -39,13 +47,18 @@ impl EncounterQuery<'_> {
         Ok((0.0, 0.0))
     }
 
-    pub async fn query_gcd_analysis(&self, source_name: &str) -> Result<GcdAnalysis, String> {
-        let mut presses = self.player_presses(source_name, IN_COMBAT, false).await?;
+    pub async fn query_gcd_analysis(
+        &self,
+        source_name: &str,
+        range: Option<&TimeRange>,
+    ) -> Result<GcdAnalysis, String> {
+        let filter = combat_filter(range);
+        let mut presses = self.player_presses(source_name, &filter, false).await?;
         let woven = player_off_gcd(&presses.iter().map(|p| (p.0, p.1)).collect::<Vec<_>>());
         presses.retain(|(_, id, _)| !is_off_gcd(*id) && !woven.contains(id));
         let pairs: Vec<(f32, i64)> = presses.iter().map(|p| (p.0, p.1)).collect();
         let events = self
-            .query_channel_events(source_name, &channel_ids(&pairs), IN_COMBAT)
+            .query_channel_events(source_name, &channel_ids(&pairs), &filter)
             .await?;
         Ok(analyze(&presses, &events))
     }

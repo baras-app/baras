@@ -191,6 +191,12 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             DummyParseView {
                                 encounter_idx,
                                 player,
+                                range: ctx
+                                    .timeline
+                                    .read()
+                                    .as_ref()
+                                    .filter(|t| !time_range().is_full(t.duration_secs))
+                                    .map(|_| time_range()),
                                 chart: overview_view::overview_chart(ctx),
                             }
                         } else {

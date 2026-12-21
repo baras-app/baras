@@ -1421,10 +1421,15 @@ pub async fn copy_encounter_summary(
     card_copied(try_invoke("copy_encounter_summary", obj.into()).await?)
 }
 
-pub async fn query_dummy_parse(encounter_idx: u32, source_name: &str) -> Option<baras_types::DummyParse> {
+pub async fn query_dummy_parse(
+    encounter_idx: u32,
+    source_name: &str,
+    time_range: Option<&TimeRange>,
+) -> Option<baras_types::DummyParse> {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
     js_set(&obj, "sourceName", &JsValue::from_str(source_name));
+    js_set(&obj, "timeRange", &to_js(&time_range));
     from_js(invoke("query_dummy_parse", obj.into()).await)
 }
 
