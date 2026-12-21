@@ -58,7 +58,7 @@ mod tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         assert_eq!(s.frame_style.bar_track, BarTrack::Dark);
-        assert!(!s.frame_overrides.contains_key(METRIC_STYLE_KEY));
+        assert_eq!(s.frame_overrides[METRIC_STYLE_KEY].bar_track, None);
         assert_eq!(s.frame_style_for("timers_a").bar_track, BarTrack::Dark);
         assert_eq!(s.frame_style_for("dps").bar_track, BarTrack::None);
         assert_eq!(s.frame_style_for("hps").bar_track, BarTrack::Dark);

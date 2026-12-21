@@ -6,10 +6,10 @@ use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::frame_style::DEFAULT_BAR_GRADIENT;
 
 impl OverlaySettings {
-    /// The global gradient becomes the old fixed strength and the metric layer
-    /// the old metric strength. An overlay whose bars drew another one (toggle
-    /// off, or its own metric strength) gets it as its own override, so every
-    /// bar keeps its look.
+    /// The global gradient becomes 0 (the old default of the toggled overlays)
+    /// and the metric layer the old metric strength. An overlay whose bars drew
+    /// another one (toggle on, or its own metric strength) gets it as its own
+    /// override, so every bar keeps its look with as few overrides as possible.
     /// Idempotent: runs only while the global value is unset, and the legacy
     /// fields are consumed and never written back.
     pub(super) fn migrate_bar_gradient(&mut self) {
@@ -52,11 +52,11 @@ impl OverlaySettings {
         if self.frame_style.bar_gradient >= 0.0 {
             return;
         }
-        self.frame_style.bar_gradient = DEFAULT_BAR_GRADIENT;
+        self.frame_style.bar_gradient = 0.0;
         let mut set = |key: &str, strength: f32| {
             self.frame_overrides.entry(key.to_string()).or_default().bar_gradient = Some(strength);
         };
-        if metric != DEFAULT_BAR_GRADIENT {
+        if metric != 0.0 {
             set(METRIC_STYLE_KEY, metric);
         }
         for (key, strength) in meters {
@@ -65,8 +65,8 @@ impl OverlaySettings {
             }
         }
         for (key, on) in toggles {
-            if on != Some(true) {
-                set(key, 0.0);
+            if on == Some(true) {
+                set(key, DEFAULT_BAR_GRADIENT);
             }
         }
     }
@@ -97,7 +97,7 @@ gradient_intensity = 0.32
         let mut s: OverlaySettings = toml::from_str(OLD).unwrap();
         s.migrate_legacy();
         let g = |key| s.frame_style_for(key).bar_gradient;
-        assert_eq!(s.frame_style.bar_gradient, DEFAULT_BAR_GRADIENT);
+        assert_eq!(s.frame_style.bar_gradient, 0.0);
         assert_eq!(g("dps"), 0.0);
         assert_eq!(g("hps"), 0.32);
         // The old global metric strength, held by the metric layer
@@ -105,19 +105,21 @@ gradient_intensity = 0.32
         assert_eq!(g("challenges"), 0.2);
         assert_eq!(s.frame_overrides[METRIC_STYLE_KEY].bar_gradient, Some(0.2));
         assert!(!s.frame_overrides.contains_key("tps"));
-        // Toggled on: the fixed strength, so no override
+        // Toggled on: the fixed strength as its own override
         assert_eq!(g("timers_a"), DEFAULT_BAR_GRADIENT);
-        assert!(!s.frame_overrides.contains_key("timers_a"));
-        // Default off
+        assert_eq!(s.frame_overrides["timers_a"].bar_gradient, Some(DEFAULT_BAR_GRADIENT));
+        // Default off: the global value, so no override
         assert_eq!(g("timers_b"), 0.0);
         assert_eq!(g("boss_health"), 0.0);
+        assert!(!s.frame_overrides.contains_key("timers_b"));
+        assert!(!s.frame_overrides.contains_key("boss_health"));
 
         // A second load changes nothing, even after the user resets an override
         let saved = toml::to_string(&s).unwrap();
         let mut again: OverlaySettings = toml::from_str(&saved).unwrap();
-        again.frame_overrides.remove("timers_b");
+        again.frame_overrides.remove("timers_a");
         again.migrate_legacy();
-        assert_eq!(again.frame_style_for("timers_b").bar_gradient, DEFAULT_BAR_GRADIENT);
+        assert_eq!(again.frame_style_for("timers_a").bar_gradient, 0.0);
         assert_eq!(again.frame_style_for("dps").bar_gradient, 0.0);
     }
 
