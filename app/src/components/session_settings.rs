@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use crate::api::{self, BossNotesInfo};
 use crate::components::discipline_selector::ALL_DISCIPLINES;
 use crate::components::{ToastSeverity, use_toast};
-use crate::state::{Config, use_session};
+use crate::state::{Config, use_config, use_session};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Alacrity + bias
@@ -19,24 +19,14 @@ pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<Strin
     let mut latency = use_signal(|| 0i16);
     let mut presets = use_signal(Vec::<AlacrityPreset>::new);
 
-    // Saved numbers seed the inputs; edits save straight back. The service
-    // changes the alacrity itself when a saved value applies, so reload then.
-    let mut config = use_resource(|| async move { api::get_config().await });
+    // Saved numbers seed the inputs; edits save straight back. The config store also
+    // follows the service applying a saved preset.
+    let config = use_config().value;
     use_effect(move || {
-        if let Some(Some(cfg)) = config.read().as_ref() {
-            alacrity.set(cfg.alacrity_percent);
-            latency.set(cfg.latency_ms);
-            presets.set(cfg.alacrity_presets.clone());
-        }
-    });
-    let mut auto_sets = use_signal(|| 0u32);
-    api::use_tauri_event("alacrity-auto-set", move |_| {
-        let _ = auto_sets.try_write().map(|mut w| *w += 1);
-    });
-    use_effect(move || {
-        if *auto_sets.read() > 0 {
-            config.restart();
-        }
+        let cfg = config.read();
+        alacrity.set(cfg.alacrity_percent);
+        latency.set(cfg.latency_ms);
+        presets.set(cfg.alacrity_presets.clone());
     });
     let save = move || {
         let (a, l, p) = (alacrity(), latency(), presets());

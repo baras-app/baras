@@ -15,6 +15,7 @@ use baras_types::characters::{CharacterRecord, CharacterRow};
 use crate::api;
 use crate::components::sort::use_sort;
 use crate::components::{ToastSeverity, use_toast};
+use crate::state::{shown_tiers, use_config};
 use crate::types::{MainTab, Ui};
 
 use editor::{CharacterEditor, EditTarget};
@@ -87,16 +88,8 @@ pub fn CharactersPanel(state: Ui) -> Element {
     let mut filter: Signal<RosterFilter> = use_signal(RosterFilter::default);
     let mut show_hidden = use_signal(|| false);
     let mut view = use_signal(|| View::Roster);
-    let mut matrix_tiers = use_signal(|| [true; 3]);
-    // Saved by `TierPicks`; restored once per mount
-    use_future(move || async move {
-        // All-off can only come from an old first-run default; the picks never allow it
-        if let Some(cfg) = api::get_config().await
-            && cfg.lockout_tiers.iter().any(|on| *on)
-        {
-            matrix_tiers.set(cfg.lockout_tiers);
-        }
-    });
+    let config = use_config().value;
+    let matrix_tiers = use_memo(move || shown_tiers(config.read().lockout_tiers));
     let locked_for: Signal<LockFilter> = use_signal(LockFilter::default);
     let sort = use_sort(SortKey::LastSeen, true);
     let mut editing: Signal<Option<EditTarget>> = use_signal(|| None);
@@ -269,7 +262,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
                     }
                 }
                 if *view.read() == View::Lockouts {
-                    TierPicks { tiers: matrix_tiers }
+                    TierPicks { tiers: matrix_tiers() }
                 }
             }
             match *view.read() {
@@ -277,7 +270,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
                     LockoutMatrix {
                         rows,
                         operations: data.operations.clone(),
-                        tiers: *matrix_tiers.read(),
+                        tiers: matrix_tiers(),
                         on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
                     }
                 },

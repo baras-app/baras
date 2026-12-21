@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
-use crate::api;
 use crate::components::modal::Modal;
+use crate::state::{Config, use_config};
 
 /// (what, how it affects timers, examples)
 const FACTORS: [(&str, &str, &str); 4] = [
@@ -27,22 +27,13 @@ const FACTORS: [(&str, &str, &str); 4] = [
     ),
 ];
 
-/// Saved in the config; `None` until the config is read
-static SEEN: GlobalSignal<Option<bool>> = Signal::global(|| None);
-
 /// Highlighted until opened once: most players don't know these rules
 #[component]
 pub(super) fn LogLimitsHelp() -> Element {
     let mut open = use_signal(|| false);
-    use_future(move || async move {
-        if SEEN().is_none()
-            && let Some(cfg) = api::get_config().await
-        {
-            *SEEN.write() = Some(cfg.log_limits_seen);
-        }
-    });
+    let Config { value: config, loaded } = use_config();
     // Quiet while the config loads, so a returning user never sees it flash
-    let seen = SEEN().unwrap_or(true);
+    let seen = use_memo(move || !loaded() || config.read().log_limits_seen)();
     rsx! {
         button {
             class: "btn btn-sm log-limits-btn",
@@ -51,8 +42,7 @@ pub(super) fn LogLimitsHelp() -> Element {
             onclick: move |_| {
                 open.set(true);
                 if !seen {
-                    *SEEN.write() = Some(true);
-                    crate::state::Config::save("settings", |cfg| cfg.log_limits_seen = true);
+                    Config::save("settings", |cfg| cfg.log_limits_seen = true);
                 }
             },
             i { class: "fa-solid fa-circle-question" }

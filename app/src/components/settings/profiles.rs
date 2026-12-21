@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use super::profile_auto_switch::{AutoSwitchEditor, ProfileConditions, summary};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
+use crate::state::use_config;
 use crate::types::MAX_PROFILES;
 
 use super::profile_sync::ProfileSync;
@@ -21,16 +22,18 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
 
     let mut profiles: Signal<Vec<ProfileConditions>> = use_signal(Vec::new);
     let mut editing_conditions: Signal<Option<String>> = use_signal(|| None);
-    let reload_profiles = move || {
-        spawn(async move {
-            if let Some(config) = api::get_config().await {
-                profiles.set(config.profiles.into_iter().map(ProfileConditions::from).collect());
-            }
-        });
-    };
+    // Follows the config; the editor writes here first so quick picks build on each other
+    let config = use_config().value;
     use_effect(move || {
-        let _ = profile_names.read();
-        reload_profiles();
+        profiles.set(
+            config
+                .read()
+                .profiles
+                .iter()
+                .cloned()
+                .map(ProfileConditions::from)
+                .collect(),
+        );
     });
     let characters = use_resource(|| async move {
         let mut names: Vec<String> = api::get_character_roster()
@@ -246,7 +249,6 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
                                             name: profile_name.clone(),
                                             profiles,
                                             characters: characters().unwrap_or_default(),
-                                            on_changed: move |_| reload_profiles(),
                                         }
                                     }
                                     }

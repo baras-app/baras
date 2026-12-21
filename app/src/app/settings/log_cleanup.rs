@@ -6,12 +6,9 @@ use super::archive_folder::ArchiveFolder;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
+use crate::state::{Config, use_config};
 
 const MB: f64 = 1_048_576.0;
-
-async fn save_rules(rules: LogCleanup) -> Result<(), String> {
-    api::patch_config(|cfg| cfg.log_cleanup = rules).await
-}
 
 #[component]
 pub(super) fn CleanupRules() -> Element {
@@ -19,12 +16,8 @@ pub(super) fn CleanupRules() -> Element {
     let mut rules = use_signal(LogCleanup::default);
     let mut retain = use_signal(Vec::<ContentTag>::new);
 
-    let config = use_resource(|| async move { api::get_config().await });
-    use_effect(move || {
-        if let Some(Some(cfg)) = config.read().as_ref() {
-            rules.set(cfg.log_cleanup.clone());
-        }
-    });
+    let config = use_config().value;
+    use_effect(move || rules.set(config.read().log_cleanup.clone()));
     let retain_loaded = use_resource(|| async move { api::get_retained_content().await.unwrap_or_default() });
     use_effect(move || {
         if let Some(r) = retain_loaded.read().as_ref() {
@@ -34,11 +27,7 @@ pub(super) fn CleanupRules() -> Element {
 
     let mut set_rules = move |r: LogCleanup| {
         rules.set(r.clone());
-        spawn(async move {
-            if let Err(err) = save_rules(r).await {
-                toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-            }
-        });
+        Config::save("settings", move |cfg| cfg.log_cleanup = r);
     };
     let mut toggle_retain = move |tag: ContentTag, on: bool| {
         let mut list = retain.read().clone();

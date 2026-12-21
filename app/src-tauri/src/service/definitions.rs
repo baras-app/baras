@@ -149,10 +149,7 @@ impl CombatService {
             })
             .await;
         match applied {
-            Ok(Some(value)) => {
-                info!(value, %discipline, "Applied saved alacrity");
-                let _ = self.app_handle.emit("alacrity-auto-set", value);
-            }
+            Ok(Some(value)) => info!(value, %discipline, "Applied saved alacrity"),
             Err(e) => error!(error = %e, "Failed to save the alacrity preset"),
             Ok(None) => {}
         }

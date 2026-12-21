@@ -5,6 +5,7 @@ use baras_types::history::ArchiveMoveReport;
 use super::rows::SettingRow;
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
+use crate::state::use_config;
 
 fn summary(r: &ArchiveMoveReport) -> String {
     let mut text = format!("Moved {} archives", r.moved);
@@ -21,26 +22,24 @@ fn summary(r: &ArchiveMoveReport) -> String {
 pub(super) fn ArchiveFolder() -> Element {
     let mut toast = use_toast();
     let mut folder = use_signal(String::new);
-    let mut is_custom = use_signal(|| false);
     let mut moving = use_signal(|| false);
-    // The folder a move left archives behind in, for "Retry move"
-    let mut leftover = use_signal(|| None::<String>);
     // A non-Live game environment always archives into its own folder
     let mut env_name = use_signal(|| None::<String>);
+    let config = use_config().value;
+    let is_custom = use_memo(move || env_name.read().is_none() && config.read().archive_directory.is_some());
+    // The folder a move left archives behind in, for "Retry move"
+    let leftover = use_memo(move || config.read().archive_move_from.clone());
 
     let loaded = use_resource(|| async move {
         (
             api::get_archive_directory().await,
-            api::get_config().await,
             api::get_game_environments().await.active,
         )
     });
     use_effect(move || {
-        if let Some((dir, cfg, env)) = loaded.read().as_ref() {
+        if let Some((dir, env)) = loaded.read().as_ref() {
             folder.set(dir.clone().unwrap_or_default());
             env_name.set(env.clone());
-            is_custom.set(env.is_none() && cfg.as_ref().is_some_and(|c| c.archive_directory.is_some()));
-            leftover.set(cfg.as_ref().and_then(|c| c.archive_move_from.clone()));
         }
     });
 
@@ -60,10 +59,6 @@ pub(super) fn ArchiveFolder() -> Element {
                     ToastSeverity::Normal
                 };
                 toast.show(summary(&report), severity);
-                leftover.set((!report.failed.is_empty()).then(|| report.from.clone()));
-                if retry_from.is_none() {
-                    is_custom.set(target.is_some());
-                }
                 folder.set(api::get_archive_directory().await.unwrap_or_default());
             }
         });

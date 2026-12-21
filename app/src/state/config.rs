@@ -51,3 +51,8 @@ pub fn use_european() -> bool {
     let config = use_config().value;
     use_memo(move || config.read().european_number_format)()
 }
+
+/// Difficulty picks (lockout matrix, clears). All-off can only come from an old first-run default; the picks never allow it
+pub fn shown_tiers(tiers: [bool; 3]) -> [bool; 3] {
+    if tiers.iter().any(|on| *on) { tiers } else { [true; 3] }
+}

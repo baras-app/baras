@@ -4,7 +4,7 @@ use baras_types::history::{RunSummary, TIERS};
 
 use super::operations::{RunKey, key_of, tier_class};
 use super::run_detail::fmt_secs;
-use crate::api;
+use crate::state::{Config, shown_tiers, use_config};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) struct Timing {
@@ -134,15 +134,9 @@ pub(super) fn ClearsTable(
 ) -> Element {
     let mut size = use_signal(|| 8u8);
     // Difficulties shown, in `TIERS` order; saved like the lockout matrix's picks
-    let mut tiers = use_signal(|| [true; TIERS.len()]);
-    use_future(move || async move {
-        if let Some(cfg) = api::get_config().await
-            && cfg.clears_tiers.iter().any(|on| *on)
-        {
-            tiers.set(cfg.clears_tiers);
-        }
-    });
-    let on = *tiers.read();
+    let config = use_config().value;
+    let tiers = use_memo(move || shown_tiers(config.read().clears_tiers));
+    let on = tiers();
     let mut sizes: Vec<u8> = rows.iter().map(|o| o.size).collect();
     sizes.sort_unstable();
     sizes.dedup();
@@ -178,8 +172,7 @@ pub(super) fn ClearsTable(
                             next[i] = !next[i];
                             // Never an empty table: the last one stays on
                             if next.iter().any(|on| *on) {
-                                tiers.set(next);
-                                crate::state::Config::save("settings", move |cfg| cfg.clears_tiers = next);
+                                Config::save("settings", move |cfg| cfg.clears_tiers = next);
                             }
                         },
                         "{t}"

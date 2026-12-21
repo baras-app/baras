@@ -7,7 +7,7 @@ mod feed;
 mod session;
 pub mod ui;
 
-pub use config::{Config, use_config, use_config_provider, use_european};
+pub use config::{Config, shown_tiers, use_config, use_config_provider, use_european};
 pub use events::use_backend_events;
 pub use feed::Feed;
 pub use session::{Session, use_session, use_session_provider};

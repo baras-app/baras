@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::Slider;
-use crate::state::Config;
+use crate::state::{Config, use_config};
 use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
@@ -48,23 +48,15 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
 #[component]
 pub fn BehaviorTab() -> Element {
     // App-wide, not per profile: they persist on toggle, independent of the draft and its Save
-    let mut hide_when_not_live = use_signal(|| false);
-    let mut hide_during_conversations = use_signal(|| false);
-    let mut overlay_fps = use_signal(|| 30u8);
-    let mut show_cancelled = use_signal(|| true);
-    let mut animations = use_signal(|| false);
-    let mut icon_wipe = use_signal(|| true);
-    use_hook(move || {
-        spawn(async move {
-            if let Some(cfg) = api::get_config().await {
-                hide_when_not_live.set(cfg.overlay_behavior.hide_when_not_live);
-                hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
-                overlay_fps.set(cfg.overlay_fps);
-                show_cancelled.set(cfg.timer_display.show_cancelled);
-                animations.set(cfg.overlay_behavior.animations);
-                icon_wipe.set(cfg.overlay_behavior.icon_wipe);
-            }
-        });
+    let Config { value: config, loaded } = use_config();
+    let behavior = use_memo(move || config.read().overlay_behavior);
+    let show_cancelled = use_memo(move || config.read().timer_display.show_cancelled);
+    // The slider keeps its own value while dragging; seeded once the config has loaded
+    let mut overlay_fps = use_signal(|| config.peek().overlay_fps);
+    use_effect(move || {
+        if loaded() {
+            overlay_fps.set(config.peek().overlay_fps);
+        }
     });
 
     rsx! {
@@ -90,10 +82,9 @@ pub fn BehaviorTab() -> Element {
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
-                    checked: hide_when_not_live(),
+                    checked: behavior().hide_when_not_live,
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
-                        hide_when_not_live.set(enabled);
                         Config::save("settings", move |cfg| {
                             cfg.overlay_behavior.hide_when_not_live = enabled;
                         });
@@ -105,10 +96,9 @@ pub fn BehaviorTab() -> Element {
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
-                    checked: hide_during_conversations(),
+                    checked: behavior().hide_during_conversations,
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
-                        hide_during_conversations.set(enabled);
                         Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.hide_during_conversations = enabled;
                             });
@@ -125,10 +115,9 @@ pub fn BehaviorTab() -> Element {
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
-                    checked: animations(),
+                    checked: behavior().animations,
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
-                        animations.set(enabled);
                         Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.animations = enabled;
                             });
@@ -140,10 +129,9 @@ pub fn BehaviorTab() -> Element {
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
-                    checked: icon_wipe(),
+                    checked: behavior().icon_wipe,
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
-                        icon_wipe.set(enabled);
                         Config::save("settings", move |cfg| {
                                 cfg.overlay_behavior.icon_wipe = enabled;
                             });
@@ -158,7 +146,6 @@ pub fn BehaviorTab() -> Element {
                     checked: show_cancelled(),
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
-                        show_cancelled.set(enabled);
                         Config::save("settings", move |cfg| {
                                 cfg.timer_display.show_cancelled = enabled;
                             });

@@ -1,26 +1,15 @@
 use baras_types::TimerDisplay;
 use dioxus::prelude::*;
 
-use crate::state::Config;
+use crate::state::{Config, use_config};
 
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
-use crate::api;
 use crate::components::SoundPicker;
-
-fn use_timer_display() -> Signal<TimerDisplay> {
-    let mut display = use_signal(TimerDisplay::default);
-    use_future(move || async move {
-        if let Some(config) = api::get_config().await {
-            display.set(config.timer_display);
-        }
-    });
-    display
-}
 
 #[component]
 pub(super) fn BossTimersSection() -> Element {
-    let mut display = use_timer_display();
-    let current = display();
+    let config = use_config().value;
+    let current: TimerDisplay = use_memo(move || config.read().timer_display.clone())();
 
     rsx! {
         SettingsGroup { id: "set-timers", title: "Boss Timers",
@@ -29,8 +18,6 @@ pub(super) fn BossTimersSection() -> Element {
                 hint: "Bars follow the boss's actual ability order",
                 checked: current.dynamic_timers,
                 on_change: move |on: bool| {
-                    display.write().dynamic_timers = on;
-                    display.write().smooth_model_bars = on;
                     Config::save("settings", move |cfg| {
                         cfg.timer_display.dynamic_timers = on;
                         cfg.timer_display.smooth_model_bars = on;
@@ -53,7 +40,6 @@ pub(super) fn BossTimersSection() -> Element {
                     value: "{current.block_countdown}",
                     oninput: move |e| if let Ok(secs) = e.value().parse::<u8>() {
                         let secs = secs.min(10);
-                        display.write().block_countdown = secs;
                         Config::save("settings", move |cfg| cfg.timer_display.block_countdown = secs);
                     },
                 }
@@ -66,7 +52,6 @@ pub(super) fn BossTimersSection() -> Element {
                     value: Some(current.block_sound.clone()),
                     on_change: move |file: Option<String>| {
                         let file = file.unwrap_or_else(|| TimerDisplay::default().block_sound);
-                        display.write().block_sound.clone_from(&file);
                         Config::save("settings", move |cfg| cfg.timer_display.block_sound = file);
                     },
                 }

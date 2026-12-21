@@ -68,7 +68,6 @@ pub fn AutoSwitchEditor(
     /// List order (ties go to the one higher up). Edits land here first, so a second pick before the save returns builds on the first
     mut profiles: Signal<Vec<ProfileConditions>>,
     characters: Vec<String>,
-    on_changed: EventHandler<()>,
 ) -> Element {
     let mut toast = use_toast();
     let Some(profile) = profiles.read().iter().find(|p| p.name == name).cloned() else {
@@ -84,9 +83,8 @@ pub fn AutoSwitchEditor(
                 p.rule = rule.clone();
             }
             spawn(async move {
-                match api::set_profile_match(&name, &rule).await {
-                    Ok(()) => on_changed.call(()),
-                    Err(err) => toast.show(format!("Failed to save conditions: {err}"), ToastSeverity::Normal),
+                if let Err(err) = api::set_profile_match(&name, &rule).await {
+                    toast.show(format!("Failed to save conditions: {err}"), ToastSeverity::Normal);
                 }
             });
         }
@@ -186,9 +184,8 @@ pub fn AutoSwitchEditor(
                         move |_| {
                             let name = name.clone();
                             spawn(async move {
-                                match api::set_default_profile(&name).await {
-                                    Ok(()) => on_changed.call(()),
-                                    Err(err) => toast.show(format!("Failed to set default: {err}"), ToastSeverity::Normal),
+                                if let Err(err) = api::set_default_profile(&name).await {
+                                    toast.show(format!("Failed to set default: {err}"), ToastSeverity::Normal);
                                 }
                             });
                         }

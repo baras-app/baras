@@ -43,19 +43,17 @@ fn LockBar(operation: String, tier: &'static str, bosses: usize, lock: Lockout, 
 
 /// The last one on stays on
 #[component]
-pub fn TierPicks(tiers: Signal<[bool; 3]>) -> Element {
-    let on = *tiers.read();
+pub fn TierPicks(tiers: [bool; 3]) -> Element {
     rsx! {
         div { class: "matrix-tier-picks", title: "Modes shown in the lockout matrix",
             for (i, t) in TIERS.iter().enumerate() {
                 button {
                     class: "matrix-tier-pick tier-{t.to_lowercase()}",
-                    class: if on[i] { "on" },
+                    class: if tiers[i] { "on" },
                     onclick: move |_| {
-                        let mut v = *tiers.read();
+                        let mut v = tiers;
                         v[i] = !v[i];
                         if v.iter().any(|b| *b) {
-                            tiers.set(v);
                             crate::state::Config::save("settings", move |cfg| cfg.lockout_tiers = v);
                         }
                     },
