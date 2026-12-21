@@ -14,7 +14,7 @@ use crate::components::{
     EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayStatusSignals, OverlayToggle,
     ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame,
     ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
-    use_toast, use_toast_provider,
+    use_toast_provider,
 };
 use crate::types::{
     AreaVisitInfo, LogFileInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo, UiSessionState,
@@ -66,7 +66,7 @@ fn header_logo() -> Asset {
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub fn App() -> Element {
-    let _toast_manager = use_toast_provider();
+    let toast = use_toast_provider();
     let _parsely_upload_manager = use_parsely_upload_provider();
     let mut parsely_upload = use_parsely_upload();
 
@@ -323,7 +323,7 @@ pub fn App() -> Element {
 
     // Listen for profile auto-switch events (profile match conditions). The backend has
     // already switched and reloaded the overlays, so unsaved style edits can't be kept
-    let mut profile_switch_toast = use_toast();
+    let mut profile_switch_toast = toast;
     api::use_tauri_event("profile-auto-switched", move |_event: JsValue| {
         if profile_guard.is_dirty() {
             profile_switch_toast.show(
@@ -405,7 +405,7 @@ pub fn App() -> Element {
         }
     });
 
-    let mut update_failed_toast = use_toast();
+    let mut update_failed_toast = toast;
     api::use_tauri_event("update-failed", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Some(msg) = payload.as_string()
@@ -415,7 +415,7 @@ pub fn App() -> Element {
         let _ = update_installing.try_write().map(|mut w| *w = false);
     });
 
-    let mut hotkeys_toast = use_toast();
+    let mut hotkeys_toast = toast;
     api::use_tauri_event("hotkeys-unavailable", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Some(msg) = payload.as_string()
@@ -465,12 +465,12 @@ pub fn App() -> Element {
         }
     });
 
-    let mut auto_hidden_toast = use_toast();
+    let mut auto_hidden_toast = toast;
     api::use_tauri_event("overlays-auto-hidden-toast", move |_event: JsValue| {
         auto_hidden_toast.show("Overlays are currently auto-hidden", ToastSeverity::Info);
     });
 
-    let mut tray_toast = use_toast();
+    let mut tray_toast = toast;
     api::use_tauri_event("tray-toast", move |event: JsValue| {
         let payload = js_sys::Reflect::get(&event, &"payload".into()).unwrap_or_default();
         let field = |i: u32| js_sys::Reflect::get_u32(&payload, i).unwrap_or_default();
@@ -545,7 +545,7 @@ pub fn App() -> Element {
     });
 
     let restart_watcher = move |_| {
-        let mut toast = use_toast();
+        let mut toast = toast;
         spawn(async move {
             match api::restart_watcher().await {
                 Ok(()) => is_live_tailing.set(true),
@@ -557,7 +557,7 @@ pub fn App() -> Element {
         });
     };
     let resume_live = move |_| {
-        let mut toast = use_toast();
+        let mut toast = toast;
         spawn(async move {
             if let Err(err) = api::resume_live_tailing().await {
                 toast.show(format!("Failed to resume live tailing: {}", err), ToastSeverity::Normal);
@@ -664,7 +664,7 @@ pub fn App() -> Element {
                                     disabled: update_installing(),
                                     onclick: move |_| {
                                         update_installing.set(true);
-                                        let mut toast = use_toast();
+                                        let mut toast = toast;
                                         spawn(async move {
                                             if let Err(e) = api::install_update().await {
                                                 toast.show(format!("Update failed: {}", e), ToastSeverity::Critical);
@@ -758,7 +758,7 @@ pub fn App() -> Element {
                                     title: if is_visible { "Hide overlays" } else { "Show overlays" },
                                     disabled: !any_enabled,
                                     onclick: move |_| {
-                                        let mut toast = use_toast();
+                                        let mut toast = toast;
                                         spawn(async move {
                                             if api::toggle_visibility(is_visible).await {
                                                 overlays_visible.set(!is_visible);
@@ -776,7 +776,7 @@ pub fn App() -> Element {
                                         class: "offscreen-alert",
                                         title: "Some overlays are off screen. Click to return them to their default positions",
                                         onclick: move |_| {
-                                            let mut toast = use_toast();
+                                            let mut toast = toast;
                                             spawn(async move {
                                                 match api::reset_offscreen_overlays().await {
                                                     Ok(_) => offscreen.set(Vec::new()),
@@ -800,7 +800,7 @@ pub fn App() -> Element {
                                     class: if is_move_mode { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
                                     title: if is_move_mode { "Lock overlays" } else { "Unlock overlays (move/resize)" },
                                     disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
-                                    onclick: move |_| { let mut toast = use_toast(); spawn(async move {
+                                    onclick: move |_| { let mut toast = toast; spawn(async move {
                                         match api::toggle_move_mode().await {
                                             Ok(new_mode) => {
                                                 move_mode.set(new_mode);
@@ -818,7 +818,7 @@ pub fn App() -> Element {
                                         title: "Rearrange raid frames",
                                         disabled: !is_visible || is_move_mode || overlays_auto_hidden,
                                         onclick: move |_| {
-                                            let mut toast = use_toast();
+                                            let mut toast = toast;
                                             spawn(async move {
                                                 match api::toggle_raid_rearrange().await {
                                                     Ok(new_mode) => rearrange_mode.set(new_mode),
@@ -834,7 +834,7 @@ pub fn App() -> Element {
                                             title: "Read player names off the game's raid frames (OCR)",
                                             disabled: !is_visible || overlays_auto_hidden,
                                             onclick: move |_| {
-                                                let mut toast = use_toast();
+                                                let mut toast = toast;
                                                 spawn(async move {
                                                     if let Err(err) = api::detect_raid_names().await {
                                                         toast.show(format!("Couldn't run name recognition: {err}"), ToastSeverity::Normal);
@@ -867,7 +867,7 @@ pub fn App() -> Element {
                                         let selected = selected.clone();
                                         let previous = active_profile();
                                         active_profile.set(Some(selected.clone()));
-                                        let mut toast = use_toast();
+                                        let mut toast = toast;
                                         spawn(async move {
                                             if let Err(err) = api::load_profile(&selected).await {
                                                 active_profile.set(previous);
@@ -1080,7 +1080,7 @@ pub fn App() -> Element {
                                 title: if is_visible { "Hide all overlays" } else { "Show enabled overlays" },
                                 disabled: !any_enabled,
                                 onclick: move |_| {
-                                    let mut toast = use_toast();
+                                    let mut toast = toast;
                                     spawn(async move {
                                         if api::toggle_visibility(is_visible).await {
                                             overlays_visible.set(!is_visible);
@@ -1098,7 +1098,7 @@ pub fn App() -> Element {
                                 class: if is_move_mode { "btn btn-control btn-unlocked" } else { "btn btn-control btn-locked" },
                                 title: if is_move_mode { "Lock overlays in place" } else { "Unlock overlays to move and resize them" },
                                 disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
-                                onclick: move |_| { let mut toast = use_toast(); spawn(async move {
+                                onclick: move |_| { let mut toast = toast; spawn(async move {
                                     match api::toggle_move_mode().await {
                                         Ok(new_mode) => {
                                             move_mode.set(new_mode);
@@ -1114,7 +1114,7 @@ pub fn App() -> Element {
                                 class: if is_rearrange { "btn btn-control btn-rearrange btn-active" } else { "btn btn-control btn-rearrange" },
                                 title: "Drag raid frames into a new order",
                                 disabled: !is_visible || !raid_on || is_move_mode || overlays_auto_hidden,
-                                onclick: move |_| { let mut toast = use_toast(); spawn(async move {
+                                onclick: move |_| { let mut toast = toast; spawn(async move {
                                     match api::toggle_raid_rearrange().await {
                                         Ok(new_mode) => {
                                             rearrange_mode.set(new_mode);
@@ -1131,7 +1131,7 @@ pub fn App() -> Element {
                                     title: "Read player names off the game's raid frames (OCR)",
                                     disabled: !is_visible || !raid_on || overlays_auto_hidden,
                                     onclick: move |_| {
-                                    let mut toast = use_toast();
+                                    let mut toast = toast;
                                     spawn(async move {
                                         if let Err(err) = api::detect_raid_names().await {
                                             toast.show(format!("Couldn't run name recognition: {err}"), ToastSeverity::Normal);
@@ -1324,7 +1324,7 @@ pub fn App() -> Element {
                                 checked: hide_small_log_files(),
                                 on_change: move |checked: bool| {
                                     hide_small_log_files.set(checked);
-                                    let mut toast = use_toast();
+                                    let mut toast = toast;
                                     spawn(async move {
                                         if let Err(err) = api::patch_config(|cfg| {
                                             cfg.hide_small_log_files = checked;

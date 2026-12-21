@@ -13,6 +13,7 @@ use crate::components::{ToastSeverity, use_toast};
 
 #[component]
 pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<String>) -> Element {
+    let toast = use_toast();
     let mut open = use_signal(|| false);
     let mut alacrity = use_signal(|| 0.0f32);
     let mut latency = use_signal(|| 0i16);
@@ -39,7 +40,7 @@ pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<Strin
     });
     let save = move || {
         let (a, l, p) = (alacrity(), latency(), presets());
-        let mut toast = use_toast();
+        let mut toast = toast;
         spawn(async move {
             if let Err(err) = api::patch_config(|cfg| {
                 cfg.alacrity_percent = a;
@@ -253,6 +254,7 @@ pub fn OpTimerControl(
     /// The service ignores timer commands outside live tailing
     live: bool,
 ) -> Element {
+    let toast = use_toast();
     let secs = op_timer_secs();
     let running = op_timer_running();
     let started = secs > 0 || running;
@@ -272,7 +274,7 @@ pub fn OpTimerControl(
                 title: if !live { "Only available while live" } else if running { "Pause" } else if started { "Resume" } else { "Start operation timer" },
                 onclick: move |e| {
                     e.stop_propagation();
-                    let mut toast = use_toast();
+                    let mut toast = toast;
                     spawn(async move {
                         let result = if running { api::stop_operation_timer().await } else { api::start_operation_timer().await };
                         if let Err(err) = result {
@@ -289,7 +291,7 @@ pub fn OpTimerControl(
                     title: "Reset",
                     onclick: move |e| {
                         e.stop_propagation();
-                        let mut toast = use_toast();
+                        let mut toast = toast;
                         spawn(async move {
                             if let Err(err) = api::reset_operation_timer().await {
                                 toast.show(format!("Operation timer: {err}"), ToastSeverity::Normal);
