@@ -7,8 +7,9 @@ pub struct TimerDisplay {
     /// Off is the opt-out: no model, fixed bars, the timers as they were before the rework
     #[serde(default = "default_true")]
     pub dynamic_timers: bool,
-    /// Shaded window, hold at zero and slot freeze in the last 10s. Off shows the raw forecast
-    #[serde(default = "default_true")]
+    /// Shaded window, hold at zero and slot freeze in the last 10s. Off shows the raw forecast.
+    /// Not a user setting: tests and tools turn it off
+    #[serde(skip, default = "default_true")]
     pub smooth_model_bars: bool,
     /// For one GCD, dimmed with an X. Off removes it at once
     #[serde(default = "default_true")]

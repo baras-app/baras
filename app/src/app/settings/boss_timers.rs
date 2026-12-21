@@ -18,10 +18,7 @@ pub(super) fn BossTimersSection() -> Element {
                 hint: "Bars follow the boss's actual ability order",
                 checked: current.dynamic_timers,
                 on_change: move |on: bool| {
-                    Config::save("settings", move |cfg| {
-                        cfg.timer_display.dynamic_timers = on;
-                        cfg.timer_display.smooth_model_bars = on;
-                    });
+                    Config::save("settings", move |cfg| cfg.timer_display.dynamic_timers = on);
                 },
                 span { class: "tag", "Beta" }
             }
