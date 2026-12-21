@@ -1,9 +1,5 @@
-//! Character roster for the Characters tab.
-//!
-//! A character is a (name, server) pair. Everything the logs can tell
-//! (classes played, kills, last session, lockouts) is derived from the
-//! `PullIndex` on every query; the user-owned half (crew skills, guild, note,
-//! overrides) is `CharacterStore`, one JSON file a re-parse never touches.
+//! A character is a (name, server) pair. What the logs tell (classes, kills, lockouts) is derived from the
+//! `PullIndex` on every query; the user-owned half is `CharacterStore`, which a re-parse never touches.
 
 mod lockouts;
 mod roster;

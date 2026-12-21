@@ -1,16 +1,9 @@
-//! Unified trigger system for timers, phases, and counters.
-//!
-//! This module provides a single `Trigger` enum that replaces the previously
-//! separate `TimerTrigger`, `PhaseTrigger`, and `CounterTrigger` types.
-//! Each system only responds to the trigger variants it supports.
-
 mod matchers;
 mod position;
 
 pub use matchers::{AbilitySelector, EffectSelector, EntitySelector, EntitySelectorExt};
 pub use position::{PositionAxis, PositionConstraint, PositionEntity, PositionOp, matches_position_constraints};
 
-// Re-export EntityFilter for use in triggers
 pub use baras_types::{ChargeDirection, EntityFilter, MitigationType};
 
 use crate::dsl::EntityDefinition;
@@ -19,11 +12,7 @@ use crate::dsl::EntityDefinition;
 // Trigger Kind (discriminant-only enum for indexing)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Lightweight discriminant of a [`Trigger`] variant, used as an index key.
-///
-/// Each variant maps 1:1 to a `Trigger` variant (except `AnyOf`, which is
-/// expanded into its constituent kinds). `CombatTime` covers both
-/// `CombatStart` and `TimeElapsed` since they are evaluated together.
+/// `AnyOf` expands into its constituent kinds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TriggerKind {
     CombatTime, // CombatStart + TimeElapsed
@@ -59,17 +48,10 @@ pub enum TriggerKind {
 
 pub use baras_types::Trigger;
 
-/// Trigger matching that needs core types (`TriggerKind`, the entity roster).
 /// Everything else is an inherent method on `baras_types::Trigger`.
 pub trait TriggerExt {
-    /// Collect all [`TriggerKind`]s this trigger can match.
-    ///
-    /// For simple variants this is a single kind. For `AnyOf`, each nested
-    /// condition's kinds are collected recursively.
     fn collect_kinds(&self, out: &mut Vec<TriggerKind>);
 
-    /// Check if trigger matches boss HP crossing below a threshold.
-    /// The entity whose HP changed must match the selector.
     fn matches_boss_hp_below(
         &self,
         entities: &[EntityDefinition],
@@ -79,8 +61,7 @@ pub trait TriggerExt {
         new_hp: f32,
     ) -> bool;
 
-    /// Check if trigger matches boss HP crossing above a threshold.
-    /// Used for heal-check mechanics.
+    /// Heal-check mechanics
     fn matches_boss_hp_above(
         &self,
         entities: &[EntityDefinition],
@@ -90,13 +71,10 @@ pub trait TriggerExt {
         new_hp: f32,
     ) -> bool;
 
-    /// Check if trigger matches NPC first appearing.
     fn matches_npc_appears(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: &str) -> bool;
 
-    /// Check if trigger matches entity death.
     fn matches_entity_death(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: &str) -> bool;
 
-    /// Check if trigger matches target set (NPC targeting something).
     fn matches_target_set(&self, entities: &[EntityDefinition], source_npc_id: i64, source_name: Option<&str>) -> bool;
 }
 
@@ -148,18 +126,16 @@ impl TriggerExt for Trigger {
     ) -> bool {
         match self {
             Self::BossHpBelow { hp_percent, selector } => {
-                // Check HP threshold crossing
                 let crossed = old_hp > *hp_percent && new_hp <= *hp_percent + 0.01;
                 if !crossed {
                     return false;
                 }
 
-                // No selector = any boss crossing threshold
+                // No selector = any boss
                 if selector.is_empty() {
                     return true;
                 }
 
-                // Match via roster alias → NPC ID → name
                 selector.matches_with_roster(entities, npc_id, Some(entity_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -179,18 +155,16 @@ impl TriggerExt for Trigger {
     ) -> bool {
         match self {
             Self::BossHpAbove { hp_percent, selector } => {
-                // Check HP threshold crossing
                 let crossed = old_hp < *hp_percent && new_hp >= *hp_percent - 0.01;
                 if !crossed {
                     return false;
                 }
 
-                // No selector = any boss crossing threshold
+                // No selector = any boss
                 if selector.is_empty() {
                     return true;
                 }
 
-                // Match via roster alias → NPC ID → name
                 selector.matches_with_roster(entities, npc_id, Some(entity_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -203,11 +177,9 @@ impl TriggerExt for Trigger {
     fn matches_npc_appears(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: &str) -> bool {
         match self {
             Self::NpcAppears { selector, .. } => {
-                // Require explicit filter for NPC appears
                 if selector.is_empty() {
                     return false;
                 }
-                // Match via roster alias → NPC ID → name
                 selector.matches_with_roster(entities, npc_id, Some(entity_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -220,11 +192,9 @@ impl TriggerExt for Trigger {
     fn matches_entity_death(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: &str) -> bool {
         match self {
             Self::EntityDeath { selector, .. } => {
-                // Empty selector = any death
                 if selector.is_empty() {
                     return true;
                 }
-                // Match via roster alias → NPC ID → name
                 selector.matches_with_roster(entities, npc_id, Some(entity_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -237,7 +207,6 @@ impl TriggerExt for Trigger {
     fn matches_target_set(&self, entities: &[EntityDefinition], source_npc_id: i64, source_name: Option<&str>) -> bool {
         match self {
             Self::TargetSet { selector, .. } => {
-                // Require explicit filter
                 if selector.is_empty() {
                     return false;
                 }

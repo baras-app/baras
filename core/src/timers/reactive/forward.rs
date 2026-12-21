@@ -5,7 +5,6 @@
 use super::super::data::HpOp;
 use super::{DEFAULT_LOCKOUT, IMPOSSIBLE, NpcModel, Prediction, Step, allowed, hold, is_off_gcd};
 
-/// One ability on the priority board, in model seconds
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct BoardRow {
     pub id: i64,
@@ -20,11 +19,9 @@ pub(crate) struct BoardRow {
     /// How long its cast keeps the boss busy
     pub hold: f64,
     pub last: Option<f64>,
-    /// Castable in the current phase
     pub usable: bool,
 }
 
-/// The boss's current turn (id, start, end of its hold) and its priority board
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Board {
     pub turn: Option<(i64, f64, f64)>,
@@ -170,7 +167,6 @@ fn apart(model: &NpcModel, a: usize, b: usize) -> bool {
 }
 
 impl NpcModel {
-    /// The forward-played prediction, or None when forward play does not apply to this ability
     pub(super) fn play_forward(
         &mut self,
         index: usize,
@@ -422,7 +418,7 @@ impl NpcModel {
                     .then((Some(a.0) == cast_by).cmp(&(Some(b.0) == cast_by)))
             })
             .map(|(i, t)| (self.src(i).id, t, t + hold(self.src(i))));
-        // played on the model's own state, restored below
+        // restored below
         fwd.last_cast.clone_from(&self.last_cast);
         fwd.ready_at.clone_from(&self.ready_at);
         fwd.group_free.clone_from(&self.group_free);

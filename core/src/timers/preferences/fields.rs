@@ -1,14 +1,12 @@
-//! Cosmetic timer fields a player sets as preferences, applied on top of the bundled definition.
-//!
-//! A field is cosmetic when changing it cannot affect another timer, a phase, a counter or the boss
-//! model. Optional definition values are stored with an explicit "none": an empty string for text,
-//! `0` for the icon and `0.0` for the alert countdown, so clearing a value is not read as unset.
+//! A field is cosmetic when changing it cannot affect another timer, a phase, a counter or the boss model. Optional
+//! values are stored with an explicit "none" (empty string for text, `0` for the icon, `0.0` for the alert
+//! countdown), so clearing a value is not read as unset.
 
 use super::{TimerPreference, TimerPreferences};
 use crate::dsl::BossTimerDefinition;
 use crate::timers::{TimerDefinition, TimerDisplayTarget};
 
-/// Preference field names, as serialized and as the editor reports them
+/// As serialized and as the editor reports them
 pub const COSMETIC_FIELDS: [&str; 13] = [
     "audio_file",
     "audio_offset",
@@ -43,19 +41,16 @@ fn decode_countdown(v: f32) -> Option<f32> {
     (v != 0.0).then_some(v)
 }
 
-/// `Some(edited)` when it differs from `base`
 fn changed<T: PartialEq + Clone>(base: &T, edited: &T) -> Option<T> {
     (base != edited).then(|| edited.clone())
 }
 
-/// The text on the bar: the display text, else the name
 fn shown_text(t: &BossTimerDefinition) -> &str {
     t.display_text.as_deref().unwrap_or(&t.name)
 }
 
-/// Display text compared as shown: none when the bar reads the same, `""` (the timer's own name)
-/// when it was cleared on the bundled name, else the shown text itself. A renamed copy's name is not
-/// the timer's own name once the copy is gone
+/// None when the bar reads the same, `""` (the timer's own name) when cleared on the bundled name, else the shown
+/// text. A renamed copy's name is not the timer's own name once the copy is gone
 fn display_text_diff(base: &BossTimerDefinition, edited: &BossTimerDefinition) -> Option<String> {
     let shown = shown_text(edited);
     if shown == shown_text(base) {
@@ -72,7 +67,6 @@ fn display_text_diff(base: &BossTimerDefinition, edited: &BossTimerDefinition) -
 // ═══════════════════════════════════════════════════════════════════════════
 
 impl TimerPreference {
-    /// The cosmetic fields of `edited` that differ from `base`
     pub fn from_diff(base: &BossTimerDefinition, edited: &BossTimerDefinition) -> TimerPreference {
         TimerPreference {
             audio_file: (base.audio.file != edited.audio.file).then(|| encode_text(&edited.audio.file)),
@@ -95,7 +89,6 @@ impl TimerPreference {
         }
     }
 
-    /// Whether any cosmetic field is set
     pub fn has_cosmetic(&self) -> bool {
         self.audio_file.is_some()
             || self.countdown_start.is_some()
@@ -112,7 +105,7 @@ impl TimerPreference {
             || self.note.is_some()
     }
 
-    /// Unset one field by name (`COSMETIC_FIELDS`, `enabled` or `audio_enabled`); false if unknown
+    /// `COSMETIC_FIELDS`, `enabled` or `audio_enabled`; false if unknown
     pub fn clear_field(&mut self, field: &str) -> bool {
         match field {
             "audio_file" => self.audio_file = None,
@@ -135,7 +128,6 @@ impl TimerPreference {
         true
     }
 
-    /// The cosmetic fields this preference sets, by name
     pub fn cosmetic_fields(&self) -> Vec<&'static str> {
         let mut probe = self.clone();
         COSMETIC_FIELDS
@@ -148,7 +140,7 @@ impl TimerPreference {
             .collect()
     }
 
-    /// Replace every cosmetic field with `from`'s (unset where `from` leaves it unset)
+    /// Unset where `from` leaves it unset
     pub fn replace_cosmetic(&mut self, from: &TimerPreference) {
         let keep = (self.enabled, self.audio_enabled, self.roles.take());
         *self = TimerPreference {
@@ -159,7 +151,6 @@ impl TimerPreference {
         };
     }
 
-    /// Take each field of `other` that this preference leaves unset
     pub fn fill_unset(&mut self, other: &TimerPreference) {
         fn fill<T: Clone>(mine: &mut Option<T>, theirs: &Option<T>) {
             if mine.is_none() {
@@ -184,7 +175,6 @@ impl TimerPreference {
         fill(&mut self.note, &other.note);
     }
 
-    /// Write every set cosmetic field onto `t`
     pub fn apply_to(&self, t: &mut BossTimerDefinition) {
         if let Some(v) = &self.audio_file {
             t.audio.file = decode_text(v);
@@ -228,7 +218,7 @@ impl TimerPreference {
     }
 }
 
-/// Copy every preference field (cosmetic, enabled, audio on/off, roles) from `base` onto `t`
+/// Every preference field: cosmetic, enabled, audio on/off, roles
 pub fn reset_cosmetic(t: &mut BossTimerDefinition, base: &BossTimerDefinition) {
     t.audio.file = base.audio.file.clone();
     t.audio.countdown_start = base.audio.countdown_start;
@@ -252,10 +242,9 @@ pub fn reset_cosmetic(t: &mut BossTimerDefinition, base: &BossTimerDefinition) {
 // Resolved values for a running timer
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// A timer's cosmetic values with the player's preferences applied
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimerLook {
-    /// Shown on the bar: the display text, else the timer's name
+    /// The display text, else the timer's name
     pub name: String,
     pub alert_on: baras_types::AlertTrigger,
     pub audio_offset: u8,
@@ -273,7 +262,6 @@ pub struct TimerLook {
 }
 
 impl TimerPreferences {
-    /// The definition's cosmetic values with this player's preferences applied
     pub fn look(&self, def: &TimerDefinition) -> TimerLook {
         let key = Self::key_for_definition(def);
         let p = self.timers.get(&key);

@@ -18,8 +18,7 @@ pub fn onedrive_roots() -> Vec<PathBuf> {
         .collect()
 }
 
-/// True when `path` is one of `roots` or inside one, comparing whole path
-/// components without regard to case (Windows paths are case-insensitive)
+/// Whole path components, case-insensitive (Windows paths)
 pub fn is_under_onedrive(path: &Path, roots: &[PathBuf]) -> bool {
     let lower = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
     let path = lower(path);

@@ -11,8 +11,6 @@ use crate::history::runs::{BuiltRun, RunSource, apply_meta, build_runs, run_deta
 use crate::history::store::{LogHistory, PullRecord, TrashRecord, history_file_name};
 
 impl PullIndex {
-    /// Operation runs under `filter`, newest first, with the user's tags and
-    /// note attached by `meta`.
     pub fn runs(&self, catalog: &AreaCatalog, filter: &PullFilter, meta: &LibraryMeta) -> Vec<RunSummary> {
         let filter = &*self.resolved(filter);
         let mut out: Vec<RunSummary> = self
@@ -25,8 +23,7 @@ impl PullIndex {
         out
     }
 
-    /// One run's recap by its key: bosses, players and pulls. The pull and
-    /// trash records come from the history files of every log the run touches.
+    /// Pull and trash records come from the history files of every log the run touches.
     pub fn run_detail(
         &self,
         log_filename: &str,
@@ -69,7 +66,6 @@ impl PullIndex {
         Some(run_detail(run.summary, rows, &records, &trash, run.window, catalog))
     }
 
-    /// The run each pull of one log belongs to.
     pub fn run_links(&self, log_filename: &str, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<RunLink> {
         self.built_runs(catalog, meta)
             .iter()
@@ -92,14 +88,12 @@ impl PullIndex {
             .collect()
     }
 
-    /// Runs across every log, with the user's tags and note attached. A run
-    /// merged from several logs keeps whichever of its old keys carries them.
+    /// A run merged from several logs keeps whichever of its old keys carries the tags and note.
     pub(super) fn built_runs(&self, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<BuiltRun<'_>> {
         self.runs_over(&self.sorted_logs(), catalog, meta)
     }
 
-    /// Logs by history filename, so equal-time visits chain the same way on
-    /// every query. `BuiltRun::srcs` index into this order.
+    /// By history filename, so equal-time visits chain the same way every query; `BuiltRun::srcs` index this.
     fn sorted_logs(&self) -> Vec<(&str, &IndexedLog)> {
         let mut logs: Vec<(&str, &IndexedLog)> = self.logs.iter().map(|(n, l)| (n.as_str(), l)).collect();
         logs.sort_by_key(|(name, _)| *name);

@@ -9,7 +9,6 @@ use super::npc::{Board, NpcModel};
 use crate::game_data::Difficulty;
 use crate::signal_processor::GameSignal;
 
-/// What the model says about the next cast of a timer's ability
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Forecast {
     /// No live NPC with a model for it, or the prediction is contested: keep the static duration
@@ -25,7 +24,6 @@ pub(crate) enum Forecast {
 
 pub(crate) struct ReactiveTracker {
     models: AreaModels,
-    /// Live NPC entity → its model
     instances: HashMap<i64, NpcModel>,
     hp: HashMap<i64, f64>,
     combat_start: Option<NaiveDateTime>,

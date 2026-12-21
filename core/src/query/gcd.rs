@@ -1,5 +1,3 @@
-//! Crit shares and GCD press intervals for one player (training dummy view).
-
 use std::collections::HashMap;
 
 use baras_types::{AbilityInterval, GcdAnalysis, GcdPress};
@@ -41,7 +39,6 @@ impl EncounterQuery<'_> {
         Ok((0.0, 0.0))
     }
 
-    /// A player's on-GCD presses and the time between them.
     pub async fn query_gcd_analysis(&self, source_name: &str) -> Result<GcdAnalysis, String> {
         let mut presses = self.player_presses(source_name, IN_COMBAT, false).await?;
         let woven = player_off_gcd(&presses.iter().map(|p| (p.0, p.1)).collect::<Vec<_>>());
@@ -54,7 +51,6 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// Value at quantile `q` (0-1) of an ascending slice
 fn quantile(sorted: &[f32], q: f32) -> f32 {
     sorted[((sorted.len() - 1) as f32 * q) as usize]
 }

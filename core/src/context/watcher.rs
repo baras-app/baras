@@ -7,7 +7,7 @@ use tokio::sync::mpsc::{self, Receiver};
 #[derive(Debug, PartialEq)]
 pub enum DirectoryEvent {
     NewFile(PathBuf),
-    /// File was modified (grew in size) - useful for re-checking character on empty files
+    /// Grew in size; re-checks the character on empty files
     FileModified(PathBuf),
     FileRemoved(PathBuf),
     DirectoryIndexed {
@@ -63,10 +63,8 @@ impl DirectoryWatcher {
     }
 }
 
-/// `classify_event` with paths rebuilt under `dir`, the folder as configured.
-/// The watch is non-recursive, so the file name is all that varies; this
-/// keeps a symlinked folder's real path (FSEvents) from looking like a
-/// different log to the index and the rescan.
+/// The watch is non-recursive, so only the file name varies; keeps a symlinked folder's real path
+/// (FSEvents) from looking like a different log to the index and the rescan.
 pub fn classify_event_in(event: Event, dir: &Path) -> Option<DirectoryEvent> {
     let under = |p: PathBuf| p.file_name().map_or(p.clone(), |name| dir.join(name));
     Some(match classify_event(event)? {
@@ -77,9 +75,7 @@ pub fn classify_event_in(event: Event, dir: &Path) -> Option<DirectoryEvent> {
     })
 }
 
-/// Process a filesystem event and convert to DirectoryEvent if relevant.
-/// This method is intentionally non-blocking - it immediately returns without
-/// waiting for file content or any other condition.
+/// Non-blocking: never waits for file content.
 pub fn classify_event(event: Event) -> Option<DirectoryEvent> {
     match event.kind {
         EventKind::Create(_) => {
@@ -115,8 +111,6 @@ pub fn classify_event(event: Event) -> Option<DirectoryEvent> {
                 .map(DirectoryEvent::NewFile);
         }
         EventKind::Modify(_) => {
-            // File was modified - emit event so service can re-check character
-            // on files that were previously empty or missing character data
             for path in event.paths {
                 if is_combat_log(&path) {
                     tracing::debug!(path = %path.display(), "Log file modified");
@@ -143,7 +137,6 @@ pub(crate) fn is_combat_log(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Build the index using a disk cache. Only re-opens files that are new or changed.
 pub fn build_index_cached(dir: &Path, cache_path: &Path) -> Result<(DirectoryIndex, Option<PathBuf>), String> {
     let index = DirectoryIndex::build_index_cached(dir, cache_path)
         .map_err(|e| format!("Failed to build cached file index: {}", e))?;
@@ -152,7 +145,6 @@ pub fn build_index_cached(dir: &Path, cache_path: &Path) -> Result<(DirectoryInd
     Ok((index, newest))
 }
 
-/// Quick-index only the newest file in the directory.
 pub fn build_index_newest(dir: &Path) -> Result<(DirectoryIndex, Option<PathBuf>), String> {
     DirectoryIndex::build_index_newest(dir).map_err(|e| format!("Failed to quick-index newest file: {}", e))
 }

@@ -1,11 +1,9 @@
 use crate::context::IStr;
 
-/// Context from the triggering event, used for `{source}` / `{target}` / `{n}` template substitution.
 #[derive(Debug, Clone, Copy)]
 pub struct TriggerContext {
     pub source_name: IStr,
     pub target_name: IStr,
-    /// Set for `per_source` timers
     pub caster_number: Option<usize>,
 }
 

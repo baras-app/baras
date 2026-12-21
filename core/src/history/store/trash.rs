@@ -45,8 +45,7 @@ pub(super) fn totals_of(m: &PlayerMetrics) -> Totals {
     }
 }
 
-/// Instanced non-boss fights with any damage dealt or taken, capped at
-/// `MAX_TRASH`. Open world, PvP and dummies are never kept.
+/// Instanced non-boss fights with any damage, capped at `MAX_TRASH`; open world, PvP and dummies never kept.
 pub(super) fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> {
     summaries
         .iter()

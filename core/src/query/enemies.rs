@@ -8,7 +8,6 @@ use crate::game_data::effect_id;
 
 pub(super) const FROM_GROUP: &str = "source_entity_type IN ('Player', 'Companion') AND target_entity_type = 'Npc'";
 
-/// One enemy instance, from the group's first action on it to its last
 pub(super) struct EnemyInstance {
     pub id: i64,
     /// Its name, numbered by first appearance ("Name #2") when several

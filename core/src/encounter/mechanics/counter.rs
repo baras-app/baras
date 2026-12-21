@@ -1,15 +1,3 @@
-//! Counter increment and trigger checking logic.
-//!
-//! Counters track occurrences during boss encounters (e.g., add spawns, ability casts).
-//! This module handles detecting when counters should increment based on game events.
-//!
-//! Counters can operate in two modes:
-//! - **Manual triggers**: increment_on/decrement_on/reset_on fire on matching events
-//! - **Effect stack tracking**: automatically tracks the stack count of a specified effect
-//!
-//! All trigger matching delegates to the unified functions in `trigger_eval`
-//! to ensure consistent behavior across timers, phases, and counters.
-
 use baras_types::{EffectStackConfig, StackAggregation};
 use chrono::NaiveDateTime;
 
@@ -21,14 +9,12 @@ use crate::state::SessionCache;
 use crate::signal_processor::GameSignal;
 use crate::signal_processor::trigger_eval::{self, FilterContext};
 
-/// What a fired counter trigger does
 #[derive(Clone, Copy)]
 enum CounterOp {
-    /// `increment_on`: +1, or −1 / `set_value` as the counter is configured
+    /// +1, or −1 / `set_value` as the counter is configured
     Increment,
-    /// `decrement_on`
     Decrement,
-    /// `reset_on`: back to `initial_value`
+    /// Back to `initial_value`
     Reset,
 }
 
@@ -50,9 +36,7 @@ fn counter_changed(
 // Trigger Counter Evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check for counter increments/decrements based on the raw combat event AND accumulated signals.
-///
-/// Called once per event at the start of the counter↔phase evaluation loop.
+/// Called once per event at the start of the counter↔phase loop.
 pub fn check_counter_increments(
     event: &CombatEvent,
     cache: &mut SessionCache,
@@ -64,10 +48,7 @@ pub fn check_counter_increments(
     })
 }
 
-/// Check for counter increments/decrements based on NEW signals only (no event matching).
-///
-/// Called on each iteration of the counter↔phase fixed-point loop with only the
-/// signals produced since the last watermark, so nothing is counted twice.
+/// New signals only, on each iteration of the counter↔phase loop, so nothing is counted twice.
 pub fn check_counter_signal_triggers(
     cache: &mut SessionCache,
     new_signals: &[GameSignal],
@@ -81,8 +62,6 @@ pub fn check_counter_signal_triggers(
     })
 }
 
-/// Check for counter changes triggered by timer events (expires/starts/cancels).
-/// Called after TimerManager processes signals to handle timer→counter triggers.
 pub fn check_counter_timer_triggers(
     expired_timer_ids: &[String],
     started_timer_ids: &[String],
@@ -98,9 +77,7 @@ pub fn check_counter_timer_triggers(
     })
 }
 
-/// Evaluate the triggers of every trigger-driven counter, then apply the fired ones
-/// in order (increment, decrement, reset per counter). Triggers never read counter
-/// values, so evaluating them all before applying any gives the same result.
+/// Triggers never read counter values, so evaluating them all before applying any gives the same result.
 fn apply_fired_triggers(
     cache: &mut SessionCache,
     timestamp: NaiveDateTime,
@@ -158,14 +135,7 @@ fn apply_fired_triggers(
 // Effect Stack Counter Evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check for effect stack counter updates based on effect-related signals.
-///
-/// For counters with `track_effect_stacks` config, this:
-/// 1. Updates per-entity effect stack state from EffectApplied/EffectChargesChanged/EffectRemoved
-/// 2. Aggregates across entities matching the target filter
-/// 3. Emits CounterChanged if the aggregated value changed
-///
-/// Called after effect signals are emitted, before the counter↔phase fixed-point loop.
+/// Called after effect signals are emitted, before the counter↔phase loop.
 pub fn check_effect_stack_counters(
     cache: &mut SessionCache,
     signals: &[GameSignal],
@@ -190,7 +160,7 @@ pub fn check_effect_stack_counters(
         return Vec::new();
     }
 
-    // First pass: update per-entity stack state from signals (stacks None = removed)
+    // First pass: per-entity stack state (stacks None = removed)
     let mechanics = &mut cache.current_encounter_mut().mechanics;
     let mut state_changed = false;
     for signal in signals {
@@ -234,7 +204,6 @@ pub fn check_effect_stack_counters(
         return Vec::new();
     }
 
-    // Second pass: aggregate, then update counter values
     let enc = cache.current_encounter();
     let ctx = FilterContext::of(enc, local_player_id);
     let aggregated: Vec<(&CounterDefinition, u32)> = stack_counters
@@ -252,7 +221,6 @@ pub fn check_effect_stack_counters(
         .collect()
 }
 
-/// Aggregate effect stacks across entities matching the target filter.
 fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ctx: &FilterContext) -> u32 {
     let roster = &enc.roster;
     let stacks = enc

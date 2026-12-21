@@ -1,9 +1,6 @@
-//! Error types for timer operations
-
 use std::path::PathBuf;
 use thiserror::Error;
 
-/// Errors during timer definition loading
 #[derive(Debug, Error)]
 pub(crate) enum TimerError {
     #[error("failed to read boss model {path}")]

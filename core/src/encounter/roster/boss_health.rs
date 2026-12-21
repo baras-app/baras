@@ -7,38 +7,34 @@ use crate::game_data::Discipline;
 
 use super::PlayerInfo;
 
-/// Active shield state for overlay display
 #[derive(Debug, Clone)]
 pub struct ActiveShield {
     pub label: String,
     pub remaining: i64,
     pub total: i64,
-    /// Game icon to show beside the amount (see `ShieldDefinition::icon_id`)
+    /// See `ShieldDefinition::icon_id`
     pub icon_ability_id: Option<u64>,
 }
 
-/// Real-time boss health data for overlay display
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct OverlayHealthEntry {
-    /// Unique per-spawn entity id (NPC `log_id`). Disambiguates same-named entities.
+    /// NPC `log_id`: disambiguates same-named entities
     pub entity_id: i64,
     pub name: String,
     pub target_name: Option<String>,
-    /// Role of the targeted player (from their discipline), when known
+    /// From their discipline, when known
     #[serde(skip)]
     pub target_role: Option<crate::game_data::Role>,
     pub current: i32,
     pub max: i32,
-    /// Used for sorting by encounter order (not serialized)
+    /// Encounter order, for sorting
     #[serde(skip)]
     pub first_seen_at: Option<NaiveDateTime>,
-    /// HP threshold markers from entity definition
     #[serde(skip)]
     pub hp_markers: Vec<HpMarker>,
-    /// Active shields on this entity
     #[serde(skip)]
     pub active_shields: Vec<ActiveShield>,
-    /// HP% threshold at which this entity is "pushed" out of combat (from entity definition)
+    /// HP% at which this entity is "pushed" out of combat
     #[serde(skip)]
     pub pushes_at: Option<f32>,
 }
@@ -52,15 +48,13 @@ impl OverlayHealthEntry {
         }
     }
 
-    /// Whether this entity has been pushed out of combat (HP% at or below pushes_at threshold)
     pub fn is_pushed(&self) -> bool {
         self.pushes_at.is_some_and(|threshold| self.percent() <= threshold)
     }
 }
 
-/// Get boss health entries for overlay display. `disciplines` is the
-/// session-level registry (source of truth for player roles); the
-/// encounter's own player records are the fallback.
+/// `disciplines` is the session registry (source of truth for roles); the encounter's player records are the
+/// fallback.
 pub fn boss_health(enc: &CombatEncounter, disciplines: &HashMap<i64, PlayerInfo>) -> Vec<OverlayHealthEntry> {
     let Some(def) = enc.active_boss_definition() else {
         return Vec::new();
@@ -77,34 +71,32 @@ pub fn boss_health(enc: &CombatEncounter, disciplines: &HashMap<i64, PlayerInfo>
         .roster
         .npcs
         .values()
-        // Only show NPCs that have qualified once (took damage or had a
-        // shield applied). The flag is sticky for the encounter, so an NPC
-        // healed back to 100% remains visible instead of disappearing.
+        // Only NPCs that qualified once (took damage or got a shield); sticky, so one healed back to 100% stays
+        // visible
         .filter(|npc| entity_class_ids.contains(&npc.class_id) && npc.is_displayed)
         .filter(|npc| {
             !def.entity_for_id(npc.class_id)
                 .is_some_and(|e| e.stays_pushed(npc.lowest_hp_pct))
         })
         .map(|npc| {
-            // Look up entity definition for hp_markers and shields
             let entity_def = def.entity_for_id(npc.class_id);
             let hp_markers = entity_def
                 .map(|e| {
                     e.hp_markers
                         .iter()
                         .filter(|m| {
-                            // Difficulty tier filter (empty = all)
+                            // Empty = all
                             (m.difficulties.is_empty()
                                 || enc.ident.difficulty.as_ref().is_none_or(|d| {
                                     m.difficulties
                                         .iter()
                                         .any(|key| d.matches_config_key(key))
                                 }))
-                            // Group size filter (None = all sizes)
+                            // None = all sizes
                             && m.group_size.is_none_or(|req_size| {
                                 enc.ident.difficulty.is_none_or(|d| d.group_size() == req_size)
                             })
-                            // Encounter state conditions (empty = always shown)
+                            // Empty = always shown
                             && mechanics::evaluate_conditions(enc, &m.conditions)
                         })
                         .cloned()

@@ -1,8 +1,5 @@
-//! `~/.config/baras/library.json`: favorites, tags, notes and Parsely links.
-//!
-//! The one history file a re-parse never touches. Logs key by filename, pulls
-//! by `filename#start_ms` (see `PullRecord::start_ms`), so metadata follows
-//! the pull through definition changes and backfills.
+//! `~/.config/baras/library.json`: the one history file a re-parse never touches. Logs key by filename,
+//! pulls by `filename#start_ms`, so metadata follows the pull through definition changes and backfills.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -24,8 +21,7 @@ pub struct LibraryMeta {
     /// Operation runs, keyed by `filename#start_ms` of the run's first pull
     #[serde(default)]
     pub runs: BTreeMap<String, RunMeta>,
-    /// Content the user wants kept: a log holding any of these is never
-    /// auto-deleted or bulk-deleted (favorites are the per-log equivalent)
+    /// A log holding any of these is never auto- or bulk-deleted (favorites are the per-log equivalent)
     #[serde(default)]
     pub retain: Vec<ContentTag>,
 }
@@ -34,7 +30,6 @@ fn pull_key(filename: &str, start_ms: i64) -> String {
     format!("{filename}#{start_ms}")
 }
 
-/// `~/.config/baras/library.json`
 fn meta_path() -> PathBuf {
     crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -42,7 +37,6 @@ fn meta_path() -> PathBuf {
 }
 
 impl LibraryMeta {
-    /// Missing or unreadable file → empty store (and a warning, never a panic).
     pub fn load() -> Self {
         let path = meta_path();
         match std::fs::read(&path) {
@@ -54,8 +48,7 @@ impl LibraryMeta {
         }
     }
 
-    /// Atomic write (tmp + rename). Empty entries are dropped first so the
-    /// file only ever holds real user data.
+    /// Atomic; empty entries are dropped first so the file only holds real user data.
     pub fn save(&mut self) -> std::io::Result<()> {
         self.version = META_VERSION;
         self.logs.retain(|_, m| !m.is_empty());
@@ -95,7 +88,6 @@ impl LibraryMeta {
         }
     }
 
-    /// Tags on any run of one log, sorted and deduplicated
     pub fn run_tags_for_log(&self, filename: &str) -> Vec<String> {
         let prefix = format!("{filename}#");
         let mut tags: Vec<String> = self
@@ -109,7 +101,6 @@ impl LibraryMeta {
         tags
     }
 
-    /// Take `tag` off every run of one log; runs left with no meta are dropped
     pub fn remove_run_tag_for_log(&mut self, filename: &str, tag: &str) {
         let prefix = format!("{filename}#");
         self.runs.retain(|k, m| {
@@ -120,7 +111,6 @@ impl LibraryMeta {
         });
     }
 
-    /// Every tag used on any run, sorted, for the tag picker
     pub fn run_tags(&self) -> Vec<String> {
         let mut tags: Vec<String> = self.runs.values().flat_map(|m| m.tags.iter().cloned()).collect();
         tags.sort();
@@ -128,8 +118,7 @@ impl LibraryMeta {
         tags
     }
 
-    /// The user's tags and one-line note on a log. Tags are deduplicated and
-    /// the note capped; `save` drops the entry once nothing is left.
+    /// Tags are deduplicated and the note capped; `save` drops the entry once nothing is left.
     pub fn set_log_meta(&mut self, filename: &str, mut tags: Vec<String>, note: &str) {
         tags.retain(|t| !t.trim().is_empty());
         tags.dedup();
@@ -146,7 +135,6 @@ impl LibraryMeta {
         self.log_mut(filename).favorite = favorite;
     }
 
-    /// `(start_ms, meta)` for every pull of one log
     pub(crate) fn pulls_of(&self, filename: &str) -> impl Iterator<Item = (i64, &PullMeta)> {
         let prefix = format!("{filename}#");
         self.pulls
@@ -155,18 +143,16 @@ impl LibraryMeta {
             .filter_map(|(k, m)| k.rsplit_once('#')?.1.parse().ok().map(|ms| (ms, m)))
     }
 
-    /// Pulls of this log that carry their own Parsely link
     pub fn pull_parsely_count(&self, filename: &str) -> u32 {
         self.pull_parsely_links(filename).count() as u32
     }
 
-    /// `(start_ms, link)` for every pull of one log that was uploaded on its own
     pub fn pull_parsely_links(&self, filename: &str) -> impl Iterator<Item = (i64, &str)> {
         self.pulls_of(filename)
             .filter_map(|(ms, m)| m.parsely.as_ref().map(|p| (ms, p.link.as_str())))
     }
 
-    /// Link for one pull: its own upload first, else the whole-log upload
+    /// Its own upload first, else the whole-log upload
     pub fn parsely_link_for(&self, filename: &str, start_ms: i64) -> Option<&str> {
         self.pull(filename, start_ms)
             .and_then(|m| m.parsely.as_ref())
@@ -182,7 +168,6 @@ impl LibraryMeta {
         self.pull(filename, start_ms).is_some_and(|m| m.excluded)
     }
 
-    /// Hide or show a pull; an entry left with nothing is dropped
     pub fn set_pull_hidden(&mut self, filename: &str, start_ms: i64, hidden: bool) {
         self.pull_mut(filename, start_ms).excluded = hidden;
         let key = pull_key(filename, start_ms);
@@ -195,8 +180,7 @@ impl LibraryMeta {
         self.pull_mut(filename, start_ms).parsely = Some(upload);
     }
 
-    /// Adopt per-fight links found in pre-versioning history files. Existing
-    /// entries win. Returns true if anything was added.
+    /// Existing entries win. True if anything was added.
     pub fn merge_legacy_parsely<'a>(&mut self, links: impl IntoIterator<Item = (&'a str, i64, &'a str)>) -> bool {
         let mut changed = false;
         for (filename, start_ms, link) in links {
@@ -214,8 +198,7 @@ impl LibraryMeta {
         changed
     }
 
-    /// Forget everything about a deleted log (favorites excepted: a favorite is
-    /// never deleted, so this is only reached for non-favorites).
+    /// Favorites are never deleted, so this is only reached for non-favorites.
     pub(crate) fn remove_log(&mut self, filename: &str) {
         self.logs.remove(filename);
         let prefix = format!("{filename}#");

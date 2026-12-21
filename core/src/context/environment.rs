@@ -25,8 +25,7 @@ fn file() -> Option<PathBuf> {
     crate::paths::data_dir().map(|d| d.join(FILE_NAME))
 }
 
-/// Pick the environment before anything touches BARAS files: `--env <name>` from the
-/// command line, else the one saved in `config.toml`. Creates its folder.
+/// Before anything touches BARAS files: `--env <name>`, else the one saved in `config.toml`. Creates its folder.
 pub fn init(args: impl IntoIterator<Item = String>) {
     let mut args = args.into_iter();
     let mut flag = None;
@@ -59,8 +58,7 @@ fn saved_environment() -> Option<String> {
     table.get("game_environment")?.as_str().map(String::from)
 }
 
-/// Remove a non-Live environment's folder: its history, library, characters, caches and
-/// archived logs. Its log folder is the game's and stays. Never the one this run uses.
+/// History, library, characters, caches and archived logs; the game's log folder stays. Never the active one.
 pub fn delete(name: &str) -> Result<(), String> {
     let root = crate::paths::environments_dir().ok_or("No config folder")?;
     delete_in(&root, name, crate::paths::environment())
@@ -90,8 +88,7 @@ pub fn load(cfg: &mut AppConfig) {
     cfg.log_directory = env.log_directory;
 }
 
-/// On a non-Live environment, save the log directory to `environment.toml` and keep
-/// Live's in the `config.toml` table about to be written
+/// Saves the log directory to `environment.toml`, keeping Live's in the `config.toml` table about to be written
 pub fn write(table: &mut toml::Table, cfg: &AppConfig, config_path: &Path) -> Result<(), ConfigError> {
     match file() {
         Some(path) => write_to(&path, table, cfg, config_path),

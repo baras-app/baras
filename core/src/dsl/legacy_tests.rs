@@ -49,7 +49,6 @@ fn ids(path: &Path) -> Vec<String> {
         .collect()
 }
 
-/// (boss, timer, duration) of every timer the loader produces
 fn timers(file: &Path, user: &Path, legacy: bool) -> Vec<(String, String, f32)> {
     load_bosses_with_custom_legacy(file, Some(user), legacy)
         .unwrap()

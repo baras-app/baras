@@ -372,7 +372,6 @@ pub fn replay_timers(
         .with_model_removals();
     manager.set_preferences(preferences);
     manager.set_display(display);
-    // the replay records the board too
     manager.set_board_enabled(true);
     // A log resumed after a disconnect has no entry line to learn the player from
     if let Some(id) = local_player_id {

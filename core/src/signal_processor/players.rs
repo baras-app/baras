@@ -1,5 +1,3 @@
-//! Session-level player handling: local player identity, disciplines, gear and health
-
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::encounter::PlayerGear;
@@ -20,15 +18,13 @@ pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut SessionCac
     }
 }
 
-/// Handle DisciplineChanged events for player initialization and role detection.
 pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     if event.effect.type_id != effect_type_id::DISCIPLINECHANGED {
         return;
     }
 
-    // A discipline batch is sorted by entity ID, not by raid position and
-    // not with the local player first. Only update the identity established
-    // by AreaEntered or EnterCombat.
+    // A discipline batch is sorted by entity ID, not raid position or local player first: only update the identity
+    // from AreaEntered or EnterCombat
     if event.source_entity.log_id == cache.player.id {
         update_primary_player(event, cache);
         if cache.player_initialized {
@@ -40,10 +36,8 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, ou
         }
     }
 
-    // Register player discipline in session-level registry
     register_player_discipline(event, cache);
 
-    // Emit DisciplineChanged for ALL players (used for raid frame role detection)
     if event.effect.discipline_id != 0 {
         out.push(GameSignal::DisciplineChanged {
             entity_id: event.source_entity.log_id,
@@ -67,7 +61,6 @@ pub fn update_primary_player(event: &CombatEvent, cache: &mut SessionCache) {
 }
 
 pub fn register_player_discipline(event: &CombatEvent, cache: &mut SessionCache) {
-    // Only register actual players, not companions
     if event.source_entity.entity_type != EntityType::Player {
         return;
     }
@@ -91,8 +84,7 @@ pub fn register_player_discipline(event: &CombatEvent, cache: &mut SessionCache)
     }
 }
 
-/// 8.0 logs item rating (on DisciplineChanged) and durability for each group member at every pull
-/// start; the session registry keeps the latest, the current encounter its own copy.
+/// 8.0 logs item rating and durability for each group member at every pull start
 pub fn record_player_gear(event: &CombatEvent, cache: &mut SessionCache) {
     let amount = event.details.resource_amount;
     let is_rating = event.effect.type_id == effect_type_id::DISCIPLINECHANGED;
@@ -118,14 +110,9 @@ pub fn record_player_gear(event: &CombatEvent, cache: &mut SessionCache) {
     set(enc.roster.gear.entry(id).or_default());
 }
 
-/// Infer discipline from the abilities used by players whose discipline
-/// is unknown, narrowing the candidates until one is left. Enemy players in PvP never emit DisciplineChanged events,
-/// so this is the only way they get a discipline (and thus a role).
-/// Matches ability activations and damage/heal events, where the log's
-/// source entity is the ability's caster. Effect apply/remove lines are
-/// excluded: RemoveEffect is logged with the *affected* entity as source
-/// while naming the caster's ability, which would misattribute HoT/DoT
-/// recipients.
+/// Enemy PvP players never emit DisciplineChanged, so this is their only discipline source. Effect apply/remove lines
+/// are excluded: RemoveEffect names the *affected* entity as source with the caster's ability, which would
+/// misattribute HoT/DoT recipients.
 pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     let is_activation = event.effect.effect_id == effect_id::ABILITYACTIVATE;
     let is_damage_or_heal = event.effect.type_id == effect_type_id::APPLYEFFECT
@@ -178,8 +165,7 @@ pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut SessionCa
     });
 }
 
-/// Keep roster health and freshness current without changing roster
-/// membership: only events carrying a real health payload count.
+/// Never changes roster membership: only events carrying a real health payload count.
 pub fn update_registered_player_health(event: &CombatEvent, cache: &mut SessionCache) {
     for entity in [&event.source_entity, &event.target_entity] {
         if entity.entity_type != EntityType::Player || entity.health.1 <= 0 {

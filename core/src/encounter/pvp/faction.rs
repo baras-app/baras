@@ -1,9 +1,6 @@
-//! PvP friend/enemy inference
-//!
-//! PvP combat logs don't record teams, so factions are inferred transitively
-//! from damage and healing between players, seeded by the local player:
-//! damage always crosses factions, healing always stays within one. Once a
-//! player is classified they stay classified for the rest of the match.
+//! PvP logs don't record teams: factions are inferred transitively from player-to-player damage (crosses factions)
+//! and healing (stays within one), seeded by the local player. Once classified, a player stays classified for the
+//! match.
 
 use std::sync::Arc;
 
@@ -16,8 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::game_data::effect_id;
 
-/// Arena round outcome, decided the moment one team is fully dead
-/// (there are no battle rezzes in PvP, so a full team wipe is final).
+/// Decided the moment one team is fully dead (no battle rezzes in PvP, so a full team wipe is final).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PvpOutcome {
@@ -26,20 +22,15 @@ pub enum PvpOutcome {
     Unknown,
 }
 
-/// Entity ID → faction map, Arc-shared so FilterContexts can hold a cheap
-/// refcount clone across mutable-cache borrows (same pattern as
-/// `CombatEncounter::entity_positions`).
+/// Arc-shared so FilterContexts can hold a cheap clone across mutable-cache borrows.
 pub type PvpFactionMap = HashMap<i64, PvpFaction>;
 
-/// Transitive friend/enemy classifier for one PvP match.
 #[derive(Debug, Clone, Default)]
 pub struct PvpFactionTracker {
     factions: Arc<PvpFactionMap>,
 }
 
 impl PvpFactionTracker {
-    /// Observe a combat event and classify unknown players where possible.
-    /// Only player-to-player damage and healing carries faction information.
     pub fn observe(&mut self, event: &CombatEvent, local_player_id: i64) {
         let is_damage = event.effect.effect_id == effect_id::DAMAGE;
         if !is_damage && event.effect.effect_id != effect_id::HEAL {
@@ -61,9 +52,8 @@ impl PvpFactionTracker {
         self.observe_pair(src.log_id, tgt.log_id, is_damage, local_player_id);
     }
 
-    /// Core inference: damage ⇒ opposite factions, heal ⇒ same faction.
-    /// When exactly one endpoint is known, the other is classified.
-    /// Also used by the query layer to replay stored events.
+    /// When exactly one endpoint is known, the other is classified. Also used by the query layer to replay stored
+    /// events.
     pub(crate) fn observe_pair(&mut self, src_id: i64, tgt_id: i64, is_damage: bool, local_player_id: i64) {
         let src = self.faction_of(src_id, local_player_id);
         let tgt = self.faction_of(tgt_id, local_player_id);
@@ -82,7 +72,7 @@ impl PvpFactionTracker {
         }
     }
 
-    /// Faction of a player, if inferred. The local player is always friendly.
+    /// The local player is always friendly.
     pub fn faction_of(&self, entity_id: i64, local_player_id: i64) -> Option<PvpFaction> {
         if entity_id == local_player_id {
             return Some(PvpFaction::Friendly);
@@ -90,12 +80,10 @@ impl PvpFactionTracker {
         self.factions.get(&entity_id).copied()
     }
 
-    /// Borrow the underlying faction map (for entity-filter matching).
     pub fn map(&self) -> &PvpFactionMap {
         &self.factions
     }
 
-    /// Cheap refcount clone of the faction map (for FilterContext).
     pub fn share(&self) -> Arc<PvpFactionMap> {
         Arc::clone(&self.factions)
     }
@@ -148,7 +136,6 @@ mod tests {
 
         t.observe_pair(LOCAL, 10, false, LOCAL); // 10 = friend
         t.observe_pair(11, 10, true, LOCAL); // 11 damages friend → enemy
-        // A later contradictory event must not reclassify
         t.observe_pair(LOCAL, 11, false, LOCAL); // would say friend — ignored, both known
         assert_eq!(t.faction_of(11, LOCAL), Some(PvpFaction::Enemy));
     }

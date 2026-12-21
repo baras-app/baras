@@ -1,47 +1,38 @@
-//! The player's context for profile auto-switching, built from signals
-
 use super::profile_resolve::instance_context;
 use baras_types::{InstanceKind, ProfileContext, Role};
 
-/// Collects character, role and area as their signals arrive. Hands out a context only once
-/// character, role and area are known, and only when it differs from the last one handed out, so a
-/// zone-in (AreaEntered → PlayerInitialized → DisciplineChanged) asks for at most one switch, and
-/// the discipline batch the game writes on every EnterCombat repeats the context instead of switching.
+/// Hands out a context only once character, role and area are known and it changed, so a zone-in asks for
+/// at most one switch and the discipline batch the game writes on every EnterCombat doesn't switch.
 #[derive(Debug, Default)]
 pub struct ProfileContextTracker {
     character: Option<String>,
     role: Option<Role>,
-    /// Instance kind and group size, once an AreaEntered (or a restore) told us
     area: Option<(InstanceKind, Option<u8>)>,
     last: Option<ProfileContext>,
 }
 
 impl ProfileContextTracker {
-    /// Only records the name: PlayerInitialized is always followed by the local DisciplineChanged
     pub fn set_character(&mut self, name: &str) {
         if self.character.as_deref() != Some(name) {
             self.character = Some(name.to_string());
         }
     }
 
-    /// The context, when it differs from the last one handed out
     pub fn set_role(&mut self, role: Role) -> Option<ProfileContext> {
         self.role = Some(role);
         self.changed()
     }
 
-    /// Only records the area: the log follows every AreaEntered with the local player's
-    /// discipline (and, on another character, its name), and `set_role` sends the context then.
+    /// The log follows every AreaEntered with the local discipline (and on another character its name);
+    /// `set_role` sends the context then.
     pub fn set_area(&mut self, area_id: i64, difficulty_id: i64) {
         self.area = Some(instance_context(area_id, difficulty_id));
     }
 
-    /// Kind of the area last entered (or restored)
     pub fn instance(&self) -> Option<InstanceKind> {
         self.area.map(|(kind, _)| kind)
     }
 
-    /// Start from a context restored from the parse worker, which already asked for its switch
     pub fn seed(&mut self, ctx: ProfileContext) {
         self.character = Some(ctx.character.clone());
         self.role = Some(ctx.role);
@@ -49,7 +40,6 @@ impl ProfileContextTracker {
         self.last = Some(ctx);
     }
 
-    /// The last context never reached the service: send the next one even if it is the same
     pub fn forget_sent(&mut self) {
         self.last = None;
     }
@@ -154,7 +144,6 @@ mod tests {
         assert!(t.set_role(Role::Dps).is_some());
     }
 
-    /// A context the service never received goes out again next time
     #[test]
     fn unsent_context_is_sent_again() {
         let mut t = ProfileContextTracker::default();

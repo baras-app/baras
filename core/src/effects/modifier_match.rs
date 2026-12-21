@@ -1,9 +1,5 @@
-//! Signal matching for `EffectModifier` triggers.
-//!
-//! Counts how many signals in a batch satisfy a modifier trigger for a given
-//! effect holder. `AnyOf` recurses into its children and sums their hits so a
-//! single modifier (and therefore a single ICD slot) can react to several
-//! event kinds.
+//! `AnyOf` recurses into its children and sums their hits, so one modifier (and one ICD slot) can react
+//! to several event kinds.
 
 use baras_types::{ChargeDirection, Trigger};
 use chrono::NaiveDateTime;
@@ -13,17 +9,13 @@ use crate::signal_processor::GameSignal;
 /// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
 pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
 
-/// A signal that satisfied a modifier trigger.
 pub(super) struct Hit {
-    /// Log timestamp of the matching signal — procs and ICDs are measured in
-    /// log time, never the wall-clock-interpolated tracker anchor.
+    /// Procs and ICDs are measured in log time, never the interpolated tracker anchor.
     pub at: NaiveDateTime,
     /// Duration-adjust scale (1.0 unless `ResourceSpent` with `per_amount > 0`).
     pub scale: f32,
 }
 
-/// Push one `Hit` per matching signal onto `out`. `AnyOf` recurses and
-/// appends its children's hits.
 pub(super) fn collect_hits(
     trigger: &Trigger,
     requires_crit: bool,
@@ -268,8 +260,7 @@ pub(super) fn collect_hits(
     }
 }
 
-/// Does this trigger fire when the holder's own stacks move `old → new`?
-/// Recurses through `AnyOf`; non-self triggers never match here.
+/// Non-self triggers never match here.
 pub(super) fn matches_self_charges(trigger: &Trigger, old: u8, new: u8) -> bool {
     match trigger {
         Trigger::SelfChargesChanged { direction } => direction.is_none_or(|d| direction_matches(d, old, new)),

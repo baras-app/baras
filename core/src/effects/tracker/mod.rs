@@ -1,9 +1,3 @@
-//! Effect tracking handler
-//!
-//! Tracks active effects on entities by matching game signals against
-//! configured effect definitions. Produces `ActiveEffect` instances
-//! that can be fed to overlay renderers.
-
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -39,103 +33,66 @@ mod tick;
 
 use pending::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
 
-/// Grace period (ms) after the app's duration timer expires before hard-removing
-/// an effect from the tracker. During this window, `refresh_abilities` can still
-/// revive the effect — the timer is a heuristic and the in-game buff may outlast it.
-/// An authoritative `EffectRemoved` signal always removes immediately, bypassing this.
+/// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
+/// timer is a heuristic and the in-game buff may outlast it. `EffectRemoved` removes immediately.
 const TIMER_EXPIRY_GRACE_MS: i64 = 8000;
 
 /// A log untouched for this long when opened is a session that is over
 const SESSION_TIMEOUT: chrono::Duration = chrono::Duration::minutes(20);
 
-/// Info about a newly registered target (for raid frame registration)
 #[derive(Debug, Clone)]
 pub struct NewTargetInfo {
     pub entity_id: i64,
     pub name: IStr,
 }
 
-/// Tracks active effects for overlay display.
-///
-/// Matches game signals against effect definitions and maintains
-/// a collection of active effects that can be queried for rendering.
 #[derive(Debug)]
 pub struct EffectTracker {
-    /// Effect definitions to match against
     definitions: DefinitionSet,
 
-    /// Currently active effects
     active_effects: HashMap<EffectKey, ActiveEffect>,
 
-    /// Game time, interpolated between log lines
     clock: GameClock,
 
-    /// Game time when a log already on disk was opened; effects that ended
-    /// by then are dropped without an end alert
+    /// When a log already on disk was opened; effects that ended by then drop without an end alert
     opened_at: Option<NaiveDateTime>,
 
-    /// Last line of a log opened after its session timed out; effects with no
-    /// duration last seen by then are dropped with it
+    /// Opened after its session timed out: no-duration effects last seen by then drop with it
     session_ended_at: Option<NaiveDateTime>,
 
-    /// Local player ID (set from session cache during signal dispatch)
     local_player_id: Option<i64>,
 
-    /// Local player's current discipline (for discipline-scoped effects)
     local_player_discipline: Option<Discipline>,
 
-    /// Last known discipline per player entity (for source/target discipline filters)
     player_disciplines: HashMap<i64, Discipline>,
 
-    /// Player's alacrity percentage (e.g., 15.4 for 15.4%)
-    /// Used to adjust durations for effects with is_affected_by_alacrity = true
     alacrity_percent: f32,
 
-    /// Temporary alacrity buffs currently active on the local player.
-    /// Their bonus is added to `alacrity_percent` when new entries are created.
     alacrity_buffs: AlacrityBuffTracker,
 
-    /// Bias adjustment in milliseconds (may be negative).
-    /// Added to alacrity-scaled effect durations to correct a consistent discrepancy.
+    /// Milliseconds, may be negative; corrects a consistent discrepancy in alacrity-scaled durations
     latency_ms: i16,
 
-    /// Queue of targets that received effects from local player.
-    /// Drained by the service to attempt registration in the raid registry.
-    /// The registry itself handles duplicate rejection.
     new_targets: Vec<NewTargetInfo>,
 
-    /// Pending AoE refresh waiting for damage correlation.
-    /// Set when AbilityActivate happens for a refresh ability with [=] target.
     pending_aoe_refresh: Option<PendingAoeRefresh>,
 
-    /// State when we've found the anchor (primary target damage) and are
-    /// collecting other targets hit within ±10ms.
     aoe_collecting: Option<AoeRefreshCollecting>,
 
-    /// Pending single-target DotTracker refresh waiting for next damage event.
-    /// Set when AbilityActivated fires for a non-AoE DotTracker refresh ability.
     pending_dot_refresh: Option<PendingDotRefresh>,
 
-    /// Alerts fired by effect start/end triggers
     fired_alerts: Vec<FiredAlert>,
 
-    /// Current target for each entity (source_id -> (target_id, target_name, entity_type))
-    /// Used as fallback when encounter doesn't have target info (e.g., outside combat)
     current_targets: HashMap<i64, (i64, IStr, EntityType)>,
 
-    /// Last-seen charge counts for external effects: (effect_id, target_entity_id) -> charges.
-    /// Used by ChargesChanged modifiers to determine direction (increased/decreased/refreshed).
     last_seen_charges: HashMap<(i64, i64), u8>,
 
-    /// Last icon each uptime-tracked definition activated with (definition id
-    /// -> icon ability id). Retained after the effect ends so multi-effect
-    /// definitions keep their placeholder on the variant the player last used.
+    /// Definition id -> icon ability id, kept after the effect ends so multi-effect definitions keep
+    /// their placeholder on the variant the player last used.
     uptime_last_icons: HashMap<String, u64>,
 
-    /// Area of the last AreaEntered signal. Instanced areas log AreaEntered
-    /// twice (plain, then difficulty-qualified) with the game's effect
-    /// restatement in between — wiping on the duplicate would discard the
-    /// just-restated effects, so same-area re-entries skip the wipe.
+    /// Instanced areas log AreaEntered twice (plain, then difficulty-qualified) with the effect restatement
+    /// in between, so same-area re-entries skip the wipe.
     last_area_id: Option<i64>,
 }
 
@@ -146,7 +103,6 @@ impl Default for EffectTracker {
 }
 
 impl EffectTracker {
-    /// Create a new effect tracker with the given definitions
     pub fn new(definitions: DefinitionSet) -> Self {
         Self {
             definitions,
@@ -171,11 +127,9 @@ impl EffectTracker {
             last_area_id: None,
         }
     }
-    /// Take any fired alerts (drains the queue)
     pub fn take_fired_alerts(&mut self) -> Vec<FiredAlert> {
         std::mem::take(&mut self.fired_alerts)
     }
-    /// Set the player's alacrity percentage for duration calculations
     pub fn set_player_context(&mut self, player_id: i64, discipline_id: i64) {
         self.local_player_id = Some(player_id);
         self.local_player_discipline = Discipline::from_guid(discipline_id);
@@ -183,23 +137,18 @@ impl EffectTracker {
     pub(crate) fn set_alacrity(&mut self, alacrity_percent: f32) {
         self.alacrity_percent = alacrity_percent;
     }
-    /// Set the duration bias adjustment (ms, may be negative) for duration calculations
     pub(crate) fn set_latency(&mut self, latency_ms: i16) {
         self.latency_ms = latency_ms;
     }
-    /// A log opened from disk: the game time now is its last line plus the time
-    /// since it was written (`age`). Lines read from before it are in the past.
     pub(crate) fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
         let now = last_line + age;
         self.clock.advance(now);
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
     }
-    /// Baseline alacrity plus any temporary alacrity buffs active at `at` (log time), in percent.
     fn total_alacrity(&self, at: NaiveDateTime) -> f32 {
         self.alacrity_percent + self.alacrity_buffs.bonus_percent(at)
     }
-    /// A modifier's ICD in seconds, alacrity-scaled if the modifier opts in.
     fn effective_icd(&self, modifier: &baras_types::EffectModifier, at: NaiveDateTime) -> Option<f32> {
         let icd = modifier.icd_secs?;
         let alacrity = if modifier.icd_affected_by_alacrity {
@@ -213,40 +162,27 @@ impl EffectTracker {
             icd
         })
     }
-    /// Calculate effective duration for a definition, applying alacrity and bias if configured
-    /// For cooldowns with cooldown_ready_secs, adds the ready period to the total duration
-    ///
-    /// Formula: (base_duration / (1 + alacrity)) + bias + cooldown_ready_secs
-    ///
-    /// `at` is the log time of the triggering event — temporary alacrity buffs
-    /// are evaluated against it, never the wall-clock-interpolated anchor.
+    /// (base_duration / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
+    /// time; temporary alacrity buffs are evaluated against it, never the interpolated anchor.
     fn effective_duration(&self, def: &EffectDefinition, at: NaiveDateTime) -> Option<Duration> {
         def.duration_secs.map(|base_secs| {
             let total_alacrity = self.total_alacrity(at);
-            // Apply alacrity reduction if enabled for this effect
             let adjusted = if def.is_affected_by_alacrity && total_alacrity > 0.0 {
                 base_secs / (1.0 + total_alacrity / 100.0)
             } else {
                 base_secs
             };
-            // Apply bias adjustment (may be negative) for effects affected by alacrity
             let with_bias = if def.is_affected_by_alacrity && self.latency_ms != 0 {
                 adjusted + (self.latency_ms as f32 / 1000.0)
             } else {
                 adjusted
             };
-            // Add cooldown_ready_secs to extend the total duration for the ready state
             let total = with_bias + def.cooldown_ready_secs;
             Duration::from_secs_f32(total.max(0.0))
         })
     }
-    /// Source-agnostic lookup for `single_instance_per_target` buffs: find the
-    /// tracked instance on `target_id` under any definition in the group
-    /// (e.g. `kolto_shell` + `kolto_shell_others`), regardless of source. The
-    /// game keeps one instance per target, so at most one entry can match.
-    ///
-    /// Takes the map directly (not `&mut self`) so callers can hold definition
-    /// borrows across the call.
+    /// For `single_instance_per_target` groups (e.g. `kolto_shell` + `kolto_shell_others`), any source; the
+    /// game keeps one instance per target. Takes the map so callers can hold definition borrows.
     fn find_single_instance_effect<'a>(
         active_effects: &'a mut HashMap<EffectKey, ActiveEffect>,
         group: &[DefId],
@@ -257,7 +193,6 @@ impl EffectTracker {
             .find(|(k, e)| e.target_entity_id == target_id && group.contains(&k.def))
             .map(|(_, e)| e)
     }
-    /// Handle signals with explicit local player ID from session cache
     pub(crate) fn handle_signals_with_player(
         &mut self,
         signals: &[GameSignal],
@@ -267,12 +202,7 @@ impl EffectTracker {
         self.local_player_id = local_player_id;
         self.handle_signals(signals, encounter);
     }
-    /// Update definitions (e.g., after config reload)
-    /// Also updates display properties on any active effects that match.
-    /// Removes active effects whose definitions are now disabled or deleted.
     pub fn set_definitions(&mut self, definitions: DefinitionSet) {
-        // Re-key onto the new set's ids; drop effects whose definitions are
-        // now disabled or deleted, refresh the rest's cached settings
         let old = std::mem::take(&mut self.active_effects);
         self.active_effects = old
             .into_iter()
@@ -295,13 +225,10 @@ impl EffectTracker {
 
         self.definitions = definitions;
     }
-    /// Game time now, carried forward from the last log line; `None` before the first
     pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
         self.clock.now()
     }
 
-    /// Drain the queue of targets for raid frame registration attempts.
-    /// Called by the service - the registry handles duplicate rejection.
     pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
         std::mem::take(&mut self.new_targets)
     }

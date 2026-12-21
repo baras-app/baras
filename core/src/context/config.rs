@@ -1,14 +1,8 @@
-//! Application configuration
-//!
-//! This module re-exports shared types from baras-types and provides
-//! platform-specific Default implementation and persistence for AppConfig.
-
 use super::error::ConfigError;
 use super::{environment, parsely_credentials, profile_store};
 use baras_types::ProfileMatch;
 use std::path::Path;
 
-// Re-export all shared types
 pub use baras_types::{
     AlertsOverlayConfig, AppConfig, BossHealthConfig, ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig, Color,
     HotkeySettings, IconPosition, MAX_PROFILES, OverlayAppearanceConfig, OverlayPositionConfig, OverlayProfile,
@@ -41,7 +35,6 @@ fn default_log_directory() -> String {
             return String::new();
         };
         let candidates = STEAM_ROOTS.map(|root| home.join(root).join(PREFIX_LOGS));
-        // Prefer an existing directory; fall back to the native Steam path
         candidates
             .iter()
             .find(|p| p.is_dir())
@@ -52,10 +45,9 @@ fn default_log_directory() -> String {
     }
 }
 
-/// Write `cfg` as confy's TOML, atomically: a crash mid-save keeps the old
-/// file instead of leaving a truncated one. Profiles and the live overlay
-/// settings live in profile files, not here (unless moving them there failed). Parsely credentials
-/// go to `.parsely` first, so they are never dropped from disk. Unchanged bytes skip the write.
+/// Atomic: a crash mid-save keeps the old file. Profiles and live overlay settings live in profile files
+/// (unless moving them failed); Parsely credentials go to `.parsely` first so they're never dropped.
+/// Unchanged bytes skip the write.
 pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
     parsely_credentials::write(path, &cfg.parsely)?;
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
@@ -77,37 +69,26 @@ pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
 // AppConfig Extensions
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Extension trait for AppConfig persistence and profile management
 pub trait AppConfigExt {
     fn load() -> Self;
     fn load_with_defaults() -> Self;
     fn save(&mut self) -> Result<(), ConfigError>;
-    /// Write `config.toml` and the active profile's file, each only when its bytes changed
     fn save_to(&mut self, config_path: &Path, profiles_dir: &Path) -> Result<(), ConfigError>;
-    /// Write every profile whose file differs from memory
     fn write_profiles(&self, profiles_dir: &Path) -> Result<(), ConfigError>;
     fn save_profile(&mut self, name: String, profiles_dir: &Path) -> Result<(), &'static str>;
     fn load_profile(&mut self, name: &str) -> Result<(), &'static str>;
-    /// Point the active profile at an existing one (the first) when it names none
     fn ensure_active_profile(&mut self);
-    /// Write the live overlay settings into the active profile: toggles and
-    /// moves save themselves, so a profile never lags behind what is on screen
     fn sync_active_profile(&mut self);
     fn delete_profile(&mut self, name: &str, profiles_dir: &Path) -> Result<(), &'static str>;
     fn rename_profile(&mut self, old_name: &str, new_name: String, profiles_dir: &Path) -> Result<(), &'static str>;
     fn set_profile_match(&mut self, name: &str, rule: ProfileMatch) -> Result<(), &'static str>;
-    /// Point alacrity presets and profile conditions naming `old` at `new`
-    /// (a character rename). True when something changed.
     fn rename_character(&mut self, old: &str, new: &str) -> bool;
-    /// Make one profile the default; every other loses it
     fn set_default_profile(&mut self, name: &str) -> Result<(), &'static str>;
     fn active_profile(&self) -> Option<&OverlayProfile>;
     fn profile_names(&self) -> Vec<String>;
-    /// No other profile has this name or one that lands in the same file
     fn is_profile_name_available(&self, name: &str) -> bool;
 }
 
-/// What the user reads when a profile file can't be written
 fn write_error(e: &std::io::Error) -> &'static str {
     if e.kind() == std::io::ErrorKind::AlreadyExists {
         "The profiles folder already has a file by that name (unreadable or another profile's)"
@@ -116,7 +97,6 @@ fn write_error(e: &std::io::Error) -> &'static str {
     }
 }
 
-/// Two names share a profile file (case-insensitive file systems included)
 fn same_file(a: &str, b: &str) -> bool {
     profile_store::file_name(a).eq_ignore_ascii_case(&profile_store::file_name(b))
 }
@@ -124,7 +104,6 @@ fn same_file(a: &str, b: &str) -> bool {
 impl AppConfigExt for AppConfig {
     fn load() -> Self {
         let path = crate::paths::config_file();
-        // The file as written, for settings that moved out of their old place
         let mut raw: toml::Table = path
             .as_ref()
             .ok()
@@ -133,7 +112,6 @@ impl AppConfigExt for AppConfig {
             .unwrap_or_default();
         let mut config = match path.as_ref().map_err(|e| e.to_string()).and_then(|p| {
             confy::load_path::<Self>(p).map_err(|e| {
-                // Back up the invalid config file so it isn't lost on next save
                 if p.exists() {
                     let backup = p.with_extension("toml.bak");
                     match std::fs::copy(p, &backup) {
@@ -148,7 +126,6 @@ impl AppConfigExt for AppConfig {
                 if let Some(behavior) = super::config_migrate::legacy_behavior(&raw) {
                     config.overlay_behavior = behavior;
                 }
-                // confy returns Default (empty path) when the file doesn't exist yet
                 if config.log_directory.is_empty() {
                     config.log_directory = default_log_directory();
                 }
@@ -167,7 +144,6 @@ impl AppConfigExt for AppConfig {
             }
             Err(e) => {
                 tracing::warn!("Failed to load config: {e}");
-                // Nothing to migrate from a file we couldn't read
                 raw.clear();
                 Self::load_with_defaults()
             }
@@ -179,7 +155,6 @@ impl AppConfigExt for AppConfig {
             tracing::error!("Failed to set up overlay profiles in {}: {e}", dir.display());
         }
         super::config_migrate::legacy_overlay_effects(&mut config, &raw);
-        // One-time move of the Parsely credentials out of config.toml
         if let Ok(config_path) = &path
             && parsely_credentials::in_config(&raw)
             && let Err(e) = write_config(config_path, &config)
@@ -189,7 +164,6 @@ impl AppConfigExt for AppConfig {
         config
     }
 
-    /// Load with platform-specific defaults (used when no config file exists)
     fn load_with_defaults() -> Self {
         AppConfig::with_log_directory(default_log_directory())
     }
@@ -290,14 +264,12 @@ impl AppConfigExt for AppConfig {
             return Err("Failed to delete the profile file");
         }
         let removed = self.profiles.remove(index);
-        // The default passes to the first remaining profile
         if removed.is_default {
             self.profiles[0].is_default = true;
             if let Err(e) = profile_store::write(profiles_dir, &self.profiles[0]) {
                 tracing::error!("Failed to write the new default profile: {e}");
             }
         }
-        // Deleting the open profile leaves the live settings as they are, under the next one
         self.ensure_active_profile();
         Ok(())
     }
@@ -355,7 +327,6 @@ impl AppConfigExt for AppConfig {
         let mut changed = false;
         for i in 0..self.alacrity_presets.len() {
             let p = &self.alacrity_presets[i];
-            // A preset already made for the new name wins
             if p.character.as_deref() == Some(old)
                 && !self
                     .alacrity_presets
@@ -468,7 +439,6 @@ mod tests {
     // Profile operations on files
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// A, B, C on disk, A active and default
     fn with_profiles(dir: &Path) -> AppConfig {
         let mut cfg = sample();
         for (i, name) in ["A", "B", "C"].into_iter().enumerate() {
@@ -527,7 +497,6 @@ mod tests {
             .unwrap();
         assert!(z.is_default);
         assert_eq!(cfg.active_profile_name.as_deref(), Some("Z"));
-        // Names that land in the same file are duplicates
         cfg.rename_profile("B", "C?".into(), tmp.path()).unwrap();
         assert!(cfg.rename_profile("Z", "C_".into(), tmp.path()).is_err());
     }

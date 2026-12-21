@@ -1,5 +1,3 @@
-//! Matching tests using synthetic names and representative health values.
-
 use chrono::NaiveDateTime;
 
 use super::candidates::{CandidateSet, PlayerCandidate};
@@ -11,7 +9,6 @@ fn ts(offset_secs: i64) -> NaiveDateTime {
         .naive_utc()
 }
 
-/// Builds a candidate set from `(name, current_hp, max_hp)` triples.
 fn build(players: &[(&str, i32, i32)]) -> Vec<PlayerCandidate> {
     let mut set = CandidateSet::new();
     for (i, (name, current, max)) in players.iter().enumerate() {
@@ -20,7 +17,6 @@ fn build(players: &[(&str, i32, i32)]) -> Vec<PlayerCandidate> {
     set.candidates()
 }
 
-/// Eight synthetic players, mid-fight.
 fn combat_group() -> Vec<PlayerCandidate> {
     build(&[
         ("@Test Alpha#1", 271_245, 493_172),
@@ -34,8 +30,7 @@ fn combat_group() -> Vec<PlayerCandidate> {
     ])
 }
 
-/// Eight-man group from a healer POV, out of combat — every player at full
-/// health, so current and max coincide and four values share a prefix.
+/// Out of combat from a healer POV: current and max coincide and four values share a prefix.
 fn healer_pov_group() -> Vec<PlayerCandidate> {
     build(&[
         ("@Alpha#1", 498_994, 498_994),
@@ -98,7 +93,6 @@ fn clean_read_assigns_every_row() {
 #[test]
 fn truncated_names_match_full_log_names() {
     let candidates = combat_group();
-    // Exactly what the frame renders: clipped at the icon boundary.
     let rows = vec![
         row(0, Some("TEST CHARL"), Some(115_319), Some(26)),
         row(1, Some("TEST ECHO"), Some(114_221), Some(26)),
@@ -118,8 +112,6 @@ fn truncated_names_match_full_log_names() {
 #[test]
 fn unidentified_middle_character_keeps_a_strong_match() {
     let candidates = build(&[("Catzoon", 100_000, 100_000)]);
-    // The OCR placeholder survives normalization as a wildcard: the glyph's
-    // presence is kept, only its identity is unknown.
     let rows = vec![row(0, Some("CA?ZOON"), None, None)];
 
     let result = assign_rows(&rows, &candidates, &MatchConfig::default());
@@ -139,8 +131,7 @@ fn unidentified_character_does_not_choose_between_lookalikes() {
 
 #[test]
 fn a_full_read_beats_a_prefix_candidate() {
-    // ALPHA also fits the reading if RHO were junk, but the exact match must
-    // lead by enough to assign.
+    // The exact match must lead by enough to assign.
     let candidates = build(&[("Alpha", 100_000, 100_000), ("Alpharho", 100_000, 100_000)]);
     let rows = vec![row(0, Some("ALPHARHO"), None, None)];
 
@@ -152,7 +143,6 @@ fn a_full_read_beats_a_prefix_candidate() {
 
 #[test]
 fn a_prefix_read_cannot_choose_between_a_name_and_its_extension() {
-    // A frame showing ALPHA really could be Alpharho with its tail occluded.
     let candidates = build(&[("Alpha", 100_000, 100_000), ("Alpharho", 100_000, 100_000)]);
     let rows = vec![row(0, Some("ALPHA"), None, None)];
 
@@ -173,7 +163,6 @@ fn trailing_marker_noise_does_not_hide_a_name() {
 #[test]
 fn returns_exact_log_spelling_not_ocr_output() {
     let candidates = build(&[("@Tést Alpha#1", 19_996, 400_000), ("@Brav'à#2", 31_922, 435_110)]);
-    // OCR cannot emit the accented characters at all.
     let rows = vec![
         row(0, Some("TEST ALPHA"), Some(19_996), None),
         row(1, Some("BRAVA"), Some(31_922), None),
@@ -188,8 +177,6 @@ fn returns_exact_log_spelling_not_ocr_output() {
 
 #[test]
 fn health_value_alone_never_assigns_a_player() {
-    // Health is stale as soon as the player does anything. Even an exact value
-    // is not identity without a usable name read.
     let candidates = healer_pov_group();
     let rows = vec![
         row(0, None, Some(443_604), None),
@@ -205,7 +192,6 @@ fn health_value_alone_never_assigns_a_player() {
 
 #[test]
 fn name_alone_resolves_when_health_is_hidden() {
-    // The user has the numeric health display switched off.
     let candidates = healer_pov_group();
     let rows = vec![row(0, Some("CHARLIE"), None, None), row(1, Some("HOTEL"), None, None)];
 
@@ -219,7 +205,6 @@ fn name_alone_resolves_when_health_is_hidden() {
 #[test]
 fn one_misread_digit_still_matches() {
     let candidates = healer_pov_group();
-    // 443,604 misread as 443,504.
     let rows = vec![row(0, Some("DELTA"), Some(443_504), Some(100))];
 
     let result = assign_rows(&rows, &candidates, &MatchConfig::default());
@@ -250,7 +235,6 @@ fn matching_health_can_raise_name_confidence() {
 #[test]
 fn a_player_cannot_occupy_two_rows() {
     let candidates = healer_pov_group();
-    // Both rows read identically — a duplicate cannot be correct.
     let rows = vec![
         row(0, Some("HOTEL"), Some(443_426), Some(100)),
         row(1, Some("HOTEL"), Some(443_426), Some(100)),
@@ -452,7 +436,6 @@ fn a_leading_edge_artifact_still_matches_the_right_player() {
 
 #[test]
 fn dropping_a_leading_glyph_does_not_rescue_an_unrelated_read() {
-    // The remainder has to match exactly; a near-miss must stay unassigned.
     let candidates = build(&[("@Echo Five#1", 397_263, 397_263)]);
     let rows = vec![row(0, Some("XQZRV"), None, None)];
 

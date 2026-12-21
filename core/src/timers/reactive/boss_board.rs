@@ -1,5 +1,4 @@
-//! The boss's priority board from its model, named from game data. Display only: nothing on it is a
-//! prediction, so nothing on it moves.
+//! Display only: nothing on the board is a prediction, so nothing on it moves.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -11,29 +10,28 @@ use super::Board;
 use crate::game_data::model_ability_name;
 use crate::timers::TimerDefinition;
 
-/// The board in seconds since `start` (the combat's start)
+/// In seconds since `start` (the combat's start)
 #[derive(Debug, Clone, PartialEq)]
 pub struct BossBoard {
     pub start: NaiveDateTime,
-    /// The ability the boss is casting: (it, start, end of its hold)
+    /// (ability, start, end of its hold)
     pub turn: Option<(BoardAbility, f64, f64)>,
     /// One per ability on a cooldown, highest priority first
     pub rows: Vec<BossBoardRow>,
-    /// The next major cast: the hold's end, or the soonest free row if later. Fixed when the boss starts
-    /// a cast, so a late cast holds the countdown at zero instead of moving it. None = none this phase
+    /// The hold's end, or the soonest free row if later. Fixed when the boss starts a cast, so a late cast holds the
+    /// countdown at zero instead of moving it. None = none this phase
     pub next: Option<f64>,
-    /// When the current cast was canceled (or interrupted): the countdown restarted there
+    /// The countdown restarted there
     pub canceled_at: Option<f64>,
-    /// The current cast is one of the rows (a major cast), not a scripted one
+    /// A major cast, not a scripted one
     turn_is_row: bool,
     turn_failed: bool,
 }
 
 impl BossBoard {
-    /// Shift guard: only a major cast, or its cancel, restarts the countdown. While the boss is on the same
-    /// cast, or makes a cast that is no row (the bite after its immobilize, a scripted phase cast), the
-    /// previous countdown and its bar stay: a late cast holds at zero instead of the bar jumping back.
-    /// A cancel restarts it at `now` (raiders see the cast bar break in game)
+    /// Only a major cast, or its cancel, restarts the countdown. On the same cast, or a cast that is no row (the bite
+    /// after its immobilize, a scripted phase cast), the previous countdown and its bar stay: a late cast holds at
+    /// zero instead of the bar jumping back. A cancel restarts it at `now` (raiders see the cast bar break in game)
     pub(in crate::timers) fn keep_next(&mut self, previous: Option<&BossBoard>, now: f64) {
         let Some(prev) = previous.filter(|p| p.next.is_some()) else {
             return;
@@ -50,14 +48,12 @@ impl BossBoard {
             self.next = prev.next;
             self.turn.clone_from(&prev.turn);
             self.turn_is_row = prev.turn_is_row;
-            // the kept turn keeps its Canceled marker
             self.turn_failed = prev.turn_failed;
             self.canceled_at = prev.canceled_at;
         }
     }
 }
 
-/// A board row in seconds since `start`
 #[derive(Debug, Clone, PartialEq)]
 pub struct BossBoardRow {
     pub ability: BoardAbility,
@@ -69,8 +65,8 @@ pub struct BossBoardRow {
     pub last: Option<f64>,
 }
 
-/// Named from game data; colored like the boss timer its cast starts (the first by id), so the board
-/// matches Timers A/B and follows the user's color edits
+/// Colored like the boss timer its cast starts (the first by id), so the board matches Timers A/B and follows the
+/// user's color edits
 pub(in crate::timers) fn label(
     start: NaiveDateTime,
     board: Board,
@@ -94,8 +90,8 @@ pub(in crate::timers) fn label(
         let shown = board.rows.iter().find(|r| r.id == id).map_or(id, |r| r.shown);
         Some((ability(shown, id)?, from, to))
     });
-    // only what the boss can cast in this phase: the rest shows once it comes back. In downtime (none)
-    // every row, which the overlay hides unless the user turned Hide During Downtime off
+    // only what the boss can cast in this phase. In downtime (none) every row, which the overlay hides unless the
+    // user turned Hide During Downtime off
     let usable = |row: &super::BoardRow| row.usable && row.off_cooldown.is_finite();
     let downtime = !board.rows.iter().any(usable);
     let mut rows: Vec<BossBoardRow> = board

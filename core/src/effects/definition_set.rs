@@ -1,5 +1,3 @@
-//! Effect definitions with lookup indexes by trigger and refresh ability.
-
 use std::collections::{HashMap, HashSet};
 
 use baras_types::{AbilitySelector, EffectSelector};
@@ -7,7 +5,6 @@ use baras_types::{AbilitySelector, EffectSelector};
 use super::{DefId, DefinitionConfig, EffectDefinition};
 use crate::dsl::Trigger;
 
-/// ID and lowercase-name indexes from a game ID to the definitions it hits
 #[derive(Debug, Clone, Default)]
 struct Index {
     by_id: HashMap<u64, Vec<DefId>>,
@@ -30,7 +27,6 @@ impl Index {
     }
 }
 
-/// Combined set of effect definitions with indexes for fast lookup
 #[derive(Debug, Clone, Default)]
 pub struct DefinitionSet {
     defs: Vec<EffectDefinition>,
@@ -42,10 +38,8 @@ pub struct DefinitionSet {
     abilities: Index,
     /// `refresh_abilities` entries
     refresh: Index,
-    /// Refresh abilities (IDs, lowercase names) that use AoE damage correlation (`is_aoe_refresh`)
     aoe_refresh_ability_ids: HashSet<u64>,
     aoe_refresh_ability_names: HashSet<String>,
-    /// Any enabled definition has duration modifiers
     has_modifiers: bool,
 }
 
@@ -54,8 +48,7 @@ impl DefinitionSet {
         Self::default()
     }
 
-    /// Add definitions. If `overwrite` is true, replaces existing definitions with same ID.
-    /// Returns IDs of duplicates that were encountered (skipped if !overwrite, replaced if overwrite).
+    /// Returns duplicate IDs (skipped, or replaced with `overwrite`).
     pub fn add_definitions(&mut self, definitions: Vec<EffectDefinition>, overwrite: bool) -> Vec<String> {
         let mut duplicates = Vec::new();
         for def in definitions {
@@ -73,8 +66,7 @@ impl DefinitionSet {
         duplicates
     }
 
-    /// Load every bundled `*.toml` in `dir` (skipping the `custom.toml` template),
-    /// keeping the first definition on duplicate IDs. Unreadable files are skipped.
+    /// Skips the `custom.toml` template and unreadable files; first definition wins on duplicate IDs.
     pub fn add_from_dir(&mut self, dir: &std::path::Path) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             tracing::debug!(path = ?dir, "Failed to read effects directory");
@@ -134,7 +126,6 @@ impl DefinitionSet {
         self.has_modifiers = has_modifiers;
     }
 
-    /// Enabled definitions an index maps `id` or `name` to, without duplicates
     fn lookup(&self, index: &Index, id: u64, name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
         let by_name = name
             .filter(|_| !index.by_name.is_empty())
@@ -149,17 +140,14 @@ impl DefinitionSet {
         out
     }
 
-    /// Definition by `DefId` (issued by this set)
     pub fn def(&self, id: DefId) -> &EffectDefinition {
         &self.defs[id.0 as usize]
     }
 
-    /// `DefId` for a definition ID string
     pub(crate) fn id_of(&self, id: &str) -> Option<DefId> {
         self.ids.get(id).copied()
     }
 
-    /// Definition by ID string
     pub fn get(&self, id: &str) -> Option<&EffectDefinition> {
         self.id_of(id).map(|d| self.def(d))
     }
@@ -172,12 +160,10 @@ impl DefinitionSet {
         self.defs.is_empty()
     }
 
-    /// Definitions triggered by a game effect ID or name (EffectApplied/EffectRemoved)
     pub fn find_matching(&self, effect_id: u64, effect_name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
         self.lookup(&self.effects, effect_id, effect_name)
     }
 
-    /// Definitions triggered by an ability (AbilityCast/DamageTaken/HealingTaken)
     pub(crate) fn find_ability_cast_matching(
         &self,
         ability_id: u64,
@@ -186,30 +172,25 @@ impl DefinitionSet {
         self.lookup(&self.abilities, ability_id, ability_name)
     }
 
-    /// Definitions an ability can refresh
     pub fn find_refreshable_by(&self, ability_id: u64, ability_name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
         self.lookup(&self.refresh, ability_id, ability_name)
     }
 
-    /// Whether any enabled definition has duration modifiers (else the
-    /// per-batch modifier pass is skipped)
+    /// Else the per-batch modifier pass is skipped
     pub(crate) fn has_modifiers(&self) -> bool {
         self.has_modifiers
     }
 
-    /// Check if an ability uses AoE damage correlation for refresh detection
     pub(crate) fn is_aoe_refresh(&self, ability_id: u64, ability_name: &str) -> bool {
         self.aoe_refresh_ability_ids.contains(&ability_id)
             || (!self.aoe_refresh_ability_names.is_empty()
                 && self.aoe_refresh_ability_names.contains(&ability_name.to_lowercase()))
     }
 
-    /// All definitions, enabled or not
     pub fn iter(&self) -> impl Iterator<Item = &EffectDefinition> {
         self.defs.iter()
     }
 
-    /// Get all enabled effect definitions
     pub fn enabled(&self) -> impl Iterator<Item = &EffectDefinition> {
         self.defs.iter().filter(|def| def.enabled)
     }

@@ -1,10 +1,3 @@
-//! PvP combat state handling.
-//!
-//! PvP instances ignore all PvE encounter boundary logic — inactivity timeouts,
-//! revive-immunity splits, wipe detection, and ExitCombat ends don't apply.
-//! `pve::advance_combat_state` dispatches here for InCombat encounters
-//! whose area is a PvP instance.
-
 use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, EntityType};
@@ -16,14 +9,9 @@ use crate::signal_processor::GameSignal;
 
 use super::{EndReason, end_combat};
 
-/// Advance an InCombat warzone encounter.
-///
-/// A warzone match is one contiguous encounter: EnterCombat/ExitCombat from
-/// respawns and rejoins never split it. The primary boundary is the "Rebirth"
-/// full heal the game fires at every player the instant the match ends.
-/// Zoning out (AreaEntered with a different area ID) remains as a fallback
-/// for quits/disconnects; the encounter end is then backdated to the final
-/// ExitCombat seen, so scoreboard idle time isn't counted.
+/// A warzone match is one encounter: respawn EnterCombat/ExitCombat never split it. The boundary is the "Rebirth"
+/// full heal the game fires at every player when the match ends; zoning out is the fallback (quits/disconnects),
+/// backdated to the final ExitCombat so scoreboard idle time isn't counted.
 pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
@@ -49,28 +37,18 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
     (signals, was_accumulated)
 }
 
-/// Advance an InCombat arena encounter (best-of-3 rounds).
-///
-/// Each round is its own encounter. Stealth-outs and combat drops mid-round
-/// never split it; the boundary is the round-end heal burst: the game heals
-/// every player to full via "Heal Target" the instant a round ends (with
-/// "Rebirth" firing first when the final round ends the match). The first
-/// such heal ends the round; the rest of the burst lands in the next
-/// encounter's pre-combat buffer like any between-round event. The next
-/// round starts on its EnterCombat as usual.
+/// Each round of a best-of-3 is its own encounter; stealth-outs and combat drops never split it. The game heals every
+/// player to full via "Heal Target" the instant a round ends ("Rebirth" first when the match ends): the first such
+/// heal ends the round, the rest of the burst lands in the next encounter's pre-combat buffer.
 pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
 
-    // Round success from faction deaths: only a friendly-team wipe is a
-    // failure; a win or an undetermined round both report success.
+    // Only a friendly-team wipe fails; a win or an undetermined round report success
     let round_success = || cache.current_encounter().pvp.arena_outcome != Some(crate::encounter::PvpOutcome::Loss);
 
-    // Require damage before honoring a round-end heal: arenas also fire a
-    // "Heal Target" prep burst ~30s before the barrier drops, and a local
-    // player backfilling between rounds starts the encounter (via Deserter
-    // Detection) before that burst lands. A round that hasn't seen damage
-    // can't have ended.
+    // Require damage before a round-end heal: arenas also fire a "Heal Target" prep burst ~30s before the barrier
+    // drops, and a backfilling local player starts the encounter (via Deserter Detection) before it.
     let round_ended = event.effect.effect_id == effect_id::HEAL
         && ARENA_ROUND_END_ABILITY_IDS.contains(&event.action.action_id)
         && cache.current_encounter().lifecycle.last_damage_time.is_some();
@@ -85,7 +63,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     }
 
     if zoned_out(event, cache) {
-        // Quit/disconnect mid-round: backdate to the last combat activity.
+        // Quit/disconnect mid-round: backdate to the last combat activity
         let success = round_success();
         let lifecycle = &cache.current_encounter().lifecycle;
         let exit_time = lifecycle
@@ -100,8 +78,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     (signals, was_accumulated)
 }
 
-/// AreaEntered with a different area ID. Re-entering the SAME area (e.g. a
-/// Voidstar round swap) is not a zone-out — the match continues.
+/// Re-entering the same area (Voidstar round swap) is not a zone-out: the match continues.
 fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
     event.effect.type_id == effect_type_id::AREAENTERED
         && cache
@@ -111,9 +88,8 @@ fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
             .is_some_and(|id| id != event.effect.effect_id)
 }
 
-/// End the current PvP encounter at `exit_time` and start a fresh one.
-/// Warzones always report success (win/loss isn't derivable from the log);
-/// arena rounds report failure when the friendly team was wiped.
+/// Warzones always report success (win/loss isn't derivable from the log); arena rounds fail when the friendly team
+/// was wiped.
 fn end_pvp_match(
     cache: &mut SessionCache,
     signals: &mut Vec<GameSignal>,
@@ -126,8 +102,6 @@ fn end_pvp_match(
     end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }
 
-/// Accumulate a mid-match event: entity tracking, data, faction inference,
-/// and the activity timestamps used to backdate the encounter end.
 fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool {
     let local_player_id = cache.player.id;
     let enc = cache.current_encounter_mut();
@@ -135,7 +109,6 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
 
-    // Infer friend/enemy factions from player-to-player damage/healing
     enc.pvp.factions.observe(event, local_player_id);
 
     if event.effect.effect_id == effect_id::DAMAGE {
@@ -148,8 +121,7 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
             enc.pvp.score.record_hit(target_id, event.timestamp);
         }
     } else if event.effect.effect_id == effect_id::EXITCOMBAT {
-        // Doesn't end the match, but becomes the backdate anchor when the
-        // player zones out (warzone end, arena early-quit).
+        // Doesn't end the match, but is the backdate anchor when the player zones out
         enc.lifecycle.last_exit_combat_time = Some(event.timestamp);
     }
 

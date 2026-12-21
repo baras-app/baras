@@ -1,11 +1,3 @@
-//! Boss definition loading and saving
-//!
-//! Load and save boss encounter definitions from/to TOML files.
-//!
-//! Supports two formats:
-//! - Legacy: Individual boss files with area_name on each boss
-//! - Consolidated: Area files with `[area]` header and multiple `[[boss]]` entries
-
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +7,6 @@ use tracing;
 use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
 use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, LoadedBoss};
 
-/// Boss definition with its source file path for saving back
 #[derive(Debug, Clone)]
 pub struct BossWithPath {
     pub boss: BossEncounterDefinition,
@@ -23,8 +14,6 @@ pub struct BossWithPath {
     pub category: String, // "operations", "flashpoints", "lair_bosses"
 }
 
-/// Lightweight area index entry for lazy loading
-/// Only contains metadata needed to find the right file
 #[derive(Debug, Clone)]
 pub struct AreaIndexEntry {
     pub name: String,
@@ -32,14 +21,12 @@ pub struct AreaIndexEntry {
     pub file_path: PathBuf,
 }
 
-/// Index mapping area_id -> file path for lazy loading
 pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
 
-/// Index key of the training dummy definitions: dummies stand only in
-/// content without definitions of its own (fleet, strongholds, open world)
+/// Training dummy definitions' key: dummies stand only in content without its own definitions
+/// (fleet, strongholds, open world)
 pub(crate) const ANY_AREA_ID: i64 = 0;
 
-/// An area's boss definitions, or the training dummy ones for an area without any
 pub(crate) fn load_area_bosses(
     index: &AreaIndex,
     area_id: i64,
@@ -53,8 +40,6 @@ pub(crate) fn load_area_bosses(
         .ok()
 }
 
-/// Load boss definitions from a single TOML file
-/// Handles both legacy format (area_name on each boss) and new consolidated format
 pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     let bosses = parse_bosses_file(path)?;
     if let Some(boss) = bosses.iter().find(|b| !b.dynamic_timer_conflicts().is_empty()) {
@@ -67,14 +52,12 @@ pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>
     Ok(bosses)
 }
 
-/// [`load_bosses_from_file`] without the dynamic timer check, for the editor to open and fix such a file
 pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
 
     let config: BossConfig =
         toml::from_str(&content).map_err(|e| format!("Failed to parse {}: {}", path.display(), e))?;
 
-    // If file has [area] header, populate area fields on bosses that don't have them
     let mut bosses = config.bosses;
     if let Some(ref area) = config.area {
         for boss in &mut bosses {
@@ -84,7 +67,6 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
             if boss.area_id == 0 {
                 boss.area_id = area.area_id;
             }
-            // Always inherit area_type from header (source of truth for consolidated files)
             boss.area_type = area.area_type;
         }
     }
@@ -92,7 +74,6 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
     Ok(bosses)
 }
 
-/// Load just the area config from a file (lightweight, for indexing)
 pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
     let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
 
@@ -102,8 +83,6 @@ pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
     Ok(config.area)
 }
 
-/// Build an area index from a directory of encounter files
-/// This is lightweight - only reads [area] headers, not full boss definitions
 pub fn build_area_index(dir: &Path) -> Result<AreaIndex, String> {
     let mut index = HashMap::new();
 
@@ -161,8 +140,6 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
     Ok(())
 }
 
-/// Load all boss definitions with their file paths and categories
-/// This is used by the timer editor to know where to save changes back
 pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {
     if !dir.exists() {
         return Ok(Vec::new());
@@ -185,7 +162,6 @@ fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWi
         } else if path.extension().is_some_and(|ext| ext == "toml") {
             match load_bosses_from_file(&path) {
                 Ok(file_bosses) => {
-                    // Get category from [area] section in the TOML file
                     let category = load_area_config(&path)
                         .ok()
                         .flatten()
@@ -215,16 +191,12 @@ fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWi
 // Saving
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Save multiple boss definitions to a single TOML file
-/// Preserves the existing [area] header if present
 pub fn save_bosses_to_file(bosses: &[BossEncounterDefinition], path: &Path) -> Result<(), String> {
     save_bosses_to_file_with_area(bosses, path, None)
 }
 
-/// Save multiple boss definitions to a single TOML file, with an explicit [area] header.
-/// If `area` is Some, it is written as the [area] header (used when creating custom overlay
-/// files that need the area metadata from the bundled source).
-/// If `area` is None, the existing [area] header is preserved from the file on disk.
+/// `Some(area)` is written as the header (custom files taking the bundled source's metadata);
+/// `None` preserves the header on disk.
 pub fn save_bosses_to_file_with_area(
     bosses: &[BossEncounterDefinition],
     path: &Path,
@@ -248,7 +220,6 @@ pub fn save_bosses_to_file_with_area(
 
     let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize boss config: {}", e))?;
 
-    // Ensure parent directory exists
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory {}: {}", parent.display(), e))?;
     }
@@ -263,13 +234,10 @@ pub fn save_bosses_to_file_with_area(
 // Custom File Merging
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Find the custom overlay file for a bundled file
-/// e.g., dxun.toml -> dxun_custom.toml in user config dir
 pub fn find_custom_file(bundled_path: &Path, user_dir: &Path) -> Option<PathBuf> {
     find_user_file(bundled_path, user_dir, "_custom.toml")
 }
 
-/// The user's `<stem><suffix>` for a bundled file: in its category folder, else the user dir root
 pub(super) fn find_user_file(bundled_path: &Path, user_dir: &Path, suffix: &str) -> Option<PathBuf> {
     let name = format!("{}{suffix}", bundled_path.file_stem()?.to_str()?);
     let category = bundled_path.parent()?.file_name();
@@ -280,8 +248,6 @@ pub(super) fn find_user_file(bundled_path: &Path, user_dir: &Path, suffix: &str)
         .find(|p| p.exists())
 }
 
-/// Load bosses from a file, merging with custom overlay if the file is bundled.
-/// If the file is already in the user config directory, it's loaded directly (no overlay).
 pub fn load_bosses_with_custom(
     file_path: &Path,
     user_dir: Option<&Path>,
@@ -296,15 +262,12 @@ pub fn load_bosses_with_custom_legacy(
     user_dir: Option<&Path>,
     legacy: bool,
 ) -> Result<Vec<BossEncounterDefinition>, String> {
-    // Load definitions from the file
     let mut bosses = load_bosses_from_file(file_path)?;
     let replaced = match legacy {
         true => replace_with_legacy(&mut bosses, file_path),
         false => Vec::new(),
     };
 
-    // Only look for custom overlay if this file is NOT already in the user directory
-    // (user-created standalone encounters don't need overlays)
     let is_user_file = user_dir.is_some_and(|ud| {
         file_path
             .canonicalize()
@@ -314,7 +277,6 @@ pub fn load_bosses_with_custom_legacy(
     });
 
     if !is_user_file && let Some(user_dir) = user_dir {
-        // edits to a legacy boss come from the legacy custom file, the rest from the custom file
         let custom = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p));
         let legacy_custom = match replaced.is_empty() {
             true => None,
@@ -334,7 +296,6 @@ pub fn load_bosses_with_custom_legacy(
     Ok(bosses)
 }
 
-/// A user's custom file, logged and skipped when it fails to parse
 fn load_custom(path: &Path) -> Option<Vec<BossEncounterDefinition>> {
     load_bosses_from_file(path)
         .inspect(|b| tracing::info!(count = b.len(), path = %path.display(), "Merging custom boss definitions"))
@@ -342,40 +303,29 @@ fn load_custom(path: &Path) -> Option<Vec<BossEncounterDefinition>> {
         .ok()
 }
 
-/// Merge two lists of boss definitions by ID
-/// Custom entries replace or extend bundled entries
 fn merge_boss_lists(
     mut bundled: Vec<BossEncounterDefinition>,
     custom: Vec<BossEncounterDefinition>,
 ) -> Vec<BossEncounterDefinition> {
     for custom_boss in custom {
         if let Some(base) = bundled.iter_mut().find(|b| b.id == custom_boss.id) {
-            // Merge into existing boss
             merge_boss_definition(base, custom_boss);
         } else {
-            // New boss from custom file
             bundled.push(custom_boss);
         }
     }
     bundled
 }
 
-/// Merge a custom boss definition into a base (bundled) definition
-/// Element-level merging: matching IDs replace, new IDs append
 pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEncounterDefinition) {
-    // Merge timers by ID
     merge_by_id(&mut base.timers, custom.timers, |t| &t.id);
 
-    // Merge challenges by ID
     merge_by_id(&mut base.challenges, custom.challenges, |c| &c.id);
 
-    // Merge counters by ID
     merge_by_id(&mut base.counters, custom.counters, |c| &c.id);
 
-    // Merge phases by ID
     merge_by_id(&mut base.phases, custom.phases, |p| &p.id);
 
-    // Merge entities by name (entities use name as ID)
     merge_by_id(&mut base.entities, custom.entities, |e| &e.name);
 
     // Map order decides which entry an entity is on, so a custom list replaces the whole list
@@ -383,17 +333,14 @@ pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEnc
         base.maps = custom.maps;
     }
 
-    // Merge boss-level fields
     if custom.notes.is_some() {
         base.notes = custom.notes;
     }
 
-    // If custom explicitly disables the boss, propagate that
     if !custom.enabled {
         base.enabled = false;
     }
 
-    // If custom marks boss as final, propagate that
     if custom.is_final_boss {
         base.is_final_boss = true;
     }
@@ -402,7 +349,6 @@ pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEnc
     }
 }
 
-/// Generic merge helper: replace matching IDs, append new ones
 fn merge_by_id<T, F>(base: &mut Vec<T>, custom: Vec<T>, get_id: F)
 where
     F: Fn(&T) -> &String,
@@ -410,10 +356,8 @@ where
     for custom_item in custom {
         let custom_id = get_id(&custom_item);
         if let Some(base_item) = base.iter_mut().find(|b| get_id(b) == custom_id) {
-            // Replace with custom version
             *base_item = custom_item;
         } else {
-            // Append new item
             base.push(custom_item);
         }
     }
@@ -557,7 +501,6 @@ phases = ["p1"]
         assert_eq!(boss.counters.len(), 1);
         assert_eq!(boss.timers.len(), 1);
 
-        // Check phase trigger parsing
         assert!(matches!(
             boss.phases[0].start_trigger,
             super::super::PhaseTrigger::CombatStart
@@ -646,12 +589,10 @@ conditions = [
         assert_eq!(boss.counters.len(), 1);
         assert_eq!(boss.challenges.len(), 4);
 
-        // Verify area populated
         let area = config.area.as_ref().expect("Area should be present");
         assert_eq!(area.name, "Dread Palace");
         assert_eq!(area.area_id, 833575842743088);
 
-        // Check challenge parsing
         let boss_damage = &boss.challenges[0];
         assert_eq!(boss_damage.id, "boss_damage");
         assert_eq!(boss_damage.metric, ChallengeMetric::Damage);
@@ -689,15 +630,12 @@ conditions = [
 
     #[test]
     fn test_area_index_skips_custom_overlay_files() {
-        // Custom overlay files (e.g., r4_anomaly_custom.toml) should NOT be indexed.
-        // If they are, they overwrite the bundled entry for the same area_id,
-        // causing load_bosses_with_custom to load from the (nearly empty) custom file
-        // instead of the bundled file — losing all bosses and phases.
+        // Custom overlay files must not be indexed: they'd replace the bundled entry for the area_id,
+        // so load_bosses_with_custom would load the near-empty custom file and lose all bosses.
         let dir = std::env::temp_dir().join("baras_test_area_index_skip_custom");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 
-        // Bundled-style file with a boss that has phases
         let bundled = dir.join("r4_anomaly.toml");
         fs::write(
             &bundled,
@@ -719,7 +657,6 @@ trigger = { type = "combat_start" }
         )
         .unwrap();
 
-        // Custom overlay file with just [area] header (no bosses)
         let custom = dir.join("r4_anomaly_custom.toml");
         fs::write(
             &custom,
@@ -734,14 +671,11 @@ area_type = "operation"
 
         let index = build_area_index(&dir).unwrap();
 
-        // Should have one entry for the area
         assert_eq!(index.len(), 1);
         let entry = index.get(&833571547775799).unwrap();
 
-        // The entry should point to the bundled file, NOT the custom overlay
         assert_eq!(entry.file_path, bundled);
 
-        // Cleanup
         let _ = fs::remove_dir_all(&dir);
     }
 

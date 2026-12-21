@@ -1,5 +1,3 @@
-//! Pick the overlay profile for the player's current context
-
 use crate::game_data::{Difficulty, pvp_area_kind};
 use baras_types::{InstanceKind, OverlayProfile, ProfileContext};
 use std::cmp::Reverse;
@@ -14,7 +12,6 @@ pub fn resolve_profile<'a>(profiles: &'a [OverlayProfile], ctx: &ProfileContext)
         .map(|p| p.name.as_str())
 }
 
-/// Instance kind and group size from an `AreaEntered` area and difficulty id.
 pub fn instance_context(area_id: i64, difficulty_id: i64) -> (InstanceKind, Option<u8>) {
     if pvp_area_kind(area_id).is_some() {
         return (InstanceKind::Pvp, None);

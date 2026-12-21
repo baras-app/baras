@@ -1,18 +1,9 @@
-//! Ability usage statistics queries.
-//!
-//! Provides per-player ability activation frequency and inter-cast timing analysis.
-
 use std::collections::BTreeMap;
 
 use super::*;
 use crate::game_data::{effect_id, is_defensive_ability};
 
 impl EncounterQuery<'_> {
-    /// Query ability usage statistics for a single player.
-    ///
-    /// Returns one row per distinct ability, with cast count, first/last cast timestamps,
-    /// and inter-cast timing statistics (avg, median, min, max). Also includes the raw
-    /// cast timestamps for timeline visualization.
     pub async fn query_ability_usage(
         &self,
         source_name: &str,
@@ -35,8 +26,6 @@ impl EncounterQuery<'_> {
 
         let batches = self.sql(&sql).await?;
 
-        // Collect all rows grouped by ability_id, preserving time order.
-        // BTreeMap gives us deterministic iteration order by ability_id.
         let mut ability_casts: BTreeMap<i64, (String, Vec<f32>)> = BTreeMap::new();
 
         for batch in &batches {
@@ -53,7 +42,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Build result rows with inter-cast timing statistics.
         let mut results = Vec::with_capacity(ability_casts.len());
 
         for (ability_id, (ability_name, timestamps)) in ability_casts {
@@ -86,10 +74,7 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// Compute inter-cast timing statistics from an ordered list of timestamps.
-///
-/// Assumes `timestamps` has at least 2 elements and is sorted ascending.
-/// Returns (avg, median, min, max) of the deltas between consecutive casts.
+/// `timestamps` sorted ascending, at least 2. Returns (avg, median, min, max) of consecutive deltas.
 fn compute_inter_cast_stats(timestamps: &[f32]) -> (f32, f32, f32, f32) {
     let mut deltas: Vec<f32> = timestamps.windows(2).map(|w| w[1] - w[0]).collect();
 
@@ -100,7 +85,6 @@ fn compute_inter_cast_stats(timestamps: &[f32]) -> (f32, f32, f32, f32) {
     let sum: f32 = deltas.iter().sum();
     let avg = sum / deltas.len() as f32;
 
-    // Sort for median, min, max
     deltas.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
 
     let min = deltas.first().copied().unwrap_or(0.0);

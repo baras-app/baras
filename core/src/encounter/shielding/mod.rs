@@ -1,5 +1,4 @@
-//! Shield absorb attribution: splits each absorbed amount across the target's
-//! live shields and credits their casters.
+//! Splits each absorbed amount across the target's live shields and credits their casters.
 
 mod events;
 
@@ -19,7 +18,6 @@ const UNREMOVED_TIMEOUT_MS: i64 = 30_000;
 /// Window for a shield cast's ApplyEffect after its AbilityActivate
 const RECAST_APPLY_MS: i64 = 50;
 
-/// Absorbed damage credited to one shield's caster
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShieldCredit {
     pub effect_id: i64,
@@ -34,7 +32,7 @@ struct ShieldInstance {
     source_rating: Option<u16>,
     applied_at: NaiveDateTime,
     removed_at: Option<NaiveDateTime>,
-    /// Estimated absorb left; `i64::MAX` for unlimited shields
+    /// Estimated; `i64::MAX` for unlimited shields
     remaining: i64,
     /// Fully absorbed hits left for charge-based shields (Decoy, Ballistic Dampers)
     charges: Option<u32>,
@@ -56,9 +54,9 @@ impl ShieldInstance {
 pub struct ShieldTracker {
     /// Target log id → its shields in cast order
     targets: HashMap<i64, Vec<ShieldInstance>>,
-    /// Credits of the current event (cleared on every damage line)
+    /// Of the current event (cleared on every damage line)
     credits: Vec<ShieldCredit>,
-    /// Shield cast (caster, ability id, time) still waiting for its ApplyEffect
+    /// (caster, ability id, time) still waiting for its ApplyEffect
     pending_recast: Option<(i64, i64, NaiveDateTime)>,
 }
 
@@ -95,15 +93,13 @@ impl ShieldTracker {
         });
     }
 
-    /// A shield cast with no ApplyEffect following it refreshes the caster's most
-    /// recently applied instance (see [`Self::resolve_recast`])
+    /// A shield cast with no ApplyEffect following it refreshes the caster's most recently applied instance
     pub(crate) fn recast(&mut self, source_id: i64, ability_id: i64, at: NaiveDateTime) {
         if get_shield_info(ability_id).is_some() {
             self.pending_recast = Some((source_id, ability_id, at));
         }
     }
 
-    /// Refresh for a pending recast whose ApplyEffect window has passed
     pub(crate) fn resolve_recast(&mut self, at: NaiveDateTime) {
         let Some((source_id, ability_id, cast_at)) = self.pending_recast else {
             return;
@@ -137,9 +133,8 @@ impl ShieldTracker {
         }
     }
 
-    /// Split one damage line's absorbed amount across the target's shields.
-    /// `full`: the whole hit was absorbed (spends a charge).
-    /// The credits stay readable through [`Self::credits`] until the next call.
+    /// `full`: the whole hit was absorbed (spends a charge). Credits stay readable through [`Self::credits`] until
+    /// the next call.
     pub fn attribute(&mut self, target_id: i64, absorbed: i64, full: bool, at: NaiveDateTime) -> &[ShieldCredit] {
         self.credits.clear();
         if absorbed <= 0 {
@@ -189,7 +184,6 @@ impl ShieldTracker {
         &self.credits
     }
 
-    /// Credit the remaining pool of each shield that just broke on the target
     pub fn attribute_unlogged_break(&mut self, target_id: i64, at: NaiveDateTime) -> &[ShieldCredit] {
         self.credits.clear();
         let Some(shields) = self.targets.get_mut(&target_id) else {
@@ -211,7 +205,6 @@ impl ShieldTracker {
         &self.credits
     }
 
-    /// Credits of the last [`Self::attribute`] call
     pub fn credits(&self) -> &[ShieldCredit] {
         &self.credits
     }

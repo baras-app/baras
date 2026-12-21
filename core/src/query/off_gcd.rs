@@ -13,11 +13,8 @@ const WEAVE_SHARE: f32 = 0.25;
 /// Fewer presses than this don't decide: off-GCD, as the meta setup runs it
 const MIN_PRESSES: usize = 3;
 
-/// The conditionally off-GCD abilities this player uses off-GCD: woven
-/// often enough, or pressed too rarely to tell.
-/// `presses`: every activation (time, ability id), chronological.
+/// Woven often enough, or pressed too rarely to tell. `presses`: every activation, chronological.
 pub(super) fn player_off_gcd(presses: &[(f32, i64)]) -> HashSet<i64> {
-    // Per ability: (presses, woven presses)
     let mut seen: HashMap<i64, (usize, usize)> = HashMap::new();
     let mut last_gcd: Option<f32> = None;
     for &(t, id) in presses {

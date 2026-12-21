@@ -1,7 +1,3 @@
-//! Integration tests for signal emission
-//!
-//! Uses fixture log files to verify signals are properly emitted.
-
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::Read;
@@ -13,7 +9,6 @@ use crate::state::SessionCache;
 
 use super::{EventProcessor, GameSignal};
 
-/// The bundled definitions in `definitions/encounters/operations/<file>`
 fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../definitions/encounters/operations")
@@ -21,12 +16,10 @@ fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
     load_bosses_from_file(&path).unwrap_or_else(|e| panic!("{file}: {e}"))
 }
 
-/// Parse a fixture file and collect all emitted signals
 fn collect_signals_from_fixture(fixture_path: &Path) -> Vec<GameSignal> {
     collect_signals_from_fixture_ext(fixture_path, Vec::new(), false)
 }
 
-/// Parse a fixture with boss definitions loaded
 fn collect_signals_with_boss_defs(fixture_path: &Path, bosses: Vec<BossEncounterDefinition>) -> Vec<GameSignal> {
     collect_signals_from_fixture_ext(fixture_path, bosses, false)
 }
@@ -38,14 +31,12 @@ fn collect_signals_from_fixture_ext(
 ) -> Vec<GameSignal> {
     let mut file = File::open(fixture_path).expect("Failed to open fixture file");
 
-    // Read as bytes and convert with lossy UTF-8 (handles non-ASCII characters in player names)
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).expect("Failed to read file");
     let content = String::from_utf8_lossy(&bytes);
     collect_signals_from_content(&content, bosses, debug)
 }
 
-/// Run raw log text through the processor, with these boss definitions loaded (may be empty).
 fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<GameSignal> {
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
@@ -59,7 +50,6 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
 
     for (line_num, line) in content.lines().enumerate() {
         if let Some(event) = parser.parse_line(line_num as u64, line) {
-            // Debug: print EnterCombat events
             if debug && line.contains("EnterCombat") {
                 eprintln!("Line {}: EnterCombat event parsed", line_num);
                 eprintln!("  effect_id: {}", event.effect.effect_id);
@@ -79,7 +69,6 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
     all_signals
 }
 
-/// Get the discriminant name for a signal (for tracking which types were emitted)
 fn signal_type_name(signal: &GameSignal) -> &'static str {
     match signal {
         GameSignal::CombatStarted { .. } => "CombatStarted",
@@ -183,10 +172,8 @@ fn test_bestia_pull_emits_expected_signals() {
 
     let signals = collect_signals_from_fixture(fixture_path);
 
-    // Collect unique signal types
     let signal_types: HashSet<&str> = signals.iter().map(signal_type_name).collect();
 
-    // Print what we got for debugging
     eprintln!(
         "Collected {} signals of {} unique types:",
         signals.len(),
@@ -197,7 +184,6 @@ fn test_bestia_pull_emits_expected_signals() {
         eprintln!("  - {}: {}", signal_type, count);
     }
 
-    // Assert expected signals are present
     assert!(signal_types.contains("CombatStarted"), "Missing CombatStarted signal");
     assert!(
         signal_types.contains("DisciplineChanged"),
@@ -211,7 +197,6 @@ fn test_bestia_pull_emits_expected_signals() {
     );
     assert!(signal_types.contains("TargetChanged"), "Missing TargetChanged signal");
 
-    // Count specific signal types
     let discipline_count = signals
         .iter()
         .filter(|s| matches!(s, GameSignal::DisciplineChanged { .. }))
@@ -222,7 +207,6 @@ fn test_bestia_pull_emits_expected_signals() {
         discipline_count
     );
 
-    // Verify combat started
     let combat_started = signals.iter().find(|s| matches!(s, GameSignal::CombatStarted { .. }));
     assert!(combat_started.is_some(), "No CombatStarted signal found");
 }
@@ -237,7 +221,6 @@ fn test_effect_applied_has_source_info() {
 
     let signals = collect_signals_from_fixture(fixture_path);
 
-    // Find any EffectApplied and verify it has source info
     let effect_applied = signals.iter().find(|s| matches!(s, GameSignal::EffectApplied { .. }));
 
     if let Some(GameSignal::EffectApplied {
@@ -249,7 +232,6 @@ fn test_effect_applied_has_source_info() {
         ..
     }) = effect_applied
     {
-        // Source should have valid data
         assert!(*source_id != 0, "source_id should not be 0");
         assert!(
             !crate::context::resolve(*source_name).is_empty(),
@@ -277,7 +259,6 @@ fn test_target_changed_signals() {
 
     let signals = collect_signals_from_fixture(fixture_path);
 
-    // Find TargetChanged signals
     let target_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
@@ -299,7 +280,6 @@ fn test_target_changed_signals() {
     assert!(!target_signals.is_empty(), "Expected at least one TargetChanged signal");
     eprintln!("Found {} TargetChanged signals", target_signals.len());
 
-    // Verify NPC targets exist (players targeting boss/adds)
     let npc_targets: Vec<_> = target_signals
         .iter()
         .filter(|(_, _, _, entity_type)| matches!(entity_type, crate::combat_log::EntityType::Npc))
@@ -310,14 +290,12 @@ fn test_target_changed_signals() {
 
 #[test]
 fn test_npc_first_seen_for_all_npcs() {
-    // NpcFirstSeen should fire for ANY NPC, not just bosses
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
     if !fixture_path.exists() {
         eprintln!("Skipping test: fixture file not found");
         return;
     }
 
-    // Test WITHOUT boss definitions - should still get NpcFirstSeen for all NPCs
     let signals = collect_signals_from_fixture(fixture_path);
 
     let npc_signals: Vec<_> = signals
@@ -340,10 +318,6 @@ fn test_npc_first_seen_for_all_npcs() {
         eprintln!("  - {} (npc_id={})", name, npc_id);
     }
 
-    // Verify we see all NPC types from the fixture:
-    // - Dread Master Bestia (boss)
-    // - Dread Monster (add)
-    // - Dread Larva (add)
     let bestia_id: i64 = 3273941900591104;
     let monster_id: i64 = 3291675820556288;
     let larva_id: i64 = 3292079547482112;
@@ -364,7 +338,6 @@ fn test_npc_first_seen_for_all_npcs() {
 
 #[test]
 fn test_entity_death_target_cleared_and_revive() {
-    // Fixture with death, target cleared, and revive events
     let fixture_path = Path::new("../test-log-files/fixtures/death_and_revive.txt");
     if !fixture_path.exists() {
         eprintln!("Skipping test: fixture not found");
@@ -380,7 +353,6 @@ fn test_entity_death_target_cleared_and_revive() {
         eprintln!("  - {}: {}", signal_type, count);
     }
 
-    // EntityDeath should fire when NPCs die
     assert!(signal_types.contains("EntityDeath"), "Expected EntityDeath signals");
     let death_signals: Vec<_> = signals
         .iter()
@@ -404,7 +376,6 @@ fn test_entity_death_target_cleared_and_revive() {
     }
     assert!(death_signals.len() >= 3, "Expected at least 3 deaths");
 
-    // TargetCleared should fire when entities clear their target
     assert!(signal_types.contains("TargetCleared"), "Expected TargetCleared signals");
     let cleared_count = signals
         .iter()
@@ -413,7 +384,6 @@ fn test_entity_death_target_cleared_and_revive() {
     eprintln!("Found {} TargetCleared signals", cleared_count);
     assert!(cleared_count >= 4, "Expected at least 4 TargetCleared");
 
-    // EntityRevived should fire when players revive
     assert!(signal_types.contains("EntityRevived"), "Expected EntityRevived signals");
     let revive_count = signals
         .iter()
@@ -443,11 +413,8 @@ fn test_boss_signals_with_definitions() {
     assert_eq!(detected, ["bestia"]);
 }
 
-/// Test that counters with PhaseEntered triggers fire correctly for non-HP phase transitions.
-///
-/// This verifies the two-pass counter evaluation fix: counters are first evaluated before
-/// phase transitions (so counter_condition guards work), then re-evaluated after phase
-/// transitions so PhaseEntered/PhaseEnded/AnyPhaseChange triggers see the new phases.
+/// Counters are evaluated before phase transitions (so counter_condition guards work), then again after so
+/// PhaseEntered/PhaseEnded/AnyPhaseChange triggers see the new phases.
 #[test]
 fn test_counter_phase_entered_trigger() {
     use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
@@ -465,11 +432,6 @@ fn test_counter_phase_entered_trigger() {
     const ADD_NPC_CLASS_ID: i64 = 999001;
     const ADD_NPC_LOG_ID: i64 = 888001;
 
-    // Build a boss definition with:
-    // - Phase p1 (initial, starts on CombatStart)
-    // - Phase p2 (starts on EntityDeath of add NPC)
-    // - Counter that increments on PhaseEntered(p2)
-    // - Counter that resets on PhaseEnded(p1)
     let boss_def = BossEncounterDefinition {
         id: "test_phase_counter".to_string(),
         name: "Test Phase Counter".to_string(),
@@ -571,18 +533,15 @@ fn test_counter_phase_entered_trigger() {
         ..Default::default()
     };
 
-    // Setup cache
     let mut cache = SessionCache::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    // Get encounter into InCombat state with active boss and initial phase
     let enc = cache.current_encounter_mut();
     enc.lifecycle.state = EncounterState::InCombat;
     enc.lifecycle.enter_combat_time = Some(ts);
     enc.ident.set_active_boss_idx(Some(0));
     crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
-    // Register the add NPC so entity lifecycle can track it
     enc.roster.npcs.insert(
         ADD_NPC_LOG_ID,
         NpcInfo {
@@ -597,8 +556,7 @@ fn test_counter_phase_entered_trigger() {
 
     let mut processor = EventProcessor::new();
 
-    // Mark the add NPC instance as seen (required for NpcFirstSeen dedup)
-    // We do this by processing a dummy event from the NPC first
+    // NpcFirstSeen dedup needs the add seen first
     let npc_seen_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
@@ -617,10 +575,6 @@ fn test_counter_phase_entered_trigger() {
     };
     let _ = processor.process_event(npc_seen_event, &mut cache);
 
-    // Now send a death event for the add NPC — this should:
-    // 1. Emit EntityDeath signal
-    // 2. check_entity_phase_transitions matches EntityDeath -> starts p2
-    // 3. Second-pass counter eval sees PhaseChanged(p2) -> increments phase_enter_ct
     let death_event = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(10),
@@ -642,7 +596,6 @@ fn test_counter_phase_entered_trigger() {
     };
     let (signals, _, _) = processor.process_event(death_event, &mut cache);
 
-    // Debug: print all signals
     for s in &signals {
         eprintln!("Signal: {}", signal_type_name(s));
         if let GameSignal::PhaseChanged {
@@ -662,17 +615,14 @@ fn test_counter_phase_entered_trigger() {
         }
     }
 
-    // Verify EntityDeath signal was emitted
     let has_entity_death = signals.iter().any(|s| matches!(s, GameSignal::EntityDeath { .. }));
     assert!(has_entity_death, "Expected EntityDeath signal");
 
-    // Verify phase changed to p2
     let has_phase_change = signals
         .iter()
         .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
     assert!(has_phase_change, "Expected PhaseChanged to p2 on EntityDeath");
 
-    // Verify counter with PhaseEntered(p2) trigger incremented (THE KEY FIX)
     let phase_enter_counter = signals
         .iter()
         .find(|s| matches!(s, GameSignal::CounterChanged { counter_id, .. } if counter_id == "phase_enter_ct"));
@@ -689,7 +639,6 @@ fn test_counter_phase_entered_trigger() {
         assert_eq!(*new_value, 1, "Counter should increment to 1");
     }
 
-    // Verify the encounter's counter state is correct
     let enc = cache.current_encounter();
     assert_eq!(
         enc.mechanics.get_counter("phase_enter_ct"),
@@ -703,11 +652,7 @@ fn test_counter_phase_entered_trigger() {
     );
 }
 
-/// Test the fixed-point loop: phase cascade (A → B → C) in a single event.
-///
-/// Phase A ends via EntityDeath → Phase B starts (PhaseEnded(A) trigger) →
-/// Phase B's end_trigger fires immediately → Phase C starts (PhaseEnded(B) trigger).
-/// All three phase transitions happen within a single process_event call.
+/// Phase cascade A → B → C in a single process_event call.
 #[test]
 fn test_phase_cascade_in_single_event() {
     use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
@@ -725,9 +670,6 @@ fn test_phase_cascade_in_single_event() {
     const ADD_NPC_CLASS_ID: i64 = 999001;
     const ADD_NPC_LOG_ID: i64 = 888001;
 
-    // Phase chain: p1 → p2 (on EntityDeath) → p3 (on PhaseEnded(p2), immediate end_trigger)
-    // Phase p2 has an end_trigger that fires immediately (PhaseEntered(p2) — fires the moment p2 starts)
-    // Counter tracks how many phase entries happened
     let boss_def = BossEncounterDefinition {
         id: "test_cascade".to_string(),
         name: "Test Cascade".to_string(),
@@ -786,7 +728,7 @@ fn test_phase_cascade_in_single_event() {
                 start_trigger: Trigger::PhaseEnded {
                     phase_id: "p1".to_string(),
                 },
-                // p2's end trigger fires on EntityDeath too (same signal that started the chain)
+                // p2's end trigger fires on the same EntityDeath that started the chain
                 end_trigger: Some(Trigger::EntityDeath {
                     selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
                     position: vec![],
@@ -853,7 +795,6 @@ fn test_phase_cascade_in_single_event() {
 
     let mut processor = EventProcessor::new();
 
-    // Register NPC
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
@@ -872,7 +813,6 @@ fn test_phase_cascade_in_single_event() {
     };
     let _ = processor.process_event(npc_event, &mut cache);
 
-    // Kill the add — should cascade: p1→p2→p3 in a single event
     let death_event = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(10),
@@ -894,7 +834,6 @@ fn test_phase_cascade_in_single_event() {
     };
     let (signals, _, _) = processor.process_event(death_event, &mut cache);
 
-    // Debug output
     for s in &signals {
         match s {
             GameSignal::PhaseChanged {
@@ -917,7 +856,6 @@ fn test_phase_cascade_in_single_event() {
         }
     }
 
-    // Verify full cascade happened
     let phase_changes: Vec<_> = signals
         .iter()
         .filter_map(|s| match s {
@@ -937,11 +875,9 @@ fn test_phase_cascade_in_single_event() {
         phase_changes
     );
 
-    // Final state should be p3
     let enc = cache.current_encounter();
     assert_eq!(enc.mechanics.phase(), Some("p3"), "Final phase should be p3");
 
-    // Counter should have incremented for each phase change (p1→p2, p2→p3)
     let cascade_count = enc.mechanics.get_counter("cascade_ct");
     assert!(
         cascade_count >= 2,
@@ -950,10 +886,6 @@ fn test_phase_cascade_in_single_event() {
     );
 }
 
-/// Test counter → phase chain: counter reaches threshold → phase transition.
-///
-/// Multiple EntityDeath events increment a counter. When it reaches 3, a phase
-/// transition with counter_condition fires. All within the fixed-point loop.
 #[test]
 fn test_counter_reaches_enables_phase() {
     use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
@@ -971,7 +903,6 @@ fn test_counter_reaches_enables_phase() {
 
     const ADD_NPC_CLASS_ID: i64 = 999001;
 
-    // Phase p2 requires kill_count >= 3
     let boss_def = BossEncounterDefinition {
         id: "test_counter_phase".to_string(),
         name: "Test Counter Phase".to_string(),
@@ -1071,12 +1002,11 @@ fn test_counter_reaches_enables_phase() {
 
     let mut processor = EventProcessor::new();
 
-    // Kill 3 adds (different log_ids so each registers as a fresh death)
+    // Different log_ids so each registers as a fresh death
     for i in 0..3u32 {
         let log_id = 888000 + i as i64;
         let event_ts = ts + chrono::Duration::seconds(i as i64 + 1);
 
-        // Register NPC
         let enc = cache.current_encounter_mut();
         enc.roster.npcs.insert(
             log_id,
@@ -1090,7 +1020,6 @@ fn test_counter_reaches_enables_phase() {
             },
         );
 
-        // NPC seen event
         let seen = CombatEvent {
             line_number: i as u64 * 2,
             timestamp: event_ts,
@@ -1109,7 +1038,6 @@ fn test_counter_reaches_enables_phase() {
         };
         let _ = processor.process_event(seen, &mut cache);
 
-        // Kill event
         let death = CombatEvent {
             line_number: i as u64 * 2 + 1,
             timestamp: event_ts,
@@ -1139,7 +1067,6 @@ fn test_counter_reaches_enables_phase() {
         );
 
         if kill_num < 3 {
-            // Phase should NOT have transitioned yet
             let has_p2 = signals
                 .iter()
                 .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
@@ -1149,8 +1076,6 @@ fn test_counter_reaches_enables_phase() {
                 kill_num
             );
         } else {
-            // Kill 3: counter_condition (kill_count >= 3) should be satisfied
-            // AND EntityDeath trigger matches → phase transitions to p2
             let has_p2 = signals
                 .iter()
                 .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
@@ -1167,12 +1092,8 @@ fn test_counter_reaches_enables_phase() {
     assert_eq!(enc.mechanics.get_counter("kill_count"), 3, "kill_count should be 3");
 }
 
-/// Regression test: counter with `increment_on = phase_ended("X")` should only
-/// increment once when phase X has an `end_trigger` and another phase starts on
-/// `phase_ended("X")`.
-///
-/// Previously, both `PhaseEndTriggered` and `PhaseChanged { old_phase }` would
-/// match the `PhaseEnded` trigger, causing a double-increment.
+/// Regression: `increment_on = phase_ended("X")` must increment once when X has an `end_trigger` and another phase
+/// starts on `phase_ended("X")` (both `PhaseEndTriggered` and `PhaseChanged { old_phase }` matched before).
 #[test]
 fn test_phase_ended_counter_no_double_increment() {
     use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
@@ -1188,16 +1109,7 @@ fn test_phase_ended_counter_no_double_increment() {
         .and_hms_opt(12, 0, 0)
         .unwrap();
 
-    // Setup: mimics the fs_shield → fs_tanks cycle from Explosive Conflict.
-    //
-    // - "shield" phase: starts when a specific effect is applied, ends when it's removed
-    // - "tanks" phase: starts on phase_ended("shield")
-    // - counter: increments on phase_ended("shield")
-    //
-    // When the shield effect is removed:
-    //   1. shield's end_trigger fires → PhaseEndTriggered { "shield" }
-    //   2. tanks' start_trigger matches phase_ended("shield") → PhaseChanged { old: "shield", new: "tanks" }
-    //   3. Counter should increment exactly ONCE (not twice)
+    // Mimics the fs_shield → fs_tanks cycle from Explosive Conflict
 
     const BOSS_NPC_CLASS_ID: i64 = 100001;
     const BOSS_NPC_LOG_ID: i64 = 200001;
@@ -1302,7 +1214,6 @@ fn test_phase_ended_counter_no_double_increment() {
 
     let mut processor = EventProcessor::new();
 
-    // Register NPC
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
@@ -1321,7 +1232,6 @@ fn test_phase_ended_counter_no_double_increment() {
     };
     let _ = processor.process_event(npc_event, &mut cache);
 
-    // Shield effect removed → should trigger shield's end_trigger → tanks starts
     let shield_removed = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(25),
@@ -1344,7 +1254,6 @@ fn test_phase_ended_counter_no_double_increment() {
     };
     let (signals, _, _) = processor.process_event(shield_removed, &mut cache);
 
-    // Debug output
     for s in &signals {
         match s {
             GameSignal::PhaseChanged {
@@ -1367,13 +1276,11 @@ fn test_phase_ended_counter_no_double_increment() {
         }
     }
 
-    // Verify phase transitioned to tanks
     let has_tanks = signals
         .iter()
         .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "tanks"));
     assert!(has_tanks, "Expected PhaseChanged to tanks");
 
-    // KEY ASSERTION: counter should have incremented exactly once
     let counter_changes: Vec<_> = signals
         .iter()
         .filter_map(|s| match s {
@@ -1401,7 +1308,6 @@ fn test_phase_ended_counter_no_double_increment() {
         counter_changes[0]
     );
 
-    // Verify final state
     let enc = cache.current_encounter();
     assert_eq!(enc.mechanics.phase(), Some("tanks"), "Final phase should be tanks");
     assert_eq!(
@@ -1411,9 +1317,8 @@ fn test_phase_ended_counter_no_double_increment() {
     );
 }
 
-/// Environmental damage logs `[]` as the source. The DamageTaken signal must
-/// still be emitted so signal-based consumers (timers) can match it with
-/// `source = { selector = [0] }`, the same way the raw-event path already does.
+/// Environmental damage logs `[]` as the source; DamageTaken must still be emitted so timers can match `source = {
+/// selector = [0] }`.
 #[test]
 fn test_damage_signal_emitted_for_empty_source() {
     let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
@@ -1441,10 +1346,8 @@ fn test_damage_signal_emitted_for_empty_source() {
     );
 }
 
-/// Regression for the Nahut "Pursuit" report: an `effect_removed` phase trigger
-/// must fire only when that effect is removed, not whenever the same-named
-/// ability removes some *other* effect. The old raw-event path also matched the
-/// removing action's ID, so the phase flipped at the first RemoveEffect line.
+/// Nahut "Pursuit": an `effect_removed` phase trigger must fire only when that effect is removed, not when the
+/// same-named ability removes another effect.
 #[test]
 fn test_effect_removed_phase_ignores_removing_ability() {
     const P: &str = "[@Tester#690062569980999|(0.00,0.00,0.00,0.00)|(100000/100000)]";
@@ -1519,10 +1422,9 @@ const REZ_OTHER: &str = "[@Inpulsa's Brokenheart#690538484217315|(484.92,2788.54
 const REZ_OTHER_DEAD: &str = "[@Inpulsa's Brokenheart#690538484217315|(484.92,2788.54,317.41,-84.83)|(0/443634)]";
 const REZ_BOSS: &str = "[ESNE {4088538282852352}:47487001802345|(487.01,2780.48,317.41,22.21)|(14906726/18734600)]";
 
-/// Cut from the 2026-10-29 A&E log: the local player fell off the platform, the
-/// healer's TargetSet on the body was dropped by the game during a 3s log stall,
-/// and Resuscitation Probe was activated while their tracked target was still a
-/// living player. The 25% HP Revived must be treated as a battle rez.
+/// From the 2026-10-29 A&E log: the game dropped the healer's TargetSet on the body during a 3s log stall, and
+/// Resuscitation Probe was activated while their tracked target was a living player. The 25% HP Revived must be
+/// treated as a battle rez.
 fn rez_log(other_dies_first: bool) -> String {
     let other_death = if other_dies_first {
         format!(
@@ -1570,8 +1472,7 @@ fn test_battle_rez_with_stale_healer_target_keeps_combat_alive() {
 
 #[test]
 fn test_battle_rez_with_stale_target_and_two_dead_players_is_unattributed() {
-    // With another player also dead, the rez could be for either of them, so the
-    // existing OOC-revive classification is kept (combat ends at the revive).
+    // With another player also dead the rez could be for either, so the OOC-revive classification is kept
     let signals = collect_signals_from_content(&rez_log(true), Vec::new(), false);
     let ended = combat_ended_seconds(&signals);
     assert_eq!(ended.len(), 1, "exactly one CombatEnded: {ended:?}");
@@ -1609,7 +1510,6 @@ fn item_rating_stays_with_its_pull() {
         format!("[20:00:01.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
         disc("20:00:01.000", " (343)"),
         format!("[20:00:01.000] {alpha} [] [] [Average durability] (0.79)"),
-        // Pre-8.0 style line: no rating
         format!(
             "[20:00:01.000] {bravo} [] [] [DisciplineChanged {{836045448953665}}: Shadow {{16141082698337403481}}/Kinetic Combat {{2031339142381622}}]"
         ),

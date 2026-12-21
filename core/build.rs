@@ -33,7 +33,6 @@ fn main() {
     println!("cargo:rerun-if-changed={GAME_DATA}");
 }
 
-/// Datamined CSVs and curated lists, shared by the whole workspace
 const GAME_DATA: &str = "../assets/game-data";
 
 fn read_game_data(file: &str) -> String {
@@ -56,9 +55,8 @@ fn generate_off_gcd_set(out_dir: &str) {
     write_id_set(out_dir, "conditional_off_gcd.rs", "CONDITIONAL_OFF_GCD", ids);
 }
 
-/// Class abilities whose cooldown is at least `LONG_COOLDOWN_SECS`, plus the
-/// consumables of game-data/off_gcd_extra.txt (adrenals, medpacs): the presses
-/// Compare lines up as cooldowns.
+/// Class abilities with cooldown >= `LONG_COOLDOWN_SECS`, plus off_gcd_extra.txt consumables
+/// (adrenals, medpacs): the presses Compare lines up as cooldowns.
 fn generate_long_cooldown_set(out_dir: &str) {
     const LONG_COOLDOWN_SECS: f32 = 30.0;
     let extra = read_game_data("off_gcd_extra.txt");
@@ -76,7 +74,6 @@ fn generate_long_cooldown_set(out_dir: &str) {
     write_id_set(out_dir, "long_cooldown_abilities.rs", "LONG_COOLDOWN_ABILITIES", ids);
 }
 
-/// Rows of game-data/ability_data.csv, header skipped.
 /// Columns: fqn(0), global_combat_id(1), name(2), ablGlobalCooldownTime(5), mirror_fqn(6),
 /// is_interrupt(8), its_revive(10), channel_time(17), cooldown(18), disciplines(20), channel_ticks(21).
 fn ability_rows() -> Vec<Vec<String>> {
@@ -105,7 +102,6 @@ fn write_id_set(out_dir: &str, file_name: &str, static_name: &str, mut ids: Vec<
 }
 
 /// PvP instance area ids by kind, from `game-data/pvp_areas.csv` (`id,kind,slug,name`).
-/// The map extractor reads the same file for the areas to extract.
 fn generate_pvp_areas(out_dir: &str) {
     let csv = read_game_data("pvp_areas.csv");
     let rows: Vec<(i64, &str)> = csv
@@ -159,14 +155,11 @@ fn generate_interrupt_abilities_set(out_dir: &str) {
     write_id_set(out_dir, "interrupt_abilities.rs", "INTERRUPT_ABILITIES", ids);
 }
 
-/// Ability ID → base cast and channel times in seconds (`cast_time` and
-/// `channel_time` columns), as `CAST_TIMES` and `CHANNEL_TIMES`, and full
-/// channel tick counts (`channel_ticks`) as `CHANNEL_TICKS`.
+/// `CAST_TIMES`, `CHANNEL_TIMES` (base seconds) and `CHANNEL_TICKS` (full channel tick counts).
 fn generate_channel_times_map(out_dir: &str) {
     let rows = ability_rows();
     let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("channel_abilities.rs")).unwrap());
     for (static_name, column) in [("CAST_TIMES", 16), ("CHANNEL_TIMES", 17)] {
-        // BTreeMap for deterministic output (sorted by key)
         let mut entries = BTreeMap::new();
         for f in &rows {
             let (Ok(id), Some(Ok(secs))) = (f[1].parse::<i64>(), f.get(column).map(|s| s.parse::<f32>())) else {
@@ -225,11 +218,8 @@ fn generate_channel_times_map(out_dir: &str) {
     .unwrap();
 }
 
-/// The player classes' cleanses. The game data has no flag for them.
-/// A readable name from an internal one: the last part of the dotted name in
-/// title case (`...ip_cpt.sticky_grenade` → "Sticky Grenade"). A one-word last
-/// part says too little alone and takes its owner along (`...raptus.passive`
-/// → "Raptus Passive").
+/// Last dotted part in title case (`...ip_cpt.sticky_grenade` → "Sticky Grenade"); a one-word
+/// last part takes its owner along (`...raptus.passive` → "Raptus Passive").
 fn readable_name(fqn: &str) -> String {
     // Folders that group abilities rather than name what owns them
     const GROUPING: [&str; 8] = [
@@ -261,15 +251,11 @@ fn readable_name(fqn: &str) -> String {
         .join(" ")
 }
 
-/// Ability or effect ID → a name for the ones the game shows none for (boss
-/// mechanics, hidden helpers), as `INTERNAL_NAMES`. Abilities take it from
-/// their internal name; effects from their own hidden name when they have one.
-/// Every name is wrapped in brackets.
-/// Columns used: fqn(0), global_combat_id(1), name(2); in effect_data.csv
+/// Ability/effect ID → bracketed name for ones the game shows none for (boss mechanics, hidden
+/// helpers), as `INTERNAL_NAMES`. Columns: fqn(0), global_combat_id(1), name(2); in effect_data.csv
 /// effect_id(0), ability_fqn(2), name(4).
 fn generate_internal_names_map(out_dir: &str) {
     const HIDDEN: &str = "[HIDDEN]";
-    // BTreeMap for deterministic output (sorted by key)
     let mut entries: BTreeMap<i64, String> = BTreeMap::new();
     for f in ability_rows() {
         if let Ok(id) = f[1].trim().parse::<i64>()
@@ -301,7 +287,6 @@ fn generate_internal_names_map(out_dir: &str) {
 
     let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("internal_names.rs")).unwrap());
     let mut builder = phf_codegen::Map::new();
-    // In brackets, so a name the log did not write is told apart from one it did
     let quoted: Vec<(i64, String)> = entries
         .iter()
         .map(|(id, name)| (*id, format!("{:?}", format!("[{name}]"))))
@@ -376,7 +361,6 @@ fn generate_cleanse_abilities_set(out_dir: &str) {
     write_id_set(out_dir, "cleanse_abilities.rs", "CLEANSE_ABILITIES", ids);
 }
 
-/// In-combat resurrection abilities of the player classes.
 fn generate_battle_rez_set(out_dir: &str) {
     let ids = ability_rows()
         .iter()
@@ -389,7 +373,6 @@ fn generate_battle_rez_set(out_dir: &str) {
 fn generate_attack_types_map(out_dir: &str) {
     let csv = read_game_data("attack_types.csv");
 
-    // BTreeMap for deterministic output (sorted by key)
     let mut entries = BTreeMap::new();
     for line in csv.lines().skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
@@ -427,7 +410,6 @@ fn generate_attack_types_map(out_dir: &str) {
 fn generate_alacrity_buffs_map(out_dir: &str) {
     let csv = read_game_data("alacrity_abilities.csv");
 
-    // BTreeMap for deterministic output (sorted by key)
     let mut entries = BTreeMap::new();
     for line in csv.lines().skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
@@ -483,7 +465,6 @@ fn generate_discipline_abilities_map(out_dir: &str) {
         .collect();
     assert!(disciplines.len() <= 64, "discipline mask is a u64");
 
-    // BTreeMap for deterministic output (sorted by key)
     let mut entries = BTreeMap::new();
     for f in ability_rows() {
         let (Ok(id), Some(keys)) = (f[1].parse::<i64>(), f.get(20)) else {
@@ -521,7 +502,6 @@ fn generate_discipline_abilities_map(out_dir: &str) {
     .unwrap();
 }
 
-/// Split a CSV line, honoring double-quoted fields (ability names can contain commas).
 fn split_csv_line(line: &str) -> Vec<String> {
     let mut fields = Vec::new();
     let mut cur = String::new();
@@ -537,15 +517,11 @@ fn split_csv_line(line: &str) -> Vec<String> {
     fields
 }
 
-/// Republic/Imperial mirror pairs from the full ability dump, plus the named
-/// effects of those abilities: an effect's mirror is the effect with the same
-/// number on the mirror ability.
-/// Columns used: fqn(0), global_combat_id(1), name(2), mirror_fqn(6); in
-/// effect_data.csv effect_id(0), ability_fqn(2), effect_number(3), name(4),
-/// has_own_name(5).
-/// Returns id → (mirror id, mirror name, the keyed side is Imperial).
+/// Republic/Imperial mirror pairs, plus the named effects of those abilities: an effect's mirror is the
+/// effect with the same number on the mirror ability. Returns id → (mirror id, mirror name, keyed side is Imperial).
+/// Columns: fqn(0), global_combat_id(1), name(2), mirror_fqn(6); in effect_data.csv effect_id(0),
+/// ability_fqn(2), effect_number(3), name(4), has_own_name(5).
 fn mirror_entries() -> BTreeMap<i64, (i64, String, bool)> {
-    // Pass 1: fqn → (id, name, is_imperial) for every row that has a mirror.
     let mut by_fqn: BTreeMap<String, (i64, String, bool)> = BTreeMap::new();
     let mut pairs: Vec<(String, String)> = Vec::new();
     for f in ability_rows() {
@@ -558,7 +534,6 @@ fn mirror_entries() -> BTreeMap<i64, (i64, String, bool)> {
         pairs.push((f[0].clone(), f[6].clone()));
     }
 
-    // Pass 2: id → mirror (id, name, faction). BTreeMap for deterministic output.
     let mut entries = BTreeMap::new();
     for (fqn, mirror_fqn) in &pairs {
         let (Some((id, _, is_imperial)), Some((mid, mname, _))) = (by_fqn.get(fqn), by_fqn.get(mirror_fqn)) else {
@@ -577,7 +552,6 @@ fn mirror_entries() -> BTreeMap<i64, (i64, String, bool)> {
         .map(split_csv_line)
         .filter(|f| f.len() > 5)
         .collect();
-    // (ability fqn, effect number) → (effect id, name), first row wins
     let mut by_number: BTreeMap<(&str, &str), (i64, &str)> = BTreeMap::new();
     for f in &effects {
         if let Ok(id) = f[0].parse::<i64>() {
@@ -657,11 +631,9 @@ fn generate_defensive_cooldown_sets(out_dir: &str, mirrors: &BTreeMap<i64, (i64,
     }
 }
 
-/// Raid debuffs: effect ID → `RaidDebuff`, for every named effect in
-/// effect_data.csv carrying the debuff's game tag. Sundered and Unsteady use
-/// their `_stacks_by_tag` tag: the plain one is shared with unrelated effects
-/// (Diversion is also `accuracy_reduced`).
-/// Columns used: effect_id(0), has_own_name(5), tags(9).
+/// Effect ID → `RaidDebuff` for every named effect carrying the debuff's game tag. Sundered and Unsteady use
+/// their `_stacks_by_tag` tag: the plain one is shared with unrelated effects (Diversion is also
+/// `accuracy_reduced`). Columns: effect_id(0), has_own_name(5), tags(9).
 fn generate_raid_debuffs_map(out_dir: &str) {
     const TAGS: [(&str, &str); 11] = [
         ("debuff.armor_reduced_stacks_by_tag", "Sundered"),
@@ -709,10 +681,8 @@ fn generate_raid_debuffs_map(out_dir: &str) {
     )
     .unwrap();
 
-    // Disciplines that apply each debuff, as log GUIDs. Not derived here:
-    // which discipline's version of an ability applies a debuff depends on
-    // talents, so scripts/raid_debuff_disciplines.py keeps the pairs the game
-    // data allows and real logs confirm.
+    // Not derived here: which discipline's version applies a debuff depends on talents, so
+    // scripts/raid_debuff_disciplines.py keeps pairs the game data allows and real logs confirm.
     let ids = read_game_data("discipline_ids.csv");
     let guids: BTreeMap<&str, &str> = ids
         .lines()
@@ -809,7 +779,6 @@ fn generate_shields(out_dir: &str) {
         col("has_own_name"),
         col("absorbs_damage"),
     );
-    // Pool terms, in ShieldInfo field order
     let terms = [
         "absorb_std_health_pct",
         "absorb_healing_coeff",
@@ -889,7 +858,6 @@ fn generate_shields(out_dir: &str) {
     )
     .unwrap();
 
-    // Standard rating per item rating (scripts/extract_standard_rating.py), sorted by rating
     let csv = read_game_data("standard_rating.csv");
     let mut ratings: Vec<(u16, f32)> = csv
         .lines()

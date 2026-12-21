@@ -1,8 +1,5 @@
-//! Error types for context operations
-
 use thiserror::Error;
 
-/// Errors during configuration operations
 #[derive(Debug, Error)]
 pub enum ConfigError {
     #[error("failed to save configuration")]

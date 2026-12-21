@@ -1,9 +1,6 @@
-//! AbilityCast, DamageTaken and HealingTaken triggered effects.
-
 use super::*;
 
 impl EffectTracker {
-    /// Handle ability cast for AbilityCast-triggered effects (procs, cooldowns)
     pub(super) fn handle_ability_cast(
         &mut self,
         ability_id: i64,
@@ -21,7 +18,6 @@ impl EffectTracker {
     ) {
         let ability_name_str = crate::context::resolve(ability_name);
 
-        // Find definitions with AbilityCast triggers that match this ability
         let matching_defs: Vec<_> = self
             .definitions
             .find_ability_cast_matching(ability_id as u64, Some(ability_name_str));
@@ -30,7 +26,6 @@ impl EffectTracker {
             return;
         }
 
-        // Build entity info for source filter matching
         let source_info = EntityInfo {
             id: source_id,
             npc_id: source_npc_id,
@@ -52,12 +47,11 @@ impl EffectTracker {
             effect: ability_name,
         };
         for (def_id, def) in matching_defs {
-            // Only process AbilityCast triggers here (index also contains DamageTaken/HealingTaken)
+            // The index also contains DamageTaken/HealingTaken
             if !def.is_ability_cast_trigger() {
                 continue;
             }
 
-            // Check discipline filter
             if !def.matches_discipline(self.local_player_discipline.as_ref()) {
                 continue;
             }
@@ -66,20 +60,18 @@ impl EffectTracker {
                 continue;
             }
 
-            // Instant alerts: fire and skip — no ActiveEffect created
             if def.is_alert {
                 self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
                 continue;
             }
 
-            // Validate resolved target against the definition's target filter
             if !self.target_ok(&ctx, def, target_info) {
                 continue;
             }
 
-            // Overlays grouped per target (raid frames, DoT tracker, boss HP) hold the
-            // effect on the entity the cast landed on; a friendly cast with a non-player
-            // targeted lands on the caster. Procs and cooldowns stay on the caster.
+            // Per-target overlays (raid frames, DoT tracker, boss HP) hold the effect on the entity the
+            // cast landed on; a friendly cast with a non-player targeted lands on the caster.
+            // Procs and cooldowns stay on the caster.
             let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
             let on_target = if on_raid_frames {
                 target_entity_type == EntityType::Player
@@ -101,9 +93,7 @@ impl EffectTracker {
             let duration = self.effective_duration(def, timestamp);
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
-                // Ignore refreshes: skip retrigger only while still in base duration.
-                // Once the cooldown enters the ready state it has effectively expired,
-                // so a new trigger is a fresh activation, not a refresh.
+                // Only while in base duration: in the ready state a trigger is a fresh activation.
                 if def.ignore_refreshes && existing.is_in_base_duration(timestamp) {
                     continue;
                 }
@@ -117,7 +107,6 @@ impl EffectTracker {
                     existing.set_display_template(def.display_text());
                 }
 
-                // Fire OnApply alert on refresh
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 // Caster-held effects keep the cast target as their displayed name
@@ -131,7 +120,6 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                // Fire OnApply alert for new effect
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             }
 
@@ -145,8 +133,7 @@ impl EffectTracker {
         }
     }
 
-    /// Handle damage/healing taken trigger - creates a simple timed effect.
-    /// No refresh or charge logic, just starts (or restarts) the timer on each event.
+    /// No refresh or charge logic: (re)starts the timer on each event.
     pub(super) fn handle_ability_event_trigger(
         &mut self,
         ability_id: i64,
@@ -201,7 +188,6 @@ impl EffectTracker {
                 continue;
             }
 
-            // Instant alerts: fire and skip — no ActiveEffect created
             if def.is_alert {
                 self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
                 continue;
@@ -211,16 +197,13 @@ impl EffectTracker {
             let duration = self.effective_duration(def, timestamp);
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
-                // Ignore refreshes: skip retrigger only while still in base duration.
-                // Once the cooldown enters the ready state it has effectively expired,
-                // so a new trigger is a fresh activation, not a refresh.
+                // Only while in base duration: in the ready state a trigger is a fresh activation.
                 if def.ignore_refreshes && existing.is_in_base_duration(timestamp) {
                     continue;
                 }
 
                 existing.refresh(timestamp, duration);
 
-                // Fire OnApply alert on refresh
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 let effect = ActiveEffect::from_definition(
@@ -233,7 +216,6 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                // Fire OnApply alert for new effect
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             }
         }

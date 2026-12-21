@@ -1,5 +1,3 @@
-//! A stored pull as a boss-view row.
-
 use baras_types::history::PullRow;
 
 use crate::encounter::PhaseType;

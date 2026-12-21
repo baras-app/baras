@@ -1,5 +1,3 @@
-//! Where BARAS keeps its own files.
-
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -13,12 +11,10 @@ fn override_dir() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Whether `BARAS_CONFIG_DIR` redirects this process away from the default directory
 pub fn is_overridden() -> bool {
     override_dir().is_some()
 }
 
-/// `~/.config/baras` or the platform equivalent, unless `BARAS_CONFIG_DIR` is set
 pub fn config_dir() -> Option<PathBuf> {
     override_dir().or_else(|| dirs::config_dir().map(|p| p.join("baras")))
 }
@@ -32,7 +28,6 @@ pub(crate) fn config_file() -> Result<PathBuf, confy::ConfyError> {
     }
 }
 
-/// Overlay profiles, one file each, next to `config.toml`
 pub fn profiles_dir() -> Result<PathBuf, confy::ConfyError> {
     let file = config_file()?;
     Ok(file
@@ -45,12 +40,10 @@ pub fn profiles_dir() -> Result<PathBuf, confy::ConfyError> {
 // Game environments
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Carries the game environment to child processes (the parse worker)
 pub const ENVIRONMENT_ENV: &str = "BARAS_ENVIRONMENT";
 
 static ENVIRONMENT: OnceLock<Option<String>> = OnceLock::new();
 
-/// Usable as a folder name everywhere, and not the default environment's
 pub fn is_valid_environment_name(name: &str) -> bool {
     (1..=32).contains(&name.len())
         && name
@@ -59,12 +52,10 @@ pub fn is_valid_environment_name(name: &str) -> bool {
         && !name.eq_ignore_ascii_case("live")
 }
 
-/// Pick this process's game environment (None = Live). Only the first call counts.
 pub fn set_environment(name: Option<String>) {
     let _ = ENVIRONMENT.set(name.filter(|n| is_valid_environment_name(n)));
 }
 
-/// The game environment this process works in; None is Live
 pub fn environment() -> Option<&'static str> {
     ENVIRONMENT
         .get_or_init(|| {
@@ -75,13 +66,10 @@ pub fn environment() -> Option<&'static str> {
         .as_deref()
 }
 
-/// One folder per non-Live environment
 pub fn environments_dir() -> Option<PathBuf> {
     config_dir().map(|p| p.join("environments"))
 }
 
-/// Where per-environment data (history, library, characters, caches, definitions) lives:
-/// `config_dir()` on Live, its environment's folder otherwise
 pub fn data_dir() -> Option<PathBuf> {
     match environment() {
         Some(name) => environments_dir().map(|p| p.join(name)),
@@ -89,29 +77,24 @@ pub fn data_dir() -> Option<PathBuf> {
     }
 }
 
-/// The user's effects and encounter/timer edits; each environment has its own
 pub fn definitions_dir() -> Option<PathBuf> {
     data_dir().map(|p| p.join("definitions"))
 }
 
-/// The user's encounter/timer edits and own encounter files
 pub fn user_encounters_dir() -> Option<PathBuf> {
     definitions_dir().map(|p| p.join("encounters"))
 }
 
-/// Per-timer enabled/audio/role/cosmetic choices, kept apart from the definitions
 pub fn timer_preferences_file() -> Option<PathBuf> {
     data_dir().map(|p| p.join("timer_preferences.toml"))
 }
 
-/// The user's own alert sounds, shared by every environment; `.` when there is no config dir
 pub fn user_sounds_dir() -> PathBuf {
     config_dir()
         .map(|p| p.join("sounds"))
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Non-Live environments, one per folder, sorted
 pub fn list_environments() -> Vec<String> {
     let Some(entries) = environments_dir().and_then(|d| std::fs::read_dir(d).ok()) else {
         return Vec::new();

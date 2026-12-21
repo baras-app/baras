@@ -11,7 +11,6 @@ use super::windows::{WindowBuilder, merge};
 use super::*;
 use crate::game_data::is_defensive_effect;
 
-/// Per (target name, effect) row being built
 struct Acc {
     target_type: String,
     effect_name: String,

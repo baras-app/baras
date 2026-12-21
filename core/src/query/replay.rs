@@ -1,6 +1,5 @@
 //! Replay tab: where every entity stood, faced and how healthy it was over
 //! the fight, with its targets, deaths and (for players) output per second.
-//!
 //! Positions only exist on log lines an entity takes part in, so a track is a
 //! sparse series of observations, not a fixed-rate recording.
 
@@ -11,7 +10,6 @@ use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
 use super::*;
 use crate::game_data::{effect_id, npc_radius};
 
-/// Observations closer together than this collapse into the latest one
 const SAMPLE_SECS: f32 = 0.25;
 
 struct Observation {
@@ -28,7 +26,6 @@ struct Builder {
     order: usize,
     last_bucket: i64,
     died_at: Option<f32>,
-    /// Seen on a line of the fight itself, not only on the lines leading up to it
     in_fight: bool,
 }
 
@@ -142,7 +139,6 @@ impl EncounterQuery<'_> {
             let times = col_opt_f32(batch, 0)?;
             let effects = col_i64(batch, 1)?;
             let (damage, healing) = (col_i32(batch, 2)?, col_i32(batch, 3)?);
-            // Source columns start at 4, target columns at 14
             let mut sides = Vec::with_capacity(2);
             for base in [4, 14] {
                 sides.push((
@@ -161,9 +157,7 @@ impl EncounterQuery<'_> {
                 ));
             }
             for i in 0..batch.num_rows() {
-                // Lines with no combat time are outside the fight: those after
-                // it are skipped, those before it (the previous fight winding
-                // down, the walk here) only say who had whom targeted
+                // No combat time: lines after the fight are skipped, lines before it only say who targeted whom
                 let Some((t, before)) = replay_time(times[i], &mut started) else {
                     continue;
                 };
@@ -173,7 +167,6 @@ impl EncounterQuery<'_> {
                     let Some(kind) = kind_of(&types[i]) else { continue };
                     let id = entity_ids[i];
                     ids[side] = id;
-                    // A self-targeted line carries the same entity twice
                     if side == 1 && id == ids[0] {
                         continue;
                     }
@@ -225,7 +218,6 @@ impl EncounterQuery<'_> {
                 } else if effect == effect_id::DAMAGE || effect == effect_id::HEAL {
                     let is_damage = effect == effect_id::DAMAGE;
                     let amount = if is_damage { damage[i] } else { healing[i] };
-                    // Damage to oneself is taken, not dealt
                     if let Some(b) = builders.get_mut(&source)
                         && b.entity.kind == ReplayEntityKind::Player
                         && !(is_damage && source == target)
@@ -258,7 +250,6 @@ impl EncounterQuery<'_> {
             // An NPC never seen with a position cannot be placed
             .filter(|b| b.entity.kind == ReplayEntityKind::Player || !b.entity.track.t.is_empty())
             .collect();
-        // Players by name, then the rest in order of appearance
         builders.sort_by(|a, b| {
             let rank = |x: &Builder| x.entity.kind != ReplayEntityKind::Player;
             rank(a).cmp(&rank(b)).then_with(|| {
@@ -287,7 +278,6 @@ impl EncounterQuery<'_> {
         effects.retain(|e| present.contains(&e.target_id));
         activations.retain(|a| present.contains(&a.entity_id));
         casts.retain(|c| present.contains(&c.entity_id));
-        // Dying ends a cast
         let deaths: HashMap<i64, &[(f32, f32)]> = entities.iter().map(|e| (e.id, e.dead.as_slice())).collect();
         for cast in &mut casts {
             if let Some(dead) = deaths.get(&cast.entity_id)
@@ -307,8 +297,6 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// A row's replay time: in-combat rows at their time (from 0:00), rows before
-/// the pull at 0:00 flagged `before`, rows after the fight `None`
 pub(super) fn replay_time(time: Option<f32>, started: &mut bool) -> Option<(f32, bool)> {
     match time {
         Some(t) => {

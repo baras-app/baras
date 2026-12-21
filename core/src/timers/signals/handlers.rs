@@ -1,6 +1,3 @@
-//! What the timers do with each game signal: start the definitions whose trigger
-//! it satisfies, cancel the running timers whose cancel trigger it satisfies
-
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
@@ -23,7 +20,6 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
     })
 }
 
-/// Entity roster of the active boss, or empty
 fn get_entities(encounter: &CombatEncounter) -> &[EntityDefinition] {
     let Some(idx) = encounter.active_boss_idx() else {
         return &[];
@@ -73,7 +69,6 @@ fn on_trigger(
 
 // ─── Per signal ──────────────────────────────────────────────────────────────
 
-/// Start and cancel the timers this signal's own triggers ask for
 pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, signal: &GameSignal) {
     use TriggerKind as K;
     let entities = get_entities(encounter);
@@ -266,15 +261,8 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
     }
 }
 
-/// Evaluate combat-time-based triggers: CombatStart and TimeElapsed.
-///
-/// Both are treated uniformly: CombatStart fires at combat_time >= 0,
-/// TimeElapsed fires at combat_time >= threshold_secs.
-///
-/// Called on every tick and signal. Deduplication is handled by `start_timer`
-/// which ignores already-active timers. Start timestamps are backdated to
-/// `enter_combat_time + threshold` so remaining duration is correct regardless
-/// of when definitions loaded or when this is first evaluated.
+/// Called on every tick and signal; `start_timer` ignores already-active timers. Starts are backdated to
+/// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
 pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
     let lifecycle = &encounter.lifecycle;
     if lifecycle.state != EncounterState::InCombat {
@@ -285,7 +273,6 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         return;
     };
 
-    // Find definitions whose combat-time trigger is met (CombatStart or TimeElapsed)
     // Skip definitions already started this combat (prevents re-creation after cancel)
     let matching: Vec<_> = manager
         .definitions_for_kind(TriggerKind::CombatTime)
@@ -305,11 +292,9 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         manager.start_timer(&def, start_ts, None, None);
     }
 
-    // Cancel triggers based on combat time
     manager.cancel_timers_matching(|t| t.is_combat_time_met(combat_secs));
 }
 
-/// Clear all combat-scoped timers and encounter context
 pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.active_timers.clear();
     manager.fired_alerts.clear();
@@ -318,6 +303,5 @@ pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
     if let Some(reactive) = &mut manager.reactive {
         reactive.reset();
     }
-    // Clear encounter tracking so next encounter triggers fresh initialization
     manager.active_encounter_id = None;
 }

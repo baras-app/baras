@@ -1,5 +1,3 @@
-//! Encounter timeline and phase detection queries.
-
 use super::*;
 
 /// Max gap between combat start and first phase assignment that is treated as
@@ -7,17 +5,14 @@ use super::*;
 const PHASE_LAG_SNAP_SECS: f32 = 5.0;
 
 impl EncounterQuery<'_> {
-    /// Get encounter timeline with phase segments (handles repeated phases).
     pub async fn encounter_timeline(&self) -> Result<EncounterTimeline, String> {
-        // Calculate duration from combat_time_secs (only includes actual combat events)
         let duration_secs = scalar_f32(
             &self
                 .sql("SELECT COALESCE(MAX(combat_time_secs), 0) FROM events WHERE combat_time_secs IS NOT NULL")
                 .await?,
         );
 
-        // Window functions to detect phase transitions and number instances
-        // Filter: phase_id must be non-null AND non-empty string
+        // phase_id must be non-null and non-empty
         let batches = self
             .sql(
                 r#"
@@ -74,9 +69,7 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Boss detection (and thus the first phase assignment) typically lags combat
-        // start by a few seconds. Snap the opening segment to 0 so the timeline
-        // doesn't show a sliver of unassigned time before the first phase.
+        // Boss detection lags combat start by a few seconds; snap the opening segment to 0.
         if let Some(first) = phases.first_mut()
             && first.start_secs <= PHASE_LAG_SNAP_SECS
         {

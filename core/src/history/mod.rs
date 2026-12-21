@@ -1,5 +1,3 @@
-//! Cross-session pull history.
-//!
 //! Boss pulls and dummy parses are persisted as one JSON file per combat log
 //! under `~/.config/baras/history/` (`store`), so the History tab can compare
 //! pulls across nights without re-parsing logs. `index` holds compact rows
@@ -34,10 +32,8 @@ pub use store::{
 pub(crate) use time::iso_of;
 pub use time::{now_iso, start_ms_of};
 
-/// Tree group for training dummy parses (they have no boss or operation)
 pub const DUMMY_GROUP: &str = "Training Dummy";
 
-/// `~/.config/baras/history/` (created on demand)
 pub fn history_dir() -> std::io::Result<PathBuf> {
     let dir = crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -46,8 +42,6 @@ pub fn history_dir() -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Boss pulls, training dummy parses, and PvP matches (every warzone match
-/// and arena round; the index keeps those apart from boss pulls).
 pub(crate) fn is_recordable(summary: &EncounterSummary) -> bool {
     match summary.encounter_type {
         PhaseType::DummyParse | PhaseType::PvP => true,

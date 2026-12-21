@@ -1,5 +1,3 @@
-//! `~/.config/baras/characters.json`: the user-owned half of every character.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -19,10 +17,8 @@ pub(crate) const CHARACTERS_VERSION: u32 = 1;
 pub struct CharacterStore {
     #[serde(default)]
     pub version: u32,
-    /// Hour (UTC) of the daily and weekly reset
     #[serde(default = "default_reset_hour")]
     pub reset_hour_utc: u8,
-    /// Keyed by `name@server` (see `character_key`)
     #[serde(default)]
     pub characters: BTreeMap<String, CharacterRecord>,
     /// Characters the user removed; discovery never brings them back
@@ -45,7 +41,6 @@ impl Default for CharacterStore {
     }
 }
 
-/// `~/.config/baras/characters.json`
 pub(crate) fn store_path() -> PathBuf {
     crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -53,7 +48,6 @@ pub(crate) fn store_path() -> PathBuf {
 }
 
 impl CharacterStore {
-    /// Missing or unreadable file → empty store (and a warning, never a panic).
     pub fn load() -> Self {
         let path = store_path();
         match std::fs::read(&path) {
@@ -65,16 +59,13 @@ impl CharacterStore {
         }
     }
 
-    /// Atomic write (tmp + rename)
     pub fn save(&mut self) -> std::io::Result<()> {
         self.version = CHARACTERS_VERSION;
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
         crate::atomic_write::write_atomic(&store_path(), &bytes)
     }
 
-    /// Normalize and store a record; `previous_key` is the entry it replaces
-    /// when the name or server was edited. Returns the stored key, or None
-    /// for a blank name.
+    /// `previous_key` is the entry it replaces after a name/server edit. None for a blank name.
     pub fn upsert(&mut self, mut record: CharacterRecord, previous_key: Option<&str>) -> Option<String> {
         record.name = record.name.trim().to_string();
         record.server = record.server.trim().to_string();
@@ -105,15 +96,12 @@ impl CharacterStore {
         Some(key)
     }
 
-    /// Drop the record and keep the character out of discovery
     pub fn remove(&mut self, key: &str) {
         self.characters.remove(key);
         self.hidden.insert(key.to_string());
     }
 
-    /// Move each renamed or transferred character's record to its new key.
-    /// A record already under the new name wins, and a hidden new name stays
-    /// hidden. True when something moved.
+    /// A record already under the new name wins, and a hidden new name stays hidden. True when something moved.
     pub fn apply_renames(&mut self, renames: &[Rename]) -> bool {
         let mut moved = false;
         for r in renames {
@@ -140,7 +128,6 @@ impl CharacterStore {
         self.reset_hour_utc = hour.min(23);
     }
 
-    /// The character's record, created blank if it has none yet
     fn record_mut(&mut self, key: &str) -> &mut CharacterRecord {
         self.characters.entry(key.to_string()).or_insert_with(|| {
             let (name, server) = key.rsplit_once('@').unwrap_or((key, ""));
@@ -152,7 +139,6 @@ impl CharacterStore {
         })
     }
 
-    /// Mark or unmark a discipline as geared. Leaves `hidden` alone.
     pub fn toggle_geared(&mut self, key: &str, name: &str) {
         let geared = &mut self.record_mut(key).geared;
         if !geared.remove(name) {
@@ -237,7 +223,6 @@ mod tests {
         let mut s = CharacterStore::default();
         s.upsert(record("A", "oldest"), None);
         s.upsert(record("B", "latest"), None);
-        // Latest old name first, as the index lists them
         assert!(s.apply_renames(&[rename("B", "C"), rename("A", "C")]));
         assert_eq!(s.characters["C@Star Forge"].guild, "latest");
         assert_eq!(s.characters["A@Star Forge"].guild, "oldest");

@@ -1,9 +1,5 @@
-//! Lifecycle state of an `ActiveEffect`.
-
-/// Where an effect is between creation and being dropped by `tick()`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lifecycle {
-    /// Shown and counting down
     #[default]
     Live,
     /// Past its duration estimate: hidden, but a refresh can still revive it

@@ -1,26 +1,17 @@
-//! Effect uptime and window queries.
-
 use std::collections::HashMap;
 
 use super::*;
 use crate::game_data::is_defensive_effect;
 
-// Effect type IDs (the type of log event)
 pub(super) const APPLY_EFFECT: i64 = 836045448945477;
 pub(super) const REMOVE_EFFECT: i64 = 836045448945478;
-// Effect IDs (what specifically happened)
 pub(super) const ABILITY_ACTIVATE: i64 = 836045448945479;
-// Exclude damage/heal "effects" which are action results, not buffs
 pub(super) const DAMAGE_EFFECT: i64 = 836045448945501;
 pub(super) const HEAL_EFFECT: i64 = 836045448945500;
 
-/// Build a SQL WHERE clause fragment for source filtering.
-/// Returns an AND clause or empty string. `target` is an entity selector
-/// (name or `id:<instance>`, see `entity_match_sql`).
 pub(super) fn source_filter_clause(source_filter: Option<&str>, target: Option<&str>) -> String {
     match source_filter {
         Some("self") => {
-            // Self-applied: the source is the entity being inspected
             if let Some(sel) = target {
                 format!("AND {}", entity_match_sql("source", sel))
             } else {
@@ -28,7 +19,6 @@ pub(super) fn source_filter_clause(source_filter: Option<&str>, target: Option<&
             }
         }
         Some("other_players") => {
-            // Other players/companions, excluding self
             if let Some(sel) = target {
                 format!(
                     "AND source_entity_type IN ('Player', 'Companion') AND NOT ({})",
@@ -43,13 +33,10 @@ pub(super) fn source_filter_clause(source_filter: Option<&str>, target: Option<&
     }
 }
 
-/// One application of an effect, running until it is refreshed, removed or the
-/// encounter ends. Times are combat seconds, not yet clamped to a time range.
 struct RawWindow {
     effect_id: i64,
     effect_name: String,
     ability_name: String,
-    /// Log timestamp of the apply; `None` for one inferred from an orphan remove
     timestamp: Option<i64>,
     start: f64,
     end: f64,
@@ -63,7 +50,6 @@ struct Apply {
     line: i64,
 }
 
-/// The part of a window inside `[range_start, range_end]`, if any.
 fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64, f64)> {
     if w.start >= range_end || w.end <= range_start {
         return None;
@@ -73,11 +59,8 @@ fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64,
 }
 
 impl EncounterQuery<'_> {
-    /// Every effect window matching `filters` (extra `AND …` clauses).
-    ///
-    /// Pre-combat events (combat_time_secs IS NULL) count from 0.0, so effects
-    /// applied before combat run from combat start. Each apply ends at
-    /// MIN(next apply, first remove after it, encounter end), per effect and target.
+    /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
+    /// per effect and target.
     async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, String> {
         let batches = self
             .sql(&format!(
@@ -90,10 +73,8 @@ impl EncounterQuery<'_> {
             ))
             .await?;
 
-        // Keyed by (effect, target): an effect runs independently on each target
         let mut applies: HashMap<(i64, String), Vec<Apply>> = HashMap::new();
         let mut removes: HashMap<(i64, String), Vec<f64>> = HashMap::new();
-        // First remove per (effect, target, effect name)
         let mut first_removes: HashMap<(i64, String, String), f64> = HashMap::new();
         for batch in &batches {
             let types = col_i64(batch, 0)?;
@@ -148,7 +129,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Identical applies (same effect, names, time and successor) collapse into one
         type ApplyKey = (i64, String, String, u64, Option<i64>, Option<u64>);
         let mut merged: HashMap<ApplyKey, Option<f64>> = HashMap::new();
         for ((effect_id, target), mut list) in applies {
@@ -198,14 +178,8 @@ impl EncounterQuery<'_> {
             .collect())
     }
 
-    /// Query effect uptime statistics for the charts panel.
-    /// Returns aggregated data per effect (count, duration, uptime%).
-    ///
-    /// Windows are built across the whole encounter, then cut to the time range,
-    /// so effects applied before combat or before the range still count.
-    /// Overlapping windows are merged before summing, preventing >100% uptime.
-    /// An effect is active (vs passive/proc) when an AbilityActivate at the same
-    /// timestamp has a matching ability_id or ability_name.
+    /// Windows span the whole encounter, then are cut to the range, so pre-range applies count; overlaps are
+    /// merged (no >100%). Active (vs passive/proc) = an AbilityActivate at the same timestamp with matching id/name.
     pub async fn query_effect_uptime(
         &self,
         target_name: Option<&str>,
@@ -239,7 +213,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Distinct clamped windows per effect: (start, end, name) -> (active, ability)
         type Spans = HashMap<(u64, u64, String), (bool, Option<i64>)>;
         let mut by_effect: HashMap<i64, Spans> = HashMap::new();
         for w in windows? {
@@ -272,8 +245,6 @@ impl EncounterQuery<'_> {
                 .collect();
             spans.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
 
-            // Overlapping spans form one run; a run is credited to each effect
-            // name in it (an id seen under two names is listed once per name).
             let mut runs: HashMap<(String, usize), (f64, f64)> = HashMap::new();
             let mut per_name: HashMap<String, (bool, Option<i64>)> = HashMap::new();
             let (mut run, mut run_end) = (0, f64::NEG_INFINITY);
@@ -315,8 +286,6 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Query individual time windows for a specific effect (for chart highlighting):
-    /// its windows cut to the time range, with overlapping ones merged.
     pub async fn query_effect_windows(
         &self,
         effect_id: i64,

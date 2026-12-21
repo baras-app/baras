@@ -1,16 +1,5 @@
-//! Active effect instances (runtime state)
-//!
-//! An `ActiveEffect` represents a currently active effect on a specific entity.
-//! It is created when a game signal matches an `EffectDefinition` and tracks
-//! the live state until the effect is removed.
-//!
-//! # Removal Triggers
-//!
-//! Effects are removed when EITHER:
-//! 1. `EffectRemoved` signal received from game (authoritative)
-//! 2. Duration timer expires (fallback for missed/missing remove events)
-//!
-//! After removal, the effect is immediately deleted from the tracker.
+//! The game's `RemoveEffect` is authoritative; the duration timer is only a
+//! fallback for removals the log never writes.
 
 use std::time::Duration;
 
@@ -21,126 +10,62 @@ use super::{DefId, DisplayTarget, EffectDefinition, Lifecycle};
 use crate::context::{CueState, IStr};
 use baras_types::RefreshScope;
 
-/// An active effect instance on a specific entity
-///
-/// Created when an `EffectDefinition` matches a game signal.
-/// The renderer receives these to display effect indicators.
 #[derive(Debug, Clone)]
 pub struct ActiveEffect {
-    /// ID of the definition this effect came from
     pub definition_id: String,
-
-    /// Game's numeric effect ID (from combat log)
     pub game_effect_id: u64,
-
-    /// Display name (cached from definition)
     pub name: String,
-
-    /// Display text for overlay (defaults to name if not set), placeholders resolved
     pub display_text: String,
-
-    /// Raw display text, kept only when it contains `{stack}` (re-resolved on stack change)
+    /// Kept only when it contains `{stack}`, to re-resolve on stack change
     display_template: Option<String>,
 
     // ─── Entities ───────────────────────────────────────────────────────────
-    /// Entity ID of who applied this effect
     pub source_entity_id: i64,
-
-    /// Name of the source entity (from event)
     pub source_name: IStr,
-
-    /// Entity ID of who has this effect
     pub target_entity_id: i64,
-
-    /// Name of the target entity (from event)
     pub target_name: IStr,
-
-    /// Ability and effect names the log recorded for the triggering event
     pub ability_name: IStr,
     pub effect_name: IStr,
 
-    // ─── Timing (game time from combat log) ─────────────────────────────────
-    /// When the effect was applied (game time)
+    // ─── Timing (game time) ─────────────────────────────────────────────────
     pub applied_at: NaiveDateTime,
-
-    /// When the effect will expire based on duration (game time)
-    /// None = indefinite duration (no auto-expire)
+    /// None = indefinite
     pub expires_at: Option<NaiveDateTime>,
-
-    /// When the effect was last refreshed (game time)
     pub last_refreshed_at: NaiveDateTime,
-
-    /// Total duration (cached for fill calculations)
     pub duration: Option<Duration>,
-
-    /// Live, timer-expired, removed or discarded
     pub lifecycle: Lifecycle,
-
-    // ─── State ──────────────────────────────────────────────────────────────
-    /// Current stack/charge count
     pub stacks: u8,
 
     // ─── Display (cached from definition) ───────────────────────────────────
-    /// RGBA color for display
     pub color: [u8; 4],
-
-    /// Which overlays should display this effect (may be multiple)
     pub display_targets: Vec<DisplayTarget>,
-
-    /// Ability ID for icon lookup (may differ from game_effect_id)
     pub icon_ability_id: u64,
-
-    /// Only show when remaining time is at or below this (0 = always show)
+    /// 0 = always show
     pub show_at_secs: f32,
-
-    /// Whether to show the icon (true) or use colored square (false)
     pub show_icon: bool,
-
-    /// Whether to display the source entity name on personal overlays
     pub display_source: bool,
-
-    /// Whether to display the target entity name on personal overlays
     pub show_target: bool,
-
-    /// Seconds to show "Ready" state after cooldown ends (0 = disabled)
     pub cooldown_ready_secs: f32,
 
-    // ─── Audio ────────────────────────────────────────────────────────────────
-    /// The countdown numbers said and whether the sound has played
+    // ─── Audio ──────────────────────────────────────────────────────────────
     pub cue: CueState,
-
-    /// Countdown start second (0 = disabled)
     pub countdown_start: u8,
-
-    /// Voice pack for countdown
     pub countdown_voice: String,
-
-    /// Audio file for on-apply sound
     pub audio_file: Option<String>,
-
-    /// Audio offset (seconds before expiration to play sound)
+    /// Seconds before expiry
     pub audio_offset: u8,
-
-    /// Whether audio is enabled for this effect
     pub audio_enabled: bool,
-
-    /// Whether the "on end" alert has been fired (to prevent duplicates)
     pub on_end_alert_fired: bool,
 
-    // ─── Modifier state ───────────────────────────────────────────────────────
-    /// Absolute expiry cap set by refill modifiers with max_duration_secs.
-    /// Used by the overlay to show "elapsed / max" budget text.
+    // ─── Modifier state ─────────────────────────────────────────────────────
+    /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
     pub max_expires_at: Option<NaiveDateTime>,
-
-    /// Last activation time for each modifier (parallel to definition's `modifiers` vec).
-    /// Used to enforce internal cooldown (`icd_secs`). Initialized lazily on first use.
+    /// Parallel to the definition's `modifiers`, for `icd_secs`; sized lazily
     pub modifier_last_proc: Vec<Option<NaiveDateTime>>,
 }
 
 impl ActiveEffect {
-    /// Create an instance of `def` from the triggering event. `game_effect_id`
-    /// is the logged effect (or ability) ID, the icon fallback when the
-    /// definition sets none. `duration` is the effective (alacrity-scaled) one.
+    /// `game_effect_id` is the icon fallback; `duration` is alacrity-scaled.
     pub(super) fn from_definition(
         def: &EffectDefinition,
         game_effect_id: u64,
@@ -190,8 +115,7 @@ impl ActiveEffect {
         effect
     }
 
-    /// Copy the display and audio settings cached from the definition.
-    /// The single place they're set: on creation and on definition reload.
+    /// The only place cached settings are set: creation and definition reload
     pub fn apply_definition(&mut self, def: &EffectDefinition) {
         self.name = def.name.clone();
         self.set_display_template(def.display_text());
@@ -210,19 +134,13 @@ impl ActiveEffect {
         self.audio_enabled = def.audio.enabled;
     }
 
-    /// Ensure modifier ICD vec is sized to match definition's modifier count.
-    /// Called lazily on first modifier evaluation to avoid allocation for effects
-    /// that have no modifiers.
     pub(crate) fn ensure_modifier_icd(&mut self, modifier_count: usize) {
         if self.modifier_last_proc.len() != modifier_count {
             self.modifier_last_proc.resize(modifier_count, None);
         }
     }
 
-    /// Check whether modifier `mod_idx` is off cooldown at `now`.
-    ///
-    /// With `from_application`, the initial application counts as a proc so the
-    /// modifier is gated until `icd` seconds after `applied_at`.
+    /// With `from_application`, the initial application counts as a proc.
     pub(crate) fn modifier_icd_ready(
         &self,
         mod_idx: usize,
@@ -238,7 +156,6 @@ impl ActiveEffect {
         }
     }
 
-    /// Refresh the effect (reapplication extends duration)
     pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime, duration: Option<Duration>) {
         self.last_refreshed_at = event_timestamp;
 
@@ -247,30 +164,22 @@ impl ActiveEffect {
             self.duration = Some(d);
         }
 
-        // A refresh revives a timer-expired or not-yet-dropped effect
         self.lifecycle = Lifecycle::Live;
-        // Reset on-end alert so it can fire again
         self.on_end_alert_fired = false;
-        // Reset audio so it fires again on the next expiration/offset
         self.cue = CueState::default();
     }
 
-    /// Refresh only the duration (without updating last_refreshed_at)
-    ///
-    /// Used by ModifyCharges with is_refreshed_on_modify. Unlike `refresh()`,
-    /// this does NOT update `last_refreshed_at`, so the stale-removal window
-    /// (which guards against DOT reapplication) isn't affected.
+    /// Leaves `last_refreshed_at` alone so the stale-removal window that guards
+    /// DoT reapplication is unaffected (ModifyCharges with `is_refreshed_on_modify`).
     pub(crate) fn refresh_duration(&mut self, event_timestamp: NaiveDateTime, duration: Duration) {
         self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64));
         self.duration = Some(duration);
 
         self.lifecycle = Lifecycle::Live;
         self.on_end_alert_fired = false;
-        // Reset audio so it fires again on the next expiration/offset
         self.cue = CueState::default();
     }
 
-    /// Update stack count
     pub(crate) fn set_stacks(&mut self, stacks: u8) {
         if self.stacks != stacks
             && let Some(template) = &self.display_template
@@ -280,18 +189,15 @@ impl ActiveEffect {
         self.stacks = stacks;
     }
 
-    /// True when the display text carries the stack count via `{stack}`
     pub fn stack_in_text(&self) -> bool {
         self.display_template.is_some()
     }
 
-    /// Replace the display text template (definition reload) and re-resolve placeholders
     pub(crate) fn set_display_template(&mut self, template: &str) {
         self.display_text = self.log_names().format(template, self.stacks);
         self.display_template = template.contains("{stack}").then(|| template.to_string());
     }
 
-    /// Names that fill this effect's display and alert placeholders
     pub(super) fn log_names(&self) -> LogNames {
         LogNames {
             source: self.source_name,
@@ -301,30 +207,26 @@ impl ActiveEffect {
         }
     }
 
-    /// Mark the effect as removed; the next tick drops it
     pub(crate) fn mark_removed(&mut self) {
         if !self.is_removed() {
             self.lifecycle = Lifecycle::Removed;
         }
     }
 
-    /// Hide an effect whose duration estimate ran out (revivable by refresh)
     pub(crate) fn mark_timer_expired(&mut self) {
         if self.lifecycle == Lifecycle::Live {
             self.lifecycle = Lifecycle::TimerExpired;
         }
     }
 
-    /// Un-hide a timer-expired effect the log proved still active
     pub(crate) fn revive(&mut self) {
         if self.lifecycle == Lifecycle::TimerExpired {
             self.lifecycle = Lifecycle::Live;
         }
     }
 
-    /// Remove for tracker housekeeping (combat end, zone change, death):
-    /// the effect didn't end in the game's terms, so no end alert or sound
-    /// fires. No-op on an effect that is already removed.
+    /// Housekeeping removal (combat end, zone change, death): the game didn't
+    /// end the effect, so no end alert or sound fires.
     pub(crate) fn discard(&mut self) {
         if self.is_removed() {
             return;
@@ -337,9 +239,8 @@ impl ActiveEffect {
         self.cue.sound_fired = true;
     }
 
-    /// Authoritative removal (game `RemoveEffect`). Re-arms the end alert
-    /// and sound of an effect discarded earlier in the same batch, e.g. a
-    /// death handled just before the game's removal line.
+    /// Game `RemoveEffect`. Re-arms the end alert of an effect discarded earlier
+    /// in the same batch, e.g. a death handled just before the removal line.
     pub(crate) fn confirm_removed(&mut self) {
         if let Lifecycle::Discarded {
             alert_fired,
@@ -352,46 +253,35 @@ impl ActiveEffect {
         self.lifecycle = Lifecycle::Removed;
     }
 
-    /// Removed or discarded: gone on the next tick
     pub fn is_removed(&self) -> bool {
         matches!(self.lifecycle, Lifecycle::Removed | Lifecycle::Discarded { .. })
     }
 
-    /// Hidden because its duration estimate ran out (not removed)
     pub fn is_timer_expired(&self) -> bool {
         self.lifecycle == Lifecycle::TimerExpired
     }
 
-    /// Target name shown on list overlays: hidden when the effect is on its own
-    /// caster. Compared by name since cast-triggered effects are held on the caster.
+    /// Compared by name since cast-triggered effects are held on the caster.
     pub fn shows_target(&self) -> bool {
         self.show_target && self.target_name != self.source_name
     }
 
-    /// Shown on overlays
     pub fn is_displayed(&self) -> bool {
         self.lifecycle == Lifecycle::Live
     }
 
-    /// Check if the effect has expired based on duration
-    /// Returns true if we have a duration and current game time is past expiry
     pub(crate) fn has_duration_expired(&self, current_game_time: NaiveDateTime) -> bool {
         self.expires_at
             .map(|expires| current_game_time >= expires)
             .unwrap_or(false)
     }
 
-    /// Check if the effect is still active (not removed and not expired)
     pub fn is_active(&self, current_game_time: NaiveDateTime) -> bool {
         !self.is_removed() && !self.has_duration_expired(current_game_time)
     }
 
-    /// Check if the effect is active AND still in its base duration (not in ready state).
-    ///
-    /// Used by `ignore_refreshes`: once a cooldown enters the ready state, the
-    /// cooldown has effectively expired and a new trigger is a fresh activation
-    /// rather than a refresh. For effects without `cooldown_ready_secs` this is
-    /// equivalent to `is_active`.
+    /// For `ignore_refreshes`: a trigger during the ready state is a fresh
+    /// activation, not a refresh.
     pub(crate) fn is_in_base_duration(&self, current_game_time: NaiveDateTime) -> bool {
         if !self.is_active(current_game_time) {
             return false;
@@ -400,7 +290,6 @@ impl ActiveEffect {
         !self.has_base_duration_ended(remaining_total)
     }
 
-    /// Get remaining time in seconds (None if indefinite)
     pub fn remaining_secs(&self, current_game_time: NaiveDateTime) -> Option<f32> {
         self.expires_at.map(|expires| {
             let remaining = expires.signed_duration_since(current_game_time);
@@ -408,68 +297,32 @@ impl ActiveEffect {
         })
     }
 
-    // ─── Audio/Display Methods ────────────────────────────────────────────────
-    //
-    // All methods that need remaining time now accept it as a parameter.
-    // The EffectTracker computes interpolated game time once per tick and
-    // passes the resulting remaining seconds to each effect. This avoids
-    // comparing SWTOR's clock with the system clock (which can drift).
+    // ─── Audio/Display ──────────────────────────────────────────────────────
+    // `remaining_total` comes from the tracker's interpolated game time, never
+    // the system clock, which drifts from SWTOR's.
 
-    /// Get remaining BASE time (excludes ready state time)
-    ///
-    /// `remaining_total` is the total remaining seconds (from `remaining_secs(game_time)`)
-    /// computed by the tracker using interpolated game time.
+    /// Excludes the ready state
     pub fn remaining_base_secs(&self, remaining_total: f32) -> f32 {
         (remaining_total - self.cooldown_ready_secs).max(0.0)
     }
 
-    /// Check if base duration has ended (entered ready state or fully expired)
-    /// Returns true when remaining <= cooldown_ready_secs (or <= 0 if no ready state)
-    ///
-    /// `remaining_total` is the total remaining seconds from interpolated game time.
     pub(crate) fn has_base_duration_ended(&self, remaining_total: f32) -> bool {
         self.remaining_base_secs(remaining_total) <= 0.0
     }
 
-    /// Check if effect should be visible based on show_at_secs threshold
-    ///
-    /// Returns true if:
-    /// - show_at_secs is 0 (always show), OR
-    /// - remaining BASE time is at or below show_at_secs threshold
-    ///
-    /// For cooldowns with ready state, we add cooldown_ready_secs to the threshold
-    /// so that show_at_secs represents seconds of BASE duration remaining.
-    /// E.g., show_at_secs=30 with ready_secs=20 shows when total remaining <= 50,
-    /// which is when base remaining = 30.
-    ///
-    /// `remaining_total` is the total remaining seconds from interpolated game time.
+    /// `show_at_secs` counts base time: 30 with 20 ready secs shows at 50 total.
     pub fn is_visible(&self, remaining_total: f32) -> bool {
         if self.show_at_secs <= 0.0 {
-            return true; // 0 means always show
+            return true;
         }
-        // Add ready_secs to threshold so comparison is against total remaining
-        // but threshold represents base duration remaining
         let effective_threshold = self.show_at_secs + self.cooldown_ready_secs;
         remaining_total <= effective_threshold
     }
-
-    // Note: On-end expiration alerts are fired exclusively by EffectTracker::tick(),
-    // which checks on_end_alert_fired + has_base_duration_ended()/removed_at after
-    // signals have been dispatched. This avoids false "effect ended" alerts when an
-    // effect is refreshed just before its timer expires.
 }
 
-/// Key for identifying unique effect instances
-///
-/// An effect is unique per (definition, source, target) triple by default.
-/// Source is included so that two healers of the same class tracking
-/// the same game effect (e.g., Kolto Shell from local vs other player)
-/// don't collide — each source entity gets its own slot.
-/// If the same source reapplies the same effect to the same target, it refreshes.
-///
-/// `RefreshScope::Source` and `Target` collapse one axis by setting the
-/// corresponding field to `None`. `Option<i64>` is used (not a sentinel like 0)
-/// because `target_id == 0` is a real value in the combat log meaning AoE / no target.
+/// Source is part of the key so two healers' Kolto Shells on one target don't
+/// collide. `None` drops an axis for `RefreshScope`; not 0, since target 0 is
+/// a real log value (AoE / no target).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EffectKey {
     pub def: DefId,
@@ -478,9 +331,7 @@ pub struct EffectKey {
 }
 
 impl EffectKey {
-    /// Construct a key for a definition, dropping one axis when scope is
-    /// `Source` or `Target`. This is the canonical constructor for both
-    /// storage and lookup so they always agree.
+    /// Used for both storage and lookup so they always agree.
     pub(crate) fn for_scope(def: DefId, scope: RefreshScope, source_entity_id: i64, target_entity_id: i64) -> Self {
         let (s, t) = match scope {
             RefreshScope::Both => (Some(source_entity_id), Some(target_entity_id)),

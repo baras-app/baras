@@ -1,12 +1,9 @@
-//! One window of a per-occurrence challenge, and how a challenge value fills them
-
 use std::collections::HashMap;
 
 use chrono::NaiveDateTime;
 
 use super::ChallengeValue;
 
-/// A stretch of time during which a per-occurrence challenge's scope was active
 #[derive(Debug, Clone)]
 pub struct ChallengeOccurrence {
     pub start: NaiveDateTime,
@@ -17,7 +14,7 @@ pub struct ChallengeOccurrence {
 }
 
 impl ChallengeOccurrence {
-    /// Seconds from start to end, or to `now` while open
+    /// To `now` while open
     pub fn duration_secs(&self, now: NaiveDateTime) -> f32 {
         let end = self.end.unwrap_or(now);
         (end.signed_duration_since(self.start).num_milliseconds() as f32 / 1000.0).max(0.0)
@@ -25,7 +22,6 @@ impl ChallengeOccurrence {
 }
 
 impl ChallengeValue {
-    /// Start a window unless one is already open
     pub(super) fn open_occurrence(&mut self, at: NaiveDateTime) {
         if self.per_occurrence && self.occurrences.last().is_none_or(|o| o.end.is_some()) {
             self.occurrences.push(ChallengeOccurrence {
@@ -45,11 +41,9 @@ impl ChallengeValue {
         }
     }
 
-    /// Count one contribution toward the total and, when tracking occurrences,
-    /// its window. A contribution can arrive on the event that opens the scope,
-    /// before condition tracking runs, so it opens the window itself. With no
-    /// event time (end-of-fight flush) or after finalize (`open_new` false), it
-    /// goes to the last window.
+    /// A contribution can arrive on the event that opens the scope, before condition tracking runs, so it opens the
+    /// window itself. With no event time (end-of-fight flush) or after finalize (`open_new` false), it goes to the
+    /// last window.
     pub(super) fn credit(&mut self, entity_id: i64, amount: i64, at: Option<NaiveDateTime>, open_new: bool) {
         self.value += amount;
         self.event_count += 1;

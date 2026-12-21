@@ -1,7 +1,3 @@
-//! Timer matching and filtering utilities
-//!
-//! Contains entity filter matching and definition context checking.
-
 use crate::dsl::EntityFilterMatching;
 use crate::dsl::triggers::matches_position_constraints;
 use crate::dsl::{EntityFilter, Trigger};
@@ -10,10 +6,7 @@ use crate::signal_processor::trigger_eval::{FilterContext, Party};
 
 use crate::timers::TimerDefinition;
 
-/// Check if a trigger's position constraints and source/target filters pass.
-/// Used by timers, phases, victory triggers, and counters.
 pub fn matches_source_target_filters(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
-    // An absent filter passes
     let passes = |filter: Option<&EntityFilter>, party: Party| {
         filter.is_none_or(|filter| {
             filter.matches(
@@ -34,9 +27,8 @@ pub fn matches_source_target_filters(trigger: &Trigger, ctx: &FilterContext, sou
         && passes(trigger.target_filter(), target)
 }
 
-/// Check if a timer definition is active for the encounter. `fresh_snapshot`, when
-/// given, answers `TimerTimeRemaining` conditions instead of the snapshot cached
-/// on the encounter, which is stale while timers expire mid-processing.
+/// `fresh_snapshot` answers `TimerTimeRemaining` conditions instead of the encounter's cached snapshot, which is
+/// stale while timers expire mid-processing.
 pub(in crate::timers) fn is_definition_active(
     def: &TimerDefinition,
     enc: &CombatEncounter,

@@ -1,5 +1,4 @@
-//! A pull's challenge lines with their per-occurrence windows, and the log
-//! owner's view of one
+//! A pull's challenge lines with their per-occurrence windows
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +14,6 @@ pub struct ChallengeLine {
     pub total_value: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_second: Option<f32>,
-    /// `(entity_id, value)` sorted by value desc
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by_player: Vec<(i64, i64)>,
     /// 0 in files written before v13
@@ -35,7 +33,6 @@ pub struct ChallengeLine {
 pub struct OccurrenceLine {
     pub duration_secs: f32,
     pub total_value: i64,
-    /// `(entity_id, value)` sorted by value desc
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by_player: Vec<(i64, i64)>,
 }
@@ -58,8 +55,7 @@ fn rate(value: i64, duration_secs: f32) -> Option<f32> {
     (duration_secs > 0.0).then(|| value as f32 / duration_secs)
 }
 
-/// Counts (`metric` is the summary's `{:?}` of `ChallengeMetric`) are
-/// compared raw; amounts per second
+/// Counts (`metric` is the summary's `{:?}` of `ChallengeMetric`) compare raw; amounts per second
 fn is_count(metric: &str) -> bool {
     matches!(
         metric,
@@ -68,8 +64,6 @@ fn is_count(metric: &str) -> bool {
 }
 
 impl ChallengeLine {
-    /// The owner's value, or `None` when they have no entry or the challenge
-    /// is kept out of the bests
     pub(crate) fn for_owner(&self, owner: i64) -> Option<PullChallenge> {
         if !self.personal_best {
             return None;

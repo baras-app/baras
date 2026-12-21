@@ -4,7 +4,6 @@
 
 use baras_types::history::{PullFilter, PullRow, RunSummary, difficulty_parts, keeps};
 
-/// What every filtered item carries, borrowed from a pull or a run
 struct Keys<'a> {
     character: &'a str,
     role: Option<&'a str>,

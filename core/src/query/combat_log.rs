@@ -1,5 +1,3 @@
-//! Combat log viewer queries.
-
 use std::collections::HashMap;
 
 use super::*;
@@ -8,7 +6,6 @@ use baras_types::{CombatLogSortColumn, LogEventCategory, NpcSpawn, SortDirection
 
 use super::search_parser::build_search_clause;
 
-/// SQL condition matching one event category's rows
 fn category_sql(category: LogEventCategory) -> String {
     use LogEventCategory as C;
     let event_in = |ids: &[i64]| {
@@ -28,7 +25,6 @@ fn category_sql(category: LogEventCategory) -> String {
             effect_id::ABILITYINTERRUPT,
             effect_id::ABILITYCANCEL,
         ]),
-        // Buffs/debuffs applied or removed, excluding damage/heal effects
         C::Effects => format!(
             "(effect_type_id IN ({}, {}) AND effect_id NOT IN ({}, {}))",
             effect_type_id::APPLYEFFECT,
@@ -61,7 +57,6 @@ fn category_sql(category: LogEventCategory) -> String {
     }
 }
 
-/// Event type filter clause: rows in any picked category (None = no filtering)
 fn build_event_filter_clause(filters: &CombatLogFilters) -> Option<String> {
     if LogEventCategory::ALL.iter().all(|c| filters.categories.contains(c)) {
         return None;
@@ -73,8 +68,7 @@ fn build_event_filter_clause(filters: &CombatLogFilters) -> Option<String> {
     Some(format!("({})", conditions.join(" OR ")))
 }
 
-/// WHERE fragment for a Source/Target dropdown value: the sentinel groups, an
-/// `id:<instance>` pin to one NPC spawn, or a plain entity name.
+/// Sentinel groups, an `id:<instance>` pin to one NPC spawn, or a plain entity name.
 fn entity_filter_sql(prefix: &str, value: &str) -> String {
     match value {
         "__ALL_FRIENDLY__" => format!("{prefix}_entity_type IN ('Player', 'Companion')"),
@@ -83,9 +77,7 @@ fn entity_filter_sql(prefix: &str, value: &str) -> String {
     }
 }
 
-/// WHERE conditions shared by the combat log row, count and find queries:
-/// rows of every line type from shortly before the pull to its end, narrowed
-/// by the viewer's filters
+/// From shortly before the pull to its end, narrowed by the viewer's filters
 fn where_clause(
     source_filter: Option<&str>,
     target_filter: Option<&str>,
@@ -112,9 +104,6 @@ fn where_clause(
 }
 
 impl EncounterQuery<'_> {
-    /// Query combat log rows for the combat log viewer.
-    /// Supports pagination via offset/limit for virtual scrolling.
-    /// Returns rows ordered by combat_time_secs.
     pub async fn query_combat_log(
         &self,
         offset: u64,
@@ -278,7 +267,6 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Get total count of combat log rows (for pagination).
     pub async fn query_combat_log_count(
         &self,
         source_filter: Option<&str>,
@@ -302,19 +290,15 @@ impl EncounterQuery<'_> {
         Ok(count)
     }
 
-    /// Get distinct source names for filter dropdown, grouped by entity type.
     pub async fn query_source_names(&self) -> Result<GroupedEntityNames, String> {
         self.query_entity_names("source").await
     }
 
-    /// Get distinct target names for filter dropdown, grouped by entity type.
     pub async fn query_target_names(&self) -> Result<GroupedEntityNames, String> {
         self.query_entity_names("target").await
     }
 
-    /// Distinct entity names on one side of the event, plus per-spawn rows for any
-    /// NPC name that occurs with more than one instance id (so the dropdown can
-    /// offer "this spawn" under the aggregate name).
+    /// Plus per-spawn rows for NPC names with several instance ids (the dropdown offers "this spawn").
     async fn query_entity_names(&self, prefix: &str) -> Result<GroupedEntityNames, String> {
         let batches = self
             .sql(&format!(
@@ -370,10 +354,7 @@ impl EncounterQuery<'_> {
         })
     }
 
-    /// Find all row positions matching search text (for Find feature).
-    ///
-    /// The position is the row's index in the filtered result set (for scrolling),
-    /// and row_idx (line_number) is used for highlighting when that row is loaded.
+    /// Position = index in the filtered result (for scrolling); row_idx (line_number) highlights when loaded.
     pub async fn query_combat_log_find(
         &self,
         find_text: &str,
@@ -391,15 +372,13 @@ impl EncounterQuery<'_> {
 
         let base_where = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
 
-        // Find text filter - use COALESCE to handle NULLs
         let find_lower = sql_escape(find_text).to_lowercase();
         let find_filter = format!(
             "(LOWER(COALESCE(src, '')) LIKE '%{0}%' OR LOWER(COALESCE(tgt, '')) LIKE '%{0}%' OR LOWER(COALESCE(abl, '')) LIKE '%{0}%' OR LOWER(COALESCE(eff, '')) LIKE '%{0}%' OR CAST(abl_id AS VARCHAR) LIKE '%{0}%' OR CAST(eff_id AS VARCHAR) LIKE '%{0}%' OR CAST(src_id AS VARCHAR) LIKE '%{0}%' OR CAST(tgt_id AS VARCHAR) LIKE '%{0}%' OR CAST(src_cls_id AS VARCHAR) LIKE '%{0}%' OR CAST(tgt_cls_id AS VARCHAR) LIKE '%{0}%')",
             find_lower
         );
 
-        // CTE: number ALL rows in base result, then filter for find matches
-        // This gives us the position in the FULL list for correct scrolling
+        // Number all rows first, so the position is in the full list
         let order_col = sort_column.sql_column();
         let order_dir = sort_direction.sql();
 

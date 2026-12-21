@@ -1,13 +1,10 @@
-//! When a timer speaks or shows an alert: countdown numbers, the sound at its
-//! offset or zero, live countdown alerts. Every cue goes off the bar as shown.
-//! Bars in a priority block are silent here; `block_cue` speaks for them.
+//! Every cue goes off the bar as shown. Bars in a priority block are silent here; `block_cue` speaks for them.
 
 use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
 use crate::timers::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager, TriggerContext};
 
-/// Alert text with the trigger's source, target and caster number filled in
 pub(in crate::timers) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> String {
     match ctx {
         Some(ctx) => ctx.format(text),
@@ -22,13 +19,11 @@ pub(in crate::timers) fn format_alert_text(text: &str, ctx: Option<&TriggerConte
 }
 
 impl ActiveTimer {
-    /// Whether this bar makes its own sounds: audio on, shown to the player's
-    /// role, still running, and not in a block
+    /// Audio on, shown to the player's role, still running, and not in a block
     pub(in crate::timers) fn speaks(&self) -> bool {
         !self.role_hidden && self.audio_enabled && !self.is_dropped() && self.block == 0
     }
 
-    /// Its alert text (its name without one), filled in from its trigger
     pub(in crate::timers) fn alert_line(&self) -> String {
         format_alert_text(
             self.alert_text.as_deref().unwrap_or(&self.name),
@@ -36,7 +31,6 @@ impl ActiveTimer {
         )
     }
 
-    /// An alert for this timer that shows and plays nothing yet: callers turn on what applies
     pub(in crate::timers) fn alert(&self, text: String, timestamp: NaiveDateTime) -> FiredAlert {
         FiredAlert {
             id: self.definition_id.clone(),
@@ -54,8 +48,7 @@ impl ActiveTimer {
 }
 
 impl TimerManager {
-    /// Everything to play or show now: the alerts fired since the last call and the
-    /// sounds due at their offset, then with `countdowns` the numbers due. Each comes once.
+    /// Each cue comes once.
     pub fn take_cues(&mut self, countdowns: bool) -> Vec<Cue> {
         let mut alerts = self.take_fired_alerts();
         let Some(now) = self.interpolated_game_time() else {
@@ -66,9 +59,7 @@ impl TimerManager {
         numbers.into_iter().chain(alerts.into_iter().map(Cue::Alert)).collect()
     }
 
-    /// The countdown numbers due at `interp_time`, marked as said so they never repeat
     fn countdowns(&mut self, interp_time: NaiveDateTime) -> Vec<Cue> {
-        // a bar in a block is silent: its block counts down for it
         let mut due: Vec<_> = self
             .active_timers
             .iter_mut()
@@ -117,8 +108,6 @@ impl TimerManager {
         countdowns
     }
 
-    /// Sounds for timers whose shown remaining time crossed their audio offset
-    /// (the early warning before zero), then the blocks' sounds
     fn offset_sounds(&mut self, interp_time: NaiveDateTime) -> Vec<FiredAlert> {
         let mut alerts: Vec<FiredAlert> = self
             .active_timers
@@ -136,9 +125,7 @@ impl TimerManager {
         alerts
     }
 
-    /// A fresh alert each tick for every timer inside its countdown window. It
-    /// carries the timer's definition id, so the alerts overlay replaces the
-    /// entry in place instead of stacking.
+    /// Carries the definition id, so the alerts overlay replaces the entry in place instead of stacking.
     pub(in crate::timers) fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
         for timer in self.active_timers.values() {
             // a bar held at "~0" has counted down already: no repeating "(0.0)"
@@ -148,7 +135,6 @@ impl TimerManager {
             let Some(window) = timer.alert_countdown_secs.filter(|w| *w > 0.0) else {
                 continue;
             };
-            // to the zero of the bar as shown
             let remaining = timer.shown_remaining_secs(current_time);
             if remaining > window {
                 continue;
@@ -161,8 +147,7 @@ impl TimerManager {
         }
     }
 
-    /// A shown model-driven bar reached its zero: its expiry cue (sound, alert) plays now, as the player
-    /// sees it, and its real expiry stays silent
+    /// Its real expiry stays silent
     pub(in crate::timers) fn cue_shown_bars(&mut self, now: NaiveDateTime) {
         let due: Vec<TimerKey> = self
             .active_timers
@@ -176,7 +161,6 @@ impl TimerManager {
             let Some(t) = self.active_timers.get_mut(&key) else {
                 continue;
             };
-            // a bar in a block is silent: its block plays the sound
             let audio = t.zero_plays_audio() && t.block == 0;
             t.shown_expiry_fired = true;
             if audio || t.alert_on_expire {

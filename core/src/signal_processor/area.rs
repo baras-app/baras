@@ -1,5 +1,3 @@
-//! Area changes and the operation timer start
-
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::{instance_context, resolve};
 use crate::encounter::EncounterState;
@@ -8,15 +6,13 @@ use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 use baras_types::InstanceKind;
 
-/// Handle AreaEntered events.
 pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     if event.effect.type_id != effect_type_id::AREAENTERED {
         return;
     }
 
-    // Detect character mismatch: if a different player enters an area after the
-    // local character was already established, the log file contains data from
-    // multiple logins (e.g., hibernation caused a second login to append here).
+    // A different player entering after the local character is established means the file holds several logins (e.g.
+    // hibernation appended a second one)
     if cache.player_initialized && event.source_entity.log_id != 0 && event.source_entity.log_id != cache.player.id {
         cache.character_mismatch = true;
     }
@@ -25,18 +21,14 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
     cache.pvp_match_over = false;
 
     // 4-player run clocks start on entry rather than at the first pull
-    // (the game logs entry twice; only the second line carries the difficulty)
     if instance_context(event.effect.effect_id, event.effect.difficulty_id).0 == InstanceKind::Flashpoint {
         cache.record_timer_start(event.timestamp);
     }
     // The game logs an instance's entry twice; only the line carrying the difficulty opens a visit
     cache.enter_area(event.timestamp, event.effect.difficulty_id != 0);
 
-    // Also update the current encounter's area/difficulty
-    // BUT only if the encounter hasn't started combat yet.
-    // If combat is active, the encounter should keep its original area info
-    // (e.g., when player uses ReturnToMedCenter, we don't want to overwrite
-    // the raid area with the medcenter/fleet area)
+    // Only before combat: an encounter in combat keeps its area (e.g. ReturnToMedCenter must not overwrite the raid
+    // area)
     let local_id = cache.player.id;
     let enc = cache.current_encounter_mut();
     if enc.lifecycle.state == EncounterState::NotStarted {
@@ -47,7 +39,6 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
             enc.ident
                 .set_difficulty_info(difficulty, difficulty_id, difficulty_name);
         } else {
-            // No difficulty = open world, clear any stale instance difficulty
             enc.ident.set_difficulty_info(None, None, None);
         }
         let area_id = if event.effect.effect_id != 0 {
@@ -59,8 +50,7 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
         let area_entered_line = Some(event.line_number);
         enc.ident.set_area(area_id, area_name, area_entered_line);
 
-        // Evict stale players that leaked in via TargetSet/TargetCleared
-        // between encounters — they'll be re-discovered once combat starts.
+        // Evict players leaked in via TargetSet/TargetCleared between encounters; combat re-discovers them
         enc.roster.players.retain(|&id, _| id == local_id);
     }
 
@@ -81,31 +71,27 @@ pub fn update_area_from_event(event: &CombatEvent, cache: &mut SessionCache) {
     if !server.is_empty() {
         cache.current_area.server = server.to_string();
     }
-    // Update difficulty: game sends 0 for non-instanced areas and as an initial
-    // placeholder before the real value arrives. Only skip the update when staying
-    // in the same area (placeholder case); on area change, 0 means open world.
+    // The game sends 0 for open world and as a placeholder before the real value: skip 0 only when staying in the
+    // same area
     if event.effect.difficulty_id != 0 {
         cache.current_area.difficulty_id = event.effect.difficulty_id;
         cache.current_area.difficulty_name = resolve(event.effect.difficulty_name).to_string();
     } else if area_changed {
-        // New area with no difficulty = open world, clear stale instance difficulty
         cache.current_area.difficulty_id = 0;
         cache.current_area.difficulty_name.clear();
     }
     if area_changed {
         cache.current_area.generation += 1;
-        // Evict ability-inferred disciplines at the next encounter boundary
-        // (deferred so the outgoing encounter's summary — often finalized by
-        // combat timeout well after this AreaEntered — snapshots them first).
+        // Deferred to the next encounter boundary so the outgoing summary (often finalized by combat timeout well
+        // after this AreaEntered) snapshots them first
         cache.inferred_discipline_eviction_pending = true;
     }
     cache.current_area.entered_at = Some(event.timestamp);
     cache.current_area.entered_at_line = Some(event.line_number);
 }
 
-/// Emit `OperationTimerStart` the first time a player is logged inside the
-/// area's `timer_start` region. Cheap: exits on the first `None` until the
-/// area has a pending start, then only inspects player entities with positions.
+/// Cheap: exits on the first `None` until the area has a pending start, then only inspects player entities with
+/// positions.
 pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     let Some(timer_start) = cache.pending_timer_start() else {
         return;

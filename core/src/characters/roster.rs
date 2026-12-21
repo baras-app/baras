@@ -1,5 +1,3 @@
-//! Builds the roster: every character the logs name, merged with the store.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use hashbrown::HashMap;
@@ -19,7 +17,6 @@ use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
 struct Seen<'a> {
     name: String,
     server: String,
-    /// Local-time millis of the newest thing known about the character
     last_ms: i64,
     rows: Vec<&'a PullRow>,
 }
@@ -34,7 +31,6 @@ impl Seen<'_> {
     }
 }
 
-/// Classes the character logged, newest first, one entry per class
 fn logged_classes(rows: &[&PullRow]) -> Vec<Class> {
     let mut sorted: Vec<&&PullRow> = rows.iter().filter(|r| r.discipline.is_some()).collect();
     sorted.sort_by_key(|r| std::cmp::Reverse(r.start_ms));
@@ -53,7 +49,6 @@ fn logged_classes(rows: &[&PullRow]) -> Vec<Class> {
     classes
 }
 
-/// Rating of the newest pull that logged one
 fn item_rating(rows: &[&PullRow]) -> Option<DisciplineRating> {
     let r = rows
         .iter()
@@ -85,8 +80,6 @@ fn iso_local(ms: i64) -> String {
     }
 }
 
-/// Timed runs the logs prove: character key → area id → count. Runs hidden
-/// in History don't count.
 fn logged_timers(
     index: &PullIndex,
     catalog: &AreaCatalog,
@@ -99,7 +92,6 @@ fn logged_timers(
     };
     let mut out: HashMap<String, BTreeMap<i64, u32>> = HashMap::new();
     for run in index.runs(catalog, &filter, meta) {
-        // The index keys logs by history file name, runs carry the log's own
         if let Some(key) = log_keys.get(history_file_name(&run.filename).as_str()) {
             *out.entry(key.clone()).or_default().entry(run.area_id).or_default() += 1;
         }
@@ -107,8 +99,7 @@ fn logged_timers(
     out
 }
 
-/// Logged timers and the hand adjustment per operation. An adjustment that
-/// cancels the logged ones stays listed, so the editor can show and undo it.
+/// An adjustment that cancels the logged ones stays listed, so the editor can show and undo it.
 fn timer_counts(logged: Option<&BTreeMap<i64, u32>>, manual: &BTreeMap<i64, i32>) -> Vec<TimerCount> {
     let ids: BTreeSet<i64> = manual
         .keys()
@@ -125,8 +116,6 @@ fn timer_counts(logged: Option<&BTreeMap<i64, u32>>, manual: &BTreeMap<i64, i32>
         .collect()
 }
 
-/// `last_events` maps history file name → last event time (local millis) from the
-/// directory index, for logs the history has no pulls for.
 pub fn roster(
     index: &PullIndex,
     store: &CharacterStore,
@@ -136,7 +125,6 @@ pub fn roster(
 ) -> CharacterRoster {
     let now_ms = now_utc_ms();
     let mut seen: HashMap<String, Seen> = HashMap::new();
-    // History file name → the character key its log was credited to
     let mut log_keys: HashMap<&str, String> = HashMap::new();
     let mut unplaced = Vec::new();
     for log in index
@@ -261,7 +249,6 @@ pub fn roster(
         .collect();
     servers.sort();
     servers.dedup();
-    // Pull counts per (area, name); each area keeps its most-used name
     let mut names: HashMap<(i64, &str), usize> = HashMap::new();
     for r in index.logs().flat_map(|l| l.rows.iter()).filter(|r| r.is_operation) {
         *names.entry((r.area_id, r.operation.as_str())).or_default() += 1;
@@ -313,7 +300,6 @@ pub fn roster(
             tiers: Vec::new(),
         })
         .collect();
-    // Release order; unknown areas last
     timer_operations.sort_by_key(|o| release_rank(o.area_id).unwrap_or(usize::MAX));
     CharacterRoster {
         rows,
@@ -331,7 +317,6 @@ pub fn roster(
     }
 }
 
-/// First letter uppercased; char-safe for empty or non-ASCII config keys
 fn capitalize(s: &str) -> String {
     let mut chars = s.chars();
     chars

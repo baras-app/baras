@@ -1,5 +1,3 @@
-//! The boss views and the dummy and PvP lists.
-
 use std::borrow::Cow;
 
 use hashbrown::{HashMap, HashSet};
@@ -14,7 +12,6 @@ use crate::history::meta::LibraryMeta;
 use crate::history::{DUMMY_GROUP, difficulty_parts};
 
 impl PullIndex {
-    /// Filter option lists (unfiltered) plus per-boss pull/kill counts under `filter`.
     pub fn overview(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> PullHistoryOverview {
         let characters = distinct(self.rows().map(|r| r.character.as_str()));
         let disciplines = distinct(self.rows().filter_map(|r| r.discipline.as_deref()));
@@ -79,8 +76,6 @@ impl PullIndex {
         }
     }
 
-    /// Every pull of one boss under `filter`, newest first, with `path` set
-    /// when the log exists.
     pub fn pulls(
         &self,
         operation: &str,
@@ -119,7 +114,6 @@ impl PullIndex {
         out
     }
 
-    /// Run tags per pull, keyed by `(filename, start_ms)`
     fn pull_tags(&self, catalog: &AreaCatalog, meta: &LibraryMeta) -> HashMap<(&str, i64), Vec<String>> {
         let mut out = HashMap::new();
         if meta.run_tags().is_empty() {
@@ -137,8 +131,7 @@ impl PullIndex {
         out
     }
 
-    /// Every row passing `filter`, across logs. Run tags are only resolved
-    /// when the filter asks for one.
+    /// Run tags are only resolved when the filter asks for one.
     fn filtered(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<&PullRow> {
         let filter = &*self.resolved(filter);
         let mut out = Vec::new();
@@ -164,7 +157,6 @@ impl PullIndex {
         out
     }
 
-    /// `filter` with an unpicked patch narrowed to the live one, where it asks for that
     pub(super) fn resolved<'a>(&self, filter: &'a PullFilter) -> Cow<'a, PullFilter> {
         if !filter.live_patch || !filter.game_versions.is_empty() {
             return Cow::Borrowed(filter);
@@ -183,19 +175,14 @@ impl PullIndex {
             .filter(|r| r.operation != DUMMY_GROUP)
     }
 
-    /// Every training dummy kill, newest first, with `path` set when the
-    /// log exists.
     pub fn dummy_parses(&self) -> Vec<DummyRow> {
         self.with_paths(|l| &l.dummy)
     }
 
-    /// Every PvP match and arena round, newest first, with `path` set when
-    /// the log exists.
     pub fn pvp_matches(&self) -> Vec<PvpMatchRow> {
         self.with_paths(|l| &l.pvp)
     }
 
-    /// One row type across every log, newest first
     fn with_paths<T: LogRow>(&self, rows: impl Fn(&IndexedLog) -> &[T]) -> Vec<T> {
         let mut out = Vec::new();
         for log in self.logs.values() {
@@ -214,7 +201,6 @@ impl PullIndex {
     }
 }
 
-/// A per-log row the index hands out with the log's path filled in
 trait LogRow: Clone {
     fn set_path(&mut self, path: Option<String>);
     fn timestamp(&self) -> &str;

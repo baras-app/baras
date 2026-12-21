@@ -1,11 +1,8 @@
-//! Ability and entity breakdown queries.
-
 use std::collections::HashMap;
 
 use super::*;
 use crate::game_data::{ATTACK_TYPES, defense_type, effect_id, effect_type_id};
 
-/// Defense types that count as avoidance (misses)
 const MISS_IDS: &[i64] = &[
     defense_type::MISS,
     defense_type::DODGE,
@@ -18,18 +15,11 @@ pub(super) fn miss_ids_csv() -> String {
     MISS_IDS.iter().map(|id| id.to_string()).collect::<Vec<_>>().join(",")
 }
 
-/// `part` as a percentage of `whole`, 0 when there is no whole
 fn pct(part: f64, whole: f64) -> f64 {
     if whole > 0.0 { part / whole * 100.0 } else { 0.0 }
 }
 
 impl EncounterQuery<'_> {
-    /// Query ability breakdown for any data tab.
-    /// - entity_name: For outgoing tabs (Damage/Healing), filters by source_name.
-    ///   For incoming tabs (DamageTaken/HealingTaken), filters by target_name.
-    /// - entity_id: When set, filters by the entity's instance id instead of its name
-    ///   (one NPC spawn among several with the same name).
-    /// - entity_types: Filters by source_entity_type for outgoing, target_entity_type for incoming.
     pub async fn query_breakdown(
         &self,
         tab: DataTab,
@@ -50,8 +40,6 @@ impl EncounterQuery<'_> {
         let is_outgoing = tab.is_outgoing();
         let is_damage_tab = tab == DataTab::Damage || tab == DataTab::DamageTaken;
 
-        // For outgoing (Damage/Healing): filter/group by source, breakdown by target
-        // For incoming (DamageTaken/HealingTaken): filter/group by target, breakdown by source
         let (entity_col, entity_id_col, entity_type_col, breakdown_name_col, breakdown_class_col, breakdown_id_col) =
             if is_outgoing {
                 (
@@ -73,14 +61,12 @@ impl EncounterQuery<'_> {
                 )
             };
 
-        // Instance id wins over name: it pins the query to one spawn.
         let entity_filter = match (entity_id, entity_name) {
             (Some(id), _) => Some(format!("{entity_id_col} = {id}")),
             (None, Some(n)) => Some(format!("{entity_col} = '{}'", sql_escape(n))),
             (None, None) => None,
         };
 
-        // Build WHERE conditions
         // Damage tabs include miss events (defense_type_id matches avoidance types)
         let mut conditions = if is_damage_tab {
             vec![format!("({value_col} > 0 OR defense_type_id IN ({}))", miss_ids_csv())]
@@ -101,23 +87,19 @@ impl EncounterQuery<'_> {
         }
         let filter = format!("WHERE {}", conditions.join(" AND "));
 
-        // Build dynamic SELECT and GROUP BY based on breakdown mode
         let mut select_cols = Vec::new();
         let mut group_cols = Vec::new();
 
-        // Ability columns (can be toggled off if grouping by target)
         if mode.by_ability {
             select_cols.push("ability_name".to_string());
             select_cols.push("ability_id".to_string());
             group_cols.push("ability_name".to_string());
             group_cols.push("ability_id".to_string());
         } else {
-            // When ability is off, use placeholder values
             select_cols.push("'' as ability_name".to_string());
             select_cols.push("0 as ability_id".to_string());
         }
 
-        // Add breakdown columns (target for outgoing, source for incoming)
         if mode.by_target_type || mode.by_target_instance {
             select_cols.push(breakdown_name_col.to_string());
             group_cols.push(breakdown_name_col.to_string());
@@ -134,9 +116,7 @@ impl EncounterQuery<'_> {
             group_cols.push(breakdown_id_col.to_string());
         }
 
-        // Ensure we have at least one grouping column
         if group_cols.is_empty() {
-            // Fallback to ability grouping if nothing selected
             select_cols.clear();
             select_cols.push("ability_name".to_string());
             select_cols.push("ability_id".to_string());
@@ -147,19 +127,15 @@ impl EncounterQuery<'_> {
         let select_str = select_cols.join(", ");
         let group_str = group_cols.join(", ");
 
-        // Add first_hit_secs when grouping by instance
         let first_hit_col = if mode.by_target_instance {
             ", MIN(combat_time_secs) as first_hit_secs"
         } else {
             ""
         };
 
-        // Per-target activation resolution via TargetSet events (Rust-side binary search).
-        // Used when target breakdown is active for outgoing tabs with a specific entity.
         let resolve_act_targets =
             mode.by_ability && (mode.by_target_type || mode.by_target_instance) && is_outgoing && entity_name.is_some();
 
-        // Build activation count CTE (skip when resolving per-target in Rust)
         let (act_cte, act_join, act_select) = if mode.by_ability && !resolve_act_targets {
             let mut act_conditions = vec![format!("effect_id = {}", effect_id::ABILITYACTIVATE)];
             if let Some(f) = &entity_filter {
@@ -172,7 +148,6 @@ impl EncounterQuery<'_> {
                 act_conditions.push(format!("{entity_type_col} IN ({})", sql_in_list(types)));
             }
             let act_filter = act_conditions.join(" AND ");
-            // Split by who pressed it when the rows are (only outgoing tabs show the count)
             let (act_entity, act_entity_join) = if mode.by_entity && is_outgoing {
                 (
                     format!(", {entity_col}"),
@@ -196,7 +171,6 @@ impl EncounterQuery<'_> {
             (String::new(), String::new(), ", 0 as activation_count".to_string())
         };
 
-        // Miss count expression (only for damage tabs)
         let miss_select = if is_damage_tab {
             format!(
                 ", SUM(CASE WHEN defense_type_id IN ({}) THEN 1 ELSE 0 END) as miss_count",
@@ -206,13 +180,11 @@ impl EncounterQuery<'_> {
             ", 0 as miss_count".to_string()
         };
 
-        // Crit total and effective healing
         let extra_agg = format!(
             ", SUM(CASE WHEN is_crit THEN CAST({value_col} AS DOUBLE) ELSE 0 END) as crit_total\
              , SUM(CAST(heal_effective AS DOUBLE)) as effective_total"
         );
 
-        // Damage tab columns: damage_type, shield_count, absorbed_total
         let dt_select = if is_damage_tab {
             format!(
                 ", MAX(dmg_type) as damage_type\
@@ -224,7 +196,6 @@ impl EncounterQuery<'_> {
             String::new()
         };
 
-        // For damage tabs, hit_count should only count actual hits (not misses)
         let hit_count_expr = if is_damage_tab {
             format!("SUM(CASE WHEN {value_col} > 0 THEN 1 ELSE 0 END) as hit_count")
         } else {
@@ -246,7 +217,6 @@ impl EncounterQuery<'_> {
              GROUP BY {group_str}
              ORDER BY total_value DESC"
         );
-        // With abilities, the activation counts join onto the grouped rows
         let main_query = if mode.by_ability {
             format!("{act_cte}SELECT b.*{act_select} FROM ({grouped}) b{act_join}")
         } else {
@@ -255,7 +225,6 @@ impl EncounterQuery<'_> {
 
         let batches = self.sql(&main_query).await?;
 
-        // Use time range duration if provided, otherwise fall back to full fight duration
         let duration = if let Some(tr) = time_range {
             (tr.end - tr.start).max(0.001) as f64
         } else {
@@ -268,7 +237,6 @@ impl EncounterQuery<'_> {
             let mut cols = ColumnCursor::new(batch);
             let names = cols.strings()?;
             let ids = cols.i64s()?;
-            // Counterparty columns, present by mode
             let target_names = (mode.by_target_type || mode.by_target_instance || mode.by_entity)
                 .then(|| cols.strings())
                 .transpose()?;
@@ -288,7 +256,6 @@ impl EncounterQuery<'_> {
             } else {
                 (vec![String::new(); n], vec![0; n], vec![0.0; n])
             };
-            // Activation count is last: the outer JOIN appends it
             let activation_counts = if mode.by_ability { cols.i64s()? } else { vec![0; n] };
 
             for i in 0..batch.num_rows() {
@@ -321,14 +288,12 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Resolve per-target activation counts from TargetSet timeline
         if resolve_act_targets
             && let Ok(act_map) = self
                 .resolve_activation_targets(entity_name.unwrap(), entity_col, time_range, tab.is_healing())
                 .await
         {
             if mode.by_target_instance {
-                // Instance mode: exact match on (ability_id, target_name, target_id)
                 for result in &mut results {
                     let target = result.target_name.as_deref().unwrap_or("");
                     let tid = result.target_log_id.unwrap_or(0);
@@ -338,7 +303,6 @@ impl EncounterQuery<'_> {
                         .unwrap_or(0);
                 }
             } else {
-                // Type mode: aggregate across all instances of the same target name
                 let mut by_type: HashMap<(i64, String), i64> = HashMap::new();
                 for ((aid, name, _tid), count) in &act_map {
                     *by_type.entry((*aid, name.clone())).or_default() += count;
@@ -353,8 +317,7 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Append shield breakdown rows for healing tabs, then recalculate
-        // percent_of_total so the denominator includes shield absorption.
+        // Shield rows go in before percent_of_total so the denominator includes absorption.
         if tab.is_healing()
             && let Some(entity_name) = entity_name
         {
@@ -365,7 +328,6 @@ impl EncounterQuery<'_> {
                 && !shields.is_empty()
             {
                 results.extend(shields);
-                // Recalculate percent_of_total across all rows (heals + shields)
                 let grand_total: f64 = results.iter().map(|r| r.total_value).sum();
                 if grand_total > 0.0 {
                     for r in &mut results {
@@ -378,9 +340,8 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Query shield absorption breakdown by ability. Returns rows with is_shield=true.
-    /// Outgoing credits shields the entity cast; incoming credits shields that absorbed
-    /// damage on the entity, optionally per-source when grouping by counterparty.
+    /// Outgoing credits shields the entity cast; incoming credits shields that absorbed damage on it,
+    /// optionally per-source when grouping by counterparty.
     async fn query_shield_breakdown(
         &self,
         entity_name: &str,
@@ -472,7 +433,6 @@ impl EncounterQuery<'_> {
             for i in 0..batch.num_rows() {
                 let h = hits[i] as f64;
 
-                // The caster, when grouping by source and the caster is a known entity
                 let (tgt_name, tgt_log_id, tgt_class_id) = if src_names[i].is_empty() {
                     (None, None, None)
                 } else {
@@ -509,11 +469,8 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Resolve per-target activation counts by cross-referencing TargetSet
-    /// events with AbilityActivate events via binary search on the target timeline.
-    /// For healing: if the current target is an NPC (or no target), attribute to
-    /// the casting player (self-heal).
-    /// Returns map keyed by (ability_id, target_name, target_id).
+    /// Binary search over the TargetSet timeline. Healing on an NPC (or no target) goes to the casting
+    /// player (self-heal). Keyed by (ability_id, target_name, target_id).
     async fn resolve_activation_targets(
         &self,
         entity_name: &str,
@@ -526,7 +483,6 @@ impl EncounterQuery<'_> {
             .unwrap_or_default();
         let escaped = sql_escape(entity_name);
 
-        // Build target timeline from TargetSet events (includes target_id for instance mode)
         let target_batches = self
             .sql(&format!(
                 "SELECT combat_time_secs, target_name, target_id, target_entity_type \
@@ -539,7 +495,6 @@ impl EncounterQuery<'_> {
             ))
             .await?;
 
-        // (time, target_name, target_id, target_entity_type)
         let mut timeline: Vec<(f32, String, i64, String)> = Vec::new();
         for batch in &target_batches {
             let times = col_f32(batch, 0)?;
@@ -551,7 +506,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Get entity's own source_id for self-heal attribution
         let self_id = if is_healing {
             let id_batches = self
                 .sql(&format!(
@@ -568,7 +522,6 @@ impl EncounterQuery<'_> {
             0
         };
 
-        // Get ability activations
         let act_batches = self
             .sql(&format!(
                 "SELECT combat_time_secs, ability_id \
@@ -591,7 +544,6 @@ impl EncounterQuery<'_> {
                 let act_time = times[i];
                 let ability_id = ability_ids[i];
 
-                // Binary search: find last TargetSet at or before this activation
                 let idx = timeline.partition_point(|t| t.0 <= act_time);
                 let (target_name, target_id) = if idx == 0 {
                     if is_healing {
@@ -615,11 +567,8 @@ impl EncounterQuery<'_> {
         Ok(counts)
     }
 
-    /// Query entity breakdown for any data tab.
-    /// - For outgoing tabs (Damage/Healing): groups by source entity.
-    /// - For incoming tabs (DamageTaken/HealingTaken): groups by target entity (who received).
-    /// - For Charts: every entity that activated an ability or applied an effect, so
-    ///   buff-only actors (e.g. an add that only shields the boss) are listed too.
+    /// Charts list every entity that activated an ability or applied an effect, so buff-only actors
+    /// (e.g. an add that only shields the boss) appear too.
     pub async fn breakdown_by_entity(
         &self,
         tab: DataTab,
@@ -633,8 +582,6 @@ impl EncounterQuery<'_> {
         let is_healing_taken = tab == DataTab::HealingTaken;
         let is_healing_outgoing = tab == DataTab::Healing;
 
-        // For outgoing: group by source (who dealt)
-        // For incoming: group by target (who received)
         let (name_col, id_col, type_col) = if is_outgoing {
             ("source_name", "source_id", "source_entity_type")
         } else {
@@ -650,8 +597,7 @@ impl EncounterQuery<'_> {
         }
         let filter = format!("WHERE {}", conditions.join(" AND "));
 
-        // HealingTaken adds shielding received (dmg_absorbed on the target) to heal totals,
-        // mirroring how HPS in overview.rs credits shielding to the caster.
+        // HealingTaken adds shielding received (dmg_absorbed on the target), mirroring overview.rs HPS.
         let query = if is_healing_taken {
             let time_filter = time_range
                 .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -687,9 +633,7 @@ impl EncounterQuery<'_> {
             "#
             )
         } else if is_healing_outgoing {
-            // Outgoing healing credits shielding to the shield's caster, not to the
-            // source of the absorbed-damage event, via the parse-time `shield_credits`
-            // column (mirrors query_shield_attribution in overview.rs).
+            // Outgoing healing credits shielding to the shield's caster via the parse-time `shield_credits` column.
             let time_filter = time_range
                 .map(|tr| format!("AND {}", tr.sql_filter()))
                 .unwrap_or_default();
@@ -746,8 +690,6 @@ impl EncounterQuery<'_> {
         self.collect_entity_rows(&query).await
     }
 
-    /// Every source entity that acted during the range (ability activation or
-    /// effect application), with damage + healing as the sort value.
     async fn actor_roster(&self, time_range: Option<&TimeRange>) -> Result<Vec<EntityBreakdown>, String> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -797,7 +739,6 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Query damage taken summary: damage type breakdown + mitigation stats.
     /// With no target name or id, covers every target of `target_types` (the group total).
     pub async fn query_damage_taken_summary(
         &self,
@@ -807,7 +748,6 @@ impl EncounterQuery<'_> {
         time_range: Option<&TimeRange>,
         entity_types: Option<&[&str]>,
     ) -> Result<DamageTakenSummary, String> {
-        // Instance id pins the summary to one NPC spawn; players fall back to name.
         let target_filter = match (target_id, target_name) {
             (Some(id), _) => format!("target_id = {id}"),
             (None, Some(name)) => format!("target_name = '{}'", sql_escape(name)),
@@ -822,7 +762,6 @@ impl EncounterQuery<'_> {
             .unwrap_or_default();
         let miss_ids = miss_ids_csv();
 
-        // Main totals query
         let batches = self
             .sql(&format!(
                 r#"
@@ -864,8 +803,7 @@ impl EncounterQuery<'_> {
             return Ok(DamageTakenSummary::default());
         }
 
-        // Absorbed self vs given, from the parse-time shield credits:
-        // self when the shield's caster is the one it protected
+        // Absorbed self vs given: self when the shield's caster is the one it protected
 
         let absorbed_batches = self
             .sql(&format!(
@@ -897,7 +835,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // Attack type breakdown (Force/Tech vs Melee/Ranged) via per-ability totals
         let at_batches = self
             .sql(&format!(
                 r#"SELECT ability_id, SUM(CAST(dmg_amount AS DOUBLE)) as total

@@ -28,42 +28,33 @@ pub(super) fn end_ms(r: &PullRow) -> i64 {
 /// far-apart visits prove nothing.
 const MAX_VISIT_GAP_MS: i64 = 12 * 3600 * 1000;
 
-/// One log's contribution to run building.
 pub(super) struct RunSource<'a> {
     pub rows: &'a [PullRow],
     pub visits: &'a [InstanceVisit],
     pub timer_starts: &'a [TimerStart],
     pub path: Option<String>,
     pub archived: bool,
-    /// The log's character, for visits that carry no pulls of their own
     pub character: &'a str,
 }
 
 pub(super) struct BuiltRun<'a> {
     pub summary: RunSummary,
-    /// Chronological; may span logs (disconnects, character swaps)
     pub rows: Vec<&'a PullRow>,
-    /// Milliseconds from the first instance entry (or the previous run's
-    /// final kill in the same visit) to the final kill, else the last exit.
-    /// None for runs without visits or with a visit that never logged an exit.
+    /// Ms from the first instance entry (or the previous run's final kill in the same visit) to the final kill,
+    /// else the last exit. None without visits or with a visit that never logged an exit.
     pub window: Option<(i64, i64)>,
-    /// Every source whose visits or pulls the run covers
     pub srcs: Vec<usize>,
 }
 
-/// One instanced visit of one log with the pulls made during it.
 struct Segment<'a> {
     src: usize,
     entered_ms: i64,
     visit: &'a InstanceVisit,
     rows: Vec<&'a PullRow>,
-    /// The log's character: a visit without pulls names no one itself
     character: &'a str,
 }
 
 impl Segment<'_> {
-    /// A visit without pulls before `later` that was the same instance:
-    /// the same server process, or the same log when either saw no NPC
     fn leads_into(&self, later: &Segment) -> bool {
         later.entered_ms - self.entered_ms <= MAX_VISIT_GAP_MS
             && if self.visit.prefix != 0 && later.visit.prefix != 0 {
@@ -74,31 +65,23 @@ impl Segment<'_> {
     }
 }
 
-/// A run being assembled, with what its visits say about the instance.
 #[derive(Default)]
 struct OpenRun<'a> {
     rows: Vec<(usize, &'a PullRow)>,
-    /// Final boss killed: later pulls start a new run
     closed: bool,
     src: usize,
     facts: InstanceLineage,
     last_ms: i64,
     window_start: Option<i64>,
-    /// Latest exit of the absorbed visits
     left_ms: Option<i64>,
-    /// An absorbed visit has no recorded exit
     open_exit: bool,
-    /// End of the final kill that closed the run
     kill_end: Option<i64>,
     srcs: Vec<usize>,
 }
 
 impl<'a> OpenRun<'a> {
-    /// Whether `seg` is another visit of this run.
     fn continues_into(&self, seg: &Segment) -> bool {
         if seg.visit.prefix == 0 || self.facts.prefix == 0 {
-            // No NPC seen on one side: nothing to compare, so a log's
-            // consecutive visits stay together as they always have
             return seg.src == self.src;
         }
         if seg.entered_ms - self.last_ms > MAX_VISIT_GAP_MS {
@@ -116,10 +99,7 @@ impl<'a> OpenRun<'a> {
         self.absorb_window(seg);
     }
 
-    /// Count a visit's time and trash toward the run without letting it
-    /// decide which instance the run is
     fn absorb_window(&mut self, seg: &Segment) {
-        // Claimed visits come first, and a run opened at a final kill keeps that start
         self.window_start.get_or_insert(seg.entered_ms);
         match start_ms_of(&seg.visit.left) {
             Some(l) => self.left_ms = self.left_ms.max(Some(l)),
@@ -166,10 +146,8 @@ fn is_final_kill(r: &PullRow, catalog: &AreaCatalog) -> bool {
     r.success && catalog.area(r.area_id).is_some_and(|a| a.is_final(&r.boss))
 }
 
-/// Every run across `sources`, chronological. Visits chain into one run
-/// while their NPC ids and boss kills say it is the same instance or lockout
-/// (see `OpenRun::continues_into`), across logs when it is. Logs recorded
-/// before visits existed fall back to consecutive same-area pulls.
+/// Visits chain while their NPC ids and boss kills say it is the same instance or lockout, across logs.
+/// Logs recorded before visits existed fall back to consecutive same-area pulls.
 pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -> Vec<BuiltRun<'a>> {
     let mut segments: Vec<Segment<'a>> = Vec::new();
     let mut runs: Vec<OpenRun<'a>> = Vec::new();
@@ -192,7 +170,6 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
             })
         }));
 
-        // Pulls outside any recorded visit: the pre-visit grouping
         let mut closed = true;
         let mut legacy: Option<usize> = None;
         for r in sorted {
@@ -220,13 +197,10 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
         }
     }
 
-    // A visit without pulls only matters for what its NPC ids prove
     segments.retain(|s| s.visit.prefix != 0 || !s.rows.is_empty());
     segments.sort_by_key(|s| s.entered_ms);
 
     let mut latest: HashMap<(i64, i64), usize> = HashMap::new();
-    // Visits without pulls waiting for the run they lead into (trash before
-    // the first boss, a trip to the fleet, a relog)
     let mut pending: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
     for (si, seg) in segments.iter().enumerate() {
         let key = (seg.visit.area_id, seg.visit.difficulty_id);
@@ -235,7 +209,6 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
             .copied()
             .filter(|&i| !runs[i].closed && runs[i].continues_into(seg));
         if open.is_none() && seg.rows.is_empty() {
-            // Nothing ties this visit to a run yet; the next one may claim it
             pending.entry(key).or_default().push(si);
             continue;
         }
@@ -251,7 +224,6 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
         runs[cur].absorb(seg);
         for r in &seg.rows {
             if runs[cur].closed {
-                // The next lockout in the same visit starts at the final kill
                 let start = runs[cur].kill_end;
                 runs.push(OpenRun {
                     window_start: start,
@@ -268,7 +240,6 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
     runs.retain(|r| !r.rows.is_empty());
     runs.sort_by_key(|r| r.rows[0].1.start_ms);
 
-    // The clock start must fall after the previous run of the same log
     let mut prev_end: HashMap<usize, i64> = HashMap::new();
     runs.into_iter()
         .map(|run| {

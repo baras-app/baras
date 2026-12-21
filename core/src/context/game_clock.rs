@@ -10,7 +10,6 @@ use chrono::NaiveDateTime;
 pub(crate) struct GameClock {
     /// The highest game time seen (never moves backward)
     anchor: Option<NaiveDateTime>,
-    /// When `anchor` was set
     anchored_at: Option<Instant>,
     /// Off for a replay, where game time is the event's own timestamp
     interpolate: bool,
@@ -27,7 +26,6 @@ impl Default for GameClock {
 }
 
 impl GameClock {
-    /// A clock that only moves with event timestamps (no wall-clock reads)
     pub(crate) fn on_event_time() -> Self {
         Self {
             interpolate: false,
@@ -39,12 +37,10 @@ impl GameClock {
         self.interpolate
     }
 
-    /// The last game time the clock was advanced to
     pub(crate) fn anchor(&self) -> Option<NaiveDateTime> {
         self.anchor
     }
 
-    /// Game time now; `None` before the first event
     pub(crate) fn now(&self) -> Option<NaiveDateTime> {
         let game_time = self.anchor?;
         if !self.interpolate {
@@ -54,9 +50,7 @@ impl GameClock {
         Some(game_time + chrono::Duration::milliseconds(elapsed.as_millis() as i64))
     }
 
-    /// Advance to at least `event_timestamp`: the new anchor is the later of it
-    /// and the time now, so a batch of late lines never moves time backward and
-    /// processing delay is absorbed.
+    /// The later of the event and now, so late lines never move time backward and processing delay is absorbed.
     pub(crate) fn advance(&mut self, event_timestamp: NaiveDateTime) {
         if !self.interpolate {
             self.anchor = self.anchor.max(Some(event_timestamp));

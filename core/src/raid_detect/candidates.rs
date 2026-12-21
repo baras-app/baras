@@ -8,24 +8,18 @@ use chrono::NaiveDateTime;
 
 use super::normalize::normalize;
 
-/// A player seen in the combat log, eligible to be matched to a raid-frame row.
 #[derive(Debug, Clone)]
 pub struct PlayerCandidate {
-    /// Log entity id, stable for the session.
     pub entity_id: i64,
     /// Exact spelling from the log — this is what gets displayed.
     pub name: String,
     /// Folded form used for comparison only. See [`normalize`].
     pub normalized: String,
-    /// Most recent health reading from the log.
     pub current_hp: i32,
-    /// Most recent max health from the log.
     pub max_hp: i32,
-    /// When this player was last seen in the log.
     pub last_seen: NaiveDateTime,
 }
 
-/// Candidate players, keyed by log entity id.
 #[derive(Debug, Default)]
 pub struct CandidateSet {
     by_entity: HashMap<i64, PlayerCandidate>,
@@ -36,7 +30,6 @@ impl CandidateSet {
         Self::default()
     }
 
-    /// Record a player without constructing an interned [`Entity`].
     pub fn observe_raw(&mut self, entity_id: i64, name: &str, health: (i32, i32), at: NaiveDateTime) {
         let (current_hp, max_hp) = health;
 
@@ -72,12 +65,10 @@ impl CandidateSet {
         }
     }
 
-    /// Drop players not seen since `cutoff`.
     pub fn expire_before(&mut self, cutoff: NaiveDateTime) {
         self.by_entity.retain(|_, c| c.last_seen >= cutoff);
     }
 
-    /// Candidates in deterministic order, newest first.
     pub fn candidates(&self) -> Vec<PlayerCandidate> {
         let mut out: Vec<PlayerCandidate> = self.by_entity.values().cloned().collect();
         out.sort_by(|a, b| {

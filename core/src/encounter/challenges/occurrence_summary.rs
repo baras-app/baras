@@ -1,5 +1,3 @@
-//! One window of a per-occurrence challenge in a finished encounter's summary
-
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -31,7 +29,7 @@ pub(in crate::encounter) fn rate(value: i64, duration_secs: f32) -> Option<f32> 
     (value > 0).then(|| value as f32 / duration_secs)
 }
 
-/// Per-player lines of a challenge (or one window of it), highest first
+/// Highest first
 pub(in crate::encounter) fn player_summaries(
     by_player: &HashMap<i64, i64>,
     total: i64,

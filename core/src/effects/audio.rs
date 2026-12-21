@@ -8,7 +8,7 @@ use super::EffectTracker;
 use crate::context::{Cue, FiredAlert};
 
 impl EffectTracker {
-    /// Everything to play or show now (interpolated game time). Called on every service poll.
+    /// Interpolated game time; called on every service poll.
     pub fn take_cues(&mut self) -> Vec<Cue> {
         let mut cues: Vec<Cue> = self.take_fired_alerts().into_iter().map(Cue::Alert).collect();
         if let Some(now) = self.interpolated_game_time() {
@@ -17,9 +17,8 @@ impl EffectTracker {
         cues
     }
 
-    /// Whether a live effect has audio due within the next slow poll (countdown,
-    /// offset warning or expiration sound): the service polls fast while true so
-    /// countdown windows aren't skipped, and idles otherwise.
+    /// Countdown, offset warning or expiration sound within the next slow poll: the service polls fast while
+    /// true so countdown windows aren't skipped.
     pub fn has_pending_audio(&self) -> bool {
         // Covers the 500ms idle poll with margin
         const LEAD_SECS: f32 = 1.0;
@@ -40,8 +39,7 @@ impl EffectTracker {
         })
     }
 
-    /// Countdown numbers and offset sounds due at `now`, off the base time left
-    /// (without the ready state); marks what it returns as played.
+    /// Off the base time left (without the ready state); marks what it returns as played.
     pub fn take_audio_at(&mut self, now: NaiveDateTime) -> Vec<Cue> {
         let mut out = Vec::new();
         for effect in self.active_effects_mut() {

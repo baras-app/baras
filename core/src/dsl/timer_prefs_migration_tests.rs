@@ -61,7 +61,6 @@ impl Fixture {
         self.user.join("operations/op.legacy_custom.toml")
     }
 
-    /// History holding the current bundled timer, plus any older versions given
     fn history(&self, older: &[&str]) -> TimerHistory {
         let mut history = TimerHistory::default();
         let text = fs::read_to_string(self.bundled.join("operations/op.toml")).unwrap();
@@ -111,7 +110,6 @@ impl Drop for Fixture {
     }
 }
 
-/// Every file under `dir` with its bytes
 fn snapshot(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     let mut out = Vec::new();
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {

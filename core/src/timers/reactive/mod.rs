@@ -1,5 +1,4 @@
-//! Reactive boss timers: a per-NPC model, generated from game data, that predicts when a boss
-//! casts each ability and re-predicts on every cast. Display only: never feeds phases or counters.
+//! Reactive boss timers: per-NPC models from game data. Display only: never feeds phases or counters.
 
 mod boss_board;
 mod data;

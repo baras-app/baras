@@ -1,17 +1,11 @@
-//! Phase definitions for boss encounters
-//!
-//! Phases represent distinct stages of a boss fight with different mechanics.
-
 use crate::game_data::Difficulty;
 
 pub use baras_types::PhaseDefinition;
 
-// Re-export Trigger as PhaseTrigger for backward compatibility during migration
 pub use super::triggers::Trigger as PhaseTrigger;
 
 pub(crate) trait PhaseDefinitionExt {
-    /// Whether this phase should be evaluated at all for the given encounter
-    /// difficulty: folds the `enabled` flag and the `difficulties` gate.
+    /// Folds the `enabled` flag and the `difficulties` gate.
     fn is_active_for(&self, difficulty: Option<Difficulty>) -> bool;
 }
 

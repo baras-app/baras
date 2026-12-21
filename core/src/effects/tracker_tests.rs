@@ -1,8 +1,3 @@
-//! Tests for effect tracker
-//!
-//! Verifies instant alert behavior, OnApply alert fixes, and multi-healer
-//! effect tracking correctness (exclusivity, refresh-after-removal, charges).
-
 use chrono::Local;
 
 use super::definition::EffectDefinition;
@@ -17,7 +12,6 @@ fn now() -> chrono::NaiveDateTime {
     Local::now().naive_local()
 }
 
-/// Create a minimal effect definition for testing
 fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32>) -> EffectDefinition {
     EffectDefinition {
         id: id.to_string(),
@@ -132,13 +126,11 @@ fn test_instant_alert_effect_applied_fires_alert_no_active_effect() {
 
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    // Should fire alert
     let alerts = tracker.take_fired_alerts();
     assert_eq!(alerts.len(), 1, "Expected 1 fired alert");
     assert_eq!(alerts[0].text, "Danger!");
     assert!(alerts[0].alert_text_enabled);
 
-    // Should NOT create an active effect
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 0, "Instant alert should not create active effect");
 }
@@ -166,10 +158,8 @@ fn test_instant_alert_no_text_when_alert_text_is_none() {
 
     let alerts = tracker.take_fired_alerts();
     assert_eq!(alerts.len(), 1);
-    // Text field is populated (for TTS fallback) but alert_text_enabled is false
     assert_eq!(alerts[0].text, "My Alert Name");
     assert!(!alerts[0].alert_text_enabled, "No text overlay when alert_text is None");
-    // Audio still fires
     assert!(alerts[0].audio_enabled);
     assert_eq!(alerts[0].audio_file.as_deref(), Some("beep.mp3"));
 }
@@ -253,11 +243,9 @@ fn test_non_instant_effect_creates_active_effect() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
 
-    // Should create active effect
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 1, "Normal effect should create an active effect");
 
-    // Should NOT fire an alert (alert_on is None)
     let alerts = tracker.take_fired_alerts();
     assert!(alerts.is_empty(), "No alert expected for alert_on=None");
 }
@@ -285,7 +273,6 @@ fn test_on_apply_alert_fires_for_ability_cast_trigger() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
 
-    // Should create active effect AND fire alert
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 1, "Should create active effect");
 
@@ -532,8 +519,6 @@ fn charges_changed_signal(
 
 #[test]
 fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
-    // Set up kolto_shell (local_player) and kolto_shell_others (other_players)
-    // both triggered by the same effect ID
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -573,7 +558,6 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
 
     let ts = now();
 
-    // Local player applies Kolto Shell on target
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
@@ -585,22 +569,19 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
         "Should have 1 effect after local player applies"
     );
 
-    // Another player of same class casts Kolto Shell on same target (refresh in game)
+    // Another player of the same class recasts on the same target: a refresh in game
     let ts2 = ts + chrono::Duration::seconds(5);
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
     );
 
-    // Should still have only 1 effect (the local player's, refreshed)
-    // NOT 2 effects (phantom kolto_shell_others should not be created)
     assert_eq!(
         tracker.active_effects().count(),
         1,
         "Should still have 1 effect — no phantom _others created"
     );
 
-    // The existing effect should be the local player's (kolto_shell, not kolto_shell_others)
     let effect = tracker.active_effects().next().unwrap();
     assert_eq!(effect.definition_id, "kolto_shell");
     assert_eq!(effect.source_entity_id, local_player_id);
@@ -608,7 +589,6 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
 
 #[test]
 fn test_kolto_shell_others_creates_normally_when_no_local_active() {
-    // When local player's shell is NOT active, _others should create normally
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -644,7 +624,6 @@ fn test_kolto_shell_others_creates_normally_when_no_local_active() {
     let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
     tracker.set_player_context(local_player_id, 0);
 
-    // Other player applies without local player having it first
     let ts = now();
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
@@ -666,8 +645,6 @@ fn test_kolto_shell_others_creates_normally_when_no_local_active() {
 
 #[test]
 fn test_refresh_does_not_resurrect_removed_effect() {
-    // Simulate: Kolto Probes applied, then removed, then refresh ability cast.
-    // The refresh should NOT bring back the removed effect.
     let effect_id: u64 = 814832605462528;
     let local_player_id: i64 = 1;
     let target_id: i64 = 2;
@@ -691,33 +668,27 @@ fn test_refresh_does_not_resurrect_removed_effect() {
 
     let ts = now();
 
-    // Step 1: Apply effect
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
     );
     assert_eq!(tracker.active_effects().count(), 1, "Effect should be active");
 
-    // Step 2: Remove effect (authoritative game signal, well after application)
     let ts_remove = ts + chrono::Duration::seconds(22);
     tracker.handle_signal(
         &effect_removed_signal_with_source(effect_id as i64, local_player_id, target_id, ts_remove),
         &idle(),
     );
 
-    // The effect is marked removed but still in HashMap (tick() hasn't run yet to GC)
-    // Verify it's marked removed
     let effect = tracker.active_effects().next().unwrap();
     assert!(effect.is_removed(), "Effect should be marked as removed");
 
-    // Step 3: Cast the refresh ability (slightly too late — probes already fell off)
     let ts_recast = ts_remove + chrono::Duration::milliseconds(500);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts_recast),
         &idle(),
     );
 
-    // The removed effect should NOT be resurrected by the refresh
     let effect = tracker.active_effects().next().unwrap();
     assert!(
         effect.is_removed(),
@@ -731,8 +702,6 @@ fn test_refresh_does_not_resurrect_removed_effect() {
 
 #[test]
 fn test_charges_from_other_player_do_not_update_local_effect() {
-    // Two operative healers: both have Kolto Probes on the same target.
-    // Charges changed from the other player should NOT update the local player's effect.
     let effect_id: u64 = 814832605462528;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -755,7 +724,6 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
 
     let ts = now();
 
-    // Local player applies 2 stacks
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
@@ -769,14 +737,12 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
     let effect = tracker.active_effects().next().unwrap();
     assert_eq!(effect.stacks, 2, "Should have 2 stacks from local player");
 
-    // Other player's probes cause a ModifyCharges event (from their source)
     let ts3 = ts + chrono::Duration::seconds(3);
     tracker.handle_signal(
         &charges_changed_signal(effect_id as i64, other_player_id, target_id, 4, ts3),
         &idle(),
     );
 
-    // Local player's effect should still show 2 stacks, NOT 4
     let effect = tracker.active_effects().next().unwrap();
     assert_eq!(
         effect.stacks, 2,
@@ -786,7 +752,6 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
 
 #[test]
 fn test_charges_from_local_player_do_update_local_effect() {
-    // Sanity check: charges from the local player should still update
     let effect_id: u64 = 814832605462528;
     let local_player_id: i64 = 1;
     let target_id: i64 = 2;
@@ -808,13 +773,11 @@ fn test_charges_from_local_player_do_update_local_effect() {
 
     let ts = now();
 
-    // Apply effect
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
     );
 
-    // Charges changed from local player
     let ts2 = ts + chrono::Duration::seconds(1);
     tracker.handle_signal(
         &charges_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
@@ -831,8 +794,6 @@ fn test_charges_from_local_player_do_update_local_effect() {
 
 #[test]
 fn test_kolto_shell_others_refreshes_via_ability_activated() {
-    // When another player recasts Kolto Shell, the existing kolto_shell_others
-    // effect should get its timer refreshed via the AbilityActivated signal.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -871,7 +832,6 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
 
     let ts = now();
 
-    // Other player applies Kolto Shell on target (creates kolto_shell_others)
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
         &idle(),
@@ -882,14 +842,12 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
     assert_eq!(effect.definition_id, "kolto_shell_others");
     let original_expires = effect.expires_at;
 
-    // 60 seconds later, other player recasts (AbilityActivated signal)
     let ts2 = ts + chrono::Duration::seconds(60);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
     );
 
-    // The effect should still exist and its timer should be refreshed
     assert_eq!(tracker.active_effects().count(), 1);
     let effect = tracker.active_effects().next().unwrap();
     assert_eq!(effect.definition_id, "kolto_shell_others");
@@ -905,10 +863,8 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
 
 #[test]
 fn test_single_instance_activation_does_not_late_register() {
-    // A cast with no tracked instance may be silently refreshing an instance
-    // whose apply predates the log (the true caster is unknown). No instance
-    // should be fabricated — only the target gets registered for raid frames.
-    // The real instance arrives via ApplyEffect (fresh cast) or ModifyCharges.
+    // A cast with no tracked instance may be refreshing one whose apply predates the log (caster unknown).
+    // No instance is fabricated; only the target is registered for raid frames.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -932,7 +888,6 @@ fn test_single_instance_activation_does_not_late_register() {
     let mut tracker = make_tracker(vec![kolto_shell_others]);
     tracker.set_player_context(local_player_id, 0);
 
-    // No EffectApplied — go straight to AbilityActivated
     let ts = now();
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
@@ -955,7 +910,6 @@ fn test_single_instance_activation_does_not_late_register() {
 // Single-instance buffs: imperfect information (zoned in after apply)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Kolto Shell pair with single-instance semantics, mirroring the bundled defs
 fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinition) {
     let mut local = make_effect(
         "kolto_shell",
@@ -993,9 +947,7 @@ fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinit
 
 #[test]
 fn test_single_instance_local_apply_refreshes_others_instance() {
-    // Reverse direction of the phantom test: another player's instance is
-    // active and the local player applies — the existing instance refreshes
-    // and the original caster keeps credit; no second instance appears.
+    // Another player's instance is active and the local player applies: it refreshes, the original caster keeps credit.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -1031,9 +983,8 @@ fn test_single_instance_local_apply_refreshes_others_instance() {
 
 #[test]
 fn test_single_instance_local_activation_registers_target_without_instance() {
-    // Local player casts on a target with no tracked instance (the other
-    // healer applied before we zoned in): no instance is created, but the
-    // target is registered for raid frames.
+    // Cast on a target with no tracked instance (applied before we zoned in): no instance, but
+    // registered for raid frames.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let target_id: i64 = 2;
@@ -1062,9 +1013,6 @@ fn test_single_instance_local_activation_registers_target_without_instance() {
 
 #[test]
 fn test_non_raid_frame_effect_does_not_register_target() {
-    // A tracked cooldown/buff (e.g. a stim re-applied at zone-in) matches a
-    // definition, but only raid-frame definitions may queue the target for
-    // raid frame registration.
     let local_player_id: i64 = 1;
 
     let mut stim = make_effect(
@@ -1096,7 +1044,6 @@ fn test_non_raid_frame_effect_does_not_register_target() {
     let mut tracker = make_tracker(vec![stim, hot]);
     tracker.set_player_context(local_player_id, 0);
 
-    // Self-applied stim: tracked, but must not claim a raid-frame slot
     tracker.handle_signal(
         &effect_applied_signal_with_source(4256329770205184, local_player_id, local_player_id, now()),
         &idle(),
@@ -1107,7 +1054,6 @@ fn test_non_raid_frame_effect_does_not_register_target() {
         "Non-raid-frame effects must not register their target"
     );
 
-    // A raid-frame HOT on self still registers
     tracker.handle_signal(
         &effect_applied_signal_with_source(814832605462528, local_player_id, local_player_id, now()),
         &idle(),
@@ -1125,7 +1071,6 @@ fn test_non_raid_frame_effect_does_not_register_target() {
 // PvP: only classified teammates may register to raid frames
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Warzone encounter (The Pit) with an empty faction map
 fn warzone_encounter() -> crate::encounter::CombatEncounter {
     let mut enc = crate::encounter::CombatEncounter::new(1);
     enc.ident
@@ -1145,14 +1090,12 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
     tracker.set_player_context(local_player_id, 0);
     let mut enc = warzone_encounter();
 
-    // Another player's shell on an unclassified target: the effect is tracked,
-    // but the target must not claim a raid-frame slot — not via the fresh apply...
+    // Another player's shell on an unclassified target: tracked, but no raid-frame slot via the fresh apply...
     let ts = now();
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_healer_id, target_id, ts),
         &enc,
     );
-    // ...the single-instance re-apply...
     tracker.handle_signal(
         &effect_applied_signal_with_source(
             effect_id as i64,
@@ -1162,7 +1105,6 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
         ),
         &enc,
     );
-    // ...or the recast/refresh path.
     tracker.handle_signal(
         &ability_activated_signal_with_source(
             effect_id as i64,
@@ -1177,8 +1119,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
         "A cast with no known-friendly endpoint must not register in PvP"
     );
 
-    // Once the SOURCE is classified as a teammate (they heal the local player),
-    // their next recast proves the target is friendly too and registers them.
+    // Once the source is classified as a teammate, their next recast proves the target friendly too.
     enc.pvp
         .factions
         .observe_pair(other_healer_id, local_player_id, false, local_player_id);
@@ -1199,8 +1140,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
 
 #[test]
 fn test_pvp_local_source_registers_unclassified_target() {
-    // The local player can only land beneficial effects on teammates, so a
-    // local cast registers its target even before faction classification.
+    // Local beneficial casts only land on teammates, so they register before faction classification.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let target_id: i64 = 2;
@@ -1222,8 +1162,6 @@ fn test_pvp_local_source_registers_unclassified_target() {
 
 #[test]
 fn test_single_instance_charges_create_missing_instance() {
-    // ModifyCharges reveals the true caster of an instance whose apply
-    // predates the log: it creates the instance with correct credit.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -1254,7 +1192,6 @@ fn test_single_instance_charges_create_missing_instance() {
         "Starts a full duration (real remaining time is unknown)"
     );
 
-    // Local variant creates when the charges come from the local player
     let mut tracker = {
         let (local, others) = make_single_instance_pair(effect_id);
         make_tracker(vec![local, others])
@@ -1272,9 +1209,7 @@ fn test_single_instance_charges_create_missing_instance() {
 
 #[test]
 fn test_single_instance_merged_charges_update() {
-    // Local instance refreshed by another player's apply (merged): subsequent
-    // ModifyCharges from that other player must still update the stacks —
-    // the merged instance is keyed under the local source.
+    // Merged instance is keyed under the local source; the other player's ModifyCharges must still update stacks.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let other_player_id: i64 = 99;
@@ -1316,9 +1251,7 @@ fn test_single_instance_merged_charges_update() {
 
 #[test]
 fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
-    // Tactical Advantage style: duration refills only when charges INCREASE,
-    // so is_refreshed_on_modify stays off and a SelfChargesChanged(Increased)
-    // modifier with refill_duration handles the refresh instead.
+    // Tactical Advantage style: refills only when charges increase, via a SelfChargesChanged(Increased) modifier.
     let effect_id: u64 = 12345;
     let local_player_id: i64 = 1;
 
@@ -1357,7 +1290,6 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
     );
     let original_expires = tracker.active_effects().next().unwrap().expires_at;
 
-    // Charges increase 4s later — duration should refill from that timestamp
     let ts2 = ts + chrono::Duration::seconds(4);
     tracker.handle_signal(
         &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
@@ -1371,7 +1303,6 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
     );
     let refilled_expires = effect.expires_at;
 
-    // Charges decrease — Increased direction filter must NOT refill
     let ts3 = ts + chrono::Duration::seconds(6);
     tracker.handle_signal(
         &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
@@ -1387,9 +1318,6 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
 
 #[test]
 fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
-    // When the LOCAL player casts Kolto Shell, the AbilityActivated signal should
-    // NOT create a phantom kolto_shell_others via late registration in the refresh path.
-    // The source filter (source = "other_players") must reject the local player.
     let effect_id: u64 = 985226842996736;
     let local_player_id: i64 = 1;
     let target_id: i64 = 2;
@@ -1427,7 +1355,6 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
 
     let ts = now();
 
-    // Local player applies Kolto Shell (EffectApplied creates kolto_shell)
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
@@ -1440,8 +1367,6 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
     );
     assert_eq!(tracker.active_effects().next().unwrap().definition_id, "kolto_shell");
 
-    // Local player recasts (AbilityActivated) — should refresh kolto_shell,
-    // NOT create a phantom kolto_shell_others
     let ts2 = ts + chrono::Duration::seconds(30);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts2),
@@ -1518,7 +1443,6 @@ fn test_resource_spent_modifier_scales_by_amount() {
     let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 4400);
 
-    // Spend by a different entity must not proc
     tracker.handle_signals(&[resource_spent_signal(99, 100.0, ts2)], &idle());
     assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), extended);
 }
@@ -1582,10 +1506,8 @@ fn test_killing_blow_modifier_extends_effect() {
         killer_id,
         timestamp: t,
     };
-    // Kill by someone else: no proc
     tracker.handle_signals(&[death(99, ts + chrono::Duration::seconds(1))], &idle());
     assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
-    // Kill by the holder: +3s
     tracker.handle_signals(&[death(player, ts + chrono::Duration::seconds(2))], &idle());
     let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 3000);
@@ -1616,7 +1538,6 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     );
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
-    // Resource spend procs (+2s)
     tracker.handle_signals(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
         &idle(),
@@ -1639,7 +1560,6 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         after_spend
     );
 
-    // After the ICD elapses, the killing blow procs
     let death = GameSignal::EntityDeath {
         entity_id: 501,
         entity_type: EntityType::Npc,
@@ -1673,14 +1593,12 @@ fn test_icd_from_application_gates_first_proc() {
     );
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
-    // 1s after application: still inside the ICD window counted from applied_at
     tracker.handle_signals(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
         &idle(),
     );
     assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
 
-    // 3s after application: allowed
     tracker.handle_signals(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(3))],
         &idle(),
@@ -1709,11 +1627,8 @@ fn test_modifier_revives_interpolation_expired_effect() {
     );
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
-    // Simulate tick() having expired the effect on interpolated time while
-    // the log (e.g. a delayed flush) hadn't caught up yet.
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
 
-    // A log event from BEFORE expires_at proves the effect was still alive.
     tracker.handle_signals(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(8))],
         &idle(),
@@ -1725,7 +1640,6 @@ fn test_modifier_revives_interpolation_expired_effect() {
     );
     assert_eq!((e.expires_at.unwrap() - original).num_milliseconds(), 5000);
 
-    // A log event from AFTER expires_at must not resurrect a genuinely expired effect.
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
     let late = tracker.active_effects().next().unwrap().expires_at.unwrap() + chrono::Duration::seconds(1);
     tracker.handle_signals(&[resource_spent_signal(player, 5.0, late)], &idle());
@@ -1734,7 +1648,6 @@ fn test_modifier_revives_interpolation_expired_effect() {
 
 #[test]
 fn test_icd_affected_by_alacrity_shortens_cooldown() {
-    // 25% alacrity: 10s ICD → 8s
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
         adjust_duration_secs: 1.0,
@@ -1754,14 +1667,12 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
     );
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
-    // 7s: inside the 8s scaled ICD
     tracker.handle_signals(
         &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(7))],
         &idle(),
     );
     assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
 
-    // 8s: scaled ICD elapsed (would still be blocked by the raw 10s)
     tracker.handle_signals(
         &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(8))],
         &idle(),
@@ -1784,9 +1695,8 @@ fn area_entered_signal(area_id: i64, timestamp: chrono::NaiveDateTime) -> GameSi
     }
 }
 
-/// Instanced areas log AreaEntered twice (plain, then difficulty-qualified)
-/// with the game's effect restatement in between. The duplicate must not
-/// wipe the just-restated effects.
+/// Instanced areas log AreaEntered twice (plain, then difficulty-qualified) with the effect restatement
+/// in between; the duplicate must not wipe the restated effects.
 #[test]
 fn test_duplicate_area_entered_keeps_restated_effects() {
     let def = make_effect(
@@ -1806,7 +1716,6 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
     tracker.handle_signal(&effect_applied_signal(999, ts), &idle());
     assert_eq!(tracker.active_effects().filter(|e| !e.is_removed()).count(), 1);
 
-    // Zone into an instance: wipe, restatement, then duplicate AreaEntered
     tracker.handle_signal(
         &area_entered_signal(100, ts + chrono::Duration::milliseconds(10)),
         &idle(),
@@ -1826,7 +1735,6 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
         "duplicate AreaEntered for the same area must not wipe restated effects"
     );
 
-    // A genuinely different area still wipes
     tracker.handle_signal(&area_entered_signal(200, ts + chrono::Duration::seconds(5)), &idle());
     assert_eq!(
         tracker.active_effects().filter(|e| !e.is_removed()).count(),
@@ -1877,7 +1785,6 @@ fn damage_taken_signal(
     }
 }
 
-/// Scorch-like DOT: silent refreshes confirmed by the next damage event from the ability.
 fn dot_tracker_with_two_targets(
     scorch: u64,
     local: i64,
@@ -1923,8 +1830,7 @@ fn expires_at(tracker: &EffectTracker, target_id: i64) -> chrono::NaiveDateTime 
 
 #[test]
 fn test_deferred_dot_refresh_ignores_bystander_tick() {
-    // Mirrors the multi-dummy Scorch log: the first damage event after a refresh cast
-    // is usually another target's periodic tick, not the hit on the cast target.
+    // Multi-dummy Scorch log: the first damage after a refresh cast is usually another target's tick.
     let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
     let ts = now();
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
@@ -1936,14 +1842,12 @@ fn test_deferred_dot_refresh_ignores_bystander_tick() {
         &ability_activated_signal_with_source(scorch as i64, local, local, s(110)),
         &idle(),
     );
-    // Bystander B ticks 0.3s after the cast
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(113)), &idle());
     assert_eq!(
         expires_at(&tracker, b),
         b_expiry,
         "bystander tick must not claim the refresh"
     );
-    // Real hit on A lands 1.1s after the cast
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, a, s(121)), &idle());
     assert_eq!(
         expires_at(&tracker, a),
@@ -1972,15 +1876,12 @@ fn test_deferred_dot_refresh_falls_back_when_target_is_self() {
 
 #[test]
 fn test_logged_apply_clears_deferred_refresh() {
-    // A fresh application that the game logs is authoritative; a bystander's tick
-    // right after it must not receive a phantom refresh.
     let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
     let ts = now();
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
     let b_expiry = expires_at(&tracker, b);
 
     let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
-    // A's DOT expires naturally, then is re-cast with a logged ApplyEffect
     tracker.handle_signal(
         &effect_removed_signal_with_source(scorch as i64, local, a, s(300)),
         &idle(),
@@ -2000,7 +1901,6 @@ fn test_logged_apply_clears_deferred_refresh() {
     assert_eq!(expires_at(&tracker, a), s(305) + chrono::Duration::seconds(30));
 }
 
-/// An encounter with nothing in it, for signals that need no fight around them
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

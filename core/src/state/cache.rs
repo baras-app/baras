@@ -16,89 +16,53 @@ use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDisciplin
 use hashbrown::{HashMap, HashSet as HashbrownSet};
 use std::sync::Arc;
 
-/// Pure storage for session state.
-/// Routing logic lives in EventProcessor.
 #[derive(Debug, Clone)]
 pub struct SessionCache {
-    // Player state
     pub player: PlayerInfo,
     pub player_initialized: bool,
 
-    // Area state
     pub current_area: AreaInfo,
 
-    // The encounter receiving events, and the one before it
     current: CombatEncounter,
     previous: Option<CombatEncounter>,
     next_encounter_id: u64,
 
-    // Full encounter history for current file
     pub encounter_history: EncounterHistory,
 
-    // Boss encounter definitions (area-scoped, copied into each encounter)
     boss_definitions: Arc<Vec<LoadedBoss>>,
 
-    /// Region-based operation timer start for `current_area` (`None` for
-    /// areas without one). `area_id` guards against stale definitions
-    /// when an area without definitions is entered.
+    /// `area_id` guards against stale definitions when an area without definitions is entered.
     timer_start: Option<(i64, OperationTimerStart)>,
-    /// `[area.combat_end]` rule, guarded by `area_id` like `timer_start`.
     combat_end: Option<(i64, TrashCombatEnd)>,
-    /// Set once the start signal fires; cleared on each area entry.
     timer_start_fired: bool,
-    /// Every timer start of this session, persisted with the pull history
     pub timer_starts: Vec<TimerStart>,
-    /// Instanced-area stays in this log, oldest first (see `InstanceVisit`)
     pub visits: Vec<InstanceVisit>,
-    /// The current area while it is not an instanced visit (see `LogContinuity::roaming`)
     pub roaming: Option<InstanceVisit>,
-    /// Every distinct area + difficulty entered in this log, in order
     pub areas_seen: Vec<AreaSeen>,
-    /// The log this one resumed after a crash or disconnect (see `history::AreaResume`)
     pub resumed_from: Option<String>,
-    /// The instance being played. A visit that is not a return to it (a
-    /// reset) starts a new encounter section and restarts the run clock.
+    /// A visit that is not a return to it (a reset) starts a new encounter section and restarts the run clock.
     lineage: Option<LiveInstance>,
-    /// A reset was judged and `GameSignal::InstanceReset` is still owed
     instance_reset: bool,
 
-    // Player discipline registry (session-scoped)
-    /// Maps player entity_id -> PlayerInfo with discipline data
-    /// This is the source of truth for player disciplines, updated on every DisciplineChanged event
     pub player_disciplines: HashMap<i64, PlayerInfo>,
-    /// Set on area change; ability-inferred disciplines are evicted at the next
-    /// encounter boundary. Deferred (not done at AreaEntered directly) so the
-    /// outgoing encounter's summary snapshots disciplines before they're wiped.
+    /// Deferred from AreaEntered so the outgoing encounter's summary snapshots disciplines first.
     pub inferred_discipline_eviction_pending: bool,
 
-    // Log file corruption detection
-    /// True if a different character's events were detected in this log file
-    /// (e.g., hibernation caused a second login to append to the same file)
     pub character_mismatch: bool,
-    /// True if the log file started without an AreaEntered event
-    /// (e.g., crash/disconnect caused SWTOR to resume logging without area context)
     pub missing_area: bool,
 
-    // PvP
-    /// Local player's "Medals Earned This Match" charges; reset on entering a PvP area
     pub pvp_medals: u32,
-    /// The match on this map ended ("Rebirth"): no new PvP encounter starts
-    /// until the next AreaEntered (post-match combat would be an empty phantom)
+    /// Match ended ("Rebirth"): no new PvP encounter until the next AreaEntered (would be an empty phantom)
     pub pvp_match_over: bool,
 
-    /// Shields on every target and the current event's absorb credits
     pub shields: crate::encounter::ShieldTracker,
 }
 
-/// The instance being played, as its visits in this log have shown it.
 #[derive(Debug, Clone)]
 struct LiveInstance {
-    /// Index of the last visit judged
     judged: usize,
     facts: InstanceLineage,
-    /// When the instance was first entered (ISO 8601)
     entered: String,
-    /// Judged a new instance; its next encounter opens the section
     opens_section: bool,
 }
 
@@ -141,17 +105,14 @@ impl SessionCache {
         cache
     }
 
-    // --- Encounter Management ---
-
-    /// Finalize the current encounter and add it to history (if it had combat)
     pub(crate) fn finalize_current_encounter(&mut self) {
         let encounter = &self.current;
         if encounter.lifecycle.state == EncounterState::NotStarted {
             return;
         }
 
-        // Kills identify the instance: trash and a killed boss never come
-        // back without a reset (a wiped boss does; adds are shared between fights)
+        // Kills identify the instance: trash and a killed boss never come back without a reset
+        // (a wiped boss does; adds are shared between fights)
         let visit_idx = self
             .visits
             .iter()
@@ -201,9 +162,7 @@ impl SessionCache {
         }
     }
 
-    /// Judge a visit once: a return to the instance being played continues
-    /// it, a reset replaces it. Later calls for the same visit only fold in
-    /// what it has shown since.
+    /// A return to the instance being played continues it, a reset replaces it; later calls only fold in new evidence.
     fn judge_visit(
         visits: &[InstanceVisit],
         lineage: &mut Option<LiveInstance>,
@@ -239,7 +198,6 @@ impl SessionCache {
                 }
                 live.facts.absorb(visit);
             }
-            // Another area: the area change already starts a section
             lineage => {
                 let mut facts = InstanceLineage::default();
                 facts.absorb(visit);
@@ -253,9 +211,7 @@ impl SessionCache {
         }
     }
 
-    /// Fold an NPC id into the current visit. An id from another server
-    /// process than the instance being played settles the visit on the spot,
-    /// without waiting for its first encounter to end.
+    /// An id from another server process than the instance being played settles the visit on the spot.
     pub(crate) fn observe_npc(&mut self, log_id: i64) {
         let area = &self.current_area;
         if area.difficulty_id == 0 {
@@ -282,8 +238,6 @@ impl SessionCache {
         }
     }
 
-    /// A reset judged since the last call, with the run clock start already
-    /// recorded in the new instance (None: its clock has not started).
     pub(crate) fn take_instance_reset(&mut self) -> Option<Option<NaiveDateTime>> {
         if !std::mem::take(&mut self.instance_reset) {
             return None;
@@ -298,8 +252,6 @@ impl SessionCache {
         )
     }
 
-    /// Rebuild the instance being played from imported visits and summaries,
-    /// so a reset is still recognized after the app restarts mid-run.
     fn restore_lineage(&mut self) {
         let summaries = self.encounter_history.summaries();
         let Some(last) = summaries.last() else { return };
@@ -316,7 +268,6 @@ impl SessionCache {
             entered: entered.clone(),
             opens_section: false,
         };
-        // Visits after the last encounter have not been judged yet
         for (idx, visit) in self.visits.iter().enumerate().skip(first) {
             if visit.area_id == area_id && visit.entered <= *last_start {
                 live.facts.absorb(visit);
@@ -332,14 +283,11 @@ impl SessionCache {
         self.lineage = Some(live);
     }
 
-    /// Set the next encounter ID (used after importing subprocess results)
     pub fn set_next_encounter_id(&mut self, id: u64) {
         self.next_encounter_id = id;
     }
 
-    /// Evict ability-inferred disciplines (deferred from area change): players
-    /// can respec between PvP matches and enemies never emit a correcting
-    /// DisciplineChanged, so the next area re-detects from scratch.
+    /// Players can respec between PvP matches and enemies never emit a correcting DisciplineChanged.
     pub(crate) fn evict_inferred_disciplines(&mut self) {
         self.inferred_discipline_eviction_pending = false;
         for player in self.player_disciplines.values_mut() {
@@ -361,11 +309,8 @@ impl SessionCache {
             enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
         }
 
-        // Finalize the current encounter before creating a new one
         self.finalize_current_encounter();
 
-        // Collect log_ids of dead NPCs from the outgoing encounter so the next
-        // encounter can reject stale registrations for the same NPC instances.
         let dead_npc_ids: HashbrownSet<i64> = self
             .current
             .roster
@@ -381,7 +326,6 @@ impl SessionCache {
         id
     }
 
-    /// A fresh encounter in the current area, with the next id
     fn new_encounter(&mut self, dead_npc_ids: HashbrownSet<i64>) -> CombatEncounter {
         let id = self.next_encounter_id;
 
@@ -391,8 +335,6 @@ impl SessionCache {
             CombatEncounter::new(id)
         };
 
-        // Carry forward dead NPC log_ids from the prior encounter to prevent
-        // stale dead NPCs from being re-registered in rapid encounter transitions
         if !dead_npc_ids.is_empty() {
             tracing::debug!(
                 "[ENCOUNTER] Carrying {} dead NPC log_ids from prior encounter into new encounter ID={}",
@@ -402,7 +344,6 @@ impl SessionCache {
             encounter.roster.set_prior_dead_npcs(dead_npc_ids);
         }
 
-        // Set context from current area (use ID for language independence)
         let difficulty = Difficulty::from_difficulty_id(self.current_area.difficulty_id);
         let difficulty_id = if self.current_area.difficulty_id != 0 {
             Some(self.current_area.difficulty_id)
@@ -431,7 +372,6 @@ impl SessionCache {
         let area_entered_line = self.current_area.entered_at_line;
         encounter.ident.set_area(area_id, area_name, area_entered_line);
 
-        // Share boss definitions with the new encounter (Arc clone is cheap)
         encounter
             .ident
             .load_boss_definitions(Arc::clone(&self.boss_definitions));
@@ -446,8 +386,6 @@ impl SessionCache {
         encounter
     }
 
-    // --- Accessors ---
-
     pub fn current_encounter(&self) -> &CombatEncounter {
         &self.current
     }
@@ -456,7 +394,6 @@ impl SessionCache {
         &mut self.current
     }
 
-    /// The previous encounter, then the current one
     pub fn encounters(&self) -> impl DoubleEndedIterator<Item = &CombatEncounter> {
         self.previous.iter().chain(std::iter::once(&self.current))
     }
@@ -466,29 +403,20 @@ impl SessionCache {
             .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
     }
 
-    /// Returns true if the current encounter is in the PostCombat grace window state.
-    /// Used to skip accumulation/time updates for events during the grace window.
     pub(crate) fn is_in_grace_window(&self) -> bool {
         matches!(self.current.lifecycle.state, EncounterState::PostCombat { .. })
     }
 
-    // --- Boss Health ---
-
-    /// Get current health of all bosses from the current encounter
     pub fn get_boss_health(&self) -> Vec<OverlayHealthEntry> {
         crate::encounter::roster::boss_health(&self.current, &self.player_disciplines)
     }
 
-    // --- Boss Encounter Management ---
-
-    /// Get the boss definitions (area-scoped)
     pub fn boss_definitions(&self) -> &[LoadedBoss] {
         &self.boss_definitions
     }
 
-    /// Install an area's bosses and rules in one step. `force` is a user edit
-    /// reload: it replaces the running encounter's definitions and keeps a
-    /// start that already fired in the same area.
+    /// `force` is a user edit reload: replaces the running encounter's definitions and keeps a start that
+    /// already fired in the same area.
     pub fn install_area_definitions(&mut self, area_id: i64, defs: AreaDefinitions, force: bool) {
         let keep_fired =
             force && self.timer_start_fired && self.timer_start.as_ref().is_some_and(|(id, _)| *id == area_id);
@@ -498,11 +426,8 @@ impl SessionCache {
         self.combat_end = defs.combat_end.map(|c| (area_id, c));
     }
 
-    /// When the instance being played was entered (ISO 8601), as the engine
-    /// knows it: the lineage's first entry while it is in the current area
-    /// and difficulty (a return after zoning out keeps the instance's entry;
-    /// a reset not judged yet is corrected by `GameSignal::InstanceReset` at
-    /// the first fight), else the current area's entry.
+    /// The lineage's first entry while in the current area and difficulty (an unjudged reset is corrected by
+    /// `GameSignal::InstanceReset` at the first fight), else the current area's entry. ISO 8601.
     fn instance_entered(&self) -> Option<String> {
         let area = &self.current_area;
         if let Some(live) = &self.lineage
@@ -516,7 +441,6 @@ impl SessionCache {
         area.entered_at.map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string())
     }
 
-    /// Start-region crossings recorded in the instance being played
     fn instance_timer_starts(&self) -> impl Iterator<Item = &TimerStart> {
         let area_id = self.current_area.area_id;
         let entered = self.instance_entered();
@@ -525,17 +449,13 @@ impl SessionCache {
             .filter(move |t| t.area_id == area_id && entered.as_deref().is_some_and(|e| t.time.as_str() >= e))
     }
 
-    /// After a worker restore: the start already fired when the worker
-    /// recorded a crossing in the instance being played, so a restart does
-    /// not re-arm it.
     pub(crate) fn restore_timer_start_fired(&mut self) {
         let fired = self.instance_timer_starts().next().is_some();
         self.timer_start_fired = fired;
     }
 
-    /// The run clock start of the instance being played, as this log
-    /// recorded it: a flashpoint or warzone runs from its entry, an operation
-    /// from its start-region crossing, else its first boss pull.
+    /// A flashpoint or warzone runs from its entry, an operation from its start-region crossing,
+    /// else its first boss pull.
     pub fn recorded_run_start(&self) -> Option<NaiveDateTime> {
         let area = &self.current_area;
         match instance_context(area.area_id, area.difficulty_id).0 {
@@ -566,7 +486,6 @@ impl SessionCache {
             .map(|(_, c)| c)
     }
 
-    /// Pending timer start for the current area, if it hasn't fired yet.
     pub fn pending_timer_start(&self) -> Option<&OperationTimerStart> {
         if self.timer_start_fired {
             return None;
@@ -582,8 +501,6 @@ impl SessionCache {
         self.record_timer_start(at);
     }
 
-    /// Record a run clock start for the current area without touching the
-    /// region trigger (flashpoints start on entry).
     pub(crate) fn record_timer_start(&mut self, at: chrono::NaiveDateTime) {
         self.timer_starts.push(TimerStart {
             area_id: self.current_area.area_id,
@@ -592,11 +509,9 @@ impl SessionCache {
         });
     }
 
-    /// Record the area just entered: an instanced one (the entry line
-    /// carrying its difficulty) opens a visit, anything else is roaming.
+    /// An instanced entry (carrying its difficulty) opens a visit, anything else is roaming.
     pub(crate) fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
         let at_iso = at.format("%Y-%m-%dT%H:%M:%S").to_string();
-        // Any area entry ends the instance stay before it
         if let Some(prev) = self.visits.last_mut()
             && prev.left.is_empty()
         {
@@ -636,7 +551,6 @@ impl SessionCache {
         }
     }
 
-    /// What the pull history records about this log's start and end.
     pub fn continuity(&self) -> LogContinuity {
         LogContinuity {
             mid_start: self.missing_area || self.resumed_from.is_some(),
@@ -645,18 +559,8 @@ impl SessionCache {
         }
     }
 
-    /// Load boss definitions for the current area.
-    /// Replaces any existing definitions and their boss flags.
-    /// Also updates the current encounter with the new definitions.
-    ///
-    /// When `force` is true, the current encounter's definitions are always replaced
-    /// (used during hot-reload so that phases, counters, etc. are updated immediately).
-    /// When `force` is false, the current encounter is only updated if it has no
-    /// definitions yet OR if the encounter hasn't started combat yet.
-    /// This avoids clobbering mid-fight definitions (e.g., player dies and revives in
-    /// another area) while ensuring area transitions between two defined areas (e.g.,
-    /// Dread Fortress → Scum and Villainy) correctly update the pre-combat encounter
-    /// with fresh definitions.
+    /// Without `force`, the current encounter is only updated before combat or when it has none, so a
+    /// mid-fight death and revive in another area doesn't clobber the fight; `force` is hot-reload.
     pub fn load_boss_definitions(&mut self, definitions: Vec<LoadedBoss>, force: bool) {
         set_defined_entities(
             definitions
@@ -667,30 +571,16 @@ impl SessionCache {
         let definitions = Arc::new(definitions);
         self.boss_definitions = Arc::clone(&definitions);
 
-        // Share definitions with current encounter (Arc clone is cheap)
-        // Safe to update when:
-        // - force=true: hot-reload, always replace
-        // - encounter has no definitions yet: first load for this encounter
-        // - encounter hasn't started combat: stale definitions from a prior area
-        //   can be safely replaced (no active boss fight to disrupt)
-        // NOT safe to update when encounter is InCombat/PostCombat with existing
-        // definitions (e.g., player died and revived in another area mid-fight)
         let enc = &mut self.current;
         if force || enc.boss_definitions().is_empty() || enc.lifecycle.state == EncounterState::NotStarted {
             enc.ident.load_boss_definitions(definitions);
         }
     }
 
-    /// Get the currently active boss encounter definition (if any).
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
         self.current.active_boss_definition()
     }
 
-    // --- IPC Methods ---
-
-    /// Create a ParseWorkerOutput from current cache state.
-    ///
-    /// Used by parse-worker to serialize state for the main app.
     pub fn to_worker_output(&self, end_pos: u64, line_count: u64, event_count: usize) -> ParseWorkerOutput {
         ParseWorkerOutput {
             end_pos,
@@ -711,45 +601,25 @@ impl SessionCache {
             visits: self.visits.clone(),
             continuity: self.continuity(),
             areas_seen: self.areas_seen.clone(),
-            elapsed_ms: 0, // Filled in by caller
+            elapsed_ms: 0,
         }
     }
 
-    /// Restore cache state from ParseWorkerOutput.
-    ///
-    /// Used by the app to import state from parse-worker subprocess.
-    ///
-    /// Restores:
-    /// - player info
-    /// - area info  
-    /// - player_disciplines
-    /// - encounter_history
-    ///
-    /// Does NOT handle:
-    /// - byte/line position (caller must set session.current_byte and session.current_line)
-    /// - encounter creation (caller handles based on filesystem state)
-    /// - boss definition loading (caller handles based on area_id)
-    ///
-    /// Returns the number of area generations (phase boundaries) for restore_generation().
+    /// Returns the area generation count. Byte/line position, encounter creation and boss definitions are the caller's.
     pub fn restore_from_worker_output(&mut self, output: &ParseWorkerOutput) -> u64 {
-        // Import player info
         let has_player = output.player.apply_to(&mut self.player);
         if has_player {
             self.player_initialized = true;
         }
 
-        // Import area info
         output.area.apply_to(&mut self.current_area);
 
-        // Import player disciplines
         for disc in &output.player_disciplines {
             self.player_disciplines.insert(disc.entity_id, disc.to_player_info());
         }
 
-        // Count generations before consuming encounters
         let generation_count = output.encounters.iter().filter(|e| e.is_phase_start).count() as u64;
 
-        // Import encounter summaries
         for summary in &output.encounters {
             self.encounter_history.add(summary.clone());
         }
@@ -760,18 +630,14 @@ impl SessionCache {
         self.areas_seen.clone_from(&output.areas_seen);
         self.restore_lineage();
 
-        // Restore generation counter to prevent raid splitting
         if generation_count > 0 {
             self.encounter_history.restore_generation(generation_count);
         }
 
-        // Rebuild pull counts from imported encounter names
         self.encounter_history.rebuild_pull_counts();
 
-        // Restore area generation counter
         self.current_area.generation = generation_count;
 
-        // Restore log file corruption flags
         if output.character_mismatch {
             self.character_mismatch = true;
         }

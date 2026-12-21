@@ -1,5 +1,5 @@
-//! Wall-clock fallback for the live app: the event path only runs when a log
-//! line arrives, so a quiet log would leave a finished pull open
+//! Wall-clock fallback for the live app: the event path only runs when a line arrives, so a quiet log would leave a
+//! finished pull open
 
 use chrono::NaiveDateTime;
 
@@ -8,13 +8,8 @@ use crate::state::SessionCache;
 
 use super::{EncounterState, EndReason, due_timeout, end_combat, open_grace_window, within_grace_window};
 
-/// Apply the time rules of the event path at `now`, called periodically from
-/// the tail loop. Returns `CombatEnded` if the pull ended.
-///
-/// `now` should be the interpolated game time (game-clock anchored to
-/// monotonic `Instant`). This avoids comparing the system clock against
-/// SWTOR's game timestamps, which can differ by tens of seconds on
-/// machines with clock skew.
+/// `now` is the interpolated game time, never the system clock (it can differ from SWTOR's timestamps by tens of
+/// seconds).
 pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = Vec::new();
     let enc = cache.current_encounter();
@@ -22,8 +17,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
     match enc.lifecycle.state {
         EncounterState::NotStarted => {}
-        // PvP matches have no wall-clock boundaries: warzones end on zone-out,
-        // arena rounds on the round-end heal burst
+        // PvP has no wall-clock boundaries: warzones end on zone-out, arena rounds on the round-end heal burst
         EncounterState::InCombat if enc.is_pvp() => {}
         EncounterState::InCombat => {
             if let Some((exit_time, reason)) = due_timeout(enc, now) {
@@ -41,8 +35,8 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             } else if let Some(revive_time) = enc.revives.ooc_revive_time
                 && enc.lifecycle.grace_exit.is_none()
             {
-                // Out-of-combat revive with no event after it: open a grace window
-                // so trailing death events still inform the wipe verdict
+                // Out-of-combat revive with no event after it: open a grace window so trailing deaths still inform
+                // the wipe verdict
                 tracing::info!(
                     "[ENCOUNTER] OOC revive in tick at {}, starting grace window for encounter {}",
                     revive_time,

@@ -1,15 +1,9 @@
-//! Source/target/discipline filter checks and raid-frame registration rules.
-
 use super::*;
 
 impl EffectTracker {
-    /// Whether an effect target may be queued for raid frame registration.
-    ///
-    /// The game only lands beneficial effects on teammates, so a cast from the
-    /// local player — or, in PvP, from any player classified friendly — proves
-    /// the target is a teammate. In PvP a cast where neither endpoint is known
-    /// friendly must not register: an enemy healer's Kolto Shell would pull
-    /// enemies onto the raid frames.
+    /// Beneficial effects only land on teammates, so a cast from the local player (or in PvP a classified
+    /// friendly) proves the target. In PvP an unknown pair must not register: an enemy healer's Kolto Shell
+    /// would pull enemies onto the raid frames.
     pub(super) fn can_register_target(
         local_player_id: Option<i64>,
         source_id: i64,
@@ -28,10 +22,7 @@ impl EffectTracker {
             || enc.pvp.factions.faction_of(target_id, local) == Some(PvpFaction::Friendly)
     }
 
-    /// Check a source/target discipline filter against an entity.
-    /// Empty filter = no constraint. Non-empty: the entity must be a player
-    /// with a known discipline matching one of the entries — NPCs, companions,
-    /// and players whose discipline hasn't been seen yet never match.
+    /// Empty = no constraint; NPCs, companions and players of unseen discipline never match.
     pub(super) fn matches_entity_disciplines(
         &self,
         filters: &[DisciplineFilter],
@@ -48,7 +39,6 @@ impl EffectTracker {
                 .is_some_and(|d| filters.iter().any(|f| f.matches(*d)))
     }
 
-    /// Local player's current target (TargetChanged cache)
     pub(super) fn local_target_id(&self) -> Option<i64> {
         self.local_player_id
             .and_then(|id| self.current_targets.get(&id).map(|(tid, _, _)| *tid))
@@ -58,19 +48,16 @@ impl EffectTracker {
         FilterCtx::new(encounter, self.local_player_id, self.local_target_id())
     }
 
-    /// Source filter and source discipline filter
     pub(super) fn source_ok(&self, ctx: &FilterCtx, def: &EffectDefinition, e: EntityInfo) -> bool {
         ctx.matches(def.source_filter(), e)
             && self.matches_entity_disciplines(&def.source_disciplines, e.id, e.entity_type)
     }
 
-    /// Target filter and target discipline filter
     pub(super) fn target_ok(&self, ctx: &FilterCtx, def: &EffectDefinition, e: EntityInfo) -> bool {
         ctx.matches(def.target_filter(), e)
             && self.matches_entity_disciplines(&def.target_disciplines, e.id, e.entity_type)
     }
 
-    /// Local discipline scope plus source and target filters
     pub(super) fn matches_filters(
         &self,
         ctx: &FilterCtx,

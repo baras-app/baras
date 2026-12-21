@@ -3,10 +3,7 @@ use crate::game_data::PvpAreaKind;
 
 use super::{PvpFaction, PvpOutcome};
 
-/// Decide an arena round from faction deaths: a fully dead team ends the
-/// round (there are no battle rezzes in PvP), so the result is final the
-/// moment it's observed — the round-end Revived burst can't undo it.
-/// Called on player deaths.
+/// Final the moment it's observed (no battle rezzes in PvP): the round-end Revived burst can't undo it.
 pub fn check_arena_round_outcome(enc: &mut CombatEncounter, local_player_id: i64) {
     if enc.pvp.arena_outcome.is_some()
         || enc.lifecycle.state != EncounterState::InCombat

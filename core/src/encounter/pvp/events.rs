@@ -5,9 +5,8 @@ use crate::state::SessionCache;
 
 use super::PvpFaction;
 
-/// Scoreboard kills/deaths for the local player. Counted on the real Death line
-/// (one per death in PvP logs), not behind `already_dead`: the 0-HP synthetic
-/// death usually marks the target dead on the killing hit, before this line.
+/// Counted on the real Death line (one per death in PvP logs), not behind `already_dead`: the 0-HP synthetic death
+/// usually marks the target dead on the killing hit, before this line.
 pub fn record_pvp_death(enc: &mut CombatEncounter, event: &CombatEvent, local_id: i64) {
     if !enc.is_pvp()
         || enc.lifecycle.state != EncounterState::InCombat
@@ -25,8 +24,7 @@ pub fn record_pvp_death(enc: &mut CombatEncounter, event: &CombatEvent, local_id
     }
 }
 
-/// Medal count is a running value the game reports, not a sum, so it's read in
-/// every encounter state (awards can land right at round/match end). Runs
+/// Medal count is a running value the game reports, read in every state (awards land right at round/match end). Runs
 /// before `handle_area_transition` so `current_area` is still the old area.
 pub fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
     if event.effect.type_id == effect_type_id::AREAENTERED {

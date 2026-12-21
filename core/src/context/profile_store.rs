@@ -1,5 +1,3 @@
-//! One TOML file per overlay profile, in `profiles/` next to `config.toml`
-
 use baras_types::OverlayProfile;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -38,9 +36,8 @@ fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
     toml::from_str(&text).map_err(|e| e.to_string())
 }
 
-/// Every readable profile in `dir`, by `order`. A file that doesn't parse is skipped and left alone.
-/// Each profile ends up in the file its name maps to: a copied file gets a free name (" (2)"), a file
-/// renamed by hand moves back to its profile's name.
+/// Unparsable files are skipped and left alone. Each profile ends up in the file its name maps to: a copied
+/// file gets a free name (" (2)"), a file renamed by hand moves back.
 pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -57,7 +54,6 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
             }
         })
         .collect();
-    // Equal names: the file already at that name keeps it
     let misplaced = |path: &Path, p: &OverlayProfile| {
         path.file_name()
             .is_none_or(|f| !f.to_string_lossy().eq_ignore_ascii_case(&file_name(&p.name)))
@@ -101,13 +97,12 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
     profiles
 }
 
-/// Write a profile to its file, unless the file already holds exactly these bytes. Refuses to
-/// replace a file that holds another profile or doesn't parse (`AlreadyExists`).
+/// Skipped when the file already holds these bytes. Refuses to replace a file holding another profile or
+/// that doesn't parse (`AlreadyExists`).
 pub(crate) fn write(dir: &Path, profile: &OverlayProfile) -> io::Result<()> {
     write_over(dir, profile, Some(&profile.name))
 }
 
-/// `write`, where the file may hold the profile under `previous` (a rename); `None` = any profile
 pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<&str>) -> io::Result<()> {
     let text = toml::to_string_pretty(profile).map_err(io::Error::other)?;
     let path = dir.join(file_name(&profile.name));
@@ -130,7 +125,6 @@ pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<
     crate::atomic_write::write_atomic(&path, text.as_bytes())
 }
 
-/// Delete a profile's file; a file that is already gone is fine.
 pub fn remove(dir: &Path, name: &str) -> io::Result<()> {
     match std::fs::remove_file(dir.join(file_name(name))) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -243,7 +237,6 @@ mod tests {
         assert_eq!(names, ["Raid", "Raid (2)"]);
         assert!(dir.path().join("Raid (2).toml").exists());
         assert!(!dir.path().join("Raid copy.toml").exists());
-        // Stable on the next load
         assert_eq!(load_all(dir.path()).len(), 2);
     }
 

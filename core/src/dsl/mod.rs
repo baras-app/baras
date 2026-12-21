@@ -1,20 +1,3 @@
-//! Domain Specific Language definitions
-//!
-//! This module contains stateless definitions parsed from TOML config files.
-//! These are the building blocks for defining boss encounters, timers, effects, etc.
-//!
-//! - **audio**: Audio configuration for timers/alerts
-//! - **definition**: Boss encounter definitions (entities, phases, counters, timers, challenges)
-//! - **challenge**: Challenge metric tracking definitions
-//! - **counter**: Counter definitions for tracking occurrences
-//! - **entity_filter**: Entity matching/filtering
-//! - **loader**: TOML loading and saving
-//! - **phase**: Phase definitions for boss encounters
-//! - **triggers**: Unified trigger system
-//!
-//! Note: Runtime state (phases, counters, HP) is tracked in `CombatEncounter`
-//! which consolidates all encounter-scoped state.
-
 mod area_definitions;
 mod audio;
 mod challenge;

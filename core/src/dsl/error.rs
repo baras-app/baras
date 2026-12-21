@@ -1,8 +1,5 @@
-//! Error types for DSL definition loading
-
 use thiserror::Error;
 
-/// Errors during DSL definition loading and saving
 #[derive(Debug, Error)]
 pub(crate) enum DslError {
     #[error(

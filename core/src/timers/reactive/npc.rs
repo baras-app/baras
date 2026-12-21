@@ -88,7 +88,6 @@ struct TagFx {
 }
 
 impl TagFx {
-    /// The tags it carries at this many charges
     fn tags_at(&self, level: u8) -> &[u16] {
         match self.stacks {
             0 => &self.tags,
@@ -174,7 +173,6 @@ fn insert_sorted(queue: &mut Vec<(f64, u64, Pending)>, item: (f64, u64, Pending)
 }
 
 impl NpcModel {
-    /// Shown on the boss priority board
     pub(crate) fn on_board(&self) -> bool {
         self.data.board
     }
@@ -411,7 +409,6 @@ impl NpcModel {
         }
     }
 
-    /// A cooldown step taking effect at `t`
     fn apply_set(&mut self, t: f64, rule: usize, step: usize) {
         let data = Arc::clone(&self.data);
         match &data.rules[rule].steps[step] {
@@ -501,7 +498,6 @@ impl NpcModel {
         }
     }
 
-    /// Combat start at `t`
     pub(crate) fn start(&mut self, t: f64) {
         for i in 0..self.data.rules.len() {
             if self.data.rules[i].on.kind == RuleKind::Spawn {

@@ -1,5 +1,3 @@
-//! Generated model data: `<area>.model.json` beside the area's encounter TOML.
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -9,7 +7,6 @@ use serde::Deserialize;
 use crate::game_data::Difficulty;
 use crate::timers::TimerError;
 
-/// NPC class id → its model
 pub(crate) type AreaModels = HashMap<i64, Arc<NpcData>>;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -404,7 +401,6 @@ struct ModelFile {
     npcs: std::collections::HashMap<String, NpcData>,
 }
 
-/// `<stem>.model.json` beside an encounter TOML
 pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
     definition.with_extension("model.json")
 }

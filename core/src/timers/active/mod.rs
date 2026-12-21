@@ -1,15 +1,3 @@
-//! Active timer instances (runtime state)
-//!
-//! An `ActiveTimer` represents a currently running countdown timer.
-//! Timers are triggered by game events (ability casts, effect applies, etc.)
-//! and count down to zero, optionally chaining to other timers.
-//!
-//! # Lifecycle
-//!
-//! 1. Trigger event matches `TimerDefinition` → `ActiveTimer` created
-//! 2. Timer counts down, optionally showing alert near end
-//! 3. Timer expires → triggers chained timer (if any) → removed
-
 use std::time::Duration;
 
 use chrono::NaiveDateTime;
@@ -27,132 +15,97 @@ mod shown_tests;
 pub use shown::{BarChange, ShownBar};
 pub use trigger_context::TriggerContext;
 
-/// An active timer instance
-///
-/// Created when a `TimerDefinition`'s trigger condition is met.
-/// The renderer receives these to display countdown bars.
 #[derive(Debug, Clone)]
 pub struct ActiveTimer {
-    /// ID of the definition this timer came from
     pub definition_id: String,
-
-    /// Display name (cached from definition)
     pub name: String,
 
     // ─── Entities (optional, for targeted timers) ───────────────────────────
-    /// Entity ID of the target (if this timer is per-target)
     pub instance_id: Option<i64>,
 
     // ─── Timing (game time from combat log) ─────────────────────────────────
-    /// When the timer was started (game time)
     pub started_at: NaiveDateTime,
-
-    /// When the timer will expire (game time)
     pub expires_at: NaiveDateTime,
 
-    /// Total duration (moved by the boss model for model-driven bars)
+    /// Moved by the boss model for model-driven bars
     pub duration: Duration,
     /// The authored duration: every restart starts from it
     base_duration: Duration,
 
     // ─── State ──────────────────────────────────────────────────────────────
-    /// How many times this timer has repeated (0 = first run)
     pub repeat_count: u8,
-
-    /// Maximum repeats allowed (from definition)
     pub max_repeats: u8,
-
-    /// Whether to fire an alert when the timer expires (from alert_on == OnExpire)
     pub alert_on_expire: bool,
 
-    /// Custom alert text (from definition, None = use timer name)
+    /// None = use timer name
     pub alert_text: Option<String>,
 
-    /// When `Some(N)`, fire a live-updating alert during the final N seconds
-    /// of the timer (from alert_on == Countdown).
+    /// Live-updating alert during the final N seconds (alert_on == Countdown)
     pub alert_countdown_secs: Option<f32>,
 
     // ─── Display (cached from definition) ───────────────────────────────────
-    /// RGBA color for display
     pub color: [u8; 4],
-
-    /// Optional ability ID for icon display on the timer bar
     pub icon_ability_id: Option<u64>,
-
-    /// Timer ID to trigger when this expires (if any)
     pub triggers_timer: Option<String>,
-
-    /// Show on raid frames instead of timer bar?
     pub show_on_raid_frames: bool,
 
-    /// Only show when remaining time is at or below this (0 = always show)
+    /// 0 = always show
     pub show_at_secs: f32,
     /// The lead-in is the player's own preference: overlay-wide lead-in settings leave it alone
     pub show_at_from_pref: bool,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
-    /// The countdown numbers said and whether the offset sound has played
     pub(super) cue: CueState,
-    /// Another countdown had the turn: this one stays silent for the run, and having spoken
-    /// nothing the bar stays free to follow its forecast
+    /// Another countdown had the turn: this one stays silent for the run, and having spoken nothing the bar stays
+    /// free to follow its forecast
     pub(super) countdown_skipped: bool,
 
-    /// When to start countdown audio (0 = disabled, 1-10)
+    /// 0 = disabled, 1-10
     pub countdown_start: u8,
-
-    /// Voice pack for countdown (Amy, Jim, Yolo, Nerevar)
     pub countdown_voice: String,
-
-    /// Master toggle for all audio on this timer
     pub audio_enabled: bool,
-
-    /// Audio file to play when timer expires (or at offset)
     pub audio_file: Option<String>,
 
-    /// Seconds before expiration to play audio (0 = on expiration)
+    /// Seconds before expiration (0 = on expiration)
     pub audio_offset: u8,
 
-    /// Which overlays should display this timer (empty = alerts only).
+    /// Empty = alerts only
     pub display_targets: Vec<crate::timers::TimerDisplayTarget>,
 
-    /// Whether this timer is hidden due to role filtering
-    /// (still ticks/chains/expires, but produces no visual or audio output)
+    /// Still ticks/chains/expires, but produces no visual or audio output
     pub role_hidden: bool,
 
     // ─── State ──────────────────────────────────────────────────────────────
-    /// What a model-driven bar shows ("Smooth model-driven bars" on); `None` shows `expires_at` as is
+    /// "Smooth model-driven bars" on; `None` shows `expires_at` as is
     pub shown: Option<ShownBar>,
     /// A fixed timer's authored window before its zero (zero without one; cosmetic only)
     pub(crate) fixed_window: chrono::Duration,
     /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
     pub(crate) forecast_pending: bool,
-    /// Follows the boss model (`wait_for_ability` with the model on)
+    /// `wait_for_ability` with the model on
     pub model: bool,
     /// The slot the boss model sees this bar's ability share with equal-priority ones: a random pick decides
     pub(crate) tie_slot: Option<NaiveDateTime>,
     /// Bars with the same nonzero id share one slot in the latest forecast
     pub(crate) tie: u8,
-    /// The block the bar is shown in (0 = none): the boss's pool of equal-priority abilities ready
-    /// together. The bar leaves it by its own cast (display only)
+    /// 0 = none. The boss's pool of equal-priority abilities ready together; the bar leaves it by its own cast
+    /// (display only)
     pub block: u8,
     /// Since when the bar's forecast has been far out of its block
     pub(crate) away_since: Option<NaiveDateTime>,
 
-    /// The shown bar's hold ran out (or its cast came): it ends
+    /// The shown bar's hold ran out (or its cast came)
     over: bool,
 
-    /// The boss model dropped this bar's ability: its slot shows an X until one GCD later
+    /// Its slot shows an X until one GCD later
     pub(crate) dropped_at: Option<NaiveDateTime>,
 
-    /// The expiry cue (sound, alert) fired at the cue point: the real expiry stays silent
+    /// The expiry cue fired at the cue point: the real expiry stays silent
     pub shown_expiry_fired: bool,
-
-    /// Context from the triggering event for `{source}`/`{target}` template substitution.
     pub trigger_context: Option<TriggerContext>,
 }
 
 impl ActiveTimer {
-    /// Create a new active timer
     pub fn new(
         definition_id: String,
         name: String,
@@ -218,7 +171,6 @@ impl ActiveTimer {
         }
     }
 
-    /// Refresh the timer (restart from event timestamp)
     pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime) {
         self.started_at = event_timestamp;
         self.duration = self.base_duration;
@@ -237,7 +189,6 @@ impl ActiveTimer {
         }
     }
 
-    /// Repeat the timer (increment count, restart)
     /// Returns false if max repeats reached
     pub(crate) fn repeat(&mut self, event_timestamp: NaiveDateTime) -> bool {
         if self.repeat_count >= self.max_repeats {
@@ -249,8 +200,8 @@ impl ActiveTimer {
         true
     }
 
-    /// Check if the timer has expired. A shown bar ends when its hold runs out or its cast comes;
-    /// a dropped one leaves after its X, never through expiry
+    /// A shown bar ends when its hold runs out or its cast comes; a dropped one leaves after its X, never through
+    /// expiry
     pub(crate) fn has_expired(&self, current_game_time: NaiveDateTime) -> bool {
         match &self.shown {
             _ if self.dropped_at.is_some() => false,
@@ -259,23 +210,20 @@ impl ActiveTimer {
         }
     }
 
-    /// Get remaining time in seconds (game time - for expiration logic)
     pub fn remaining_secs(&self, current_game_time: NaiveDateTime) -> f32 {
         let remaining = self.expires_at.signed_duration_since(current_game_time);
         (remaining.num_milliseconds().max(0) as f32) / 1000.0
     }
 
-    /// Check whether this timer should appear on the given overlay target.
     pub fn displays_on(&self, target: crate::timers::TimerDisplayTarget) -> bool {
         self.display_targets.contains(&target)
     }
 
-    /// The bar is on screen with `remaining` seconds left under a lead-in of `show_at_secs` (0 = always)
+    /// `show_at_secs` 0 = always
     pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
         show_at_secs <= 0.0 || remaining <= show_at_secs
     }
 
-    /// Check if this timer can repeat
     pub(crate) fn can_repeat(&self) -> bool {
         self.max_repeats > 0 && self.repeat_count < self.max_repeats
     }
@@ -285,10 +233,7 @@ pub(super) fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
     (end.signed_duration_since(now).num_milliseconds().max(0) as f32) / 1000.0
 }
 
-/// Key for identifying unique timer instances
-///
-/// A timer is unique per (definition, instance) pair: the log id of the caster or target
-/// it is tracked per, `None` for shared timers.
+/// The log id of the caster or target the timer is tracked per, `None` for shared timers
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TimerKey {
     pub definition_id: String,

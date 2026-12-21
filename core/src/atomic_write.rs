@@ -16,7 +16,6 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 const RENAME_RETRIES: u32 = 5;
 const RENAME_BACKOFF: Duration = Duration::from_millis(20);
 
-/// Replace `path` with `bytes`, creating its parent directory.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -53,8 +52,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     }
 }
 
-/// `.<name>.<pid>.<n>.tmp` beside `path`: same directory, so the rename
-/// never crosses a filesystem
+/// Same directory, so the rename never crosses a filesystem
 fn tmp_path(path: &Path) -> io::Result<PathBuf> {
     let name = path
         .file_name()

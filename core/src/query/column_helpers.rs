@@ -4,7 +4,6 @@ use datafusion::arrow::array::{
 };
 use datafusion::arrow::record_batch::RecordBatch;
 
-// Re-export query types from shared types crate
 // ─────────────────────────────────────────────────────────────────────────────
 // Generic Column Extractors (handles Arrow type variations automatically)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -116,15 +115,13 @@ pub(crate) fn col_timestamp_ms(batch: &RecordBatch, idx: usize) -> Result<Vec<i6
     if let Some(a) = col.as_any().downcast_ref::<TimestampMillisecondArray>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
     }
-    // Fall back to regular i64 if stored differently
     if let Some(a) = col.as_any().downcast_ref::<Int64Array>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
     }
     Err(format!("col {idx}: expected timestamp, got {:?}", col.data_type()))
 }
 
-/// Reads a batch's columns left to right, for result shapes whose columns
-/// depend on options
+/// Reads columns left to right, for result shapes whose columns depend on options
 pub(crate) struct ColumnCursor<'a> {
     batch: &'a RecordBatch,
     idx: usize,

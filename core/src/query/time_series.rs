@@ -1,11 +1,7 @@
-//! Time series queries: one entity's chart series and the group chart.
-
 use super::*;
 
 impl EncounterQuery<'_> {
-    /// One entity's DPS, HPS, EHPS, DTPS, EHT and HP% over time, on one spine.
-    /// The sums come from one pass: outgoing values where the entity is the
-    /// source (DPS without self-damage), incoming where it is the target.
+    /// Outgoing values where the entity is the source (DPS without self-damage), incoming where it is the target.
     pub async fn entity_time_series(
         &self,
         bucket_ms: i64,
@@ -67,11 +63,7 @@ impl EncounterQuery<'_> {
         Ok(out)
     }
 
-    /// Query HP% over time for an entity, taking the last HP% per bucket.
-    ///
-    /// Picks the last event per time bucket (by line_number) and returns
-    /// hp_pct, current_hp, max_hp. Missing buckets are forward-filled with
-    /// the last known value to avoid fake-zero spikes.
+    /// Last event per bucket (by line_number); missing buckets are forward-filled to avoid fake-zero spikes.
     async fn hp_over_time(
         &self,
         bucket_ms: i64,
@@ -83,7 +75,6 @@ impl EncounterQuery<'_> {
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
         let tr_filter = in_combat_filter(time_range);
 
-        // Without a selector every row qualifies, matching the old COALESCE(NULL, col) = col trick
         let (src_match, tgt_match) = match entity_name {
             Some(sel) => (entity_match_sql("source", sel), entity_match_sql("target", sel)),
             None => ("TRUE".to_string(), "TRUE".to_string()),
@@ -148,7 +139,6 @@ ORDER BY time_series.bucket_start_ms
             ))
             .await?;
 
-        // Forward-fill: carry last known HP values through empty buckets
         let mut results = Vec::new();
         let mut last_pct = 100.0f64;
         let mut last_hp = 0i64;
@@ -162,7 +152,6 @@ ORDER BY time_series.bucket_start_ms
 
             for (i, &bucket_start_ms) in buckets.iter().enumerate().take(batch.num_rows()) {
                 if !pct_col.is_null(i) {
-                    // Extract values — columns may be f64/i32/i64 depending on cast
                     if let Some(a) = pct_col.as_any().downcast_ref::<Float64Array>() {
                         last_pct = a.value(i);
                     }
@@ -190,9 +179,6 @@ ORDER BY time_series.bucket_start_ms
 }
 
 impl EncounterQuery<'_> {
-    /// Every player's (and companion's) metric per bucket in one pass, on a
-    /// shared spine from the first to the last event in range, for the
-    /// Overview's group chart. `name` keeps one player's series only.
     pub async fn group_over_time(
         &self,
         bucket_ms: i64,
@@ -235,10 +221,8 @@ impl EncounterQuery<'_> {
                 .unwrap_or_default()
         };
 
-        // (player, bucket, value) rows; threat is floored per player first
         let mut rows: Vec<(String, i64, f64)> = Vec::new();
         if metric == GroupMetric::Threat {
-            // Floored per player, so one player's rows floor the same alone
             let filter = format!("{tr_filter} {}", name_filter("source_name"));
             rows = self.floored_threat(bucket_secs, &filter).await?;
         } else {
@@ -259,8 +243,7 @@ impl EncounterQuery<'_> {
                 rows.extend(names.into_iter().zip(buckets).zip(values).map(|((n, b), v)| (n, b, v)));
             }
         }
-        // Shields count as healing, credited to their caster, as in the overview's
-        // EHPS; skipped like there when the column is missing
+        // Shields count as healing, credited to their caster, as in the overview's EHPS
         if metric == GroupMetric::Healing
             && let Ok(batches) = self
                 .sql(&format!(
@@ -307,12 +290,9 @@ impl EncounterQuery<'_> {
         })
     }
 
-    /// Threat with each player's running total floored at 0, so a drop only
-    /// removes what was there. Floored per player, not per target: the log
-    /// books heal threat (incl. tank self-heals) on the friendly, so per-NPC
-    /// totals undercount and clip the full drop of a cloak-out or threat wipe
-    /// to a small dip. Returns
-    /// (player, bucket, threat actually gained or lost) per event, in log order.
+    /// Each player's running total floored at 0, so a drop only removes what was there. Per player, not per
+    /// target: the log books heal threat (incl. tank self-heals) on the friendly, so per-NPC totals would clip
+    /// a cloak-out or threat wipe to a small dip. Returns (player, bucket, threat gained or lost) in log order.
     pub(super) async fn floored_threat(
         &self,
         bucket_secs: f64,
@@ -344,7 +324,6 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// `WHERE` for in-combat rows, optionally inside a time range
 fn in_combat_filter(time_range: Option<&TimeRange>) -> String {
     match time_range {
         Some(tr) => format!("WHERE combat_time_secs IS NOT NULL AND {}", tr.sql_filter()),
@@ -352,8 +331,6 @@ fn in_combat_filter(time_range: Option<&TimeRange>) -> String {
     }
 }
 
-/// `bounds` and `time_series` CTEs: every bucket from the first to the last
-/// row matching `filter`, so empty buckets still appear
 fn bucket_spine(bucket_secs: f64, filter: &str) -> String {
     format!(
         "bounds AS (

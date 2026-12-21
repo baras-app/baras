@@ -1,13 +1,10 @@
-//! Death recap: the defensive cooldowns the player pressed before dying.
-
 use std::collections::HashMap;
 
 use super::*;
 use crate::game_data::{effect_id, is_defensive_ability};
 
 impl EncounterQuery<'_> {
-    /// Defensive cooldowns `player_name` pressed in the fight up to
-    /// `death_time`, latest press first.
+    /// Latest press first.
     pub(super) async fn recap_defensives(
         &self,
         player_name: &str,

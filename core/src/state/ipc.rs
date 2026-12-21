@@ -1,7 +1,4 @@
-//! Shared IPC types for communication between parse-worker and app.
-//!
-//! These types define the contract for subprocess output, ensuring both sides
-//! use identical struct definitions for serialization/deserialization.
+//! Contract for parse-worker output; both sides serialize with these exact types.
 
 use crate::context::{intern, resolve};
 use crate::encounter::PlayerGear;
@@ -11,7 +8,6 @@ use crate::state::AreaInfo;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
-/// Player info for IPC (uses plain String instead of IStr for serialization).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkerPlayerInfo {
     pub name: String,
@@ -21,7 +17,6 @@ pub struct WorkerPlayerInfo {
 }
 
 impl WorkerPlayerInfo {
-    /// Create from internal PlayerInfo (for worker output).
     pub fn from_player(player: &PlayerInfo) -> Self {
         Self {
             name: resolve(player.name).to_string(),
@@ -31,8 +26,7 @@ impl WorkerPlayerInfo {
         }
     }
 
-    /// Apply to internal PlayerInfo (for app import).
-    /// Returns true if player data was present (non-empty name).
+    /// True if player data was present (non-empty name).
     pub fn apply_to(&self, player: &mut PlayerInfo) -> bool {
         player.name = intern(&self.name);
         player.id = self.entity_id;
@@ -42,7 +36,6 @@ impl WorkerPlayerInfo {
     }
 }
 
-/// Player discipline entry for IPC (all players in session).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkerPlayerDiscipline {
     pub entity_id: i64,
@@ -66,7 +59,6 @@ pub struct WorkerPlayerDiscipline {
 }
 
 impl WorkerPlayerDiscipline {
-    /// Create from internal PlayerInfo (for worker output).
     pub fn from_player(player: &PlayerInfo) -> Self {
         Self {
             entity_id: player.id,
@@ -84,7 +76,6 @@ impl WorkerPlayerDiscipline {
         }
     }
 
-    /// Convert to internal PlayerInfo (for app import).
     pub fn to_player_info(&self) -> PlayerInfo {
         PlayerInfo {
             id: self.entity_id,
@@ -112,9 +103,7 @@ impl WorkerPlayerDiscipline {
     }
 }
 
-/// Area info for IPC (subset of AreaInfo fields needed for restore).
-/// Note: AreaInfo itself now has Serialize/Deserialize, but we use this
-/// wrapper to control exactly which fields are sent over IPC.
+/// Controls exactly which AreaInfo fields are sent over IPC.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkerAreaInfo {
     pub area_name: String,
@@ -124,13 +113,12 @@ pub struct WorkerAreaInfo {
     #[serde(default)]
     pub server: String,
     pub entered_at_line: Option<u64>,
-    /// Timestamp of the AreaEntered event, used for operation timer backfill on live resume.
+    /// For operation timer backfill on live resume
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entered_at: Option<NaiveDateTime>,
 }
 
 impl WorkerAreaInfo {
-    /// Create from internal AreaInfo (for worker output).
     pub fn from_area(area: &AreaInfo) -> Self {
         Self {
             area_name: area.area_name.clone(),
@@ -143,7 +131,6 @@ impl WorkerAreaInfo {
         }
     }
 
-    /// Apply to internal AreaInfo (for app import).
     pub fn apply_to(&self, area: &mut AreaInfo) {
         area.area_name = self.area_name.clone();
         area.area_id = self.area_id;
@@ -155,48 +142,29 @@ impl WorkerAreaInfo {
     }
 }
 
-/// Output from the parse worker subprocess.
-///
-/// This is the main IPC contract between parse-worker and app.
-/// Both sides use this exact struct for serialization/deserialization.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParseWorkerOutput {
-    /// Final byte position in the file (for tailing).
-    /// If there's an incomplete encounter, this is the byte position where it started.
-    /// Otherwise, this is the end of the file.
+    /// Start of an incomplete encounter if there is one, else end of file
     pub end_pos: u64,
-    /// Final line number parsed (for correct line numbering during tailing).
     pub line_count: u64,
-    /// Number of events parsed.
     pub event_count: usize,
-    /// Number of encounters written.
     pub encounter_count: usize,
-    /// Encounter summaries for the main process.
     pub encounters: Vec<EncounterSummary>,
-    /// Player info at end of file.
     pub player: WorkerPlayerInfo,
-    /// Area info at end of file.
     pub area: WorkerAreaInfo,
     /// Player disciplines for all players in session (for Data Explorer enrichment).
     pub player_disciplines: Vec<WorkerPlayerDiscipline>,
-    /// True if a character mismatch was detected during parsing.
     #[serde(default)]
     pub character_mismatch: bool,
-    /// True if the log file started without an AreaEntered event.
     #[serde(default)]
     pub missing_area: bool,
-    /// Operation timer start crossings, for the pull history store.
     #[serde(default)]
     pub timer_starts: Vec<baras_types::history::TimerStart>,
-    /// Instanced-area stays, for the pull history store.
     #[serde(default)]
     pub visits: Vec<baras_types::history::InstanceVisit>,
-    /// Mid-session start, resumed log and final roaming area, for the pull history store.
     #[serde(default)]
     pub continuity: baras_types::history::LogContinuity,
-    /// Distinct areas entered, for the pull history store.
     #[serde(default)]
     pub areas_seen: Vec<baras_types::history::AreaSeen>,
-    /// Elapsed time in milliseconds.
     pub elapsed_ms: u128,
 }

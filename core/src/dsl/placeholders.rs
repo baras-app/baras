@@ -1,10 +1,7 @@
 use std::fmt::Write;
 
-/// Values for the placeholders in user-authored display/alert text:
-/// `{source}`, `{target}`, `{ability}`, `{effect}`, `{stack}` and `{n}` (which caster of a per-caster timer).
-/// `{ability}`/`{effect}` are the names the combat log recorded
-/// (`[Ability] [ApplyEffect: Effect]`), so one definition covering both
-/// factions shows each player's own name. A `None` value leaves its
+/// `{ability}`/`{effect}` are the names the combat log recorded, so one definition covering both factions
+/// shows each player's own name. `{n}`: which caster of a per-caster timer. A `None` value leaves its
 /// placeholder untouched (timers have no stack count or log names).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Placeholders<'a> {
@@ -17,7 +14,6 @@ pub struct Placeholders<'a> {
 }
 
 impl Placeholders<'_> {
-    /// Substitute every known placeholder in one pass, then trim
     pub fn format(&self, text: &str) -> String {
         if !text.contains('{') {
             return text.to_string();

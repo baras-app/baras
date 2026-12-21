@@ -1,10 +1,6 @@
-//! In-memory index over the per-log history files.
-//!
-//! Built lazily and refreshed by mtime: each call to `refresh` stats the
-//! history directory and re-parses only files that are new or changed, so the
-//! app's own writes and external backfills are both picked up without any
-//! invalidation plumbing. Rows are compact `PullRow`s; everything else is a
-//! linear scan over them (< 10k rows for a heavy raider).
+//! Refreshed by mtime: `refresh` re-parses only new or changed history files, so the app's writes and
+//! external backfills are picked up without invalidation plumbing. Queries scan `PullRow`s linearly
+//! (< 10k rows for a heavy raider).
 
 mod dummy;
 mod filter;
@@ -34,28 +30,18 @@ pub use identity::Rename;
 
 struct IndexedLog {
     modified: SystemTime,
-    /// Where the log should be; existence is checked at query time
     log_path: PathBuf,
-    /// Logging character ("Unknown" when the log never named one)
     character: String,
-    /// Server display name from the first pull that recorded one; empty otherwise
     server: String,
-    /// Player id from the log, 0 when the file never recorded one. `character`
-    /// and `server` follow it to the newest log; these two stay as logged.
+    /// 0 when never recorded. `character` and `server` follow it to the newest log; these two stay as logged.
     player_id: i64,
     logged_name: String,
     logged_server: String,
-    /// Log start from the filename, local time taken as UTC millis (see `PullRow::start_ms`)
     started_ms: i64,
-    /// Written by an older store version, or from log bytes that have since
-    /// changed. Decided at load time from the file header.
+    /// Older store version, or log bytes changed since; decided from the file header at load.
     stale: bool,
     rows: Vec<PullRow>,
-    /// Warzone matches and arena rounds, kept out of `rows` so the boss views
-    /// never see them
     pvp: Vec<PvpMatchRow>,
-    /// Training dummy kills; the dummy parses in `rows` are there for the
-    /// library only and never reach the boss views
     dummy: Vec<DummyRow>,
     timer_starts: Vec<TimerStart>,
     visits: Vec<InstanceVisit>,
@@ -63,16 +49,11 @@ struct IndexedLog {
     areas: Vec<AreaSeen>,
 }
 
-/// What one log's history says about its content and its neighbours.
 #[derive(Clone, Copy)]
 pub struct LogFacts<'a> {
-    /// Every area entered; empty for files written before areas were recorded
     pub areas: &'a [AreaSeen],
-    /// Instanced visits, including one a resumed log never named with an
-    /// `AreaEntered` line
     pub visits: &'a [InstanceVisit],
     pub continuity: &'a LogContinuity,
-    /// Filename of the log that resumed this one after a crash or disconnect
     pub continued_in: Option<&'a str>,
 }
 
@@ -86,25 +67,20 @@ impl LogFacts<'_> {
     }
 }
 
-/// What a refresh found that the caller may want to act on.
 #[derive(Debug, Default)]
 pub struct RefreshReport {
-    /// Per-fight Parsely links from pre-versioning files:
-    /// `(log filename, pull start_ms, link)`. Adopt into `LibraryMeta`.
+    /// `(log filename, pull start_ms, link)` from pre-versioning files; adopt into `LibraryMeta`.
     pub legacy_parsely: Vec<(String, i64, String)>,
 }
 
 #[derive(Default)]
 pub struct PullIndex {
     logs: HashMap<String, IndexedLog>,
-    /// Resumed log filename -> the log that resumed it (see `LogContinuity::resumed_from`)
     continued_in: HashMap<String, String>,
     renames: Vec<Rename>,
 }
 
 impl PullIndex {
-    /// Sync with the history directory. `log_dir` is the fallback location
-    /// for logs recorded before paths were stored.
     pub fn refresh(&mut self, log_dir: &Path) -> std::io::Result<RefreshReport> {
         let mut report = RefreshReport::default();
         let mut seen = HashSet::new();
@@ -183,14 +159,12 @@ impl PullIndex {
         Ok(report)
     }
 
-    /// The name a log's character goes by now
     pub fn character_of(&self, history_file: &str) -> Option<&str> {
         self.logs.get(history_file).map(|l| l.character.as_str())
     }
 
-    /// Files written before area ids were recorded carry 0. The same area
-    /// name in any re-scanned log tells us the id, which gives those rows
-    /// definition order and run detection without waiting for their re-scan.
+    /// Files written before area ids were recorded carry 0; the same area name in a re-scanned log gives
+    /// the id, so those rows get definition order and run detection before their re-scan.
     fn backfill_area_ids(&mut self) {
         let known: HashMap<String, i64> = self
             .rows()
@@ -212,8 +186,6 @@ impl PullIndex {
         }
     }
 
-    /// Health line for the Library header. `live` is the log being tailed,
-    /// which is always behind its history file and must not count as stale.
     pub fn status(&self, live: Option<&Path>) -> HistoryStatus {
         let mut status = HistoryStatus::default();
         for log in self.logs.values() {
@@ -226,19 +198,16 @@ impl PullIndex {
         status
     }
 
-    /// Rows of one log, for library joins (pull/kill counts, dummy-only).
     pub fn rows_for(&self, log_filename: &str) -> &[PullRow] {
         self.log_info(log_filename).map_or(&[], |(rows, _)| rows)
     }
 
-    /// `(rows, stale)` for one log; None when it has no history file.
     pub fn log_info(&self, log_filename: &str) -> Option<(&[PullRow], bool)> {
         self.logs
             .get(history_file_name(log_filename).as_str())
             .map(|l| (l.rows.as_slice(), l.stale))
     }
 
-    /// None when the log has no history file.
     pub fn facts_for(&self, log_filename: &str) -> Option<LogFacts<'_>> {
         let log = self.logs.get(history_file_name(log_filename).as_str())?;
         Some(LogFacts {
@@ -249,7 +218,6 @@ impl PullIndex {
         })
     }
 
-    /// Every indexed log with its character, for the roster
     pub fn logs(&self) -> impl Iterator<Item = LogRef<'_>> {
         self.logs.iter().map(|(filename, l)| LogRef {
             filename,
@@ -261,7 +229,6 @@ impl PullIndex {
     }
 }
 
-/// One log as the roster sees it
 pub struct LogRef<'a> {
     pub filename: &'a str,
     pub character: &'a str,
@@ -271,7 +238,6 @@ pub struct LogRef<'a> {
 }
 
 impl IndexedLog {
-    /// `(path, archived)`: the log on disk, else whether the archive has it
     fn location(&self) -> (Option<String>, bool) {
         let path = self.existing_path();
         let archived = path.is_none()
@@ -283,7 +249,6 @@ impl IndexedLog {
         (path, archived)
     }
 
-    /// The log's path when it is on disk
     fn existing_path(&self) -> Option<String> {
         self.log_path
             .is_file()
@@ -291,15 +256,11 @@ impl IndexedLog {
     }
 }
 
-/// The log filename an index key (`<log stem>.json`) stands for.
 fn log_file_name(history_name: &str) -> String {
     format!("{}.txt", history_name.strip_suffix(".json").unwrap_or(history_name))
 }
 
-/// Old store version, or the log (in the directory or the archive) no longer
-/// matches the header. A log that is gone from both is not stale: there is
-/// nothing to re-scan from, so a deleted log's old-version history must not
-/// count toward "need a scan".
+/// A log gone from both directory and archive is not stale: nothing to re-scan from.
 fn is_stale(history: &LogHistory, log_path: &Path) -> bool {
     let header = history.header();
     match std::fs::metadata(log_path) {

@@ -17,7 +17,6 @@ impl FailedScans {
         self.0.remove(path);
     }
 
-    /// True when `path` failed before and hasn't changed since
     pub fn should_skip(&self, path: &Path, len: u64, mtime_secs: u64) -> bool {
         self.0.get(path) == Some(&(len, mtime_secs))
     }

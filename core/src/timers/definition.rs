@@ -1,8 +1,3 @@
-//! Timer definition types
-//!
-//! Definitions are templates loaded from TOML config files that describe
-//! what timers to track and how to display them.
-
 use serde::{Deserialize, Serialize};
 
 use crate::dsl::AudioConfig;
@@ -13,84 +8,53 @@ use crate::game_data::{Difficulty, Role};
 use baras_types::AlertTrigger;
 pub use baras_types::TimerDisplayTarget;
 
-// Re-export Trigger as TimerTrigger for backward compatibility during migration
 pub use crate::dsl::Trigger as TimerTrigger;
 
-/// Definition of a timer (loaded from config)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TimerDefinition {
-    /// Unique identifier for this timer
     pub id: String,
-
-    /// Display name shown in overlays
     pub name: String,
 
-    /// The definition's own name, shown when a player clears the display text
+    /// Shown when a player clears the display text
     #[serde(default)]
     pub own_name: String,
-
-    /// Whether this timer is currently enabled
     #[serde(default = "crate::serde_defaults::default_true")]
     pub enabled: bool,
 
     // ─── Trigger ────────────────────────────────────────────────────────────
-    /// What causes this timer to start (includes source/target filters)
     pub trigger: Trigger,
 
     // ─── Duration ───────────────────────────────────────────────────────────
-    /// Timer duration in seconds (0 = instant, use with is_alert)
+    /// 0 = instant, use with is_alert
     #[serde(default)]
     pub duration_secs: f32,
 
-    /// If true, fires as instant alert (no countdown bar)
-    /// When set, duration_secs defaults to 0 and timer won't appear in countdown overlay
+    /// Instant alert, no countdown bar
     #[serde(default)]
     pub is_alert: bool,
-
-    /// If true, resets duration when triggered again
     #[serde(default)]
     pub can_be_refreshed: bool,
-
-    /// Ignore this timer's own trigger for this many seconds after it last fired (see the boss definition)
     #[serde(default)]
     pub retrigger_lockout_secs: Option<f32>,
 
-    /// Number of times this repeats after initial trigger (0 = no repeat)
+    /// Repeats after the initial trigger (0 = no repeat)
     #[serde(default)]
     pub repeats: u8,
 
     // ─── Display ────────────────────────────────────────────────────────────
-    /// Display color as RGBA
     #[serde(default = "crate::serde_defaults::default_timer_color")]
     pub color: [u8; 4],
-
-    /// Optional ability ID for icon display on the timer bar
     #[serde(default)]
     pub icon_ability_id: Option<u64>,
 
-    /// Only show timer when remaining time is at or below this threshold (0 = always show)
-    /// Useful for long timers where you only care about the final countdown
+    /// 0 = always show
     #[serde(default)]
     pub show_at_secs: f32,
-
-    /// Show on raid frames instead of timer bar overlay?
     #[serde(default)]
     pub show_on_raid_frames: bool,
 
-    /// Which overlays should display this timer.
-    ///
-    /// A single timer can be shown on multiple overlays simultaneously
-    /// (e.g. both TimersA and TimersB).
-    ///
-    /// Backwards-compatible with the legacy `display_target = "..."` single-value
-    /// form via a custom deserializer. `"none"` deserializes to an empty Vec.
-    /// When the field is omitted entirely, defaults to `[TimersA]` to match the
-    /// pre-multi-target behavior — many bundled and user definitions never set
-    /// this field and used to render on TimersA via `TimerDisplayTarget::default()`.
-    ///
-    /// Not skipped on serialize: an explicit empty Vec means "no overlay
-    /// display" and must round-trip as `[]`, otherwise the missing-field
-    /// default would overwrite the user's choice with `[TimersA]`.
+    /// Accepts the legacy single `display_target`; omitted = `[TimersA]`. Not skipped on serialize: an explicit `[]`
+    /// (no overlay) must round-trip, or the default would overwrite it.
     #[serde(
         default = "TimerDisplayTarget::default_list",
         alias = "display_target",
@@ -99,84 +63,62 @@ pub struct TimerDefinition {
     pub display_targets: Vec<TimerDisplayTarget>,
 
     // ─── Alerts ─────────────────────────────────────────────────────────────
-    /// When to fire an alert: on timer start, on timer expire, or never.
-    /// For instant alerts (is_alert=true), this defaults to OnApply behavior.
     #[serde(default)]
     pub alert_on: AlertTrigger,
 
-    /// Alert when this many seconds remain (None = no alert)
+    /// None = no alert
     pub alert_at_secs: Option<f32>,
 
-    /// Custom alert text (None = use timer name)
+    /// None = use timer name
     pub alert_text: Option<String>,
 
-    /// When `alert_on == Countdown`, the trailing window (in seconds, 0..10)
-    /// during which the live-updating alert is shown.
+    /// Seconds, 0..10
     pub alert_countdown_secs: Option<f32>,
 
     // ─── Audio ───────────────────────────────────────────────────────────────
-    /// Audio configuration (alerts, countdown, custom sounds)
     #[serde(default)]
     pub audio: AudioConfig,
 
     // ─── Chaining & Cancellation ────────────────────────────────────────────
-    /// Timer ID to trigger when this one expires
     pub triggers_timer: Option<String>,
-
-    /// Cancel this timer when this trigger fires
     pub cancel_trigger: Option<Trigger>,
 
     // ─── Context ────────────────────────────────────────────────────────────
-    /// Area IDs for matching (primary key - more reliable than names)
     #[serde(default)]
     pub area_ids: Vec<i64>,
 
-    /// Only active in specific encounters by name (fallback when area_ids empty)
+    /// Fallback when area_ids is empty
     #[serde(default)]
     pub encounters: Vec<String>,
-
-    /// Specific boss name (if applicable)
     pub boss: Option<String>,
 
-    /// Boss definition ID for scoping (e.g., "scyva", "SCYVA_K").
-    /// When set, this timer only activates when the detected boss encounter's
-    /// definition_id matches. This is more precise than `boss` (display name),
-    /// which can collide when multiple definitions share the same display name.
+    /// More precise than `boss` (display name), which can collide across definitions
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boss_definition_id: Option<String>,
-
-    /// Active difficulties: "story", "veteran", "master"
     #[serde(default)]
     pub difficulties: Vec<String>,
-
-    /// Group size filter (None = all sizes, Some(8) = 8-man only, Some(16) = 16-man only)
     #[serde(default)]
     pub group_size: Option<u8>,
 
     // ─── Conditions (state guards) ──────────────────────────────────────────
-    /// State conditions that must be satisfied for this timer to be active.
-    /// Implicitly AND'd — all conditions must be true.
+    /// AND'd
     #[serde(default)]
     pub conditions: Vec<Condition>,
 
-    /// DEPRECATED: Use `conditions` with `phase_active` instead.
-    /// Only active during these phases (empty = all phases).
+    /// DEPRECATED: use `conditions` with `phase_active`
     #[serde(default)]
     pub phases: Vec<String>,
 
-    /// DEPRECATED: Use `conditions` with `counter_compare` instead.
-    /// Only active when counter meets condition.
+    /// DEPRECATED: use `conditions` with `counter_compare`
     #[serde(default)]
     pub counter_condition: Option<CounterCondition>,
 
     // ─── Instance Behavior ───────────────────────────────────────────────────
-    /// If true, create separate timer instances per target. If false, only one
-    /// instance can be active at a time (keyed by definition ID only).
-    /// Defaults to true for user-created timers, false for boss encounter timers.
+    /// False = one instance keyed by definition ID only
     #[serde(default = "crate::serde_defaults::default_true")]
     pub per_target: bool,
 
-    /// Separate instance per caster; wins over `per_target`. Canceled when that caster dies
+    /// Wins over `per_target`. Canceled when that caster dies
     #[serde(default)]
     pub per_source: bool,
 
@@ -184,12 +126,11 @@ pub struct TimerDefinition {
     #[serde(default)]
     pub wait_for_ability: Vec<u64>,
 
-    /// A near tie in the model's forecast (a higher-priority ability may go first) never moves the
-    /// bar earlier, only later
+    /// A near tie in the forecast (a higher-priority ability may go first) never moves the bar earlier, only later
     #[serde(default)]
     pub hold_on_near_tie: bool,
 
-    /// Width of the outlined zone before the bar's zero, in boss GCDs (see the boss definition)
+    /// In boss GCDs
     #[serde(default)]
     pub window_gcds: Option<f32>,
 
@@ -197,18 +138,16 @@ pub struct TimerDefinition {
     #[serde(default)]
     pub moves_timer: Vec<String>,
 
-    /// Roles shown this timer when the user has no role preference (empty = all roles)
+    /// Used when the user has no role preference (empty = all roles)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub default_roles: Vec<Role>,
 }
 
 impl TimerDefinition {
-    /// Check whether this timer should appear on the given overlay target.
     pub fn displays_on(&self, target: TimerDisplayTarget) -> bool {
         self.display_targets.contains(&target)
     }
 
-    /// Check if this timer is active for a given encounter context
     pub(crate) fn is_active_for_context(
         &self,
         area_id: Option<i64>,
@@ -217,7 +156,6 @@ impl TimerDefinition {
         boss_def_id: Option<&str>,
         difficulty: Option<Difficulty>,
     ) -> bool {
-        // Check area filter - prefer area_ids (numeric) over encounters (string)
         if !self.area_ids.is_empty() {
             if let Some(id) = area_id {
                 if !self.area_ids.contains(&id) {
@@ -236,7 +174,6 @@ impl TimerDefinition {
             }
         }
 
-        // Check boss filter — prefer definition ID (unique) over display name (can collide)
         if let Some(timer_boss_def_id) = &self.boss_definition_id {
             if let Some(current_def_id) = boss_def_id {
                 if !timer_boss_def_id.eq_ignore_ascii_case(current_def_id) {
@@ -246,7 +183,6 @@ impl TimerDefinition {
                 return false;
             }
         } else if let Some(timer_boss) = &self.boss {
-            // Legacy fallback: match by display name when no definition ID is set
             if let Some(current_boss) = boss {
                 if !timer_boss.eq_ignore_ascii_case(current_boss) {
                     return false;
@@ -256,7 +192,6 @@ impl TimerDefinition {
             }
         }
 
-        // Check difficulty tier filter
         if !self.difficulties.is_empty() {
             let Some(diff) = difficulty else {
                 return false;
@@ -266,7 +201,6 @@ impl TimerDefinition {
             }
         }
 
-        // Check group size filter (independent of difficulty tier)
         if let Some(required_size) = self.group_size {
             let Some(diff) = difficulty else {
                 return false;
@@ -279,6 +213,3 @@ impl TimerDefinition {
         true
     }
 }
-
-// NOTE: Trigger matching functions have been moved to `impl Trigger` in dsl/triggers/mod.rs.
-// TimerDefinition methods now delegate to those unified methods.

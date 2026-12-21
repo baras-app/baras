@@ -12,29 +12,24 @@ pub struct PlayerInfo {
     pub class_name: String,
     pub discipline_id: i64,
     pub discipline_name: String,
-    /// Discipline was inferred from a signature ability rather than a
-    /// DisciplineChanged event. Inferred assignments are evicted on area
-    /// change (players can respec between PvP matches).
+    /// Inferred from a signature ability rather than DisciplineChanged; evicted on area change (players can respec
+    /// between PvP matches).
     pub discipline_inferred: bool,
-    /// Disciplines still consistent with the abilities seen while the
-    /// discipline is unknown (see `narrow_disciplines`); 0 = nothing seen yet.
+    /// Disciplines still consistent with the abilities seen (see `narrow_disciplines`); 0 = nothing seen yet.
     pub discipline_candidates: u64,
     pub is_dead: bool,
     pub death_time: Option<NaiveDateTime>,
     pub received_revive_immunity: bool,
     pub current_target_id: i64,
-    /// Last entity this player damaged — target fallback when TargetSet
-    /// events don't cover them (enemy players in PvP)
+    /// Target fallback when TargetSet events don't cover them (enemy players in PvP)
     pub last_offensive_target_id: i64,
-    /// First time this player appeared in an event (stable slot ordering)
+    /// Stable slot ordering
     pub first_seen_at: Option<NaiveDateTime>,
-    /// Last time this player was seen in an event (for filtering stale players)
+    /// For filtering stale players
     pub last_seen_at: Option<NaiveDateTime>,
-    /// Most recent health reading from the log.
     pub current_hp: i32,
-    /// Most recent max health from the log.
     pub max_hp: i32,
-    /// Latest logged item rating and durability (session-wide; pulls keep their own in `CombatEncounter::gear`)
+    /// Session-wide; pulls keep their own in `CombatEncounter::gear`
     pub gear: PlayerGear,
 }
 
@@ -76,13 +71,11 @@ pub struct NpcInfo {
     pub death_time: Option<NaiveDateTime>,
     pub current_hp: i32,
     pub max_hp: i32,
-    /// Lowest HP % seen this encounter and the combat second it happened
-    /// (pull progress for the History tab)
+    /// And the combat second it happened (pull progress for the History tab)
     pub lowest_hp_pct: f32,
     pub lowest_hp_at_secs: f32,
     pub current_target_id: i64,
-    /// Once this NPC has qualified for the boss HP overlay (took damage or
-    /// gained a shield), keep showing it even if it heals back to full HP.
+    /// Once qualified for the boss HP overlay (took damage or gained a shield), keep showing it even at full HP.
     pub is_displayed: bool,
 }
 

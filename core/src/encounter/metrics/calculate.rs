@@ -6,13 +6,8 @@ use crate::game_data::Discipline;
 
 use super::EntityMetrics;
 
-/// Calculate per-entity DPS/HPS/etc. metrics.
-///
-/// `current_time` is used as the duration fallback while combat is still active.
-/// Pass `interpolated_game_time()` from the live service path so the DPS/HPS
-/// denominator stays in sync with the overlay display timer (both game-clock
-/// anchored).  Pass `None` at finalization — `effective_end_time()` is already
-/// set by then and provides the correct frozen end timestamp.
+/// `current_time` is the duration fallback while combat is active: pass `interpolated_game_time()` live so the
+/// denominator matches the overlay timer, `None` at finalization (`effective_end_time()` is set by then).
 pub fn calculate_entity_metrics(
     enc: &CombatEncounter,
     player_disciplines: &hashbrown::HashMap<i64, PlayerInfo>,
@@ -33,8 +28,8 @@ pub fn calculate_entity_metrics(
             let name = enc.roster.get_entity_name(*id)?;
             let entity_type = enc.roster.get_entity_type(*id)?;
 
-            // Landed hits only. Parsely counts misses/dodges as hits (crits / attempts),
-            // so its crit % is lower for off-hand classes, whose off-hand stays under 100% accuracy.
+            // Landed hits only. Parsely counts misses/dodges as hits (crits / attempts), so its crit % is lower for
+            // off-hand classes, whose off-hand stays under 100% accuracy.
             let damage_crit_pct = if acc.damage_hit_count > 0 {
                 (acc.damage_crit_count as f32 / acc.damage_hit_count as f32) * 100.0
             } else {
@@ -61,7 +56,6 @@ pub fn calculate_entity_metrics(
                 0.0
             };
 
-            // Look up discipline info from session-level registry (source of truth)
             let (discipline, discipline_name, class_name) = if let Some(player) = player_disciplines.get(id) {
                 let disc = Discipline::from_guid(player.discipline_id);
                 let disc_name = if player.discipline_name.is_empty() {
@@ -69,7 +63,7 @@ pub fn calculate_entity_metrics(
                 } else {
                     Some(player.discipline_name.clone())
                 };
-                // Derive class_name from Discipline enum (English) for CSS matching
+                // English enum name, for CSS matching
                 let cls_name = disc.map(|d| format!("{:?}", d.class()));
                 (disc, disc_name, cls_name)
             } else {

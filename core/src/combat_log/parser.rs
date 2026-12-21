@@ -11,9 +11,8 @@ use std::sync::OnceLock;
 #[cfg(test)]
 mod tests;
 
-/// A first line this far from the filename time is across midnight from it:
-/// ahead, written before midnight into a file named just after it; behind, a
-/// filename clock that is still before midnight (seen an hour behind the lines).
+/// A first line this far from the filename time is across midnight from it (the filename clock has been seen an hour
+/// behind the lines).
 const OTHER_DAY_LEAD_HOURS: i64 = 12;
 
 macro_rules! parse_i64 {
@@ -27,14 +26,9 @@ macro_rules! parse_i32 {
     };
 }
 
-/// Lines carry a time of day only. The date comes from the filename, and the
-/// log's first line is the reference for midnight: lines are written in order,
-/// so one earlier than the first is on the next day. The filename's time is not
-/// that reference, because the game stamps the first lines before it creates
-/// the file.
-/// `HH:MM:SS.mmm`
-/// The log's name for an ability or effect, or the game data's internal name
-/// when the log has none (boss mechanics the game shows no name for)
+// Lines carry a time of day only. The log's first line is the midnight reference (a line earlier than it is next
+// day), not the filename time: the game stamps the first lines before creating the file.
+/// The log's name for an ability or effect, or the game data's internal name when the log has none
 fn named(name: &str, id: i64) -> &str {
     match name.is_empty() {
         true => crate::game_data::internal_name(id).unwrap_or(name),
@@ -62,8 +56,7 @@ pub struct LogParser {
 }
 
 impl LogParser {
-    /// The first line parsed is taken as the log's first line: for parsing a
-    /// log in order from its start.
+    /// The first line parsed is taken as the log's first line: for parsing in order from the start.
     pub fn new(session_date: NaiveDateTime) -> Self {
         Self {
             file_time: session_date,
@@ -71,8 +64,7 @@ impl LogParser {
         }
     }
 
-    /// Anchored on the file's actual first line, for parsing out of order or
-    /// from the middle. A file with no line yet falls back to `new`.
+    /// Anchored on the file's actual first line, for parsing out of order or from the middle.
     pub fn for_file(path: &Path, session_date: NaiveDateTime) -> Self {
         let parser = Self::new(session_date);
         let mut head = [0u8; 13];
@@ -112,7 +104,7 @@ impl LogParser {
             if b[pos] == b'[' {
                 if depth == 0 {
                     if count == 5 {
-                        return None; // More than 5 groups = invalid
+                        return None;
                     }
                     brackets[count] = pos;
                 }
@@ -126,7 +118,6 @@ impl LogParser {
             }
         }
 
-        // guard against invalid lines
         if count != 5 || depth != 0 {
             return None;
         }
@@ -187,19 +178,16 @@ impl LogParser {
         let bytes = segment.as_bytes();
         let self_target_pos = memchr(b'=', bytes);
 
-        // handle [=]
         if self_target_pos.is_some() {
             return Some(Entity {
                 entity_type: EntityType::SelfReference,
                 ..Default::default()
             });
         }
-        //handle []
         if segment.is_empty() {
             return Some(Entity { ..Default::default() });
         }
 
-        // Find first two pipes (only need positions 0 and 1)
         let mut pipe_iter = memchr_iter(b'|', bytes);
         let pipe0 = pipe_iter.next()?;
         let pipe1 = pipe_iter.next()?;
@@ -221,7 +209,6 @@ impl LogParser {
         })
     }
 
-    /// Parse `(x,y,z,facing)` from the entity segment.
     fn parse_position(segment: &str) -> Option<Position> {
         let bytes = segment.as_bytes();
         if bytes.len() < 2 || bytes[0] != b'(' || bytes[bytes.len() - 1] != b')' {
@@ -249,9 +236,8 @@ impl LogParser {
         })
     }
 
-    /// Parse a signed decimal with up to two fractional digits as f32.
-    /// Coordinates are always logged with two decimals, so manual digit
-    /// accumulation avoids float parsing on the hot path.
+    /// Coordinates are always logged with two decimals, so manual digit accumulation avoids float parsing on the hot
+    /// path.
     fn parse_fixed_f32(b: &[u8]) -> Option<f32> {
         if b.is_empty() {
             return None;
@@ -303,7 +289,6 @@ impl LogParser {
         let hashtag = memchr(b'#', bytes);
         let slash = memchr(b'/', bytes);
 
-        // Parse Player and Player Companion
         if hashtag.is_some() {
             let player_name = segment.get(1..hashtag?).unwrap_or("");
 
@@ -325,7 +310,6 @@ impl LogParser {
             }
         }
 
-        // if no '#' detected parse NPC
         let npc_name = segment.get(..brace?).unwrap_or("").trim();
         let npc_char_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
         let npc_log_id = parse_i64!(segment.get(end_brace? + 2..).unwrap_or(""));
@@ -356,7 +340,6 @@ impl LogParser {
         let bytes = segment.as_bytes();
         let slash = memchr(b'/', bytes);
 
-        // Collect up to 3 brace positions without heap allocation
         let mut braces = [0usize; 3];
         let mut end_braces = [0usize; 3];
         let mut brace_count = 0;
@@ -474,7 +457,6 @@ impl LogParser {
     fn parse_dmg_details(segment: &str) -> Option<Details> {
         let bytes = segment.as_bytes();
 
-        // Find main delimiters
         let paren = memchr(b'(', bytes)?;
         let paren_end = LogParser::rfind_matching_paren(bytes, paren)?;
         let angle = memchr(b'<', bytes);
@@ -483,13 +465,12 @@ impl LogParser {
         let inner = segment.get(paren + 1..paren_end).unwrap_or("");
         let inner_bytes = inner.as_bytes();
 
-        // Parse threat from <value>
         let threat = angle
             .zip(angle_end)
             .and_then(|(s, e)| segment.get(s + 1..e)?.parse::<f32>().ok())
             .unwrap_or_default();
 
-        // Handle edge case: (0 -) - nullified damage from reflect
+        // `(0 -)`: nullified damage from reflect
         if inner.trim() == "0 -" {
             return Some(Details {
                 dmg_amount: 0,
@@ -500,12 +481,8 @@ impl LogParser {
             });
         }
 
-        // Check for crit marker
         let is_crit = memchr(b'*', inner_bytes).is_some();
 
-        // Check for reflected marker
-
-        // Check for avoidance (-miss, -dodge, -parry, -immune, -resist, -deflect, -shield, -)
         let dash = memchr(b'-', inner_bytes);
         let defense_type_id = if let Some(dash_pos) = dash {
             let after_dash = inner.get(dash_pos + 1..).unwrap_or("");
@@ -522,11 +499,9 @@ impl LogParser {
         // match this pattern only shows up in lines containing "reflect"
         let is_reflect = memmem::find(inner_bytes, b"}(").is_some();
 
-        // Parse amount (first number)
         let amount_end = inner.find(|c: char| !c.is_ascii_digit()).unwrap_or(inner.len());
         let dmg_amount = parse_i32!(inner.get(..amount_end).unwrap_or(""));
 
-        // Parse effective damage after ~
         let tilde = memchr(b'~', inner_bytes);
         let dmg_effective = tilde
             .map(|pos| {
@@ -540,12 +515,10 @@ impl LogParser {
                 parse_i32!(inner.get(start..end).unwrap_or(""))
             })
             .unwrap_or(dmg_amount);
-        // Find damage type and ID (first { } pair in inner, but not "reflected" or "absorbed")
         let brace = memchr(b'{', inner_bytes);
         let brace_end = memchr(b'}', inner_bytes);
 
         let (dmg_type, dmg_type_id) = if let (Some(bs), Some(be)) = (brace, brace_end) {
-            // Find type name before the brace - scan backwards for a word
             let type_start = inner
                 .get(..bs)
                 .unwrap_or("")
@@ -564,12 +537,10 @@ impl LogParser {
             (intern(""), 0)
         };
 
-        // Parse absorbed amount from nested (X absorbed {id})
         let dmg_absorbed = if let Some(absorbed_pos) = memchr::memmem::find(inner_bytes, b"{836045448945511}") {
             let before_absorbed = inner.get(..absorbed_pos).unwrap_or("");
             if let Some(nested_paren) = before_absorbed.rfind('(') {
                 let num_section = before_absorbed.get(nested_paren + 1..).unwrap_or("").trim_start();
-                // Extract only the leading digits
                 let num_end = num_section
                     .find(|c: char| !c.is_ascii_digit())
                     .unwrap_or(num_section.len());
@@ -594,7 +565,6 @@ impl LogParser {
             ..Default::default()
         })
     }
-    /// Find matching closing paren, handling nested parens
     fn rfind_matching_paren(bytes: &[u8], start: usize) -> Option<usize> {
         let mut depth = 0;
         for (i, &b) in bytes[start..].iter().enumerate() {
@@ -615,7 +585,6 @@ impl LogParser {
     fn parse_heal_details(segment: &str) -> Option<Details> {
         let bytes = segment.as_bytes();
 
-        // Find main delimiters
         let paren = memchr(b'(', bytes)?;
         let paren_end = memchr(b')', bytes)?;
         let angle = memchr(b'<', bytes);
@@ -624,20 +593,17 @@ impl LogParser {
         let inner = segment.get(paren + 1..paren_end).unwrap_or("");
         let inner_bytes = inner.as_bytes();
 
-        // Parse threat from <value> - only present if effective heal occurred
+        // Threat only present if effective heal occurred
         let threat = angle
             .zip(angle_end)
             .and_then(|(s, e)| segment.get(s + 1..e)?.parse::<f32>().ok())
             .unwrap_or_default();
 
-        // Check for crit marker
         let is_crit = memchr(b'*', inner_bytes).is_some();
 
-        // Parse heal amount (first number)
         let amount_end = inner.find(|c: char| !c.is_ascii_digit()).unwrap_or(inner.len());
         let heal_amount = parse_i32!(inner.get(..amount_end).unwrap_or(""));
 
-        // Parse effective heal after ~, default to heal_amount if not present
         let tilde = memchr(b'~', inner_bytes);
         let heal_effective = tilde
             .map(|pos| {
@@ -669,12 +635,10 @@ impl LogParser {
         let brace = memchr(b'{', bytes)?;
         let brace_end = memchr(b'}', bytes)?;
 
-        // Parse count: number before "charges"
         let inner = segment.get(paren + 1..paren_end).unwrap_or("");
         let count_end = inner.find(|c: char| !c.is_ascii_digit()).unwrap_or(inner.len());
         let charges = parse_i32!(inner.get(..count_end).unwrap_or(""));
 
-        // Parse ability ID
         let ability_id = parse_i64!(segment.get(brace + 1..brace_end).unwrap_or(""));
 
         Some(Details {

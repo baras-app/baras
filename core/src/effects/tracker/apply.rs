@@ -1,9 +1,6 @@
-//! Effect applied/removed signals and housekeeping wipes (death, combat end, zone change).
-
 use super::*;
 
 impl EffectTracker {
-    /// Handle effect application signal
     pub(super) fn handle_effect_applied(
         &mut self,
         effect_id: i64,
@@ -22,16 +19,12 @@ impl EffectTracker {
         charges: Option<u8>,
         encounter: &crate::encounter::CombatEncounter,
     ) {
-        // Note: GC is handled by tick() - don't duplicate here to reduce work per signal
-
         let local_player_id = self.local_player_id;
 
-        // Track alacrity buffs landing on the local player (affects future durations)
         if local_player_id == Some(target_id) {
             self.alacrity_buffs.on_applied(effect_id, charges, timestamp);
         }
 
-        // Build entity info for filter matching
         let source_info = EntityInfo {
             id: source_id,
             npc_id: source_npc_id,
@@ -46,15 +39,10 @@ impl EffectTracker {
         };
         let ctx = self.filter_ctx(encounter);
 
-        // Resolve effect name for matching
         let effect_name_str = crate::context::resolve(effect_name);
 
-        // Find matching definitions (only those that trigger on EffectApplied)
         let all_matches = self.definitions.find_matching(effect_id as u64, Some(effect_name_str));
 
-        // Ids of single-instance defs sharing this game effect (e.g. kolto_shell
-        // + kolto_shell_others) — the source-agnostic lookup group used below.
-        // Collected before filtering: source filters keep only one of the pair.
         let single_instance_ids: Vec<DefId> = all_matches
             .iter()
             .filter(|(_, d)| d.single_instance_per_target)
@@ -78,7 +66,6 @@ impl EffectTracker {
         let mut pending_alerts: Vec<FiredAlert> = Vec::new();
 
         for (def_id, def) in matching_defs {
-            // Instant alerts: fire and skip — no ActiveEffect created
             if def.is_alert {
                 pending_alerts.push(alerts::instant(def, timestamp, names, charges.unwrap_or(1)));
                 continue;
@@ -88,11 +75,8 @@ impl EffectTracker {
 
             let duration = self.effective_duration(def, timestamp);
 
-            // Single-instance buffs (Kolto Shell, Trauma Probe): the game keeps one
-            // instance per target across all sources — a second caster's apply
-            // refreshes the existing instance and the original caster keeps credit.
-            // Source-agnostic lookup across the def group, in both directions
-            // (local over other's AND other's over local).
+            // Single-instance buffs (Kolto Shell, Trauma Probe): one instance per target across all sources; a second
+            // caster's apply refreshes it and the original caster keeps credit. Looked up in both directions.
             if def.single_instance_per_target
                 && let Some(existing) =
                     Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target_id)
@@ -102,9 +86,6 @@ impl EffectTracker {
                 if let Some(c) = charges {
                     existing.set_stacks(c);
                 }
-                // Register the target even when the cast came from another
-                // player — in PvE anyone receiving this buff is a group member;
-                // in PvP only once classified as a teammate.
                 if def.display_targets.contains(&DisplayTarget::RaidFrames)
                     && target_entity_type == EntityType::Player
                     && Self::can_register_target(local_player_id, source_id, target_id, encounter)
@@ -120,15 +101,13 @@ impl EffectTracker {
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 if def.display_targets.contains(&DisplayTarget::DotTracker) {
                     if existing.is_removed() {
-                        // EffectRemoved arrived before EffectApplied (reverse ordering).
-                        // Revive the effect — EffectApplied is authoritative for new applications.
+                        // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, duration);
                         Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target_id);
                     } else {
-                        // Don't refresh the duration here — wait for a DamageTaken
-                        // event to confirm a real hit (handle_damage_for_dot_refresh).
-                        // Touch last_refreshed_at so the 1-second stale-removal guard
-                        // covers the incoming EffectRemoved for the old DOT instance.
+                        // Duration waits for a DamageTaken confirming a real hit; touching
+                        // last_refreshed_at lets the 1s stale-removal guard cover the old
+                        // DOT instance's incoming EffectRemoved.
                         existing.last_refreshed_at = timestamp;
                         if let Some(c) = charges {
                             existing.set_stacks(c);
@@ -137,7 +116,6 @@ impl EffectTracker {
                     continue;
                 }
 
-                // Skip duplicate log lines (same timestamp) to avoid corrupting timing
                 if existing.last_refreshed_at == timestamp {
                     if let Some(c) = charges {
                         existing.set_stacks(c);
@@ -145,9 +123,6 @@ impl EffectTracker {
                     continue;
                 }
 
-                // Ignore refreshes: skip retrigger only while still in base duration.
-                // Once the cooldown enters the ready state it has effectively expired,
-                // so a new trigger is a fresh activation, not a refresh.
                 if def.ignore_refreshes && existing.is_in_base_duration(timestamp) {
                     continue;
                 }
@@ -158,7 +133,6 @@ impl EffectTracker {
                 }
                 should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);
 
-                // Collect alert for effect refresh if configured
                 pending_alerts.extend(alerts::on_apply(def, timestamp, names, charges.unwrap_or(1)));
             } else {
                 // A logged application is authoritative: drop any deferred refresh for
@@ -166,7 +140,6 @@ impl EffectTracker {
                 if def.display_targets.contains(&DisplayTarget::DotTracker) {
                     Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target_id);
                 }
-                // Create new effect
                 let mut effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
@@ -183,18 +156,14 @@ impl EffectTracker {
                 self.active_effects.insert(key, effect);
                 should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);
 
-                // Collect alert for effect start if configured
                 pending_alerts.extend(alerts::on_apply(def, timestamp, names, charges.unwrap_or(1)));
             }
         }
 
-        // Queue collected alerts
         self.fired_alerts.extend(pending_alerts);
 
-        // Queue target for raid frame registration only when a raid-frame effect
-        // was created or refreshed — a tracked cooldown/buff (e.g. a stim
-        // re-applied at zone-in) must not claim a slot. Only players belong on
-        // raid frames (not companions or NPCs)
+        // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
+        // zone-in) must not claim a slot. Players only.
         if should_register && is_from_local && target_entity_type == EntityType::Player {
             self.new_targets.push(NewTargetInfo {
                 entity_id: target_id,
@@ -203,7 +172,6 @@ impl EffectTracker {
         }
     }
 
-    /// Handle effect removal signal
     pub(super) fn handle_effect_removed(
         &mut self,
         effect_id: i64,
@@ -222,12 +190,10 @@ impl EffectTracker {
     ) {
         let local_player_id = self.local_player_id;
 
-        // Alacrity buff fell off the local player
         if local_player_id == Some(target_id) {
             self.alacrity_buffs.on_removed(effect_id);
         }
 
-        // Build entity info for filter matching
         let source_info = EntityInfo {
             id: source_id,
             npc_id: source_npc_id,
@@ -242,7 +208,6 @@ impl EffectTracker {
         };
         let ctx = self.filter_ctx(encounter);
 
-        // Resolve effect name for matching
         let effect_name_str = crate::context::resolve(effect_name);
 
         let matching_defs: Vec<_> = self
@@ -251,9 +216,7 @@ impl EffectTracker {
             .into_iter()
             .collect();
 
-        // Source-agnostic lookup group for single-instance buffs (see
-        // handle_effect_applied) — a merged instance keeps the original
-        // caster's key, which may not match this signal's source.
+        // A merged single-instance keeps the original caster's key, which may not match this signal's source.
         let single_instance_ids: Vec<DefId> = matching_defs
             .iter()
             .filter(|(_, d)| d.single_instance_per_target)
@@ -270,8 +233,6 @@ impl EffectTracker {
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
 
             if def.is_effect_applied_trigger() {
-                // Mark existing effect as removed (normal behavior)
-                // Skip if ignore_effect_removed OR cooldowns (cooldowns always use timer-based expiry)
                 let is_cooldown = def.display_targets.contains(&DisplayTarget::Cooldowns)
                     || def.display_targets.contains(&DisplayTarget::CooldownsB);
                 if def.ignore_effect_removed || is_cooldown {
@@ -285,10 +246,7 @@ impl EffectTracker {
                     None
                 };
                 if let Some(effect) = matched {
-                    // Only honor removal if it occurred well AFTER the last refresh.
-                    // DOT reapplication sends ApplyEffect then RemoveEffect - sometimes
-                    // the RemoveEffect arrives up to ~1 second later (for the old DOT instance).
-                    // Use a 1 second window to ignore stale RemoveEffect signals.
+                    // DOT reapplication logs the old instance's RemoveEffect up to ~1s after ApplyEffect: ignore it.
                     let since_refresh_ms = timestamp
                         .signed_duration_since(effect.last_refreshed_at)
                         .num_milliseconds();
@@ -297,13 +255,11 @@ impl EffectTracker {
                     }
                 }
             } else if def.is_effect_removed_trigger() && self.matches_filters(&ctx, def, source_info, target_info) {
-                // Instant alerts: fire and skip — no ActiveEffect created
                 if def.is_alert {
                     self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
                     continue;
                 }
 
-                // Create new effect when the game effect is removed (cooldown tracking)
                 let duration = self.effective_duration(def, timestamp);
                 let effect = ActiveEffect::from_definition(
                     def,
@@ -315,13 +271,11 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                // Fire OnApply alert for new EffectRemoved-triggered effect
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             }
         }
     }
 
-    /// Handle entity death - clear effects unless persist_past_death
     pub(super) fn handle_entity_death(&mut self, entity_id: i64) {
         for (key, effect) in self.active_effects.iter_mut() {
             if effect.target_entity_id != entity_id {
@@ -333,14 +287,11 @@ impl EffectTracker {
         }
     }
 
-    /// Handle combat end - optionally clear combat-only effects
     pub(super) fn handle_combat_ended(&mut self) {
-        // Clear pending refresh state
         self.pending_aoe_refresh = None;
         self.aoe_collecting = None;
         self.pending_dot_refresh = None;
 
-        // Discard effects that don't track outside combat
         for (key, effect) in self.active_effects.iter_mut() {
             if !self.definitions.def(key.def).track_outside_combat {
                 effect.discard();
@@ -348,9 +299,7 @@ impl EffectTracker {
         }
     }
 
-    /// Handle area change (zone transition) - clear all active effects
     pub(super) fn handle_area_change(&mut self) {
-        // Clear pending refresh state
         self.pending_aoe_refresh = None;
         self.aoe_collecting = None;
         self.pending_dot_refresh = None;

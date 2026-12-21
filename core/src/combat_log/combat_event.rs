@@ -16,8 +16,6 @@ impl Default for Action {
     }
 }
 
-// World position from the entity segment: `(x,y,z,facing)`.
-// Defined in baras-types so the WASM frontend and trigger DSL share it.
 pub(crate) use baras_types::Position;
 
 #[derive(Debug, Clone, PartialEq, Default, Copy)]
@@ -37,7 +35,6 @@ pub struct Entity {
     pub log_id: i64,
     pub entity_type: EntityType,
     pub health: (i32, i32),
-    /// World position, `None` for empty/self-reference entity segments.
     pub position: Option<Position>,
 }
 
@@ -75,7 +72,7 @@ pub struct Effect {
     pub difficulty_id: i64,
     pub discipline_name: IStr,
     pub discipline_id: i64,
-    /// Server code from the AreaEntered trailer, e.g. `he3000` (empty otherwise)
+    /// e.g. `he3000` (empty otherwise)
     pub server: IStr,
 }
 
@@ -110,15 +107,13 @@ pub struct Details {
     pub heal_effective: i32,
     pub charges: i32,
     pub ability_id: i64,
-    /// Spend, Restore or FallingDamage amount. Never in the damage fields: those
-    /// count any `dmg_amount > 0` as damage, and a fall's source is the player.
-    /// Also the item rating of an 8.0 DisciplineChanged line and the durability fraction.
+    /// Spend, Restore or FallingDamage amount, kept out of the damage fields (a fall's source is the player). Also
+    /// the 8.0 DisciplineChanged item rating and the durability fraction.
     pub resource_amount: f32,
 }
 
 impl Details {
-    /// Hit result as triggers see it: the log writes no defense type for a hit
-    /// a shield or barrier swallowed whole, so that one reads as `Absorbed`
+    /// The log writes no defense type for a hit a shield or barrier swallowed whole, so that one reads as `Absorbed`
     pub(crate) fn trigger_defense_type(&self) -> i64 {
         if self.defense_type_id == 0 && self.dmg_effective == 0 && self.dmg_absorbed > 0 {
             crate::game_data::defense_type::ABSORBED
@@ -167,9 +162,7 @@ mod tests {
     #[test]
     fn a_fully_absorbed_hit_is_an_absorbed_result() {
         assert_eq!(hit(0, 27090, 0).trigger_defense_type(), defense_type::ABSORBED);
-        // Partly absorbed still landed
         assert_eq!(hit(5000, 1200, 0).trigger_defense_type(), 0);
-        // An avoidance keeps its own result
         assert_eq!(
             hit(0, 0, defense_type::SHIELD).trigger_defense_type(),
             defense_type::SHIELD

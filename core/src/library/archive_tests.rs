@@ -35,7 +35,6 @@ fn names(dir: &Path) -> Vec<String> {
     v
 }
 
-/// Compress `LOG` into `archive`, returning the archive path
 fn archived(archive: &Path, logs: &Path) -> PathBuf {
     let src = make_log(logs, LOG, &body());
     let dest = archive.join(format!("{LOG}.{EXT}"));

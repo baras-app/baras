@@ -6,31 +6,24 @@ use crate::state::SessionCache;
 
 use super::phase;
 
-/// Track boss HP changes and evaluate phase transitions.
 pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
-    // No active boss encounter
     let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return;
     };
 
-    // Update HP for entities that are boss NPCs.
-    // Prefer the target entity's HP snapshot (more accurate for the entity being acted upon).
-    // Only fall back to source entity HP if the NPC has no prior HP recorded (first sighting).
+    // Prefer the target's HP snapshot; the source's only for an NPC with no HP yet (source snapshots are often stale)
     for (entity, is_target) in [(&event.target_entity, true), (&event.source_entity, false)] {
         if entity.entity_type != EntityType::Npc || entity.class_id == 0 {
             continue;
         }
 
-        // Check if this NPC is part of the active boss encounter
         let enc = cache.current_encounter();
         let def = &enc.boss_definitions()[def_idx];
         if !def.matches_npc_id(entity.class_id) {
             continue;
         }
 
-        // Source entity HP is only used as a fallback when the NPC has no prior HP.
-        // Once we have a target-derived HP reading, ignore source snapshots (often stale).
         if !is_target && enc.roster.npc_has_hp(entity.log_id) {
             continue;
         }
@@ -40,7 +33,6 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
             continue;
         }
 
-        // Update boss state and check if HP changed
         let enc = cache.current_encounter_mut();
         if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp) {
             out.push(GameSignal::BossHpChanged {
@@ -54,7 +46,6 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
                 timestamp: event.timestamp,
             });
 
-            // Check for HP-based phase transitions
             out.extend(phase::check_hp_phase_transitions(
                 cache,
                 old_hp,

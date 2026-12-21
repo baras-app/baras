@@ -1,9 +1,5 @@
-//! Tracks alacrity-increasing buffs on the local player.
-//!
-//! When one of the known buffs (see `assets/game-data/alacrity_abilities.csv`) is applied
-//! to the local player, its bonus is added on top of the configured baseline
-//! alacrity when the effect tracker computes durations for new entries.
-//! Only new entries are affected — existing entries are not recomputed.
+//! Known alacrity buffs (`assets/game-data/alacrity_abilities.csv`) on the local player add to the
+//! baseline for new entries only; existing entries are not recomputed.
 
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
@@ -14,8 +10,7 @@ use crate::game_data::{ALACRITY_BUFFS, AlacrityBuff};
 struct ActiveAlacrityBuff {
     buff: &'static AlacrityBuff,
     stacks: u8,
-    /// Apply time, or last ModifyCharges for stacking buffs.
-    /// Used for the duration-based timeout when a remove event is missed.
+    /// Apply time, or last ModifyCharges for stacking buffs; for the timeout when a remove is missed.
     last_update: NaiveDateTime,
 }
 
@@ -63,13 +58,11 @@ impl AlacrityBuffTracker {
         self.active.clear();
     }
 
-    /// Drop buffs that outlived their base duration (missed remove event).
     pub(crate) fn prune_expired(&mut self, now: NaiveDateTime) {
         self.active.retain(|_, e| !Self::is_expired(e, now));
     }
 
-    /// Total bonus alacrity in percent (e.g. 20.0 for +20%) from active buffs at `now`.
-    /// Expired entries are skipped but not removed — `prune_expired` handles cleanup.
+    /// Percent (20.0 for +20%). Expired entries are skipped, not removed (`prune_expired` cleans up).
     pub(crate) fn bonus_percent(&self, now: NaiveDateTime) -> f32 {
         self.active
             .values()

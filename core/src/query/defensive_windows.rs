@@ -1,10 +1,5 @@
-//! Damage Taken → Defensives: what landed on a player while their own
-//! defensives were up.
-//!
-//! Each moment of the fight belongs to exactly one bucket: the set of the
-//! player's self-applied defensives active then (the empty set is the
-//! baseline), so overlapping cooldowns never count a hit twice.
-//!
+//! Damage Taken → Defensives. Each moment belongs to exactly one bucket: the set of the player's
+//! self-applied defensives active then, so overlapping cooldowns never count a hit twice.
 //! Bounded to combat: incoming events need a combat time, and grace events
 //! after the exit (their combat time is capped at the end) are cut by their
 //! log timestamp. A defensive applied after the exit opens at the end and so
@@ -19,10 +14,8 @@ use super::windows::{WindowBuilder, merge};
 use super::*;
 use crate::game_data::{ATTACK_TYPES, defense_type, is_defensive_effect};
 
-/// Bits in the active-set mask; a player never has more defensives than this
 const MAX_DEFENSIVES: usize = 32;
 
-/// One incoming damage attempt on the player
 struct Incoming {
     t: f32,
     ability_id: i64,
@@ -202,11 +195,9 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// Assign each event to the set of defensives active at its time (a window
-/// covers [from, to)) and add up each set's time. `windows` are merged per
-/// defensive and clipped to [start, end]. Baseline first, then by time.
+/// A window covers [from, to); `windows` are merged per defensive and clipped to [start, end].
+/// Baseline first, then by time.
 fn bucketize(windows: &[Vec<(f32, f32)>], events: &mut [Incoming], start: f32, end: f32) -> Vec<(u32, BucketAcc)> {
-    // (time, bit, opens); closes sort before opens at the same time
     let mut edges: Vec<(f32, u32, bool)> = windows
         .iter()
         .enumerate()
@@ -295,7 +286,6 @@ mod tests {
 
     #[test]
     fn overlap_splits_into_exclusive_sets() {
-        // A up 10–30, B up 20–40, fight 0–60
         let windows = vec![vec![(10.0, 30.0)], vec![(20.0, 40.0)]];
         let mut events = vec![
             hit(5.0, 0),

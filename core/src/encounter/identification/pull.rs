@@ -24,10 +24,8 @@ pub fn detect_boss_pull(enc: &CombatEncounter, event: &CombatEvent) -> bool {
         })
 }
 
-/// Detect a boss reset: a new live NPC instance of a `single_instance`
-/// entity appearing while a different live instance of the same class is
-/// still tracked. Bosses hold one instance id per pull, so a duplicate
-/// means the fight reset and was re-pulled (no wipe, no victory).
+/// A new live instance of a `single_instance` entity while another live instance of its class is tracked: bosses hold
+/// one instance id per pull, so the fight reset and was re-pulled (no wipe, no victory).
 pub fn detect_boss_reset(enc: &CombatEncounter, event: &CombatEvent) -> bool {
     if event.effect.type_id == effect_type_id::REMOVEEFFECT {
         return false;
@@ -76,9 +74,8 @@ pub fn detect_boss_reset(enc: &CombatEncounter, event: &CombatEvent) -> bool {
     false
 }
 
-/// A `single_instance` boss engaging while the raid has been fighting the pack before it
-/// (Operations Chief): the boss first showed up well after combat began, where a real pull
-/// touches him at EnterCombat. The pull starts here, not at the trash's EnterCombat.
+/// A `single_instance` boss engaging while the raid fights the pack before it (Operations Chief): he first showed up
+/// well after combat began, where a real pull touches him at EnterCombat. The pull starts here.
 pub fn detect_pull_during_trash(enc: &CombatEncounter, event: &CombatEvent) -> bool {
     let Some(enter) = enc.lifecycle.enter_combat_time else {
         return false;
@@ -94,8 +91,7 @@ pub fn detect_pull_during_trash(enc: &CombatEncounter, event: &CombatEvent) -> b
         && detect_boss_pull(enc, event)
 }
 
-/// The fight so far was the pack before a boss that only now engaged: drop the boss
-/// (detected from players targeting it) so this encounter ends as trash.
+/// Drop the boss (detected from players targeting it) so this encounter ends as trash.
 pub fn demote_to_trash(enc: &mut CombatEncounter) {
     enc.ident.active_boss_idx = None;
     enc.roster.npcs.retain(|_, n| !n.is_boss);

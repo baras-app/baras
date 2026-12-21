@@ -1,9 +1,6 @@
-//! A priority block's own audio: its bars are silent, the block cues for them
-//!
-//! The block counts down to its turn (its soonest bar) with the global block countdown and plays
-//! the global block sound at the turn. It only speaks when one of its bars has audio on, in the
-//! voice of the soonest of those. It cues once per turn: a cast from the pool or the turn slipping
-//! well past the one cued arms it again; a turn too close for the countdown still gets its sound.
+//! A priority block's bars are silent; the block cues for them in the voice of its soonest bar with audio on. It cues
+//! once per turn: a pool cast or the turn slipping well past the one cued arms it again; a turn too close for the
+//! countdown still gets its sound.
 
 use std::collections::HashMap;
 
@@ -14,17 +11,14 @@ use crate::context::CueState;
 use crate::timers::active::secs_until;
 use crate::timers::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager};
 
-/// A turn later than the one cued by more than two boss GCDs is a new turn, not a slip
 const SLIP_MS: i64 = (2.0 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
-/// A turn later than the one cued by more than half a boss GCD is the pool's next turn
 const NEW_TURN_MS: i64 = (0.5 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
 
 #[derive(Debug, Clone)]
 pub(in crate::timers) struct BlockCue {
     id: u8,
-    /// The turn a cue played for; `None` until one does
+    /// `None` until one plays
     cued_turn: Option<NaiveDateTime>,
-    /// A pool cast or a long slip asked for a new cue: it arms once a full one fits
     rearm: bool,
     said: CueState,
 }
@@ -49,7 +43,6 @@ impl BlockCue {
         self.id == id
     }
 
-    /// Stay quiet for the rest of this turn's countdown
     pub(in crate::timers) fn skip_countdown(&mut self) {
         self.said.skip_countdown();
     }
@@ -61,12 +54,10 @@ impl BlockCue {
     }
 }
 
-/// What a block's bars ask of it
 struct BlockAudio<'a> {
-    /// The soonest bar: the block's turn
     turn: NaiveDateTime,
     key: &'a TimerKey,
-    /// The soonest bar with audio on; a block without one is silent
+    /// A block without one is silent
     voice: Option<(NaiveDateTime, &'a str)>,
 }
 
@@ -94,14 +85,13 @@ fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockA
 }
 
 impl TimerManager {
-    /// A bar of block `id` was cast: the pool's next turn cues again
     pub(in crate::timers) fn rearm_block(&mut self, id: u8) {
         if let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) {
             cue.rearm = true;
         }
     }
 
-    /// Follow the blocks on show (after `latch_blocks`), arming a cue that asked for it once a full one fits
+    /// After `latch_blocks`
     pub(in crate::timers) fn sync_block_cues(&mut self, now: NaiveDateTime) {
         let blocks = &self.blocks;
         self.block_cues.retain(|c| blocks.contains(&c.id));
@@ -138,8 +128,7 @@ impl TimerManager {
         }
     }
 
-    /// A bar of block `id` was cast just before the block's turn, or reached its zero at `now`:
-    /// whether the block's sound is still owed, which plays it now
+    /// Cast just before the block's turn, or reached its zero at `now`: whether the block's sound is still owed
     pub(in crate::timers) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool, now: NaiveDateTime) -> bool {
         let voiced = cast_bar_audio || block_audio(&self.active_timers, id).is_some_and(|a| a.voice.is_some());
         let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) else {
@@ -153,7 +142,6 @@ impl TimerManager {
         owed
     }
 
-    /// The blocks' countdown numbers due at `now`: the block, its turn, and the number
     pub(in crate::timers) fn block_countdowns(
         &mut self,
         now: NaiveDateTime,
@@ -183,7 +171,6 @@ impl TimerManager {
         out
     }
 
-    /// The blocks' sounds due at `now`: the global block sound, at the turn
     pub(in crate::timers) fn block_sounds(&mut self, now: NaiveDateTime) -> Vec<FiredAlert> {
         let mut out = Vec::new();
         for cue in &mut self.block_cues {

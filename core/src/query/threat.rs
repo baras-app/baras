@@ -1,6 +1,5 @@
 //! Aggro tab: who every enemy and player was targeting, and taunts and
 //! threat drops with what they did to the enemy's target.
-//!
 //! Aggro is read from the enemies' own `TargetSet` lines, not from summed
 //! threat: the log books heal threat on the healed player, so per-enemy
 //! threat totals do not say who an enemy was on.
@@ -15,16 +14,13 @@ use super::effects::{APPLY_EFFECT, REMOVE_EFFECT};
 use super::*;
 use crate::game_data::{TAUNT_EFFECTS, effect_id};
 
-/// Lines of one press land this close together
 const PRESS_SECS: f32 = 0.5;
 /// The log's `Taunt` line follows the taunt's effect by up to this long
 const TAUNT_LINE_SECS: f32 = 1.5;
 
-/// One entity's targets over time
 struct Lane {
     name: String,
     is_boss: bool,
-    /// Last moment the entity counts as present
     end: f32,
     current: Option<(String, f32)>,
     segments: Vec<AggroSegment>,
@@ -40,7 +36,6 @@ impl Lane {
         self.current = target.map(|name| (name, t));
     }
 
-    /// Who the entity turned to next after `t`, if it did within `TAUNT_SETTLE_SECS`
     fn next_target(&self, t: f32) -> Option<&str> {
         self.segments
             .iter()
@@ -68,7 +63,6 @@ struct Press {
     hits: Vec<Hit>,
 }
 
-/// The press these lines belong to, started if this is its first line
 fn press<'a>(
     presses: &'a mut Vec<Press>,
     time: f32,
@@ -94,7 +88,6 @@ fn press<'a>(
     &mut presses[i]
 }
 
-/// One row per lane with a target at some point
 fn rows(lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -> Vec<AggroRow> {
     let mut out: Vec<AggroRow> = lanes
         .into_iter()
@@ -111,14 +104,11 @@ fn rows(lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -
 }
 
 impl EncounterQuery<'_> {
-    /// The whole fight's report; `ThreatReport::clipped` narrows it to a range
     pub async fn threat_report(&self) -> Result<ThreatReport, String> {
-        // Enemies go by instance everywhere below: same-named ones are numbered
         let enemies = self.enemy_instances().await?;
         let labels: HashMap<i64, String> = enemies.iter().map(|e| (e.id, e.label.clone())).collect();
         let label = |id: i64, name: &str| labels.get(&id).cloned().unwrap_or_else(|| name.to_string());
         let mut fight_end = 0.0f32;
-        // Each enemy present until the group's last action on it
         let mut lanes: HashMap<i64, Lane> = HashMap::new();
         for e in &enemies {
             fight_end = fight_end.max(e.last);
@@ -154,7 +144,6 @@ impl EncounterQuery<'_> {
             .await?;
         let mut players: HashSet<String> = HashSet::new();
         let mut player_ids: HashSet<i64> = HashSet::new();
-        // Enemy instance → player whose taunt effect is on it
         let mut taunted_by: HashMap<i64, String> = HashMap::new();
         let mut presses: Vec<Press> = Vec::new();
         let mut deaths: Vec<(String, f32)> = Vec::new();

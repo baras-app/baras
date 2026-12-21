@@ -1,34 +1,19 @@
-//! Shared matchers for trigger conditions.
-//!
-//! This module provides extension traits for EntitySelector matching
-//! with support for entity roster lookups.
-
 use crate::dsl::EntityDefinition;
 
-// Re-export selectors from the shared types crate
 pub use baras_types::{AbilitySelector, EffectSelector, EntitySelector};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Entity Selector Extension (core-specific matching with EntityDefinition)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Extension trait for EntitySelector that provides core-specific matching.
-/// These methods need EntityDefinition which lives in core.
 pub trait EntitySelectorExt {
-    /// Check if this selector matches the given entity.
-    ///
-    /// For `Name` selectors, resolution priority is:
-    /// 1. Roster alias match (if entities provided and name matches a roster entry)
-    /// 2. Direct name match (case-insensitive)
+    /// `Name` selectors try a roster alias first, then a case-insensitive name match.
     fn matches_with_roster(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: Option<&str>) -> bool;
 
-    /// Check if this selector matches by NPC ID only (ignores roster and name).
     fn matches_npc_id(&self, npc_id: i64) -> bool;
 
-    /// Check if this selector matches by name only (ignores roster and NPC ID).
     fn matches_name_only(&self, name: &str) -> bool;
 
-    /// Get the first name selector (if any) for display or lookup purposes.
     fn first_name(&self) -> Option<&str>;
 }
 
@@ -37,11 +22,9 @@ impl EntitySelectorExt for EntitySelector {
         match self {
             Self::Id(expected_id) => *expected_id == npc_id,
             Self::Name(name) => {
-                // Priority 1: Try roster alias lookup
                 if let Some(entity_def) = entities.iter().find(|e| e.name.eq_ignore_ascii_case(name)) {
                     return entity_def.ids.contains(&npc_id);
                 }
-                // Priority 2: Fall back to name matching
                 entity_name.map(|n| n.eq_ignore_ascii_case(name)).unwrap_or(false)
             }
         }
@@ -69,8 +52,7 @@ impl EntitySelectorExt for EntitySelector {
     }
 }
 
-/// Extension trait for slices of EntitySelector.
-/// Provides OR-matching: any selector matching means success.
+/// OR-matching: any selector matching means success.
 impl EntitySelectorExt for [EntitySelector] {
     fn matches_with_roster(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: Option<&str>) -> bool {
         self.iter()
@@ -137,7 +119,6 @@ mod tests {
             single_instance: false,
         }];
 
-        // "Boss" should match via roster (ID 1001)
         let selector = EntitySelector::Name("Boss".to_string());
         assert!(selector.matches_with_roster(&entities, 1001, Some("Different Name")));
         assert!(selector.matches_with_roster(&entities, 1002, None));
@@ -150,17 +131,15 @@ mod tests {
         // When roster is empty, falls back to name matching
         let selector = EntitySelector::Name("Boss".to_string());
         assert!(selector.matches_with_roster(&[], 9999, Some("Boss")));
-        assert!(selector.matches_with_roster(&[], 9999, Some("boss"))); // case insensitive
+        assert!(selector.matches_with_roster(&[], 9999, Some("boss")));
         assert!(!selector.matches_with_roster(&[], 9999, Some("Other")));
     }
 
     #[test]
     fn entity_selector_slice_or_matching() {
         let selectors = vec![EntitySelector::Id(1001), EntitySelector::Name("Boss".to_string())];
-        // Matches by ID
         assert!(selectors.as_slice().matches_npc_id(1001));
         assert!(!selectors.as_slice().matches_npc_id(9999));
-        // Matches by name
         assert!(selectors.as_slice().matches_name_only("Boss"));
         assert!(!selectors.as_slice().matches_name_only("Other"));
     }

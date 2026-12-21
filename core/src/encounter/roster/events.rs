@@ -7,12 +7,9 @@ use crate::state::SessionCache;
 
 use super::{check_all_players_dead, set_entity_death, track_event_entities};
 
-/// Handle Death and Revive events.
 pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     if event.effect.effect_id == effect_id::DEATH {
-        // Check if entity was already marked dead (e.g., synthetic death from 0 HP
-        // observation fired on a previous event). If so, skip signal emission to
-        // prevent duplicate EntityDeath signals reaching timers, counters, etc.
+        // Already dead (e.g. a synthetic 0 HP death on an earlier event): no second EntityDeath signal
         let enc = cache.current_encounter();
         let already_dead = match event.target_entity.entity_type {
             EntityType::Player => enc
@@ -28,8 +25,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
             _ => false,
         };
 
-        // Always update state (idempotent) — ensures death_time gets the
-        // authoritative timestamp from the real death event
+        // Always update state (idempotent) so death_time gets the real death event's timestamp
         let local_player_id = cache.player.id;
         let enc = cache.current_encounter_mut();
         set_entity_death(
@@ -45,7 +41,6 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
         pvp::check_arena_round_outcome(enc, local_player_id);
         pvp::record_pvp_death(enc, event, local_player_id);
 
-        // Only emit signal if not already dead (prevents duplicate signals)
         if !already_dead {
             out.push(GameSignal::EntityDeath {
                 entity_id: event.target_entity.log_id,
@@ -63,8 +58,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
         }
 
         let enc = cache.current_encounter_mut();
-        // Don't process revives after a definitive wipe (all players dead)
-        // This prevents post-wipe UI revives from resetting is_dead flags
+        // No revives after a definitive wipe: post-wipe UI revives must not reset is_dead
         if !enc.roster.all_players_dead {
             enc.roster
                 .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
@@ -83,22 +77,14 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
     }
 }
 
-/// Detect entity deaths from 0 HP when no explicit death event was logged.
-///
-/// SWTOR sometimes fails to log death events, particularly in 16-man content.
-/// This checks every entity on every event: if an entity has 0 current HP with
-/// a valid max HP and is tracked but not yet marked dead, we emit a synthetic
-/// `EntityDeath` signal. The `is_dead` flag acts as a latch — once set on the
-/// first 0 HP observation, all subsequent events with that entity at 0 HP are
-/// no-ops, preventing repeated signal firing.
+/// SWTOR sometimes fails to log deaths, particularly in 16-man content. An entity at 0 HP with a valid max HP gets a
+/// synthetic `EntityDeath`; `is_dead` latches so later 0 HP events are no-ops.
 pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     for entity in [&event.source_entity, &event.target_entity] {
-        // Must have 0 current HP with a valid max HP (not an empty/uninitialized entity)
         if entity.health.0 != 0 || entity.health.1 <= 0 {
             continue;
         }
 
-        // Must have a valid entity ID
         if entity.log_id == 0 {
             continue;
         }
@@ -159,18 +145,13 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out:
     }
 }
 
-/// Emit NpcFirstSeen for any NPC instance encountered for the first time.
-/// Tracks by log_id (instance), so each spawn of the same NPC type fires the signal.
-/// The signal includes npc_id (class_id) so timers can match on NPC type.
+/// Per instance (log_id), so each spawn of an NPC type fires it.
 pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     for entity in [&event.source_entity, &event.target_entity] {
-        // Only track NPCs with valid IDs
         if entity.entity_type != EntityType::Npc || entity.class_id == 0 || entity.log_id == 0 {
             continue;
         }
 
-        // Track by log_id (instance) so each spawn is detected
-        // Signal includes npc_id (class_id) for timer matching
         if cache
             .current_encounter_mut()
             .roster
@@ -179,8 +160,8 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
         {
             cache.observe_npc(entity.log_id);
             out.push(GameSignal::NpcFirstSeen {
-                entity_id: entity.log_id, // Unique instance
-                npc_id: entity.class_id,  // NPC type for timer matching
+                entity_id: entity.log_id,
+                npc_id: entity.class_id,
                 entity_name: resolve(entity.name).to_string(),
                 timestamp: event.timestamp,
             });
@@ -210,7 +191,6 @@ pub fn handle_target_changed(event: &CombatEvent, cache: &mut SessionCache, out:
                 timestamp: event.timestamp,
             });
             let enc = cache.current_encounter_mut();
-            // Ensure entity is tracked before setting target
             track_event_entities(enc, event);
             enc.roster
                 .set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
@@ -221,7 +201,6 @@ pub fn handle_target_changed(event: &CombatEvent, cache: &mut SessionCache, out:
                 timestamp: event.timestamp,
             });
             let enc = cache.current_encounter_mut();
-            // Ensure entity is tracked before clearing target
             track_event_entities(enc, event);
             enc.roster.clear_entity_target(event.source_entity.log_id);
         }

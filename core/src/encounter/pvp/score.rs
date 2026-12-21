@@ -1,7 +1,4 @@
-//! Local player's PvP scoreboard counters for one warzone match or arena round.
-//!
-//! Only the PvP paths write to it, and only while the encounter is in combat,
-//! so it stays empty in PvE and between rounds.
+//! Only the PvP paths write it, and only in combat, so it stays empty in PvE and between rounds.
 
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
@@ -17,14 +14,12 @@ pub struct PvpScore {
     pub deaths: u32,
     /// "Medals Earned This Match" charges, frozen when the round/match ends
     pub medals: u32,
-    /// Last time the local player damaged each enemy player
     #[serde(skip)]
     last_hit: HashMap<i64, NaiveDateTime>,
 }
 
 impl PvpScore {
-    /// The scoreboard counters alone, for summaries and history: the hit
-    /// tracking only matters while the fight runs and is never saved
+    /// The hit tracking only matters while the fight runs and is never saved
     pub(crate) fn counters(&self) -> Self {
         Self {
             killing_blows: self.killing_blows,

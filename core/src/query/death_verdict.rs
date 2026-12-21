@@ -15,19 +15,14 @@ const STUCK_TAIL_SECS: f32 = 15.0;
 /// players don't all stuck in the same two seconds
 const BURST_SECS: f32 = 2.0;
 
-/// What a death's verdict needs to know about its pull
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RecapPull {
-    /// Combat length of a finished pull; `None` while it is still going
     pub end: Option<f32>,
-    /// Players in the pull; 0 when unknown
     pub raid_size: u8,
-    /// The boss marks every unexplained death a /stuck
     pub unexplained_deaths_are_stuck: bool,
 }
 
 impl EncounterQuery<'_> {
-    /// Every player death in the pull, in order
     pub(super) async fn death_times(&self) -> Result<Vec<f32>, String> {
         let mut times: Vec<f32> = self
             .query_player_deaths(false)
@@ -39,9 +34,8 @@ impl EncounterQuery<'_> {
         Ok(times)
     }
 
-    /// A death nothing else explains: a fall when the player dropped
-    /// [`FALL_DROP_M`] just before; else a /stuck on a fight that says so or in
-    /// the pull's last [`STUCK_TAIL_SECS`], unless half the raid died with it
+    /// A fall when the player dropped [`FALL_DROP_M`] just before; else a /stuck on a fight that says so or in
+    /// the pull's last [`STUCK_TAIL_SECS`], unless half the raid died with it.
     pub(super) async fn unexplained(
         &self,
         name: &str,
@@ -74,7 +68,6 @@ impl EncounterQuery<'_> {
         Ok((None, stuck))
     }
 
-    /// The player fell [`FALL_DROP_M`] in the [`FALL_LOOKBACK_SECS`] before dying
     async fn dropped_before(&self, name: &str, death_time: f32) -> Result<bool, String> {
         let name = sql_escape(name);
         let sql = format!(
@@ -97,7 +90,6 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// Half the raid (at least two) died in some [`BURST_SECS`] window holding `t`
 fn in_burst(t: f32, deaths: &[f32], raid_size: u8) -> bool {
     let need = (raid_size as usize / 2).max(2);
     deaths

@@ -1,5 +1,3 @@
-//! Parquet writer for encounter events.
-
 use arrow::array::{
     ArrayBuilder, ArrayRef, BooleanBuilder, Float32Builder, Int32Builder, Int64Builder, ListArray, StringBuilder,
     StructArray, TimestampMillisecondBuilder, UInt32Builder, UInt64Builder,
@@ -19,8 +17,6 @@ use crate::combat_log::{CombatEvent, Position};
 use crate::context::resolve;
 use crate::encounter::ShieldCredit;
 
-/// Flattened event row for parquet storage.
-/// Contains event data + denormalized encounter metadata.
 #[derive(Debug, Clone)]
 pub struct EventRow {
     // ─── Core Event Identity ─────────────────────────────────────────────────
@@ -92,11 +88,9 @@ pub struct EventRow {
 impl EventRow {
     pub fn from_event(event: &CombatEvent, metadata: &EventMetadata) -> Self {
         Self {
-            // Core identity
             timestamp_ms: event.timestamp.and_utc().timestamp_millis(),
             line_number: event.line_number,
 
-            // Source entity
             source_id: event.source_entity.log_id,
             source_name: resolve(event.source_entity.name).to_string(),
             source_class_id: event.source_entity.class_id,
@@ -105,7 +99,6 @@ impl EventRow {
             source_max_hp: event.source_entity.health.1,
             source_pos: event.source_entity.position,
 
-            // Target entity
             target_id: event.target_entity.log_id,
             target_name: resolve(event.target_entity.name).to_string(),
             target_class_id: event.target_entity.class_id,
@@ -115,17 +108,14 @@ impl EventRow {
             target_max_hp: event.target_entity.health.1,
             target_pos: event.target_entity.position,
 
-            // Action
             ability_id: event.action.action_id,
             ability_name: resolve(event.action.name).to_string(),
 
-            // Effect
             effect_id: event.effect.effect_id,
             effect_name: resolve(event.effect.effect_name).to_string(),
             effect_type_id: event.effect.type_id,
             effect_type_name: resolve(event.effect.type_name).to_string(),
 
-            // Damage details
             dmg_amount: event.details.dmg_amount,
             dmg_effective: event.details.dmg_effective,
             dmg_absorbed: event.details.dmg_absorbed,
@@ -135,16 +125,13 @@ impl EventRow {
             is_reflect: event.details.is_reflect,
             defense_type_id: event.details.defense_type_id,
 
-            // Healing details
             heal_amount: event.details.heal_amount,
             heal_effective: event.details.heal_effective,
 
-            // Other combat values
             threat: event.details.threat,
             charges: event.details.charges,
             resource_amount: event.details.resource_amount,
 
-            // Encounter metadata
             encounter_idx: metadata.encounter_idx,
             combat_time_secs: metadata.combat_time_secs,
             phase_id: metadata.phase_id.clone(),
@@ -158,9 +145,7 @@ impl EventRow {
     }
 }
 
-/// Convert EntityType enum to string for storage
-/// Boss classification of the event's target, taken while the event is processed:
-/// the loaded definitions then belong to the event's own area, which a later
+/// Taken while the event is processed: the loaded definitions belong to its own area, which a later
 /// query can't know (the boss registry follows the live session's area).
 pub fn target_is_boss(event: &CombatEvent) -> bool {
     event.target_entity.class_id != 0 && crate::game_data::is_boss(event.target_entity.class_id)
@@ -177,7 +162,6 @@ fn entity_type_str(entity_type: &crate::combat_log::EntityType) -> &'static str 
     }
 }
 
-/// Metadata for denormalizing into event rows.
 #[derive(Debug, Clone, Default)]
 pub struct EventMetadata {
     pub encounter_idx: u32,
@@ -187,12 +171,10 @@ pub struct EventMetadata {
     pub area_name: String,
     pub boss_name: Option<String>,
     pub difficulty: Option<String>,
-    /// Shield credits for damage events with absorption
     pub shield_credits: Option<Vec<ShieldCredit>>,
 }
 
 impl EventMetadata {
-    /// Build metadata from session cache state at the time of an event.
     pub(crate) fn from_cache(
         cache: &crate::state::SessionCache,
         encounter_idx: u32,
@@ -202,9 +184,7 @@ impl EventMetadata {
         let boss_def = enc.active_boss_definition();
         let current_phase = enc.mechanics.current_phase.clone();
 
-        // Calculate elapsed combat time from combat start.
-        // Capped at victory_triggered_at (if set) so grace-period events don't
-        // inflate MAX(combat_time_secs) beyond the effective encounter end time.
+        // Capped at victory_triggered_at so grace-period events don't inflate MAX(combat_time_secs).
         let combat_time_secs = enc.lifecycle.compute_combat_time_secs(event_timestamp);
 
         Self {
@@ -233,11 +213,9 @@ fn next_buffer_id() -> u64 {
     NEXT_BUFFER_ID.fetch_add(1, Ordering::Relaxed)
 }
 
-/// Writer for a single encounter's events to parquet.
 pub struct EncounterWriter {
     rows: Vec<EventRow>,
-    /// Changes whenever the buffer starts over, so a reader holding rows it
-    /// converted earlier can tell they belong to a previous encounter.
+    /// Changes whenever the buffer starts over, so a reader holding older converted rows can tell.
     buffer_id: u64,
 }
 
@@ -258,17 +236,14 @@ impl EncounterWriter {
         self.buffer_id
     }
 
-    /// Add an event row to the buffer.
     pub fn push(&mut self, row: EventRow) {
         self.rows.push(row);
     }
 
-    /// Add an event with metadata.
     pub fn push_event(&mut self, event: &CombatEvent, metadata: &EventMetadata) {
         self.rows.push(EventRow::from_event(event, metadata));
     }
 
-    /// Number of buffered rows.
     pub fn len(&self) -> usize {
         self.rows.len()
     }
@@ -277,23 +252,18 @@ impl EncounterWriter {
         self.rows.is_empty()
     }
 
-    /// Clear the buffer.
     pub fn clear(&mut self) {
         self.rows.clear();
         self.buffer_id = next_buffer_id();
     }
 
-    /// Convert the rows buffered from index `start` onward, for live querying.
-    /// Rows are append-only between clears, so a caller that keeps the batches
-    /// it already has only pays for what arrived since. Returns None when
-    /// there is nothing new.
+    /// Rows are append-only between clears, so callers only pay for what arrived since `start`.
     #[cfg(feature = "query")]
     pub(crate) fn batch_from(&self, start: usize) -> Option<RecordBatch> {
         let rows = self.rows.get(start..).filter(|rows| !rows.is_empty())?;
         Self::build_record_batch(rows, &Self::schema()).ok()
     }
 
-    /// Get the schema for encounter event data.
     pub(crate) fn schema() -> Arc<Schema> {
         Arc::new(Schema::new(vec![
             // ─── Core Event Identity ─────────────────────────────────────────
@@ -371,7 +341,6 @@ impl EncounterWriter {
         ]))
     }
 
-    /// Write buffered rows to a parquet file.
     pub(crate) fn write_to_file(&self, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         if self.rows.is_empty() {
             return Ok(());
@@ -461,19 +430,15 @@ impl EncounterWriter {
         let mut difficulty = StringBuilder::with_capacity(len, len * 10);
 
         // ─── Shield Attribution Context ─────────────────────────────────────
-        // Builders for the struct fields inside the list
         let mut shield_effect_ids = Int64Builder::with_capacity(len);
         let mut shield_source_ids = Int64Builder::with_capacity(len);
         let mut shield_amounts = Int64Builder::with_capacity(len);
-        // Track list offsets (null for rows without shields)
         let mut shield_list_offsets: Vec<Option<(usize, usize)>> = Vec::with_capacity(len);
 
         for row in rows {
-            // Core identity
             timestamp.append_value(row.timestamp_ms);
             line_number.append_value(row.line_number);
 
-            // Source entity
             source_id.append_value(row.source_id);
             source_name.append_value(&row.source_name);
             source_class_id.append_value(row.source_class_id);
@@ -485,7 +450,6 @@ impl EncounterWriter {
             source_z.append_option(row.source_pos.map(|p| p.z));
             source_facing.append_option(row.source_pos.map(|p| p.facing));
 
-            // Target entity
             target_id.append_value(row.target_id);
             target_name.append_value(&row.target_name);
             target_class_id.append_value(row.target_class_id);
@@ -498,17 +462,14 @@ impl EncounterWriter {
             target_z.append_option(row.target_pos.map(|p| p.z));
             target_facing.append_option(row.target_pos.map(|p| p.facing));
 
-            // Action
             ability_id.append_value(row.ability_id);
             ability_name.append_value(&row.ability_name);
 
-            // Effect
             effect_id.append_value(row.effect_id);
             effect_name.append_value(&row.effect_name);
             effect_type_id.append_value(row.effect_type_id);
             effect_type_name.append_value(&row.effect_type_name);
 
-            // Damage details
             dmg_amount.append_value(row.dmg_amount);
             dmg_effective.append_value(row.dmg_effective);
             dmg_absorbed.append_value(row.dmg_absorbed);
@@ -518,16 +479,13 @@ impl EncounterWriter {
             is_reflect.append_value(row.is_reflect);
             defense_type_id.append_value(row.defense_type_id);
 
-            // Healing details
             heal_amount.append_value(row.heal_amount);
             heal_effective.append_value(row.heal_effective);
 
-            // Other combat values
             threat.append_value(row.threat);
             charges.append_value(row.charges);
             resource_amount.append_value(row.resource_amount);
 
-            // Encounter metadata
             encounter_idx.append_value(row.encounter_idx);
             combat_time_secs.append_option(row.combat_time_secs);
             phase_id.append_option(row.phase_id.as_deref());
@@ -536,7 +494,6 @@ impl EncounterWriter {
             boss_name.append_option(row.boss_name.as_deref());
             difficulty.append_option(row.difficulty.as_deref());
 
-            // Shield credits - track offsets for list building
             if let Some(shields) = &row.shield_credits {
                 if shields.is_empty() {
                     shield_list_offsets.push(None);
@@ -554,9 +511,7 @@ impl EncounterWriter {
             }
         }
 
-        // Build the shield_credits List<Struct> array
         let shield_credits_array = {
-            // Build the struct array from all shield entries
             let struct_fields = Fields::from(vec![
                 Field::new("effect_id", DataType::Int64, false),
                 Field::new("source_id", DataType::Int64, false),
@@ -572,7 +527,6 @@ impl EncounterWriter {
                 None,
             )?;
 
-            // Build offsets and nulls for the list
             let mut offsets: Vec<i32> = Vec::with_capacity(shield_list_offsets.len() + 1);
             let mut nulls: Vec<bool> = Vec::with_capacity(shield_list_offsets.len());
             offsets.push(0);
@@ -599,10 +553,8 @@ impl EncounterWriter {
         };
 
         let columns: Vec<ArrayRef> = vec![
-            // Core identity
             Arc::new(timestamp.finish()),
             Arc::new(line_number.finish()),
-            // Source entity
             Arc::new(source_id.finish()),
             Arc::new(source_name.finish()),
             Arc::new(source_class_id.finish()),
@@ -613,7 +565,6 @@ impl EncounterWriter {
             Arc::new(source_y.finish()),
             Arc::new(source_z.finish()),
             Arc::new(source_facing.finish()),
-            // Target entity
             Arc::new(target_id.finish()),
             Arc::new(target_name.finish()),
             Arc::new(target_class_id.finish()),
@@ -625,15 +576,12 @@ impl EncounterWriter {
             Arc::new(target_y.finish()),
             Arc::new(target_z.finish()),
             Arc::new(target_facing.finish()),
-            // Action
             Arc::new(ability_id.finish()),
             Arc::new(ability_name.finish()),
-            // Effect
             Arc::new(effect_id.finish()),
             Arc::new(effect_name.finish()),
             Arc::new(effect_type_id.finish()),
             Arc::new(effect_type_name.finish()),
-            // Damage details
             Arc::new(dmg_amount.finish()),
             Arc::new(dmg_effective.finish()),
             Arc::new(dmg_absorbed.finish()),
@@ -642,14 +590,11 @@ impl EncounterWriter {
             Arc::new(is_crit.finish()),
             Arc::new(is_reflect.finish()),
             Arc::new(defense_type_id.finish()),
-            // Healing details
             Arc::new(heal_amount.finish()),
             Arc::new(heal_effective.finish()),
-            // Other combat values
             Arc::new(threat.finish()),
             Arc::new(charges.finish()),
             Arc::new(resource_amount.finish()),
-            // Encounter metadata
             Arc::new(encounter_idx.finish()),
             Arc::new(combat_time_secs.finish()),
             Arc::new(phase_id.finish()),
@@ -657,7 +602,6 @@ impl EncounterWriter {
             Arc::new(area_name.finish()),
             Arc::new(boss_name.finish()),
             Arc::new(difficulty.finish()),
-            // Shield attribution context
             Arc::new(shield_credits_array),
         ];
 

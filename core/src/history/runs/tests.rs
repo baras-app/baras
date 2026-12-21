@@ -1,5 +1,3 @@
-//! Run windows and whole-run totals.
-
 use baras_types::history::{InstanceVisit, PullDeath, PullRow, Totals};
 
 use super::{BuiltRun, RunSource, build_runs, run_detail};

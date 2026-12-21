@@ -2,13 +2,10 @@ use crate::combat_log::CombatEvent;
 use crate::encounter::CombatEncounter;
 use crate::game_data::{defense_type, effect_id};
 
-/// Feed one event of this encounter into its metrics and its log line range
 pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id: i64) {
     enc.metrics.track_event_line(event.line_number);
 
-    // Only accumulate metrics once combat has started. Pre-combat events
-    // (before EnterCombat sets enter_combat_time) are intentionally dropped
-    // so that healing, threat, taunts, etc. don't inflate encounter totals.
+    // Pre-combat events are dropped so healing, threat, taunts etc. don't inflate totals
     if enc.lifecycle.enter_combat_time.is_none() {
         return;
     }
@@ -16,8 +13,8 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
     use crate::is_boss;
 
     let defense_type = event.details.defense_type_id;
-    // Dummy parses end on the local player's last damage, even after ExitCombat
-    // (Parsely's window). Grace activations before that damage count as actions.
+    // Dummy parses end on the local player's last damage, even after ExitCombat (Parsely's window). Grace activations
+    // before that damage count as actions.
     let after_exit = enc.lifecycle.exit_combat_time.is_some_and(|t| event.timestamp > t);
     if after_exit
         && event.source_entity.log_id == local_player_id
@@ -38,7 +35,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
         defense_type::MISS | defense_type::DODGE | defense_type::PARRY | defense_type::RESIST | defense_type::DEFLECT
     );
 
-    // Source accumulation
     {
         let source = enc
             .metrics
@@ -86,7 +82,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
         }
     }
 
-    // Target accumulation
     {
         let target = enc
             .metrics
@@ -94,7 +89,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
             .entry(event.target_entity.log_id)
             .or_default();
 
-        // Count all incoming attacks (hits + full avoidances) for defense %.
         if is_defense || event.details.dmg_amount > 0 {
             target.attacks_received += 1;
         }
@@ -106,8 +100,7 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
             target.damage_received += event.details.dmg_amount as i64;
             target.damage_received_effective += event.details.dmg_effective as i64;
             target.damage_absorbed += event.details.dmg_absorbed as i64;
-            // Only hits that land can proc a shield roll, so this is
-            // the correct denominator for shield %.
+            // Only landed hits can proc a shield roll: the shield % denominator
             target.hits_received += 1;
 
             if defense_type == defense_type::SHIELD {
@@ -130,7 +123,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
         p.last_offensive_target_id = event.target_entity.log_id;
     }
 
-    // Per-source incoming damage for the local player (Incoming Damage overlay)
     if event.details.dmg_amount > 0
         && event.target_entity.log_id == local_player_id
         && event.source_entity.log_id != local_player_id
@@ -141,7 +133,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
     }
 }
 
-/// Training dummy fight: dummy definition active or a known dummy NPC present.
 fn is_training_dummy_fight(enc: &CombatEncounter) -> bool {
     enc.active_boss_definition()
         .is_some_and(|def| def.area_type == crate::dsl::AreaType::TrainingDummy)

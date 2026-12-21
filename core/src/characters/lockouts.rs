@@ -1,5 +1,3 @@
-//! Operation lockouts from recorded kills.
-//!
 //! The game locks a boss once you kill it, and every boss before it in the
 //! operation, until the next reset: weekly (Tuesday) for Veteran and Master,
 //! daily for Story, both at the configured UTC hour. Log timestamps are local
@@ -17,18 +15,15 @@ pub(crate) fn now_utc_ms() -> i64 {
     Utc::now().timestamp_millis()
 }
 
-/// Local-time millis (as the index stores them) → true UTC millis
 pub(crate) fn to_utc_ms(local_ms: i64) -> i64 {
     local_ms - i64::from(chrono::Local::now().offset().local_minus_utc()) * 1000
 }
 
-/// Story mode resets daily; everything else weekly
 fn is_weekly(tier: &str) -> bool {
     tier != "Story"
 }
 
-/// First reset strictly after `after_ms` (true UTC): Tuesday at `hour` UTC
-/// for weekly lockouts, `hour` UTC every day otherwise.
+/// First reset strictly after `after_ms` (true UTC): Tuesday at `hour` UTC for weekly, daily otherwise.
 pub(crate) fn next_reset(after_ms: i64, weekly: bool, hour: u8) -> i64 {
     let after = DateTime::<Utc>::from_timestamp_millis(after_ms).unwrap_or_default();
     let mut at = after
@@ -54,18 +49,14 @@ struct Group {
     operation: String,
     area_id: i64,
     tier: &'static str,
-    /// Group size of the newest kill, only to pick the boss list
     size: u8,
-    /// Bosses killed this reset window
     kills: Vec<String>,
     expires_ms: i64,
     manual: bool,
 }
 
-/// Keyed by operation (area id, else name) and mode
 type Groups = HashMap<(String, &'static str), Group>;
 
-/// The group for one kill or mark, if its reset window is still open
 fn touch<'g>(
     groups: &'g mut Groups,
     operation: &str,
@@ -105,8 +96,7 @@ fn tier_of(name: &str) -> &'static str {
         .unwrap_or("")
 }
 
-/// Current lockouts from one character's pulls and manual marks. Only
-/// operation kills count; an expired window contributes nothing.
+/// Only operation kills count; an expired window contributes nothing.
 pub(crate) fn lockouts(
     rows: &[&PullRow],
     manual: &[ManualLock],
@@ -205,7 +195,6 @@ mod tests {
 
     #[test]
     fn weekly_reset_lands_on_next_tuesday_at_hour() {
-        // 2026-11-05 is a Thursday
         assert_eq!(
             next_reset(ms("2026-11-05T20:00:00"), true, 12),
             ms("2026-11-10T12:00:00")
@@ -215,7 +204,6 @@ mod tests {
             next_reset(ms("2026-11-10T03:00:00"), true, 12),
             ms("2026-11-10T12:00:00")
         );
-        // Exactly at reset belongs to the next week
         assert_eq!(
             next_reset(ms("2026-11-10T12:00:00"), true, 12),
             ms("2026-11-17T12:00:00")

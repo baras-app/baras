@@ -1,7 +1,3 @@
-//! Tests for TimerManager signal handling
-//!
-//! Verifies that timers are correctly activated by various signals.
-
 use chrono::Local;
 
 use super::{TimerDefinition, TimerManager, TimerTrigger};
@@ -11,7 +7,6 @@ use crate::dsl::{AbilitySelector, EffectSelector, EntitySelector};
 use crate::encounter::CombatEncounter;
 use crate::signal_processor::{GameSignal, SignalHandler};
 
-/// Create a test timer with the given trigger
 fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> TimerDefinition {
     TimerDefinition {
         id: id.to_string(),
@@ -44,7 +39,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         conditions: Vec::new(),
         phases: Vec::new(),
         counter_condition: None,
-        per_target: true, // Tests use per-target behavior by default
+        per_target: true,
         per_source: false,
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
@@ -59,7 +54,6 @@ fn now() -> chrono::NaiveDateTime {
     Local::now().naive_local()
 }
 
-/// Create a minimal CombatEncounter in combat at the given timestamp
 fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> CombatEncounter {
     let mut enc = CombatEncounter::new(1);
     enc.lifecycle.enter_combat_time = Some(combat_start);
@@ -75,20 +69,17 @@ fn test_combat_start_triggers_timer() {
     let timer = make_timer("enrage", "Enrage Timer", TimerTrigger::CombatStart, 300.0);
     manager.load_definitions(vec![timer]);
 
-    // No timers active initially
     assert!(manager.active_timers().is_empty());
 
     let start = now();
-    let enc = make_encounter(start, 0.5); // 0.5s into combat
+    let enc = make_encounter(start, 0.5);
 
-    // Send CombatStarted signal with encounter context
     let signal = GameSignal::CombatStarted {
         timestamp: start,
         encounter_id: 1,
     };
     manager.handle_signal(&signal, &enc);
 
-    // Timer should now be active (picked up by handle_combat_time_triggers)
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected 1 active timer");
     assert_eq!(active[0].name, "Enrage Timer");
@@ -111,7 +102,6 @@ fn test_ability_cast_triggers_timer() {
     );
     manager.load_definitions(vec![timer]);
 
-    // Send AbilityActivated signal
     let signal = GameSignal::AbilityActivated {
         ability_id: 3302391763959808,
         ability_name: crate::context::empty_istr(),
@@ -176,7 +166,6 @@ fn test_effect_applied_triggers_timer() {
 fn test_npc_first_seen_triggers_timer() {
     let mut manager = TimerManager::new();
 
-    // Timer for Dread Monster spawn
     let timer = make_timer(
         "monster_spawn",
         "Dread Monster Spawned",
@@ -222,8 +211,7 @@ fn test_npc_appears_position_constraint() {
         )
     };
 
-    // Register the NPC's position in the encounter via an event, as the
-    // processor does before signals are dispatched.
+    // Register the NPC's position via an event, as the processor does before signals are dispatched
     let make_encounter = |x: f32| {
         let mut enc = CombatEncounter::new(1);
         enc.roster.update_entity_positions(&CombatEvent {
@@ -254,19 +242,17 @@ fn test_npc_appears_position_constraint() {
         timestamp: now(),
     };
 
-    // In range → timer starts
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(150.0));
     assert_eq!(manager.active_timers().len(), 1);
 
-    // Out of range → no timer
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(350.0));
     assert_eq!(manager.active_timers().len(), 0);
 
-    // No encounter (no position data) → constraint fails, no timer
+    // No position data: the constraint fails
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
     manager.handle_signal(&signal, &idle());
@@ -275,8 +261,7 @@ fn test_npc_appears_position_constraint() {
 
 #[test]
 fn test_ability_cast_position_constraint_live_path() {
-    // Mirrors the live pipeline: process_event → dispatch with current_encounter(),
-    // exactly as LiveSessionParser::dispatch_signals does.
+    // Mirrors LiveSessionParser::dispatch_signals: process_event, then dispatch with current_encounter()
     use crate::combat_log::{Action, CombatEvent, Effect, Entity, EntityType, Position};
     use crate::context::intern;
     use crate::dsl::triggers::{PositionAxis, PositionConstraint, PositionEntity, PositionOp};
@@ -397,13 +382,11 @@ fn test_entity_death_position_constraint() {
         timestamp: now(),
     };
 
-    // Died in range → timer starts
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(10.0));
     assert_eq!(manager.active_timers().len(), 1);
 
-    // Died out of range → no timer
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(-120.0));
@@ -414,7 +397,6 @@ fn test_entity_death_position_constraint() {
 fn test_anyof_condition_triggers_on_either() {
     let mut manager = TimerManager::new();
 
-    // Timer that triggers on EITHER ability
     let timer = make_timer(
         "multi_trigger",
         "Multi Trigger",
@@ -438,7 +420,6 @@ fn test_anyof_condition_triggers_on_either() {
     );
     manager.load_definitions(vec![timer]);
 
-    // First ability should trigger
     let signal1 = GameSignal::AbilityActivated {
         ability_id: 111,
         ability_name: crate::context::empty_istr(),
@@ -456,7 +437,6 @@ fn test_anyof_condition_triggers_on_either() {
 
     assert_eq!(manager.active_timers().len(), 1, "First condition should trigger");
 
-    // Clear timers via CombatEnded and test second ability
     manager.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: now(),
@@ -489,7 +469,6 @@ fn test_anyof_condition_triggers_on_either() {
 fn test_anyof_mixed_trigger_types() {
     let mut manager = TimerManager::new();
 
-    // Timer that triggers on combat start OR specific ability
     let timer = make_timer(
         "mixed_trigger",
         "Mixed Trigger",
@@ -511,7 +490,6 @@ fn test_anyof_mixed_trigger_types() {
     let start = now();
     let enc = make_encounter(start, 0.5);
 
-    // Combat start should trigger
     let signal = GameSignal::CombatStarted {
         timestamp: start,
         encounter_id: 1,
@@ -527,7 +505,6 @@ fn test_cancel_on_timer() {
 
     let start = now();
 
-    // Timer A starts on combat, canceled when B starts
     let timer_a = TimerDefinition {
         id: "timer_a".to_string(),
         name: "Timer A".to_string(),
@@ -539,7 +516,6 @@ fn test_cancel_on_timer() {
         ..make_timer("", "", TimerTrigger::CombatStart, 0.0)
     };
 
-    // Timer B starts on ability
     let timer_b = make_timer(
         "timer_b",
         "Timer B",
@@ -556,7 +532,6 @@ fn test_cancel_on_timer() {
 
     let enc = make_encounter(start, 0.5);
 
-    // Start combat - Timer A should be active
     manager.handle_signal(
         &GameSignal::CombatStarted {
             timestamp: start,
@@ -571,7 +546,6 @@ fn test_cancel_on_timer() {
 
     let enc2 = make_encounter(start, 1.0);
 
-    // Trigger Timer B - Timer A should be canceled
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 444,
@@ -614,9 +588,8 @@ fn test_wrong_ability_does_not_trigger() {
     );
     manager.load_definitions(vec![timer]);
 
-    // Wrong ability ID
     let signal = GameSignal::AbilityActivated {
-        ability_id: 99999, // Different ID
+        ability_id: 99999,
         ability_name: crate::context::empty_istr(),
         source_id: 1,
         source_entity_type: crate::combat_log::EntityType::Player,
@@ -643,7 +616,6 @@ fn test_combat_end_clears_timers() {
 
     let enc = make_encounter(start, 0.5);
 
-    // Start combat
     manager.handle_signal(
         &GameSignal::CombatStarted {
             timestamp: start,
@@ -653,7 +625,6 @@ fn test_combat_end_clears_timers() {
     );
     assert_eq!(manager.active_timers().len(), 1);
 
-    // End combat
     manager.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: now(),
@@ -671,13 +642,11 @@ fn test_combat_end_clears_timers() {
 fn test_timer_expires_triggers_chain() {
     let mut manager = TimerManager::new();
 
-    // Timer A expires after 2 seconds and triggers Timer B
     let timer_a = TimerDefinition {
         triggers_timer: Some("timer_b".to_string()),
         ..make_timer("timer_a", "Timer A", TimerTrigger::CombatStart, 2.0)
     };
 
-    // Timer B is triggered by Timer A expiring
     let timer_b = make_timer(
         "timer_b",
         "Timer B",
@@ -692,7 +661,6 @@ fn test_timer_expires_triggers_chain() {
     let start_time = now();
     let enc = make_encounter(start_time, 0.5);
 
-    // Start combat - Timer A should start
     manager.handle_signal(
         &GameSignal::CombatStarted {
             timestamp: start_time,
@@ -705,12 +673,11 @@ fn test_timer_expires_triggers_chain() {
     assert_eq!(active.len(), 1);
     assert_eq!(active[0].name, "Timer A");
 
-    // Send a signal with future timestamp to advance time and trigger tick
     let after_expiry = start_time + chrono::Duration::seconds(3);
     let enc2 = make_encounter(start_time, 3.0);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
-            ability_id: 999999, // Non-matching ability just to advance time
+            ability_id: 999999,
             ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
@@ -726,7 +693,6 @@ fn test_timer_expires_triggers_chain() {
     );
     manager.tick(&enc2);
 
-    // Timer A should be gone, Timer B should now be active
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected Timer B to be active after Timer A expires");
     assert_eq!(active[0].name, "Timer B");
@@ -736,7 +702,6 @@ fn test_timer_expires_triggers_chain() {
 fn test_timer_expires_without_chain() {
     let mut manager = TimerManager::new();
 
-    // Simple timer with no chaining
     let timer = make_timer("short_timer", "Short Timer", TimerTrigger::CombatStart, 1.0);
     manager.load_definitions(vec![timer]);
 
@@ -753,7 +718,6 @@ fn test_timer_expires_without_chain() {
 
     assert_eq!(manager.active_timers().len(), 1);
 
-    // Send signal with future timestamp to advance time
     let after_expiry = start_time + chrono::Duration::seconds(2);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -773,7 +737,6 @@ fn test_timer_expires_without_chain() {
     );
     manager.tick(&idle());
 
-    // Timer should be gone
     assert!(manager.active_timers().is_empty(), "Expired timer should be removed");
 }
 
@@ -781,7 +744,6 @@ fn test_timer_expires_without_chain() {
 fn test_phase_ended_triggers_timer() {
     let mut manager = TimerManager::new();
 
-    // Timer that triggers when phase_1 ends
     let timer = make_timer(
         "phase_end_timer",
         "Phase 1 Ended Timer",
@@ -792,10 +754,8 @@ fn test_phase_ended_triggers_timer() {
     );
     manager.load_definitions(vec![timer]);
 
-    // No timers active initially
     assert!(manager.active_timers().is_empty());
 
-    // Enter phase_1 - should NOT trigger (we're waiting for it to END)
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -810,7 +770,6 @@ fn test_phase_ended_triggers_timer() {
         "PhaseEntered should not trigger PhaseEnded timer"
     );
 
-    // Transition to phase_2 - phase_1 ended, should trigger
     manager.handle_signal(
         &GameSignal::PhaseEndTriggered {
             phase_id: "phase_1".to_string(),
@@ -837,7 +796,6 @@ fn test_phase_ended_triggers_timer() {
 fn test_phase_entered_and_ended_both_trigger() {
     let mut manager = TimerManager::new();
 
-    // Timer for entering phase_2
     let enter_timer = make_timer(
         "phase_enter",
         "Phase 2 Started",
@@ -847,7 +805,6 @@ fn test_phase_entered_and_ended_both_trigger() {
         20.0,
     );
 
-    // Timer for phase_1 ending
     let end_timer = make_timer(
         "phase_end",
         "Phase 1 Ended",
@@ -859,7 +816,6 @@ fn test_phase_entered_and_ended_both_trigger() {
 
     manager.load_definitions(vec![enter_timer, end_timer]);
 
-    // Transition from phase_1 to phase_2 - both should trigger
     manager.handle_signal(
         &GameSignal::PhaseEndTriggered {
             phase_id: "phase_1".to_string(),
@@ -888,10 +844,8 @@ fn test_any_phase_change_starts_timer() {
     let timer = make_timer("any_phase", "Any Phase Change", TimerTrigger::AnyPhaseChange, 10.0);
     manager.load_definitions(vec![timer]);
 
-    // No timers active initially
     assert!(manager.active_timers().is_empty());
 
-    // Phase change should trigger the timer
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -911,13 +865,12 @@ fn test_any_phase_change_starts_timer() {
 fn test_any_phase_change_starts_on_every_transition() {
     let mut manager = TimerManager::new();
 
-    // per_target=false so we can observe restarts
+    // per_target=false so restarts are observable
     let mut timer = make_timer("any_phase", "Any Phase Change", TimerTrigger::AnyPhaseChange, 10.0);
     timer.can_be_refreshed = true;
     timer.per_target = false;
     manager.load_definitions(vec![timer]);
 
-    // First transition
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -929,7 +882,6 @@ fn test_any_phase_change_starts_on_every_transition() {
     );
     assert_eq!(manager.active_timers().len(), 1);
 
-    // Second transition - should still be active (refreshed)
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -950,7 +902,6 @@ fn test_any_phase_change_starts_on_every_transition() {
 fn test_any_phase_change_cancel_trigger() {
     let mut manager = TimerManager::new();
 
-    // Timer that starts on ability cast but is canceled on any phase change
     let mut timer = make_timer(
         "ability_timer",
         "Canceled By Phase",
@@ -966,7 +917,6 @@ fn test_any_phase_change_cancel_trigger() {
     timer.per_target = false;
     manager.load_definitions(vec![timer]);
 
-    // Start the timer via ability cast
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             source_id: 1,
@@ -989,7 +939,6 @@ fn test_any_phase_change_cancel_trigger() {
         "Timer should be active after ability cast"
     );
 
-    // Phase change should cancel it
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -1035,7 +984,6 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-/// Parse a fixture file and pipe signals through a TimerManager
 fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<String> {
     let mut file = File::open(fixture_path).expect("Failed to open fixture file");
     let mut bytes = Vec::new();
@@ -1059,7 +1007,6 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
                 manager.handle_signal(&signal, &idle());
                 let after = manager.active_timers().len();
 
-                // Track newly activated timers
                 if after > before {
                     for t in manager.active_timers() {
                         if !activated_timers.contains(&t.name) {
@@ -1083,7 +1030,6 @@ fn test_integration_combat_start_timer_with_real_log() {
         return;
     }
 
-    // Create a timer that triggers on CombatStart
     let timer = make_timer(
         "enrage",
         "Enrage Timer",
@@ -1108,8 +1054,6 @@ fn test_integration_ability_timer_with_real_log() {
         return;
     }
 
-    // Dread Scream ability ID from the fixture (known ability in Bestia fight)
-    // We'll use a generic high-frequency ability that should appear in combat
     let timer = make_timer(
         "any_ability",
         "Ability Tracker",
@@ -1124,8 +1068,7 @@ fn test_integration_ability_timer_with_real_log() {
 
     let activated = run_timer_integration(fixture_path, timer);
 
-    // This may or may not trigger depending on what abilities are in the log
-    // The important thing is that the pipeline doesn't crash
+    // Depends on the log's abilities; the point is the pipeline doesn't crash
     eprintln!("Ability timers activated: {:?}", activated);
 }
 
@@ -1137,7 +1080,6 @@ fn test_integration_npc_first_seen_timer() {
         return;
     }
 
-    // Dread Monster NPC ID from Bestia fight
     let timer = make_timer(
         "monster_spawn",
         "Dread Monster Spawned",
@@ -1197,7 +1139,6 @@ fn test_multi_timer_chain_a_b_c() {
     let start_time = now();
     let enc = make_encounter(start_time, 0.1);
 
-    // Start combat - Timer A starts
     manager.handle_signal(
         &GameSignal::CombatStarted {
             timestamp: start_time,
@@ -1209,7 +1150,6 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1);
     assert_eq!(manager.active_timers()[0].name, "Timer A");
 
-    // Advance 3 seconds - Timer A expires, Timer B starts
     let t1 = start_time + chrono::Duration::seconds(3);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -1232,7 +1172,6 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1, "Timer B should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer B");
 
-    // Advance another 4 seconds - Timer B expires, Timer C starts
     let t2 = t1 + chrono::Duration::seconds(4);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -1255,7 +1194,6 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1, "Timer C should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer C");
 
-    // Advance another 6 seconds - Timer C expires, nothing chains
     let t3 = t2 + chrono::Duration::seconds(6);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -1282,9 +1220,7 @@ fn test_multi_timer_chain_a_b_c() {
 fn test_cancel_on_timer_with_chain() {
     let mut manager = TimerManager::new();
 
-    // Setup: Timer A starts on combat
-    //        Timer B starts on combat, but is canceled when Timer C starts
-    //        Timer C is triggered by Timer A expiring
+    // A and B start on combat; A expiring starts C, which cancels B
 
     let timer_a = TimerDefinition {
         triggers_timer: Some("timer_c".to_string()),
@@ -1312,7 +1248,6 @@ fn test_cancel_on_timer_with_chain() {
     let start_time = now();
     let enc = make_encounter(start_time, 0.1);
 
-    // Start combat - Timer A and Timer B both start
     manager.handle_signal(
         &GameSignal::CombatStarted {
             timestamp: start_time,
@@ -1324,8 +1259,6 @@ fn test_cancel_on_timer_with_chain() {
     let active = manager.active_timers();
     assert_eq!(active.len(), 2, "Both Timer A and Timer B should be active");
 
-    // Advance time - Timer A expires, triggers Timer C
-    // Timer C starting should cancel Timer B
     let after_expiry = start_time + chrono::Duration::seconds(3);
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -1356,7 +1289,6 @@ fn test_cancel_on_timer_with_chain() {
 fn test_timer_refresh_resets_expiration() {
     let mut manager = TimerManager::new();
 
-    // Timer that can be refreshed by the same ability
     let timer = TimerDefinition {
         can_be_refreshed: true,
         ..make_timer(
@@ -1376,7 +1308,6 @@ fn test_timer_refresh_resets_expiration() {
 
     let start_time = now();
 
-    // First cast - timer starts
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
@@ -1397,10 +1328,8 @@ fn test_timer_refresh_resets_expiration() {
     assert_eq!(manager.active_timers().len(), 1);
     let _initial_remaining = manager.active_timers()[0].remaining_secs(start_time);
 
-    // Advance 3 seconds
     let t1 = start_time + chrono::Duration::seconds(3);
 
-    // Cast again - should refresh
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
@@ -1420,10 +1349,9 @@ fn test_timer_refresh_resets_expiration() {
 
     assert_eq!(manager.active_timers().len(), 1, "Should still be one timer");
 
-    // The timer should have been refreshed (remaining time reset to ~5s)
     let after_refresh = manager.active_timers()[0].remaining_secs(t1);
     assert!(
-        after_refresh > 4.0, // Should be close to 5s after refresh
+        after_refresh > 4.0,
         "Timer should have been refreshed. Remaining: {:.1}s (expected ~5s)",
         after_refresh
     );
@@ -1433,7 +1361,6 @@ fn test_timer_refresh_resets_expiration() {
 fn test_timer_no_refresh_when_disabled() {
     let mut manager = TimerManager::new();
 
-    // Timer that cannot be refreshed
     let timer = TimerDefinition {
         can_be_refreshed: false,
         ..make_timer(
@@ -1453,7 +1380,6 @@ fn test_timer_no_refresh_when_disabled() {
 
     let start_time = now();
 
-    // First cast - timer starts
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
@@ -1471,10 +1397,9 @@ fn test_timer_no_refresh_when_disabled() {
         &idle(),
     );
 
-    // Advance 3 seconds
     let t1 = start_time + chrono::Duration::seconds(3);
 
-    // Cast again - should NOT start a second timer (can't refresh, can't duplicate)
+    // Can't refresh and can't duplicate
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
@@ -1508,8 +1433,6 @@ fn test_integration_timer_expiration_with_real_log() {
         return;
     }
 
-    // Create a very short timer that will expire during the log playback
-    // The bestia_pull.txt log spans several seconds of combat
     let timer = TimerDefinition {
         triggers_timer: Some("follow_up".to_string()),
         ..make_timer("quick_timer", "Quick Timer", TimerTrigger::CombatStart, 0.5)
@@ -1524,7 +1447,6 @@ fn test_integration_timer_expiration_with_real_log() {
         30.0,
     );
 
-    // Run integration with both timers
     let mut file = File::open(fixture_path).expect("Failed to open fixture file");
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).expect("Failed to read file");
@@ -1566,8 +1488,7 @@ fn test_integration_timer_expiration_with_real_log() {
     );
 }
 
-/// A damage_taken timer with `source = { selector = [0] }` must fire on
-/// environmental damage (empty `[]` source), matching victory-trigger behavior.
+/// `source = { selector = [0] }` must fire on environmental damage (empty `[]` source), like victory triggers.
 #[test]
 fn test_damage_taken_empty_source_selector_zero() {
     use crate::combat_log::EntityType;
@@ -1604,7 +1525,6 @@ fn test_damage_taken_empty_source_selector_zero() {
         )
     };
 
-    // selector [0] matches the empty source
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(0)]))]);
     manager.handle_signal(&make_signal(), &idle());
@@ -1614,13 +1534,11 @@ fn test_damage_taken_empty_source_selector_zero() {
         "selector [0] should match empty source"
     );
 
-    // "any" matches too
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Any)]);
     manager.handle_signal(&make_signal(), &idle());
     assert_eq!(manager.active_timers().len(), 1, "any should match empty source");
 
-    // a real NPC selector does not
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(999)]))]);
     manager.handle_signal(&make_signal(), &idle());
@@ -1678,7 +1596,6 @@ fn started_timer_uses_preference_look() {
     assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
 }
 
-/// An encounter with nothing in it, for signals that need no fight around them
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

@@ -26,7 +26,6 @@ impl<K: Hash + Eq + Copy> WindowBuilder<K> {
         self.seen.insert(key);
     }
 
-    /// The window this remove closes, if any
     pub fn remove(&mut self, key: K, t: f32) -> Option<(f32, f32)> {
         let from = match self.open.remove(&key) {
             Some(from) => Some(from),
@@ -37,7 +36,6 @@ impl<K: Hash + Eq + Copy> WindowBuilder<K> {
         from.map(|from| (from, t))
     }
 
-    /// Windows still open, run to `end`
     pub(crate) fn finish(self, end: f32) -> impl Iterator<Item = (K, (f32, f32))> {
         self.open.into_iter().map(move |(k, from)| (k, (from, end)))
     }

@@ -1,5 +1,3 @@
-//! Challenge tracking: per-pull values and windows for the active boss's challenges
-
 mod events;
 pub mod occurrence;
 pub mod occurrence_summary;

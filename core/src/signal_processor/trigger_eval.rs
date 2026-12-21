@@ -1,14 +1,3 @@
-//! Unified trigger evaluation for all systems (timers, phases, counters, victory).
-//!
-//! This module provides the single source of truth for "does this trigger match?"
-//! across all systems. Each system calls these functions instead of maintaining
-//! its own matching logic, ensuring consistent behavior and no gaps.
-//!
-//! There are three evaluation contexts:
-//! - **Signal-based**: Does a trigger match any signal in a batch? (`check_signal_trigger`)
-//! - **Event-based**: Does a trigger match a raw combat event? (`check_event_trigger`)
-//! - **Timer-based**: Does a trigger match expired/started timer IDs? (`check_timer_trigger`)
-
 use std::collections::HashSet;
 
 use crate::combat_log::{CombatEvent, EntityType, Position};
@@ -25,21 +14,17 @@ use super::GameSignal;
 // Filter Context (shared by all systems)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Context needed for source/target filter evaluation.
-/// Used by phases, counters, and victory triggers.
+/// Context for source/target filter evaluation (phases, counters, victory triggers).
 pub struct FilterContext<'a> {
     pub entities: &'a [EntityDefinition],
     pub local_player_id: Option<i64>,
     pub current_target_id: Option<i64>,
     pub boss_entity_ids: &'a HashSet<i64>,
-    /// Last-known entity positions from the encounter (for position constraints)
     pub entity_positions: std::sync::Arc<hashbrown::HashMap<i64, crate::combat_log::Position>>,
-    /// Faction map for PvP encounters (None in PvE); Arc-shared like positions
     pub pvp_factions: Option<std::sync::Arc<crate::encounter::PvpFactionMap>>,
 }
 
 impl<'a> FilterContext<'a> {
-    /// The context as the encounter has it now
     pub fn of(enc: &'a CombatEncounter, local_player_id: Option<i64>) -> Self {
         Self {
             // get(): the index can be stale after boss definitions reload
@@ -60,15 +45,13 @@ impl<'a> FilterContext<'a> {
     }
 }
 
-/// One side of a signal or event, as source/target filters see it
 #[derive(Debug, Clone, Copy)]
 pub struct Party {
     pub id: i64,
     pub entity_type: EntityType,
     pub name: IStr,
-    /// NPC class/template ID (0 for players/companions)
     pub npc_id: i64,
-    /// Where it stands, for position constraints (`None` fails them)
+    /// `None` fails position constraints
     pub pos: Option<Position>,
 }
 
@@ -76,15 +59,7 @@ pub struct Party {
 // Signal-based trigger evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check if a trigger is satisfied by any signal in the batch.
-///
-/// This is the unified signal-based trigger checker used by phases, counters,
-/// and victory triggers. It handles every trigger variant that can be matched
-/// against GameSignals, including AnyOf composition.
-///
-/// Trigger types that require different evaluation contexts (CombatEvent or
-/// timer IDs) return false here and must be checked via `check_event_trigger()`
-/// or `check_timer_trigger()` respectively.
+/// Event-only (`check_event_trigger`) and timer triggers (`check_timer_trigger`) return false here.
 pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ctx: &FilterContext) -> bool {
     match trigger {
         // ─── Combat State ──────────────────────────────────────────────────
@@ -144,8 +119,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                // Position constraints apply to the appearing NPC itself:
-                // its position satisfies both source and target constraints.
+                // The appearing NPC's position satisfies both source and target constraints
                 let npc_pos = filter_ctx.position_of(*entity_id);
                 trigger.matches_npc_appears(filter_ctx.entities, *npc_id, entity_name)
                     && crate::dsl::triggers::matches_position_constraints(
@@ -166,8 +140,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                // Position constraints apply to the dying entity itself:
-                // its position satisfies both source and target constraints.
+                // The dying entity's position satisfies both source and target constraints
                 let death_pos = filter_ctx.position_of(*entity_id);
                 trigger.matches_entity_death(filter_ctx.entities, *npc_id, entity_name)
                     && crate::dsl::triggers::matches_position_constraints(
@@ -423,28 +396,16 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
 // Event-based trigger evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check if a trigger is satisfied by a raw combat event.
-///
-/// This handles AbilityCast, EffectApplied, and EffectRemoved triggers by
-/// inspecting the CombatEvent fields directly. Source/target filters are
-/// checked when a FilterContext is provided.
-///
-/// EffectRemoved matches only the effect being removed, never the action that
-/// removed it, so phases/counters/victory agree with the signal-based timer path.
+/// EffectRemoved matches only the effect being removed, never the action that removed it, so phases/counters/victory
+/// agree with the signal-based timer path.
 pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: Option<&FilterContext>) -> bool {
-    // Handle AnyOf composition first — recurse into each sub-condition so that
-    // source/target filters on inner triggers are checked correctly.
-    // This must be checked before the type-specific branches below, because
-    // the matches_* methods recurse into AnyOf for ID matching but the
-    // subsequent check_event_filters would use AnyOf's own filters (None),
-    // silently bypassing source/target constraints on inner conditions.
+    // AnyOf first: the matches_* methods recurse into AnyOf for IDs, but check_event_filters would use AnyOf's own
+    // (empty) filters and bypass inner source/target constraints.
     if let Trigger::AnyOf { conditions } = trigger {
         return conditions.iter().any(|c| check_event_trigger(c, event, filter_ctx));
     }
 
-    // Check AbilityCast triggers from raw event.
-    // Note: SWTOR logs self as target for most ability activations, so target
-    // filtering is unreliable here. Source matching is always correct.
+    // SWTOR logs self as target for most ability activations, so target filtering is unreliable here
     if event.effect.effect_id == crate::game_data::effect_id::ABILITYACTIVATE {
         let action_id = event.action.action_id as u64;
         let action_name = crate::context::resolve(event.action.name);
@@ -453,7 +414,6 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         }
     }
 
-    // Check DamageTaken triggers from raw event.
     if event.effect.type_id == crate::game_data::effect_type_id::APPLYEFFECT
         && event.effect.effect_id == crate::game_data::effect_id::DAMAGE
     {
@@ -466,7 +426,6 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         }
     }
 
-    // Check EffectApplied triggers
     if event.effect.type_id == effect_type_id::APPLYEFFECT {
         let eff_id = event.effect.effect_id as u64;
         let eff_name = crate::context::resolve(event.effect.effect_name);
@@ -475,7 +434,6 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         }
     }
 
-    // Check ThreatModified triggers from raw event (EVENT type with MODIFYTHREAT/TAUNT effect).
     if event.effect.type_id == effect_type_id::EVENT
         && (event.effect.effect_id == crate::game_data::effect_id::MODIFYTHREAT
             || event.effect.effect_id == crate::game_data::effect_id::TAUNT)
@@ -489,7 +447,6 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         }
     }
 
-    // Check TargetSet triggers (player/NPC targeting an entity)
     if event.effect.effect_id == crate::game_data::effect_id::TARGETSET
         && matches!(trigger, Trigger::TargetSet { .. })
         && check_event_filters(trigger, event, filter_ctx)
@@ -497,7 +454,6 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         return true;
     }
 
-    // Check EffectRemoved triggers (the effect being removed only)
     if event.effect.type_id == effect_type_id::REMOVEEFFECT {
         let eff_id = event.effect.effect_id as u64;
         let eff_name = crate::context::resolve(event.effect.effect_name);
@@ -509,11 +465,9 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
     false
 }
 
-/// Check source/target filters for an event-based trigger.
-/// Returns true (passes) if no filter context is available (backward compat).
+/// Passes when no filter context is available.
 fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Option<&FilterContext>) -> bool {
-    // Position constraints read straight off the event; they apply even
-    // without a filter context.
+    // Position constraints read straight off the event, even without a filter context
     if !crate::dsl::triggers::matches_position_constraints(
         trigger.position_constraints(),
         event.source_entity.position,
@@ -523,7 +477,7 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
     }
 
     let Some(ctx) = filter_ctx else {
-        return true; // No context = no filtering
+        return true;
     };
 
     matches_source_target_filters(
@@ -550,8 +504,6 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
 // Timer-ID-based trigger evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check if a trigger matches any expired, started, or canceled timer IDs.
-/// Handles TimerExpires, TimerStarted, TimerCanceled, and AnyOf composition.
 pub(crate) fn check_timer_trigger(
     trigger: &Trigger,
     expired_timer_ids: &[String],
@@ -597,9 +549,6 @@ mod tests {
             check_event_trigger(&effect_removed(SURGING_FLAME_EFFECT), &event, None),
             "should match the effect being removed"
         );
-        // Regression: the event path used to also match the action that caused
-        // the removal, making phase/victory triggers fire on "ability X removes
-        // ANY effect" while the signal-based timer path did not.
         assert!(
             !check_event_trigger(&effect_removed(DYING_LIGHT_ACTION), &event, None),
             "must not match the action doing the removing"

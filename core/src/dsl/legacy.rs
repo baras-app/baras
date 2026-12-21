@@ -1,5 +1,4 @@
 //! Bosses as they were before dynamic boss timers, for players who turn them off.
-//!
 //! A bundled `<stem>.legacy.toml` holds the old version of each reworked boss. The user's edits to
 //! those bosses made before the rework live in `<stem>.legacy_custom.toml`, moved there once from
 //! `<stem>_custom.toml` so they never land on the new timers
@@ -10,11 +9,8 @@ use std::path::{Path, PathBuf};
 use super::BossEncounterDefinition;
 use super::loader::{find_custom_file, load_bosses_from_file};
 
-/// Beside a bundled file: the old bosses
 pub(super) const LEGACY_SUFFIX: &str = ".legacy.toml";
-/// Beside a custom file: the user's edits to the old bosses
 pub(super) const LEGACY_CUSTOM_SUFFIX: &str = ".legacy_custom.toml";
-/// In the user's encounters dir once the edits were moved
 pub const MIGRATED_MARKER: &str = ".dynamic-timers-migrated";
 const BACKUP_SUFFIX: &str = ".pre-dynamic-timers.bak";
 
@@ -23,7 +19,6 @@ pub(super) fn legacy_path(file_path: &Path) -> Option<PathBuf> {
     Some(file_path.with_file_name(format!("{stem}{LEGACY_SUFFIX}"))).filter(|p| p.exists())
 }
 
-/// Replace bosses with their legacy version by id; returns the ids replaced
 pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_path: &Path) -> Vec<String> {
     let Some(legacy_path) = legacy_path(file_path) else {
         return Vec::new();
@@ -59,8 +54,8 @@ pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_p
     replaced
 }
 
-/// Where an editor save for `boss_id` goes while dynamic timers are off: the legacy custom file
-/// beside `custom_path` when the bundled file has a legacy version of the boss, else `custom_path`
+/// While dynamic timers are off: the legacy custom file beside `custom_path` when the bundled file has a
+/// legacy version of the boss, else `custom_path`
 pub fn opted_out_edit_target(bundled_file: &Path, custom_path: PathBuf, boss_id: &str) -> PathBuf {
     let has_legacy = legacy_path(bundled_file)
         .and_then(|p| load_bosses_from_file(&p).ok())
@@ -75,10 +70,8 @@ pub fn opted_out_edit_target(bundled_file: &Path, custom_path: PathBuf, boss_id:
 /// Bosses reworked in the first release with dynamic timers: its marker file was written empty
 const FIRST_REWORKED: [&str; 2] = ["revan", "corruptor_zero"];
 
-/// Once per reworked boss: move the user's edits to it from `<stem>_custom.toml` into
-/// `<stem>.legacy_custom.toml`, after backing the custom file up. Returns the files changed. A
-/// custom file that cannot be read is left untouched. The marker lists the bosses done; each is
-/// marked even with nothing to move, so edits made to the new boss afterwards are never moved
+/// Backs the custom file up first; an unreadable one is left untouched. Each boss is marked even with
+/// nothing to move, so edits made to the new boss afterwards are never moved. Returns the files changed.
 pub fn migrate_legacy_customs(bundled_dir: &Path, user_dir: &Path) -> Result<usize, String> {
     let marker = user_dir.join(MIGRATED_MARKER);
     let mut done: Vec<String> = match fs::read_to_string(&marker) {
@@ -132,7 +125,6 @@ fn collect_legacy_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Split one custom file. Edited as raw TOML so every field the user wrote is kept as written
 fn move_legacy_edits(custom: &Path, ids: &[String]) -> Result<bool, String> {
     let io = |e: std::io::Error| format!("{}: {e}", custom.display());
     let content = fs::read_to_string(custom).map_err(io)?;
@@ -176,8 +168,6 @@ fn move_legacy_edits(custom: &Path, ids: &[String]) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Add a table to a list, merging into the entry with the same `id` (or `name`, for entities):
-/// keys it sets win, lists of tables merge the same way
 fn merge_value(list: &mut Vec<toml::Value>, item: toml::Value) {
     let key = |v: &toml::Value| {
         v.get("id")

@@ -1,14 +1,11 @@
 //! One-time move of cosmetic edits in custom timer copies into timer preferences.
-//!
 //! Before preferences held cosmetic fields, changing a bundled timer's color or sound saved a full
 //! copy of the timer in `<stem>_custom.toml`, which pinned it: later fixes to the timer never
 //! reached the player. This splits each copy against the bundled timer and every shipped version of
 //! it ([`TimerHistory`]): the player's own cosmetic values become preferences, and a copy whose
 //! structure is some shipped version is removed. Copies with a structural edit stay as written.
-//!
-//! Nothing is lost: each changed file is backed up first, custom files are edited as raw TOML (keys
-//! this build does not know survive), `.legacy_custom.toml` files are only read, and the marker is
-//! written last so an interrupted run starts over from files it never half-wrote.
+//! Each changed file is backed up first, custom files are edited as raw TOML, and the marker is written
+//! last so an interrupted run starts over.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,20 +18,14 @@ use super::loader::{find_custom_file, find_user_file, load_bosses_from_file};
 use crate::timers::history::{TimerHistory, preference_values, structural_hash};
 use crate::timers::{TimerPreference, TimerPreferences, boss_timer_key};
 
-/// In the user's encounters dir once the migration ran
 pub const MARKER: &str = ".timer-prefs-migrated";
 const BACKUP_SUFFIX: &str = ".pre-timer-prefs.bak";
 
-/// What the migration did, for the log and the one-time notice
 #[derive(Debug, Default, Clone, PartialEq, Serialize)]
 pub struct TimerMigrationReport {
-    /// Timers that gained preferences
     pub prefs_set: usize,
-    /// Custom copies removed (no player edit left in them)
     pub copies_removed: usize,
-    /// Copies kept for a structural edit: (custom file, boss id, timer id)
     pub pinned: Vec<(String, String, String)>,
-    /// Custom files that could not be read, left as they are
     pub skipped_files: Vec<String>,
 }
 
@@ -44,16 +35,14 @@ impl TimerMigrationReport {
     }
 }
 
-/// A custom timer copy split into the player's preferences and whether the copy must stay
 #[derive(Debug, Clone, PartialEq)]
 pub struct Split {
     pub prefs: TimerPreference,
     pub keep_copy: bool,
 }
 
-/// Split `custom` against its bundled `base` (none: the player added it) and every shipped version.
-/// A value becomes a preference only when it differs from `base` and no version ever shipped it;
-/// the copy stays only when its structure differs from `base` and from every shipped version
+/// A value becomes a preference only when it differs from `base` and no version shipped it; the copy
+/// stays only when its structure differs from `base` and every shipped version. `base` None = player-added.
 pub fn split_timer(
     boss_id: &str,
     custom: &BossTimerDefinition,
@@ -88,19 +77,15 @@ pub fn split_timer(
 // Migration
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// One custom file read and split
 #[derive(Default)]
 struct FileSplit {
     prefs: Vec<(String, TimerPreference)>,
-    /// The file with the removed copies taken out, when any were
     rewritten: Option<toml::Table>,
     removed: usize,
     pinned: Vec<(String, String, String)>,
 }
 
-/// Run once (marker in `user_dir`): move cosmetic edits of bundled timers out of the user's custom
-/// files into `prefs_path`. With `dry_run` nothing is written. An unreadable preferences file
-/// aborts before anything is written
+/// With `dry_run` nothing is written. An unreadable preferences file aborts before anything is written.
 pub fn migrate_timer_preferences(
     bundled_dir: &Path,
     user_dir: &Path,
@@ -213,7 +198,6 @@ fn file_name(path: &Path) -> String {
         .to_string()
 }
 
-/// `<file><BACKUP_SUFFIX>` holding `bytes`, unless a backup already exists
 fn backup(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let backup = path.with_file_name(format!("{}{BACKUP_SUFFIX}", file_name(path)));
     if backup.exists() {
@@ -232,8 +216,7 @@ fn collect_bundled(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Split every bundled timer copy in one user file. `bosses` gives the preference keys (area and
-/// boss names), `base_bosses` the timers the copies are compared with
+/// `bosses` gives the preference keys (area and boss names), `base_bosses` the timers compared with.
 fn split_file(
     path: &Path,
     bosses: &[super::BossEncounterDefinition],

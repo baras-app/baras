@@ -1,5 +1,3 @@
-//! One run's summary line: clock, kills, clear and timed-run result.
-
 use baras_types::history::{PullRow, RunSummary, RunTimer, TimerStart, difficulty_parts};
 
 use super::end_ms;

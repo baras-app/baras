@@ -1,10 +1,7 @@
-//! Names from the triggering log line that fill an effect's text placeholders.
-
 use crate::context::{IStr, resolve};
 use crate::dsl::Placeholders;
 
-/// Source, target, ability and effect names for `{source}`, `{target}`,
-/// `{ability}` and `{effect}` (the ability's name when no effect was logged)
+/// `{effect}` falls back to the ability's name when no effect was logged
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LogNames {
     pub source: IStr,
@@ -14,7 +11,6 @@ pub(super) struct LogNames {
 }
 
 impl LogNames {
-    /// Resolve the placeholders in display or alert `text`
     pub fn format(self, text: &str, stacks: u8) -> String {
         Placeholders {
             n: None,

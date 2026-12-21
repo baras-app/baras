@@ -17,8 +17,6 @@ use tokio::time::{Duration, sleep};
 const TAIL_SLEEP_DURATION: Duration = Duration::from_millis(30);
 const MAX_BACKOFF: Duration = Duration::from_secs(5);
 
-/// Calculate exponential backoff duration based on consecutive error count.
-/// Starts at TAIL_SLEEP_DURATION (30ms), doubles each time, caps at MAX_BACKOFF (5s).
 fn calculate_backoff(consecutive_errors: u32) -> Duration {
     let base_ms = TAIL_SLEEP_DURATION.as_millis() as u64;
     let multiplier = 2u64.saturating_pow(consecutive_errors.min(10));
@@ -36,12 +34,7 @@ impl Reader {
         Reader { path: file_path, state }
     }
 
-    /// Stream-parse log file, calling `on_event` for each parsed event.
-    ///
-    /// This avoids allocating a giant Vec of all events, keeping memory stable.
-    /// Returns the final byte position and event count.
-    ///
-    /// Note: `session_date` must be passed in to avoid deadlock when caller holds session lock.
+    /// `session_date` is passed in to avoid deadlock when the caller holds the session lock.
     pub fn read_log_file_streaming<F>(&self, session_date: chrono::NaiveDateTime, on_event: F) -> Result<(u64, usize)>
     where
         F: FnMut(CombatEvent),
@@ -50,11 +43,8 @@ impl Reader {
             .map(|(end_pos, _, event_count)| (end_pos, event_count))
     }
 
-    /// Stream-parse from `start_byte`, numbering lines from `start_line`
-    /// (same resume contract as `tail_log_file`: `start_line` is the number
-    /// given to the first line read). Returns the final byte position, the
-    /// next line number, and the event count. Used to consume a parse-worker
-    /// handoff region without going through the live tail loop.
+    /// `start_line` is the number given to the first line read (same resume contract as `tail_log_file`). Returns the
+    /// final byte position, the next line number, and the event count.
     pub fn read_log_file_streaming_from<F>(
         &self,
         session_date: chrono::NaiveDateTime,
@@ -79,7 +69,6 @@ impl Reader {
         let mut line_number = start_line;
         let mut start = 0usize;
 
-        // Parse line by line using memchr for fast newline detection
         for end in memchr_iter(b'\n', bytes) {
             if end > start {
                 let (line, _, _) = WINDOWS_1252.decode(&bytes[start..end]);
@@ -94,7 +83,6 @@ impl Reader {
             start = end + 1;
         }
 
-        // Handle final line without trailing newline
         if start < bytes.len() {
             let (line, _, _) = WINDOWS_1252.decode(&bytes[start..]);
             if let Some(event) = parser.parse_line(line_number, &line) {
@@ -110,12 +98,8 @@ impl Reader {
         Ok((end_pos, line_number, event_count))
     }
 
-    /// Tail a live log file, processing new lines as they are written.
-    ///
-    /// This method is designed to be "immortal" - it will never exit due to transient
-    /// I/O errors. Instead, it logs errors and retries with exponential backoff.
-    /// The only way this loop exits is via task abort (when stop_tailing is called)
-    /// or if the file cannot be opened/seeked initially.
+    /// Never exits on transient I/O errors (logs and retries with backoff); only via task abort or a failed initial
+    /// open/seek.
     pub async fn tail_log_file(self) -> std::result::Result<(), ReaderError> {
         const CRLF: &[u8] = b"\r\n";
         let file = File::open(&self.path).await.map_err(|source| ReaderError::OpenFile {
@@ -123,8 +107,6 @@ impl Reader {
             source,
         })?;
         let mut reader = BufReader::new(file);
-        // Initialize line number from subprocess parse result (if available)
-        // This ensures correct line numbering for events processed during tailing
         let mut line_number = self.state.read().await.current_line.unwrap_or(0);
         let pos = self.state.read().await.current_byte.unwrap_or(0);
 
@@ -148,18 +130,15 @@ impl Reader {
         let mut buf = Vec::new();
         let mut consecutive_errors = 0u32;
 
-        // Immortal loop - only exits via task abort
         loop {
             match reader.read_until(b'\n', &mut buf).await {
                 Ok(0) => {
-                    // No new data - tick combat state for wall-clock timeout
-                    consecutive_errors = 0; // Not an error, just no data yet
+                    consecutive_errors = 0;
                     self.state.write().await.tick();
                     sleep(TAIL_SLEEP_DURATION).await;
                 }
                 Ok(_) => {
-                    consecutive_errors = 0; // Reset on successful read
-                    // Only process if line is complete (ends with CRLF)
+                    consecutive_errors = 0;
                     if buf.ends_with(CRLF) {
                         let (line, _, _) = WINDOWS_1252.decode(&buf);
                         if let Some(event) = parser.parse_line(line_number, &line) {
@@ -170,10 +149,9 @@ impl Reader {
                         buf.clear();
                         line_number += 1;
                     }
-                    // Otherwise keep partial data, next read will append to it
                 }
                 Err(e) => {
-                    // Log the error but NEVER break - let the watcher handle file deletion
+                    // Never break: the watcher handles file deletion
                     consecutive_errors += 1;
                     let backoff = calculate_backoff(consecutive_errors);
                     tracing::warn!(
@@ -185,7 +163,6 @@ impl Reader {
                         "Read error during tailing, will retry"
                     );
                     sleep(backoff).await;
-                    // Continue - the loop is immortal
                 }
             }
         }

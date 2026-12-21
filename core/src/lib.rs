@@ -19,11 +19,9 @@ pub mod state;
 pub mod storage;
 pub mod timers;
 
-// Backward compatibility aliases
 pub use dsl as boss;
-pub use game_data as swtor_data; // Alias for backward compatibility
+pub use game_data as swtor_data;
 
-// Re-exports for convenience
 pub use combat_log::*;
 pub use context::watcher as directory_watcher;
 pub use dsl::AudioConfig;

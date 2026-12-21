@@ -1,5 +1,3 @@
-//! One-time moves of settings out of their old places in `config.toml`
-
 use super::config::{AppConfigExt, write_config};
 use super::error::ConfigError;
 use super::profile_store;
@@ -9,7 +7,6 @@ use std::path::Path;
 const BACKUP_NAME: &str = "config.toml.pre-profiles.bak";
 const DEFAULT_PROFILE: &str = "Default";
 
-/// The visibility flags from their old home in `overlay_settings`; `None` once `overlay_behavior` exists.
 pub(crate) fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
     if raw.contains_key("overlay_behavior") {
         return None;
@@ -24,8 +21,7 @@ pub(crate) fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
     })
 }
 
-/// Animations and the icon wipe were saved per profile: the open profile's values become the
-/// app-wide ones, once (`overlay_behavior` holds them from the next save on)
+/// Animations and the icon wipe were per profile: the open profile's values become app-wide, once.
 pub(crate) fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) {
     let saved = |key: &str| {
         raw.get("overlay_behavior")
@@ -47,10 +43,8 @@ pub(crate) fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) 
     }
 }
 
-/// Fill `config.profiles` from the profile files, migrating them out of `config.toml` first when it
-/// still holds them. Leaves at least one profile, exactly one default, and the live overlay settings
-/// taken from the active profile. When the migration fails the profiles from `config.toml` stay in
-/// memory and `profiles_pending_migration` keeps them in `config.toml` on every save this session.
+/// Leaves at least one profile, exactly one default, and live overlay settings from the active profile. If
+/// migration fails, `profiles_pending_migration` keeps the profiles in `config.toml` on every save.
 pub(crate) fn load_profiles(
     config: &mut AppConfig,
     raw: &toml::Table,
@@ -86,7 +80,6 @@ pub(crate) fn load_profiles(
     ensure_one_default(&mut config.profiles);
     config.ensure_active_profile();
     if config.profiles_pending_migration {
-        // The live settings are the newest copy of the open profile
         config.sync_active_profile();
     } else if let Some(profile) = config.active_profile() {
         config.overlay_settings = profile.settings.clone();
@@ -94,7 +87,6 @@ pub(crate) fn load_profiles(
     result
 }
 
-/// No default → the first profile; several (hand-edited files) → the first of them
 fn ensure_one_default(profiles: &mut [OverlayProfile]) {
     let first = profiles.iter().position(|p| p.is_default).unwrap_or(0);
     for (i, profile) in profiles.iter_mut().enumerate() {
@@ -102,7 +94,6 @@ fn ensure_one_default(profiles: &mut [OverlayProfile]) {
     }
 }
 
-/// Move profiles and the live overlay settings out of `config.toml` into one file per profile.
 /// `config.toml` is backed up first and rewritten only once every profile file is written.
 pub fn migrate(config: &mut AppConfig, raw: &toml::Table, dir: &Path, config_path: &Path) -> Result<(), ConfigError> {
     let backup = config_path.with_file_name(BACKUP_NAME);
@@ -135,7 +126,6 @@ pub fn migrate(config: &mut AppConfig, raw: &toml::Table, dir: &Path, config_pat
         profile.order = i as u16;
         profile.is_default = profile.name == active;
         if profile.is_default {
-            // The live settings are the newest copy of the open profile
             profile.settings = config.overlay_settings.clone();
         }
         for (role, name) in &role_defaults {
@@ -205,12 +195,10 @@ mod tests {
         legacy_overlay_effects(&mut cfg, &toml::Table::new());
         assert!(cfg.overlay_behavior.animations && !cfg.overlay_behavior.icon_wipe);
 
-        // Once saved app-wide, a profile's old value is ignored
         let saved: toml::Table = toml::from_str("[overlay_behavior]\nanimations = false\nicon_wipe = true\n").unwrap();
         cfg.overlay_behavior = toml::from_str("animations = false\nicon_wipe = true\n").unwrap();
         legacy_overlay_effects(&mut cfg, &saved);
         assert!(!cfg.overlay_behavior.animations && cfg.overlay_behavior.icon_wipe);
-        // And the per-profile copy is never written back
         assert!(!toml::to_string(&cfg.overlay_settings).unwrap().contains("animations"));
     }
 
@@ -228,7 +216,6 @@ mod tests {
         s
     }
 
-    /// A pre-migration config.toml: profiles and live settings inline
     fn old_config(
         dir: &Path,
         profiles: &[(&str, &str)],
@@ -345,12 +332,10 @@ mod tests {
         let (config, result) = run(&path, &dir);
         assert!(result.is_err());
         assert_eq!(std::fs::read(&path).unwrap(), original);
-        // Still usable this session, from what config.toml held
         assert_eq!(config.profiles.len(), 1);
         assert!(config.profiles[0].is_default);
         assert_eq!(config.active_profile_name.as_deref(), Some("A"));
 
-        // A save later this session keeps the profiles in config.toml: they live nowhere else yet
         let mut config = config;
         config.overlay_settings.overlay_font_family = "moved".into();
         let _ = config.save_to(&path, &dir);

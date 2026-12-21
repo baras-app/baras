@@ -21,15 +21,14 @@ fn path(config_path: &Path) -> PathBuf {
     config_path.with_file_name(FILE_NAME)
 }
 
-/// Whether `config.toml` as written still holds the credentials
 pub(crate) fn in_config(raw: &toml::Table) -> bool {
     raw.get("parsely")
         .and_then(toml::Value::as_table)
         .is_some_and(|t| KEYS.iter().any(|k| t.contains_key(*k)))
 }
 
-/// Fill the credentials from `.parsely`, unless `config.toml` still holds them: those are
-/// newer (only an older version writes them there) and move out on the next config write.
+/// Unless `config.toml` still holds them: those are newer (only an older version writes them there) and
+/// move out on the next config write.
 pub fn load(parsely: &mut ParselySettings, raw: &toml::Table, config_path: &Path) {
     if in_config(raw) {
         return;
@@ -44,7 +43,6 @@ pub fn load(parsely: &mut ParselySettings, raw: &toml::Table, config_path: &Path
     }
 }
 
-/// Drop the credentials from the `config.toml` table
 pub(crate) fn strip(table: &mut toml::Table) {
     if let Some(t) = table.get_mut("parsely").and_then(toml::Value::as_table_mut) {
         KEYS.iter().for_each(|k| {
@@ -53,7 +51,7 @@ pub(crate) fn strip(table: &mut toml::Table) {
     }
 }
 
-/// Write `.parsely` when its bytes would change. No file is created for empty credentials.
+/// Only when its bytes would change; no file for empty credentials.
 pub fn write(config_path: &Path, parsely: &ParselySettings) -> Result<(), ConfigError> {
     let file = path(config_path);
     let creds = Credentials {

@@ -15,26 +15,17 @@ use crate::game_data::{channel_proc, channel_proc_effects, channel_secs, channel
 /// Hits on one target this close together are one tick (both weapons); a
 /// press ending this close to its full length is full (pressed on the last tick)
 pub(super) const TICK_MERGE_SECS: f32 = 0.15;
-/// Ticks are looked for up to this multiple of the channel's base length
 const WINDOW_CAP: f32 = 1.5;
-/// A proc removed this close to the press was consumed by it
 const PROC_MATCH_SECS: f32 = 0.1;
 
-/// A player's channel lines: ticks, end events and consumed procs
 #[derive(Debug, Default)]
 pub(super) struct ChannelEvents {
-    /// Ability id → (time, target id) of its damage/heal lines, ascending
     pub ticks: HashMap<i64, Vec<(f32, i64)>>,
-    /// Ability id → (AbilityCancel/AbilityInterrupt time, is interrupt), ascending
     pub ends: HashMap<i64, Vec<(f32, bool)>>,
-    /// Proc effect id → times it was removed from the player, ascending
     pub procs: HashMap<i64, Vec<f32>>,
 }
 
 impl EncounterQuery<'_> {
-    /// Channel lines of `ids` cast by `source_name`, and the removals of
-    /// channel procs from them, from the `log` table (pre-combat rows have
-    /// negative times) narrowed by `time_condition`
     pub(super) async fn query_channel_events(
         &self,
         source_name: &str,
@@ -82,7 +73,6 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// Ability ids among `presses` that are channels with a known tick count
 pub(super) fn channel_ids(presses: &[(f32, i64)]) -> Vec<i64> {
     let mut ids: Vec<i64> = presses
         .iter()
@@ -94,8 +84,6 @@ pub(super) fn channel_ids(presses: &[(f32, i64)]) -> Vec<i64> {
     ids
 }
 
-/// How one press ended: the time and whether an interrupt ended it; None
-/// when nothing ended it before its cap (it ran in full)
 fn press_end(time: f32, id: i64, next: Option<f32>, events: &ChannelEvents) -> Option<(f32, bool)> {
     let cap = time + channel_secs(id)? * WINDOW_CAP;
     let own = events
@@ -110,7 +98,6 @@ fn press_end(time: f32, id: i64, next: Option<f32>, events: &ChannelEvents) -> O
     }
 }
 
-/// Spacings between consecutive ticks on each target in `[from, until)`
 fn target_spacings(ticks: &[(f32, i64)], from: f32, until: f32, out: &mut Vec<f32>) {
     let mut last: HashMap<i64, f32> = HashMap::new();
     for &(t, target) in &ticks[ticks.partition_point(|x| x.0 < from)..] {
@@ -126,9 +113,8 @@ fn target_spacings(ticks: &[(f32, i64)], from: f32, until: f32, out: &mut Vec<f3
     }
 }
 
-/// `presses`: on-GCD (time, ability id), chronological; `gcd`: the player's
-/// measured GCD, scaling the data interval when no ticks could be measured.
-/// Output aligned with `presses`; None for abilities without a tick count.
+/// `presses`: on-GCD (time, ability id), chronological; `gcd` scales the data interval when no ticks were
+/// measured. Output aligned with `presses`; None for abilities without a tick count.
 pub(super) fn classify_channels(presses: &[(f32, i64)], events: &ChannelEvents, gcd: f32) -> Vec<Option<ChannelPress>> {
     let ends: Vec<Option<(f32, bool)>> = presses
         .iter()
@@ -136,7 +122,6 @@ pub(super) fn classify_channels(presses: &[(f32, i64)], events: &ChannelEvents, 
         .map(|(i, &(time, id))| press_end(time, id, presses.get(i + 1).map(|n| n.0), events))
         .collect();
 
-    // Per ability: median spacing of same-target ticks over its presses
     let mut spacings: HashMap<i64, Vec<f32>> = HashMap::new();
     for (i, &(time, id)) in presses.iter().enumerate() {
         if let (Some(secs), Some(_), Some(ticks)) = (channel_secs(id), channel_ticks(id), events.ticks.get(&id)) {
@@ -201,9 +186,7 @@ fn median(mut values: Vec<f32>) -> Option<f32> {
 mod tests {
     use super::*;
 
-    /// 3.0s channel, 4 ticks
     const INNERVATE: i64 = 1104395005591552;
-    /// 3.0s channel, 7 ticks; 4 with Flame Engine consumed
     const HEAVY_FLAMETHROWER: i64 = 4502852303060992;
     const FLAME_ENGINE: i64 = 3182025305489408;
     const OTHER: i64 = 1;
@@ -278,7 +261,6 @@ mod tests {
 
     #[test]
     fn target_walking_out_is_not_a_clip() {
-        // Only two ticks land, nothing ended the channel early
         let c = first(&[(0.0, INNERVATE), (2.6, OTHER)], &events(on(9, &[0.0, 0.85]), &[]));
         assert_eq!((c.outcome, c.ticks), (ChannelOutcome::Full, 4));
     }
@@ -300,7 +282,6 @@ mod tests {
 
     #[test]
     fn no_ticks_scales_data_interval_by_gcd() {
-        // 1.0s data interval at a 1.4s GCD: 0.933s, 2.8s channel
         let c = first(&[(0.0, INNERVATE), (2.0, OTHER)], &events(Vec::new(), &[]));
         assert!((c.expected_secs - 2.8).abs() < 0.01);
         assert_eq!((c.outcome, c.ticks), (ChannelOutcome::Clipped, 3));
@@ -322,7 +303,6 @@ mod tests {
 
     #[test]
     fn mirror_class_proc_is_entered() {
-        // Pulse Cannon with Pulse Engine
         assert_eq!(channel_proc(4547064696406016), Some((3172602147241984, 4)));
     }
 

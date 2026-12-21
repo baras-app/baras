@@ -1,7 +1,4 @@
-//! Replay tab: cast bars and effect windows, keyed by entity instance.
-//!
-//! Cast lengths come from datamined base times (no alacrity); the log decides
-//! when a cast actually stopped.
+//! Replay tab: cast bars and effect windows. Cast lengths are datamined base times (no alacrity).
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -12,7 +9,6 @@ use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, REMOVE_EFFECT};
 use super::*;
 use crate::game_data::{cast_secs, channel_secs, correct_apply_charges, effect_id, effect_type_id, is_off_gcd};
 
-/// Effect windows shorter than this are not worth an icon
 const MIN_EFFECT_SECS: f32 = 0.1;
 /// A cancel with more than this share of the cast left counts as an interruption
 const CANCEL_SLACK: f32 = 0.2;
@@ -20,7 +16,6 @@ const CANCEL_SLACK: f32 = 0.2;
 /// the last one used at 0:00
 const PRECAST_SECS: f32 = 1.5;
 
-/// Records a stack count on an effect window when it differs from the last one
 fn set_stacks(effect: &mut ReplayEffect, t: f32, stacks: u8) {
     let last = effect.stacks.last().map_or(1, |(_, n)| *n);
     if stacks != last && (stacks > 1 || !effect.stacks.is_empty()) {
@@ -57,15 +52,12 @@ impl EncounterQuery<'_> {
 
         let mut activations: Vec<ReplayActivation> = Vec::new();
         let mut casts: Vec<ReplayCast> = Vec::new();
-        // Entity → its cast still running
         let mut casting: HashMap<i64, usize> = HashMap::new();
         let mut effects: Vec<ReplayEffect> = Vec::new();
-        // (effect, target, source) → its open window
         let mut open: HashMap<(i64, i64, i64), usize> = HashMap::new();
         let mut started = false;
-        // Abilities used before the pull are the first activations and casts
-        // pushed: per activation its timestamp and cast length, per cast its
-        // timestamp. Placed in time once the pull's own timestamp is known.
+        // Abilities used before the pull: per activation its timestamp and cast length, per cast its timestamp;
+        // placed in time once the pull's own timestamp is known.
         let mut early_uses: Vec<(i64, f32)> = Vec::new();
         let mut early_casts: Vec<i64> = Vec::new();
         let mut pull_ms: Option<i64> = None;
@@ -78,7 +70,6 @@ impl EncounterQuery<'_> {
             let charges = col_i32(batch, 10)?;
             let stamps = col_timestamp_ms(batch, 11)?;
             for i in 0..batch.num_rows() {
-                // Before the pull everything happens at 0:00 for now
                 let Some((t, before)) = super::replay::replay_time(times[i], &mut started) else {
                     continue;
                 };
@@ -167,7 +158,6 @@ impl EncounterQuery<'_> {
                 }
                 if kinds[i] == APPLY_EFFECT {
                     let stacks = correct_apply_charges(id, stacks);
-                    // A re-apply refreshes the window already open
                     if let Some(w) = open.get(&key) {
                         set_stacks(&mut effects[*w], t, stacks);
                     }
@@ -232,13 +222,11 @@ impl EncounterQuery<'_> {
                 .unwrap_or(f32::NEG_INFINITY);
         }
         for (cast, stamp) in casts.iter_mut().zip(&early_casts) {
-            // Pushed at 0:00, so its nominal end is its length
             let secs = cast.nominal_end;
             match before_pull(*stamp).filter(|at| at + secs > 0.0) {
                 Some(at) => {
                     cast.start = at;
                     cast.nominal_end = at + secs;
-                    // Still cut short where an interrupt or the next ability cut it
                     cast.end = cast.end.min(cast.nominal_end);
                 }
                 None => cast.end = cast.start,

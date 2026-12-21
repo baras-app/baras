@@ -1,5 +1,3 @@
-//! What entering an area installs: its bosses and its `[area]` rules
-
 use std::path::Path;
 
 use super::{AreaIndex, LoadedBoss, OperationTimerStart, TrashCombatEnd, load_area_bosses, load_area_config};
@@ -20,8 +18,7 @@ impl From<Vec<LoadedBoss>> for AreaDefinitions {
     }
 }
 
-/// An area's definitions (see `load_area_bosses`). The rules come only from
-/// the area's own file, never the training dummy fallback.
+/// The rules come only from the area's own file, never the training dummy fallback.
 pub fn load_area_definitions(
     index: &AreaIndex,
     area_id: i64,

@@ -3,29 +3,24 @@ use std::collections::VecDeque;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
-/// Sliding window length for "recent" incoming damage rates
+/// "Recent" incoming damage window
 pub const INCOMING_DAMAGE_WINDOW_SECS: i64 = 20;
 
-/// One attacker row for the Incoming Damage overlay.
-/// Live: rate is windowed DTPS; finalized summaries: rate is encounter-wide DTPS.
+/// Live: rate is windowed DTPS; finalized summaries: encounter-wide DTPS.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IncomingDamageRow {
     pub entity_id: i64,
     pub name: String,
-    /// Effective DTPS from this source
+    /// Effective DTPS
     pub rate: i64,
-    /// Effective damage taken from this source over the whole encounter
     pub total: i64,
 }
 
-/// Tracks damage taken by the local player, attributed per source entity.
-/// Rate is computed over a short sliding window (who is on you *right now*),
-/// totals accumulate for the whole encounter.
+/// Rate over a short sliding window (who is on you *right now*), totals for the whole encounter.
 #[derive(Debug, Clone, Default)]
 pub struct IncomingDamageTracker {
-    /// Encounter-total effective damage per source entity
     totals: hashbrown::HashMap<i64, i64>,
-    /// Recent hits: (timestamp, source entity id, effective damage)
+    /// (timestamp, source entity id, effective damage)
     window: VecDeque<(NaiveDateTime, i64, i32)>,
 }
 
@@ -43,8 +38,7 @@ impl IncomingDamageTracker {
         }
     }
 
-    /// Per-source (rate, total) sorted by rate then total, descending.
-    /// `now` anchors the sliding window (game time, not wall clock).
+    /// Sorted by rate then total, descending. `now` is game time, not wall clock.
     pub fn snapshot(&self, now: NaiveDateTime) -> Vec<(i64, i64, i64)> {
         let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
         let mut window_sums: hashbrown::HashMap<i64, i64> = hashbrown::HashMap::new();
@@ -65,7 +59,6 @@ impl IncomingDamageTracker {
         rows
     }
 
-    /// Encounter-total effective damage per source entity
     pub(crate) fn totals(&self) -> &hashbrown::HashMap<i64, i64> {
         &self.totals
     }

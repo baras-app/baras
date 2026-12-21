@@ -11,10 +11,8 @@ pub struct AreaInfo {
     #[serde(default)]
     pub server: String,
     pub entered_at: Option<NaiveDateTime>,
-    /// Line number of the AreaEntered event in the combat log.
-    /// Used for per-encounter Parsely uploads.
+    /// For per-encounter Parsely uploads
     pub entered_at_line: Option<u64>,
-    /// Monotonic counter incremented on every area transition (even re-entering the same area).
-    /// Used to detect phase boundaries for encounter history grouping.
+    /// Incremented on every area transition (even re-entering the same area); marks encounter history phase boundaries.
     pub generation: u64,
 }

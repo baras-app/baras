@@ -1,5 +1,3 @@
-//! Raid overview and related aggregate queries.
-
 use std::collections::HashMap;
 
 use super::*;
@@ -11,7 +9,6 @@ fn id_list(ids: &phf::Set<i64>) -> String {
 }
 
 impl EncounterQuery<'_> {
-    /// Shielding given per caster, from the parse-time `shield_credits` column.
     async fn query_shield_attribution(&self, time_range: Option<&TimeRange>) -> Result<HashMap<String, f64>, String> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -36,7 +33,6 @@ impl EncounterQuery<'_> {
         Ok(given)
     }
 
-    /// Revive times per player (the player is the event's source), in order
     async fn revives_by_player(&self) -> Result<HashMap<i64, Vec<f32>>, String> {
         let batches = self
             .sql(&format!(
@@ -55,11 +51,6 @@ impl EncounterQuery<'_> {
         Ok(revives)
     }
 
-    /// Infer friend/enemy factions for a PvP encounter by replaying stored
-    /// player-to-player damage/heal events through the faction tracker, in log
-    /// order — same semantics as live inference. Runs over the whole encounter
-    /// (not the selected time range) so classification converges regardless of
-    /// the viewed window. Returns a name → faction map.
     /// The local player is the source of EnterCombat (only logged for them).
     async fn query_local_player_id(&self) -> Result<Option<i64>, String> {
         let batches = self
@@ -115,10 +106,6 @@ impl EncounterQuery<'_> {
             .collect())
     }
 
-    /// Query raid overview - aggregated stats per player across all metrics.
-    /// Returns damage dealt, threat, damage taken, absorbed, and healing for each player.
-    /// For PvP encounters (`pvp = true`), rows carry a friend/enemy faction and
-    /// are sorted friendlies-first, each side by damage descending.
     pub async fn query_raid_overview(
         &self,
         time_range: Option<&TimeRange>,
@@ -128,32 +115,22 @@ impl EncounterQuery<'_> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
-        // Use milliseconds as base to match MetricAccumulator precision
         let duration_ms = (duration_secs.unwrap_or(1.0).max(0.001) * 1000.0).round() as i64;
 
-        // Query shield attribution
         let shielding_given = self.query_shield_attribution(time_range).await.unwrap_or_default();
 
-        // Threat floored at 0 per player (matches the group chart)
+        // Floored at 0 per player (matches the group chart)
         let mut threat: HashMap<String, f64> = HashMap::new();
         for (name, _, gained) in self.floored_threat(1.0, &time_filter).await? {
             *threat.entry(name).or_default() += gained;
         }
 
-        // Friend/enemy classification (PvP only)
         let factions = if pvp {
             self.query_pvp_factions().await.unwrap_or_default()
         } else {
             HashMap::new()
         };
 
-        // CTE-based query to aggregate multiple metrics per player
-        // participants: all unique source names (players who did anything)
-        // damage_dealt: sum of dmg_amount WHERE source = player
-        // threat: floored per player in Rust (floored_threat), not summed here
-        // damage_taken: sum of dmg_amount WHERE target = player
-        // absorbed: sum of dmg_absorbed WHERE target = player
-        // healing: sum of heal_amount WHERE source = player
         let batches = self
             .sql(&format!(
                 r#"
@@ -261,7 +238,6 @@ impl EncounterQuery<'_> {
             ))
             .await?;
 
-        // Damage into bosses, classified when the event was parsed (like the live boss DPS metric)
         let boss_batches = self
             .sql(&format!(
                 "SELECT source_name, CAST(SUM(dmg_amount) AS DOUBLE) FROM events \
@@ -309,7 +285,6 @@ impl EncounterQuery<'_> {
                 let name = names[i].clone();
                 let shield_total = shielding_given.get(&name).copied().unwrap_or(0.0);
                 let threat_total = threat.get(&name).copied().unwrap_or(0.0);
-                // Include shielding in healing totals (shields are pre-emptive healing)
                 let healing_total = healing_totals[i] + shield_total;
                 let healing_effective = healing_effectives[i] + shield_total;
                 let healing_pct = pct(healing_effective, healing_total);
@@ -357,7 +332,6 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // PvP: friendlies first, then enemies, then unclassified — each by damage desc
         if pvp {
             results.sort_by(|a, b| {
                 let rank = |r: &RaidOverviewRow| match r.faction {
@@ -376,13 +350,7 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Query player deaths in the encounter.
-    /// Returns a list of player deaths ordered by time.
-    /// For PvP encounters (`pvp = true`), deaths carry the victim's faction and
-    /// flags for local-player deaths and killing blows.
     pub async fn query_player_deaths(&self, pvp: bool) -> Result<Vec<PlayerDeath>, String> {
-        // Death events are identified by effect_id::DEATH
-        // and target_entity_type = 'Player' or 'Companion'
         let sql = format!(
             r#"
             SELECT
@@ -425,7 +393,6 @@ impl EncounterQuery<'_> {
                 results.push(PlayerDeath {
                     faction: factions.get(&name).copied(),
                     is_local,
-                    // Killing blow by the local player (own deaths don't count)
                     local_kill: !is_local && local_id.is_some_and(|id| source_ids[i] == id),
                     revive_time_secs: revives
                         .get(&target_ids[i])
@@ -440,20 +407,14 @@ impl EncounterQuery<'_> {
         Ok(results)
     }
 
-    /// Query final health state of all NPC instances in the encounter.
-    /// Partitions by target_id (unique instance), bosses first, then by max_hp DESC.
-    /// Only rows with a combat time are considered (matches the combat log view).
-    /// TargetSet/TargetCleared/RemoveEffect rows are ignored: they can't change HP,
-    /// and a boss reset emits them at full HP right as the encounter ends.
-    ///
-    /// Uses FIRST appearance for max_hp (avoids SWTOR combat log bug where AoE events
-    /// can report incorrect max_hp from other entities).
+    /// Per target_id, bosses first, then max_hp DESC; only rows with a combat time. TargetSet/TargetCleared/
+    /// RemoveEffect are ignored: a boss reset emits them at full HP right as the encounter ends. max_hp from the
+    /// FIRST appearance: AoE events can report another entity's max_hp (SWTOR log bug).
     pub async fn query_npc_health(&self, time_range: Option<&TimeRange>) -> Result<Vec<NpcHealthRow>, String> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
 
-        // Death/damage events can trail slightly after combat exit; give a 2s buffer
         let death_time_filter = time_range
             .map(|tr| format!("AND {}", TimeRange::new(tr.start, tr.end + 2.0).sql_filter()))
             .unwrap_or_default();
@@ -522,7 +483,6 @@ impl EncounterQuery<'_> {
 
             for i in 0..batch.num_rows() {
                 let max_hp = max_hps[i];
-                // If the NPC has a death record, final HP is 0 regardless of last event
                 let final_hp = if death_times[i].is_some() { 0 } else { hps[i].max(0) };
                 let pct = if max_hp > 0 {
                     (final_hp as f32 / max_hp as f32) * 100.0

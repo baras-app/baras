@@ -4,10 +4,8 @@ use crate::encounter::{EncounterState, mechanics};
 use crate::signal_processor::{GameSignal, trigger_eval};
 use crate::state::SessionCache;
 
-/// Detect boss encounters via entity class ID or an optional encounter_trigger.
-/// Entity-based detection runs first; trigger-based detection is a fallback.
+/// Entity-based detection runs first; encounter_trigger is a fallback.
 pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
-    // Gather state from immutable borrow first
     let entities_to_check = [&event.source_entity, &event.target_entity];
     // Only NPCs registered in the encounter (engaged in combat) count
     let registered = {
@@ -33,11 +31,8 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     }
 
     // ─── Trigger-based detection ──────────────────────────────────────────
-    // Uses encounter_trigger (effect_applied / effect_removed / ability_cast / damage_taken / threat_modified).
-    // If the definition also has encounter_trigger_fallback_secs, the match is deferred:
-    // the index is marked pending and activation waits for the timeout window to pass
-    // without a more-specific trigger firing. This lets two definitions share the same
-    // event type and distinguish by the presence/absence of a specific value.
+    // With encounter_trigger_fallback_secs the match is deferred until the window passes without a more-specific
+    // trigger, so two definitions can share an event type and differ by a specific value.
     let (immediate_idx, pending_idx) = {
         let enc = cache.current_encounter();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
@@ -86,8 +81,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     }
 
     // ─── Fallback timeout detection ───────────────────────────────────────
-    // Fires after N seconds only if the definition's encounter_trigger was seen
-    // (marked pending above) but no higher-priority trigger claimed the encounter.
+    // Only if the encounter_trigger was seen (pending above) and no higher-priority trigger claimed the encounter.
     let fallback_idx = {
         let enc = cache.current_encounter();
         if enc.ident.boss_encounter_triggers_pending.is_empty() {
@@ -113,19 +107,16 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     }
 }
 
-/// Try to detect which boss encounter is active based on an NPC class ID.
-/// Only matches entities with `triggers_encounter=true` (defaults to `is_boss`).
-/// This allows non-boss NPCs to trigger encounter detection for areas where
-/// groups may wipe before reaching the actual boss.
+/// Matches entities with `triggers_encounter` (defaults to `is_boss`), so trash can detect areas where groups wipe
+/// before the boss.
 fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<usize> {
     let enc = cache.current_encounter_mut();
 
-    // If already tracking a boss, don't switch mid-fight
+    // Never switch mid-fight
     if enc.active_boss_idx().is_some() {
         return enc.active_boss_idx();
     }
 
-    // Search definitions for matching trigger entity (skip disabled bosses)
     for (idx, def) in enc.boss_definitions().iter().enumerate() {
         if def.enabled && def.encounter_trigger_ids().any(|id| id == npc_class_id) {
             enc.ident.set_active_boss_idx(Some(idx));
@@ -136,8 +127,7 @@ fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<
     None
 }
 
-/// Activate a boss encounter by definition index (for trigger-based detection).
-/// Returns true if activated, false if a boss is already active or no encounter exists.
+/// False if a boss is already active or no encounter exists.
 fn activate_boss_by_idx(cache: &mut SessionCache, idx: usize) -> bool {
     let enc = cache.current_encounter_mut();
     if enc.active_boss_idx().is_some() {
@@ -147,7 +137,6 @@ fn activate_boss_by_idx(cache: &mut SessionCache, idx: usize) -> bool {
     true
 }
 
-/// Shared activation logic for both entity-based and trigger-based detection.
 /// Assumes the active boss index has already been set on the encounter.
 fn activate_boss(
     idx: usize,

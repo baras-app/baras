@@ -1,14 +1,9 @@
-//! Normalization tests.
-//!
-//! The names are synthetic, but cover the punctuation and accents SWTOR allows.
-
 use super::normalize::{edit_distance, normalize, similarity};
 
 #[test]
 fn strips_log_decoration() {
     assert_eq!(normalize("@Test Alpha#101"), "TESTALPHA");
     assert_eq!(normalize("@Test Bravo#102"), "TESTBRAVO");
-    // Undecorated input is left alone beyond the usual folding.
     assert_eq!(normalize("Test Alpha"), "TESTALPHA");
 }
 
@@ -20,7 +15,6 @@ fn folds_accents_seen_in_player_names() {
     assert_eq!(normalize("Éxample"), "EXAMPLE");
     assert_eq!(normalize("Földgåme"), "FOLDGAME");
     assert_eq!(normalize("Bõt"), "BOT");
-    // The stroke is part of the letter, not a diacritic, but it folds the same.
     assert_eq!(normalize("Højdepunkt"), "HOJDEPUNKT");
     assert_eq!(normalize("ØRNEN"), "ORNEN");
 }
@@ -37,7 +31,6 @@ fn drops_separators_the_ui_renders_inconsistently() {
 
 #[test]
 fn ocr_output_and_log_name_converge() {
-    // What the frame shows, uppercased by the game, versus what the log records.
     assert_eq!(normalize("T'EST ALPHA"), normalize("@T'est Alpha#123456"));
     assert_eq!(normalize("TEST BRAVO"), normalize("@Test Bravo#1"));
     assert_eq!(normalize("TEST CHARLIE"), normalize("@Test Charlie#1"));
@@ -45,10 +38,8 @@ fn ocr_output_and_log_name_converge() {
 
 #[test]
 fn digits_are_dropped_because_names_cannot_contain_them() {
-    // Trailing digits are icon fragments from the edge of the crop, never part
-    // of a SWTOR name.
-    // Only the digit goes; the stray 'K' is a letter and could belong to a real
-    // name, so edit distance deals with it rather than normalization.
+    // Trailing digits are icon fragments from the crop edge, never part of a SWTOR name. The stray 'K'
+    // could belong to a real name, so edit distance deals with it.
     assert_eq!(normalize("TESTALPHA8K"), "TESTALPHAK");
     assert_eq!(normalize("TEST BRAVO6"), "TESTBRAVO");
     assert_eq!(normalize("3TEST4CHARLIE5"), "TESTCHARLIE");
@@ -72,7 +63,6 @@ fn folding_is_idempotent() {
 
 #[test]
 fn distinct_players_do_not_collide() {
-    // Every player must remain distinguishable after normalization.
     let group = [
         "Test Alpha",
         "Brávo Tank",
@@ -107,9 +97,7 @@ fn edit_distance_basics() {
     assert_eq!(edit_distance("ABC", ""), 3);
     assert_eq!(edit_distance("", "ABC"), 3);
     assert_eq!(edit_distance("ABC", "ABC"), 0);
-    // One substitution.
     assert_eq!(edit_distance("TESTALPHA", "TESTALPHB"), 1);
-    // One deletion.
     assert_eq!(edit_distance("HOTEL", "HOTL"), 1);
 }
 

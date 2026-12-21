@@ -6,9 +6,8 @@ use std::path::Path;
 use super::BossEncounterDefinition;
 use super::loader::parse_bosses_file;
 
-/// The bosses in a file the editor is about to write back: none when it does not exist yet, an
-/// error (refuse the edit) when it cannot be read. Opens files the live loader rejects for a
-/// dynamic timer conflict, so the editor can fix them
+/// None when the file doesn't exist yet, an error (refuse the edit) when unreadable. Opens files the live
+/// loader rejects for a dynamic timer conflict, so the editor can fix them.
 pub fn load_bosses_for_edit(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     if !path.exists() {
         return Ok(Vec::new());

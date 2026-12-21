@@ -1,12 +1,8 @@
-//! CombatEvent to GameSignal conversion (no state changes)
-
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::game_data::{correct_apply_charges, effect_id, effect_type_id};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-/// Emit signals for effect application/removal/charge changes.
-/// Pure transformation - no encounter state modification.
 pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     match event.effect.type_id {
         effect_type_id::APPLYEFFECT => {
@@ -91,20 +87,14 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     }
 }
 
-/// Emit signals for ability activations and target changes.
-/// Resolves the actual target from encounter state when the combat log
-/// reports self-targeting (which SWTOR does for most AbilityActivate events).
 pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut Vec<GameSignal>) {
     let eid = event.effect.effect_id;
 
-    // Ability activation
     if eid == effect_id::ABILITYACTIVATE {
         let source_id = event.source_entity.log_id;
         let raw_target_id = event.target_entity.log_id;
 
-        // Resolve actual target: SWTOR reports self as target for most abilities.
-        // When target == source or target == 0, look up the caster's real target
-        // from the encounter's tracked target state.
+        // SWTOR logs self (or 0) as the target for most AbilityActivate lines: use the caster's tracked target
         let is_self_or_empty = raw_target_id == 0 || raw_target_id == source_id;
         let (target_id, target_entity_type, target_name, target_npc_id) = if is_self_or_empty {
             let enc = cache.current_encounter();
@@ -114,7 +104,6 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
                 } else if let Some(npc) = enc.roster.npcs.get(&resolved_id) {
                     (resolved_id, npc.entity_type, npc.name, npc.class_id)
                 } else {
-                    // Target exists but not in our roster — use source info as fallback
                     (
                         source_id,
                         event.source_entity.entity_type,
@@ -123,7 +112,6 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
                     )
                 }
             } else {
-                // No encounter or no target tracked — default to self
                 (
                     source_id,
                     event.source_entity.entity_type,
@@ -167,18 +155,13 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
     }
 }
 
-/// Emit signals for damage events (tank buster detection, raid-wide damage, etc.).
-/// Pure transformation - no encounter state modification.
 pub fn emit_damage_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
-    // Only emit for damage during APPLYEFFECT
     if event.effect.type_id != effect_type_id::APPLYEFFECT || event.effect.effect_id != effect_id::DAMAGE {
         return;
     }
 
-    // Require a target. The source may be Empty (environmental damage logs
-    // `[]` as source); it passes through with log_id/class_id 0 so triggers
-    // can match it with `source = { selector = [0] }`, mirroring the
-    // raw-event path used by phases and victory triggers.
+    // Environmental damage logs `[]` as source; it passes through with log_id 0 so triggers can match `source = {
+    // selector = [0] }`
     if event.target_entity.entity_type == EntityType::Empty {
         return;
     }
@@ -201,18 +184,12 @@ pub fn emit_damage_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     });
 }
 
-/// Emit signals for healing events (for effect refresh on heal completion).
-/// Pure transformation - no encounter state modification.
 pub fn emit_healing_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
-    // Only emit for heals during APPLYEFFECT
     if event.effect.type_id != effect_type_id::APPLYEFFECT || event.effect.effect_id != effect_id::HEAL {
         return;
     }
 
-    // Require a target. The source may be Empty (environmental damage logs
-    // `[]` as source); it passes through with log_id/class_id 0 so triggers
-    // can match it with `source = { selector = [0] }`, mirroring the
-    // raw-event path used by phases and victory triggers.
+    // Environmental `[]` sources pass through with log_id 0, as for damage
     if event.target_entity.entity_type == EntityType::Empty {
         return;
     }
@@ -233,10 +210,7 @@ pub fn emit_healing_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     });
 }
 
-/// Emit signals for threat modification events (MODIFYTHREAT and TAUNT).
-/// Pure transformation - no encounter state modification.
 pub fn emit_threat_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
-    // MODIFYTHREAT and TAUNT are EVENT type events distinguished by effect_id
     if event.effect.type_id != effect_type_id::EVENT {
         return;
     }

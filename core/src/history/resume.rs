@@ -1,15 +1,10 @@
 //! Recovery for logs that start mid-session.
-//!
 //! After a crash or disconnect the game resumes logging into a new file
 //! without the `AreaEntered` and `DisciplineChanged` lines it writes on
 //! entry, because the player never re-entered the area. The previous log's
 //! history file remembers the area it ended in (an instanced visit, or the
 //! open-world area it was roaming) and who was playing; once the new log
-//! shows that player and an NPC carrying the area's id prefix, both lines
-//! can be replayed. An area that showed no NPC before the cut has no prefix
-//! to check and resumes on the player alone: nothing else starts a log
-//! without its entry lines (switching logging on writes them), so the
-//! player is still where the log directly before left off.
+//! shows that player and an NPC carrying the area's id prefix, both lines can be replayed.
 
 use std::path::Path;
 
@@ -27,25 +22,19 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 
 /// Reconnecting takes minutes; past this the prefix may belong to another instance.
 const MAX_RESUME_GAP_SECS: i64 = 2 * 3600;
-/// The first history version that recorded leaving an instance (roaming)
 const ROAMING_SINCE: u32 = 8;
 
 pub struct AreaResume {
-    /// Filename of the log being resumed
     previous: String,
     visit: InstanceVisit,
     player: WorkerPlayerDiscipline,
-    /// Last activity recorded for the previous log
     last_seen: NaiveDateTime,
-    /// The remembered player has appeared in the new log
     player_seen: bool,
 }
 
 impl AreaResume {
-    /// The area and local player the log before `log_path` ended with. None
-    /// unless its history recorded both (an area without the player is not
-    /// worth resuming), or when a log without history sits in between: the
-    /// player may have moved on in it.
+    /// None unless its history recorded both, or when a log without history sits in between (the player may
+    /// have moved on in it).
     pub fn for_log(log_path: &Path) -> Option<Self> {
         let log_name = log_path.file_name()?.to_str()?;
         let current = history_file_name(log_name);
@@ -69,8 +58,6 @@ impl AreaResume {
         }
         let visit = match history.continuity.roaming {
             Some(roaming) => roaming,
-            // Older files never recorded leaving an instance, so their last
-            // visit is only trusted with a prefix to check
             None => history
                 .visits
                 .last()
@@ -97,10 +84,8 @@ impl AreaResume {
         &self.previous
     }
 
-    /// The `AreaEntered` and `DisciplineChanged` the game left out, once the
-    /// log has shown the remembered player and `event` involves an NPC of
-    /// the remembered area (any event when the area showed no NPC). `Err`
-    /// when an NPC proves it is another place, or too much time has passed.
+    /// Once the remembered player showed and `event` involves an NPC of the remembered area (any event when the
+    /// area showed no NPC). `Err` when an NPC proves it is another place, or too much time has passed.
     pub fn entry_events(&mut self, event: &CombatEvent) -> Option<Result<[CombatEvent; 2], ()>> {
         let sides = [&event.source_entity, &event.target_entity];
         self.player_seen |= sides

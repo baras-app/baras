@@ -1,12 +1,5 @@
-//! Position constraints for event-driven triggers.
-//!
-//! Constraints gate a trigger on the world coordinates of the event's source
-//! or target entity (e.g., only fire when the caster is inside a coordinate
-//! range). A trigger's constraint list uses AND semantics; an entity without
-//! position data never matches.
-//!
-//! Types live in `baras-types` (shared with the WASM frontend); this module
-//! re-exports them for DSL consumers.
+//! Constraints gate a trigger on the event's source/target world coordinates, AND semantics; an entity
+//! without position data never matches.
 
 pub use baras_types::{PositionAxis, PositionConstraint, PositionEntity, PositionOp, matches_position_constraints};
 

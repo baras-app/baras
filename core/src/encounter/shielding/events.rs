@@ -2,9 +2,7 @@ use crate::combat_log::{CombatEvent, EntityType};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
-/// Feed shield applies/removes to the tracker and attribute this event's absorb.
-/// Tank shield procs without an effective amount are the tank's own
-/// mitigation, not a cast shield.
+/// Tank shield procs without an effective amount are the tank's own mitigation, not a cast shield.
 pub fn track_shields(event: &CombatEvent, cache: &mut SessionCache) {
     let source_rating = cache
         .player_disciplines

@@ -1,5 +1,4 @@
 //! User effect overrides (`definitions/effects.toml`).
-//!
 //! An entry whose `id` matches a bundled effect stores only the top-level keys
 //! that differ from bundled (each replaces the bundled value whole), plus
 //! `reset = [..]` for bundled keys the user cleared. Any other entry is a full
@@ -33,20 +32,16 @@ struct UserEffectsFile {
     entries: Vec<Table>,
 }
 
-/// Raw user entries, resolved against bundled definitions on demand
 #[derive(Debug, Clone, Default)]
 pub struct UserEffects {
     entries: Vec<Table>,
 }
 
 impl UserEffects {
-    /// Default location: `{config}/definitions/effects.toml`
     pub fn default_path() -> Option<PathBuf> {
         crate::paths::definitions_dir().map(|p| p.join("effects.toml"))
     }
 
-    /// Load the user file, migrating a v1 file in place (backup kept at `.v1.bak`).
-    /// Unknown versions are backed up to `.bak` and ignored, as before.
     pub fn load(path: &Path, bundled: &DefinitionSet) -> Result<Self, UserEffectsError> {
         if !path.exists() {
             return Ok(Self::default());
@@ -62,8 +57,6 @@ impl UserEffects {
 
         match file.version {
             EFFECTS_DSL_VERSION => Ok(Self { entries: file.entries }),
-            // Without bundled definitions every v1 copy would migrate as a full
-            // custom effect: use them as they are and migrate on a later load
             1 if bundled.is_empty() => {
                 tracing::warn!("Bundled effects missing, deferring the user effects migration");
                 Ok(Self { entries: file.entries })
@@ -91,7 +84,6 @@ impl UserEffects {
         }
     }
 
-    /// Write entries; removes the file when there are none
     pub fn save(&self, path: &Path) -> Result<(), UserEffectsError> {
         if self.entries.is_empty() {
             if path.exists() {
@@ -111,7 +103,6 @@ impl UserEffects {
             .map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))
     }
 
-    /// v1 entries were full definitions: diff the bundled ones (missing keys become `reset`)
     fn migrate_v1(entries: Vec<Table>, bundled: &DefinitionSet) -> Self {
         let mut out = Self::default();
         for table in entries {
@@ -138,8 +129,6 @@ impl UserEffects {
         self.entries.iter().position(|t| entry_id(t) == Some(id))
     }
 
-    /// Store `def`: a diff when it overrides `bundled`, else the full definition.
-    /// An override equal to bundled removes the entry.
     pub fn upsert(&mut self, def: &EffectDefinition, bundled: Option<&EffectDefinition>) {
         let entry = match bundled {
             Some(b) => diff(def, b),
@@ -155,13 +144,10 @@ impl UserEffects {
         }
     }
 
-    /// Remove an entry; returns whether one existed
     pub fn remove(&mut self, id: &str) -> bool {
         self.position(id).map(|i| self.entries.remove(i)).is_some()
     }
 
-    /// Resolve every entry to a full definition. Orphaned overrides (bundled
-    /// id gone) and entries that fail to parse are skipped with a warning.
     pub fn resolve(&self, bundled: &DefinitionSet) -> Vec<EffectDefinition> {
         self.entries
             .iter()
@@ -179,7 +165,6 @@ impl UserEffects {
             .collect()
     }
 
-    /// Bundled definitions with user entries applied
     pub fn apply(&self, bundled: &DefinitionSet) -> DefinitionSet {
         let mut set = bundled.clone();
         set.add_definitions(self.resolve(bundled), true);
@@ -205,7 +190,6 @@ fn to_table(def: &EffectDefinition) -> Option<Table> {
 /// `audio.enabled` toggle does not pin the bundled sound, offset and countdown
 const NESTED_KEYS: &[&str] = &["audio"];
 
-/// Keys of `user` that differ from `base`, and the keys of `base` that `user` cleared
 fn diff_table(user: &Table, base: &Table, prefix: &str, out: &mut Table, reset: &mut Vec<Value>) {
     for (k, v) in user.iter().filter(|(k, _)| *k != "id") {
         match (v, base.get(k)) {
@@ -235,7 +219,6 @@ fn diff_table(user: &Table, base: &Table, prefix: &str, out: &mut Table, reset: 
     );
 }
 
-/// Keys of `def` that differ from `bundled`; `None` when identical
 fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
     let (user, base) = (to_table(def)?, to_table(bundled)?);
     let mut out = Table::new();
@@ -280,7 +263,6 @@ fn merge(entry: &Table, bundled: Option<&EffectDefinition>) -> Result<EffectDefi
     Value::Table(table).try_into()
 }
 
-/// Whether two definitions differ only in user toggles (`enabled`, `audio.enabled`)
 pub fn eq_ignoring_toggles(a: &EffectDefinition, b: &EffectDefinition) -> bool {
     let mut a = a.clone();
     a.enabled = b.enabled;

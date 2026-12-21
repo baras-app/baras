@@ -1,5 +1,4 @@
 //! EV Pylons is won only when the loot vault spawns (`npc_appears` victory trigger).
-//! Replays real log excerpts through the processor with the bundled definition.
 
 use std::path::Path;
 
@@ -9,7 +8,6 @@ use crate::state::SessionCache;
 
 use super::{EventProcessor, GameSignal};
 
-/// (start time, success) of every Pylons encounter that ended in the fixture
 fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let defs = load_bosses_from_file(&root.join("../definitions/encounters/operations/eternity_vault.toml")).unwrap();
@@ -44,8 +42,8 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     outcomes
 }
 
-/// Pylon Controls clicked during trash that then dropped combat: no vault, so a
-/// wipe. The real attempt that follows (vault spawns while in combat) is a kill.
+/// Pylon Controls clicked during trash that then dropped combat: no vault, so a wipe. The real attempt that follows
+/// is a kill.
 #[test]
 fn pylons_without_vault_is_a_wipe_and_vault_is_a_kill() {
     assert_eq!(
@@ -54,9 +52,8 @@ fn pylons_without_vault_is_a_wipe_and_vault_is_a_kill() {
     );
 }
 
-/// The last adds die (ExitCombat), the raid is teleported to the door and enters
-/// combat with the vault, and the final ExitCombat lands ~20ms *before* the vault's
-/// Death line. Seeing the vault (its TargetSets) is what makes it a kill.
+/// The final ExitCombat lands ~20ms *before* the vault's Death line; seeing the vault (its TargetSets) is what makes
+/// it a kill.
 #[test]
 fn pylons_vault_fight_after_exit_is_a_kill() {
     assert_eq!(

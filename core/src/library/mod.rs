@@ -1,10 +1,6 @@
-//! Log library management.
-//!
 //! A combat log owns several artifacts: the file itself, its `DirectoryIndex`
 //! entry, its `LogAreaCache` entry, a parquet session dir under the data
-//! cache, a history JSON, and user metadata in `library.json`. This module is
-//! the one place that knows all of them, so deleting a log leaves nothing
-//! dangling and nothing precious (favorites, the live log) is ever touched.
+//! cache, a history JSON, and user metadata in `library.json`; deleting goes through here only.
 //!
 //! Removal is two-step: `plan` is a pure dry run of the cleanup rules over
 //! the indexes, then the service acts on exactly what the plan listed:
@@ -31,12 +27,8 @@ use crate::game_data::{Difficulty, is_pvp_area};
 use crate::history::{AreaCatalog, DUMMY_GROUP, LibraryMeta, LogFacts, PullIndex, history_file_for};
 use crate::storage::data_dir;
 
-/// The areas a log covers, None when nothing has looked at it yet. The
-/// history's own list (from the full parse) wins; the `LogAreaCache` scan
-/// only stands in for logs whose history predates it or does not exist.
-/// Either way only defined areas and PvP maps count, and any visit the
-/// history recorded is included: a log resumed after a disconnect has no
-/// `AreaEntered` line for the area it continues in, only the recovered visit.
+/// None when nothing has looked at it yet. The history's list wins over the `LogAreaCache` scan; only
+/// defined areas and PvP maps count, plus any recorded visit (a resumed log has no `AreaEntered` for it).
 pub fn log_areas(
     scanned: Option<&FileAreaIndex>,
     facts: Option<LogFacts<'_>>,
@@ -73,10 +65,7 @@ pub fn log_areas(
     Some(areas)
 }
 
-/// What a log holds, from the areas it covers (see `log_areas`) plus its
-/// recorded pulls. Sorted and deduplicated; `Empty` when neither says
-/// anything, so every log carries at least one tag and retention is purely
-/// tag-based.
+/// `Empty` when neither says anything, so every log carries a tag and retention is purely tag-based.
 pub fn content_tags(areas: &[FileAreaEntry], rows: &[PullRow]) -> Vec<ContentTag> {
     let mut tags: Vec<ContentTag> = areas.iter().map(area_tag).collect();
     if rows.iter().any(|r| r.operation == DUMMY_GROUP) {
@@ -112,7 +101,6 @@ fn area_tag(area: &FileAreaEntry) -> ContentTag {
     }
 }
 
-/// Read-only view of every index a plan joins.
 pub struct LibraryView<'a> {
     pub directory: &'a DirectoryIndex,
     pub areas: &'a LogAreaCache,
@@ -120,7 +108,6 @@ pub struct LibraryView<'a> {
     pub pulls: &'a PullIndex,
     pub meta: &'a LibraryMeta,
     pub catalog: &'a AreaCatalog,
-    /// The log being tailed, never a candidate
     pub live: Option<&'a Path>,
 }
 
@@ -130,9 +117,7 @@ enum Action {
     Delete,
 }
 
-/// Which rule, if any, a raw log of this age and size falls under. Deletion
-/// wins over archival; the size rule leaves today's logs alone since the game
-/// may still come back to one.
+/// Deletion wins over archival; the size rule leaves today's logs alone (the game may come back to one).
 fn rule_for(rules: &LogCleanup, age_days: i64, size: u64) -> Option<Action> {
     if rules.delete_after_days.is_some_and(|d| age_days > i64::from(d)) {
         return Some(Action::Delete);
@@ -150,10 +135,8 @@ fn archive_due(rules: &LogCleanup, age_days: i64) -> bool {
     rules.archive_after_days.is_some_and(|d| age_days > i64::from(d))
 }
 
-/// Retention only shields a log from deletion: a retained log that is due
-/// for deletion is archived instead when the archive rule covers it, and
-/// kept raw otherwise. A non-empty log whose areas are not known yet (no
-/// history, no area scan) is left alone until they are. Returns None when the log is kept.
+/// Retention only shields from deletion: a due retained log is archived if the archive rule covers it,
+/// else kept raw. A non-empty log with unknown areas is left alone until known. None = kept.
 fn retained_action(
     action: Action,
     tags: &[ContentTag],
@@ -175,9 +158,6 @@ fn retained_action(
     archive_due(rules, age_days).then_some(Action::Archive)
 }
 
-/// Dry run: what `rules` would archive and delete today. The live log,
-/// favorites and kept content are counted, not listed. Archived logs fall
-/// under the delete-after rule only; their size is already paid for.
 pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> CleanupPlan {
     let mut out = CleanupPlan::default();
     let mut consider = |path: &Path, filename: &str, date: NaiveDate, size: u64, action: Action, age: i64| {
@@ -234,8 +214,6 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
     out
 }
 
-/// Everything that must be touched to delete logs. Mutable so the indexes
-/// stay consistent with disk in one place.
 pub struct LibraryMut<'a> {
     pub directory: &'a mut DirectoryIndex,
     pub areas: &'a mut LogAreaCache,
@@ -244,16 +222,12 @@ pub struct LibraryMut<'a> {
 }
 
 impl LibraryMut<'_> {
-    /// The filename of a log that may be removed, or `None` for the live log,
-    /// a favorite, or a path without a usable name.
     fn removable<'p>(&self, path: &'p Path) -> Option<&'p str> {
         let filename = path.file_name()?.to_str()?;
-        // An archived log is addressed by its archive path
         let filename = filename.strip_suffix(".zst").unwrap_or(filename);
         (!(self.live.is_some_and(|l| l == path) || self.meta.is_favorite(filename))).then_some(filename)
     }
 
-    /// Forget a log that has left the directory, keeping its history and notes.
     fn forget(&mut self, path: &Path, filename: &str) {
         self.directory.remove_file(path);
         self.areas.remove(path);
@@ -261,9 +235,8 @@ impl LibraryMut<'_> {
     }
 }
 
-/// Delete the given logs and every artifact they own. `keep_history` leaves
-/// the history JSON and pull notes so the pulls stay in the dashboard with
-/// "log missing". The live log and favorites are refused, not deleted.
+/// `keep_history` leaves the history JSON and pull notes so the pulls stay listed with "log missing".
+/// The live log and favorites are refused.
 pub fn delete(lib: &mut LibraryMut<'_>, paths: &[PathBuf], keep_history: bool) -> DeleteReport {
     let mut report = DeleteReport::default();
     for path in paths {
@@ -294,8 +267,6 @@ pub fn delete(lib: &mut LibraryMut<'_>, paths: &[PathBuf], keep_history: bool) -
     report
 }
 
-/// Parquet session dirs are keyed by the log filename (see the historical
-/// open path in the service). Missing is fine; it is a cache.
 fn remove_parquet_session(filename: &str) {
     if let Ok(dir) = data_dir() {
         let session = dir.join(filename);

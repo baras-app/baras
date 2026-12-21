@@ -7,7 +7,6 @@ fn test_parser() -> LogParser {
     LogParser::new(date)
 }
 
-// anchor_at: the first line's date, relative to the filename time
 #[test]
 fn test_anchor_date_across_midnight() {
     let at = |file: &str, first: &str| {
@@ -22,7 +21,6 @@ fn test_anchor_date_across_midnight() {
     assert_eq!(at("2026-12-12 23:02:04", "00:02:20"), "2026-12-13 00:02:20");
 }
 
-// parse_entity
 #[test]
 fn test_parse_entity_npc() {
     let parser = test_parser();
@@ -106,7 +104,6 @@ fn test_parse_entity_empty() {
     assert!(entity.position.is_none());
 }
 
-// parse_position edge cases
 #[test]
 // The fixture line literally says 3.14; it is a facing value, not pi
 #[allow(clippy::approx_constant)]
@@ -124,19 +121,16 @@ fn test_parse_position_whole_and_zero() {
 #[test]
 fn test_parse_position_malformed_is_none() {
     let parser = test_parser();
-    // Missing component
     let entity = parser
         .parse_entity("Training Dummy {123}:456|(1.00,2.00,3.00)|(100/100)")
         .unwrap();
     assert!(entity.position.is_none());
-    // Garbage segment still parses the entity
     let entity = parser
         .parse_entity("Training Dummy {123}:456|(a,b,c,d)|(100/100)")
         .unwrap();
     assert!(entity.position.is_none());
 }
 
-// parse_charges
 #[test]
 fn test_parse_charges_one() {
     let input = "(1 charges {836045448953667})";
@@ -156,7 +150,6 @@ fn test_parse_charges_ten() {
     assert_eq!(details.charges, 10);
 }
 
-// parse_details
 #[test]
 fn test_parse_details_damage_basic() {
     let input = " (5765 energy {836045448940874}) <5765.0>";

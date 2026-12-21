@@ -6,9 +6,7 @@ use crate::encounter::CombatEncounter;
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-/// Activate a boss shield with its difficulty-resolved HP value.
-/// Keyed by (log_id, entity_name, shield_idx) so that shields on different entity
-/// definitions with the same slot index remain independent.
+/// Keyed by entity name too, so shields on different entity definitions with the same slot index stay independent.
 pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {
     enc.mechanics
         .boss_shields
@@ -18,12 +16,8 @@ pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: 
     }
 }
 
-/// Evaluate shield start/end triggers against the emitted signal vec and update
-/// boss shield state (activate, deactivate, deplete).
-///
-/// This runs after Phase 2 signal emission so that all `GameSignal` variants —
-/// including `PhaseChanged`, `CounterChanged`, `TimerExpires`, etc. — are
-/// available for `start_trigger` / `end_trigger` matching.
+/// Runs after signal emission so every `GameSignal` (PhaseChanged, CounterChanged, ...) is available to start/end
+/// triggers.
 pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
@@ -33,20 +27,13 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     let boss_def = &enc.boss_definitions()[def_idx];
     let entities = boss_def.entities.as_slice();
 
-    // Collect all shield state changes before mutating.
-    // Each item is either:
-    //   ShieldChange::Activate(npc_log_id, entity_name, shield_idx, effective_total)
-    //   ShieldChange::Deactivate(npc_log_id, entity_name, shield_idx)
-    //   ShieldChange::Absorb(npc_log_id, amount)
     enum ShieldChange {
         Activate(i64, String, usize, i64),
         Deactivate(i64, String, usize),
         Absorb(i64, i64),
     }
 
-    // Shield keys and live NPCs are read straight from the encounter: changes
-    // are collected here and applied after the loop, so nothing mutates
-    // mid-scan and no per-event snapshot is needed.
+    // Changes are applied after the loop, so nothing mutates mid-scan and no per-event snapshot is needed
     let mut changes: Vec<ShieldChange> = Vec::new();
 
     for signal in signals {
@@ -66,22 +53,15 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
                 for entity in entities {
                     for (shield_idx, shield) in entity.shields.iter().enumerate() {
                         // ── Start trigger: activate on the specific NPC instance ──
-                        // For NPC-scoped signals (effect/damage/etc.), activate on
-                        // that exact instance. For non-NPC signals (timer/phase/
-                        // counter/combat_start), activate on every live NPC instance
-                        // matching this entity definition.
+                        // Non-NPC signals (timer/phase/counter/combat_start) activate on every live instance of this
+                        // entity.
                         if shield_signal_matches(&shield.start_trigger, signal, entities) {
                             let total = shield.effective_total(difficulty);
                             if let Some(log_id) = signal_npc_log_id(signal) {
                                 changes.push(ShieldChange::Activate(log_id, entity.name.clone(), shield_idx, total));
                             } else {
-                                // Non-NPC signals (timer/phase/counter/combat_start)
-                                // activate on every matching live instance.
-                                // Roster-based match: prefer class_id lookup
-                                // against entity.ids (locale-independent, IDs are
-                                // the same across DE/FR/EN clients). Fall back to
-                                // case-insensitive name match for entities
-                                // without configured ids.
+                                // Prefer class_id against entity.ids (locale-independent); fall back to
+                                // case-insensitive name for entities without ids
                                 for npc in enc.roster.npcs.values().filter(|n| !n.is_dead) {
                                     let matches = if !entity.ids.is_empty() {
                                         entity.ids.contains(&npc.class_id)
@@ -101,15 +81,9 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
                         }
 
                         // ── End trigger: deactivate active instances of this shield ──
-                        // Scoped to the entity definition whose end_trigger matched,
-                        // so "Melee Add : slot 0" and "Ranged Add : slot 0" are independent
-                        // and one firing its end trigger does not deactivate the other.
-                        // When the signal is tied to a specific NPC instance
-                        // (effect/damage/etc.), further scope to that log_id so an
-                        // effect_removed on one NPC does not deactivate same-labeled
-                        // shields on other NPCs that share the trigger's effect id.
-                        // Phase/counter/non-NPC triggers have no log_id and still
-                        // deactivate all instances of the matching entity's shields.
+                        // Scoped to the matching entity definition ("Melee Add : slot 0" vs "Ranged Add : slot 0"),
+                        // and to the NPC instance when the signal has one, so an effect_removed on one NPC leaves
+                        // same-labeled shields on others. Non-NPC triggers deactivate all instances.
                         if shield_signal_matches(&shield.end_trigger, signal, entities) {
                             let sig_log_id = signal_npc_log_id(signal);
                             for (log_id, entity_name, idx) in enc.mechanics.boss_shields.keys() {
@@ -130,7 +104,6 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
         }
     }
 
-    // Apply all collected changes
     if changes.is_empty() {
         return;
     }
@@ -150,12 +123,8 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     }
 }
 
-/// Extract the NPC instance log_id from a signal — the specific NPC this signal is "about".
-///
-/// Used by the shield system to key activation/deactivation against the correct NPC instance
-/// rather than the class/template ID, so multiple NPCs of the same type have independent state.
-///
-/// Returns `None` for signals that aren't tied to a specific NPC instance (e.g. phase/counter changes).
+/// The NPC instance a signal is about, so NPCs of the same type have independent shield state. `None` for
+/// phase/counter-style signals.
 fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
     match signal {
         // Effect signals: the NPC is the target
@@ -174,7 +143,7 @@ fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
             target_entity_type,
             ..
         } if *target_entity_type == EntityType::Npc => Some(*target_id),
-        // Ability/damage/heal: source NPC (the one casting/dealing)
+        // Ability/damage/heal: the source NPC
         GameSignal::AbilityActivated {
             source_id,
             source_entity_type,
@@ -190,26 +159,16 @@ fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
             source_entity_type,
             ..
         } if *source_entity_type == EntityType::Npc => Some(*source_id),
-        // NPC lifecycle
         GameSignal::NpcFirstSeen { entity_id, .. } => Some(*entity_id),
         GameSignal::EntityDeath {
             entity_id, entity_type, ..
         } if *entity_type == EntityType::Npc => Some(*entity_id),
-        // BossHpChanged: the boss NPC
         GameSignal::BossHpChanged { entity_id, .. } => Some(*entity_id),
-        // Phase/counter/timer/combat signals are not instance-specific
         _ => None,
     }
 }
 
-/// Check whether a shield `Trigger` matches a given `GameSignal`.
-///
-/// This is the shield-specific counterpart to the timer signal dispatch in
-/// `timers/signal_handlers.rs`. It evaluates the full `Trigger` enum against
-/// the emitted signal vec, making all signal-producing variants available.
-///
-/// `CombatStart` and `TimeElapsed` are intentionally excluded — they produce no
-/// signal and are caught by `validate_triggers()` at config load time.
+/// `CombatStart` and `TimeElapsed` produce no signal and are rejected by `validate_triggers()` at load.
 fn shield_signal_matches(
     trigger: &crate::dsl::Trigger,
     signal: &GameSignal,

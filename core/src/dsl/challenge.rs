@@ -1,8 +1,3 @@
-//! Challenge matching
-//!
-//! The matching system is designed to work for both live and historical data
-//! by using pure functions that take a `ChallengeContext`.
-
 use hashbrown::HashMap;
 
 use crate::encounter::roster::NpcInfo;
@@ -16,45 +11,30 @@ pub use baras_types::{ChallengeCondition, ChallengeDefinition, ChallengeMetric};
 // Matching Context
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Context for evaluating challenge conditions
-///
-/// This is a borrowed view of the state needed to determine if an event
-/// counts toward a challenge (built per event, so it must not allocate).
-/// Works for both live and historical data.
+/// Built per event, so it must not allocate.
 #[derive(Debug, Clone, Copy)]
 pub struct ChallengeContext<'a> {
-    /// Current phase (derived from HP thresholds or events)
     pub current_phase: Option<&'a str>,
 
-    /// Counter values
     pub counters: &'a HashMap<String, u32>,
 
-    /// Tracked NPCs, read for their HP percentages
     pub npcs: &'a HashMap<i64, NpcInfo>,
 
-    /// Boss NPC class IDs for this encounter (for AnyBoss/AnyAdd matching)
     pub boss_npc_ids: &'a [i64],
 }
 
-/// Information about an entity for source/target matching
 #[derive(Debug, Clone, Default)]
 pub(crate) struct EntityInfo {
-    /// Entity's runtime ID (for per-player tracking)
     pub entity_id: i64,
 
-    /// Entity name
     pub name: String,
 
-    /// Is this a player (vs NPC)?
     pub is_player: bool,
 
-    /// Is this the local player?
     pub is_local_player: bool,
 
-    /// Is this the local player's current target?
     pub is_current_target: bool,
 
-    /// NPC class ID (None for players)
     pub npc_id: Option<i64>,
 }
 
@@ -88,7 +68,6 @@ impl EntityInfo {
 // ═══════════════════════════════════════════════════════════════════════════
 
 pub(crate) trait ChallengeConditionExt {
-    /// Check if this condition is met given the context and event data
     fn matches(
         &self,
         ctx: &ChallengeContext,
@@ -156,7 +135,6 @@ impl ChallengeConditionExt for ChallengeCondition {
                 let hp = if let Some(id) = npc_id {
                     ctx.npcs.get(id).map(NpcInfo::hp_percent)
                 } else {
-                    // Use any tracked boss HP (take the first one)
                     ctx.npcs.values().next().map(NpcInfo::hp_percent)
                 };
 
@@ -167,7 +145,6 @@ impl ChallengeConditionExt for ChallengeCondition {
 }
 
 pub(crate) trait ChallengeDefinitionExt {
-    /// Check if all conditions are met for this challenge
     fn matches(
         &self,
         ctx: &ChallengeContext,
@@ -189,12 +166,10 @@ impl ChallengeDefinitionExt for ChallengeDefinition {
         ability_id: Option<u64>,
         effect_id: Option<u64>,
     ) -> bool {
-        // Empty conditions = always matches
         if self.conditions.is_empty() {
             return true;
         }
 
-        // All conditions must pass (AND logic)
         self.conditions
             .iter()
             .all(|c| c.matches(ctx, entities, source, target, ability_id, effect_id))
@@ -210,7 +185,6 @@ mod tests {
     use crate::dsl::entity_filter::{EntityFilter, EntitySelector};
     use baras_types::{ChallengeColumns, ComparisonOp};
 
-    /// Owned state the borrowed `ChallengeContext` points into
     #[derive(Default)]
     struct TestState {
         current_phase: Option<String>,
@@ -260,7 +234,6 @@ mod tests {
         assert!(!toml::to_string(&without).unwrap().contains("parsely"));
     }
 
-    /// Convert a parsed Entity to EntityInfo for challenge matching
     fn entity_to_info(entity: &crate::combat_log::Entity, local_player_id: i64) -> EntityInfo {
         use crate::combat_log::EntityType;
         use crate::context::resolve;
@@ -286,7 +259,6 @@ mod tests {
         }
     }
 
-    /// Helper to call matches_challenge on EntityFilter using EntityInfo
     fn filter_matches(filter: &EntityFilter, info: &EntityInfo, boss_ids: &[i64]) -> bool {
         filter.matches_challenge(
             &[],
@@ -397,7 +369,6 @@ mod tests {
         let state = test_state();
         let ctx = state.ctx();
 
-        // HP is 25.0 for npc_id 1001
         let cond_in_range = ChallengeCondition::BossHpRange {
             min_hp: Some(0.0),
             max_hp: Some(30.0),
@@ -442,15 +413,12 @@ mod tests {
             parsely: None,
         };
 
-        // Both conditions pass
         assert!(challenge.matches(&ctx, &[], None, Some(&boss), None, None));
 
-        // Wrong phase
         let mut wrong_phase_ctx = ctx;
         wrong_phase_ctx.current_phase = Some("p1");
         assert!(!challenge.matches(&wrong_phase_ctx, &[], None, Some(&boss), None, None));
 
-        // Wrong target (add instead of boss)
         let add = EntityInfo::npc(2, "Add", 9999);
         assert!(!challenge.matches(&ctx, &[], None, Some(&add), None, None));
     }
@@ -476,7 +444,6 @@ mod tests {
             parsely: None,
         };
 
-        // Empty conditions = always matches
         assert!(challenge.matches(&ctx, &[], None, None, None, None));
     }
 
@@ -486,8 +453,6 @@ mod tests {
         use crate::game_data::effect_id;
         use std::fs;
 
-        // Load the fixture file (path relative to core/ crate root)
-        // Use lossy conversion for non-UTF8 characters in player names
         let fixture_path = "../test-log-files/fixtures/bestia_pull.txt";
         let bytes = match fs::read(fixture_path) {
             Ok(b) => b,
@@ -499,26 +464,22 @@ mod tests {
         };
         let content = String::from_utf8_lossy(&bytes);
 
-        // Parse the session date from first line timestamp
         let session_date = chrono::NaiveDate::from_ymd_opt(2025, 12, 10)
             .unwrap()
             .and_hms_opt(18, 43, 0)
             .unwrap();
         let parser = LogParser::new(session_date);
 
-        // Bestia NPC IDs
         const BESTIA_NPC_ID: i64 = 3273941900591104;
         const DREAD_LARVA_NPC_ID: i64 = 3292079547482112;
         const DREAD_MONSTER_NPC_ID: i64 = 3291675820556288;
 
-        // Create challenge context
         let state = TestState {
             current_phase: Some("p1".to_string()),
             boss_npc_ids: vec![BESTIA_NPC_ID],
             ..Default::default()
         };
 
-        // Define challenges
         let boss_damage_challenge = ChallengeDefinition {
             id: "boss_damage".to_string(),
             name: "Boss Damage".to_string(),
@@ -558,7 +519,6 @@ mod tests {
             columns: ChallengeColumns::default(),
         };
 
-        // Track accumulated values
         let mut boss_damage_total: i64 = 0;
         let mut boss_damage_events: u32 = 0;
         let mut boss_immune_events: u32 = 0;
@@ -575,20 +535,16 @@ mod tests {
             };
             parsed_lines += 1;
 
-            // Only process damage events (effect_id == DAMAGE)
             if event.effect.effect_id != effect_id::DAMAGE {
                 continue;
             }
             damage_events += 1;
 
-            // Convert entities to EntityInfo
-            // Use a fake local player ID (we don't know who the log owner is)
             let source_info = entity_to_info(&event.source_entity, 0);
             let target_info = entity_to_info(&event.target_entity, 0);
 
             let damage = event.details.dmg_effective as i64;
 
-            // Check boss damage challenge (include 0-damage immune events for tracking)
             if boss_damage_challenge.matches(
                 &state.ctx(),
                 &[],
@@ -605,7 +561,6 @@ mod tests {
                 }
             }
 
-            // Check add damage challenge (skip 0-damage)
             if damage > 0
                 && add_damage_challenge.matches(
                     &state.ctx(),
@@ -632,7 +587,6 @@ mod tests {
         );
         eprintln!("Add damage: {} across {} events", add_damage_total, add_damage_events);
 
-        // Assertions - verify we actually processed real data
         assert!(total_lines > 800, "Should have >800 lines in fixture");
         assert!(parsed_lines > 700, "Should parse most lines successfully");
         assert!(damage_events > 100, "Should have many damage events");
@@ -643,14 +597,12 @@ mod tests {
             "Should have immune hits on boss (Bestia is immune at start)"
         );
 
-        // Adds (Larva/Monster) should take real damage
         assert!(
             add_damage_events > 0,
             "Should have damage events to adds (Larva/Monster)"
         );
         assert!(add_damage_total > 0, "Add damage total should be positive");
 
-        // Verify EntityFilter works - we matched specific NPC IDs
         assert!(
             add_damage_total > 1_000_000,
             "Should have accumulated >1M damage to adds"
@@ -665,7 +617,6 @@ mod tests {
         use crate::game_data::effect_id;
         use std::fs;
 
-        // Load the phase transition fixture
         let fixture_path = "../test-log-files/fixtures/bestia_phase_transition.txt";
         let bytes = match fs::read(fixture_path) {
             Ok(b) => b,
@@ -682,19 +633,16 @@ mod tests {
             .unwrap();
         let parser = LogParser::new(session_date);
 
-        // Constants
         const BESTIA_NPC_ID: i64 = 3273941900591104;
         const BURN_PHASE_THRESHOLD: f32 = 30.0;
         const DREAD_SCREAM_ABILITY_ID: u64 = 3302391763959808;
 
-        // Create challenge context - starts in P1
         let mut state = TestState {
             current_phase: Some("p1".to_string()),
             boss_npc_ids: vec![BESTIA_NPC_ID],
             ..Default::default()
         };
 
-        // Define phase-conditional challenge
         let burn_phase_challenge = ChallengeDefinition {
             id: "burn_dps".to_string(),
             name: "Burn Phase DPS".to_string(),
@@ -718,7 +666,6 @@ mod tests {
             parsely: None,
         };
 
-        // Track metrics
         let mut dread_scream_count: u32 = 0;
         let mut phase_transition_line: Option<usize> = None;
         let mut damage_before_burn: i64 = 0;
@@ -732,7 +679,6 @@ mod tests {
                 continue;
             };
 
-            // Track boss HP from any event involving Bestia
             let target_npc_id = if event.target_entity.entity_type == crate::combat_log::EntityType::Npc {
                 Some(event.target_entity.class_id)
             } else {
@@ -752,7 +698,6 @@ mod tests {
                     },
                 );
 
-                // Check for phase transition
                 if state.current_phase.as_deref() == Some("p1") && boss_hp_percent < BURN_PHASE_THRESHOLD {
                     state.current_phase = Some("burn".to_string());
                     phase_transition_line = Some(line_num);
@@ -763,21 +708,18 @@ mod tests {
                 }
             }
 
-            // Count Dread Scream casts (counter)
             if event.effect.effect_id == effect_id::ABILITYACTIVATE
                 && event.action.action_id as u64 == DREAD_SCREAM_ABILITY_ID
             {
                 dread_scream_count += 1;
             }
 
-            // Track damage (phase-conditional)
             if event.effect.effect_id == effect_id::DAMAGE {
                 let damage = event.details.dmg_effective as i64;
                 if damage > 0 {
                     let source_info = entity_to_info(&event.source_entity, 0);
                     let target_info = entity_to_info(&event.target_entity, 0);
 
-                    // Only count boss damage
                     if target_info.npc_id == Some(BESTIA_NPC_ID) {
                         if state.current_phase.as_deref() == Some("burn") {
                             damage_during_burn += damage;
@@ -786,7 +728,6 @@ mod tests {
                         }
                     }
 
-                    // Also test the challenge matcher
                     if burn_phase_challenge.matches(
                         &state.ctx(),
                         &[],
@@ -795,7 +736,6 @@ mod tests {
                         Some(event.action.action_id as u64),
                         None,
                     ) {
-                        // This should only match during burn phase
                         assert_eq!(
                             state.current_phase.as_deref(),
                             Some("burn"),
@@ -816,7 +756,6 @@ mod tests {
             damage_before_burn, damage_during_burn
         );
 
-        // Assertions
         assert!(total_lines > 700, "Should have >700 lines");
         assert!(phase_transition_line.is_some(), "Should detect burn phase transition");
         assert!(dread_scream_count >= 2, "Should count at least 2 Dread Screams");

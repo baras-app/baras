@@ -10,8 +10,7 @@ use baras_types::history::ArchiveMoveReport;
 
 use super::archive::EXT;
 
-/// Why a folder can't hold the archive, or Ok. Paths are compared resolved
-/// where they exist, so `..` or a symlink can't slip one inside another.
+/// Paths are compared resolved where they exist, so `..` or a symlink can't slip one inside another.
 pub fn validate_archive_dir(new: &Path, current: &Path, log_dir: &Path, data_dir: &Path) -> Result<(), String> {
     let resolve = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let new = resolve(new);
@@ -27,8 +26,6 @@ pub fn validate_archive_dir(new: &Path, current: &Path, log_dir: &Path, data_dir
     Ok(())
 }
 
-/// Move every `.zst` from `from` into `to`. Returns each (old, new) path
-/// moved, for re-keying indexes, and the report.
 pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, ArchiveMoveReport) {
     let mut report = ArchiveMoveReport {
         from: from.to_string_lossy().into_owned(),
@@ -58,7 +55,6 @@ pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, Archiv
             report.skipped.push(name);
             continue;
         }
-        // Same filesystem: an atomic rename. Another drive: copy, then remove
         let result = fs::rename(&src, &dest).or_else(|_| copy_replace(&src, &dest));
         match result {
             Ok(()) => {
@@ -74,15 +70,12 @@ pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, Archiv
     (moved, report)
 }
 
-/// Copy `src` to `dest` across filesystems, keeping its mtime, then remove
-/// `src`. The copy lands under a temp name and is checked for size before it
-/// takes `dest`'s name; on any failure `src` stays and nothing is left at
-/// `dest`.
+/// Keeps the mtime; the copy is size-checked under a temp name before taking `dest`'s name. On any failure
+/// `src` stays and nothing is left at `dest`.
 pub fn copy_replace(src: &Path, dest: &Path) -> io::Result<()> {
     copy_replace_with(src, dest, |from, to| fs::copy(from, to))
 }
 
-/// `copy_replace` with the byte copy supplied, so tests can cut it short
 pub(crate) fn copy_replace_with(
     src: &Path,
     dest: &Path,
@@ -105,7 +98,6 @@ pub(crate) fn copy_replace_with(
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
-    // The archive is whole at `dest` now; a stuck original is only a duplicate
     if let Err(e) = fs::remove_file(src) {
         tracing::warn!(path = %src.display(), error = %e, "Moved archive, but could not remove the original");
     }
@@ -226,7 +218,6 @@ mod tests {
         let to = tempfile::tempdir().unwrap();
         let src = zst(from.path(), "a.txt.zst", &[7u8; 1000]);
         let dest = to.path().join("a.txt.zst");
-        // A copy cut short (full disk, yanked drive) writes fewer bytes
         let truncated = |_: &Path, tmp: &Path| fs::write(tmp, [7u8; 10]).map(|_| 10);
         assert!(copy_replace_with(&src, &dest, truncated).is_err());
         assert_eq!(fs::read(&src).unwrap(), vec![7u8; 1000]);
@@ -256,7 +247,6 @@ mod tests {
         let to = tempfile::tempdir().unwrap();
         let src = zst(from.path(), "a.txt.zst", b"data");
         let dest = to.path().join("a.txt.zst");
-        // A read-only folder: its files can be read but not removed
         fs::set_permissions(from.path(), fs::Permissions::from_mode(0o555)).unwrap();
         let result = copy_replace(&src, &dest);
         fs::set_permissions(from.path(), fs::Permissions::from_mode(0o755)).unwrap();
@@ -279,7 +269,6 @@ mod tests {
 
     #[test]
     fn validate_allows_parent_of_log_dir() {
-        // The watcher and index only look inside the log folder itself
         let root = tempfile::tempdir().unwrap();
         let r = root.path();
         let logs = r.join("swtor/CombatLogs");

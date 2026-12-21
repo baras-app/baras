@@ -37,7 +37,6 @@ fn entry<'a, 'n>(acc: &'a mut HashMap<&'n str, Acc>, name: &'n str, bosses: usiz
     })
 }
 
-/// The trash fights of `trash` inside the run's window, in its area and difficulty
 fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a TrashRecord]) -> Vec<&'a TrashRecord> {
     let Some((start, end)) = window else {
         return Vec::new();
@@ -53,8 +52,7 @@ fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a Tras
     out
 }
 
-/// `records` and `trash` are the full records of every log the run touches;
-/// only those belonging to the run are read.
+/// `records` and `trash` cover every log the run touches; only the run's own are read.
 pub(in crate::history) fn run_detail(
     run: RunSummary,
     rows: Vec<PullRow>,

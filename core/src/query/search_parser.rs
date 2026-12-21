@@ -1,6 +1,4 @@
-//! Boolean expression parser for combat log search.
-//!
-//! Supports AND, OR, NOT operators and parenthesized grouping.
+//! Boolean search: AND, OR, NOT and parentheses.
 //! Precedence: NOT (highest) > AND > OR (lowest).
 //! Consecutive non-operator words form a single phrase term.
 
@@ -250,7 +248,6 @@ mod tests {
 
     #[test]
     fn and_or_precedence() {
-        // A AND B OR C  →  (A AND B) OR C
         let result = build_search_clause("knight AND damage OR heal");
         let expected = format!("(({} AND {}) OR {})", t("knight"), t("damage"), t("heal"));
         assert_eq!(result, expected);
@@ -258,7 +255,6 @@ mod tests {
 
     #[test]
     fn or_and_precedence() {
-        // A OR B AND C  →  A OR (B AND C)
         let result = build_search_clause("heal OR knight AND damage");
         let expected = format!("({} OR ({} AND {}))", t("heal"), t("knight"), t("damage"));
         assert_eq!(result, expected);
@@ -266,7 +262,6 @@ mod tests {
 
     #[test]
     fn parens_override_precedence() {
-        // (A OR B) AND C
         let result = build_search_clause("(knight OR warrior) AND damage");
         let expected = format!("(({} OR {}) AND {})", t("knight"), t("warrior"), t("damage"));
         assert_eq!(result, expected);
@@ -288,7 +283,6 @@ mod tests {
 
     #[test]
     fn complex_expression() {
-        // (A AND B) OR NOT C
         let result = build_search_clause("(knight AND damage) OR NOT heal");
         let expected = format!("(({} AND {}) OR (NOT {}))", t("knight"), t("damage"), t("heal"));
         assert_eq!(result, expected);
@@ -312,7 +306,6 @@ mod tests {
 
     #[test]
     fn backward_compat_or_not() {
-        // Old-style "A OR B OR NOT C" still works
         let result = build_search_clause("knight OR warrior OR NOT boss");
         let expected = format!("(({} OR {}) OR (NOT {}))", t("knight"), t("warrior"), t("boss"));
         assert_eq!(result, expected);

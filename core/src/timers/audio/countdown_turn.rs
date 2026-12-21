@@ -10,17 +10,14 @@ pub(in crate::timers) enum CountdownOwner {
     Block(u8),
 }
 
-/// The countdown being spoken. It runs until its "1" has been said (the next
-/// countdown may follow a second behind it); one whose bar went away gives up
-/// the turn after two seconds of silence.
+/// Runs until its "1" has been said; one whose bar went away gives up the turn after two seconds of silence.
 #[derive(Debug, Default)]
 pub(in crate::timers) struct CountdownTurn {
     running: Option<(CountdownOwner, u8, NaiveDateTime)>,
 }
 
 impl CountdownTurn {
-    /// Whether `owner` may speak `secs` at `now`. A countdown that is turned
-    /// away must stay silent for the rest of its run.
+    /// A countdown that is turned away stays silent for the rest of its run.
     pub(in crate::timers) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: NaiveDateTime) -> bool {
         if let Some((holder, last, said_at)) = &self.running {
             let hold = Duration::milliseconds(if *last > 1 { 2000 } else { 700 });
@@ -50,7 +47,6 @@ mod tests {
         assert!(turn.admit(&a, 2, at(1000)));
         assert!(turn.admit(&a, 1, at(2000)));
         assert!(!turn.admit(&b, 2, at(2500)));
-        // the "1" has been said: a countdown a second behind follows on
         assert!(turn.admit(&b, 3, at(2950)));
     }
 

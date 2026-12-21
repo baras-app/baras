@@ -1,5 +1,3 @@
-//! A boss definition as the runtime holds it: the shared definition plus what the loader derives
-
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 
@@ -17,7 +15,6 @@ pub struct LoadedBoss {
 }
 
 impl LoadedBoss {
-    /// Index the definition's NPC ids and log triggers that can never fire
     pub fn new(def: BossEncounterDefinition) -> Self {
         validate_triggers(&def);
         Self {
@@ -32,7 +29,6 @@ impl LoadedBoss {
         self
     }
 
-    /// The bosses of one encounter file, each with the boss model that ships beside it
     pub fn for_file(bosses: Vec<BossEncounterDefinition>, file_path: &Path) -> Vec<Self> {
         let model_path = Some(model_path_for(file_path)).filter(|p| p.exists());
         bosses
@@ -41,7 +37,6 @@ impl LoadedBoss {
             .collect()
     }
 
-    /// Check if any entity in this encounter has the given NPC class ID
     pub(crate) fn matches_npc_id(&self, npc_id: i64) -> bool {
         self.all_npc_ids.contains(&npc_id)
     }
@@ -61,10 +56,8 @@ impl From<BossEncounterDefinition> for LoadedBoss {
     }
 }
 
-/// Validate that triggers are used in supported contexts.
-/// Logs warnings for trigger/system combinations that will silently never fire.
+/// Warns about trigger/system combinations that will silently never fire.
 fn validate_triggers(def: &BossEncounterDefinition) {
-    // Validate counter triggers
     for counter in &def.counters {
         let triggers: &[(&str, &crate::dsl::Trigger)] =
             &[("increment_on", &counter.increment_on), ("reset_on", &counter.reset_on)];
@@ -92,7 +85,6 @@ fn validate_triggers(def: &BossEncounterDefinition) {
         }
     }
 
-    // Validate phase triggers
     for phase in &def.phases {
         if let Some(kind) = phase.start_trigger.contains_unsupported_for_counters_phases() {
             tracing::warn!(
@@ -116,7 +108,6 @@ fn validate_triggers(def: &BossEncounterDefinition) {
         }
     }
 
-    // Validate victory trigger
     if let Some(ref trigger) = def.victory_trigger
         && let Some(kind) = trigger.contains_unsupported_for_victory()
     {
@@ -146,7 +137,6 @@ fn validate_triggers(def: &BossEncounterDefinition) {
         }
     }
 
-    // Validate shield triggers
     for entity in &def.entities {
         for shield in &entity.shields {
             for (field, trigger) in [

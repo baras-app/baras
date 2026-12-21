@@ -84,7 +84,6 @@ fn visit(area_id: i64, entered: &str) -> InstanceVisit {
     }
 }
 
-/// A boss pull in `area_id` of the instance entered at `instance_entered`
 fn pull(area_id: i64, instance_entered: &str, start: &str) -> EncounterSummary {
     EncounterSummary {
         encounter_type: PhaseType::Raid,
@@ -95,7 +94,6 @@ fn pull(area_id: i64, instance_entered: &str, start: &str) -> EncounterSummary {
     }
 }
 
-/// A cache as a worker restore leaves it, in an operation entered at `entered`
 fn restored_op(
     entered: &str,
     visits: Vec<InstanceVisit>,

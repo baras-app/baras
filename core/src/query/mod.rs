@@ -1,9 +1,3 @@
-//! Query module for analyzing encounter data with DataFusion.
-//!
-//! Provides SQL queries over:
-//! - Live Arrow buffers (current encounter)
-//! - Historical parquet files (completed encounters)
-
 mod breakdown;
 mod channels;
 mod column_helpers;
@@ -47,7 +41,6 @@ use crate::storage::EncounterWriter;
 use column_helpers::*;
 use pre_combat::*;
 
-// Re-export query types from shared types crate
 pub use baras_types::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
     CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapDamageRow, DeathRecapDamageSource,
@@ -58,12 +51,10 @@ pub use baras_types::{
     RotationCycle, RotationEvent, SortDirection, StuckVerdict, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 
-/// Escape single quotes for SQL string literals (O'Brien -> O''Brien)
 fn sql_escape(s: &str) -> String {
     s.replace('\'', "''")
 }
 
-/// `'a', 'b'` for a SQL `IN (...)` list
 fn sql_in_list(values: &[&str]) -> String {
     values
         .iter()
@@ -72,9 +63,6 @@ fn sql_in_list(values: &[&str]) -> String {
         .join(", ")
 }
 
-/// Predicate for an entity selector on one side of an event (`prefix` is
-/// "source" or "target"). A selector is a plain entity name, or `id:<instance>`
-/// to pin a single NPC spawn among same-named copies.
 fn entity_match_sql(prefix: &str, selector: &str) -> String {
     match selector.strip_prefix("id:").and_then(|v| v.trim().parse::<i64>().ok()) {
         Some(id) => format!("{prefix}_id = {id}"),
@@ -82,15 +70,11 @@ fn entity_match_sql(prefix: &str, selector: &str) -> String {
     }
 }
 
-/// `entities` CTE: each source id's name, entity type and class, so shield
-/// credits (keyed by caster id) can be named
 const ENTITIES_CTE: &str = "entities AS (\
         SELECT source_id, MIN(source_name) AS source_name, MIN(source_entity_type) AS entity_type, \
                MIN(source_class_id) AS class_id \
         FROM events WHERE source_name != '' GROUP BY source_id)";
 
-/// One row per parse-time shield credit (`shield` holds the caster's
-/// `source_id`, the shield's `effect_id` and the `amount` absorbed), plus `cols`
 fn shield_credits_sql(cols: &str, filter: &str) -> String {
     format!("SELECT UNNEST(shield_credits) AS shield{cols} FROM events WHERE cardinality(shield_credits) > 0 {filter}")
 }
@@ -99,44 +83,32 @@ fn shield_credits_sql(cols: &str, filter: &str) -> String {
 // Query Context (shared across queries to avoid repeated allocation)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Identifies what data source is currently registered
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum RegisteredSource {
-    /// No table registered
     None,
-    /// Parquet file at the given path
     Parquet(std::path::PathBuf),
-    /// Live in-memory batches, re-registered whenever the buffer has grown
     Live,
 }
 
-/// The part of the live event buffer already converted to Arrow.
 struct LiveSnapshot {
     buffer_id: u64,
     rows: usize,
     batches: Vec<RecordBatch>,
 }
 
-/// Each live registration appends one small batch; past this many they are
-/// merged into one so scans do not degrade over a long fight.
+/// Each live registration appends one small batch; past this many they are merged so long fights don't
+/// degrade scans.
 const MAX_LIVE_BATCHES: usize = 64;
 
-/// Internal state protected by the lock
 struct QueryContextState {
     ctx: SessionContext,
     current_source: RegisteredSource,
     live: Option<LiveSnapshot>,
 }
 
-/// Shared query context that manages DataFusion SessionContext lifecycle.
-///
-/// Key design decisions to minimize memory growth:
-/// - Creates a FRESH SessionContext when switching to a different parquet file
-///   (this clears all internal DataFusion caches and state)
-/// - Reuses context for repeated queries on the same file
-/// - Converts only the rows added since the last query for live data
+/// A different parquet file gets a fresh SessionContext (clears DataFusion caches); live data converts
+/// only rows added since the last query.
 pub struct QueryContext {
-    /// Lock protecting the session context and current source tracking
     state: tokio::sync::RwLock<QueryContextState>,
 }
 
@@ -146,7 +118,6 @@ impl Default for QueryContext {
     }
 }
 
-/// Create a fresh SessionContext with our optimized config
 fn create_session_context() -> SessionContext {
     let config = SessionConfig::new()
         .with_target_partitions(1) // Encounters are a few thousand rows; splitting them only adds overhead
@@ -165,14 +136,7 @@ impl QueryContext {
         }
     }
 
-    /// Register a parquet file and hold it for querying.
-    /// - If same file is already registered: no-op (fast path)
-    /// - If different file: creates a FRESH SessionContext to clear all caches
-    ///
-    /// The returned guard keeps this file registered until it is dropped, so a
-    /// concurrent query for another source can't swap the table mid-query.
     pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, String> {
-        // Fast path: check if already registered (read lock only)
         {
             let state = self.state.read().await;
             if let RegisteredSource::Parquet(ref registered_path) = state.current_source
@@ -182,10 +146,8 @@ impl QueryContext {
             }
         }
 
-        // Slow path: need to register new file
         let mut state = self.state.write().await;
 
-        // Double-check after acquiring write lock
         if let RegisteredSource::Parquet(ref registered_path) = state.current_source
             && registered_path == path
         {
@@ -194,8 +156,7 @@ impl QueryContext {
             });
         }
 
-        // Create a FRESH SessionContext to clear all internal DataFusion state
-        // This prevents memory accumulation from cached query plans, statistics, etc.
+        // Fresh context: cached plans and statistics would otherwise accumulate
         state.ctx = create_session_context();
         state.live = None;
 
@@ -211,12 +172,6 @@ impl QueryContext {
         })
     }
 
-    /// Point the context at the live event buffer.
-    ///
-    /// A poll fires several queries against a buffer that only ever grows, so
-    /// this converts just the rows added since the previous call and does
-    /// nothing at all when there are none.
-    /// Like [`Self::register_parquet`], the guard holds the live table until dropped.
     pub async fn register_live(&self, writer: &EncounterWriter) -> Result<QueryContextGuard<'_>, String> {
         let mut state = self.state.write().await;
         Self::refresh_live(&mut state, writer)?;
@@ -226,7 +181,6 @@ impl QueryContext {
     }
 
     fn refresh_live(state: &mut QueryContextState, writer: &EncounterWriter) -> Result<(), String> {
-        // A cleared buffer is a new encounter: nothing converted so far applies.
         if state
             .live
             .as_ref()
@@ -267,8 +221,6 @@ impl QueryContext {
         Ok(())
     }
 
-    /// Clear all state and create a fresh SessionContext.
-    /// Call this when closing the data explorer or switching log directories.
     pub async fn clear(&self) {
         let mut state = self.state.write().await;
         state.ctx = create_session_context();
@@ -277,13 +229,11 @@ impl QueryContext {
     }
 }
 
-/// Read lock on the QueryContext, obtained by registering the source to query
 pub struct QueryContextGuard<'a> {
     guard: tokio::sync::RwLockReadGuard<'a, QueryContextState>,
 }
 
 impl QueryContextGuard<'_> {
-    /// Get an EncounterQuery for executing SQL
     pub fn query(&self) -> EncounterQuery<'_> {
         EncounterQuery { ctx: &self.guard.ctx }
     }
@@ -298,8 +248,6 @@ pub struct EncounterQuery<'a> {
 }
 
 impl EncounterQuery<'_> {
-    /// Check whether the registered events table has a column.
-    /// Used for schema evolution — older parquet files may lack newer columns.
     async fn has_column(&self, name: &str) -> bool {
         match self.ctx.table("events").await {
             Ok(df) => df.schema().field_with_unqualified_name(name).is_ok(),
@@ -307,15 +255,12 @@ impl EncounterQuery<'_> {
         }
     }
 
-    /// Execute SQL query, returning empty results if table doesn't exist.
-    /// This prevents panics when queries are made before parquet data is loaded.
     async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, String> {
         match self.ctx.sql(query).await {
             Ok(df) => df.collect().await.map_err(|e| e.to_string()),
             Err(e) => {
                 let msg = e.to_string();
-                // Return empty results for missing table (common during startup or empty encounters)
-                // or missing fields (schema evolution - older parquet files may lack new columns)
+                // Missing table (startup, empty encounters) or missing field (older parquet) -> empty results
                 if msg.contains("not found") || msg.contains("does not exist") || msg.contains("No field named") {
                     Ok(vec![])
                 } else {

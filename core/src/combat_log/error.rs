@@ -1,9 +1,6 @@
-//! Error types for combat log parsing
-
 use std::path::PathBuf;
 use thiserror::Error;
 
-/// Errors during log file reading operations
 #[derive(Debug, Error)]
 pub enum ReaderError {
     #[error("failed to open log file {path}")]

@@ -1,12 +1,9 @@
-//! `FiredAlert` builders for effect definitions.
-
 use chrono::NaiveDateTime;
 
 use super::log_names::LogNames;
 use super::{AlertTrigger, EffectDefinition};
 use crate::timers::FiredAlert;
 
-/// Text alert for `def` without audio; callers adjust fields as needed
 pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: NaiveDateTime) -> FiredAlert {
     FiredAlert {
         id: def.id.clone(),
@@ -22,10 +19,7 @@ pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: NaiveD
     }
 }
 
-/// Instant alert (`is_alert`, no active effect created).
-///
-/// Without `alert_text` only audio fires: the text still carries the
-/// definition name for the TTS fallback but is not shown.
+/// Without `alert_text` only audio fires: the text carries the definition name for TTS but isn't shown.
 pub(super) fn instant(def: &EffectDefinition, timestamp: NaiveDateTime, names: LogNames, stacks: u8) -> FiredAlert {
     let raw_text = def.alert_text.as_deref().unwrap_or(&def.name);
     FiredAlert {
@@ -36,7 +30,6 @@ pub(super) fn instant(def: &EffectDefinition, timestamp: NaiveDateTime, names: L
     }
 }
 
-/// On-apply alert for a created or refreshed effect, if configured
 pub(super) fn on_apply(
     def: &EffectDefinition,
     timestamp: NaiveDateTime,

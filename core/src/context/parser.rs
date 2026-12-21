@@ -16,66 +16,35 @@ use crate::state::SessionCache;
 use crate::storage::{EncounterWriter, EventMetadata, encounter_filename};
 use crate::timers::TimerManager;
 
-/// Loads an area's definitions on entry; `None` when it has none.
 pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync>;
 
-/// A parsing session that processes combat events and tracks game state.
-///
-/// The session maintains:
-/// - Event processing pipeline (encounters, metrics)
-/// - Effect tracking (HoTs, debuffs, shields for overlay display) - Live mode only
-/// - Timer tracking (boss mechanics countdown timers) - Live mode only
-/// - Signal handlers for cross-cutting concerns
-///
-/// In Live mode, effect and timer tracking are enabled for overlay display.
-/// In Historical mode, these components are not created to save memory.
+/// Effect and timer tracking exist only in Live mode, to save memory in Historical.
 pub struct ParsingSession {
     pub current_byte: Option<u64>,
-    /// Current line number (for correct line numbering when tailing after subprocess parse)
     pub current_line: Option<u64>,
     pub active_file: Option<PathBuf>,
     pub game_session_date: Option<NaiveDateTime>,
     pub session_cache: Option<SessionCache>,
     processor: EventProcessor,
     signal_handlers: Vec<Box<dyn SignalHandler + Send + Sync>>,
-    /// Effect tracker for HoT/debuff/shield overlay display.
-    /// Only created in Live mode. None in Historical mode.
     effect_tracker: Option<Arc<Mutex<EffectTracker>>>,
-    /// Timer manager for boss/mechanic countdown timers.
-    /// Only created in Live mode. None in Historical mode.
     timer_manager: Option<Arc<Mutex<TimerManager>>>,
 
-    // Live parquet writing (for streaming mode)
-    /// Directory where encounter parquet files are written
     encounters_dir: Option<PathBuf>,
-    /// Current encounter index (continues from subprocess)
     encounter_idx: u32,
-    /// Event buffer for current encounter
     encounter_writer: Option<EncounterWriter>,
 
-    /// Callback for loading boss definitions when entering a new area.
-    /// Set by the app layer to enable sync loading of definitions.
     definition_loader: Option<Arc<DefinitionLoader>>,
-    /// Area whose definitions are installed (0: none)
     definitions_area_id: i64,
-    /// One-shot recovery for a log that starts without `AreaEntered`:
-    /// `None` until the first event decides whether one is needed
     area_resume: Option<Option<crate::history::AreaResume>>,
-    /// Game-time anchor: the highest game time we've seen (monotonic).
-    /// Updated via `advance_game_time_anchor()` which ensures this never
-    /// moves backward.
+    /// Highest game time seen; never moves backward
     pub last_event_time: Option<NaiveDateTime>,
 
-    /// Monotonic instant when `last_event_time` was last anchored.
-    /// Together with `last_event_time`, forms a game-time anchor for interpolation.
     pub last_event_instant: Option<std::time::Instant>,
 }
 
 impl ParsingSession {
-    /// Compute interpolated game time for smooth timing between log events.
-    ///
-    /// Takes the last game timestamp and advances it by monotonic wall time
-    /// elapsed since we received it. Stays in SWTOR's clock domain.
+    /// Last game timestamp advanced by monotonic wall time; stays in SWTOR's clock domain.
     pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
         let game_time = self.last_event_time?;
         let received_at = self.last_event_instant?;
@@ -83,12 +52,7 @@ impl ParsingSession {
         Some(game_time + chrono::Duration::milliseconds(elapsed.as_millis() as i64))
     }
 
-    /// Advance the game-time anchor to at least `event_timestamp`.
-    ///
-    /// Uses a monotonic high-water-mark: the new anchor is
-    /// `max(event_timestamp, current_interpolated_time)`. This prevents
-    /// interpolated game time from jumping backward when a batch of events
-    /// arrives, and naturally absorbs processing latency.
+    /// Anchor = max(event, interpolated now), so interpolated time never jumps back when a batch arrives.
     fn advance_game_time_anchor(&mut self, event_timestamp: NaiveDateTime) {
         let now = std::time::Instant::now();
         let anchor_time = match (self.last_event_time, self.last_event_instant) {
@@ -108,14 +72,12 @@ impl ParsingSession {
 }
 
 impl Default for ParsingSession {
-    /// Creates a Live mode session with effect and timer tracking enabled.
     fn default() -> Self {
         Self::live()
     }
 }
 
 impl ParsingSession {
-    /// Create a Live mode session with effect and timer tracking.
     pub(crate) fn live() -> Self {
         Self {
             current_byte: None,
@@ -138,8 +100,6 @@ impl ParsingSession {
         }
     }
 
-    /// Create a Historical mode session without effect/timer tracking.
-    /// Historical mode doesn't need definition loading (no timers).
     pub(crate) fn historical() -> Self {
         Self {
             current_byte: None,
@@ -162,8 +122,6 @@ impl ParsingSession {
         }
     }
 
-    /// A throwaway session that runs timers on the log's own clock, to replay
-    /// the lines of one encounter (see `timers::replay_timers`)
     pub fn timer_replay(timer_manager: TimerManager) -> Self {
         Self {
             timer_manager: Some(Arc::new(Mutex::new(timer_manager))),
@@ -171,7 +129,6 @@ impl ParsingSession {
         }
     }
 
-    /// Tick the timers at an explicit game time, between two events of a replay
     pub(crate) fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
         if let Some(cache) = &mut self.session_cache {
             let lifecycle = &mut cache.current_encounter_mut().lifecycle;
@@ -188,9 +145,6 @@ impl ParsingSession {
         self.process_timer_feedback_loop(game_time);
     }
 
-    /// Create a new Live mode parsing session for a log file.
-    ///
-    /// This is the primary constructor for live file tailing with effect and timer tracking.
     pub fn new(path: PathBuf, definitions: DefinitionSet) -> Self {
         let date_stamp = path
             .file_name()
@@ -219,26 +173,19 @@ impl ParsingSession {
         }
     }
 
-    /// Set the definition loader callback for sync loading on AreaEntered.
-    /// This enables the session to load boss definitions when entering a new area.
     pub fn set_definition_loader(&mut self, loader: Arc<DefinitionLoader>) {
         self.definition_loader = Some(loader);
     }
 
-    /// An area's definitions as `AreaEntered` loads them, for an encounter
-    /// of an area other than the current one
     pub fn load_area_definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
         self.definition_loader.as_ref().and_then(|loader| loader(area_id))
     }
 
-    /// The installed boss definitions, if they are `area_id`'s
     pub fn area_bosses(&self, area_id: i64) -> Option<&[LoadedBoss]> {
         let cache = self.session_cache.as_ref()?;
         (area_id != 0 && self.definitions_area_id == area_id).then(|| cache.boss_definitions())
     }
 
-    /// Install an area's bosses and rules into the cache and timer manager
-    /// (see `SessionCache::install_area_definitions`)
     pub fn install_area_definitions(&mut self, area_id: i64, defs: AreaDefinitions, force: bool) {
         if let Some(timer_mgr) = &self.timer_manager
             && let Ok(mut timer_mgr) = timer_mgr.lock()
@@ -251,7 +198,6 @@ impl ParsingSession {
         self.definitions_area_id = area_id;
     }
 
-    /// Load and install `area_id`'s definitions; `false` when it has none
     pub(crate) fn reload_area_definitions(&mut self, area_id: i64, force: bool) -> bool {
         let Some(defs) = self.load_area_definitions(area_id) else {
             return false;
@@ -260,8 +206,6 @@ impl ParsingSession {
         true
     }
 
-    /// The current area's definitions after a worker restore, with a start
-    /// the worker already recorded in this instance kept fired
     pub fn restore_area_definitions(&mut self) {
         let Some(area_id) = self.session_cache.as_ref().map(|c| c.current_area.area_id) else {
             return;
@@ -274,27 +218,21 @@ impl ParsingSession {
         }
     }
 
-    /// Register a signal handler to receive game signals
     pub fn add_signal_handler(&mut self, handler: Box<dyn SignalHandler + Send + Sync>) {
         self.signal_handlers.push(handler);
     }
 
-    /// Drop effect tracking for this session. Effects are a live overlay
-    /// mechanism; historical opens show encounter data only, so removing the
-    /// tracker skips effect evaluation entirely (all consumers handle None).
+    /// Historical opens show encounter data only; all consumers handle a None tracker.
     pub fn disable_effect_tracking(&mut self) {
         self.effect_tracker = None;
     }
 
-    /// A log that started mid-instance may still be resumed: the lookup has
-    /// not ruled it out and no NPC has settled it yet.
     pub fn area_resume_pending(&self) -> bool {
         !matches!(self.area_resume, Some(None))
     }
 
-    /// The entry lines a log resumed after a crash or disconnect never
-    /// wrote, once it shows the player is still in the instance the previous
-    /// log ended in (see `AreaResume`).
+    /// Entry lines a crash/disconnect log never wrote, once it shows the player is still in the
+    /// previous log's instance.
     fn resumed_entry_events(&mut self, event: &CombatEvent) -> Option<(String, [CombatEvent; 2])> {
         if matches!(self.area_resume, Some(None))
             || matches!(
@@ -305,7 +243,6 @@ impl ParsingSession {
             return None;
         }
         if self.session_cache.as_ref().is_none_or(|c| c.current_area.area_id != 0) {
-            // The log has its area: nothing to recover, now or later
             self.area_resume = Some(None);
             return None;
         }
@@ -315,7 +252,6 @@ impl ParsingSession {
                 .and_then(crate::history::AreaResume::for_log)
         });
         let resume = resume.as_mut()?;
-        // None: still waiting for the player and an NPC to show up
         let found = resume
             .entry_events(event)?
             .ok()
@@ -330,10 +266,7 @@ impl ParsingSession {
         found
     }
 
-    /// Process a single event through the processor and dispatch signals
     pub fn process_event(&mut self, event: CombatEvent) {
-        // Advance the game-time anchor (monotonic: never goes backward).
-        // This is read by is_session_stale() and interpolated_game_time().
         self.advance_game_time_anchor(event.timestamp);
 
         if let Some((previous, entry)) = self.resumed_entry_events(&event) {
@@ -361,9 +294,7 @@ impl ParsingSession {
             }
         }
 
-        // Tick combat state FIRST to check timeouts (grace windows, combat timeout).
-        // Uses interpolated game time so clock skew between the OS and SWTOR
-        // doesn't cause false timeouts.
+        // Tick first, on interpolated game time so OS/SWTOR clock skew can't cause false timeouts
         let interp_now = self.interpolated_game_time().unwrap_or(event.timestamp);
         let tick_signals = self
             .session_cache
@@ -380,13 +311,9 @@ impl ParsingSession {
         }
 
         if let Some(cache) = &mut self.session_cache {
-            // Process event to detect phase transitions, boss detection, etc.
-            // This updates cache state (including current_phase) before we capture metadata.
             let (signals, event, was_accumulated) = self.processor.process_event(event, cache);
 
-            // Write event to parquet buffer AFTER processing
-            // (so metadata captures the updated phase state)
-            // Only write events that were accumulated (filters pre-combat, grace window, etc.)
+            // After processing so metadata has the updated phase; only accumulated events (no pre-combat/grace)
             if was_accumulated && let Some(writer) = &mut self.encounter_writer {
                 let mut metadata = EventMetadata::from_cache(cache, self.encounter_idx, event.timestamp);
 
@@ -398,20 +325,11 @@ impl ParsingSession {
                 writer.push_event(&event, &metadata);
             }
 
-            // Flush parquet on combat end
             let should_flush = signals.iter().any(|s| matches!(s, GameSignal::CombatEnded { .. }));
 
-            // Capture timestamp before dispatch (needed for counter triggers)
             let event_timestamp = event.timestamp;
 
             // ── Timer feedback loop ─────────────────────────────────────────
-            //
-            // Dispatch signals to timers, then check if timer events (expires,
-            // starts, cancels) trigger counter/phase changes. If they do,
-            // re-dispatch those new signals and repeat until quiescent.
-            //
-            // This closes the full interaction loop:
-            //   signals → timers → timer events → counters/phases → new signals → timers → ...
             self.dispatch_signals(&signals);
             self.process_timer_feedback_loop(event_timestamp);
 
@@ -421,7 +339,6 @@ impl ParsingSession {
         }
     }
 
-    /// Flush current encounter buffer to parquet file
     fn flush_encounter_parquet(&mut self) {
         let Some(writer) = &mut self.encounter_writer else {
             return;
@@ -455,8 +372,6 @@ impl ParsingSession {
         self.encounter_idx += 1;
     }
 
-    /// Enable live parquet writing for streaming mode.
-    /// Call after subprocess completes to continue writing encounters.
     pub fn enable_live_parquet(&mut self, encounters_dir: PathBuf, starting_idx: u32) {
         self.encounters_dir = Some(encounters_dir);
         self.encounter_idx = starting_idx;
@@ -478,7 +393,6 @@ impl ParsingSession {
             return;
         };
 
-        // Get current encounter and ensure it has local_player_id from cache
         let encounter = cache.current_encounter();
         let local_player_id = if cache.player_initialized {
             Some(cache.player.id)
@@ -486,12 +400,10 @@ impl ParsingSession {
             None
         };
 
-        // Forward to registered signal handlers
         for handler in &mut self.signal_handlers {
             handler.handle_signals(signals, encounter);
         }
 
-        // Forward to effect tracker (Live mode only)
         if let Some(tracker) = &self.effect_tracker {
             let mut tracker = tracker.lock().unwrap_or_else(|poisoned| {
                 tracing::warn!("Effect tracker mutex was poisoned during signal dispatch, recovering");
@@ -500,17 +412,13 @@ impl ParsingSession {
             tracker.handle_signals_with_player(signals, encounter, local_player_id);
         }
 
-        // Forward to timer manager (Live mode only)
         if let Some(timer_mgr) = &self.timer_manager {
             let mut timer_mgr = timer_mgr.lock().unwrap_or_else(|poisoned| {
                 tracing::warn!("Timer manager mutex was poisoned during signal dispatch, recovering");
                 poisoned.into_inner()
             });
-            // Keep local player in sync from cache. The manager normally learns it
-            // from PlayerInitialized/DisciplineChanged signals, but those are consumed
-            // by the parse worker when a session is opened mid-file (app restart or
-            // historical open) — without this, LocalPlayer-filtered timers never match
-            // until the next area transition re-logs disciplines.
+            // PlayerInitialized/DisciplineChanged are consumed by the parse worker on a mid-file open;
+            // without this, LocalPlayer timers never match until the next area change.
             if let Some(pid) = local_player_id {
                 timer_mgr.set_local_player_id(pid);
             }
@@ -518,17 +426,6 @@ impl ParsingSession {
         }
     }
 
-    /// Timer feedback loop: process counter/phase triggers from timer events until quiescent.
-    ///
-    /// After `dispatch_signals()` sends signals to the TimerManager, timers may have
-    /// expired, started, or been canceled. Those timer events can trigger counter
-    /// increments and phase transitions, which produce new signals that are dispatched
-    /// back to timers. This loop repeats until no new timer events are produced.
-    ///
-    /// This closes all cross-system interaction gaps:
-    ///   - Timer expires → counter increments → CounterReaches on timer/phase
-    ///   - Timer expires → phase transition → PhaseEntered on counter/timer
-    ///   - Timer starts → counter/phase → new signals → more timers
     fn process_timer_feedback_loop(&mut self, timestamp: chrono::NaiveDateTime) {
         const MAX_ITERATIONS: usize = 10;
 
@@ -540,7 +437,7 @@ impl ParsingSession {
                 timer_mgr.lock().unwrap_or_else(|p| p.into_inner()).take_batch_events()
             };
             if events.is_empty() {
-                break; // No timer events — quiescent
+                break;
             }
 
             let Some(cache) = &mut self.session_cache else {
@@ -549,10 +446,9 @@ impl ParsingSession {
             let new_signals = react_to_timer_events(cache, &events, timestamp);
 
             if new_signals.is_empty() {
-                break; // No counter/phase reactions — quiescent
+                break;
             }
 
-            // Dispatch new signals back to timers (may start/expire more timers)
             self.dispatch_signals(&new_signals);
 
             if iteration == MAX_ITERATIONS - 1 {
@@ -564,54 +460,35 @@ impl ParsingSession {
         }
     }
 
-    /// Get a shared reference to the effect tracker for overlay queries.
-    /// Returns None in Historical mode.
     pub fn effect_tracker(&self) -> Option<Arc<Mutex<EffectTracker>>> {
         self.effect_tracker.as_ref().map(Arc::clone)
     }
 
-    /// Get a shared reference to the timer manager for overlay queries.
-    /// Returns None in Historical mode.
     pub fn timer_manager(&self) -> Option<Arc<Mutex<TimerManager>>> {
         self.timer_manager.as_ref().map(Arc::clone)
     }
 
-    /// Tick the combat state, effect tracker, and timer manager.
-    ///
-    /// Call this periodically (e.g., from the tail loop during idle) to ensure:
-    /// - Combat timeout is checked even when no events arrive
-    /// - Duration-expired effects and timers are updated
-    ///
-    /// No-op in Historical mode for effects/timers.
     pub(crate) fn tick(&mut self) {
-        // Tick combat state for timeout detection (grace windows, combat timeout).
-        // Uses interpolated game time to avoid clock skew issues.
         let tick_now = self
             .interpolated_game_time()
             .unwrap_or_else(|| chrono::Local::now().naive_local());
         if let Some(cache) = &mut self.session_cache {
             let signals = crate::signal_processor::tick_combat_state(cache, tick_now);
             if !signals.is_empty() {
-                // Check if combat ended - need to flush parquet
                 let should_flush = signals.iter().any(|s| matches!(s, GameSignal::CombatEnded { .. }));
 
                 self.dispatch_signals(&signals);
 
-                // Flush parquet on combat end (same as event-driven path)
                 if should_flush {
                     self.flush_encounter_parquet();
                 }
             }
         }
 
-        // Tick effect tracker
         if let Some(tracker) = &self.effect_tracker {
             tracker.lock().unwrap_or_else(|p| p.into_inner()).tick();
         }
 
-        // Update combat time so TimeElapsed triggers fire promptly during idle periods.
-        // Uses interpolated game time (game clock + monotonic elapsed) instead of
-        // system clock to avoid clock skew between SWTOR and the OS.
         if let Some(interp_time) = self.interpolated_game_time()
             && let Some(cache) = &mut self.session_cache
         {
@@ -621,14 +498,11 @@ impl ParsingSession {
             }
         }
 
-        // Tick timer manager
         if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &self.session_cache) {
             let mut timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
             timer_mgr.tick(cache.current_encounter());
         }
 
-        // Run timer feedback loop so timer expirations during tick() can
-        // cascade into counter/phase changes and back into timers.
         let feedback_time = self
             .interpolated_game_time()
             .or(self.last_event_time)
@@ -636,7 +510,6 @@ impl ParsingSession {
         self.process_timer_feedback_loop(feedback_time);
     }
 
-    /// Update effect definitions (e.g., after config reload). No-op in Historical mode.
     pub fn set_definitions(&self, definitions: DefinitionSet) {
         if let Some(tracker) = &self.effect_tracker
             && let Ok(mut tracker) = tracker.lock()
@@ -645,14 +518,12 @@ impl ParsingSession {
         }
     }
 
-    /// How model-driven timer bars are shown (bars started from now on)
     pub fn set_timer_display(&self, display: baras_types::TimerDisplay) {
         if let Some(timers) = self.timer_manager() {
             timers.lock().unwrap_or_else(|p| p.into_inner()).set_display(display);
         }
     }
 
-    /// The Boss Priority overlay is open; takes effect on the next definitions load
     pub fn set_boss_board(&self, enabled: bool) {
         if let Some(timers) = self.timer_manager() {
             timers
@@ -662,8 +533,6 @@ impl ParsingSession {
         }
     }
 
-    /// Set player alacrity for effect duration calculations.
-    /// No-op in Historical mode (session has no effect tracker).
     pub fn set_effect_alacrity(&self, alacrity_percent: f32) {
         if let Some(tracker) = &self.effect_tracker
             && let Ok(mut tracker) = tracker.lock()
@@ -672,8 +541,6 @@ impl ParsingSession {
         }
     }
 
-    /// Set the duration bias adjustment (ms) for effect duration calculations.
-    /// No-op in Historical mode (session has no effect tracker).
     pub fn set_effect_latency(&self, latency_ms: i16) {
         if let Some(tracker) = &self.effect_tracker
             && let Ok(mut tracker) = tracker.lock()
@@ -690,24 +557,13 @@ impl ParsingSession {
         }
     }
 
-    /// Finalize the current session after parsing completes.
-    ///
-    /// Call this after processing all events from a historical file to ensure
-    /// the final encounter is added to the encounter history.
     pub fn finalize_session(&mut self) {
         if let Some(cache) = &mut self.session_cache {
             cache.finalize_current_encounter();
         }
     }
 
-    /// Force-end an encounter still InCombat once no more events can arrive.
-    ///
-    /// A log that stops mid-fight (client quit mid-warzone, crash) has no end
-    /// event, so nothing ever closes the encounter. Ends it at the last event
-    /// timestamp, dispatches CombatEnded through the signal handlers (so
-    /// downstream combat state settles), and flushes its parquet. Used by
-    /// historical opens so a truncated encounter reads as completed instead
-    /// of ticking forever as live combat.
+    /// A log that stops mid-fight has no end event; ends the encounter at the last event so it reads as completed.
     pub fn finalize_open_encounter(&mut self) {
         let Some(exit_time) = self.last_event_time else {
             return;
@@ -726,17 +582,14 @@ impl ParsingSession {
         tracing::info!(%exit_time, "Finalized encounter left open at end of log");
     }
 
-    /// Get the encounters directory path (for querying historical parquet files).
     pub fn encounters_dir(&self) -> Option<&std::path::PathBuf> {
         self.encounters_dir.as_ref()
     }
 
-    /// Get the current encounter writer (for querying live data).
     pub fn encounter_writer(&self) -> Option<&crate::storage::EncounterWriter> {
         self.encounter_writer.as_ref()
     }
 
-    /// The finished encounter's summary in this session's history
     pub fn summary(&self, encounter_id: u32) -> Option<&crate::EncounterSummary> {
         self.session_cache
             .as_ref()?
@@ -746,23 +599,13 @@ impl ParsingSession {
             .find(|s| s.encounter_id == encounter_id as u64)
     }
 
-    /// Sync timer context from session cache (call after initial file parse).
-    ///
-    /// Previously this synced area/difficulty to TimerManager's EncounterContext.
-    /// Now that context is read directly from CombatEncounter, this is a no-op.
-    /// The method is kept for API compatibility.
-    pub fn sync_timer_context(&self) {
-        // Context is now read directly from CombatEncounter.
-        // Encounters get area/difficulty set when they start (see cache.rs start_encounter).
-        // No manual sync needed.
-    }
+    pub fn sync_timer_context(&self) {}
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // File Parsing Helper
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Result of parsing a log file
 pub struct ParseResult {
     pub events_count: usize,
     pub elapsed_ms: u128,
@@ -770,8 +613,6 @@ pub struct ParseResult {
     pub end_pos: u64,
 }
 
-/// Parse an entire log file, processing events through the session.
-/// Uses streaming to avoid allocating all events at once.
 pub async fn parse_file(state: Arc<RwLock<ParsingSession>>) -> Result<ParseResult, String> {
     let timer = std::time::Instant::now();
 
@@ -782,7 +623,6 @@ pub async fn parse_file(state: Arc<RwLock<ParsingSession>>) -> Result<ParseResul
 
     let reader = Reader::from(active_path, Arc::clone(&state));
 
-    // Stream-parse: process events one at a time without collecting
     let mut s = state.write().await;
     let session_date = s.game_session_date.unwrap_or_default();
     let (end_pos, events_count) = reader
@@ -792,7 +632,6 @@ pub async fn parse_file(state: Arc<RwLock<ParsingSession>>) -> Result<ParseResul
         .map_err(|e| format!("failed to parse log file: {}", e))?;
 
     s.current_byte = Some(end_pos);
-    // Sync area context to timer manager (handles mid-session starts)
     s.sync_timer_context();
     drop(s);
 

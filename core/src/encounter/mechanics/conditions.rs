@@ -3,16 +3,12 @@ use hashbrown::HashSet;
 use crate::dsl::CounterCondition;
 use crate::encounter::CombatEncounter;
 
-/// Evaluate a single state condition against current encounter state.
 pub fn evaluate_condition(enc: &CombatEncounter, condition: &crate::dsl::Condition) -> bool {
     evaluate_condition_with_timer_snapshot(enc, condition, &enc.mechanics.timer_remaining)
 }
 
-/// Evaluate a single condition using an overridden timer_remaining snapshot.
-///
-/// This is used by the timer manager during `process_expirations` to evaluate
-/// conditions against fresh timer state rather than the potentially stale
-/// snapshot cached on the encounter from before signal dispatch.
+/// For `process_expirations`: fresh timer state instead of the snapshot cached on the encounter before signal
+/// dispatch.
 pub fn evaluate_condition_with_timer_snapshot(
     enc: &CombatEncounter,
     condition: &crate::dsl::Condition,
@@ -46,7 +42,7 @@ pub fn evaluate_condition_with_timer_snapshot(
             operator,
             value,
         } => {
-            // Use the overridden snapshot instead of enc.mechanics.timer_remaining
+            // The overridden snapshot, not enc.mechanics.timer_remaining
             match timer_snapshot.get(timer_id) {
                 Some(&remaining) => operator.evaluate_f32(remaining, *value),
                 None => false,
@@ -81,7 +77,6 @@ pub fn evaluate_condition_with_timer_snapshot(
     }
 }
 
-/// NPC class IDs of the active boss's entities with these names.
 pub fn boss_entity_class_ids(enc: &CombatEncounter, names: &[String]) -> HashSet<i64> {
     enc.active_boss_definition()
         .into_iter()
@@ -91,14 +86,12 @@ pub fn boss_entity_class_ids(enc: &CombatEncounter, names: &[String]) -> HashSet
         .collect()
 }
 
-/// Evaluate all conditions (implicitly AND'd). Returns true if all are met.
-/// An empty conditions list always returns true.
+/// AND'd; empty = true.
 pub fn evaluate_conditions(enc: &CombatEncounter, conditions: &[crate::dsl::Condition]) -> bool {
     conditions.iter().all(|c| evaluate_condition(enc, c))
 }
 
-/// Evaluate merged conditions: combines new `conditions` field with legacy
-/// `phases` and `counter_condition` fields for backward compatibility.
+/// The `conditions` field plus legacy `phases` and `counter_condition`.
 pub fn evaluate_merged_conditions(
     enc: &CombatEncounter,
     conditions: &[crate::dsl::Condition],
@@ -114,11 +107,8 @@ pub fn evaluate_merged_conditions(
     )
 }
 
-/// Evaluate merged conditions with an overridden timer_remaining snapshot.
-///
-/// Used by the timer manager during `process_expirations` so that
-/// `TimerTimeRemaining` conditions see up-to-date timer state rather than
-/// the potentially stale snapshot cached before signal dispatch.
+/// For `process_expirations`: `TimerTimeRemaining` sees fresh timer state, not the snapshot cached before signal
+/// dispatch.
 pub fn evaluate_merged_conditions_with_timer_snapshot(
     enc: &CombatEncounter,
     conditions: &[crate::dsl::Condition],
@@ -126,7 +116,6 @@ pub fn evaluate_merged_conditions_with_timer_snapshot(
     counter_condition: Option<&CounterCondition>,
     timer_snapshot: &hashbrown::HashMap<String, f32>,
 ) -> bool {
-    // Check new-style conditions using overridden timer snapshot
     if !conditions
         .iter()
         .all(|c| evaluate_condition_with_timer_snapshot(enc, c, timer_snapshot))
@@ -134,12 +123,10 @@ pub fn evaluate_merged_conditions_with_timer_snapshot(
         return false;
     }
 
-    // Check legacy phases
     if !phases.is_empty() && !enc.mechanics.is_in_any_phase(phases) {
         return false;
     }
 
-    // Check legacy counter condition
     if let Some(cond) = counter_condition
         && !enc.mechanics.check_counter_condition(cond)
     {

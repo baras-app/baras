@@ -1,5 +1,3 @@
-//! Per-signal context for matching definition source/target filters.
-
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -8,7 +6,6 @@ use crate::context::IStr;
 use crate::dsl::{EntityDefinition, EntityFilter, EntityFilterMatching};
 use crate::encounter::{CombatEncounter, PvpFactionMap};
 
-/// An entity from a signal, as filters see it
 #[derive(Debug, Clone, Copy)]
 pub(super) struct EntityInfo {
     pub id: i64,
@@ -18,7 +15,6 @@ pub(super) struct EntityInfo {
     pub name: IStr,
 }
 
-/// Encounter state every filter check needs, gathered once per signal
 pub(super) struct FilterCtx<'a> {
     entities: &'a [EntityDefinition],
     boss_ids: Arc<HashSet<i64>>,
@@ -38,7 +34,6 @@ impl<'a> FilterCtx<'a> {
         }
     }
 
-    /// Entity roster of the active boss, or empty
     fn entities(encounter: &'a CombatEncounter) -> &'a [EntityDefinition] {
         // get(): the index can be stale after boss definitions reload
         encounter

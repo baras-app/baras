@@ -1,7 +1,3 @@
-//! Boss encounter file structure and the parts of the definitions that need core
-//!
-//! The definition structs themselves live in `baras-types` (shared with the frontend).
-
 use serde::{Deserialize, Serialize};
 
 use super::{PhaseDefinition, PhaseDefinitionExt};
@@ -18,25 +14,17 @@ pub use baras_types::{
 // Root Config Structure
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Area header for consolidated encounter files
-/// Contains area metadata for indexing and lazy loading
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AreaConfig {
-    /// Display name of the area (e.g., "Dxun", "The Ravagers")
     pub name: String,
 
-    /// SWTOR area ID for this operation/flashpoint
-    /// Used to match AreaEntered signals for lazy loading
     #[serde(default, alias = "id")]
     pub area_id: i64,
 
-    /// Type of content (operation, flashpoint, lair_boss, etc.)
-    /// Used for UI grouping and determining if NPCs count as "bosses"
     #[serde(default)]
     pub area_type: AreaType,
 
-    /// Where the operation timer starts for achievements that time from a map
-    /// threshold rather than the first boss pull (e.g., Dxun, Gods, R-4).
+    /// For achievements timed from a map threshold rather than the first boss pull (e.g., Dxun, Gods, R-4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timer_start: Option<OperationTimerStart>,
 
@@ -44,25 +32,20 @@ pub struct AreaConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub combat_end: Option<TrashCombatEnd>,
 
-    /// Timed-run achievement limit in minutes. Only the operation's highest
-    /// difficulty has a timed run (R-4's is Veteran because it has no Master).
+    /// Minutes. Only the highest difficulty has a timed run (R-4's is Veteran: it has no Master).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timed_run_minutes: Option<u32>,
 
-    /// Title the timed run awards
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timed_run_title: Option<String>,
 }
 
-/// Region-based operation timer start. Fires once per area visit when any
-/// player's logged position satisfies every constraint. The player's position
-/// is checked regardless of each constraint's `entity` field.
+/// Fires once per area visit when any player's position satisfies every constraint, regardless of
+/// each constraint's `entity` field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OperationTimerStart {
-    /// Difficulties this applies to ("story", "veteran", "master"). Empty = all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub difficulties: Vec<String>,
-    /// Coordinate constraints (AND semantics).
     pub position: Vec<PositionConstraint>,
 }
 
@@ -78,7 +61,6 @@ impl OperationTimerStart {
 /// are `lingering` ones (NPCs the raid leaves alive that hold it in combat).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrashCombatEnd {
-    /// Difficulties this applies to. Empty = all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub difficulties: Vec<String>,
     pub final_kills: Vec<i64>,
@@ -92,26 +74,11 @@ impl TrashCombatEnd {
     }
 }
 
-/// Root structure for boss config files (TOML)
-/// A file can contain one or more boss definitions.
-///
-/// New format includes `[area]` header:
-/// ```toml
-/// [area]
-/// name = "Dxun"
-/// area_id = 833571547775792
-///
-/// [[boss]]
-/// id = "red"
-/// ...
-/// ```
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct BossConfig {
-    /// Area metadata (new consolidated format)
     #[serde(default)]
     pub area: Option<AreaConfig>,
 
-    /// Boss encounter definitions in this file
     #[serde(default, rename = "boss")]
     pub bosses: Vec<BossEncounterDefinition>,
 }
@@ -121,11 +88,7 @@ pub struct BossConfig {
 // ═══════════════════════════════════════════════════════════════════════════
 
 pub(crate) trait ShieldDefinitionExt {
-    /// Resolve the effective shield HP for the given encounter difficulty.
-    ///
-    /// Checks `hp` entries in order (first match wins) before falling back
-    /// to `total`. Matching mirrors the timer difficulty/group_size logic:
-    /// both `difficulties` and `group_size` must agree when specified.
+    /// First matching `hp` entry wins, else `total`; difficulty/group_size match like timers.
     fn effective_total(&self, difficulty: Option<Difficulty>) -> i64;
 }
 
@@ -150,10 +113,6 @@ impl ShieldDefinitionExt for ShieldDefinition {
 }
 
 pub(crate) trait BossTimerDefinitionExt {
-    /// Convert to a full TimerDefinition with boss context.
-    ///
-    /// Fills in the `area_ids` and `boss` fields from the parent encounter.
-    /// Uses area_id for reliable matching (area_name kept for logging/fallback).
     fn to_timer_definition(
         &self,
         area_id: i64,
@@ -193,7 +152,6 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
             audio: self.audio.clone(),
             triggers_timer: self.chains_to.clone(),
             cancel_trigger: self.cancel_trigger.clone(),
-            // Context from parent boss encounter
             area_ids: vec![area_id],
             encounters: vec![area_name.to_string()], // Kept for logging/legacy
             boss: Some(boss_name.to_string()),
@@ -209,7 +167,6 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
             conditions: self.conditions.clone(),
             phases: self.phases.clone(),
             counter_condition: self.counter_condition.clone(),
-            // Boss timers default to single-instance (per_target = false)
             per_target: self.per_target,
             per_source: self.per_source,
             icon_ability_id: self.icon_ability_id,
@@ -230,7 +187,6 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
     }
 }
 
-/// Strip group size suffix from a difficulty key (e.g., "veteran_8" -> "veteran")
 fn strip_group_size_suffix(key: &str) -> &str {
     for suffix in ["_8", "_16", "_4"] {
         if let Some(base) = key.strip_suffix(suffix)
@@ -242,7 +198,6 @@ fn strip_group_size_suffix(key: &str) -> &str {
     key
 }
 
-/// Infer group_size from legacy compound difficulty keys (e.g., ["veteran_8"] -> Some(8))
 fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
     let mut found: Option<u8> = None;
     for d in difficulties {
@@ -262,8 +217,6 @@ fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
 }
 
 pub(crate) trait BossEncounterDefinitionExt {
-    /// Get the initial phase (triggered by CombatStart) for the given difficulty.
-    /// Disabled phases and phases scoped to other difficulties are skipped.
     fn initial_phase(&self, difficulty: Option<Difficulty>) -> Option<&PhaseDefinition>;
 }
 
@@ -356,7 +309,6 @@ mod timer_start_tests {
             assert!(!t.matches(mm, safe));
         }
         assert!(!t.matches(Some(Difficulty::Veteran8), pos(-337.78, 133.43, 0.40)));
-        // Inside the corridor box but on the safe side of the diagonal.
         assert!(!t.matches(mm, pos(-365.0, 148.0, 0.0)));
         assert!(!t.matches(mm, pos(-340.0, 151.0, 0.0)));
     }
@@ -372,11 +324,9 @@ mod push_tests {
 
     #[test]
     fn a_pushed_entity_returns_unless_flagged() {
-        // Default: the bar follows current HP, as before
         let returns = entity("pushes_at = 10.0");
         assert!(returns.can_return);
         assert!(!returns.stays_pushed(8.0));
-        // can_return = false: once pushed this pull, the bar stays off
         let stays = entity("pushes_at = 10.0\ncan_return = false");
         assert!(stays.stays_pushed(8.0));
         assert!(!stays.stays_pushed(50.0));

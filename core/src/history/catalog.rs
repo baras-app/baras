@@ -1,6 +1,5 @@
 //! What the History tab needs from the encounter definitions: each area's
 //! bosses in operation order, which one is final, and the timed-run rule.
-//! Loaded once from the bundled and user definition directories.
 
 use std::path::Path;
 
@@ -14,24 +13,19 @@ pub(crate) struct CatalogBoss {
     pub is_final: bool,
     /// Secret / bonus boss: never part of a clear or a boss total
     pub optional: bool,
-    /// Config keys ("master", "veteran_8"); empty = every difficulty
     difficulties: Vec<String>,
 }
 
 impl CatalogBoss {
-    /// `tier` is a config key like "master"; `size` the group size.
     pub(crate) fn exists_at(&self, tier: &str, size: u8) -> bool {
         self.difficulties.is_empty() || self.difficulties.iter().any(|k| key_matches(k, tier, size))
     }
 }
 
-/// Timed-run achievement with the limit from `[area] timed_run_minutes`. It
-/// applies at the `[area.timer_start]` difficulties when that region names
-/// them, else at the operation's highest difficulty. Where the clock starts is
-/// that region, or the first pull when none was logged.
+/// Applies at the `[area.timer_start]` difficulties when that region names them, else at the operation's
+/// highest difficulty. The clock starts at that region, or the first pull when none was logged.
 #[derive(Debug, Clone)]
 pub(crate) struct TimerRule {
-    /// Config keys ("master", "veteran_8")
     tiers: Vec<String>,
     pub limit_secs: Option<u32>,
     pub title: Option<String>,
@@ -43,9 +37,7 @@ impl TimerRule {
     }
 }
 
-/// "master" if any required boss lists it, else "veteran", else "story".
-/// Optional encounters are skipped: a bonus boss says nothing about the
-/// operation's own modes.
+/// Optional encounters are skipped: a bonus boss says nothing about the operation's own modes.
 fn highest_tier(bosses: &[CatalogBoss]) -> String {
     let required = || bosses.iter().filter(|b| !b.optional);
     let has = |t: &str| {
@@ -62,13 +54,11 @@ fn highest_tier(bosses: &[CatalogBoss]) -> String {
 pub(crate) struct AreaDef {
     pub name: String,
     pub area_type: AreaType,
-    /// Definition order is operation order
     pub bosses: Vec<CatalogBoss>,
     pub timer: Option<TimerRule>,
 }
 
 impl AreaDef {
-    /// Bosses that make up a clear at this difficulty (optional ones excluded)
     pub(crate) fn bosses_at<'a>(&'a self, tier: &'a str, size: u8) -> impl Iterator<Item = &'a CatalogBoss> + 'a {
         self.bosses
             .iter()
@@ -84,9 +74,7 @@ impl AreaDef {
         self.bosses.iter().any(|b| b.optional && b.name == boss_name)
     }
 
-    /// Modes the operation exists at ("story" | "veteran" | "master"): those
-    /// some required boss names. Bosses that name none exist at every mode,
-    /// so an area whose bosses name none at all is taken to have all three.
+    /// Those some required boss names; bosses naming none exist at every mode.
     pub(crate) fn tiers(&self) -> Vec<&'static str> {
         let required = || self.bosses.iter().filter(|b| !b.optional);
         let explicit = required().any(|b| !b.difficulties.is_empty());
@@ -103,7 +91,6 @@ impl AreaDef {
     }
 }
 
-/// `"master"` matches any size; `"master_8"` only 8-man.
 fn key_matches(key: &str, tier: &str, size: u8) -> bool {
     match key.split_once('_') {
         Some((k, s)) => k.eq_ignore_ascii_case(tier) && s.parse::<u8>().is_ok_and(|n| n == size),
@@ -117,7 +104,6 @@ pub struct AreaCatalog {
 }
 
 impl AreaCatalog {
-    /// One area whose bosses are `(name, is_final)`, every difficulty
     #[cfg(test)]
     pub(super) fn with_area(area_id: i64, name: &str, bosses: &[(&str, bool)]) -> Self {
         let bosses = bosses
@@ -140,8 +126,6 @@ impl AreaCatalog {
         }
     }
 
-    /// Bundled definitions, overlaid with the user's custom files. Unreadable
-    /// files are skipped with a warning.
     pub fn load(bundled_dir: Option<&Path>, user_dir: Option<&Path>) -> Self {
         let mut index = HashMap::new();
         for dir in [bundled_dir, user_dir].into_iter().flatten().filter(|d| d.exists()) {
@@ -198,7 +182,6 @@ impl AreaCatalog {
         self.areas.get(&area_id)
     }
 
-    /// Areas with a timed run: `(area_id, definition)`
     pub(crate) fn timed_areas(&self) -> impl Iterator<Item = (i64, &AreaDef)> {
         self.areas
             .iter()

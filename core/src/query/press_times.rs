@@ -9,26 +9,19 @@ use baras_types::ChannelPress;
 
 use crate::game_data::{cast_secs, channel_secs};
 
-/// Base global cooldown, the scale for data times nothing was measured for
 pub(super) const BASE_GCD_SECS: f32 = 1.5;
-/// Gaps this close together are one spike (press jitter around one value)
 const SPIKE_WIDTH_SECS: f32 = 0.03;
-/// Fewer gaps than this show no spike to read
 const MIN_SPIKE_GAPS: usize = 8;
-/// A spike needs at least this many gaps, or a lone stray gap would be one
 const MIN_SPIKE_HEIGHT: usize = 3;
 
-/// The time a press really takes: gaps pile up there when the player
-/// follows on at once, and one server tick later (1.4 and 1.5 both spike
-/// on a 1.4s GCD), above it only for delays. The lowest spike at least
-/// half as tall as the tallest, as the median of its gaps.
+/// Gaps pile up where the player follows on at once and one server tick later (1.4 and 1.5 both spike
+/// on a 1.4s GCD). The lowest spike at least half as tall as the tallest, as the median of its gaps.
 pub(super) fn spike_floor(gaps: &[f32]) -> Option<f32> {
     if gaps.len() < MIN_SPIKE_GAPS {
         return None;
     }
     let mut sorted = gaps.to_vec();
     sorted.sort_by(f32::total_cmp);
-    // Gaps within the spike width from each gap up
     let spike = |i: usize| &sorted[i..sorted.partition_point(|g| *g <= sorted[i] + SPIKE_WIDTH_SECS)];
     let tallest = (0..sorted.len()).map(|i| spike(i).len()).max()?;
     if tallest < MIN_SPIKE_HEIGHT {
@@ -42,16 +35,13 @@ pub(super) fn spike_floor(gaps: &[f32]) -> Option<f32> {
     Some(gaps[gaps.len() / 2])
 }
 
-/// One player's measured GCD and cast times
 #[derive(Debug)]
 pub(super) struct PressTimes {
     pub gcd: f32,
-    /// Cast ability → measured time from its press to the next
     casts: HashMap<i64, f32>,
 }
 
 impl PressTimes {
-    /// `presses`: on-GCD (time, ability id), chronological
     pub(super) fn measure(presses: &[(f32, i64)]) -> Self {
         let mut after: HashMap<i64, Vec<f32>> = HashMap::new();
         let mut instants = Vec::new();
@@ -72,9 +62,8 @@ impl PressTimes {
         }
     }
 
-    /// What a press takes before the next can follow: the GCD for instants,
-    /// the full channel for a classified channel, a cast's measured time;
-    /// data times scaled by the GCD where nothing was measured
+    /// The GCD for instants, the full channel for a classified channel, a cast's measured time; data times
+    /// scaled by the GCD where nothing was measured.
     pub(super) fn takes(&self, ability_id: i64, channel: Option<&ChannelPress>) -> f32 {
         let own = match channel {
             Some(c) => c.expected_secs,
@@ -92,13 +81,9 @@ impl PressTimes {
 mod tests {
     use super::*;
 
-    /// Instant (not in the data)
     const INSTANT: i64 = 1;
-    /// Ambush: 2.0s cast
     const CAST: i64 = 3394042071089152;
 
-    /// `n` presses of `id`, each followed by an instant after `gap`, then
-    /// that instant followed by another after 1.4s
     fn runs(id: i64, gap: f32, n: usize) -> Vec<(f32, i64)> {
         let mut out = Vec::new();
         for i in 0..n {
@@ -110,7 +95,6 @@ mod tests {
 
     #[test]
     fn floor_takes_lower_of_two_spikes() {
-        // On-time presses at 1.40 and one tick late at 1.50, plus stray delays
         let gaps: Vec<f32> = [1.39, 1.40, 1.40, 1.41, 1.40, 1.40, 1.41, 1.39, 1.40, 1.40]
             .into_iter()
             .chain([1.50; 12])
@@ -121,7 +105,6 @@ mod tests {
 
     #[test]
     fn floor_ignores_a_lone_outlier() {
-        // Spread-out gaps plus one 0.4s double activate: no real spike, no 0.4 GCD
         let gaps = [0.4, 1.41, 1.42, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1];
         assert_ne!(spike_floor(&gaps), Some(0.4));
     }

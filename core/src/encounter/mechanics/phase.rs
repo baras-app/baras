@@ -1,11 +1,3 @@
-//! Phase transition logic for boss encounters.
-//!
-//! Phases represent distinct stages of a boss fight (e.g., "Walker 1", "Burn Phase").
-//! This module handles detecting phase transitions based on various triggers.
-//!
-//! All trigger matching delegates to the unified functions in `trigger_eval`
-//! to ensure consistent behavior across timers, phases, and counters.
-
 use std::sync::Arc;
 
 use chrono::NaiveDateTime;
@@ -20,28 +12,25 @@ use super::evaluate_merged_conditions;
 use crate::signal_processor::GameSignal;
 use crate::signal_processor::trigger_eval::{self, FilterContext};
 
-/// How a scan decides a phase is enabled for the current difficulty
 #[derive(Clone, Copy)]
 enum PhaseGate {
     /// The mask from `refresh_eval_caches`, built after Phase 1 of each event
     Precomputed,
-    /// `is_active_for` on the spot: the HP check runs in Phase 1, before the mask
-    /// is rebuilt for a boss detected on the same event
+    /// `is_active_for` on the spot: the HP check runs in Phase 1, before the mask is rebuilt for a boss detected on
+    /// the same event
     Live,
 }
 
-/// A matched phase start, found under an immutable borrow and applied after
+/// Found under an immutable borrow and applied after
 struct Transition {
     definitions: Arc<Vec<LoadedBoss>>,
     def_idx: usize,
     phase_idx: usize,
-    /// The phase being left
     old_phase: Option<String>,
 }
 
-/// The first phase (in definition order) that may start now and whose start
-/// trigger `fires`. Skips the current phase, phases off for this difficulty, an
-/// unmet `preceded_by`, and unmet conditions.
+/// First in definition order. Skips the current phase, phases off for this difficulty, an unmet `preceded_by`, and
+/// unmet conditions.
 fn find_transition(
     cache: &SessionCache,
     gate: PhaseGate,
@@ -81,8 +70,7 @@ fn find_transition(
     })
 }
 
-/// Enter the matched phase and build its signals. A `PhaseEndTriggered` for the
-/// phase being left is skipped when `current_signals` already holds one.
+/// A `PhaseEndTriggered` for the phase being left is skipped when `current_signals` already holds one.
 fn apply_transition(
     cache: &mut SessionCache,
     transition: Option<Transition>,
@@ -125,14 +113,12 @@ fn apply_transition(
     signals
 }
 
-/// Whether `signals` already hold a `PhaseEndTriggered` for this phase
 fn has_phase_end(signals: &[GameSignal], ended: &str) -> bool {
     signals
         .iter()
         .any(|s| matches!(s, GameSignal::PhaseEndTriggered { phase_id, .. } if phase_id == ended))
 }
 
-/// The current phase and its end trigger, if it has one
 fn current_end_trigger(enc: &CombatEncounter) -> Option<(&String, &Trigger)> {
     let phase_id = enc.mechanics.current_phase.as_ref()?;
     let phase = enc
@@ -147,7 +133,6 @@ fn current_end_trigger(enc: &CombatEncounter) -> Option<(&String, &Trigger)> {
 // Phase Transition Checks
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Check for phase transitions based on HP changes.
 pub fn check_hp_phase_transitions(
     cache: &mut SessionCache,
     old_hp: f32,
@@ -163,7 +148,6 @@ pub fn check_hp_phase_transitions(
     apply_transition(cache, found, timestamp, &[])
 }
 
-/// Check for phase transitions based on ability/effect events.
 pub fn check_ability_phase_transitions(
     event: &CombatEvent,
     cache: &mut SessionCache,
@@ -176,7 +160,6 @@ pub fn check_ability_phase_transitions(
     apply_transition(cache, found, event.timestamp, current_signals)
 }
 
-/// Check for phase transitions based on entity signals (NpcAppears, EntityDeath, etc.).
 pub fn check_entity_phase_transitions(
     cache: &mut SessionCache,
     current_signals: &[GameSignal],
@@ -188,12 +171,8 @@ pub fn check_entity_phase_transitions(
     apply_transition(cache, found, timestamp, current_signals)
 }
 
-/// Check for phase transitions based on combat time (TimeElapsed triggers).
 pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDateTime) -> Vec<GameSignal> {
-    // First: update combat time (requires mutable borrow).
-    // Only update when in combat so we don't advance the clock before
-    // CombatStarted fires. No boss gate — TimeElapsed triggers on timers
-    // should work from combat start, not boss detection.
+    // Combat time only advances in combat, without a boss gate: TimeElapsed timers work from combat start
     let (old_time, new_time) = {
         let enc = cache.current_encounter_mut();
         if !matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat) {
@@ -206,17 +185,13 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
         return Vec::new();
     }
 
-    // Phase transitions DO require an active boss (phases are boss-specific)
+    // Phase transitions do require an active boss
     let found = find_transition(cache, PhaseGate::Precomputed, |trigger, _| {
         trigger.matches_time_elapsed(old_time, new_time)
     });
     apply_transition(cache, found, timestamp, &[])
 }
 
-/// Check for phase transitions triggered by timer events (expires/starts).
-/// Called after TimerManager processes signals to handle timer→phase triggers.
-///
-/// This is the phase-system counterpart to `check_counter_timer_triggers()`.
 pub fn check_timer_phase_transitions(
     expired_timer_ids: &[String],
     started_timer_ids: &[String],
@@ -246,12 +221,7 @@ pub fn check_timer_phase_transitions(
     signals
 }
 
-/// Check if the current phase's end_trigger fired.
-/// Emits PhaseEndTriggered signal which other phases can use as a start_trigger.
-///
-/// Deduplicates: if a PhaseEndTriggered signal for this phase already exists in
-/// `current_signals`, we skip emission to prevent duplicates when this function
-/// is called multiple times per event (before and inside the fixed-point loop).
+/// Skips emission when `current_signals` already holds one (called before and inside the fixed-point loop).
 pub fn check_phase_end_triggers(
     event: &CombatEvent,
     cache: &SessionCache,
@@ -277,7 +247,6 @@ pub fn check_phase_end_triggers(
     Vec::new()
 }
 
-/// Set the current phase with timestamp
 pub fn set_phase(enc: &mut CombatEncounter, phase_id: &str, timestamp: NaiveDateTime) {
     enc.mechanics.previous_phase = enc.mechanics.current_phase.take();
     enc.mechanics.current_phase = Some(phase_id.to_string());
@@ -286,14 +255,11 @@ pub fn set_phase(enc: &mut CombatEncounter, phase_id: &str, timestamp: NaiveDate
     enc.mechanics.phases_seen.push((phase_id.to_string(), secs));
 }
 
-/// Refresh per-event evaluation caches (boss IDs + phase difficulty mask).
-/// Called once per event after Phase 1 handlers (which may add NPCs or set
-/// the active boss), before any phase/counter trigger evaluation. Both caches
-/// rebuild only when their inputs actually change.
+/// Once per event after Phase 1 handlers (which may add NPCs or set the boss), before phase/counter evaluation.
+/// Rebuilds only when inputs change.
 pub fn refresh_eval_caches(enc: &mut CombatEncounter) {
     enc.roster.refresh_boss_ids();
 
-    // Phase eval mask: depends only on the active boss + difficulty.
     let sig = (enc.ident.active_boss_idx, enc.ident.difficulty);
     if sig != enc.mechanics.phase_eval_mask_sig {
         let mask: Vec<bool> = match enc.ident.active_boss_idx {

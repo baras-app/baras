@@ -17,7 +17,6 @@ fn spammed(times: &[f32]) -> bool {
 }
 use baras_types::{CastMark, CastRow};
 
-/// Append to the row named `name`, keeping rows in first-seen order
 fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
     match rows.iter_mut().find(|r| r.name == name) {
         Some(row) => row.marks.push(mark),
@@ -29,7 +28,6 @@ fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
 }
 
 impl EncounterQuery<'_> {
-    /// Every press of one player inside `window`, in order
     pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, String> {
         let mut out: Vec<CastMark> = self
             .player_presses(name, &window.sql_filter(), false)
@@ -42,7 +40,6 @@ impl EncounterQuery<'_> {
                 off_gcd: is_off_gcd(ability_id),
             })
             .collect();
-        // Abilities a gear piece takes off the GCD for this player
         let woven = player_off_gcd(&out.iter().map(|m| (m.time_secs, m.ability_id)).collect::<Vec<_>>());
         for m in &mut out {
             m.off_gcd |= woven.contains(&m.ability_id);
@@ -50,9 +47,8 @@ impl EncounterQuery<'_> {
         Ok(out)
     }
 
-    /// `(cooldowns per player, casts per boss)` inside `window`. A cooldown is
-    /// an off-GCD press or one with a 30s+ cooldown (adrenals included); a boss's
-    /// abilities cast every few seconds are left out as noise.
+    /// A cooldown is an off-GCD press or one with a 30s+ cooldown (adrenals included); boss abilities cast
+    /// every few seconds are left out as noise.
     pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), String> {
         let sql = format!(
             "SELECT combat_time_secs, source_name, source_entity_type, source_class_id, \
@@ -107,12 +103,9 @@ mod tests {
 
     #[test]
     fn spam_is_judged_by_the_gap_not_the_window() {
-        // Every 5s: spam however short the window
         assert!(spammed(&[0.0, 5.0, 10.0]));
-        // Twice, 15s apart: kept, as it would be in a longer window
         assert!(!spammed(&[0.0, 15.0]));
         assert!(!spammed(&[0.0, 15.0, 30.0]));
-        // Once: nothing to judge
         assert!(!spammed(&[3.0]));
     }
 }

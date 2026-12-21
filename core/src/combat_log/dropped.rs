@@ -1,13 +1,9 @@
 use std::path::Path;
 
-/// Lines logged in full before only milestone counts are reported
 const LOGGED_LINES: u64 = 5;
-/// Logged line text is cut to this many chars
 const MAX_LINE_CHARS: usize = 200;
 
-/// Counts lines `LogParser::parse_line` rejected in one read of a log, so a
-/// format change shows up in the app log instead of vanishing silently.
-/// Blank lines are not counted.
+/// Counts rejected lines so a format change shows up in the app log instead of vanishing silently.
 #[derive(Debug, Default)]
 pub struct DroppedLines {
     count: u64,
@@ -28,7 +24,6 @@ impl DroppedLines {
         }
     }
 
-    /// One summary line at the end of a full read
     pub fn report(&self, path: &Path) {
         if self.count > 0 {
             tracing::warn!(path = %path.display(), dropped = self.count, "Combat log lines failed to parse");

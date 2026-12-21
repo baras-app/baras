@@ -14,7 +14,6 @@ pub(super) struct Logged<'a> {
     pub started_ms: i64,
 }
 
-/// A character's earlier identity and the one it goes by now
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rename {
     pub old_name: String,
@@ -24,9 +23,7 @@ pub struct Rename {
 }
 
 pub(super) struct Resolution {
-    /// Same order as the input; set where the shown `(name, server)` differs from the logged one
     pub current: Vec<Option<(String, String)>>,
-    /// Latest old identity first, so the newest record wins a chain of renames
     pub renames: Vec<Rename>,
 }
 
@@ -38,7 +35,6 @@ pub(super) fn resolve(logs: &[Logged]) -> Resolution {
     let mut order: Vec<&Logged> = logs.iter().filter(|l| l.player_id != 0).collect();
     order.sort_by_key(|l| l.started_ms);
 
-    // Newest name and newest known server per id
     let mut newest: HashMap<i64, (&str, &str)> = HashMap::new();
     let mut by_identity: HashMap<(&str, &str), HashSet<i64>> = HashMap::new();
     let mut by_name: HashMap<&str, HashSet<i64>> = HashMap::new();
@@ -101,11 +97,9 @@ pub(super) fn resolve(logs: &[Logged]) -> Resolution {
 }
 
 impl PullIndex {
-    /// Show every log under the newest name and server of its player id, so
-    /// a renamed or transferred character stays one. Runs over every log on
-    /// each refresh: a new log can rename the ones already loaded.
+    /// Every log under the newest name and server of its player id; runs over every log each refresh, since a
+    /// new log can rename the ones already loaded.
     pub(super) fn stamp_identities(&mut self) -> Vec<Rename> {
-        // By filename, so logs with the same start time resolve the same way every refresh
         let mut logs: Vec<(&String, &mut IndexedLog)> = self.logs.iter_mut().collect();
         logs.sort_by_key(|(name, _)| *name);
         let mut logs: Vec<&mut IndexedLog> = logs.into_iter().map(|(_, l)| l).collect();
@@ -140,13 +134,11 @@ impl PullIndex {
         resolution.renames
     }
 
-    /// Every rename and server transfer the logs show, as of the last refresh
     pub fn renames(&self) -> &[Rename] {
         &self.renames
     }
 
-    /// `(old, new)` name changes for stores that hold a bare name. A name
-    /// some character still goes by, on any server, is left out.
+    /// For stores holding a bare name; a name some character still goes by, on any server, is left out.
     pub fn name_changes(&self) -> Vec<(String, String)> {
         self.renames
             .iter()
@@ -207,7 +199,6 @@ mod tests {
 
     #[test]
     fn reused_name_moves_nothing() {
-        // 7 gave up "Alpha"; 8 took it
         let r = resolve(&[
             l(7, "Alpha", "Star Forge", 1),
             l(7, "Beta", "Star Forge", 2),

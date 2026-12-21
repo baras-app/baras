@@ -1,6 +1,3 @@
-//! Who is in the fight and what shape they are in: players, NPCs, HP,
-//! deaths, targets and positions
-
 mod boss_health;
 mod deaths;
 #[cfg(test)]
@@ -25,32 +22,25 @@ pub(crate) use tracking::{track_event_entities, update_entity_hp};
 
 #[derive(Debug, Clone)]
 pub struct Roster {
-    /// Players in this encounter
     pub players: HashMap<i64, PlayerInfo>,
-    /// Item rating and durability logged at this pull's start, by player log id
+    /// Logged at this pull's start, by player log id
     pub gear: HashMap<i64, PlayerGear>,
-    /// NPCs in this encounter
     pub npcs: HashMap<i64, NpcInfo>,
-    /// NPC instance log IDs already announced with `NpcFirstSeen` in this encounter
+    /// Already announced with `NpcFirstSeen`
     pub seen_npc_instances: std::collections::HashSet<i64>,
-    /// Buffered NPC targets from TargetSet events that arrived before InCombat
+    /// TargetSet events that arrived before InCombat
     pub(in crate::encounter) pending_npc_targets: HashMap<i64, i64>,
-    /// Last-known world position per entity log_id (updated every event).
-    /// Arc so FilterContexts can hold a cheap refcount clone across
-    /// mutable-cache borrows; `Arc::make_mut` never copies in practice since
-    /// clones are transient within a single event's evaluation.
+    /// Updated every event. Arc so FilterContexts can hold a cheap clone across mutable-cache borrows;
+    /// `Arc::make_mut` never copies in practice since clones are transient.
     pub(in crate::encounter) entity_positions: Arc<HashMap<i64, Position>>,
-    /// NPC log_ids that were dead at the end of the prior encounter, so a quick
-    /// next pull does not register them again
+    /// Dead at the end of the prior encounter, so a quick next pull does not register them again
     pub(in crate::encounter) prior_dead_npc_log_ids: HashSet<i64>,
-    /// Whether all players are dead (sticky - once true, stays true)
+    /// Sticky: once true, stays true
     pub all_players_dead: bool,
-    /// `(player id, combat secs, killer id)` in order; killer is 0 when the
-    /// death was inferred from 0 HP rather than a Death event
+    /// `(player id, combat secs, killer id)` in order; killer is 0 when inferred from 0 HP
     pub deaths: Vec<(i64, f32, i64)>,
-    /// Cached boss entity IDs. `npcs` is append-only within an encounter and
-    /// `is_boss` is fixed per entry, so `npcs.len()` is an exact staleness key.
-    /// Behind an `Arc` so hot-path trigger evaluation takes a refcount clone.
+    /// `npcs` is append-only within an encounter and `is_boss` is fixed per entry, so `npcs.len()` is an exact
+    /// staleness key.
     boss_ids_cache: Arc<std::collections::HashSet<i64>>,
     boss_ids_cache_len: usize,
 }

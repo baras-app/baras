@@ -1,9 +1,3 @@
-//! Challenge/metrics tracking during boss encounters.
-//!
-//! Challenges track specific metrics during boss fights (e.g., "avoid all X attacks").
-//! This module processes combat events through the challenge tracker to accumulate
-//! metrics that are later evaluated to determine success/failure.
-
 use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
@@ -11,10 +5,8 @@ use crate::encounter::EncounterState;
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 
-/// Process events through the challenge tracker to accumulate metrics.
 /// Challenge data is polled with other combat metrics, not pushed via signals.
 pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
-    // Get local player ID and current target for filter matching
     let local_player_id = cache.player.id;
     // Shield absorbs count as the caster's healing
     let shield_credits = match cache.shields.credits() {
@@ -25,10 +17,9 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     if !enc.challenges.is_active() {
         return;
     }
-    // A kill ends combat at 0 boss HP, a few events before its Death line.
-    // Until that line everything counts; after it only trailing player hits on
-    // a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't
-    // stretch the window). Grace events after a wipe are downtime.
+    // A kill ends combat at 0 boss HP, a few events before its Death line. Until that line everything counts; after
+    // it only trailing player hits on a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't stretch
+    // the window). Grace events after a wipe are downtime.
     if matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
         let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
@@ -59,12 +50,10 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     }
     let current_target_id = enc.roster.get_current_target(local_player_id);
 
-    // Convert entities to EntityInfo
     let source = entity_to_info(&event.source_entity, local_player_id, current_target_id);
     let target = entity_to_info(&event.target_entity, local_player_id, current_target_id);
 
-    // Borrow the context from encounter state (phase, counters, HP); the
-    // tracker is a disjoint field, so it can be mutated alongside
+    // The tracker is a disjoint field, so it can be mutated alongside the borrowed context
     let boss_npc_ids = enc.challenges.boss_npc_ids();
     let ctx = ChallengeContext {
         current_phase: enc.mechanics.current_phase.as_deref(),
@@ -74,7 +63,6 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     };
     let tracker = &mut enc.challenges;
 
-    // Process based on event type - just accumulate, no signals needed
     let timestamp = event.timestamp;
     match event.effect.effect_id {
         effect_id::DAMAGE => {
@@ -158,11 +146,9 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
         }
     }
 
-    // Update condition-active duration tracking (BossHpRange, Counter scoping)
     tracker.update_condition_tracking(&ctx, timestamp);
 }
 
-/// Convert a combat log Entity to EntityInfo for challenge matching.
 pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
     let is_current_target = current_target_id == Some(entity.log_id);
     match entity.entity_type {

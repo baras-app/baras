@@ -1,5 +1,4 @@
-//! The wall-clock tick is the only thing that ends a pull when the log goes
-//! quiet. It runs only in the live app, so log comparisons never exercise it.
+//! The tick runs only in the live app, so log comparisons never exercise it.
 
 use chrono::NaiveDateTime;
 
@@ -8,14 +7,13 @@ use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-/// The Civil War (Alderaan), from `assets/game-data/pvp_areas.csv`
+/// The Civil War (Alderaan)
 const WARZONE_AREA_ID: i64 = 137438956902;
 
 fn t(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(&format!("2026-12-18T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
 }
 
-/// A cache whose current encounter entered combat at 20:00:00
 fn in_combat() -> SessionCache {
     let mut cache = SessionCache::default();
     let enc = cache.current_encounter_mut();
@@ -24,7 +22,6 @@ fn in_combat() -> SessionCache {
     cache
 }
 
-/// The same, on a boss that holds combat until its victory trigger
 fn in_combat_on_hold_boss() -> SessionCache {
     let mut cache = SessionCache::default();
     cache.load_boss_definitions(
@@ -41,7 +38,6 @@ fn in_combat_on_hold_boss() -> SessionCache {
     cache
 }
 
-/// The `(timestamp, success)` of the one `CombatEnded` in `signals`
 fn ended(signals: &[GameSignal]) -> Option<(NaiveDateTime, bool)> {
     match signals {
         [GameSignal::CombatEnded { timestamp, success, .. }] => Some((*timestamp, *success)),
@@ -55,7 +51,7 @@ fn grace_window_running_out_ends_the_pull_at_its_exit() {
     let pull_id = cache.current_encounter().id;
     open_grace_window(cache.current_encounter_mut(), t("20:05:00"));
 
-    // Trash grace is one second: still inside it, nothing happens
+    // Trash grace is one second: still inside it
     assert!(tick_combat_state(&mut cache, t("20:05:01")).is_empty());
     assert_eq!(cache.current_encounter().id, pull_id);
 

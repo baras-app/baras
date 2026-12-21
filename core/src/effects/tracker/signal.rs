@@ -1,5 +1,3 @@
-//! `SignalHandler` dispatch: routes each `GameSignal` to its handler.
-
 use super::*;
 
 impl SignalHandler for EffectTracker {
@@ -7,16 +5,12 @@ impl SignalHandler for EffectTracker {
         for signal in signals {
             self.handle_signal(signal, encounter);
         }
-        // Drop alacrity buffs that outlived their duration (missed remove events).
-        // Log time, not the interpolated anchor — see `effective_duration`.
+        // Drop alacrity buffs that outlived their duration (missed removes); log time, see `effective_duration`.
         if let Some(last) = signals.last() {
             self.alacrity_buffs.prune_expired(last.timestamp());
         }
-        // Evaluate modifiers on active effects against this batch of signals
         self.evaluate_modifiers(signals);
-        // Only finalize AoE collection if we're past the collection window (10ms).
-        // This ensures secondary targets have time to arrive across multiple batches,
-        // while still finalizing promptly once the window has elapsed.
+        // Past the 10ms window only, so secondary targets arriving across batches are still collected.
         if let Some(ref collecting) = self.aoe_collecting
             && let Some(current_time) = self.clock.anchor()
         {
@@ -136,9 +130,8 @@ impl SignalHandler for EffectTracker {
                 self.handle_combat_ended();
             }
             GameSignal::AreaEntered { area_id, .. }
-                // Instanced areas fire AreaEntered twice (plain + difficulty)
-                // around the game's effect restatement — only wipe on an
-                // actual area change.
+                // Instanced areas fire AreaEntered twice (plain + difficulty) around the game's effect restatement;
+                // only wipe on an actual area change.
                 if self.last_area_id != Some(*area_id) => {
                     self.last_area_id = Some(*area_id);
                     self.handle_area_change();
@@ -148,14 +141,12 @@ impl SignalHandler for EffectTracker {
                 discipline_id,
                 ..
             } => {
-                // Track per-player disciplines for source/target discipline filters
                 let discipline = Discipline::from_guid(*discipline_id);
                 if let Some(d) = discipline {
                     self.player_disciplines.insert(*entity_id, d);
                 } else {
                     self.player_disciplines.remove(entity_id);
                 }
-                // Track local player's discipline for discipline-scoped effects
                 if self.local_player_id == Some(*entity_id) {
                     self.local_player_discipline = discipline;
                 }
@@ -179,11 +170,8 @@ impl SignalHandler for EffectTracker {
                     entity_type: *source_entity_type,
                     name: *source_name,
                 };
-                // Resolve actual target: the signal already has a resolved target from
-                // encounter state, but our local current_targets cache may be more
-                // up-to-date (works outside combat). Apply additional resolution if
-                // the signal still reports self-targeting. A target resolved from
-                // either cache has no known NPC class id.
+                // The local current_targets cache may be more up to date (works outside combat) when the signal still
+                // reports self-targeting. A target resolved from either cache has no known NPC class id.
                 let is_self_or_empty = *target_id == 0 || *target_id == *source_id;
                 let target = if !is_self_or_empty {
                     EntityInfo {
@@ -215,7 +203,6 @@ impl SignalHandler for EffectTracker {
                     source
                 };
 
-                // Handle AbilityCast-triggered effects (procs, cooldowns)
                 self.handle_ability_cast(
                     *ability_id,
                     *ability_name,
@@ -242,7 +229,6 @@ impl SignalHandler for EffectTracker {
                     false,
                 );
 
-                // For AoE abilities, set up pending state for damage correlation
                 self.setup_pending_aoe_refresh(*ability_id, *ability_name, *source_id, *timestamp, target.id);
             }
             GameSignal::DamageTaken {
@@ -260,11 +246,8 @@ impl SignalHandler for EffectTracker {
                 defense_type_id,
                 ..
             } => {
-                // AoE refresh damage correlation
                 self.handle_damage_for_aoe_refresh(*ability_id, *ability_name, *target_id, *timestamp);
-                // Single-target DotTracker refresh damage confirmation
                 self.handle_damage_for_dot_refresh(*ability_id, *ability_name, *target_id, *timestamp);
-                // Refresh abilities configured with the Damage trigger
                 let is_immune_or_resist = *defense_type_id
                     == crate::game_data::defense_type::IMMUNE
                     || *defense_type_id == crate::game_data::defense_type::RESIST;
@@ -288,7 +271,6 @@ impl SignalHandler for EffectTracker {
                     RefreshTrigger::Damage,
                     is_immune_or_resist,
                 );
-                // DamageTaken trigger matching for effects tracker
                 self.handle_ability_event_trigger(
                     *ability_id,
                     *ability_name,
@@ -319,7 +301,6 @@ impl SignalHandler for EffectTracker {
                 timestamp,
                 ..
             } => {
-                // Refresh effects on heal completion
                 self.refresh_effects_by_action(
                     *ability_id,
                     *ability_name,
@@ -340,7 +321,6 @@ impl SignalHandler for EffectTracker {
                     RefreshTrigger::Heal,
                     false,
                 );
-                // HealingTaken trigger matching for effects tracker
                 self.handle_ability_event_trigger(
                     *ability_id,
                     *ability_name,
@@ -364,14 +344,12 @@ impl SignalHandler for EffectTracker {
                 target_name,
                 ..
             } => {
-                // Cache target ID, name, and entity type for fallback
                 self.current_targets
                     .insert(*source_id, (*target_id, *target_name, *target_entity_type));
             }
             GameSignal::TargetCleared { source_id, .. } => {
                 self.current_targets.remove(source_id);
             }
-            // Boss entity IDs are now read from encounter.hp_by_entity in matches_filters
             _ => {}
         }
     }

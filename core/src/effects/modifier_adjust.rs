@@ -1,5 +1,3 @@
-//! A proc'd `EffectModifier` and how it changes an effect's duration.
-
 use std::time::Duration;
 
 use baras_types::EffectModifier;
@@ -7,10 +5,8 @@ use chrono::NaiveDateTime;
 
 use super::ActiveEffect;
 
-/// One modifier proc, stamped with the log time of its triggering signal
 pub(super) struct ModifierAdjustment {
     pub mod_idx: usize,
-    /// Log time of the triggering signal
     pub at: NaiveDateTime,
     pub adjust_duration_secs: f32,
     pub refill_duration: bool,
@@ -21,8 +17,7 @@ pub(super) struct ModifierAdjustment {
 }
 
 impl ModifierAdjustment {
-    /// `scale` multiplies the duration adjustment (`ResourceSpent` per-amount);
-    /// `icd_secs` is the effective (alacrity-scaled) internal cooldown
+    /// `scale` multiplies the duration adjustment (`ResourceSpent` per-amount); `icd_secs` is alacrity-scaled
     pub fn new(
         modifier: &EffectModifier,
         mod_idx: usize,
@@ -48,11 +43,8 @@ fn secs(s: f32) -> chrono::Duration {
 }
 
 impl ActiveEffect {
-    /// Apply a proc whose ICD has already been checked and recorded: cancel,
-    /// refill (to `refill`, the effective duration) or shift `expires_at`,
-    /// capped at `max_duration_secs` from application and never before the proc.
-    /// With `revive`, an extension the log places after the proc revives a
-    /// timer-expired effect.
+    /// Refill goes to `refill` (the effective duration); capped at `max_duration_secs` from application and never
+    /// before the proc. With `revive`, an extension the log places after the proc revives a timer-expired effect.
     pub(super) fn apply_modifier(&mut self, adj: &ModifierAdjustment, refill: Option<Duration>, revive: bool) {
         if adj.cancel {
             self.mark_removed();
@@ -81,10 +73,8 @@ impl ActiveEffect {
         };
         let final_expires = clamped.max(adj.at);
         self.expires_at = Some(final_expires);
-        // `duration` (the fill denominator) intentionally stays at the base
-        // duration: fill_percent clamps to 1.0, so an extension shows a full
-        // bar until remaining drops back below it. Inflating `duration` folded
-        // elapsed time into the denominator and shrank the bar on every proc.
+        // `duration` (the fill denominator) stays at the base: fill_percent clamps to 1.0, so an extension shows a
+        // full bar until remaining drops back below it. Inflating it shrank the bar on every proc.
 
         if adj.refill_duration || adj.adjust_duration_secs > 0.0 {
             self.cue = Default::default();

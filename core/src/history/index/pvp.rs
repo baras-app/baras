@@ -58,7 +58,6 @@ fn decided(group: &[&PullRecord]) -> bool {
 fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     let first = group[0];
     let character = log.character();
-    // My discipline from the latest round that has me
     let me = group
         .iter()
         .rev()
@@ -162,10 +161,8 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     }
 }
 
-/// Scoreboard totals across the rounds, as the scorecard overlay shows them:
-/// healing without absorbs (those are protection). Medals count up through
-/// the whole match, so the match has the highest round's count. None when
-/// no round recorded the counters (history from before they were kept).
+/// As the scorecard overlay shows them: healing without absorbs. Medals count up through the match, so the
+/// highest round's count. None when no round recorded the counters (older history).
 fn stats_of(group: &[&PullRecord], character: &str) -> Option<PvpStats> {
     let mut stats: Option<PvpStats> = None;
     for p in group {
