@@ -9,9 +9,18 @@ use crate::components::echarts::{
     register_brush_handler, set_chart_option,
 };
 use crate::components::mirror_names::{display_id, display_name};
+use crate::components::segmented::Segmented;
 use crate::theme::ActiveTheme;
 use crate::utils::{css_var, js_set};
 use baras_types::formatting;
+
+/// Effects table source filter: (value, label)
+const SOURCE_FILTERS: [(&str, &str); 4] = [
+    ("all", "All"),
+    ("self", "Self"),
+    ("other_players", "Player"),
+    ("npcs", "NPC"),
+];
 
 /// Fill opacity under a series line
 const AREA_OPACITY: f64 = 0.15;
@@ -1081,27 +1090,11 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
             }
 
             div { class: "effects-panel",
-                div { class: "filter-pills seg-fill effects-source-filter",
-                    button {
-                        class: if current_sf == "all" { "seg active" } else { "seg" },
-                        onclick: move |_| source_filter.set("all".to_string()),
-                        "All"
-                    }
-                    button {
-                        class: if current_sf == "self" { "seg active" } else { "seg" },
-                        onclick: move |_| source_filter.set("self".to_string()),
-                        "Self"
-                    }
-                    button {
-                        class: if current_sf == "other_players" { "seg active" } else { "seg" },
-                        onclick: move |_| source_filter.set("other_players".to_string()),
-                        "Player"
-                    }
-                    button {
-                        class: if current_sf == "npcs" { "seg active" } else { "seg" },
-                        onclick: move |_| source_filter.set("npcs".to_string()),
-                        "NPC"
-                    }
+                Segmented {
+                    class: "seg-fill effects-source-filter",
+                    value: SOURCE_FILTERS.iter().map(|o| o.0).find(|v| *v == current_sf).unwrap_or("all"),
+                    options: SOURCE_FILTERS.to_vec(),
+                    on_change: move |v: &str| source_filter.set(v.to_string()),
                 }
 
                 div { class: "effects-section",

@@ -12,6 +12,7 @@ use crate::components::dt_summary::DtSummaryTable;
 use crate::components::effect_uptime::EffectUptimeView;
 use crate::components::entity_picker::EntityPicker;
 use crate::components::rotation_view::RotationView;
+use crate::components::segmented::Segmented;
 use crate::types::{DataTab, ViewMode};
 
 pub(super) fn detailed_view(
@@ -196,14 +197,11 @@ pub(super) fn detailed_view(
                 }
                 div { class: "ability-header",
                     if current_tab == DataTab::DamageTaken {
-                        div { class: "filter-pills", title: "What the table below shows",
-                            for (label, on) in [("Abilities", false), ("Defensives", true)] {
-                                button {
-                                    class: if dt_defensives() == on { "seg active" } else { "seg" },
-                                    onclick: move |_| dt_defensives.set(on),
-                                    "{label}"
-                                }
-                            }
+                        Segmented {
+                            title: "What the table below shows",
+                            value: dt_defensives(),
+                            options: vec![(false, "Abilities"), (true, "Defensives")],
+                            on_change: move |on| dt_defensives.set(on),
                         }
                     }
                     if !defensives_shown {

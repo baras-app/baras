@@ -4,6 +4,7 @@ use baras_types::Density;
 
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
+use crate::components::segmented::Segmented;
 use crate::display::Display;
 use crate::theme::{self, ThemeCtl};
 
@@ -47,16 +48,11 @@ pub(super) fn AppearanceSection() -> Element {
                     SettingRow {
                         label: "Theme",
                         hint: "Ctrl+[ and Ctrl+] cycle themes from any page",
-                        div { class: "filter-pills", title: "Switch between dark and light themes (Ctrl+\\)",
-                            for (scheme, light) in theme::SCHEMES {
-                                button {
-                                    key: "{scheme}",
-                                    class: "seg",
-                                    class: if theme_ctl.is_light() == *light { "active" },
-                                    onclick: move |_| theme_ctl.set_scheme(*light),
-                                    "{scheme}"
-                                }
-                            }
+                        Segmented {
+                            title: "Switch between dark and light themes (Ctrl+\\)",
+                            value: theme_ctl.is_light(),
+                            options: theme::SCHEMES.iter().map(|&(scheme, light)| (light, scheme)).collect(),
+                            on_change: move |light| theme_ctl.set_scheme(light),
                         }
                         button { class: "btn btn-sm", title: "Previous theme (Ctrl+[)", onclick: move |_| theme_ctl.step(false),
                             i { class: "fa-solid fa-chevron-left" }
@@ -106,15 +102,10 @@ pub(super) fn AppearanceSection() -> Element {
                     }
                 }
                 SettingRow { label: "Row Density",
-                    div { class: "filter-pills",
-                        for (label, density) in [("Compact", Density::Compact), ("Standard", Density::Standard), ("Comfortable", Density::Comfortable)] {
-                            button {
-                                key: "{label}",
-                                class: if s.density == density { "seg active" } else { "seg" },
-                                onclick: move |_| display.update(move |d| d.density = density),
-                                "{label}"
-                            }
-                        }
+                    Segmented {
+                        value: s.density,
+                        options: vec![(Density::Compact, "Compact"), (Density::Standard, "Standard"), (Density::Comfortable, "Comfortable")],
+                        on_change: move |density| display.update(move |d| d.density = density),
                     }
                 }
                 FontSelect {

@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::components::segmented::Segmented;
 use dioxus::prelude::*;
 
 use baras_types::{ChallengeShows, ChallengeValue, CompareChallenge, RaidOverviewRow, pair_players};
@@ -125,15 +126,10 @@ fn ChallengeCard(
             if both || count > 0 {
                 div { class: "flex items-center gap-md compare-occ",
                     if both {
-                        div { class: "filter-pills",
-                            for (label, per_second) in [("Total", false), ("Per Second", true)] {
-                                button {
-                                    key: "{label}",
-                                    class: if rate() == per_second { "seg active" } else { "seg" },
-                                    onclick: move |_| rate.set(per_second),
-                                    "{label}"
-                                }
-                            }
+                        Segmented {
+                            value: rate(),
+                            options: vec![(false, "Total"), (true, "Per Second")],
+                            on_change: move |p| rate.set(p),
                         }
                     }
                     if count > 0 {

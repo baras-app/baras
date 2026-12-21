@@ -1,3 +1,4 @@
+use crate::components::segmented::Segmented;
 use baras_types::{DeathRecapDefensive, DeathRecapEffect, formatting};
 use dioxus::prelude::*;
 
@@ -48,14 +49,10 @@ pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_tim
                     DefensivePill { class: "ml-auto" }
                 }
                 if both_sides {
-                    div { class: "filter-pills",
-                        for (label, pick) in [("All", None), ("Enemy", Some(true)), ("Friendly", Some(false))] {
-                            button {
-                                class: if shown == pick { "seg active" } else { "seg" },
-                                onclick: move |_| side.set(pick),
-                                "{label}"
-                            }
-                        }
+                    Segmented {
+                        value: shown,
+                        options: vec![(None, "All"), (Some(true), "Enemy"), (Some(false), "Friendly")],
+                        on_change: move |pick| side.set(pick),
                     }
                 }
             }

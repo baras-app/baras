@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 use crate::api::EntityBreakdown;
 use crate::components::class_icons::get_class_icon;
+use crate::components::segmented::Segmented;
 
 #[component]
 pub fn EntityPicker(
@@ -54,17 +55,11 @@ pub fn EntityPicker(
             if open() {
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                 div { class: "nav-menu-list entity-picker-list",
-                    div { class: "filter-pills seg-fill entity-filter-tabs",
-                        button {
-                            class: if players_only() { "seg active" } else { "seg" },
-                            onclick: move |_| players_only.set(true),
-                            "Player"
-                        }
-                        button {
-                            class: if !players_only() { "seg active" } else { "seg" },
-                            onclick: move |_| players_only.set(false),
-                            "NPC"
-                        }
+                    Segmented {
+                        class: "seg-fill entity-filter-tabs",
+                        value: players_only(),
+                        options: vec![(true, "Player"), (false, "NPC")],
+                        on_change: move |p| players_only.set(p),
                     }
                     div { class: "entity-picker-items",
                         for (name, id, _, count) in rows {

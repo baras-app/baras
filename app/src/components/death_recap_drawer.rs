@@ -7,6 +7,7 @@ use crate::components::ability_icon::use_icon_url;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::editor_drawer::{ResizeHandle, window_width};
 use crate::components::mirror_names::display_id;
+use crate::components::segmented::Segmented;
 
 /// None = the CSS default; kept for the session
 static RECAP_WIDTH: GlobalSignal<Option<f64>> = Signal::global(|| None);
@@ -231,14 +232,10 @@ fn RecapBody(recap: DeathRecap, roster: Vec<RaidOverviewRow>) -> Element {
             div { class: "recap-tables",
                 div { class: "recap-tables-head",
                     h5 { "By Source" }
-                    div { class: "filter-pills",
-                        for (label, healing) in [("Damage Taken", false), ("Healing Received", true)] {
-                            button {
-                                class: if show_healing() == healing { "seg active" } else { "seg" },
-                                onclick: move |_| show_healing.set(healing),
-                                "{label}"
-                            }
-                        }
+                    Segmented {
+                        value: show_healing(),
+                        options: vec![(false, "Damage Taken"), (true, "Healing Received")],
+                        on_change: move |h| show_healing.set(h),
                     }
                 }
                 if show_healing() {
@@ -263,14 +260,10 @@ fn RecapBody(recap: DeathRecap, roster: Vec<RaidOverviewRow>) -> Element {
             div { class: "recap-ledger-wrap",
                 div { class: "recap-ledger-head",
                     h5 { "Final Events" }
-                    div { class: "filter-pills",
-                        for (label, kind) in [("All", None), ("Damage", Some(DeathRecapEventKind::Damage)), ("Healing", Some(DeathRecapEventKind::Heal))] {
-                            button {
-                                class: if ledger_kind() == kind { "seg active" } else { "seg" },
-                                onclick: move |_| ledger_kind.set(kind),
-                                "{label}"
-                            }
-                        }
+                    Segmented {
+                        value: ledger_kind(),
+                        options: vec![(None, "All"), (Some(DeathRecapEventKind::Damage), "Damage"), (Some(DeathRecapEventKind::Heal), "Healing")],
+                        on_change: move |k| ledger_kind.set(k),
                     }
                 }
                 div { class: "recap-ledger",

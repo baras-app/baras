@@ -11,6 +11,7 @@ use crate::api::{self, TimeRange};
 use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::enemy_views::{BossesOnlyToggle, LoadFailed, loading};
+use crate::components::segmented::Segmented;
 use crate::types::EnemyViewsState;
 use events::ThreatEvents;
 use swaps::TankSwaps;
@@ -261,7 +262,7 @@ pub fn ThreatView(
         let title = enemy.map_or("Who each enemy was on".to_string(), |e| format!("Who {e} was on"));
         (palette, lanes, title)
     };
-    let mut set_by_player = move |on: bool| {
+    let set_by_player = move |on: bool| {
         state.with_mut(|s| s.aggro_by_player = on);
     };
 
@@ -327,9 +328,11 @@ pub fn ThreatView(
             }
             div { class: "uptime-toolbar",
                 span { class: "uptime-title", "{title}" }
-                div { class: "filter-pills", title: "Timeline lanes",
-                    button { class: if by_player { "seg" } else { "seg active" }, onclick: move |_| set_by_player(false), "Enemies" }
-                    button { class: if by_player { "seg active" } else { "seg" }, onclick: move |_| set_by_player(true), "Players" }
+                Segmented {
+                    title: "Timeline lanes",
+                    value: by_player,
+                    options: vec![(false, "Enemies"), (true, "Players")],
+                    on_change: set_by_player,
                 }
             }
             AggroTimeline { lanes, palette, roster: roster.clone(), highlight: hovered, range_start, range_end }

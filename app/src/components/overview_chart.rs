@@ -11,6 +11,7 @@ use crate::components::echarts::{
 use baras_types::OverviewColumn;
 
 use crate::components::overview_columns::{Group, column};
+use crate::components::segmented::Segmented;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
@@ -419,9 +420,10 @@ pub fn OverviewGroupChart(
                             " Deaths"
                         }
                     }
-                    div { class: "filter-pills",
-                        button { class: if !stacked() { "seg active" } else { "seg" }, onclick: move |_| stacked.set(false), "Lines" }
-                        button { class: if stacked() { "seg active" } else { "seg" }, onclick: move |_| stacked.set(true), "Stacked" }
+                    Segmented {
+                        value: stacked(),
+                        options: vec![(false, "Lines"), (true, "Stacked")],
+                        on_change: move |v| stacked.set(v),
                     }
                 }
             }

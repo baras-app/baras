@@ -5,6 +5,7 @@ use super::ctx::{ExplorerCtx, repaint_with};
 use crate::api::EntityBreakdown;
 use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
+use crate::components::segmented::Segmented;
 use crate::types::{DataTab, ViewMode};
 use baras_types::formatting;
 
@@ -64,17 +65,11 @@ pub(super) fn entity_sidebar(
                 }
             }
             if !*entity_collapsed.read() {
-                div { class: "filter-pills seg-fill entity-filter-tabs",
-                    button {
-                        class: if *show_players_only.read() { "seg active" } else { "seg" },
-                        onclick: move |_| show_players_only.set(true),
-                        "Player"
-                    }
-                    button {
-                        class: if !*show_players_only.read() { "seg active" } else { "seg" },
-                        onclick: move |_| show_players_only.set(false),
-                        "NPC"
-                    }
+                Segmented {
+                    class: "seg-fill entity-filter-tabs",
+                    value: *show_players_only.read(),
+                    options: vec![(true, "Player"), (false, "NPC")],
+                    on_change: move |p| show_players_only.set(p),
                 }
                 for nav in [format!("{:?}-{shown:?}", (ctx.shown_encounter)())] {
                 div { key: "{nav}", class: "entity-list fade-in",

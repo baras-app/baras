@@ -3,26 +3,10 @@ use dioxus::prelude::*;
 use super::super::helpers::save_setting;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
+use crate::components::segmented::Segmented;
 use crate::components::{NumberInput, ToastSeverity, use_toast};
 use crate::display::Display;
 use crate::types::{AppConfig, Ui};
-
-/// Two-choice segmented control: `options[1]` is `on`
-#[component]
-fn Choice(options: [&'static str; 2], on: bool, on_change: EventHandler<bool>) -> Element {
-    rsx! {
-        div { class: "filter-pills",
-            for (i, label) in options.into_iter().enumerate() {
-                button {
-                    key: "{label}",
-                    class: if on == (i == 1) { "seg active" } else { "seg" },
-                    onclick: move |_| on_change.call(i == 1),
-                    "{label}"
-                }
-            }
-        }
-    }
-}
 
 #[component]
 pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Element {
@@ -44,9 +28,9 @@ pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Ele
                 },
             }
             SettingRow { label: "Number Format",
-                Choice {
-                    options: ["1.50K", "1,50K"],
-                    on: config.read().european_number_format,
+                Segmented {
+                    value: config.read().european_number_format,
+                    options: vec![(false, "1.50K"), (true, "1,50K")],
                     on_change: move |on: bool| {
                         spawn(async move {
                             match api::patch_config(|cfg| cfg.european_number_format = on).await {
@@ -60,9 +44,9 @@ pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Ele
                 }
             }
             SettingRow { label: "Clock",
-                Choice {
-                    options: ["24-Hour", "12-Hour"],
-                    on: d.clock_12h,
+                Segmented {
+                    value: d.clock_12h,
+                    options: vec![(false, "24-Hour"), (true, "12-Hour")],
                     on_change: move |on: bool| display.update(move |d| d.clock_12h = on),
                 }
             }

@@ -5,6 +5,7 @@ use baras_types::{TauntOutcome, ThreatEvent, ThreatEventKind, ThreatEventTarget,
 use super::{Roster, mmss};
 use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
+use crate::components::segmented::Segmented;
 use crate::types::EnemyViewsState;
 
 /// The text follows the enemy's name
@@ -49,14 +50,10 @@ pub fn ThreatEvents(
                         " on {on}"
                     }
                 }
-                div { class: "filter-pills",
-                    for (label, kind) in pills {
-                        button {
-                            class: if shown == kind { "seg active" } else { "seg" },
-                            onclick: move |_| state.with_mut(|s| s.aggro_event_kind = kind),
-                            "{label}"
-                        }
-                    }
+                Segmented {
+                    value: shown,
+                    options: pills.iter().map(|&(label, kind)| (kind, label)).collect(),
+                    on_change: move |kind| state.with_mut(|s| s.aggro_event_kind = kind),
                 }
             }
             if rows.is_empty() {
