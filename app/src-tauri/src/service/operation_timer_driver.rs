@@ -43,10 +43,10 @@ impl OperationTimerState {
 
 #[derive(Debug, Default)]
 pub(super) struct OperationTimerDriver {
-    /// Snapshotted on detection: on CombatEnded the encounter passed in is already the next, empty
-    /// one, and a fight whose end only comes with a zone-out ends after the area changed. Kept through
-    /// a wipe, so the kill that follows still stops the clock.
-    final_boss: Option<InstanceKind>,
+    /// (encounter id, area kind), snapshotted on detection: on CombatEnded the encounter passed in is
+    /// already the next, empty one, and a fight whose end only comes with a zone-out ends after the
+    /// area changed. Only that encounter's kill stops the clock, never a trash pull after a wipe.
+    final_boss: Option<(u64, InstanceKind)>,
 }
 
 impl OperationTimerDriver {
@@ -89,16 +89,22 @@ impl OperationTimerDriver {
                     .boss_definitions()
                     .get(*definition_idx)
                     .is_some_and(|d| d.is_final_boss)
-                    .then_some(kind);
+                    .then_some((encounter.id, kind));
                 // Operations without a start region (or one never logged) start on the first pull
                 (kind == InstanceKind::Operation).then_some(Transition::AutoStart)
             }
-            GameSignal::CombatEnded { end_time, success, .. } if *success => {
-                self.final_boss.take().map(|kind| Transition::FinalKill {
+            GameSignal::CombatEnded {
+                end_time,
+                encounter_id,
+                success: true,
+                ..
+            } => self
+                .final_boss
+                .take_if(|(id, _)| id == encounter_id)
+                .map(|(_, kind)| Transition::FinalKill {
                     kind,
                     ended_at: *end_time,
-                })
-            }
+                }),
             // A `[area.timer_start]` region is explicit opt-in, so no area-kind gate
             GameSignal::OperationTimerStart { .. } => Some(Transition::AutoStart),
             GameSignal::InstanceReset { run_started, .. } => Some(Transition::InstanceReset {
