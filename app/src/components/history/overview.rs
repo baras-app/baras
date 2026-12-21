@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
 use baras_types::formatting;
 use baras_types::history::{BossNode, PullEnd, PullFilter, PullRow, PullSortKey as SortKey, difficulty_parts};
 
@@ -83,28 +85,19 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let opener = use_file_opener();
     let compare = use_context::<crate::components::compare::CompareCtl>();
 
-    let mut selected = use_signal(|| props.state.read().history.selected.clone());
+    let history = props.state.history();
+    let mut selected = history.selected();
     // Chart click → table narrowed to that pull or night; cleared with the boss
     let mut pick = use_signal(|| None::<ChartPick>);
-    let stat_tab = use_signal(|| props.state.read().history.stat_tab);
+    let stat_tab = history.stat_tab();
     use_effect(move || {
         let _ = selected.read();
         pick.set(None);
     });
-    let mut expanded = use_signal(|| props.state.read().history.expanded.clone());
-    let mut boss_search = use_signal(|| props.state.read().history.boss_search.clone());
-    let mut sort_key = use_signal(|| props.state.read().history.sort_key);
-    let mut sort_desc = use_signal(|| props.state.read().history.sort_desc);
-    let mut state = props.state;
-    use_effect(move || {
-        let mut s = state.write();
-        s.history.selected = selected.read().clone();
-        s.history.expanded = expanded.read().clone();
-        s.history.boss_search = boss_search.read().clone();
-        s.history.sort_key = *sort_key.read();
-        s.history.sort_desc = *sort_desc.read();
-        s.history.stat_tab = *stat_tab.read();
-    });
+    let mut expanded = history.expanded();
+    let mut boss_search = history.boss_search();
+    let mut sort_key = history.sort_key();
+    let mut sort_desc = history.sort_desc();
 
     let mut overview = use_resource(move || {
         let f = filter.read().clone();

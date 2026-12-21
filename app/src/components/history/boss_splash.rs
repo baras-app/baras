@@ -9,8 +9,8 @@ const TIER_HEADS: [(&str, &str); 3] = [("SM", "sm"), ("VM", "vm"), ("MM", "mm")]
 #[component]
 pub(super) fn BossSplash(
     bosses: Vec<BossNode>,
-    selected: Signal<Option<(String, String)>>,
-    expanded: Signal<HashSet<String>>,
+    selected: WriteSignal<Option<(String, String)>>,
+    expanded: WriteSignal<HashSet<String>>,
     filter: Signal<PullFilter>,
 ) -> Element {
     // Operations by release; unknown areas last (stable sort keeps name order)

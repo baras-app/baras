@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 pub(super) use baras_types::history::BossStatTab as StatTab;
 
 #[component]
-pub(super) fn StatTabBar(tab: Signal<StatTab>) -> Element {
+pub(super) fn StatTabBar(tab: WriteSignal<StatTab>) -> Element {
     let tabs = [
         (StatTab::Disciplines, "Disciplines"),
         (StatTab::Challenges, "Challenges"),
