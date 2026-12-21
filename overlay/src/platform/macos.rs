@@ -76,7 +76,7 @@ fn monitors_on_main(mtm: MainThreadMarker) -> Vec<MonitorInfo> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Default)]
-pub(crate) struct BarasOverlayViewIvars {
+pub struct BarasOverlayViewIvars {
     pixel_data: Cell<*mut c_void>,
     buffer_width: Cell<u32>,
     buffer_height: Cell<u32>,
@@ -104,7 +104,7 @@ define_class!(
     #[thread_kind = MainThreadOnly]
     #[name = "BarasOverlayView"]
     #[ivars = BarasOverlayViewIvars]
-    pub(crate) struct BarasOverlayView;
+    pub struct BarasOverlayView;
 
     impl BarasOverlayView {
         #[unsafe(method(drawRect:))]
@@ -282,7 +282,7 @@ impl BarasOverlayView {
 // macOS Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub(crate) struct MacOSOverlay {
+pub struct MacOSOverlay {
     window: Retained<NSWindow>,
     view: Retained<BarasOverlayView>,
     width: u32,
