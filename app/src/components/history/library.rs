@@ -15,7 +15,7 @@ use super::library_meta::{LogNoteCell, LogTagsCell, TAG_OPTIONS};
 use super::scroll::{use_paged, use_restore_scroll};
 use crate::api;
 use crate::components::{ToastSeverity, use_file_opener, use_parsely_upload, use_toast};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 const LIB_TABLE: &str = "hist-lib-table";
 
@@ -104,7 +104,7 @@ fn status_text(status: LogStatus) -> &'static str {
 
 #[component]
 pub fn LibraryTab(
-    state: Signal<UiSessionState>,
+    state: Ui,
     backfill: Backfill,
     cleanup: Signal<Option<CleanupEvent>>,
     status: Resource<HistoryStatus>,

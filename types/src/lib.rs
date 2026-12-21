@@ -15,9 +15,9 @@ mod dsl;
 mod overlay;
 mod query;
 mod role;
+mod sort;
 mod timer_display;
 mod tips;
-mod ui_state;
 
 pub use appearance::*;
 pub use audio::*;
@@ -29,6 +29,6 @@ pub use frame_style::{BarTrack, FrameStyle, FrameStyleOverride};
 pub use overlay::*;
 pub use query::*;
 pub use role::Role;
+pub use sort::*;
 pub use timer_display::*;
 pub use tips::TipState;
-pub use ui_state::*;

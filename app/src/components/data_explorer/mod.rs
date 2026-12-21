@@ -11,7 +11,7 @@ use crate::components::phase_timeline::PhaseTimelineFilter;
 use crate::components::raid_debuffs::RaidDebuffsView;
 use crate::components::replay::{MapPrompt, ReplayView};
 use crate::components::threat::ThreatView;
-use crate::types::{UiSessionState, ViewMode};
+use crate::types::{Ui, ViewMode};
 
 mod ability_rows;
 mod ability_table;
@@ -42,7 +42,7 @@ use view_tabs::{encounter_strip, fullscreen_button, view_tab_bar};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct DataExplorerProps {
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     #[props(default)]
     pub no_overlays: bool,
 }

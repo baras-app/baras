@@ -12,9 +12,7 @@ use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_draw
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::effect_filters::{EffectFilterBar, matches_filters, resolved};
 use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
-use crate::types::{
-    AlertTrigger, AudioConfig, EffectImportPreview, EffectListItem, EntityFilter, Trigger, UiSessionState,
-};
+use crate::types::{AlertTrigger, AudioConfig, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
 fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
@@ -131,7 +129,7 @@ pub(crate) fn slug_id(text: &str) -> String {
 
 #[derive(Props, Clone, PartialEq)]
 pub struct EffectEditorProps {
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     /// Its class starts the class filter
     #[props(default)]
     pub player_discipline: Option<String>,

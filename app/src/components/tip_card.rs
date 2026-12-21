@@ -6,11 +6,11 @@ use wasm_bindgen::JsCast;
 use crate::api;
 use crate::components::{SettingsSection, ToastSeverity, use_toast};
 use crate::tips::{TIPS, Tip, TipCtl, neighbour};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 #[component]
 pub fn TipCard(
-    ui_state: Signal<UiSessionState>,
+    ui_state: Ui,
     settings_section: Signal<SettingsSection>,
     selected_overlay_tab: Signal<String>,
 ) -> Element {

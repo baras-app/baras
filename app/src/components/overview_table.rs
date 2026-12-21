@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
-use baras_types::{OverviewColumn, RatingPercentiles, UiSessionState, formatting};
+use crate::types::Ui;
+use baras_types::{OverviewColumn, RatingPercentiles, formatting};
 
 use crate::api::{PlayerDeath, RaidOverviewRow};
 use crate::components::PlayerName;
@@ -30,7 +31,7 @@ pub struct OverviewTableProps {
     pub on_death_click: EventHandler<PlayerDeath>,
     /// Where column picks are saved; the header gets the columns button with it
     #[props(default)]
-    pub layout_state: Option<Signal<UiSessionState>>,
+    pub layout_state: Option<Ui>,
     /// Finished PvE kills only
     #[props(default)]
     pub percentiles: HashMap<String, RatingPercentiles>,

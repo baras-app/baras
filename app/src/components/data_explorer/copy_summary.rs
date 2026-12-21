@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::{self, SummaryKind};
 use crate::components::nav_menu::NavMenu;
 use crate::components::toast::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 /// Off shares numbers without ranking people; kept for the session
 static WITH_PERCENTILES: GlobalSignal<bool> = Signal::global(|| true);
@@ -57,7 +57,7 @@ fn icon(busy: bool, idle: &'static str) -> &'static str {
 }
 
 #[component]
-pub(super) fn CopySummaryBar(encounter_idx: u32, state: Signal<UiSessionState>) -> Element {
+pub(super) fn CopySummaryBar(encounter_idx: u32, state: Ui) -> Element {
     let pending = use_signal(|| None);
     let (group, personal) = (SummaryKind::Group, SummaryKind::Personal);
     let copy_group = share(encounter_idx, group, "image", pending);

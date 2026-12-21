@@ -1,4 +1,13 @@
-use crate::{BreakdownMode, DataTab, LogEventCategory, RaidDebuff, ThreatEventKind, TimeRange, history};
+//! UI-only state: what the user has open, filtered and sorted. In memory only; the backend never sees it.
+
+use std::collections::HashSet;
+
+use baras_types::history::{self, BossStatTab, ContentTag, PullFilter, PullSortKey};
+use baras_types::{
+    BreakdownMode, CombatLogSortColumn, DataTab, LogEventCategory, RaidDebuff, SortDirection, ThreatEventKind,
+    TimeRange,
+};
+use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -6,14 +15,14 @@ use serde::{Deserialize, Serialize};
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// In-memory only
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Store)]
 pub struct UiSessionState {
     pub active_tab: MainTab,
     pub data_explorer: DataExplorerState,
     pub combat_log: CombatLogSessionState,
     pub encounter_builder: EncounterBuilderState,
     pub effects_editor: EffectsEditorState,
-    pub history: history::HistoryState,
+    pub history: HistoryState,
     pub european_number_format: bool,
     pub parsely_percentiles: bool,
 }
@@ -51,22 +60,6 @@ impl MainTab {
             MainTab::PvpStats => Some(history::HistorySubTab::Pvp),
             MainTab::DummyStats => Some(history::HistorySubTab::Dummy),
             _ => None,
-        }
-    }
-
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            MainTab::DataExplorer => "explorer",
-            MainTab::Overlays => "overlays",
-            MainTab::EncounterBuilder => "timers",
-            MainTab::Effects => "effects",
-            MainTab::BossStats => "boss_stats",
-            MainTab::RaidSummaries => "raid_summaries",
-            MainTab::LogManagement => "log_management",
-            MainTab::Characters => "characters",
-            MainTab::PvpStats => "pvp_stats",
-            MainTab::DummyStats => "dummy_stats",
-            MainTab::Settings => "settings",
         }
     }
 }
@@ -139,64 +132,7 @@ pub enum UsageSortColumn {
     MaxTime,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SortDirection {
-    #[default]
-    Desc,
-    Asc,
-}
-
-impl SortDirection {
-    pub fn sql(&self) -> &'static str {
-        match self {
-            SortDirection::Asc => "ASC",
-            SortDirection::Desc => "DESC",
-        }
-    }
-
-    pub fn toggle(&self) -> Self {
-        match self {
-            SortDirection::Asc => SortDirection::Desc,
-            SortDirection::Desc => SortDirection::Asc,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum CombatLogSortColumn {
-    #[default]
-    Time,
-    Source,
-    Target,
-    Type,
-    Ability,
-    Effect,
-    Value,
-    Absorbed,
-    Overheal,
-    Threat,
-}
-
-impl CombatLogSortColumn {
-    pub fn sql_column(&self) -> &'static str {
-        match self {
-            CombatLogSortColumn::Time => "combat_time_secs",
-            CombatLogSortColumn::Source => "source_name",
-            CombatLogSortColumn::Target => "target_name",
-            CombatLogSortColumn::Type => "effect_type_id",
-            CombatLogSortColumn::Ability => "ability_name",
-            CombatLogSortColumn::Effect => "effect_name",
-            CombatLogSortColumn::Value => "COALESCE(dmg_effective, 0) + COALESCE(heal_effective, 0)",
-            CombatLogSortColumn::Absorbed => "COALESCE(dmg_absorbed, 0)",
-            CombatLogSortColumn::Overheal => "GREATEST(COALESCE(heal_amount, 0) - COALESCE(heal_effective, 0), 0)",
-            CombatLogSortColumn::Threat => "COALESCE(threat, 0.0)",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Store)]
 pub struct DataExplorerState {
     pub selected_encounter: Option<u32>,
     pub view_mode: ViewMode,
@@ -216,7 +152,7 @@ pub struct DataExplorerState {
     pub usage_sort_column: UsageSortColumn,
     pub usage_sort_direction: SortDirection,
     pub auto_live: bool,
-    pub overview_columns: crate::OverviewLayouts,
+    pub overview_columns: baras_types::OverviewLayouts,
     pub enemy_views: EnemyViewsState,
 }
 
@@ -281,7 +217,7 @@ impl DataExplorerState {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Store)]
 pub struct CombatLogSessionState {
     pub encounter_idx: Option<u32>,
     pub source_filter: Option<String>,
@@ -321,7 +257,7 @@ impl CombatLogSessionState {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Store)]
 pub struct EncounterBuilderState {
     pub selected_area_path: Option<String>,
     pub selected_area_name: Option<String>,
@@ -339,7 +275,7 @@ pub struct EncounterBuilderState {
     pub sidebar_collapsed: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Store)]
 pub struct EffectsEditorState {
     pub expanded_effect: Option<String>,
     pub search_query: String,
@@ -365,4 +301,56 @@ pub struct EffectFilters {
     /// Class pair label, "All classes" or "Unassigned"; `None` = the logged-in character's class
     pub class: Option<String>,
     pub scope: EffectScope,
+}
+
+#[derive(Debug, Clone, PartialEq, Store)]
+pub struct HistoryState {
+    pub filter: PullFilter,
+    pub selected: Option<(String, String)>,
+    pub expanded: HashSet<String>,
+    pub boss_search: String,
+    pub sort_key: PullSortKey,
+    pub sort_desc: bool,
+    pub stat_tab: BossStatTab,
+    /// (filename, first pull start_ms)
+    pub selected_run: Option<(String, i64)>,
+    pub run_area: Option<String>,
+    pub run_search: String,
+    pub library_search: String,
+    /// Empty = any
+    pub library_tags: Vec<ContentTag>,
+    pub library_kills: bool,
+    pub library_favorites: bool,
+    pub sidebar_collapsed: bool,
+    /// Seeded from `AppConfig`
+    pub pvp_full_only: bool,
+    /// Seeded from `AppConfig`
+    pub pvp_min_secs: u32,
+}
+
+impl Default for HistoryState {
+    fn default() -> Self {
+        Self {
+            filter: PullFilter {
+                live_patch: true,
+                ..Default::default()
+            },
+            selected: None,
+            expanded: HashSet::new(),
+            boss_search: String::new(),
+            sort_key: PullSortKey::Date,
+            sort_desc: true,
+            stat_tab: BossStatTab::Disciplines,
+            selected_run: None,
+            run_area: None,
+            run_search: String::new(),
+            library_search: String::new(),
+            library_tags: Vec::new(),
+            library_kills: false,
+            library_favorites: false,
+            sidebar_collapsed: false,
+            pvp_full_only: false,
+            pvp_min_secs: 0,
+        }
+    }
 }

@@ -14,7 +14,7 @@ use baras_types::characters::{CharacterRecord, CharacterRow};
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MainTab, UiSessionState};
+use crate::types::{MainTab, Ui};
 
 use editor::{CharacterEditor, EditTarget};
 use filter::{LockFilter, lock_filter_block};
@@ -79,7 +79,7 @@ fn matches(row: &CharacterRow, search: &str, filter: &RosterFilter) -> bool {
 }
 
 #[component]
-pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
+pub fn CharactersPanel(state: Ui) -> Element {
     let mut toast = use_toast();
     let mut roster = use_resource(|| async move { api::get_character_roster().await.unwrap_or_default() });
     let mut search = use_signal(String::new);

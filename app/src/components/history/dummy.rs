@@ -155,7 +155,7 @@ fn discipline_cell(role_icon: Option<&str>, icon: Option<&str>, name: &str) -> E
 }
 
 #[component]
-pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::UiSessionState>) -> Element {
+pub fn DummyTab(european: bool, backfill: Backfill, state: crate::types::Ui) -> Element {
     let eu = european;
     let opener = use_file_opener();
     let compare = use_context::<crate::components::compare::CompareCtl>();

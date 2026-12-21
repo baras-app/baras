@@ -11,8 +11,6 @@ mod pvp;
 mod runs;
 mod totals;
 
-use std::collections::HashSet;
-
 use serde::{Deserialize, Serialize};
 
 pub use dummy::DummyRow;
@@ -279,58 +277,6 @@ pub enum BossStatTab {
     Disciplines,
     Challenges,
     Pulls,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct HistoryState {
-    pub filter: PullFilter,
-    pub selected: Option<(String, String)>,
-    pub expanded: HashSet<String>,
-    pub boss_search: String,
-    pub sort_key: PullSortKey,
-    pub sort_desc: bool,
-    pub stat_tab: BossStatTab,
-    /// (filename, first pull start_ms)
-    pub selected_run: Option<(String, i64)>,
-    pub run_area: Option<String>,
-    pub run_search: String,
-    pub library_search: String,
-    /// Empty = any
-    pub library_tags: Vec<ContentTag>,
-    pub library_kills: bool,
-    pub library_favorites: bool,
-    pub sidebar_collapsed: bool,
-    /// Seeded from `AppConfig`
-    pub pvp_full_only: bool,
-    /// Seeded from `AppConfig`
-    pub pvp_min_secs: u32,
-}
-
-impl Default for HistoryState {
-    fn default() -> Self {
-        Self {
-            filter: PullFilter {
-                live_patch: true,
-                ..Default::default()
-            },
-            selected: None,
-            expanded: HashSet::new(),
-            boss_search: String::new(),
-            sort_key: PullSortKey::Date,
-            sort_desc: true,
-            stat_tab: BossStatTab::Disciplines,
-            selected_run: None,
-            run_area: None,
-            run_search: String::new(),
-            library_search: String::new(),
-            library_tags: Vec::new(),
-            library_kills: false,
-            library_favorites: false,
-            sidebar_collapsed: false,
-            pvp_full_only: false,
-            pvp_min_secs: 0,
-        }
-    }
 }
 
 /// One JSON per stdout line, relayed to the History tab as Tauri events

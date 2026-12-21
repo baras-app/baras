@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use baras_types::{OverviewColumn, UiSessionState, formatting};
+use crate::types::Ui;
+use baras_types::{OverviewColumn, formatting};
 
 use crate::api::{self, RaidOverviewRow};
 use crate::components::{ToastSeverity, use_toast};
@@ -370,12 +371,7 @@ pub fn column(id: OverviewColumn) -> &'static ColumnDef {
 }
 
 #[component]
-pub fn OverviewColumnMenu(
-    mut state: Signal<UiSessionState>,
-    shown: Vec<OverviewColumn>,
-    pvp: bool,
-    mut open: Signal<bool>,
-) -> Element {
+pub fn OverviewColumnMenu(mut state: Ui, shown: Vec<OverviewColumn>, pvp: bool, mut open: Signal<bool>) -> Element {
     let mut toast = use_toast();
     let save = use_callback(move |columns: Vec<OverviewColumn>| {
         state.write().data_explorer.overview_columns.set(pvp, columns.clone());

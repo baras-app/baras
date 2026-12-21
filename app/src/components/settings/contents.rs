@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::types::{DisplayTarget, EffectListItem, MainTab, OverlayType, UiSessionState};
+use crate::types::{DisplayTarget, EffectListItem, MainTab, OverlayType, Ui};
 use baras_types::{TimerOverlayCounts, TimerTargetCount};
 
 const NAMES_SHOWN: usize = 3;
@@ -29,7 +29,7 @@ struct Contents {
 }
 
 /// Fetched again on each return to the Overlays page: the links lead away to change what feeds them
-fn use_contents(ui_state: Signal<UiSessionState>) -> Resource<Option<Contents>> {
+fn use_contents(ui_state: Ui) -> Resource<Option<Contents>> {
     let on_page = use_memo(move || ui_state.read().active_tab == MainTab::Overlays);
     use_resource(move || async move {
         if !on_page() {
@@ -86,7 +86,7 @@ fn plural(n: usize, word: &str) -> String {
 }
 
 #[component]
-fn PageLink(ui_state: Signal<UiSessionState>, timers: bool, text: &'static str) -> Element {
+fn PageLink(ui_state: Ui, timers: bool, text: &'static str) -> Element {
     let tab = if timers {
         MainTab::EncounterBuilder
     } else {
@@ -98,7 +98,7 @@ fn PageLink(ui_state: Signal<UiSessionState>, timers: bool, text: &'static str) 
 }
 
 #[component]
-pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
+pub(super) fn ContentsTab(ui_state: Ui) -> Element {
     let contents = use_contents(ui_state);
     let loaded = contents.read().clone().flatten();
     let mut expanded = use_signal(std::collections::HashSet::<&'static str>::new);
@@ -150,7 +150,7 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
 }
 
 #[component]
-pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) -> Element {
+pub(super) fn ContentsLine(tab_key: String, ui_state: Ui) -> Element {
     let contents = use_contents(ui_state);
     if tab_key == "boss_priority" {
         return rsx! {

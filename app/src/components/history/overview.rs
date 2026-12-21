@@ -13,7 +13,7 @@ use crate::api;
 use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::use_file_opener;
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 const OV_RAIL: &str = "hist-ov-rail";
 const OV_MAIN: &str = "hist-ov-main";
@@ -22,7 +22,7 @@ const OV_TABLE: &str = "hist-ov-table";
 #[derive(Props, Clone, PartialEq)]
 pub struct OverviewProps {
     pub european: bool,
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     pub filter: Signal<PullFilter>,
     pub backfill: Backfill,
 }

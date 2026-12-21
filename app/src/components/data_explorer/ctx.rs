@@ -10,9 +10,7 @@ use crate::api::{
 };
 use crate::components::encounter_types::EncounterSummary;
 use crate::components::{ItemRatings, provide_item_ratings};
-use crate::types::{
-    CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, UiSessionState, UsageSortColumn, ViewMode,
-};
+use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -40,7 +38,7 @@ pub(super) struct OverviewTableData {
 
 #[derive(Clone, Copy)]
 pub(super) struct ExplorerCtx {
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     pub encounters: Signal<Vec<EncounterSummary>>,
     pub selected_encounter: Signal<Option<u32>>,
     /// Follows `selected_encounter` once that encounter's timeline and page have loaded, in the same update
@@ -118,7 +116,7 @@ pub(super) struct ExplorerCtx {
     pub grouped_abilities: Memo<AbilityGroups>,
 }
 
-pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
+pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let encounters = use_signal(Vec::<EncounterSummary>::new);
 
     let selected_encounter = use_signal(|| state.read().data_explorer.selected_encounter);

@@ -7,13 +7,13 @@ use super::Backfill;
 use super::library::{fmt_bytes, tag_class};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 const PREVIEW_ROWS: usize = 200;
 
 #[component]
 pub fn LibraryActions(
-    state: Signal<UiSessionState>,
+    state: Ui,
     backfill: Backfill,
     cleanup: Signal<Option<CleanupEvent>>,
     status: Resource<HistoryStatus>,

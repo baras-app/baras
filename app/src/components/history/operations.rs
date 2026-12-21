@@ -11,7 +11,7 @@ use super::toolbar::HistoryToolbar;
 use crate::api;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 const OPS_RAIL: &str = "hist-ops-rail";
 const OPS_MAIN: &str = "hist-ops-main";
@@ -19,7 +19,7 @@ const OPS_MAIN: &str = "hist-ops-main";
 #[derive(Props, Clone, PartialEq)]
 pub struct OperationsProps {
     pub european: bool,
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     pub filter: Signal<PullFilter>,
     pub backfill: Backfill,
     pub scan_bar: Element,

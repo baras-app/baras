@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::types::{MainTab, UiSessionState};
+use crate::types::{MainTab, Ui};
 
 /// One destination: tab, icon class, label, tooltip
 pub type NavItem = (MainTab, &'static str, &'static str, &'static str);
@@ -20,7 +20,7 @@ pub fn NavMenu(
     #[props(default)]
     button_class: Option<&'static str>,
     #[props(default)] align_right: bool,
-    state: Signal<UiSessionState>,
+    state: Ui,
 ) -> Element {
     let mut open = use_signal(|| false);
     // Last destination picked from this menu: one click on the button goes

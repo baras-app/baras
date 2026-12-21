@@ -6,7 +6,7 @@ use super::session::{OpTimer, Session};
 use crate::api;
 use crate::components::OverlayStatusSignals;
 use crate::components::file_open::FileOpener;
-use crate::types::{MainTab, SessionEvent, UiSessionState, UpdateInfo};
+use crate::types::{MainTab, SessionEvent, Ui, UpdateInfo};
 
 enum BackendEvent {
     Session(SessionEvent),
@@ -26,7 +26,7 @@ enum BackendEvent {
 pub fn use_backend_events(
     session: Session,
     overlay_status: OverlayStatusSignals,
-    mut ui_state: Signal<UiSessionState>,
+    mut ui_state: Ui,
     opener: FileOpener,
 ) {
     let queue = use_coroutine(move |mut rx| async move {
@@ -75,7 +75,7 @@ async fn handle(
     event: BackendEvent,
     mut session: Session,
     overlay_status: OverlayStatusSignals,
-    ui_state: &mut Signal<UiSessionState>,
+    ui_state: &mut Ui,
     opener: FileOpener,
 ) {
     match event {

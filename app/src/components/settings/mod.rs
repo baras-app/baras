@@ -31,7 +31,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{OverlaySettings, OverlayType, UiSessionState};
+use crate::types::{OverlaySettings, OverlayType, Ui};
 
 use ability_cast::AbilityCastTab;
 use alerts::AlertsTab;
@@ -90,7 +90,7 @@ pub fn SettingsPanel(
     parked: bool,
     on_return: EventHandler<()>,
     profile_guard: ProfileSwitchGuard,
-    ui_state: Signal<UiSessionState>,
+    ui_state: Ui,
 ) -> Element {
     let draft = use_settings_draft(settings);
     use_context_provider(|| StyleNav(selected_tab));

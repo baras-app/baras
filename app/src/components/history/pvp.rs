@@ -18,7 +18,7 @@ use crate::api;
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::Ui;
 
 const PEOPLE: usize = 12;
 
@@ -89,7 +89,7 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 #[component]
-pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>) -> Element {
+pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
     let mut toast = use_toast();
     let mut state = state;
     let mut arena = use_signal(|| true);

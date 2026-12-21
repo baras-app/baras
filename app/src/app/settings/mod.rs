@@ -33,11 +33,11 @@ use statistics::StatisticsSection;
 use streaming::StreamingSection;
 
 use crate::api;
-use crate::types::{AppConfig, UiSessionState};
+use crate::types::{AppConfig, Ui};
 
 #[component]
 pub(super) fn SettingsPage(
-    ui_state: Signal<UiSessionState>,
+    ui_state: Ui,
     log_directory: Signal<String>,
     is_watching: Signal<bool>,
     european_number_format: Signal<bool>,

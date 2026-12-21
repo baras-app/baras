@@ -98,7 +98,7 @@ pub fn App() -> Element {
         log_files: files,
         ..
     } = sess;
-    let mut ui_state = use_signal(UiSessionState::default);
+    let mut ui_state = use_store(UiSessionState::default);
     let opener = use_file_opener_provider(is_live_tailing, ui_state);
     use_backend_events(sess, overlay_status, ui_state, opener);
     let selected_boss_id = use_signal(|| None::<String>);

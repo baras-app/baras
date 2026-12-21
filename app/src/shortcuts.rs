@@ -14,7 +14,7 @@ use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{Document, HtmlElement, KeyboardEvent};
 
 use crate::theme::{KeyStep, ThemeCtl};
-use crate::types::{MainTab, UiSessionState};
+use crate::types::{MainTab, Ui};
 
 /// Click-to-dismiss layers, which always sit above drawers
 const BACKDROPS: &str = ".modal-backdrop, .modal-overlay, .nav-menu-backdrop, .context-menu-backdrop";
@@ -39,7 +39,7 @@ const TAB_ORDER: [MainTab; 11] = [
     MainTab::Settings,
 ];
 
-pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
+pub fn use_app_shortcuts(ui_state: Ui, theme: ThemeCtl) {
     use_hook(move || {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
             return;

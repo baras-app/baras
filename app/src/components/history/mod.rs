@@ -35,7 +35,7 @@ use baras_types::history::{BackfillEvent, CleanupEvent, HistoryStatus, HistorySu
 use crate::api;
 use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MainTab, UiSessionState};
+use crate::types::{MainTab, Ui};
 
 pub(crate) use charts::{axis_text, chart_tooltip, grid_lines, legend_text};
 use dummy::DummyTab;
@@ -50,7 +50,7 @@ pub(crate) use run_table::day_label;
 #[derive(Props, Clone, PartialEq)]
 pub struct HistoryPanelProps {
     pub european: bool,
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
     pub view: HistorySubTab,
 }
 
@@ -258,7 +258,7 @@ const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
 
 /// The lit view is the page's heading
 #[component]
-pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> Element {
+pub(super) fn StatsViews(state: Ui, children: Element) -> Element {
     let mut state = state;
     let active = state.read().active_tab;
     rsx! {
@@ -309,7 +309,7 @@ fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
 
 /// Folded state shared by Boss Statistics and Raid Summaries, kept for the session
 #[component]
-fn SidebarHeader(state: Signal<UiSessionState>, icon: &'static str, title: &'static str) -> Element {
+fn SidebarHeader(state: Ui, icon: &'static str, title: &'static str) -> Element {
     rsx! {
         crate::components::sidebar_header::SidebarHeader {
             icon,

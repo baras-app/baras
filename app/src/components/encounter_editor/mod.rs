@@ -174,7 +174,7 @@ pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Elem
 }
 
 use crate::api;
-use crate::types::{AreaListItem, BossWithPath, ImportPreview, UiSessionState};
+use crate::types::{AreaListItem, BossWithPath, ImportPreview, Ui};
 
 pub use tabs::BossTabs;
 
@@ -187,7 +187,7 @@ static BOSSES: GlobalSignal<Vec<BossWithPath>> = Signal::global(Vec::new);
 
 #[derive(Props, Clone, PartialEq)]
 pub struct EncounterEditorProps {
-    pub state: Signal<UiSessionState>,
+    pub state: Ui,
 }
 
 #[component]

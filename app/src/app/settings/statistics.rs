@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use super::super::helpers::save_setting;
 use super::replay_maps::ReplayMapSettings;
 use super::rows::{SettingsGroup, SwitchRow};
-use crate::types::{AppConfig, UiSessionState};
+use crate::types::{AppConfig, Ui};
 
 #[component]
-pub(super) fn StatisticsSection(config: Signal<AppConfig>, mut ui_state: Signal<UiSessionState>) -> Element {
+pub(super) fn StatisticsSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Element {
     let mut percentiles = use_signal(|| config.read().parsely_percentiles);
 
     rsx! {

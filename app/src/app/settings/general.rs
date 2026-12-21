@@ -5,7 +5,7 @@ use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{NumberInput, ToastSeverity, use_toast};
 use crate::display::Display;
-use crate::types::{AppConfig, UiSessionState};
+use crate::types::{AppConfig, Ui};
 
 /// Two-choice segmented control: `options[1]` is `on`
 #[component]
@@ -27,7 +27,7 @@ fn Choice(options: [&'static str; 2], on: bool, on_change: EventHandler<bool>) -
 #[component]
 pub(super) fn GeneralSection(
     config: Signal<AppConfig>,
-    mut ui_state: Signal<UiSessionState>,
+    mut ui_state: Ui,
     mut european_number_format: Signal<bool>,
 ) -> Element {
     let mut toast = use_toast();
