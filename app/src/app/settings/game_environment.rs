@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use super::rows::{SettingRow, SettingsGroup};
 use crate::api;
+use crate::components::modal::ConfirmDialog;
 use crate::components::{ToastSeverity, use_toast};
 
 #[component]
@@ -139,28 +140,21 @@ pub(super) fn GameEnvironmentSettings() -> Element {
                 }
             }
             if let Some(name) = confirm_delete() {
-                div { class: "modal-overlay", onclick: move |_| confirm_delete.set(None),
-                    div { class: "modal-content discard-prompt", onclick: move |e| e.stop_propagation(),
-                        div { class: "modal-header", h3 { "Delete {name}?" } }
-                        p { "This deletes its history, library, characters and archived logs. The combat logs in its log folder are kept." }
-                        div { class: "modal-footer",
-                            button { class: "btn btn-sm", onclick: move |_| confirm_delete.set(None), "Cancel" }
-                            button {
-                                class: "btn btn-danger btn-sm",
-                                onclick: move |_| {
-                                    confirm_delete.set(None);
-                                    let name = name.clone();
-                                    spawn(async move {
-                                        match api::delete_game_environment(&name).await {
-                                            Ok(()) => envs.restart(),
-                                            Err(err) => toast.show(format!("Failed to delete environment: {err}"), ToastSeverity::Normal),
-                                        }
-                                    });
-                                },
-                                "Delete"
+                ConfirmDialog {
+                    question: "Delete {name}?",
+                    consequence: "This deletes its history, library, characters and archived logs. The combat logs in its log folder are kept.",
+                    confirm_label: "Delete",
+                    on_confirm: move |_| {
+                        confirm_delete.set(None);
+                        let name = name.clone();
+                        spawn(async move {
+                            match api::delete_game_environment(&name).await {
+                                Ok(()) => envs.restart(),
+                                Err(err) => toast.show(format!("Failed to delete environment: {err}"), ToastSeverity::Normal),
                             }
-                        }
-                    }
+                        });
+                    },
+                    on_cancel: move |_| confirm_delete.set(None),
                 }
             }
         }

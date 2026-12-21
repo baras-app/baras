@@ -67,3 +67,35 @@ pub fn Modal(
         }
     }
 }
+
+/// Question with Cancel and one action button. `on_cancel` also runs on a backdrop click or
+/// Escape unless `sticky`. `children` adds to the body, `actions` adds buttons after the action.
+#[component]
+pub fn ConfirmDialog(
+    #[props(into)] question: String,
+    #[props(into)] consequence: String,
+    #[props(into)] confirm_label: String,
+    #[props(default = "btn-danger")] tone: &'static str,
+    #[props(default = "Cancel")] cancel_label: &'static str,
+    #[props(default)] sticky: bool,
+    on_confirm: EventHandler<()>,
+    on_cancel: EventHandler<()>,
+    actions: Option<Element>,
+    children: Element,
+) -> Element {
+    rsx! {
+        Modal {
+            title: question,
+            class: "discard-prompt",
+            sticky,
+            on_close: on_cancel,
+            footer: rsx! {
+                button { class: "btn btn-sm", onclick: move |_| on_cancel.call(()), "{cancel_label}" }
+                button { class: "btn {tone} btn-sm", onclick: move |_| on_confirm.call(()), "{confirm_label}" }
+                {actions}
+            },
+            p { "{consequence}" }
+            {children}
+        }
+    }
+}

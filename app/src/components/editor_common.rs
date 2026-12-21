@@ -2,6 +2,7 @@ use baras_types::preview::{OverlayPreviewRequest, PreviewAudio};
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::modal::ConfirmDialog;
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::AudioConfig;
 
@@ -217,22 +218,16 @@ pub fn ItemActions(
                 }
             }
             if confirm() && let Some((_, label, question, consequence, tone)) = removal {
-                div { class: "modal-overlay", onclick: move |_| confirm.set(false),
-                    div { class: "modal-content discard-prompt", onclick: move |e| e.stop_propagation(),
-                        div { class: "modal-header", h3 { "{question}" } }
-                        p { "{consequence}" }
-                        div { class: "modal-footer",
-                            button { class: "btn btn-sm", onclick: move |_| confirm.set(false), "Cancel" }
-                            button {
-                                class: "btn {tone} btn-sm",
-                                onclick: move |_| {
-                                    confirm.set(false);
-                                    on_delete.call(());
-                                },
-                                "{label}"
-                            }
-                        }
-                    }
+                ConfirmDialog {
+                    question,
+                    consequence,
+                    confirm_label: label,
+                    tone,
+                    on_confirm: move |_| {
+                        confirm.set(false);
+                        on_delete.call(());
+                    },
+                    on_cancel: move |_| confirm.set(false),
                 }
             }
         }

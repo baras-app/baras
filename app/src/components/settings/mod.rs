@@ -30,6 +30,7 @@ mod widgets;
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::modal::ConfirmDialog;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{OverlaySettings, OverlayType, Ui};
 
@@ -143,7 +144,7 @@ pub fn SettingsPanel(
         }
     };
 
-    let discard = move |_| {
+    let discard = move || {
         draft.replace(settings());
         spawn(async move {
             api::refresh_overlay_settings().await;
@@ -327,7 +328,7 @@ pub fn SettingsPanel(
                     button {
                         class: "btn",
                         title: "Drop the unsaved style changes and put the overlays back as saved",
-                        onclick: discard,
+                        onclick: move |_| discard(),
                         "Discard"
                     }
                 }
@@ -340,50 +341,47 @@ pub fn SettingsPanel(
         // A profile switch would replace the draft: settle it first. The switch
         // reloads the overlays itself, so Discard skips the refresh
         if profile_guard.is_pending() {
-            div { class: "modal-overlay",
-                div { class: "modal-content discard-prompt",
-                    div { class: "modal-header", h3 { "Unsaved overlay changes" } }
-                    p { "Switching profiles replaces your unsaved overlay style edits. {save_hint}" }
-                    if !draft.status().is_empty() {
-                        p { class: "save-status", "{draft.status()}" }
+            ConfirmDialog {
+                question: "Unsaved overlay changes",
+                consequence: "Switching profiles replaces your unsaved overlay style edits. {save_hint}",
+                confirm_label: "Discard",
+                sticky: true,
+                on_confirm: move |_| {
+                    draft.replace(settings());
+                    if let Some(switch) = profile_guard.take() { switch.call(()); }
+                },
+                on_cancel: move |_| { profile_guard.take(); },
+                actions: rsx! {
+                    button {
+                        class: "btn btn-save btn-sm",
+                        onclick: move |_| async move {
+                            if save_to_backend().await && let Some(switch) = profile_guard.take() {
+                                switch.call(());
+                            }
+                        },
+                        "Save and Switch"
                     }
-                    div { class: "modal-footer",
-                        button { class: "btn btn-sm", onclick: move |_| { profile_guard.take(); }, "Cancel" }
-                        button {
-                            class: "btn btn-danger btn-sm",
-                            onclick: move |_| {
-                                draft.replace(settings());
-                                if let Some(switch) = profile_guard.take() { switch.call(()); }
-                            },
-                            "Discard"
-                        }
-                        button {
-                            class: "btn btn-save btn-sm",
-                            onclick: move |_| async move {
-                                if save_to_backend().await && let Some(switch) = profile_guard.take() {
-                                    switch.call(());
-                                }
-                            },
-                            "Save and Switch"
-                        }
-                    }
+                },
+                if !draft.status().is_empty() {
+                    p { class: "save-status", "{draft.status()}" }
                 }
             }
         } else if parked && draft.has_changes() {
             // Left the page mid-edit: settle the draft instead of leaving it
             // previewing out of sight. Outside the parked (hidden) section
-            div { class: "modal-overlay",
-                div { class: "modal-content discard-prompt",
-                    div { class: "modal-header", h3 { "Unsaved overlay changes" } }
-                    p { "Your overlay style edits are previewing but have not been saved. {save_hint}" }
-                    if !draft.status().is_empty() {
-                        p { class: "save-status", "{draft.status()}" }
-                    }
-                    div { class: "modal-footer",
-                        button { class: "btn btn-sm", onclick: move |_| on_return.call(()), "Keep Editing" }
-                        button { class: "btn btn-danger btn-sm", onclick: discard, "Discard" }
-                        button { class: "btn btn-save btn-sm", onclick: move |_| async move { save_to_backend().await; }, "Save" }
-                    }
+            ConfirmDialog {
+                question: "Unsaved overlay changes",
+                consequence: "Your overlay style edits are previewing but have not been saved. {save_hint}",
+                confirm_label: "Discard",
+                cancel_label: "Keep Editing",
+                sticky: true,
+                on_confirm: move |_| discard(),
+                on_cancel: move |_| on_return.call(()),
+                actions: rsx! {
+                    button { class: "btn btn-save btn-sm", onclick: move |_| async move { save_to_backend().await; }, "Save" }
+                },
+                if !draft.status().is_empty() {
+                    p { class: "save-status", "{draft.status()}" }
                 }
             }
         }

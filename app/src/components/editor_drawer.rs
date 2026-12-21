@@ -1,3 +1,4 @@
+use crate::components::modal::ConfirmDialog;
 use dioxus::prelude::*;
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -114,23 +115,18 @@ pub fn DiscardPrompt() -> Element {
     };
     let (mut dirty, mut pending) = (guard.dirty, guard.pending);
     rsx! {
-        div { class: "modal-overlay",
-            div { class: "modal-content discard-prompt",
-                div { class: "modal-header", h3 { "Discard Unsaved Changes?" } }
-                p { "The open item has edits that have not been saved. Discard them and continue?" }
-                div { class: "modal-footer",
-                    button { class: "btn btn-sm", onclick: move |_| pending.set(None), "Keep Editing" }
-                    button {
-                        class: "btn btn-danger btn-sm",
-                        onclick: move |_| {
-                            pending.set(None);
-                            dirty.set(false);
-                            action.call(());
-                        },
-                        "Discard"
-                    }
-                }
-            }
+        ConfirmDialog {
+            question: "Discard Unsaved Changes?",
+            consequence: "The open item has edits that have not been saved. Discard them and continue?",
+            confirm_label: "Discard",
+            cancel_label: "Keep Editing",
+            sticky: true,
+            on_confirm: move |_| {
+                pending.set(None);
+                dirty.set(false);
+                action.call(());
+            },
+            on_cancel: move |_| pending.set(None),
         }
     }
 }

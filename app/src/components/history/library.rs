@@ -16,6 +16,7 @@ use super::library_cleanup::LibraryActions;
 use super::library_meta::{LogNoteCell, LogTagsCell, TAG_OPTIONS};
 use super::scroll::{use_paged, use_restore_scroll};
 use crate::api;
+use crate::components::modal::Modal;
 use crate::components::{ToastSeverity, use_file_opener, use_parsely_upload, use_toast};
 use crate::types::Ui;
 
@@ -643,59 +644,57 @@ pub fn LibraryTab(
         }
 
         if let Some(targets) = confirm_delete.read().clone() {
-            div { class: "modal-overlay", onclick: move |_| confirm_delete.set(None),
-                div { class: "modal-content library-cleanup", onclick: move |e| e.stop_propagation(),
-                    div { class: "modal-header",
-                        h3 { if targets.len() == 1 { "Delete Log" } else { "Delete {targets.len()} Logs" } }
-                        button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| confirm_delete.set(None), i { class: "fa-solid fa-xmark" } }
-                    }
-                    div { class: "library-delete-body",
-                        div { class: "library-preview warn",
-                            if targets.len() == 1 {
-                                strong { "{targets[0].1}" }
-                                " The file, its pull history, tags, notes and Parsely links are removed. This cannot be undone."
-                            } else {
-                                strong { "{targets.len()} logs" }
-                                " Each file, its pull history, tags, notes and Parsely links are removed. This cannot be undone."
-                            }
+            Modal {
+                title: if targets.len() == 1 { "Delete Log".to_string() } else { format!("Delete {} Logs", targets.len()) },
+                class: "library-cleanup",
+                close_button: true,
+                on_close: move |_| confirm_delete.set(None),
+                div { class: "library-delete-body",
+                    div { class: "library-preview warn",
+                        if targets.len() == 1 {
+                            strong { "{targets[0].1}" }
+                            " The file, its pull history, tags, notes and Parsely links are removed. This cannot be undone."
+                        } else {
+                            strong { "{targets.len()} logs" }
+                            " Each file, its pull history, tags, notes and Parsely links are removed. This cannot be undone."
                         }
-                        if targets.len() > 1 {
-                            div { class: "library-preview-list",
-                                table { class: "pull-history-table",
-                                    tbody {
-                                        for (_, name) in targets.iter() {
-                                            tr { key: "{name}", td { "{name}" } }
-                                        }
+                    }
+                    if targets.len() > 1 {
+                        div { class: "library-preview-list",
+                            table { class: "pull-history-table",
+                                tbody {
+                                    for (_, name) in targets.iter() {
+                                        tr { key: "{name}", td { "{name}" } }
                                     }
                                 }
                             }
                         }
                     }
-                    div { class: "modal-footer library-confirm-actions",
-                        button { class: "btn btn-sm", onclick: move |_| confirm_delete.set(None), "Cancel" }
-                        button {
-                            class: "btn btn-sm btn-danger",
-                            onclick: move |_| {
-                                let paths: Vec<String> = targets.iter().map(|(p, _)| p.clone()).collect();
-                                confirm_delete.set(None);
-                                spawn(async move {
-                                    match api::delete_logs(&paths).await {
-                                        Ok(r) if r.failed.is_empty() => {
-                                            toast.show(format!("Deleted {}, freed {}", r.deleted, fmt_bytes(r.bytes_freed)), ToastSeverity::Success);
-                                            selected.set(HashSet::new());
-                                            rows.restart();
-                                            status.restart();
-                                        }
-                                        Ok(r) => {
-                                            toast.show(format!("Deleted {}, {} could not be deleted", r.deleted, r.failed.len()), ToastSeverity::Normal);
-                                            rows.restart();
-                                        }
-                                        Err(err) => toast.show(format!("Delete failed: {err}"), ToastSeverity::Normal),
+                }
+                div { class: "modal-footer library-confirm-actions",
+                    button { class: "btn btn-sm", onclick: move |_| confirm_delete.set(None), "Cancel" }
+                    button {
+                        class: "btn btn-sm btn-danger",
+                        onclick: move |_| {
+                            let paths: Vec<String> = targets.iter().map(|(p, _)| p.clone()).collect();
+                            confirm_delete.set(None);
+                            spawn(async move {
+                                match api::delete_logs(&paths).await {
+                                    Ok(r) if r.failed.is_empty() => {
+                                        toast.show(format!("Deleted {}, freed {}", r.deleted, fmt_bytes(r.bytes_freed)), ToastSeverity::Success);
+                                        selected.set(HashSet::new());
+                                        rows.restart();
+                                        status.restart();
                                     }
-                                });
-                            },
-                            "Delete Permanently"
-                        }
+                                    Ok(r) => {
+                                        toast.show(format!("Deleted {}, {} could not be deleted", r.deleted, r.failed.len()), ToastSeverity::Normal);
+                                        rows.restart();
+                                    }
+                                    Err(err) => toast.show(format!("Delete failed: {err}"), ToastSeverity::Normal),
+                                }
+                            });
+                        },
+                        "Delete Permanently"
                     }
                 }
             }
