@@ -11,7 +11,7 @@ use baras_core::EncounterSummary;
 use baras_core::context::{AppConfig, AppConfigExt, resolve};
 use baras_core::encounter::EncounterState;
 use baras_core::game_data::Discipline;
-use baras_core::history::{now_iso, start_ms_of};
+use baras_core::history::{LibraryMeta, now_iso, start_ms_of};
 use baras_core::query::{
     AbilityBreakdown, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow, CombatLogSortColumn,
     DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow, EncounterTimeline, EntityBreakdown,
@@ -183,14 +183,17 @@ impl ServiceHandle {
         self.shared.library_meta.locked().retain.clone()
     }
 
-    pub async fn set_retained_content(&self, retain: Vec<ContentTag>) -> bool {
+    /// Apply one edit to `library.json` and save it; false when the save failed
+    fn edit_library_meta(&self, edit: impl FnOnce(&mut LibraryMeta)) -> bool {
         let mut meta = self.shared.library_meta.locked();
-        meta.retain = retain;
-        if let Err(e) = meta.save() {
-            tracing::warn!(error = %e, "Failed to save library.json");
-            return false;
-        }
-        true
+        edit(&mut meta);
+        meta.save()
+            .inspect_err(|e| tracing::warn!(error = %e, "Failed to save library.json"))
+            .is_ok()
+    }
+
+    pub async fn set_retained_content(&self, retain: Vec<ContentTag>) -> bool {
+        self.edit_library_meta(|m| m.retain = retain)
     }
 
     /// Every log in the directory with its history and metadata joined.
@@ -313,52 +316,22 @@ impl ServiceHandle {
     }
 
     pub async fn set_log_favorite(&self, filename: String, favorite: bool) -> bool {
-        let mut meta = self.shared.library_meta.locked();
-        meta.set_favorite(&filename, favorite);
-        if let Err(e) = meta.save() {
-            tracing::warn!(error = %e, "Failed to save library.json");
-            return false;
-        }
-        true
+        self.edit_library_meta(|m| m.set_favorite(&filename, favorite))
     }
 
     /// The user's tags and note on one log.
     pub fn set_log_meta(&self, filename: &str, tags: Vec<String>, note: &str) -> bool {
-        let mut meta = self.shared.library_meta.locked();
-        meta.set_log_meta(filename, tags, note);
-        match meta.save() {
-            Ok(()) => true,
-            Err(e) => {
-                tracing::warn!(error = %e, "Failed to save library.json");
-                false
-            }
-        }
+        self.edit_library_meta(|m| m.set_log_meta(filename, tags, note))
     }
 
     /// Hide or show one pull in Boss Statistics
     pub fn set_pull_hidden(&self, filename: &str, start_ms: i64, hidden: bool) -> bool {
-        let mut meta = self.shared.library_meta.locked();
-        meta.set_pull_hidden(filename, start_ms, hidden);
-        match meta.save() {
-            Ok(()) => true,
-            Err(e) => {
-                tracing::warn!(error = %e, "Failed to save library.json");
-                false
-            }
-        }
+        self.edit_library_meta(|m| m.set_pull_hidden(filename, start_ms, hidden))
     }
 
     /// Remove a tag from every run of one log (the gray run tags in Log Management)
     pub fn remove_run_tag_for_log(&self, filename: &str, tag: &str) -> bool {
-        let mut meta = self.shared.library_meta.locked();
-        meta.remove_run_tag_for_log(filename, tag);
-        match meta.save() {
-            Ok(()) => true,
-            Err(e) => {
-                tracing::warn!(error = %e, "Failed to save library.json");
-                false
-            }
-        }
+        self.edit_library_meta(|m| m.remove_run_tag_for_log(filename, tag))
     }
 
     /// Decompress an archived log back into the log directory.
@@ -712,11 +685,7 @@ impl ServiceHandle {
                 source_len: None,
                 visibility,
             };
-            let mut meta = self.shared.library_meta.locked();
-            meta.set_pull_parsely(&filename, start_ms, upload);
-            if let Err(e) = meta.save() {
-                tracing::warn!(error = %e, "Failed to save library.json");
-            }
+            self.edit_library_meta(|m| m.set_pull_parsely(&filename, start_ms, upload));
         }
         updated
     }
@@ -854,15 +823,7 @@ impl ServiceHandle {
 
     /// Tags and note for one run; an empty meta removes the entry.
     pub fn set_run_meta(&self, filename: &str, start_ms: i64, meta: RunMeta) -> bool {
-        let mut store = self.shared.library_meta.locked();
-        store.set_run(filename, start_ms, meta);
-        match store.save() {
-            Ok(()) => true,
-            Err(e) => {
-                tracing::warn!(error = %e, "Failed to save library.json");
-                false
-            }
-        }
+        self.edit_library_meta(|m| m.set_run(filename, start_ms, meta))
     }
 
     pub(super) fn area_catalog(&self) -> Arc<baras_core::history::AreaCatalog> {
@@ -939,11 +900,7 @@ impl ServiceHandle {
             source_len,
             visibility,
         };
-        let mut meta = self.shared.library_meta.locked();
-        meta.set_log_parsely(filename, upload);
-        if let Err(e) = meta.save() {
-            tracing::warn!(error = %e, "Failed to save library.json");
-        }
+        self.edit_library_meta(|m| m.set_log_parsely(filename, upload));
         true
     }
 
@@ -1816,22 +1773,7 @@ impl ServiceHandle {
         let session = session.read().await;
         let cache = session.session_cache.as_ref()?;
 
-        // Get boss definitions from cache via public accessor
-        let definitions = cache.boss_definitions();
-
-        // Find first boss with notes
-        for boss in definitions.iter() {
-            if let Some(notes) = &boss.notes
-                && !notes.is_empty()
-            {
-                return Some(baras_overlay::NotesData {
-                    text: notes.clone(),
-                    boss_name: boss.name.clone(),
-                });
-            }
-        }
-
-        None
+        super::definitions::first_boss_notes(cache.boss_definitions())
     }
 
     /// Get list of bosses with notes status for the current area
