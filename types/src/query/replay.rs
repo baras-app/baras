@@ -1,5 +1,4 @@
-//! Replay tab: per-entity movement tracks plus cast and effect spans for one
-//! encounter. Times are combat seconds.
+//! Times are combat seconds
 
 use serde::{Deserialize, Serialize};
 
@@ -7,7 +6,6 @@ use serde::{Deserialize, Serialize};
 pub struct ReplayData {
     pub duration_secs: f32,
     pub entities: Vec<ReplayEntity>,
-    /// Every ability use, timed or instant, in time order
     #[serde(default)]
     pub activations: Vec<ReplayActivation>,
     pub casts: Vec<ReplayCast>,
@@ -23,7 +21,7 @@ pub enum ReplayEntityKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayEntity {
-    /// Log instance id: unique per NPC instance, so same-named adds stay apart
+    /// Unique per NPC instance, so same-named adds stay apart
     pub id: i64,
     pub name: String,
     pub kind: ReplayEntityKind,
@@ -35,26 +33,24 @@ pub struct ReplayEntity {
     pub discipline_id: Option<i64>,
     pub class_icon: Option<String>,
     pub role_icon: Option<String>,
-    /// Side of a PvP match, relative to the local player; None in PvE or when not yet known
+    /// None in PvE or when not yet known
     #[serde(default)]
     pub faction: Option<crate::PvpFaction>,
     pub track: ReplayTrack,
-    /// Target changes in time order; None = target cleared
+    /// None = target cleared
     pub targets: Vec<(f32, Option<i64>)>,
-    /// Intervals spent dead
     pub dead: Vec<(f32, f32)>,
-    /// Damage dealt per whole second of combat (players only)
+    /// Players only
     pub damage: Vec<u32>,
-    /// Effective healing done per whole second of combat (players only)
+    /// Players only
     pub healing: Vec<u32>,
-    /// Damage and effective healing received per whole second of combat (players only)
+    /// Players only
     #[serde(default)]
     pub damage_taken: Vec<u32>,
     #[serde(default)]
     pub healing_taken: Vec<u32>,
 }
 
-/// Position, facing and health samples as parallel arrays, in time order
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ReplayTrack {
     pub t: Vec<f32>,
@@ -85,13 +81,12 @@ pub struct ReplayEffect {
     pub target_id: i64,
     pub source_id: i64,
     pub effect_id: i64,
-    /// Ability the effect comes from, for its icon
     pub ability_id: i64,
     pub name: String,
     pub start: f32,
     pub end: f32,
     pub is_debuff: bool,
-    /// Stack count changes inside the window (time, stacks); empty when it never stacked
+    /// Empty when it never stacked
     #[serde(default)]
     pub stacks: Vec<(f32, u8)>,
 }
@@ -104,7 +99,6 @@ pub struct ReplayActivation {
     pub t: f32,
 }
 
-/// The maps of one fight and whether their images are on this machine
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ReplayMaps {
     pub maps: Vec<crate::MapDefinition>,
@@ -113,24 +107,20 @@ pub struct ReplayMaps {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReplayMapStatus {
-    /// Not answered yet
     #[default]
     Loading,
     Ready,
     /// Images have to be downloaded and the user has not agreed to that yet
     NeedsConsent,
-    /// The download failed
     Unavailable,
 }
 
-/// One page a boss's replay draws on, and whether its image is on this machine
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapPage {
     pub map: crate::MapDefinition,
     pub on_disk: bool,
 }
 
-/// The pages of a boss's replay: its own entries, else every page of its area
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct BossMapPages {
     pub pages: Vec<MapPage>,
@@ -140,7 +130,6 @@ pub struct BossMapPages {
     pub has_index: bool,
 }
 
-/// Encounter timers and alerts of one fight, replayed from its log lines
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ReplayTimers {
     pub timers: Vec<ReplayTimer>,
@@ -148,15 +137,12 @@ pub struct ReplayTimers {
     /// Phases entered and counter values changing, in the order they were evaluated
     #[serde(default)]
     pub state: Vec<ReplayStateChange>,
-    /// Offset and zero sounds the timers played
     #[serde(default)]
     pub cues: Vec<ReplayCue>,
-    /// The boss's priority board each time its model changed it
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub board: Vec<ReplayBoard>,
 }
 
-/// A boss ability on the priority board, labeled by the timer that waits on it
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoardAbility {
     pub name: String,
@@ -165,7 +151,6 @@ pub struct BoardAbility {
     pub color: Option<[u8; 4]>,
 }
 
-/// One row of the priority board, in seconds since the fight's start
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoardRow {
     pub ability: BoardAbility,
@@ -191,7 +176,6 @@ pub struct ReplayBoard {
     pub canceled_at: Option<f32>,
 }
 
-/// A timer's sound: `id` is its definition
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayCue {
     pub t: f32,
@@ -207,21 +191,17 @@ pub struct ReplayStateChange {
     pub value: u32,
 }
 
-/// One run of a timer, from its start (or restart) until it left the list
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayTimer {
-    /// Definition id of the timer
     #[serde(default)]
     pub id: String,
     pub name: String,
     pub start: f32,
-    /// When the countdown reaches zero
     pub end: f32,
-    /// When it left the list: before `end` if canceled or restarted, after it
-    /// while it was held as ready
+    /// Before `end` if canceled or restarted, after it while held as ready
     pub stop: f32,
     pub ended: ReplayTimerEnd,
-    /// Shown only once this little is left; 0 = always
+    /// 0 = always
     pub show_at_secs: f32,
     pub color: [u8; 4],
     pub icon_ability_id: Option<u64>,
@@ -231,27 +211,24 @@ pub struct ReplayTimer {
     /// A model-driven bar that held at zero as "~0" until the cast (`stop` past `end`)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub upcoming: bool,
-    /// Width of the shaded "could land now" zone before the zero (0 = none)
+    /// 0 = none
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]
     pub window_secs: f32,
-    /// Follows the boss model
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub model: bool,
-    /// The block the bar was shown in: (from when, block id; 0 = none). Bars with the same id at one
-    /// time are equal-priority abilities ready together, a random pick decides
+    /// (from when, block id; 0 = none): same id at one time = equal-priority abilities ready together, a random pick
+    /// decides
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ties: Vec<(f32, u8)>,
 }
 
-/// Bars sharing a slot in the boss model are drawn as one block once this close to their zero: further
-/// out the slots still regroup with every cast
+/// Further out the slots still regroup with every cast
 pub const SLOT_SHOW_SECS: f32 = 10.0;
 
 /// One boss GCD: the unit of a model-driven bar's window, drawn as one cell per GCD
 pub const BOSS_GCD_SECS: f32 = 1.5;
 
 impl ReplayTimer {
-    /// Where the zero stood at playback time `t`: the boss model moves it while the bar runs
     pub fn end_at(&self, t: f32) -> f32 {
         self.moves
             .iter()
@@ -260,7 +237,6 @@ impl ReplayTimer {
             .map_or(self.end, |m| m.1)
     }
 
-    /// The shared slot the bar was in at playback time `t` (0 = none)
     pub fn tie_at(&self, t: f32) -> u8 {
         self.ties
             .iter()
@@ -270,7 +246,6 @@ impl ReplayTimer {
     }
 }
 
-/// Why a timer left the list
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum ReplayTimerEnd {
     /// Ran out, or was cleared after being held as ready
@@ -284,7 +259,6 @@ pub enum ReplayTimerEnd {
 }
 
 impl ReplayTimerEnd {
-    /// What the Replay tab writes beside a timer that left before its zero
     pub fn label(self) -> Option<&'static str> {
         match self {
             Self::Canceled => Some("Canceled"),
@@ -297,7 +271,6 @@ impl ReplayTimerEnd {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayAlert {
     pub t: f32,
-    /// The timer definition that fired it
     #[serde(default)]
     pub id: String,
     pub text: String,

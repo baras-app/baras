@@ -1,8 +1,3 @@
-//! Shared configuration types for BARAS
-//!
-//! This crate contains serializable configuration types that are shared between
-//! the native backend (baras-core) and the WASM frontend (app-ui).
-
 pub mod characters;
 pub mod formatting;
 pub mod frame_style;

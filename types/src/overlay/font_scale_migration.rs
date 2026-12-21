@@ -1,13 +1,9 @@
-//! One-time move of the old per-overlay font scales into `FrameStyle::font_scale`.
-
 use super::kind::MetricType;
 use super::settings::OverlaySettings;
 
 impl OverlaySettings {
-    /// The most common old font scale becomes the global one (the metric overlays'
-    /// shared value on a tie); every overlay that had another keeps it as an override,
-    /// so each overlay draws its text at the size it had.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// The most common old scale becomes global (metric value on a tie); other overlays keep theirs as overrides.
+    /// Idempotent
     pub(super) fn migrate_font_scale(&mut self) {
         let metric_global = self.legacy_metric_font_scale.take();
         // A metric overlay without its own value followed the metric overlays' shared one
@@ -90,7 +86,6 @@ show_target = true
         s.migrate_legacy();
         let scale = |s: &OverlaySettings, key: &str| s.frame_style_for(key).font_scale;
 
-        // What each overlay drew with before
         let expected = [
             ("dps", 0.8),
             ("hps", 1.2),
@@ -105,12 +100,10 @@ show_target = true
         for (key, value) in expected {
             assert_eq!(scale(&s, key), value, "{key}");
         }
-        // Most overlays followed the metric value or 1.0; the larger group stays without overrides
         let global = s.frame_style.font_scale;
         assert!(global == 1.0 || global == 1.2);
         assert_eq!(s.frame_overrides["timers_a"].font_scale, Some(1.5));
 
-        // Legacy fields are never written back, so a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
         assert!(!saved.contains("metric_font_scale"));
         let mut again: OverlaySettings = toml::from_str(&saved).unwrap();

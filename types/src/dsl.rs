@@ -1,5 +1,3 @@
-//! Effect, timer and encounter definition types shared by core and the frontend
-
 mod audio_config;
 mod boss_timer;
 mod challenge;

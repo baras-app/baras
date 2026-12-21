@@ -1,17 +1,11 @@
-//! Template for the text a metric overlay shows beside each player's name.
-//!
-//! `{name}` placeholders are replaced with values; anything else is literal.
-//! A `|` splits the template into a center and a right column, so
-//! `{total} | {rate}` lines totals and rates up down the overlay. Without a
-//! `|` the whole template is right-aligned.
+//! `{name}` placeholders, anything else literal; a `|` splits a center and a right column, else the whole template is
+//! right-aligned
 
-/// A value a template can show. `Rate`, `Total` and `Share` are the overlay's
-/// own metric; the rest are the player's stats whatever the overlay shows.
+/// `Rate`, `Total` and `Share` are the overlay's own metric; the rest are the player's stats whatever the overlay shows
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetricVar {
     Rate,
     Total,
-    /// The player's share of the group's rate
     Share,
     Dps,
     Edps,
@@ -45,11 +39,9 @@ pub enum MetricVar {
     Interrupts,
 }
 
-/// A placeholder's name, value and description
 pub type Placeholder = (&'static str, MetricVar, &'static str);
 
 impl MetricVar {
-    /// Every placeholder, grouped as settings lists them
     pub const GROUPS: &[(&str, &[Placeholder])] = &[
         (
             "This Overlay",
@@ -152,7 +144,7 @@ impl MetricVar {
         Self::all().find(|(n, _, _)| *n == name).map(|(_, v, _)| *v)
     }
 
-    /// Cumulative values, hidden where totals are suppressed (warzones)
+    /// Hidden where totals are suppressed (warzones)
     pub fn is_total(self) -> bool {
         Self::all().any(|(n, v, _)| *v == self && n.starts_with("total"))
     }
@@ -164,7 +156,7 @@ pub enum Segment {
     Var(MetricVar),
 }
 
-/// Ready-made templates offered in settings: (template, label)
+/// (template, label)
 pub const PRESETS: &[(&str, &str)] = &[
     ("{rate}", "Rate"),
     ("{total}", "Total"),
@@ -174,7 +166,7 @@ pub const PRESETS: &[(&str, &str)] = &[
     ("", "Name only"),
 ];
 
-/// A parsed template; an empty column draws nothing
+/// An empty column draws nothing
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MetricTemplate {
     pub center: Vec<Segment>,
@@ -195,7 +187,6 @@ impl MetricTemplate {
         }
     }
 
-    /// Drop every column that shows a cumulative total
     pub fn without_totals(mut self) -> Self {
         let has_total = |col: &[Segment]| col.iter().any(|s| matches!(s, Segment::Var(v) if v.is_total()));
         if has_total(&self.center) {
@@ -208,7 +199,7 @@ impl MetricTemplate {
     }
 }
 
-/// Unknown or unclosed placeholders stay as literal text so a typo is visible
+/// Unknown or unclosed placeholders stay literal so a typo is visible
 fn parse_column(column: &str) -> Vec<Segment> {
     let mut segments = Vec::new();
     let mut text = String::new();
@@ -239,7 +230,6 @@ fn parse_column(column: &str) -> Vec<Segment> {
     segments
 }
 
-/// Fill a column in; `value` formats one placeholder
 pub fn render(column: &[Segment], value: impl Fn(MetricVar) -> String) -> String {
     column
         .iter()

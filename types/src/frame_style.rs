@@ -1,8 +1,3 @@
-//! Window chrome every overlay shares: background, border, corner radius.
-//!
-//! `OverlaySettings` holds one global `FrameStyle` plus per-overlay
-//! `FrameStyleOverride`s; `OverlaySettings::frame_style_for` merges them.
-
 use serde::{Deserialize, Serialize};
 
 use crate::Color;
@@ -18,71 +13,56 @@ pub(crate) fn unmigrated_bar_gradient() -> f32 {
     -1.0
 }
 
-/// The empty part of a bar
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BarTrack {
-    /// Nothing behind the fill
     None,
     #[default]
     Dark,
-    /// A dark shade of the bar's color
     Tinted,
 }
 
-/// Fully resolved style an overlay frame draws with
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FrameStyle {
-    /// Background fill; its alpha is ignored in favor of `opacity`
+    /// Alpha is ignored in favor of `opacity`
     pub background_color: Color,
-    /// Background alpha (0-255)
     pub opacity: u8,
-    /// Alpha (0-255) of what is drawn inside the window: bars, fills,
-    /// outlines and icons. Text stays opaque so it remains readable
+    /// Bars, fills, outlines and icons; text stays opaque for readability
     pub content_opacity: u8,
     pub border_color: Color,
-    /// Border thickness in pixels; 0 = no border
+    /// 0 = none
     pub border_width: f32,
-    /// Corner radius at the overlay's base size (scales with the window)
+    /// At base size; scales with the window
     pub corner_radius: f32,
-    /// Corner radius of the bars inside every overlay (meters, boss HP,
-    /// timers, effects/cooldowns/DoTs bar mode) at base size
+    /// Bars inside every overlay, at base size
     pub element_radius: f32,
-    /// Vertical background shading (0.0 = flat): lighter top, darker bottom
+    /// 0.0 = flat
     pub background_gradient: f32,
-    /// Width in pixels of a glow inside the border, in the border color; 0 = none
+    /// 0 = none
     pub border_glow: f32,
-    /// Outline width in pixels around every bar; 0 = none
+    /// 0 = none
     pub bar_outline: f32,
-    /// Color of the bar outline. `None` only in a config from before it
-    /// existed, until `migrate_legacy` copies the border color into it
+    /// `None` only in configs from before it existed, until `migrate_legacy` copies the border color
     #[serde(default)]
     pub bar_outline_color: Option<Color>,
-    /// One fill color for every bar, replacing each bar's own; `None` = off
+    /// Replaces each bar's own; `None` = off
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_color: Option<Color>,
-    /// The empty part of each bar
     pub bar_track: BarTrack,
-    /// Pre-`bar_track` toggle; read once by `migrate_bar_track`
     #[serde(skip_serializing, rename = "bar_track_tint")]
     pub legacy_bar_track_tint: Option<bool>,
-    /// Strength of a light sheen across the top of bar fills (0.0 = none)
+    /// 0.0 = none
     pub bar_shine: f32,
-    /// How much bar fills darken toward their end (0.0 = flat). Only bars of
-    /// overlays that offer it: metrics, Challenges, timers, effects, boss health…
-    /// A negative value marks a config from before it existed: `migrate_bar_gradient`
+    /// 0.0 = flat; negative marks a config from before it existed (`migrate_bar_gradient`)
     #[serde(default = "unmigrated_bar_gradient")]
     pub bar_gradient: f32,
-    /// Center overlay titles
     pub title_centered: bool,
-    /// Put overlay titles on a darker band instead of over an underline
     pub title_band: bool,
-    /// Hard dark outline around overlay text instead of a soft shadow
     pub text_outline: bool,
-    /// Plain overlay text; alerts and raid frames keep their own colors
+    /// Alerts and raid frames keep their own colors
     pub text_color: Color,
-    /// Text size multiplier (0.3 - 3.0) of the overlays in `OverlayType::has_font_scale`
+    /// 0.3 - 3.0, for overlays in `OverlayType::has_font_scale`
     pub font_scale: f32,
 }
 
@@ -114,7 +94,7 @@ impl Default for FrameStyle {
     }
 }
 
-/// Per-overlay overrides; `None` inherits the global value
+/// `None` inherits the global value
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FrameStyleOverride {

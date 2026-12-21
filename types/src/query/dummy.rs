@@ -1,33 +1,24 @@
-//! Training dummy parse summary: the numbers Parsely ranks plus GCD delays
-
 use serde::{Deserialize, Serialize};
 
 use super::{ChannelPress, RatingSource};
 
-/// A press is drawn as long when the next one follows this far past the
-/// time its ability takes
+/// Next press this far past the time its ability takes = long
 pub const LONG_GCD_MARGIN_SECS: f32 = 0.2;
 
-/// One on-GCD press and how long until the next one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GcdPress {
-    /// Combat time `ability` was pressed
     pub time_secs: f32,
-    /// Time until `next` was pressed
     pub interval_secs: f32,
     pub ability: String,
     pub ability_id: i64,
     pub next: String,
     pub next_id: i64,
-    /// Time `ability` takes: the expected GCD, its scaled cast time, or for a
-    /// channel the full channel at this press's tick rate
+    /// The expected GCD, its scaled cast time, or for a channel the full channel at this press's tick rate
     pub expected_secs: f32,
-    /// Set when `ability` is a channel
     pub channel: Option<ChannelPress>,
 }
 
 impl GcdPress {
-    /// The next press came well after `ability` was done
     pub fn is_long(&self) -> bool {
         is_long_gap(self.interval_secs, self.expected_secs)
     }
@@ -37,12 +28,10 @@ impl GcdPress {
     }
 }
 
-/// `interval_secs` runs well past the `expected_secs` an ability takes
 pub fn is_long_gap(interval_secs: f32, expected_secs: f32) -> bool {
     interval_secs >= expected_secs + LONG_GCD_MARGIN_SECS
 }
 
-/// Time until the next press, across every press of one ability.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AbilityInterval {
     pub ability_id: i64,
@@ -50,27 +39,23 @@ pub struct AbilityInterval {
     pub uses: u32,
     pub median_secs: f32,
     pub longest_secs: f32,
-    /// As `GcdPress::expected_secs`
     pub expected_secs: f32,
 }
 
-/// A player's on-GCD presses and the time between them, as logged; channels
-/// are judged against their game-data tick count.
+/// Channels are judged against their game-data tick count
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GcdAnalysis {
-    /// On-GCD abilities activated
     pub gcd_count: u32,
-    /// Expected GCD: median time after instant on-GCD activations
+    /// Median time after instant on-GCD activations
     pub typical_gcd_secs: f32,
-    /// Time between each two consecutive on-GCD activations, ascending
+    /// Ascending
     pub intervals_secs: Vec<f32>,
-    /// Every press but the last, chronological
+    /// Every press but the last
     pub presses: Vec<GcdPress>,
     /// Most used first
     pub abilities: Vec<AbilityInterval>,
 }
 
-/// Percentiles of a full dummy kill among Parsely's rated parses.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct DummyPercentiles {
     pub dps: u8,
@@ -83,19 +68,17 @@ pub struct DummyPercentiles {
     pub source: RatingSource,
 }
 
-/// One player's training dummy parse.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct DummyParse {
     pub dps: i64,
     pub apm: f32,
-    /// Share of damaging hits that crit, 0-100
+    /// 0-100
     pub crit_pct: f32,
-    /// Share of damage dealt by crits, 0-100
+    /// 0-100
     pub crit_damage_pct: f32,
     pub duration_secs: f32,
-    /// The dummy died, so the parse can be rated
     pub killed: bool,
-    /// None when the parse isn't a kill or the rating table couldn't be had
+    /// None when not a kill or the rating table couldn't be had
     pub percentiles: Option<DummyPercentiles>,
     pub gcd: GcdAnalysis,
 }

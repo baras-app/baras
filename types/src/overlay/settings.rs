@@ -1,5 +1,3 @@
-//! Overlay profiles and combined overlay settings
-
 use super::opacity_migration::LegacyOpacities;
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
@@ -17,20 +15,16 @@ use std::collections::HashMap;
 // Overlay Profiles
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Maximum number of profiles a user can create
 pub const MAX_PROFILES: usize = 12;
 
-/// A named snapshot of all overlay settings.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayProfile {
     pub name: String,
-    /// Conditions that load this profile automatically
     #[serde(default, rename = "match")]
     pub match_rule: ProfileMatch,
-    /// Loads when no profile's conditions match
     #[serde(default)]
     pub is_default: bool,
-    /// Position in the profile list; breaks ties between equal matches
+    /// Breaks ties between equal matches
     #[serde(default)]
     pub order: u16,
     pub settings: OverlaySettings,
@@ -60,17 +54,15 @@ pub struct OverlaySettings {
     pub appearances: HashMap<String, OverlayAppearanceConfig>,
     #[serde(default, alias = "visibility")]
     pub enabled: HashMap<String, bool>,
-    /// Global font family for all overlay text. Empty = bundled default (Inter).
+    /// Empty = bundled default (Inter)
     #[serde(default = "default_overlay_font_family")]
     pub overlay_font_family: String,
-    /// Window chrome applied to every overlay unless overridden
     #[serde(default = "unmigrated_frame_style")]
     pub frame_style: FrameStyle,
-    /// Per-overlay chrome and font overrides, keyed like `positions`
+    /// Keyed like `positions`
     #[serde(default)]
     pub frame_overrides: HashMap<String, FrameStyleOverride>,
-    /// Fixed render scale of each list overlay, keyed like `positions`; the
-    /// window size only sets bounds. Filled by `migrate_legacy`.
+    /// The window size only sets bounds. Filled by `migrate_legacy`
     #[serde(default)]
     pub scales: HashMap<String, f32>,
     #[serde(default)]
@@ -79,32 +71,23 @@ pub struct OverlaySettings {
     pub metric_show_empty_bars: bool,
     #[serde(default)]
     pub metric_stack_from_bottom: bool,
-    /// Pre-scale-only bar thickness of the metric overlays; read once by `migrate_bar_thickness`
     #[serde(default, skip_serializing, rename = "metric_scaling_factor")]
     pub legacy_metric_bar_thickness: Option<f32>,
-    /// Gap between metric bars in pixels, unscaled; overlays may override it
-    /// with `OverlayAppearanceConfig::bar_gap`
+    /// Unscaled pixels; overlays may override it with `OverlayAppearanceConfig::bar_gap`
     #[serde(default = "unmigrated_bar_gap")]
     pub metric_bar_gap: f32,
-    /// Pre-`metric_bar_gap` gap as a fraction of bar height; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "metric_bar_spacing")]
     pub legacy_metric_bar_spacing: Option<f32>,
-    /// Pre-`FrameStyle::element_radius` metric bar radius; read once by `migrate_bar_radius`
     #[serde(default, skip_serializing, rename = "metric_bar_radius")]
     pub legacy_metric_bar_radius: Option<f32>,
-    /// Pre-`FrameStyle::font_scale` value of the metric overlays; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "metric_font_scale")]
     pub legacy_metric_font_scale: Option<f32>,
-    /// Pre-`FrameStyle::bar_gradient` metric value; read once by `migrate_bar_gradient`
     #[serde(default, skip_serializing, rename = "metric_gradient_intensity")]
     pub legacy_metric_gradient_intensity: Option<f32>,
-    /// When true, metric overlay backgrounds shrink to fit content
     #[serde(default)]
     pub metric_dynamic_background: bool,
-    /// Pre-`FrameStyle::bar_track` metric toggle; read once by `migrate_bar_track`
     #[serde(default, skip_serializing, rename = "metric_show_background_bar")]
     pub legacy_metric_show_background_bar: Option<bool>,
-    /// Pre-`METRIC_STYLE_KEY` content opacity of the metric overlays; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "metric_content_opacity")]
     pub legacy_metric_content_opacity: Option<u8>,
     #[serde(default)]
@@ -147,29 +130,22 @@ pub struct OverlaySettings {
     pub ability_cast: AbilityCastOverlayConfig,
     #[serde(default)]
     pub pvp_scorecard: PvpScorecardOverlayConfig,
-    /// Pre-`frame_overrides` per-overlay opacities; read once by `migrate_opacities`
     #[serde(flatten, skip_serializing)]
     pub(super) legacy_opacities: LegacyOpacities,
-    /// Pre-`OverlayBehavior::animations` per-profile value; read once when loading the config
     #[serde(default, skip_serializing, rename = "animations")]
     pub legacy_animations: Option<bool>,
-    /// Pre-`OverlayBehavior::icon_wipe` per-profile value; read once when loading the config
     #[serde(default, skip_serializing, rename = "icon_wipe")]
     pub legacy_icon_wipe: Option<bool>,
-    /// Per-archetype bar colors used when `use_class_color` is enabled on a metric overlay.
     #[serde(default)]
     pub class_colors: ClassColorConfig,
 }
 
-/// Whether an overlay draws with the metric style layer between its own
-/// overrides and Global: the metric overlays and Challenges
+/// Metric overlays and Challenges
 pub fn uses_metric_layer(overlay_type: &str) -> bool {
     MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges"
 }
 
-/// Default overlay font family. Must match `baras_overlay::DEFAULT_FONT_FAMILY`
-/// (the bundled Inter face); kept as a literal here since `baras-types` is the
-/// lowest crate and cannot depend on `baras-overlay`.
+/// Must match `baras_overlay::DEFAULT_FONT_FAMILY`; baras-types can't depend on baras-overlay
 fn default_overlay_font_family() -> String {
     "Inter".to_string()
 }
@@ -206,7 +182,6 @@ impl Default for OverlaySettings {
             enabled: HashMap::new(),
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
-            // Metric bars start without a track
             frame_overrides: HashMap::from([(
                 METRIC_STYLE_KEY.to_string(),
                 FrameStyleOverride {
@@ -259,14 +234,11 @@ impl Default for OverlaySettings {
     }
 }
 
-/// Scale bounds offered for list overlays
 pub const MIN_LIST_SCALE: f32 = 0.25;
 pub const MAX_LIST_SCALE: f32 = 4.0;
 
-/// Window size at which a list overlay rendered at 100% while it still scaled
-/// with its window, `None` for overlays that still do (and Personal Stats,
-/// which followed width only; see `list_scale`). Only converts setups saved
-/// before scales were stored, so the values must never change.
+/// Window size that rendered at 100% under the old window-driven scale. Converts old setups only: never change these
+/// values
 fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
     Some(match kind {
         OverlayType::Metric(_) | OverlayType::DotTracker => (280.0, 200.0),
@@ -284,13 +256,11 @@ fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
     })
 }
 
-/// Where an overlay first opens, and at what size, when it has no saved position:
-/// spread out so a new set of overlays doesn't open stacked in one corner
+/// Spread out so new overlays don't open stacked in one corner
 fn default_position(kind: OverlayType) -> OverlayPositionConfig {
     use MetricType as M;
     use OverlayType as O;
     let (origin, size) = match kind {
-        // Eight players and the total at 100%
         O::Metric(m) => (
             match m {
                 M::Dps | M::EDps | M::BossDps => (50, 50),
@@ -304,7 +274,6 @@ fn default_position(kind: OverlayType) -> OverlayPositionConfig {
             },
             Some((280, 240)),
         ),
-        // The default stat rows at 100%
         O::Personal => ((1250, 470), Some((200, 175))),
         O::Raid => ((650, 50), None),
         O::BossHealth => ((650, 280), None),
@@ -319,13 +288,11 @@ fn default_position(kind: OverlayType) -> OverlayPositionConfig {
         O::CooldownsB => ((250, 500), None),
         O::DotTracker => ((50, 650), None),
         O::Notes => ((950, 550), None),
-        // Readouts fill their window
         O::CombatTime => ((400, 100), Some((160, 80))),
         O::OperationTimer => ((400, 200), Some((180, 80))),
         O::EnemyFrames => ((900, 200), None),
         O::AbilityCast => ((50, 800), None),
         O::PvpScorecard => ((350, 620), None),
-        // Its base size: a short bar over seven rows
         O::BossPriority => ((950, 160), Some((240, 210))),
     };
     let default = OverlayPositionConfig::default();
@@ -358,9 +325,7 @@ impl OverlaySettings {
         self.appearances.insert(overlay_type.to_string(), config);
     }
 
-    /// Render scale of a list overlay, `None` for overlays that scale with
-    /// their window. An overlay without a stored scale gets the one its saved
-    /// window size produced under the old window-driven model.
+    /// `None` for overlays that scale with their window; unstored scales come from the saved window under the old model
     pub fn list_scale(&self, overlay_type: &str) -> Option<f32> {
         let kind = OverlayType::from_config_key(overlay_type)?;
         let pos = self.legacy_position(kind);
@@ -397,8 +362,7 @@ impl OverlaySettings {
             .insert(overlay_type.to_string(), scale.clamp(MIN_LIST_SCALE, MAX_LIST_SCALE));
     }
 
-    /// Pin every list overlay's scale to what it currently renders at, so
-    /// later window resizes stop changing it. Stored scales are left alone.
+    /// Stops later window resizes from changing it; stored scales are left alone
     fn freeze_list_scales(&mut self) {
         for key in OverlayType::all().map(|kind| kind.config_key()) {
             if !self.scales.contains_key(key)
@@ -409,11 +373,9 @@ impl OverlaySettings {
         }
     }
 
-    /// Turn the old bar spacing (a fraction of bar height, scaled with the
-    /// overlay) into pixel gaps: the global one as drawn at 100% scale, plus an
-    /// override on each placed overlay whose scale drew it differently.
+    /// Old fractional spacing becomes pixel gaps: global as drawn at 100%, plus overrides where a scale drew it
+    /// differently
     fn migrate_bar_gaps(&mut self) {
-        /// Metric bar height at 100% scale and thickness
         const BASE_BAR_HEIGHT: f32 = 20.0;
         let gap = |ratio: f32, thickness: f32, scale: f32| {
             (ratio.clamp(0.0, 0.6) * BASE_BAR_HEIGHT * thickness.clamp(0.3, 2.0) * scale)
@@ -423,7 +385,6 @@ impl OverlaySettings {
         let legacy = &mut self.challenge_overlay.legacy;
         let challenge_ratio = legacy.bar_spacing_ratio.take().unwrap_or(0.2);
         if legacy.bar_gap.is_some_and(|g| g < 0.0) {
-            /// Challenge bar height at 100% scale
             const CHALLENGE_BAR_HEIGHT: f32 = 18.0;
             let scale = self.list_scale("challenges").unwrap_or(1.0);
             self.challenge_overlay.legacy.bar_gap = Some(gap(
@@ -464,9 +425,6 @@ impl OverlaySettings {
         }
     }
 
-    /// Move the challenge overlay's own bar style into its shared metric
-    /// appearance: plain fields directly, the options shared by metric overlays
-    /// as overrides where they differ from the global value
     fn migrate_challenge_style(&mut self) {
         let legacy = std::mem::take(&mut self.challenge_overlay.legacy);
         if legacy.font_color.is_none() && legacy.bar_gap.is_none() {
@@ -492,10 +450,7 @@ impl OverlaySettings {
         a.overrides = overrides;
     }
 
-    /// Move the old per-overlay `*_opacity` fields into `frame_overrides`, old
-    /// bar spacing fractions into pixel gaps, and the old metric column toggles
-    /// into templates; freeze list overlay scales.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// Idempotent: the legacy fields are consumed and never written back
     pub fn migrate_legacy(&mut self) {
         self.migrate_boss_health_scale();
         self.freeze_list_scales();
@@ -540,7 +495,6 @@ impl OverlaySettings {
         self.migrate_opacities();
     }
 
-    /// The global metric options with one overlay's overrides applied
     pub fn metric_options_for(&self, o: &MetricOverrides) -> MetricOptions {
         MetricOptions {
             show_empty_bars: o.show_empty_bars.unwrap_or(self.metric_show_empty_bars),
@@ -550,16 +504,13 @@ impl OverlaySettings {
         }
     }
 
-    /// The overlay's own overrides, then the metric layer's (metric overlays
-    /// and Challenges), then the global style. `METRIC_STYLE_KEY` resolves the layer itself
+    /// `METRIC_STYLE_KEY` resolves the layer itself
     pub fn frame_style_for(&self, overlay_type: &str) -> FrameStyle {
         self.style_layers(overlay_type)
             .rev()
             .fold(self.frame_style, |style, o| style.with_override(o))
     }
 
-    /// Whether an overlay sets any value it would otherwise take from Global
-    /// or the metric layer
     pub fn has_overrides(&self, overlay_type: &str) -> bool {
         self.frame_overrides.get(overlay_type).is_some_and(|o| !o.is_empty())
             || self
@@ -568,7 +519,6 @@ impl OverlaySettings {
                 .is_some_and(|a| !a.overrides.is_empty() || a.bar_gap.is_some())
     }
 
-    /// Every overlay follows Global and the metric layer again; the layer stays
     pub fn clear_overrides(&mut self) {
         self.frame_overrides.retain(|key, _| key == METRIC_STYLE_KEY);
         for a in self.appearances.values_mut() {
@@ -647,7 +597,6 @@ stack_from_end = true
         assert_eq!(a.overrides.dynamic_background, None);
         assert_eq!(s.frame_style_for("challenges").font_scale, 1.0);
 
-        // Legacy fields are never written back, so a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
         let section = saved
             .split("[challenge_overlay]")
@@ -764,7 +713,6 @@ mod personal_scale_tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         assert_eq!(s.scales.get("personal"), Some(&1.5));
-        // A fresh setup starts at 100%
         assert_eq!(OverlaySettings::default().list_scale("personal"), Some(1.0));
     }
 }

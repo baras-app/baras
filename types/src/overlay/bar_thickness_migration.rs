@@ -1,17 +1,9 @@
-//! One-time fold of the old metric Bar Thickness into each overlay's scale.
-
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 
 impl OverlaySettings {
-    /// Thickness multiplied the bar height on top of the scale. Each metric
-    /// overlay (and Challenges) that had one other than 100% gets it multiplied
-    /// into its scale, and its font scale divided by it, so bars and row text
-    /// keep their size; titles and padding follow the new scale. The global
-    /// thickness divides the metric layer's font scale (its own, else the
-    /// global one); only an overlay with
-    /// its own thickness or font scale gets its own.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// Thickness multiplied bar height on top of scale: fold it into each overlay's scale and divide its font scale by
+    /// it so bars and text keep their size. Idempotent
     pub(super) fn migrate_bar_thickness(&mut self) {
         let clamp = |t: f32| t.clamp(0.3, 2.0);
         let global = clamp(self.legacy_metric_bar_thickness.take().unwrap_or(1.0));
@@ -73,7 +65,6 @@ scaling_factor = 1.0
         s.migrate_legacy();
         assert_eq!(s.scales["dps"], 1.5);
         assert_eq!(s.scales["hps"], 3.0);
-        // Its own override was 100%
         assert_eq!(s.scales["tps"], 1.0);
         assert!((s.frame_style_for("dps").font_scale - 1.0 / 1.5).abs() < 1e-6);
         assert_eq!(s.frame_style_for("tps").font_scale, 1.0);
@@ -81,7 +72,6 @@ scaling_factor = 1.0
         assert!(!s.frame_overrides.contains_key("dps"));
         assert_eq!(s.frame_style_for("timers_a").font_scale, 1.0);
 
-        // Legacy fields are never written back, so a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
         assert!(!saved.contains("scaling_factor"));
         let mut again: OverlaySettings = toml::from_str(&saved).unwrap();

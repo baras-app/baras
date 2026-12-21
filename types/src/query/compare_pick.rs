@@ -1,18 +1,14 @@
-//! Compare's pull picker: which pulls a filter keeps, the one-click
-//! baselines, and the pulls in the list
-
 use crate::history::{discipline_mirror, keeps};
 
 use super::{CompareCandidates, ComparePull};
 
-/// Narrows the picker's pulls; kept per pop-up, not saved
+/// Kept per pop-up, not saved
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CompareFilter {
-    /// Run tags: a pull carrying any of them is kept
+    /// A pull carrying any of them is kept
     pub tags: Vec<String>,
-    /// Logging characters
     pub characters: Vec<String>,
-    /// Game patches ("7.9"); starts as the opened pull's major
+    /// Starts as the opened pull's major
     pub patches: Vec<String>,
     pub kills_only: bool,
 }
@@ -26,8 +22,7 @@ impl CompareFilter {
     }
 }
 
-/// Every patch among the candidates of the opened pull's major ("7.x"):
-/// minor patches compare well enough, a new major does not
+/// Minor patches compare well enough, a new major does not
 pub fn default_patches(c: &CompareCandidates) -> Vec<String> {
     let major = |v: &str| v.split('.').next().unwrap_or_default().to_string();
     let opened = major(&c.a.row.game_version);
@@ -41,17 +36,14 @@ pub fn default_patches(c: &CompareCandidates) -> Vec<String> {
     out
 }
 
-/// A one-click pick at the top of the picker
 #[derive(Debug, Clone, PartialEq)]
 pub enum Baseline {
     BestKill,
     BestTonight,
     Previous,
-    /// The character's best in this discipline (mirrors as one)
+    /// Mirrors as one
     MyBestDiscipline(String),
-    /// The character's best in any discipline of the same role
     MyBestOverall,
-    /// The character's best total on this boss challenge
     MyBestChallenge(String),
 }
 
@@ -67,7 +59,6 @@ impl Baseline {
         }
     }
 
-    /// What the pick is, for its tooltip
     pub fn about(&self) -> String {
         const RATE: &str = "highest DPS, or EHPS as a healer,";
         match self {
@@ -85,16 +76,14 @@ fn same(x: &ComparePull, y: &ComparePull) -> bool {
     (x.row.filename.as_str(), x.row.start_ms) == (y.row.filename.as_str(), y.row.start_ms)
 }
 
-/// The opened pull and every candidate, newest first
 pub fn pool(c: &CompareCandidates) -> Vec<ComparePull> {
     let mut out: Vec<ComparePull> = std::iter::once(&c.a).chain(&c.others).cloned().collect();
     out.sort_by(|x, y| y.row.timestamp.cmp(&x.row.timestamp));
     out
 }
 
-/// The attempt before the opened pull, else the first one after it, among
-/// the pulls of the default patches (the list hides the rest), else among all.
-/// `others` is newest first; ISO start times sort as text.
+/// The attempt before the opened pull, else the first after it, among the default patches' pulls, else all. ISO start
+/// times sort as text
 pub fn default_b(c: &CompareCandidates) -> Option<ComparePull> {
     let opened = &c.a.row.timestamp;
     let patches = default_patches(c);
@@ -114,7 +103,7 @@ pub fn default_b(c: &CompareCandidates) -> Option<ComparePull> {
     .or_else(|| pick(c.others.iter().collect()))
 }
 
-/// The highest of `pulls` by `value`; pulls without one never win
+/// Pulls without one never win
 fn best_by<'a>(
     pulls: impl Iterator<Item = &'a ComparePull>,
     value: impl Fn(&ComparePull) -> Option<f64>,
@@ -125,16 +114,13 @@ fn best_by<'a>(
         .map(|(p, _)| p)
 }
 
-/// The fastest kill among `pulls`
 fn fastest_kill<'a>(pulls: impl Iterator<Item = &'a ComparePull>) -> Option<&'a ComparePull> {
     best_by(pulls.filter(|p| p.row.success), |p| {
         Some(-(p.row.duration_seconds as f64))
     })
 }
 
-/// The one-click picks, each resolved within `filter`; ones that resolve to
-/// nothing or to `other_side` are left out. `show_mine` adds the bests of the
-/// opened pull's character (or the filter's characters).
+/// Ones resolving to nothing or to `other_side` are left out; `show_mine` adds the opened pull's character's bests
 pub fn baselines(
     c: &CompareCandidates,
     filter: &CompareFilter,
@@ -214,7 +200,7 @@ mod tests {
     use crate::history::{PullChallenge, PullRow};
     use crate::{CompareCandidates, ComparePull};
 
-    /// A pull of the logging character `ch`; `ts` is the day and hour ("12-10 20")
+    /// `ts` is the day and hour ("12-10 20")
     fn pull(ch: &str, disc: &str, role: &str, run: Option<u32>, ts: &str, success: bool, secs: i64) -> ComparePull {
         let (day, hour) = ts.split_once(' ').unwrap_or((ts, "20"));
         ComparePull {

@@ -1,5 +1,3 @@
-//! Timer and alerts overlays
-
 use crate::Color;
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
@@ -8,60 +6,46 @@ use serde::{Deserialize, Serialize};
 // Timer Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the timer bar overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TimerOverlayConfig {
-    /// Default bar color for timers (individual timers may override)
     #[serde(default = "default_timer_bar_color")]
     pub default_bar_color: Color,
-    /// Font color for timer text
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    /// Sort by remaining time (vs. activation order)
     #[serde(default = "default_true")]
     pub sort_by_remaining: bool,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
-    /// When true, entries stack from the bottom of the overlay window
     #[serde(default)]
     pub stack_from_bottom: bool,
-    /// When true, draw an outline around each timer entry
     #[serde(default = "default_true")]
     pub show_border: bool,
-    /// Color of the per-entry border outline
     #[serde(default = "default_timer_border_color")]
     pub border_color: Color,
-    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
-    /// A timer's outline flashes as it enters its last this-many seconds; 0 = off
+    /// 0 = off
     #[serde(default = "default_emphasize_under_secs")]
     pub emphasize_under_secs: f32,
-    /// How long before zero bars appear on this overlay
     #[serde(default)]
     pub lead_in: LeadIn,
 }
 
-/// When a timer's bar appears on an overlay. A lead-in the player set on the timer itself always wins
+/// A lead-in set on the timer itself always wins
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LeadIn {
-    /// Each timer's own lead-in (`show_at_secs`)
     #[default]
     AsDesigned,
-    /// Every bar from its start
     ShowAll,
-    /// No bar earlier than this many seconds before zero; bars shown from the start appear here
+    /// Bars shown from the start appear here
     Within(u16),
 }
 
 impl LeadIn {
-    /// The lead-in a bar uses on this overlay (0 = from the start)
+    /// 0 = from the start
     pub fn show_at(self, show_at: f32, from_pref: bool) -> f32 {
         match self {
             _ if from_pref => show_at,
@@ -115,26 +99,20 @@ impl Default for TimerOverlayConfig {
 // Alerts Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the alerts text overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlertsOverlayConfig {
-    /// Font size for alert text. 18 on new installs; configs saved without it keep 12
+    /// 18 on new installs; configs saved without it keep 12
     #[serde(default = "default_alerts_font_size")]
     pub font_size: u8,
-    /// Seconds to show each alert at full opacity
     #[serde(default = "default_alerts_duration")]
     pub default_duration: f32,
-    /// Seconds for fade-out effect after duration expires
     #[serde(default = "default_alerts_fade_duration")]
     pub fade_duration: f32,
-    /// Show ability icon to the left of alert text (default true)
     #[serde(default = "default_true")]
     pub show_icons: bool,
-    /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
-    /// Draw the window background and border behind the alerts. Off on new
-    /// installs (text only); configs saved before this option keep their window
+    /// Off on new installs; configs saved before it keep their window
     #[serde(default = "default_true")]
     pub show_window: bool,
 }

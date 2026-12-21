@@ -1,17 +1,10 @@
-//! One-time move of Tinted Bar Track and the metric Show Background Bar
-//! toggles into `FrameStyle::bar_track`.
-
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::frame_style::BarTrack;
 
 impl OverlaySettings {
-    /// Tinting won over Show Background Bar, and only metric bars could hide
-    /// their track. The global track is Tinted or Dark as other bars drew; the
-    /// metric layer holds what metric overlays showed, and a metric overlay (or
-    /// Challenges) whose own toggle drew something else gets an override.
-    /// Idempotent: runs only for a config with the old toggle, which is consumed
-    /// with the other legacy fields and never written back.
+    /// Tinting won over Show Background Bar, and only metric bars could hide their track; differing overlays get
+    /// overrides. Idempotent
     pub(super) fn migrate_bar_track(&mut self) {
         let tint = self.frame_style.legacy_bar_track_tint.take();
         let metric_toggle = self.legacy_metric_show_background_bar.take();

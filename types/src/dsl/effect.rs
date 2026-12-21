@@ -1,5 +1,3 @@
-//! Effect modifiers, alerts, entity matching, stacks and mitigation
-
 use crate::serde_defaults::{is_false, is_zero_f32};
 use crate::{EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
@@ -8,7 +6,6 @@ use serde::{Deserialize, Serialize};
 // Charge Direction (for modifier triggers)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Direction filter for charge/stack change triggers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChargeDirection {
@@ -22,46 +19,33 @@ pub enum ChargeDirection {
 // Effect Modifiers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// A reactive modifier that adjusts an active effect when a trigger fires.
-///
-/// Modifiers live on an `EffectDefinition` and are evaluated against incoming
-/// signals while the effect is active. They can adjust duration, sync charges,
-/// and are rate-limited by an optional internal cooldown.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectModifier {
-    /// What event triggers this modifier
     pub trigger: Trigger,
 
-    /// Duration adjustment in seconds (positive = extend, negative = reduce)
+    /// Positive extends, negative reduces
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub adjust_duration_secs: f32,
 
-    /// Only activate on critical hits (applies to DamageTaken/HealingTaken triggers)
+    /// DamageTaken/HealingTaken triggers only
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_crit: bool,
-
-    /// Reset remaining duration to the effect's base duration_secs on each proc
     #[serde(default, skip_serializing_if = "is_false")]
     pub refill_duration: bool,
 
-    /// Internal cooldown — minimum seconds between activations
+    /// Minimum seconds between activations
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icd_secs: Option<f32>,
 
-    /// Treat the effect's initial application as an ICD proc, so the modifier
-    /// cannot fire until `icd_secs` have elapsed since `applied_at`
+    /// The modifier cannot fire until `icd_secs` after `applied_at`
     #[serde(default, skip_serializing_if = "is_false")]
     pub icd_from_application: bool,
 
-    /// Scale `icd_secs` by the holder's alacrity (same formula as effect duration)
+    /// Same formula as effect duration
     #[serde(default, skip_serializing_if = "is_false")]
     pub icd_affected_by_alacrity: bool,
-
-    /// Maximum duration this effect can reach (ceiling)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_duration_secs: Option<f32>,
-
-    /// Remove the effect when this modifier fires (instead of adjusting duration)
     #[serde(default, skip_serializing_if = "is_false")]
     pub cancel: bool,
 }
@@ -70,39 +54,25 @@ pub struct EffectModifier {
 // Alert Types (shared across effects and timers)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// When to trigger an alert notification.
-///
-/// Used by both the effect and timer systems to control when alert text
-/// is displayed. For effects: OnApply = effect starts, OnExpire = effect ends.
-/// For timers: OnApply = timer starts, OnExpire = timer expires.
-/// `Countdown` (timers and effects) fires repeatedly during the last N
-/// seconds (N configured via `alert_countdown_secs`) with live-updating
-/// remaining-time text. The alerts overlay dedupes by id and auto-suppresses
-/// when the carried `remaining_secs` reaches zero — no fade tail.
+/// `Countdown` fires during the last `alert_countdown_secs` with live text; the alerts overlay dedupes by id and drops
+/// it at zero
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AlertTrigger {
-    /// No alert
     #[default]
     None,
-    /// Alert on start (effect applied / timer started)
     OnApply,
-    /// Alert on end (effect expired / timer expired)
     OnExpire,
-    /// Live-updating alert during the last N seconds before expiry.
     Countdown,
 }
 
 impl AlertTrigger {
-    /// Returns all variants for UI dropdowns.
     pub fn all() -> &'static [AlertTrigger] {
         &[Self::None, Self::OnApply, Self::OnExpire, Self::Countdown]
     }
 }
 
-/// Selector for entities - can match by NPC ID, roster alias, or name.
-/// Uses untagged serde: numbers as IDs, strings as roster alias or name.
-/// Priority when matching: Roster Alias → NPC ID → Name (resolved at runtime).
+/// Untagged: numbers are IDs, strings a roster alias or name. Match priority: alias, NPC ID, name
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EntitySelector {
@@ -111,7 +81,6 @@ pub enum EntitySelector {
 }
 
 impl EntitySelector {
-    /// Parse from user input - tries NPC ID first, falls back to name/alias.
     pub fn from_input(input: &str) -> Self {
         match input.trim().parse::<i64>() {
             Ok(id) => Self::Id(id),
@@ -119,7 +88,6 @@ impl EntitySelector {
         }
     }
 
-    /// Returns the display string for this selector.
     pub fn display(&self) -> String {
         match self {
             Self::Id(id) => id.to_string(),
@@ -128,8 +96,7 @@ impl EntitySelector {
     }
 }
 
-/// Wrapper for entity selectors used in source/target filters.
-/// Matches the backend's EntityMatcher serialization format.
+/// Matches the backend's EntityMatcher serialization format
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EntityMatcher {
     #[serde(default)]
@@ -150,35 +117,23 @@ impl EntityMatcher {
 // Effect Stack Tracking (for counter-based effect stack monitoring)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for automatic effect stack tracking on a counter.
-///
-/// When a counter has this config, it bypasses normal increment/decrement
-/// triggers and instead automatically updates based on game effect events
-/// (ApplyEffect, ModifyCharges, RemoveEffect).
+/// Bypasses the counter's increment/decrement triggers; follows ApplyEffect, ModifyCharges, RemoveEffect instead
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectStackConfig {
-    /// Which effects to track (by ID or name)
     pub effects: Vec<EffectSelector>,
-
-    /// Who has the effect (required — determines which entities' stacks to track)
     #[serde(default = "EntityFilter::default_any")]
     pub target: EntityFilter,
-
-    /// How to aggregate when multiple entities match the target filter
     #[serde(default)]
     pub aggregation: StackAggregation,
 }
 
-/// How to aggregate stack counts across multiple entities
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StackAggregation {
-    /// Maximum stacks on any matching entity (most common — "someone has N stacks")
     #[default]
     Max,
-    /// Sum of stacks across all matching entities
     Sum,
-    /// Minimum stacks on any matching entity (0 if no entity has the effect)
+    /// 0 if no entity has the effect
     Min,
 }
 
@@ -186,15 +141,11 @@ pub enum StackAggregation {
 // Mitigation / Defense Type
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Defense result that reduced or negated damage.
-///
-/// Maps directly to the game's `defense_type_id` log field.
-/// Used as an optional filter on `Trigger::DamageTaken` to fire only when a
-/// specific mitigation result occurs (e.g., only on IMMUNE, only on RESIST).
+/// Maps to the log's `defense_type_id`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MitigationType {
-    /// Landed hit: no defense result on the damage line
+    /// No defense result on the damage line
     Hit,
     Miss,
     Parry,
@@ -209,7 +160,6 @@ pub enum MitigationType {
 }
 
 impl MitigationType {
-    /// Returns the game's numeric `defense_type_id` for this mitigation result.
     pub fn defense_type_id(self) -> i64 {
         match self {
             Self::Hit => 0,

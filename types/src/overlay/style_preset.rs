@@ -1,9 +1,5 @@
-//! One-click looks: the global window style (text color included) and metric
-//! bar shape together. Per-overlay overrides are left untouched; only Default,
-//! StarParse and Details set metric bar colors and icons, and StarParse and
-//! Details the row text (which Default puts back). Details also turns on Show
-//! Rank, which Default and StarParse turn off. A preset also clears the metric
-//! layer's bar values and sets every Bar Border (on only for Default).
+//! Per-overlay overrides are left untouched; only Default, StarParse and Details set metric bar colors, icons and row
+//! text
 
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
@@ -15,24 +11,16 @@ use crate::frame_style::{BarTrack, FrameStyle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StylePreset {
-    /// The app defaults, with discipline icons and class colored metric bars
     Default,
-    /// Dark blue glass panel with a glowing cyan edge and outlined bars
     Parsec,
-    /// Dark slate panel with square, solid bars packed tight
     StarParse,
-    /// Near-black panel with a title band and flat class colored bars, Details! style
     Details,
-    /// See-through panel with outlined, rounded bars
     Glass,
-    /// No background, border or bar shading
     Transparent,
 }
 
-/// Parsec's golden text
 const GOLD: Color = [255, 214, 80, 255];
 
-/// Everything a preset sets, in one place so each look reads as a row
 struct Look {
     text: Color,
     bar: Option<Color>,
@@ -234,8 +222,7 @@ impl StylePreset {
             // Presets restyle; text size stays the user's (Details sets its own below)
             font_scale: s.frame_style.font_scale,
         };
-        // The metric layer's bar values would hide the preset's on the meters;
-        // meters keep a new install's trackless bars unless the preset tints
+        // The metric layer's bar values would hide the preset's on the meters
         let layer = s.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
         layer.element_radius = None;
         layer.bar_track = (!l.track_tint).then_some(BarTrack::None);
@@ -246,8 +233,7 @@ impl StylePreset {
         if layer.is_empty() {
             s.frame_overrides.remove(METRIC_STYLE_KEY);
         }
-        // Bar Border outlines icon and bar together, on top of the preset's Bar
-        // Outline; only Default keeps it, as a new install has it
+        // Only Default keeps Bar Border, as a new install has it
         let row_border = self == Self::Default;
         s.boss_health.show_border = row_border;
         for t in [&mut s.timers_a_overlay, &mut s.timers_b_overlay] {
@@ -261,8 +247,7 @@ impl StylePreset {
         }
         s.dot_tracker.show_border = row_border;
         s.metric_bar_gap = l.metric_gap;
-        // Details brings its condensed font, sized up to fill the bars; any
-        // other preset takes both back off
+        // Any other preset takes the condensed font back off
         if self == Self::Details {
             s.overlay_font_family = DETAILS_FONT.to_string();
             s.frame_style.font_scale = DETAILS_FONT_SCALE;
@@ -309,18 +294,14 @@ impl StylePreset {
     }
 }
 
-/// StarParse's row text: the total, then the rate
 const STARPARSE_TEMPLATE: &str = "{total} | {rate}";
 
-/// Bundled condensed face standing in for Details!' own font
 const DETAILS_FONT: &str = "Barlow Condensed";
 /// The condensed face reads small at the default size
 const DETAILS_FONT_SCALE: f32 = 1.35;
 
-/// Details!' row text cut to the rate and share, which fit a narrow meter
 const DETAILS_TEMPLATE: &str = "{rate} ({pct})";
 
-/// StarParse's meter colors: red damage, green healing, purple damage taken
 fn starparse_color(key: &str) -> Color {
     match key {
         "dps" | "edps" | "bossdps" => [200, 48, 56, 255],
@@ -331,7 +312,6 @@ fn starparse_color(key: &str) -> Color {
     }
 }
 
-/// A metric overlay's stored appearance, created from its defaults if missing
 fn metric_appearance<'a>(s: &'a mut OverlaySettings, key: &str) -> &'a mut OverlayAppearanceConfig {
     s.appearances
         .entry(key.to_string())

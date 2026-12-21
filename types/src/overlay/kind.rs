@@ -1,5 +1,3 @@
-//! Which overlays exist: their saved keys, labels and window names
-
 use serde::{Deserialize, Serialize};
 
 use crate::OverlayAppearanceConfig;
@@ -8,7 +6,6 @@ use crate::OverlayAppearanceConfig;
 // Metric Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Specific metric types (DPS, HPS, etc.)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MetricType {
@@ -45,7 +42,7 @@ impl MetricType {
         }
     }
 
-    /// Header drawn on the overlay itself: the label without the detail the app's lists need
+    /// Without the detail the app's lists need
     pub fn title(&self) -> &'static str {
         match self {
             MetricType::EDps => "Damage",
@@ -53,7 +50,6 @@ impl MetricType {
         }
     }
 
-    /// Window namespace for platform identification
     pub fn namespace(&self) -> &'static str {
         match self {
             MetricType::Dps => "baras-dps",
@@ -86,7 +82,6 @@ impl MetricType {
         ]
     }
 
-    /// Key in saved settings
     pub fn config_key(&self) -> &'static str {
         match self {
             MetricType::Dps => "dps",
@@ -111,12 +106,10 @@ impl MetricType {
         Self::all().iter().map(Self::config_key)
     }
 
-    /// Metrics listed under "PvP" instead of "Metrics"
     pub fn pvp() -> &'static [MetricType] {
         &[MetricType::IncomingDamage]
     }
 
-    /// Default appearance with this metric's bar color
     pub fn default_appearance(&self) -> OverlayAppearanceConfig {
         OverlayAppearanceConfig::default_for_type(self.config_key())
     }
@@ -126,56 +119,33 @@ impl MetricType {
 // Unified Overlay Kind
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Unified overlay kind - covers all overlay types including personal
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
 pub enum OverlayType {
-    /// A metric overlay (DPS, HPS, etc.)
     Metric(MetricType),
-    /// The personal stats overlay
     Personal,
-    /// The raid frames overlay (shows effects/HoTs on group members)
     Raid,
-    /// The boss health bar overlay
     BossHealth,
-    /// Timer A countdown bars (default)
     TimersA,
-    /// Timer B countdown bars
     TimersB,
-    /// Challenge metrics overlay
     Challenges,
-    /// Alert text notifications
     Alerts,
-    /// Effects A overlay (personal effects)
     EffectsA,
-    /// Effects B overlay (personal effects)
     EffectsB,
-    /// Effects C overlay (personal effects)
     EffectsC,
-    /// Ability cooldowns
     Cooldowns,
-    /// Ability cooldowns (second tracker)
     CooldownsB,
-    /// DOTs on enemy targets
     DotTracker,
-    /// Encounter notes overlay (Markdown)
     Notes,
-    /// Standalone combat time display
     CombatTime,
-    /// Persistent operation timer (tracks entire raid run)
     OperationTimer,
-    /// Enemy HP frames (PvP)
     EnemyFrames,
-    /// Recently cast abilities (local player)
     AbilityCast,
-    /// Local player's PvP scoreboard line
     PvpScorecard,
-    /// The boss's next major cast and ability cooldowns, from its model
     BossPriority,
 }
 
 impl OverlayType {
-    /// Every overlay that is not a metric
     pub const FIXED: [OverlayType; 20] = [
         Self::Personal,
         Self::Raid,
@@ -214,14 +184,12 @@ impl OverlayType {
             .or_else(|| MetricType::from_config_key(key).map(Self::Metric))
     }
 
-    /// Overlays whose text follows `FrameStyle::font_scale`. Alerts and Notes have
-    /// a font size of their own; raid and enemy frames size text to their frames.
+    /// Alerts and Notes have their own font size; raid and enemy frames size text to their frames
     pub fn has_font_scale(&self) -> bool {
         !matches!(self, Self::Raid | Self::Alerts | Self::Notes | Self::EnemyFrames)
     }
 
-    /// Overlays with live countdowns, redrawn at `AppConfig::overlay_fps`
-    /// while locked; the rest poll at a fixed 10 per second
+    /// Redrawn at `AppConfig::overlay_fps` while locked; the rest poll at 10/s
     pub fn is_animated(&self) -> bool {
         matches!(
             self,
@@ -239,7 +207,6 @@ impl OverlayType {
         )
     }
 
-    /// Key in saved settings
     pub fn config_key(&self) -> &'static str {
         match self {
             OverlayType::Metric(ot) => ot.config_key(),
@@ -292,7 +259,6 @@ impl OverlayType {
         }
     }
 
-    /// Window namespace for platform identification
     pub fn namespace(&self) -> &'static str {
         match self {
             OverlayType::Metric(ot) => ot.namespace(),

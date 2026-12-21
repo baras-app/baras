@@ -1,8 +1,3 @@
-//! Boss encounter definition types
-//!
-//! Definitions are loaded from TOML config files and describe boss encounters
-//! with their phases, counters, timers, and challenges.
-
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -10,27 +5,20 @@ use crate::{
     PhaseDefinition, Trigger,
 };
 
-/// Type of content area (used for UI grouping and boss DPS tracking)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AreaType {
-    /// Raid/operation (8 or 16 player)
     #[default]
     Operation,
-    /// Flashpoint (4 player)
     Flashpoint,
-    /// Uprising (4 player, shorter than a flashpoint)
+    /// Shorter than a flashpoint
     Uprising,
-    /// World boss / lair boss
     LairBoss,
-    /// Training dummy (parsing area)
     TrainingDummy,
-    /// Open world content (heroics, dailies, etc.)
     OpenWorld,
 }
 
 impl AreaType {
-    /// Convert to category string for UI grouping
     pub fn to_category(&self) -> &'static str {
         match self {
             AreaType::Operation => "operations",
@@ -47,108 +35,75 @@ impl AreaType {
 // Boss Encounter Definition
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Definition of a boss encounter (e.g., "Dread Guard", "Brontes")
-/// Uses an entity roster pattern: define NPCs once, reference by name.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BossEncounterDefinition {
-    /// Unique identifier (e.g., "apex_vanguard")
     pub id: String,
-
-    /// Display name
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
 
-    /// Whether this boss definition is enabled.
-    /// Disabled bosses are skipped for encounter detection and timer loading.
-    /// Useful in custom overlays to completely disable a bundled boss definition.
+    /// Disabled bosses are skipped for detection and timer loading
     #[serde(
         default = "crate::serde_defaults::default_true",
         skip_serializing_if = "crate::serde_defaults::is_true"
     )]
     pub enabled: bool,
 
-    /// Area name as it appears in the game log (for display/logging)
-    /// E.g., "Dxun - The CI-004 Facility", "Blood Hunt"
-    /// In consolidated format, this is populated from the [area] header
+    /// Populated from the [area] header in consolidated format
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub area_name: String,
 
-    /// Area ID from game (primary matching key - more reliable than name)
-    /// In consolidated format, this is populated from the [area] header
+    /// Primary matching key. Populated from the [area] header in consolidated format
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_i64")]
     pub area_id: i64,
 
-    /// Content type for this encounter (Operation, Flashpoint, etc.)
-    /// In consolidated format, this is populated from the [area] header
+    /// Populated from the [area] header in consolidated format
     #[serde(default)]
     pub area_type: AreaType,
 
-    /// Difficulties this boss config applies to (empty = all)
+    /// Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub difficulties: Vec<String>,
-
-    /// Entity roster: all NPCs relevant to this encounter
-    /// Define once with IDs, reference by name in triggers
     #[serde(default, alias = "entity", skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<EntityDefinition>,
 
-    /// Optional trigger that replaces entity-ID-based encounter detection.
-    /// Supported variants: effect_applied, effect_removed, ability_cast, damage_taken, threat_modified.
-    /// When absent, detection falls back to entity class ID matching as usual.
+    /// Replaces entity-ID detection. Supports effect_applied, effect_removed, ability_cast, damage_taken,
+    /// threat_modified
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encounter_trigger: Option<Trigger>,
 
-    /// Activates this boss if no boss has been detected within this many seconds of combat start.
-    /// Useful for encounters that can only be identified by the absence of another trigger
-    /// (e.g. Dxun 3 add rush fires only when Dxun 2's specific threat_modified value never appears).
+    /// Activates this boss if none was detected this long after combat start (Dxun 3: Dxun 2's threat value never
+    /// appears)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encounter_trigger_fallback_secs: Option<f32>,
-
-    /// Replay maps: one entry per floor or room the fight uses
     #[serde(default, alias = "map", skip_serializing_if = "Vec::is_empty")]
     pub maps: Vec<MapDefinition>,
 
-    /// Images of the area's map pages this boss is fought on (`just bake-boss-maps`).
-    /// Without own `maps`, the replay draws the boss on these instead of on
-    /// every page of the area; empty = every page.
+    /// Map pages this boss is drawn on without own `maps` (`just bake-boss-maps`); empty = every page
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub map_pages: Vec<String>,
 
     // ─── Mechanics ───────────────────────────────────────────────────────────
-    /// Phase definitions
     #[serde(default, alias = "phase", skip_serializing_if = "Vec::is_empty")]
     pub phases: Vec<PhaseDefinition>,
-
-    /// Counter definitions
     #[serde(default, alias = "counter", skip_serializing_if = "Vec::is_empty")]
     pub counters: Vec<CounterDefinition>,
-
-    /// Boss-specific timers
     #[serde(default, rename = "timer", skip_serializing_if = "Vec::is_empty")]
     pub timers: Vec<BossTimerDefinition>,
-
-    /// Challenge definitions for tracking metrics
     #[serde(default, alias = "challenge", skip_serializing_if = "Vec::is_empty")]
     pub challenges: Vec<ChallengeDefinition>,
 
     // ─── Notes ────────────────────────────────────────────────────────────────
-    /// User notes for this encounter (Markdown formatted)
-    /// Displayed on the Notes overlay when this encounter is active
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
 
     // ─── Victory Trigger (for special encounters) ────────────────────────────
-    /// Decides success: when set, the pull is a kill only if this fired (kill
-    /// targets no longer decide it). Fires on a matching event, or for a
-    /// `combat_end` branch, once the encounter has ended for good. Pull
-    /// boundaries are untouched unless `hold_combat_until_victory` is set.
+    /// Kill only if this fired; kill targets no longer decide. A `combat_end` branch fires once the encounter ended for
+    /// good
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub victory_trigger: Option<Trigger>,
 
-    /// Keep the pull open until the victory trigger fires: ExitCombat, the
-    /// inactivity timeout and re-entering combat don't end it (a medcenter
-    /// revive or a full wipe still does). For fights that drop combat mid-pull
-    /// (e.g. Coratanni's two ships).
+    /// ExitCombat, inactivity and re-entering combat don't end the pull (medcenter revive or full wipe do). Coratanni's
+    /// ships
     #[serde(
         default,
         alias = "has_victory_trigger",
@@ -156,21 +111,16 @@ pub struct BossEncounterDefinition {
     )]
     pub hold_combat_until_victory: bool,
 
-    /// Difficulties the victory trigger applies to (empty = all difficulties).
-    /// Used for encounters like Trandoshan Squad where victory conditions differ by difficulty.
+    /// Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub victory_trigger_difficulties: Vec<String>,
 
-    /// The victory trigger can fire before the fight is settled (the Ultimate
-    /// Hunter reaches his health floor, then casts a raid-wide kill): a group
-    /// left with nobody standing has wiped, whatever fired before or after.
-    /// Off by default, where a group may die after a real kill (e.g. to leave
-    /// a combat that adds keep alive).
+    /// Nobody standing is a wipe whatever fired (Ultimate Hunter casts a raid kill at his floor). Off where a raid may
+    /// die after a real kill
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub wipe_revokes_victory: bool,
 
-    /// State conditions that must be satisfied for the victory trigger to fire.
-    /// Implicitly AND'd — all conditions must be true.
+    /// AND'd
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub victory_conditions: Vec<Condition>,
 
@@ -180,18 +130,15 @@ pub struct BossEncounterDefinition {
     pub parsely_slug: Option<String>,
 
     // ─── Final Boss ──────────────────────────────────────────────────────────
-    /// Whether this is the final boss of an operation.
-    /// When the final boss is killed, the operations timer is automatically stopped.
+    /// Killing it stops the operations timer
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_final_boss: bool,
 
-    /// No mechanic on this fight kills without logging damage or naming an NPC,
-    /// so a death nothing explains is a /stuck (mass deaths within 2s excepted)
+    /// Deaths nothing explains are /stuck (mass deaths within 2s excepted)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub unexplained_deaths_are_stuck: bool,
 
-    /// Secret / bonus boss (Hateful Entity, Dreadful Entity): not part of a
-    /// clear, not counted in the operation's boss total.
+    /// Hateful/Dreadful Entity: not part of a clear or the boss total
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_optional_boss: bool,
 }
@@ -232,12 +179,10 @@ impl Default for BossEncounterDefinition {
 impl BossEncounterDefinition {
     // ─── Entity Roster Methods ───────────────────────────────────────────────
 
-    /// Get the entity that contains a given NPC ID
     pub fn entity_for_id(&self, id: i64) -> Option<&EntityDefinition> {
         self.entities.iter().find(|e| e.ids.contains(&id))
     }
 
-    /// Get all NPC IDs that trigger encounter detection
     pub fn encounter_trigger_ids(&self) -> impl Iterator<Item = i64> + '_ {
         self.entities
             .iter()
@@ -245,7 +190,6 @@ impl BossEncounterDefinition {
             .flat_map(|e| e.ids.iter().copied())
     }
 
-    /// Get all NPC IDs for boss entities only (for health bar tracking)
     pub fn boss_npc_ids(&self) -> impl Iterator<Item = i64> + '_ {
         self.entities
             .iter()
@@ -253,19 +197,16 @@ impl BossEncounterDefinition {
             .flat_map(|e| e.ids.iter().copied())
     }
 
-    /// Get all NPC IDs from all entities (for trigger matching)
     pub fn all_entity_ids(&self) -> impl Iterator<Item = i64> + '_ {
         self.entities.iter().flat_map(|e| e.ids.iter().copied())
     }
 
-    /// Get kill target entities
     pub fn kill_targets(&self) -> impl Iterator<Item = &EntityDefinition> {
         self.entities.iter().filter(|e| e.is_kill_target)
     }
 
     // ─── Phase/Counter Methods ───────────────────────────────────────────────
 
-    /// Returns true if any condition on timers, phases, or victory uses `TimerTimeRemaining`.
     pub fn needs_timer_snapshot(&self) -> bool {
         let timer_conds = self.timers.iter().flat_map(|t| t.conditions.iter());
         let phase_conds = self.phases.iter().flat_map(|p| p.conditions.iter());
@@ -277,20 +218,13 @@ impl BossEncounterDefinition {
             .any(|c| c.uses_timer_time_remaining())
     }
 
-    /// Returns the set of timer IDs needed for phase/counter trigger evaluation.
-    ///
-    /// This computes the transitive closure: starting from timer IDs directly referenced
-    /// by phase triggers, counter triggers, and victory triggers, it follows timer chains
-    /// (timer_expires/timer_started in timer triggers and cancel_triggers, plus chains_to)
-    /// until no new timer IDs are discovered.
-    ///
-    /// Also includes timer IDs from `TimerTimeRemaining` conditions on phases and counters.
+    /// Transitive closure over timer chains from phase, counter and victory triggers and `TimerTimeRemaining`
+    /// conditions
     pub fn phase_relevant_timer_ids(&self) -> std::collections::HashSet<String> {
         use std::collections::HashSet;
 
         let mut relevant: HashSet<String> = HashSet::new();
 
-        // Seed: collect timer IDs from phase start/end triggers
         for phase in &self.phases {
             phase.start_trigger.collect_timer_refs(&mut relevant);
             if let Some(ref end) = phase.end_trigger {
@@ -298,7 +232,6 @@ impl BossEncounterDefinition {
             }
         }
 
-        // Seed: collect timer IDs from counter triggers
         for counter in &self.counters {
             counter.increment_on.collect_timer_refs(&mut relevant);
             if let Some(ref dec) = counter.decrement_on {
@@ -307,12 +240,10 @@ impl BossEncounterDefinition {
             counter.reset_on.collect_timer_refs(&mut relevant);
         }
 
-        // Seed: collect timer IDs from victory trigger
         if let Some(ref vt) = self.victory_trigger {
             vt.collect_timer_refs(&mut relevant);
         }
 
-        // Seed: collect timer IDs from TimerTimeRemaining conditions
         for phase in &self.phases {
             for cond in &phase.conditions {
                 Self::collect_condition_timer_refs(cond, &mut relevant);
@@ -322,10 +253,8 @@ impl BossEncounterDefinition {
             Self::collect_condition_timer_refs(counter_cond, &mut relevant);
         }
 
-        // Transitive closure: follow timer trigger/cancel/chain references,
-        // and timer conditions (e.g. TimerTimeRemaining guards on another
-        // timer's active state — that timer must also be loaded or its
-        // condition will always fail in the parse worker).
+        // Also follow timer conditions: a referenced timer that isn't loaded makes its condition always fail in the
+        // parse worker
         let mut prev_size = 0;
         while relevant.len() != prev_size {
             prev_size = relevant.len();
@@ -352,9 +281,7 @@ impl BossEncounterDefinition {
         relevant
     }
 
-    /// Timers with `wait_for_ability` wired to other timers or to encounter state. Must be empty:
-    /// their end moves with the model, so they run on game events only (casts, effects, phases, HP)
-    /// and nothing may hang off them
+    /// Must be empty: model-driven ends may only follow game events, and nothing may hang off them
     pub fn dynamic_timer_conflicts(&self) -> Vec<&str> {
         if self.timers.iter().all(|t| t.wait_for_ability.is_empty()) {
             return Vec::new();
@@ -371,7 +298,6 @@ impl BossEncounterDefinition {
             }
             refs
         };
-        // every timer some other timer starts, ends, chains to or checks
         let mut referenced = self.phase_relevant_timer_ids();
         for t in &self.timers {
             referenced.extend(timer_refs(t).into_iter().filter(|id| *id != t.id));
@@ -383,7 +309,6 @@ impl BossEncounterDefinition {
             .collect()
     }
 
-    /// Extract timer IDs from TimerTimeRemaining conditions (recursive).
     fn collect_condition_timer_refs(cond: &Condition, out: &mut std::collections::HashSet<String>) {
         match cond {
             Condition::TimerTimeRemaining { timer_id, .. } => {

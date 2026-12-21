@@ -1,15 +1,10 @@
-//! One-time fold of the Effects, Cooldowns, DOT tracker and Ability Cast icon size into Scale.
-
 use super::effects::{DOT_ICON_SIZE, EFFECTS_ICON_SIZE, EffectsLayout};
 use super::misc::ABILITY_CAST_ICON_SIZE;
 use super::settings::OverlaySettings;
 
 impl OverlaySettings {
-    /// Icon size multiplied the rows on top of the scale. An overlay whose
-    /// icon size was not the default gets it multiplied into its scale; where
-    /// its text did not follow the icon size, its font scale is divided by
-    /// it so text keeps its size.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// Fold non-default icon sizes into the scale; where text didn't follow the icon size, divide its font scale too.
+    /// Idempotent
     pub(super) fn migrate_icon_size(&mut self) {
         let effects_text = |layout: EffectsLayout| layout != EffectsLayout::Bar;
         let sizes = [
@@ -112,7 +107,6 @@ icon_size = 48
         assert_eq!(s.frame_style_for("cooldowns").font_scale, 0.5);
         assert_eq!(s.scales["ability_cast"], 2.0);
         assert_eq!(s.frame_style_for("ability_cast").font_scale, 0.5);
-        // Default size: untouched
         assert_eq!(s.scales["dot_tracker"], 1.0);
         assert!(
             s.frame_overrides

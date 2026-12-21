@@ -1,5 +1,3 @@
-//! Query result types for the Data Explorer
-
 mod breakdown;
 mod channel;
 mod combat_log;

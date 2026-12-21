@@ -1,9 +1,3 @@
-//! Common serde default value functions
-//!
-//! Used across config, timer, effect, and boss definitions to avoid duplication.
-//! Also provides predicates for `skip_serializing_if` to keep TOML files clean.
-
-/// Default for enabled fields
 pub fn default_true() -> bool {
     true
 }
@@ -12,7 +6,6 @@ pub fn default_true() -> bool {
 // skip_serializing_if predicates
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Skip serializing if bool is false (the default)
 pub fn is_false(b: &bool) -> bool {
     !*b
 }
@@ -21,42 +14,35 @@ pub fn is_zero_u8(n: &u8) -> bool {
     *n == 0
 }
 
-/// Skip serializing if f32 is zero
 pub fn is_zero_f32(n: &f32) -> bool {
     *n == 0.0
 }
 
-/// Skip serializing if i64 is zero
 pub fn is_zero_i64(n: &i64) -> bool {
     *n == 0
 }
 
-/// Skip serializing if Vec is empty
 pub fn is_empty_vec<T>(v: &[T]) -> bool {
     v.is_empty()
 }
 
-/// Default timer/effect color (light gray with full opacity)
+/// Light gray, full opacity
 pub fn default_timer_color() -> [u8; 4] {
     [200, 200, 200, 255]
 }
 
-/// Skip serializing if bool is true (for fields that default to true)
 pub fn is_true(b: &bool) -> bool {
     *b
 }
 
-/// Skip serializing if color matches the default timer color
 pub fn is_default_timer_color(c: &[u8; 4]) -> bool {
     *c == [200, 200, 200, 255]
 }
 
-/// Skip serializing if AlertTrigger is None (the default)
 pub fn is_alert_trigger_none(t: &crate::AlertTrigger) -> bool {
     *t == crate::AlertTrigger::None
 }
 
-/// Skip serializing if RefreshScope is the default (Both)
 pub fn is_default_refresh_scope(s: &crate::RefreshScope) -> bool {
     *s == crate::RefreshScope::Both
 }

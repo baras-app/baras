@@ -1,5 +1,3 @@
-//! Compare: two pulls side by side over a matching window of each
-
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -10,8 +8,7 @@ use super::{
     AbilityBreakdown, EncounterTimeline, PlayerDeath, RaidOverviewRow, ReplayData, TimeRange, TimeSeriesPoint,
 };
 
-/// One side's pull: its log's path and the pull's stable key in that log
-/// (`PullRow::start_ms`). Session ordinals differ between parses.
+/// Keyed by `PullRow::start_ms`: session ordinals differ between parses
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompareSide {
     pub log: String,
@@ -28,29 +25,25 @@ impl CompareSide {
     }
 }
 
-/// The pull being compared and every pull it may be compared with, newest first
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompareCandidates {
     pub a: ComparePull,
     pub others: Vec<ComparePull>,
-    /// Training dummy parses: one player, no boss, no phases
     #[serde(default)]
     pub is_dummy: bool,
 }
 
-/// A pull and where it falls among the boss's pulls of its run, else of its
-/// log ("Pull 2 of 5")
+/// Numbered among the boss's pulls of its run, else of its log ("Pull 2 of 5")
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComparePull {
     pub row: PullRow,
     pub number: u16,
     pub of: u16,
-    /// The raid night (run) it belongs to: equal on pulls of one night
+    /// Equal on pulls of one night
     #[serde(default)]
     pub run: Option<u32>,
 }
 
-/// Every row numbered within its own log, by start time
 pub fn number_pulls(rows: Vec<PullRow>) -> Vec<ComparePull> {
     let place = |r: &PullRow| {
         let same_log = rows.iter().filter(|o| o.filename == r.filename);
@@ -71,19 +64,17 @@ pub fn number_pulls(rows: Vec<PullRow>) -> Vec<ComparePull> {
         .collect()
 }
 
-/// Which part of each pull is compared
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum CompareCut {
     #[default]
     WholePull,
-    /// Both sides end at `secs`, or at the shorter pull's end when that is earlier
+    /// Or at the shorter pull's end when that is earlier
     UpTo { secs: f32 },
-    /// Each side's own span of this phase's `instance`-th run (from 1)
+    /// This phase's `instance`-th run (from 1) on each side
     Phase {
         phase_id: String,
         instance: i64,
-        /// Seconds into each run where both end, if before the shorter run's end
         #[serde(default)]
         up_to: Option<f32>,
     },
@@ -95,36 +86,32 @@ pub struct CompareSideData {
     /// None when this side never reached the chosen phase
     pub window: Option<TimeRange>,
     pub players: Vec<RaidOverviewRow>,
-    /// Players' summed running totals
     pub lines: CompareLines,
     pub taken_by_ability: Vec<AbilityBreakdown>,
-    /// Over the whole pull, not only the window
+    /// Whole pull, not only the window
     pub deaths: Vec<PlayerDeath>,
     /// Off-GCD presses and presses with a 30s+ cooldown, one row per player
     pub cooldowns: Vec<CastRow>,
-    /// Casts of the bosses, one row per boss
     pub boss_casts: Vec<CastRow>,
-    /// The pull's boss challenges as stored, never cut to the window
+    /// As stored, never cut to the window
     #[serde(default)]
     pub challenges: Vec<CompareChallenge>,
-    /// Item rating per player name, logged at the pull's start (8.0+)
+    /// 8.0+
     #[serde(default)]
     pub item_ratings: HashMap<String, u16>,
 }
 
-/// A boss challenge as stored: the pull's total and each occurrence, per player
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompareChallenge {
     pub name: String,
     pub shows: ChallengeShows,
-    /// Neither more nor less is better: the change is not colored
+    /// The change is not colored
     pub neutral: bool,
     pub total: Vec<ChallengeValue>,
     pub occurrences: Vec<Vec<ChallengeValue>>,
 }
 
-/// What a challenge's definition shows, as the challenge overlay does; with
-/// both, the total leads
+/// With both, the total leads
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ChallengeShows {
     Total,
@@ -132,7 +119,6 @@ pub enum ChallengeShows {
     TotalAndPerSecond,
 }
 
-/// One player's value on a challenge: the total, and its rate per second
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeValue {
     pub name: String,
@@ -140,9 +126,7 @@ pub struct ChallengeValue {
     pub per_second: Option<f64>,
 }
 
-/// Running totals over a window, one line per metric with a line: the
-/// point's `bucket_start_ms` is its pull time, the first is 0 at the window's
-/// start. Effective healing, as in EHPS.
+/// Each point's `bucket_start_ms` is pull time, 0 at the window start. Effective healing, as in EHPS
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompareLines {
@@ -154,19 +138,18 @@ pub struct CompareLines {
     pub threat: Vec<TimeSeriesPoint>,
 }
 
-/// One press on the Timeline tab; `time_secs` is pull time
+/// `time_secs` is pull time
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CastMark {
     pub time_secs: f32,
     pub ability_id: i64,
     pub ability_name: String,
-    /// Woven between GCDs; only set for a player's rotation
+    /// Only set for a player's rotation
     #[serde(default)]
     pub off_gcd: bool,
 }
 
-/// One player of one pull over its window, for the player view
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComparePlayerSide {
@@ -175,7 +158,6 @@ pub struct ComparePlayerSide {
     pub healing_abilities: Vec<AbilityBreakdown>,
     pub healing_taken_abilities: Vec<AbilityBreakdown>,
     pub taken_abilities: Vec<AbilityBreakdown>,
-    /// Every press, in order
     pub casts: Vec<CastMark>,
 }
 
@@ -185,7 +167,6 @@ pub struct ComparePlayers {
     pub b: ComparePlayerSide,
 }
 
-/// Where everyone stood over both pulls, for the side-by-side replay
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompareReplay {
     pub a: ReplayData,
@@ -204,8 +185,7 @@ pub struct CompareData {
     pub b: CompareSideData,
 }
 
-/// The window of each side for a cut. Never extends past that side's
-/// duration, so nothing after exit combat is counted.
+/// Never past a side's duration, so nothing after exit combat counts
 pub fn compare_windows(
     cut: &CompareCut,
     a: &EncounterTimeline,
@@ -239,26 +219,21 @@ pub fn compare_windows(
     }
 }
 
-/// How a row's two players were matched
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairedBy {
     Name,
     Discipline,
     Role,
-    /// On one side only
     Unpaired,
 }
 
-/// Rows of the player table: indexes into `a` and `b`. The same player in the
-/// same role first (a healer who came back as DPS is not their own pair), then
-/// the same discipline (mirrors as one), then the same role; within a
-/// discipline or role the highest `rank` on each side go together.
+/// Same player in the same role first (a healer back as DPS is not their own pair), then same discipline (mirrors as
+/// one), then role; best `rank` with best
 pub fn pair_players(
     a: &[RaidOverviewRow],
     b: &[RaidOverviewRow],
     rank: impl Fn(&RaidOverviewRow) -> f64,
 ) -> Vec<(Option<usize>, Option<usize>, PairedBy)> {
-    // Players only, best first, so each pass pairs best with best
     let ranked = |rows: &[RaidOverviewRow]| {
         let mut idx: Vec<usize> = (0..rows.len()).filter(|&i| rows[i].entity_type == "Player").collect();
         idx.sort_by(|&x, &y| rank(&rows[y]).total_cmp(&rank(&rows[x])));

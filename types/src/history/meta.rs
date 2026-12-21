@@ -1,17 +1,13 @@
-//! User-owned metadata about logs and pulls (favorites, tags, notes, Parsely
-//! links). Lives in `~/.config/baras/library.json`, never in the regenerated
-//! per-log history files, so a re-parse cannot clobber it.
+//! In `library.json`, never the regenerated history files, so a re-parse cannot clobber it
 
 use serde::{Deserialize, Serialize};
 
-/// A successful Parsely upload of a whole log or one fight.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParselyUpload {
     pub link: String,
-    /// ISO 8601 local time of the upload
+    /// Local time
     pub uploaded_at: String,
-    /// Log file length at upload time; whole-file uploads only. Lets the UI
-    /// offer "upload again" when the log grew afterwards.
+    /// Whole-file uploads only; lets the UI offer "upload again" when the log grew
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_len: Option<u64>,
     #[serde(default)]
@@ -40,11 +36,9 @@ impl LogMeta {
 pub struct PullMeta {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
-    /// `(combat_secs, label)`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bookmarks: Vec<(f32, String)>,
-    /// User-hidden pull (practice pull, bugged fight): left out of Boss
-    /// Statistics unless the "Show hidden" filter is on
+    /// Left out of Boss Statistics unless "Show hidden" is on
     #[serde(default)]
     pub excluded: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]

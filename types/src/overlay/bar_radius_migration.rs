@@ -1,14 +1,9 @@
-//! One-time fold of the metric Bar Corner Radius into the shared bar radius.
-
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 
 impl OverlaySettings {
-    /// Meters had a radius of their own beside the one every other bar used.
-    /// The global metric value becomes a metric layer override where it
-    /// differed, and each overlay's own value an override where it differs
-    /// from what the overlay now resolves to.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// Meters had their own radius; it becomes a metric layer override, and each overlay's value an override, where
+    /// they differ. Idempotent
     pub(super) fn migrate_bar_radius(&mut self) {
         if let Some(radius) = self.legacy_metric_bar_radius.take()
             && radius != self.frame_style_for(METRIC_STYLE_KEY).element_radius
@@ -54,7 +49,6 @@ bar_radius = 6.0
         assert_eq!(s.frame_style_for("hps").element_radius, 0.0);
         assert_eq!(s.frame_style_for("tps").element_radius, 6.0);
         assert_eq!(s.frame_style_for("timers_a").element_radius, 2.0);
-        // Same as the layer, so no override of its own
         assert!(s.frame_overrides.get("tps").is_none_or(|o| o.element_radius.is_none()));
 
         let saved = toml::to_string(&s).unwrap();

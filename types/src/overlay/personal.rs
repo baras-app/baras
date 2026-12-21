@@ -1,5 +1,3 @@
-//! Personal stats overlay
-
 use crate::Color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use serde::{Deserialize, Serialize};
@@ -8,78 +6,41 @@ use serde::{Deserialize, Serialize};
 // Personal Stats
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Category for personal stats (used for auto-coloring and grouping)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PersonalStatCategory {
-    /// Contextual info (encounter name, difficulty, time, spec, phase)
     Info,
-    /// Damage metrics
     Damage,
-    /// Healing metrics
     Healing,
-    /// Damage taken / mitigation metrics
     Mitigation,
-    /// Threat metrics
     Threat,
-    /// Defensive tank stats (defense %, shield %)
     Defensive,
-    /// Utility metrics (APM)
     Utility,
 }
 
-/// Stats that can be displayed on the personal overlay.
-///
-/// Compound groups (e.g., `DamageGroup`) render multiple values in a single row.
-/// Info stats and APM remain as single-value rows.
-///
-/// Legacy individual metric variants (Dps, Hps, etc.) are preserved for config
-/// compatibility but render as no-ops (skipped during display). Users should
-/// manually switch to compound groups in their settings.
+/// Legacy single-metric variants deserialize for config compatibility but render as no-ops
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PersonalStat {
-    // ── Info (single-value rows) ──
     EncounterName,
     Difficulty,
     EncounterTime,
-    /// Operation timer elapsed time
     OperationTime,
     EncounterCount,
     ClassDiscipline,
-
-    // ── Compound metric groups ──
-    /// Total  |  DPS
     DamageGroup,
-    /// Boss Total  |  Boss DPS
     BossDamageGroup,
-    /// HPS  |  eHPS
     HealingGroup,
-    /// Total  |  Total Eff
     HealingAdvanced,
-    /// Effective heal %  |  Heal crit %
     HealPctGroup,
-    /// Effective healing received: Total  |  Per second
     HealingTakenGroup,
-    /// Total  |  TPS
     ThreatGroup,
-    /// Total Taken  |  eDTPS
     MitigationGroup,
-    /// Def: X%  |  Shield: X%
     DefensiveGroup,
-    /// Phase  |  Time
     PhaseGroup,
-
-    // ── Standalone metrics ──
     Apm,
-    /// Damage crit %
     DamageCritPct,
-
-    // ── Layout ──
-    /// Visual separator line (not a real stat)
     Separator,
 
-    // ── Legacy variants (no-ops, kept for config compatibility) ──
-    // These deserialize from old configs but are skipped during rendering.
-    // Not shown in the "add stats" UI. Users should switch to compound groups.
+    // Legacy no-ops kept for config compatibility; hidden from the "add stats" UI
     Dps,
     EDps,
     BossDps,
@@ -98,7 +59,6 @@ pub enum PersonalStat {
 }
 
 impl PersonalStat {
-    /// Get the display label for this stat
     pub fn label(&self) -> &'static str {
         match self {
             Self::EncounterName => "Encounter Name",
@@ -120,7 +80,6 @@ impl PersonalStat {
             Self::Apm => "APM",
             Self::DamageCritPct => "Dmg Crit",
             Self::Separator => "── Separator ──",
-            // Legacy no-ops
             Self::Dps => "DPS (legacy)",
             Self::EDps => "eDPS (legacy)",
             Self::BossDps => "Boss DPS (legacy)",
@@ -139,7 +98,6 @@ impl PersonalStat {
         }
     }
 
-    /// Whether this stat is a legacy no-op (kept for config compatibility only)
     pub fn is_legacy(&self) -> bool {
         matches!(
             self,
@@ -161,7 +119,6 @@ impl PersonalStat {
         )
     }
 
-    /// Get the category for this stat (used for auto-coloring)
     pub fn category(&self) -> PersonalStatCategory {
         match self {
             Self::EncounterName
@@ -188,8 +145,6 @@ impl PersonalStat {
             Self::Apm => PersonalStatCategory::Utility,
 
             Self::Separator => PersonalStatCategory::Info,
-
-            // Legacy no-ops — map to their original categories
             Self::Dps | Self::EDps | Self::BossDps | Self::TotalDamage | Self::BossDamage => {
                 PersonalStatCategory::Damage
             }
@@ -202,7 +157,6 @@ impl PersonalStat {
         }
     }
 
-    /// Whether this stat is informational context (not a combat metric)
     pub fn is_info(&self) -> bool {
         matches!(
             self,
@@ -215,7 +169,6 @@ impl PersonalStat {
         )
     }
 
-    /// Get all stats in display order
     pub fn all() -> &'static [PersonalStat] {
         &[
             Self::EncounterName,
@@ -241,31 +194,24 @@ impl PersonalStat {
     }
 }
 
-/// Configuration for the personal stats overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PersonalOverlayConfig {
     #[serde(default = "default_personal_stats")]
     pub visible_stats: Vec<PersonalStat>,
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
     /// `None` follows the overlay's text color
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_color: Option<Color>,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
-    /// When true, value text is automatically colored by stat category
-    /// (red for damage, green for healing, orange for mitigation, blue for threat)
     #[serde(default = "default_true")]
     pub auto_color_values: bool,
-    /// Line spacing multiplier (0.7 - 1.5, default 1.0)
+    /// 0.7 - 1.5
     #[serde(default = "default_scaling_factor")]
     pub line_spacing: f32,
-    /// When true, stats with zero/empty values are hidden
     #[serde(default)]
     pub hide_empty_values: bool,
 }

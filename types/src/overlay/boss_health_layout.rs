@@ -1,28 +1,21 @@
-//! Entry heights of the boss health overlay, shared by the renderer and the
-//! one-time move from Sized to Fit to a stored scale.
-
 use super::boss_health::{BossHealthConfig, IconPosition};
 use super::metric_layout::rows_that_fit;
 use super::settings::OverlaySettings;
 
-/// Base layout values (at 100% scale)
 const BASE_READOUT_HEIGHT: f32 = 20.0;
 pub const BOSS_ENTRY_SPACING: f32 = 8.0;
 pub const BOSS_PADDING: f32 = 8.0;
 const BASE_FONT_SIZE: f32 = 13.0 * 0.70;
-/// Gap above and below a row of effect icons
 pub const ICON_ROW_GAP: f32 = 3.0;
 
-/// Heights of an entry's parts at a scale, squeezed vertically by `factor`
-/// when more bosses are alive than fit
+/// Squeezed vertically by `factor` when more bosses are alive than fit
 pub struct BossRows {
     pub font_size: f32,
-    /// Name line and HP readout line
     pub bar: f32,
-    /// Strip under the bar; 0 with every gutter element turned off
+    /// 0 with every gutter element off
     pub gutter: f32,
     pub icon_size: f32,
-    /// Height the icons take above or below the bar; 0 beside it or when off
+    /// 0 beside the bar or when off
     pub icon_row: f32,
 }
 
@@ -58,25 +51,21 @@ impl BossRows {
     }
 }
 
-/// Bosses a window of `height` holds at `scale` before they squeeze
 pub fn bosses_that_fit(config: &BossHealthConfig, scale: f32, height: f32) -> usize {
     let usable = height - BOSS_PADDING * scale * 2.0;
     let entry = BossRows::new(config, scale, 1.0).height();
     rows_that_fit(usable, entry, BOSS_ENTRY_SPACING * scale, usize::MAX)
 }
 
-/// The user's gutter text scale
 pub fn lower_bar_scale(config: &BossHealthConfig) -> f32 {
     config.lower_bar_scale.clamp(0.5, 2.0)
 }
 
-/// Icons in a row above or below the bar, rather than beside it
 pub fn is_icon_row(position: IconPosition) -> bool {
     matches!(position, IconPosition::Top | IconPosition::Bottom)
 }
 
-/// Quantize the vertical factor into discrete font steps so text size stays
-/// put while entries are added or removed; bar geometry still scales smoothly.
+/// Discrete font steps keep text size put as entries come and go; bar geometry scales smoothly
 fn font_step(factor: f32) -> f32 {
     [1.5, 1.25, 1.0, 0.85, 0.70]
         .into_iter()
@@ -85,10 +74,8 @@ fn font_step(factor: f32) -> f32 {
 }
 
 impl OverlaySettings {
-    /// Boss health once stretched its bars so the Sized to Fit count filled
-    /// the window. It now has a stored scale: the one at which that count
-    /// fills the same window. Runs while no scale is stored, before
-    /// `freeze_list_scales`.
+    /// Converts the old Sized to Fit stretch into the scale at which that count fills the same window. Runs before
+    /// `freeze_list_scales`
     pub(super) fn migrate_boss_health_scale(&mut self) {
         /// Keeps float rounding from dropping the last boss
         const MARGIN: f32 = 0.999;
@@ -114,10 +101,8 @@ mod tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         let scale = s.list_scale("boss_health").unwrap();
-        // The window still holds the two it was sized for
         assert_eq!(bosses_that_fit(&s.boss_health, scale, 300.0), 2);
 
-        // Stored now: a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
         assert!(!saved.contains("visible_bosses"));
         let mut again: OverlaySettings = toml::from_str(&saved).unwrap();

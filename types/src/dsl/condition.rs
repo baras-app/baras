@@ -1,105 +1,60 @@
-//! State-based conditions for gating triggers, timers, phases, and victory triggers.
-//!
-//! Conditions are distinct from triggers: triggers are event-driven (fire when something
-//! happens), while conditions are state guards (evaluate to true/false based on current
-//! encounter state). Conditions gate whether a trigger is allowed to fire.
-//!
-//! Conditions support recursive composition via `AllOf`, `AnyOf`, and `Not`.
+//! Triggers are events; conditions are state guards that gate whether a trigger may fire
 
 use serde::{Deserialize, Serialize};
 
 use super::counter::ComparisonOp;
 
-/// Default operator for TimerTimeRemaining (gte — "at least N seconds remaining").
 fn default_gte() -> ComparisonOp {
     ComparisonOp::Gte
 }
 
-/// A state-based condition that evaluates to true/false.
-///
-/// Unlike triggers (which fire on events), conditions check current encounter state.
-/// Used to gate timers, phases, and victory triggers.
-///
-/// Supports recursive composition:
-/// ```toml
-/// # Timer only fires during "burn" phase when stack_count >= 3
-/// conditions = [
-///   { type = "phase_active", phase_ids = ["burn"] },
-///   { type = "counter_compare", counter_id = "stack_count", operator = "gte", value = 3 },
-/// ]
-/// ```
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Condition {
-    /// True when the encounter is in one of the specified phases.
-    /// Replaces the old `phases: Vec<String>` field on timers.
     PhaseActive {
-        /// Phase IDs to check (any match = true)
+        /// Any match = true
         phase_ids: Vec<String>,
     },
-
-    /// True when a counter satisfies the comparison.
-    /// Replaces the old `counter_condition` field on timers/phases.
     CounterCompare {
-        /// Counter to check
         counter_id: String,
-        /// Comparison operator (defaults to eq)
         #[serde(default)]
         operator: ComparisonOp,
-        /// Value to compare against
         value: u32,
     },
-
-    /// True when one counter's value satisfies the comparison against another counter's value.
     CounterCompareCounter {
-        /// Counter to check (left side)
         counter_id: String,
-        /// Comparison operator
         #[serde(default)]
         operator: ComparisonOp,
-        /// Counter to compare against (right side)
         other_counter_id: String,
     },
 
-    /// True when a timer's remaining time satisfies the comparison.
-    /// False for any operator when the timer is not running.
-    /// Use `operator = "gte", value = 0.01` to check if a timer is active,
-    /// or `operator = "lte", value = 5.0` to check if it's about to expire.
+    /// False when the timer is not running; `gte 0.01` tests that it is active
     TimerTimeRemaining {
-        /// Timer definition ID to check
         timer_id: String,
-        /// Comparison operator (typically gte or lte)
         #[serde(default = "default_gte")]
         operator: ComparisonOp,
-        /// Seconds to compare against
         value: f32,
     },
 
     // ─── Entity state (encounter NPCs) ──────────────────────────────────────
-    // For bundled victory_conditions only. The encounter editor does not offer
-    // them: victory logic is not user-editable.
-    /// True when an instance of any of these boss entities (by name) has been
-    /// in the encounter (NPCs are tracked only while in combat).
+    /// Bundled victory_conditions only, not user-editable. True when any of these boss entities (by name) has been in
+    /// the encounter
     EntitiesSeen { selector: Vec<String> },
 
-    /// True when at least one instance of these boss entities (by name) has
-    /// been in the encounter and every one of them is dead (death logged, or
-    /// at 0 HP when the death line never came).
+    /// True when these boss entities (by name) were seen and every one is dead (death logged, or 0 HP when the line
+    /// never came)
     EntitiesDead { selector: Vec<String> },
 
     // ─── Composition ────────────────────────────────────────────────────────
-    /// All sub-conditions must be true (AND logic).
+    /// AND
     AllOf { conditions: Vec<Condition> },
-
-    /// Any sub-condition must be true (OR logic).
+    /// OR
     AnyOf { conditions: Vec<Condition> },
-
-    /// Negation: true when the inner condition is false.
+    /// Negation
     Not { condition: Box<Condition> },
 }
 
 impl Condition {
-    /// Returns a human-readable label for this condition type.
     pub fn label(&self) -> &'static str {
         match self {
             Self::PhaseActive { .. } => "Phase Active",
@@ -114,7 +69,6 @@ impl Condition {
         }
     }
 
-    /// Returns the snake_case type name for this condition.
     pub fn type_name(&self) -> &'static str {
         match self {
             Self::PhaseActive { .. } => "phase_active",
@@ -129,7 +83,6 @@ impl Condition {
         }
     }
 
-    /// Returns true if this condition (or any nested child) uses `TimerTimeRemaining`.
     pub fn uses_timer_time_remaining(&self) -> bool {
         match self {
             Self::TimerTimeRemaining { .. } => true,
@@ -141,7 +94,6 @@ impl Condition {
         }
     }
 
-    /// Entity names referenced by this condition and its children (for validation).
     pub fn entity_names(&self) -> Vec<&str> {
         match self {
             Self::EntitiesSeen { selector } | Self::EntitiesDead { selector } => {

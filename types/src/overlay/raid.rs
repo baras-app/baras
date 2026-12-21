@@ -1,5 +1,3 @@
-//! Raid and enemy frames overlays
-
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
@@ -8,7 +6,6 @@ use serde::{Deserialize, Serialize};
 // Raid Overlay Settings
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the raid frame overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RaidOverlaySettings {
     #[serde(default = "default_grid_columns")]
@@ -33,7 +30,6 @@ pub struct RaidOverlaySettings {
     pub effect_fill_opacity: u8,
     #[serde(default)]
     pub show_effect_icons: bool,
-    /// Outline colored effect squares with the effect's own color
     #[serde(default)]
     pub effect_colored_borders: bool,
     #[serde(default = "default_frame_spacing")]
@@ -86,7 +82,6 @@ impl Default for RaidOverlaySettings {
 }
 
 impl RaidOverlaySettings {
-    /// Get total number of slots
     pub fn total_slots(&self) -> u8 {
         self.grid_columns * self.grid_rows
     }
@@ -96,14 +91,12 @@ impl RaidOverlaySettings {
 // Enemy Frames Settings
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the enemy HP frames overlay (PvP).
-/// Layout is fixed at 4 rows: arena teams fill one column, warzone teams two.
+/// Fixed 4 rows: arena teams fill one column, warzone teams two
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EnemyFramesConfig {
-    /// Show each enemy's current target inside the frame
     #[serde(default = "default_true")]
     pub show_target: bool,
-    /// Frame scale multiplier (0.5 - 2.0)
+    /// 0.5 - 2.0
     #[serde(default = "default_scaling_factor")]
     pub scale: f32,
 }

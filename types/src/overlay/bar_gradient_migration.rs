@@ -1,17 +1,10 @@
-//! One-time move of the old bar gradient options (a Gradient Bars toggle per
-//! overlay, a strength for metric overlays) into `FrameStyle::bar_gradient`.
-
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::frame_style::DEFAULT_BAR_GRADIENT;
 
 impl OverlaySettings {
-    /// The global gradient becomes 0 (the old default of the toggled overlays)
-    /// and the metric layer the old metric strength. An overlay whose bars drew
-    /// another one (toggle on, or its own metric strength) gets it as its own
-    /// override, so every bar keeps its look with as few overrides as possible.
-    /// Idempotent: runs only while the global value is unset, and the legacy
-    /// fields are consumed and never written back.
+    /// Global becomes 0 and the metric layer the old metric strength; overlays that drew otherwise get an override.
+    /// Idempotent: runs only while the global value is unset
     pub(super) fn migrate_bar_gradient(&mut self) {
         let metric = self
             .legacy_metric_gradient_intensity
@@ -95,15 +88,12 @@ gradient_intensity = 0.32
         assert_eq!(s.frame_style.bar_gradient, 0.0);
         assert_eq!(g("dps"), 0.0);
         assert_eq!(g("hps"), 0.32);
-        // The old global metric strength, held by the metric layer
         assert_eq!(g("tps"), 0.2);
         assert_eq!(g("challenges"), 0.2);
         assert_eq!(s.frame_overrides[METRIC_STYLE_KEY].bar_gradient, Some(0.2));
         assert!(!s.frame_overrides.contains_key("tps"));
-        // Toggled on: the fixed strength as its own override
         assert_eq!(g("timers_a"), DEFAULT_BAR_GRADIENT);
         assert_eq!(s.frame_overrides["timers_a"].bar_gradient, Some(DEFAULT_BAR_GRADIENT));
-        // Default off: the global value, so no override
         assert_eq!(g("timers_b"), 0.0);
         assert_eq!(g("boss_health"), 0.0);
         assert!(!s.frame_overrides.contains_key("timers_b"));

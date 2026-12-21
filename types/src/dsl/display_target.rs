@@ -1,5 +1,3 @@
-//! Which overlays an effect or timer shows on
-
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -10,14 +8,11 @@ use serde::{Deserialize, Deserializer, Serialize};
 // Effects
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Which overlay should display this effect
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DisplayTarget {
-    /// No overlay specified - effect won't display
     #[default]
     None,
-    /// HoTs on group members
     RaidFrames,
     #[serde(alias = "personal_buffs")]
     EffectsA,
@@ -26,11 +21,9 @@ pub enum DisplayTarget {
     EffectsC,
     Cooldowns,
     CooldownsB,
-    /// DoTs on enemies
     DotTracker,
-    /// Icons below the relevant boss bar
     BossHealth,
-    /// Legacy countdown overlay, not offered in the editor
+    /// Legacy, not offered in the editor
     EffectsOverlay,
 }
 
@@ -50,7 +43,6 @@ impl DisplayTarget {
         }
     }
 
-    /// Every target the editor offers
     pub fn all() -> &'static [DisplayTarget] {
         &[
             Self::None,
@@ -70,14 +62,13 @@ impl DisplayTarget {
 // Timers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Which overlay should display this timer
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TimerDisplayTarget {
     #[default]
     TimersA,
     TimersB,
-    /// No overlay display (alerts only). `ability_queue` is a removed overlay: its timers show nowhere
+    /// Alerts only. `ability_queue` is a removed overlay: its timers show nowhere
     #[serde(alias = "ability_queue")]
     None,
 }
@@ -95,8 +86,7 @@ impl TimerDisplayTarget {
         &[Self::TimersA, Self::TimersB, Self::None]
     }
 
-    /// For a missing `display_targets`: many bundled and user definitions never
-    /// set it and rely on showing on Timers A
+    /// Many definitions never set `display_targets` and rely on showing on Timers A
     pub fn default_list() -> Vec<TimerDisplayTarget> {
         vec![Self::TimersA]
     }
@@ -106,7 +96,6 @@ impl TimerDisplayTarget {
 // Reading `display_targets`
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// A target whose "none" value means an empty list
 pub trait DisplayTargetList: Copy + PartialEq {
     const NONE: Self;
 }
@@ -119,9 +108,7 @@ impl DisplayTargetList for TimerDisplayTarget {
     const NONE: Self = Self::None;
 }
 
-/// Reads `display_targets` from a list or the legacy single value
-/// (`display_target = "raid_frames"`). "none" and repeats are dropped, so
-/// `"none"` and `[]` both mean no overlay.
+/// List or legacy single value; "none" and repeats are dropped, so `"none"` and `[]` both mean no overlay
 pub fn deserialize_display_targets<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
 where
     D: Deserializer<'de>,

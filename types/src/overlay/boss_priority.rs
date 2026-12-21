@@ -1,5 +1,3 @@
-//! Boss priority overlay: the boss's next major cast and its ability cooldowns
-
 use crate::Color;
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
@@ -7,28 +5,23 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BossPriorityOverlayConfig {
-    /// The ability rows under the countdown bar; off = the bar alone
+    /// Off = the bar alone
     #[serde(default = "default_true")]
     pub show_list: bool,
-    /// The countdown bar empties toward the cast like a timer, instead of filling
+    /// Empties toward the cast like a timer, instead of filling
     pub drain: bool,
-    /// Draw nothing while the boss has no ability it can cast (a phase it sits out)
+    /// E.g. a phase it sits out
     #[serde(default = "default_true")]
     pub hide_in_downtime: bool,
     pub countdown_color: Color,
-    /// Outline of the current cast's bar and the next pick's row
     pub highlight_color: Color,
-    /// Outline around equal-priority groups
     #[serde(default = "default_true")]
     pub show_border: bool,
     pub border_color: Color,
-    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// Background shrinks to fit the content
     pub dynamic_background: bool,
 }
 

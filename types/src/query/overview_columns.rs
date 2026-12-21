@@ -1,8 +1,5 @@
-//! Columns of the Data Explorer's overview table and the user's saved layouts.
-
 use serde::{Deserialize, Serialize};
 
-/// A number column of the overview table (also what it sorts by)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OverviewColumn {
@@ -38,7 +35,6 @@ pub enum OverviewColumn {
 }
 
 impl OverviewColumn {
-    /// Shown, in this order, until the user picks their own
     pub const DEFAULT: [Self; 15] = [
         Self::DamageTotal,
         Self::Dps,
@@ -58,7 +54,7 @@ impl OverviewColumn {
     ];
 }
 
-/// The user's column picks per encounter kind; empty = the default layout
+/// Empty = the default layout
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct OverviewLayouts {
     #[serde(default)]

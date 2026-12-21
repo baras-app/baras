@@ -1,5 +1,3 @@
-//! Colors, class colors and shared overlay appearance
-
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
@@ -7,29 +5,27 @@ use serde::{Deserialize, Serialize};
 // Color Type
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// RGBA color as [r, g, b, a] bytes
+/// [r, g, b, a]
 pub type Color = [u8; 4];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Default Color Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Default colors for overlay types
 pub mod overlay_colors {
     use super::Color;
 
     pub const WHITE: Color = [255, 255, 255, 255];
-    pub const DPS: Color = [180, 50, 50, 255]; // Red
-    pub const HPS: Color = [50, 180, 50, 255]; // Green
-    pub const TPS: Color = [50, 100, 180, 255]; // Blue
-    pub const DTPS: Color = [180, 80, 80, 255]; // Dark red
-    pub const ABS: Color = [100, 150, 200, 255]; // Light blue
-    pub const APM: Color = [140, 140, 140, 255]; // Gray
-    pub const INTERRUPTS: Color = [180, 130, 50, 255]; // Amber
-    pub const BOSS_BAR: Color = [200, 50, 50, 255]; // Boss health red
-    pub const FRAME_BG: Color = [40, 40, 40, 200]; // Raid frame background
+    pub const DPS: Color = [180, 50, 50, 255];
+    pub const HPS: Color = [50, 180, 50, 255];
+    pub const TPS: Color = [50, 100, 180, 255];
+    pub const DTPS: Color = [180, 80, 80, 255];
+    pub const ABS: Color = [100, 150, 200, 255];
+    pub const APM: Color = [140, 140, 140, 255];
+    pub const INTERRUPTS: Color = [180, 130, 50, 255];
+    pub const BOSS_BAR: Color = [200, 50, 50, 255];
+    pub const FRAME_BG: Color = [40, 40, 40, 200];
 
-    /// Get the default bar color for an overlay type by its config key
     pub fn for_key(key: &str) -> Color {
         use crate::MetricType as M;
         match M::from_config_key(key) {
@@ -47,16 +43,14 @@ pub mod overlay_colors {
 // Overlay Appearance Config
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Which icon to show next to player names in metric overlays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ClassIconMode {
-    /// No icon
     None,
-    /// Class silhouette icon (role-tinted)
+    /// Role-tinted
     #[default]
     Class,
-    /// Discipline-specific icon (full color)
+    /// Full color
     Discipline,
 }
 
@@ -64,62 +58,51 @@ pub enum ClassIconMode {
 // Class Color Config
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Per-archetype bar colors for metric overlays.
-///
-/// Each field covers a mirror-class pair (Imperial / Republic).
-/// Used when `use_class_color` is enabled on a metric overlay.
+/// Each field covers a mirror-class pair (Imperial / Republic)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClassColorConfig {
-    /// Sorcerer / Sage
     #[serde(default = "default_class_color_sorcerer")]
     pub sorcerer_sage: Color,
-    /// Assassin / Shadow
     #[serde(default = "default_class_color_assassin")]
     pub assassin_shadow: Color,
-    /// Juggernaut / Guardian
     #[serde(default = "default_class_color_juggernaut")]
     pub juggernaut_guardian: Color,
-    /// Marauder / Sentinel
     #[serde(default = "default_class_color_marauder")]
     pub marauder_sentinel: Color,
-    /// Mercenary / Commando
     #[serde(default = "default_class_color_mercenary")]
     pub mercenary_commando: Color,
-    /// Powertech / Vanguard
     #[serde(default = "default_class_color_powertech")]
     pub powertech_vanguard: Color,
-    /// Operative / Scoundrel
     #[serde(default = "default_class_color_operative")]
     pub operative_scoundrel: Color,
-    /// Sniper / Gunslinger
     #[serde(default = "default_class_color_sniper")]
     pub sniper_gunslinger: Color,
 }
 
 fn default_class_color_sorcerer() -> Color {
     [128, 64, 192, 255]
-} // violet
+}
 fn default_class_color_assassin() -> Color {
     [90, 48, 128, 255]
-} // dark purple
+}
 fn default_class_color_juggernaut() -> Color {
     [192, 48, 48, 255]
-} // crimson
+}
 fn default_class_color_marauder() -> Color {
     [208, 80, 32, 255]
-} // red-orange
+}
 fn default_class_color_mercenary() -> Color {
     [64, 128, 64, 255]
-} // green
+}
 fn default_class_color_powertech() -> Color {
     [192, 104, 32, 255]
-} // orange
+}
 fn default_class_color_operative() -> Color {
     [96, 120, 48, 255]
-} // olive
+}
 fn default_class_color_sniper() -> Color {
     [192, 160, 32, 255]
-} // gold
+}
 
 impl Default for ClassColorConfig {
     fn default() -> Self {
@@ -137,11 +120,7 @@ impl Default for ClassColorConfig {
 }
 
 impl ClassColorConfig {
-    /// Look up the bar color for a class by its display name.
-    ///
-    /// Accepts both Imperial and Republic class names (e.g., "Sorcerer" or "Sage").
-    /// Returns `None` if the name is unrecognized — callers should fall back to
-    /// the configured bar color.
+    /// Imperial or Republic name; `None` falls back to the configured bar color
     pub fn for_class_name(&self, name: &str) -> Option<Color> {
         match name {
             "Sorcerer" | "Sage" => Some(self.sorcerer_sage),
@@ -157,7 +136,6 @@ impl ClassColorConfig {
     }
 }
 
-/// Per-overlay appearance configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayAppearanceConfig {
     #[serde(default = "default_true")]
@@ -166,7 +144,6 @@ pub struct OverlayAppearanceConfig {
     pub show_footer: bool,
     #[serde(default = "default_true")]
     pub show_class_icons: bool,
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
     #[serde(default = "default_bar_color")]
@@ -174,13 +151,11 @@ pub struct OverlayAppearanceConfig {
     /// The local player takes the last row, with their rank, when cut from the list
     #[serde(default)]
     pub always_show_self: bool,
-    /// Each row's place before the name ("1. Name")
     #[serde(default)]
     pub show_rank: bool,
-    /// Text beside each player's name; see `metric_template`
+    /// See `metric_template`
     #[serde(default = "default_metric_template")]
     pub template: String,
-    /// Pre-`template` column toggles; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "show_total")]
     pub legacy_show_total: Option<bool>,
     #[serde(default, skip_serializing, rename = "show_per_second")]
@@ -189,32 +164,25 @@ pub struct OverlayAppearanceConfig {
     pub show_percent: bool,
     #[serde(default = "default_true")]
     pub show_duration: bool,
-    /// Color each player's bar using their class color (from global ClassColorConfig).
-    /// Falls back to `bar_color` when class is unknown.
+    /// Falls back to `bar_color` when class is unknown
     #[serde(default)]
     pub use_class_color: bool,
-    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
-    /// Vertical gap between bars in pixels, unscaled (0 = connected).
-    /// `None` follows `OverlaySettings::metric_bar_gap`.
+    /// Unscaled pixels (0 = connected); `None` follows `OverlaySettings::metric_bar_gap`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bar_gap: Option<f32>,
-    /// Pre-`bar_gap` override as a fraction of bar height; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "bar_spacing")]
     pub legacy_bar_spacing: Option<f32>,
-    /// Pre-`FrameStyleOverride::element_radius` override; read once by `migrate_bar_radius`
     #[serde(default, skip_serializing, rename = "bar_radius")]
     pub legacy_bar_radius: Option<f32>,
-    /// Oldest per-overlay spacing fraction; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "bar_spacing_ratio")]
     pub legacy_bar_spacing_ratio: Option<f32>,
     #[serde(default, skip_serializing_if = "MetricOverrides::is_empty")]
     pub overrides: MetricOverrides,
 }
 
-/// One metric overlay's overrides of the global `OverlaySettings::metric_*`
-/// options; `None` inherits. Resolved by `OverlaySettings::metric_options_for`.
+/// `None` inherits the global `OverlaySettings::metric_*` option
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MetricOverrides {
@@ -222,20 +190,16 @@ pub struct MetricOverrides {
     pub show_empty_bars: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stack_from_bottom: Option<bool>,
-    /// Pre-scale-only bar thickness; read once by `migrate_bar_thickness`
     #[serde(skip_serializing, rename = "scaling_factor")]
     pub legacy_bar_thickness: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_icon_mode: Option<ClassIconMode>,
-    /// Pre-`FrameStyleOverride::font_scale` value; read once by `migrate_font_scale`
     #[serde(skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dynamic_background: Option<bool>,
-    /// Pre-`FrameStyleOverride::bar_track` value; read once by `migrate_bar_track`
     #[serde(skip_serializing, rename = "show_background_bar")]
     pub legacy_show_background_bar: Option<bool>,
-    /// Pre-`FrameStyleOverride::bar_gradient` value; read once by `migrate_bar_gradient`
     #[serde(skip_serializing, rename = "gradient_intensity")]
     pub legacy_gradient_intensity: Option<f32>,
 }
@@ -246,7 +210,6 @@ impl MetricOverrides {
     }
 }
 
-/// Fully resolved options one metric overlay draws with
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MetricOptions {
     pub show_empty_bars: bool,
@@ -259,7 +222,6 @@ fn default_metric_template() -> String {
     "{rate}".to_string()
 }
 
-/// Largest gap between metric bars, in pixels
 pub const MAX_BAR_GAP: f32 = 40.0;
 
 pub(crate) fn default_bar_gap() -> f32 {
@@ -302,7 +264,6 @@ impl Default for OverlayAppearanceConfig {
 }
 
 impl OverlayAppearanceConfig {
-    /// Get default appearance for an overlay type by its config key.
     pub fn default_for_type(key: &str) -> Self {
         Self {
             bar_color: overlay_colors::for_key(key),
@@ -315,7 +276,6 @@ impl OverlayAppearanceConfig {
 // Overlay Position
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Position configuration for an overlay
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlayPositionConfig {
     pub x: i32,

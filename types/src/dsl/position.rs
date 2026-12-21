@@ -1,12 +1,10 @@
-//! World positions and trigger position constraints
-
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Position Types (world coordinates + trigger constraints)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// World position from a combat log entity segment: `(x,y,z,facing)`.
+/// `(x,y,z,facing)` from a combat log entity segment
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub struct Position {
     pub x: f32,
@@ -15,7 +13,6 @@ pub struct Position {
     pub facing: f32,
 }
 
-/// Which entity of the triggering event a position constraint applies to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PositionEntity {
@@ -23,9 +20,7 @@ pub enum PositionEntity {
     Target,
 }
 
-/// Coordinate axis to compare. The diagonal projections let a constraint
-/// describe a 45° line in the XY plane (e.g. `x - y > -490`), which an
-/// axis-aligned box can only approximate.
+/// Diagonals describe a 45° line in the XY plane (`x - y > -490`) that a box can only approximate
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PositionAxis {
@@ -37,10 +32,7 @@ pub enum PositionAxis {
     XPlusY,
 }
 
-/// Comparison applied to the axis value.
-///
-/// Exact float equality is intentionally not offered — use `Between` with a
-/// tight range instead.
+/// No exact float equality: use a tight `Between`
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "op")]
 pub enum PositionOp {
@@ -56,20 +48,13 @@ pub enum PositionOp {
     Lte {
         value: f32,
     },
-    /// Inclusive on both ends.
+    /// Inclusive
     Between {
         min: f32,
         max: f32,
     },
 }
 
-/// A single position constraint on a trigger.
-///
-/// ```toml
-/// position = [
-///   { entity = "source", axis = "x", op = "between", min = 100.0, max = 150.0 },
-/// ]
-/// ```
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PositionConstraint {
     pub entity: PositionEntity,
@@ -79,8 +64,7 @@ pub struct PositionConstraint {
 }
 
 impl PositionConstraint {
-    /// Evaluate against the event's source/target positions.
-    /// Missing position data fails the constraint.
+    /// Missing position data fails the constraint
     pub fn matches(&self, source: Option<Position>, target: Option<Position>) -> bool {
         let pos = match self.entity {
             PositionEntity::Source => source,
@@ -107,7 +91,7 @@ impl PositionConstraint {
     }
 }
 
-/// Check all constraints (AND semantics). An empty list always passes.
+/// AND; an empty list passes
 pub fn matches_position_constraints(
     constraints: &[PositionConstraint],
     source: Option<Position>,

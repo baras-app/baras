@@ -1,24 +1,18 @@
-//! Card sizes of the challenge overlay, shared by the renderer and the
-//! one-time move from Sized to Fit to a stored scale.
-
 use super::challenge::ChallengeLayout;
 use super::metric_layout::header_height;
 use super::settings::OverlaySettings;
 use crate::EDGE_MARGIN;
 use crate::frame_style::MAX_BORDER_WIDTH;
 
-/// Card width at 100% scale that fonts are sized for; narrower cards shrink them
+/// Narrower cards shrink fonts
 pub const CHALLENGE_NATURAL_WIDTH: f32 = 320.0;
 pub const CARD_SPACING: f32 = 8.0;
-/// Most player bars on one card
 pub const CARD_MAX_PLAYERS: usize = 8;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_FONT_SIZE: f32 = 13.0;
 const BASE_HEADER_FONT_SIZE: f32 = 12.0;
-/// Smaller than the header
 const BASE_DURATION_FONT_SIZE: f32 = 10.0;
 
-/// Sizes inside a card
 #[derive(Debug, Clone, Copy)]
 pub struct CardSizes {
     pub scale: f32,
@@ -26,14 +20,14 @@ pub struct CardSizes {
     pub duration_font_size: f32,
     pub font_size: f32,
     pub bar_height: f32,
-    /// Gap after every bar, also used around the title's line and the footer
+    /// Also used around the title's line and the footer
     pub spacing: f32,
     pub radius: f32,
     pub show_footer: bool,
 }
 
 impl CardSizes {
-    /// Sizes at `scale`; `bar_gap` stays in flat pixels
+    /// `bar_gap` stays in flat pixels
     pub fn new(scale: f32, font_scale: f32, bar_gap: f32, radius: f32, show_footer: bool) -> Self {
         let font_scale = font_scale * scale;
         Self {
@@ -48,7 +42,6 @@ impl CardSizes {
         }
     }
 
-    /// Bars and footer are slightly smaller than the configured font
     pub fn bar_font_size(&self) -> f32 {
         self.font_size - 2.0
     }
@@ -57,7 +50,6 @@ impl CardSizes {
         header_height(self.title_font_size, self.spacing, self.scale)
     }
 
-    /// A card with this many player bars
     pub fn card_height(&self, players: usize) -> f32 {
         let footer = if self.show_footer {
             self.bar_font_size() + self.spacing
@@ -68,7 +60,7 @@ impl CardSizes {
         self.title_height() + players * (self.bar_height + self.spacing) + footer
     }
 
-    /// Bars shrink with the window height; fonts are also limited by the card width
+    /// Fonts are also limited by the card width
     pub fn shrunk(self, bars: f32, fonts: f32) -> Self {
         Self {
             title_font_size: self.title_font_size * fonts,
@@ -83,11 +75,8 @@ impl CardSizes {
 }
 
 impl OverlaySettings {
-    /// Challenges once stretched full cards so the Sized to Fit count filled
-    /// the window. Cards now keep their scale and that count becomes `cards`;
-    /// the scale is multiplied by the old stretch, so those cards keep about
-    /// the size they had. Runs after `freeze_list_scales`, which stores the
-    /// scale it multiplies.
+    /// The old Sized to Fit count becomes `cards`, and the scale takes the old stretch so cards keep their size. Runs
+    /// after `freeze_list_scales`
     pub(super) fn migrate_challenge_scale(&mut self) {
         /// Old limits of the stretch with a reserved count
         const STRETCH: (f32, f32) = (0.8, 2.5);
@@ -126,7 +115,6 @@ mod tests {
         let mut s: OverlaySettings = toml::from_str(OLD).unwrap();
         s.migrate_legacy();
         let scale = s.list_scale("challenges").unwrap();
-        // Two full cards stretched into a tall window: bigger cards, both still fit
         assert!(scale > 1.0);
         let style = s.frame_style_for("challenges");
         let a = s.get_appearance("challenges");
@@ -139,7 +127,6 @@ mod tests {
         );
         assert!(2.0 * sizes.card_height(CARD_MAX_PLAYERS) + CARD_SPACING <= 700.0);
 
-        // Stored now: a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
         assert!(!saved.contains("visible_challenges"));
         assert_eq!(s.challenge_overlay.cards, 2);

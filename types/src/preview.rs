@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::OverlayType;
 
-/// Overlay a previewed timer/effect entry is shown on
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PreviewTarget {
     TimersA,
@@ -35,7 +34,6 @@ impl PreviewTarget {
         Self::Alerts,
     ];
 
-    /// The overlay this target previews on
     pub fn kind(&self) -> OverlayType {
         match self {
             Self::TimersA => OverlayType::TimersA,
@@ -73,14 +71,12 @@ impl PreviewTarget {
     }
 }
 
-/// An unsaved timer/effect draft reduced to what the overlays render
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlayPreviewRequest {
-    /// Display text (placeholders unresolved)
+    /// Placeholders unresolved
     pub text: String,
-    /// Alert text for the `Alerts` target (placeholders unresolved)
+    /// Placeholders unresolved
     pub alert_text: Option<String>,
-    /// When the `Alerts` target shows its text
     pub alert_timing: PreviewAlertTiming,
     pub duration_secs: f32,
     pub color: [u8; 4],
@@ -91,22 +87,21 @@ pub struct OverlayPreviewRequest {
     pub show_single_stack: bool,
     pub show_countdown: bool,
     pub stack_priority: bool,
-    /// Sample stack count; `None` for entries without stacks (timers)
+    /// `None` for entries without stacks (timers)
     pub stacks: Option<u8>,
     pub targets: Vec<PreviewTarget>,
-    /// Audio cues to play at their real timing; `None` when audio is disabled
+    /// `None` when audio is disabled
     pub audio: Option<PreviewAudio>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PreviewAudio {
     pub file: Option<String>,
-    /// Seconds before expiry the sound plays (0 = on expiry)
+    /// 0 = on expiry
     pub offset: u8,
-    /// Voice countdown starts at this many seconds remaining (0 = off)
+    /// 0 = off
     pub countdown_start: u8,
     pub countdown_voice: Option<String>,
-    /// Instant alert: the sound plays immediately, there is no countdown
     pub instant: bool,
 }
 
@@ -114,6 +109,5 @@ pub struct PreviewAudio {
 pub enum PreviewAlertTiming {
     Start,
     Expire,
-    /// Live "text (X.X)" countdown over the last N seconds
     Countdown(f32),
 }

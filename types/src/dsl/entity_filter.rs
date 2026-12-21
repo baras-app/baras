@@ -1,5 +1,3 @@
-//! Entity filter for effect and timer source/target matching
-
 use crate::EntitySelector;
 use serde::{Deserialize, Serialize};
 
@@ -7,48 +5,32 @@ use serde::{Deserialize, Serialize};
 // Entity Filter
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Filter for matching entities (used for both source and target filtering).
-///
-/// Shared between core (for timer/effect matching) and frontend (for UI editing).
-/// The actual matching logic lives in core since it requires runtime types.
+/// Matching lives in core since it needs runtime types
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntityFilter {
-    /// The local player only
     LocalPlayer,
-    /// Other players (not local player)
     #[serde(alias = "group_members_except_local")]
     OtherPlayers,
-    /// Any player (including local)
     #[serde(alias = "group_members")]
     AnyPlayer,
-    /// Any friendly player (PvP: local player's team; PvE: same as AnyPlayer)
+    /// PvE: same as AnyPlayer
     AnyFriendlyPlayer,
-    /// Any enemy player (PvP: opposing team; PvE: never matches)
+    /// PvE: never matches
     AnyEnemyPlayer,
-    /// Any companion (any player's)
     AnyCompanion,
-    /// Any player or companion
     AnyPlayerOrCompanion,
-    /// Any entity except local player (players, companions, NPCs)
     AnyExceptLocal,
-    /// The local player's current target
     CurrentTarget,
-    /// Boss NPCs specifically
     Boss,
-    /// Non-boss NPCs (trash mobs / adds)
     NpcExceptBoss,
-    /// Any NPC (boss or trash)
     AnyNpc,
-    /// Specific entities by selector (IDs, names, or roster aliases)
     Selector(Vec<EntitySelector>),
-    /// Any entity whatsoever
     #[default]
     Any,
 }
 
 impl EntityFilter {
-    /// Get a user-friendly label for this filter
     pub fn label(&self) -> &'static str {
         match self {
             Self::LocalPlayer => "Local Player",
@@ -68,27 +50,22 @@ impl EntityFilter {
         }
     }
 
-    /// Default for trigger source/target (any entity)
     pub fn default_any() -> Self {
         Self::Any
     }
 
-    /// Returns true if this filter matches anything (no restriction)
     pub fn is_any(&self) -> bool {
         matches!(self, Self::Any)
     }
 
-    /// Returns true if this is the LocalPlayer filter
     pub fn is_local_player(&self) -> bool {
         matches!(self, Self::LocalPlayer)
     }
 
-    /// Returns true if this is the Boss filter
     pub fn is_boss(&self) -> bool {
         matches!(self, Self::Boss)
     }
 
-    /// Check if this filter matches a specific NPC by class ID
     pub fn matches_npc_id(&self, npc_id: i64) -> bool {
         match self {
             Self::Selector(selectors) => selectors
@@ -99,7 +76,6 @@ impl EntityFilter {
         }
     }
 
-    /// Common options for source/target dropdowns (challenges)
     pub fn common_options() -> &'static [EntityFilter] {
         &[
             Self::Boss,
@@ -111,7 +87,6 @@ impl EntityFilter {
         ]
     }
 
-    /// Get the snake_case type name for serialization
     pub fn type_name(&self) -> &'static str {
         match self {
             Self::LocalPlayer => "local_player",
@@ -131,7 +106,6 @@ impl EntityFilter {
         }
     }
 
-    /// All filters for source field (timers/effects/triggers)
     pub fn source_options() -> &'static [EntityFilter] {
         &[
             Self::Any,
@@ -150,7 +124,6 @@ impl EntityFilter {
         ]
     }
 
-    /// All filters for target field (timers/effects/triggers)
     pub fn target_options() -> &'static [EntityFilter] {
         &[
             Self::Any,

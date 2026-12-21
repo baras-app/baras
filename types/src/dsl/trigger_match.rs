@@ -1,11 +1,8 @@
-//! Matching and inspection methods on [`Trigger`] that need no runtime types.
-
 use std::collections::HashSet;
 
 use super::*;
 
 impl Trigger {
-    /// Check if this trigger contains CombatStart (directly or nested in AnyOf).
     pub fn contains_combat_start(&self) -> bool {
         match self {
             Self::CombatStart => true,
@@ -14,8 +11,7 @@ impl Trigger {
         }
     }
 
-    /// Get the source filter from this trigger (for event-based triggers).
-    /// Returns `None` for triggers that don't have a source filter (treated as "any").
+    /// `None` = no source filter (any)
     pub fn source_filter(&self) -> Option<&EntityFilter> {
         match self {
             Self::AbilityCast { source, .. }
@@ -29,8 +25,7 @@ impl Trigger {
         }
     }
 
-    /// Get the target filter from this trigger (for event-based triggers).
-    /// Returns `None` for triggers that don't have a target filter (treated as "any").
+    /// `None` = no target filter (any)
     pub fn target_filter(&self) -> Option<&EntityFilter> {
         match self {
             Self::AbilityCast { target, .. }
@@ -49,11 +44,10 @@ impl Trigger {
     // Unified Trigger Matching (used by timers, phases, and counters)
     // ═══════════════════════════════════════════════════════════════════════════
 
-    /// Check if trigger matches an ability cast.
     pub fn matches_ability(&self, ability_id: u64, ability_name: Option<&str>) -> bool {
         match self {
             Self::AbilityCast { abilities, .. } => {
-                // Require explicit selectors - empty list matches nothing
+                // Empty list matches nothing
                 !abilities.is_empty() && abilities.iter().any(|s| s.matches(ability_id, ability_name))
             }
             Self::AnyOf { conditions } => conditions.iter().any(|c| c.matches_ability(ability_id, ability_name)),
@@ -61,11 +55,10 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches an effect being applied.
     pub fn matches_effect_applied(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
         match self {
             Self::EffectApplied { effects, .. } => {
-                // Require explicit selectors - empty list matches nothing
+                // Empty list matches nothing
                 !effects.is_empty() && effects.iter().any(|s| s.matches(effect_id, effect_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -75,11 +68,10 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches an effect being removed.
     pub fn matches_effect_removed(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
         match self {
             Self::EffectRemoved { effects, .. } => {
-                // Require explicit selectors - empty list matches nothing
+                // Empty list matches nothing
                 !effects.is_empty() && effects.iter().any(|s| s.matches(effect_id, effect_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -89,10 +81,7 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches damage taken from an ability.
-    ///
-    /// `defense_type_id` is 0 for a normal hit. When the trigger has a non-empty
-    /// `mitigation` list, the event only matches if its defense type is in that list.
+    /// `defense_type_id` is 0 for a normal hit
     pub fn matches_damage_taken(&self, ability_id: u64, ability_name: Option<&str>, defense_type_id: i64) -> bool {
         match self {
             Self::DamageTaken {
@@ -101,11 +90,11 @@ impl Trigger {
             | Self::DamageDealt {
                 abilities, mitigation, ..
             } => {
-                // Empty abilities = any ability; otherwise must match one selector
+                // Empty abilities = any
                 if !abilities.is_empty() && !abilities.iter().any(|s| s.matches(ability_id, ability_name)) {
                     return false;
                 }
-                // Empty mitigation list = any hit result
+                // Empty = any hit result
                 mitigation.is_empty() || mitigation.iter().any(|m| m.defense_type_id() == defense_type_id)
             }
             Self::AnyOf { conditions } => conditions
@@ -115,7 +104,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches healing taken from an ability.
     pub fn matches_healing_taken(&self, ability_id: u64, ability_name: Option<&str>) -> bool {
         match self {
             Self::HealingTaken { abilities, .. } => {
@@ -128,8 +116,7 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a threat modification event.
-    /// Empty `abilities` matches any ability. `threat_value` filters by exact value when set.
+    /// Empty `abilities` matches any ability
     pub fn matches_threat_modified(&self, ability_id: u64, ability_name: Option<&str>, value: f32) -> bool {
         match self {
             Self::ThreatModified {
@@ -148,8 +135,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger is or contains an `AnyPhaseChange` variant.
-    /// Used by the timer system for cancel trigger matching on phase changes.
     pub fn is_any_phase_change(&self) -> bool {
         match self {
             Self::AnyPhaseChange => true,
@@ -158,7 +143,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a phase being entered.
     pub fn matches_phase_entered(&self, phase_id: &str) -> bool {
         match self {
             Self::PhaseEntered {
@@ -169,7 +153,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a phase ending.
     pub fn matches_phase_ended(&self, phase_id: &str) -> bool {
         match self {
             Self::PhaseEnded {
@@ -180,11 +163,7 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a counter reaching a specific value.
-    ///
-    /// Fires when `new_value` equals the target value and `old_value` was
-    /// different — i.e., the counter just arrived at that value, regardless
-    /// of whether it got there via increment or decrement.
+    /// Fires on arriving at the value, by increment or decrement
     pub fn matches_counter_reaches(&self, counter_id: &str, old_value: u32, new_value: u32) -> bool {
         match self {
             Self::CounterReaches {
@@ -198,7 +177,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a counter value changing (any change).
     pub fn matches_counter_changes(&self, counter_id: &str) -> bool {
         match self {
             Self::CounterChanges {
@@ -209,7 +187,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches another effect's charges changing.
     pub fn matches_charges_changed(
         &self,
         effect_id: u64,
@@ -236,7 +213,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches this effect's own charges changing.
     pub fn matches_self_charges_changed(&self, old_charges: u8, new_charges: u8) -> bool {
         match self {
             Self::SelfChargesChanged { direction } => match direction {
@@ -252,9 +228,7 @@ impl Trigger {
         }
     }
 
-    /// Check if the TimeElapsed condition is met: combat time >= threshold.
-    /// Unlike `matches_time_elapsed`, this is a simple state check, not a
-    /// threshold-crossing detector. Safe to call repeatedly — callers handle dedup.
+    /// State check, not threshold crossing; callers dedup
     pub fn is_time_elapsed_met(&self, combat_secs: f32) -> bool {
         match self {
             Self::TimeElapsed { secs } => combat_secs >= *secs,
@@ -263,10 +237,7 @@ impl Trigger {
         }
     }
 
-    /// Check if this trigger's combat-time condition is met.
-    /// Treats CombatStart as TimeElapsed { secs: 0 } — both are just
-    /// "fire when combat has been running >= threshold seconds."
-    /// Safe to call repeatedly; callers handle deduplication.
+    /// CombatStart counts as TimeElapsed { secs: 0 }; callers dedup
     pub fn is_combat_time_met(&self, combat_secs: f32) -> bool {
         match self {
             Self::CombatStart => combat_secs >= 0.0,
@@ -276,9 +247,6 @@ impl Trigger {
         }
     }
 
-    /// Returns the combat-time threshold in seconds for this trigger.
-    /// CombatStart = 0.0, TimeElapsed = configured secs.
-    /// Returns None for non-combat-time triggers.
     pub fn combat_time_threshold(&self) -> Option<f32> {
         match self {
             Self::CombatStart => Some(0.0),
@@ -287,8 +255,7 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches time elapsed crossing a threshold.
-    /// Used by the phase system where one-shot threshold detection is needed.
+    /// One-shot threshold crossing, for phases
     pub fn matches_time_elapsed(&self, old_secs: f32, new_secs: f32) -> bool {
         match self {
             Self::TimeElapsed { secs } => old_secs < *secs && new_secs >= *secs,
@@ -297,7 +264,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a timer expiring.
     pub fn matches_timer_expires(&self, timer_id: &str) -> bool {
         match self {
             Self::TimerExpires { timer_id: trigger_id } => trigger_id == timer_id,
@@ -306,7 +272,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a timer starting.
     pub fn matches_timer_started(&self, timer_id: &str) -> bool {
         match self {
             Self::TimerStarted { timer_id: trigger_id } => trigger_id == timer_id,
@@ -315,7 +280,6 @@ impl Trigger {
         }
     }
 
-    /// Check if trigger matches a timer being canceled.
     pub fn matches_timer_canceled(&self, timer_id: &str) -> bool {
         match self {
             Self::TimerCanceled { timer_id: trigger_id } => trigger_id == timer_id,
@@ -324,12 +288,8 @@ impl Trigger {
         }
     }
 
-    /// Check if this trigger contains variants that are unsupported for shields.
-    ///
-    /// Shield triggers are evaluated against the post-emission `GameSignal` vec
-    /// (including synthesized `TimerStarted`/`TimerExpired`/`TimerCanceled` from
-    /// the timer feedback loop). `CombatStart` and `TimeElapsed` are time-based
-    /// and never produce a signal, so they will silently never fire.
+    /// Shield triggers run on the emitted `GameSignal`s; time-based CombatStart/TimeElapsed emit none and would never
+    /// fire
     pub fn contains_unsupported_for_shields(&self) -> Option<&'static str> {
         match self {
             Self::CombatStart => Some("combat_start"),
@@ -344,10 +304,7 @@ impl Trigger {
         }
     }
 
-    /// Check if this trigger contains variants that are unsupported for counters/phases.
-    ///
-    /// `TargetSet`, `TimeElapsed`, and charge triggers only work in the timer/modifier
-    /// systems. Using them on counters or phases will silently never fire.
+    /// `TargetSet`, `TimeElapsed` and charge triggers only work for timers/modifiers
     pub fn contains_unsupported_for_counters_phases(&self) -> Option<&'static str> {
         match self {
             Self::TargetSet { .. } => Some("target_set"),
@@ -364,7 +321,6 @@ impl Trigger {
         }
     }
 
-    /// Check if this trigger contains variants that are unsupported for victory triggers.
     pub fn contains_unsupported_for_victory(&self) -> Option<&'static str> {
         match self {
             Self::TimeElapsed { .. } => Some("time_elapsed"),
@@ -381,7 +337,6 @@ impl Trigger {
         }
     }
 
-    /// Whether this trigger is or contains (via AnyOf) `combat_end`.
     pub fn contains_combat_end(&self) -> bool {
         match self {
             Self::CombatEnd => true,
@@ -390,8 +345,6 @@ impl Trigger {
         }
     }
 
-    /// Collect all timer IDs referenced by this trigger (recursively for AnyOf).
-    /// Returns TimerExpires, TimerStarted, and TimerCanceled timer_id values.
     pub fn collect_timer_refs(&self, out: &mut HashSet<String>) {
         match self {
             Self::TimerExpires { timer_id } | Self::TimerStarted { timer_id } | Self::TimerCanceled { timer_id } => {

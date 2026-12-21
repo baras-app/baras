@@ -1,5 +1,3 @@
-//! Raid debuff matrix: the standard debuffs a group keeps on enemies, per target
-
 use serde::{Deserialize, Serialize};
 
 /// Damage type ids as logged
@@ -12,7 +10,6 @@ const INTERNAL: i64 = 836045448940876;
 /// a debuff raises it
 type RaisesHit = fn(&str, i64) -> bool;
 
-/// The standardized enemy debuffs; several abilities apply each one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RaidDebuff {
@@ -95,9 +92,8 @@ impl RaidDebuff {
         }
     }
 
-    /// The damage it raises on its target, where the log tells that kind of
-    /// hit apart: its label and the test on a hit. None for the rest (area
-    /// damage, healing and the offense debuffs).
+    /// Where the log tells that kind of hit apart: its label and the test. None for area damage, healing and offense
+    /// debuffs
     fn boost(self) -> Option<(&'static str, RaisesHit)> {
         let boost: (&'static str, RaisesHit) = match self {
             Self::Sundered => ("kinetic and energy", |_, d| matches!(d, KINETIC | ENERGY)),
@@ -111,12 +107,11 @@ impl RaidDebuff {
         Some(boost)
     }
 
-    /// The kind of damage it raises, as a label; None where the log cannot tell
+    /// None where the log cannot tell
     pub fn boosts(self) -> Option<&'static str> {
         self.boost().map(|b| b.0)
     }
 
-    /// Whether it raises a hit of this attack type and damage type id
     pub fn raises(self, attack_type: &str, dmg_type: i64) -> bool {
         self.boost().is_some_and(|b| (b.1)(attack_type, dmg_type))
     }
@@ -130,7 +125,6 @@ impl RaidDebuff {
     }
 }
 
-/// One player's applications of a debuff through one ability.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RaidDebuffSource {
     pub name: String,
@@ -139,33 +133,28 @@ pub struct RaidDebuffSource {
     pub count: u32,
 }
 
-/// A debuff that was on a target at some point.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RaidDebuffCell {
     pub debuff: RaidDebuff,
-    /// Share of the target's time in the fight, 0-100
+    /// 0-100
     pub uptime_pct: f32,
-    /// When it was up: merged (start, end) combat seconds
+    /// Merged (start, end) combat seconds
     pub windows: Vec<(f32, f32)>,
-    /// Most applications first
     pub sources: Vec<RaidDebuffSource>,
 }
 
-/// An enemy and the raid debuffs it carried. Same-named enemies share a row:
-/// a debuff counts as up while it is on at least one of them.
+/// Same-named enemies share a row: a debuff counts as up while on at least one
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RaidDebuffTarget {
     pub name: String,
     pub is_boss: bool,
-    /// Time from first seen to last seen (or death), within the queried range
+    /// First seen to last seen (or death), within the queried range
     pub present_secs: f32,
-    /// Only the debuffs that were applied
     pub cells: Vec<RaidDebuffCell>,
     /// Only the debuffs with a `boosts` kind the group dealt to this enemy
     pub worth: Vec<RaidDebuffWorth>,
 }
 
-/// The group's damage on one enemy of the kind a debuff raises.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RaidDebuffWorth {
     pub debuff: RaidDebuff,
@@ -178,7 +167,6 @@ pub struct RaidDebuffWorth {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RaidDebuffReport {
     pub targets: Vec<RaidDebuffTarget>,
-    /// Per debuff, the discipline GUIDs that apply it: allowed by the game
-    /// data and seen doing so in real logs
+    /// Allowed by game data and seen in real logs
     pub able: Vec<(RaidDebuff, Vec<i64>)>,
 }

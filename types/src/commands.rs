@@ -1,5 +1,3 @@
-//! Request and response shapes of the Tauri commands
-
 mod encounters;
 mod overlay;
 mod session;

@@ -1,5 +1,3 @@
-//! Notes, combat time, ability cast and operation timer overlays
-
 use crate::Color;
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
@@ -8,14 +6,10 @@ use serde::{Deserialize, Serialize};
 // Notes Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the encounter notes overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NotesOverlayConfig {
-    /// Font size for notes text (default 14)
     #[serde(default = "default_notes_font_size")]
     pub font_size: u8,
-    /// Font color for notes text
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
     #[serde(default)]
@@ -40,23 +34,16 @@ impl Default for NotesOverlayConfig {
 // Combat Time Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the standalone combat time overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CombatTimeOverlayConfig {
-    /// Whether to show the "Combat Time" title and separator
     #[serde(default = "default_true")]
     pub show_title: bool,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// Font color (RGBA)
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    /// When true, background shrinks to fit content
     #[serde(default)]
     pub dynamic_background: bool,
-    /// When true, overlay clears when combat ends; otherwise keeps last time
     #[serde(default = "default_true")]
     pub clear_after_combat: bool,
 }
@@ -77,26 +64,19 @@ impl Default for CombatTimeOverlayConfig {
 // Ability Cast Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the recently-cast abilities overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AbilityCastOverlayConfig {
-    /// Seconds after which a cast is removed from the list
     #[serde(default = "default_ability_cast_prune_secs")]
     pub prune_secs: f32,
-    /// Pre-Scale icon size in pixels; read once by `migrate_icon_size`
     #[serde(default, skip_serializing, rename = "icon_size")]
     pub legacy_icon_size: Option<u8>,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// Font color (RGBA)
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    /// When true, background shrinks to fit content
     #[serde(default)]
     pub dynamic_background: bool,
-    /// When true, rows anchor to the bottom edge with the newest cast lowest
+    /// Newest cast lowest
     #[serde(default)]
     pub stack_from_bottom: bool,
 }
@@ -104,7 +84,7 @@ pub struct AbilityCastOverlayConfig {
 fn default_ability_cast_prune_secs() -> f32 {
     10.0
 }
-/// Icon size of the Ability Cast overlay at 100% scale
+/// At 100% scale
 pub const ABILITY_CAST_ICON_SIZE: f32 = 24.0;
 
 impl Default for AbilityCastOverlayConfig {
@@ -124,20 +104,14 @@ impl Default for AbilityCastOverlayConfig {
 // Operation Timer Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for the operation timer overlay (persistent timer across encounters)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OperationTimerOverlayConfig {
-    /// Whether to show the title (operation name or "Op Timer") and separator
     #[serde(default = "default_true")]
     pub show_title: bool,
-    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// Font color (RGBA)
-    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    /// When true, background shrinks to fit content
     #[serde(default)]
     pub dynamic_background: bool,
 }

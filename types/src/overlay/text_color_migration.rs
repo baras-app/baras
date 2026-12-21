@@ -1,15 +1,10 @@
-//! One-time move of the old per-overlay font colors into `FrameStyle::text_color`.
-
 use super::kind::MetricType;
 use super::settings::OverlaySettings;
 use crate::Color;
 use crate::appearance::overlay_colors::WHITE;
 
 impl OverlaySettings {
-    /// The most common old font color becomes the global text color, so a
-    /// preset applied to every overlay stays one value; the others become
-    /// overrides. Labels that matched their overlay's text follow it from now on.
-    /// Idempotent: the legacy fields are consumed and never written back.
+    /// The most common old color becomes global so a preset stays one value; others become overrides. Idempotent
     pub(super) fn migrate_text_color(&mut self) {
         let mut legacy: Vec<(&str, Option<Color>)> = MetricType::keys()
             .chain(["challenges"])
@@ -66,7 +61,6 @@ mod tests {
 
     #[test]
     fn preset_color_on_every_overlay_becomes_the_global() {
-        // What applying Parsec wrote, with one overlay changed afterwards
         let gold = "font_color = [255, 214, 80, 255]\n";
         let mut old = String::new();
         for key in MetricType::keys().chain(["challenges"]) {

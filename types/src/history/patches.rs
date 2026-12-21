@@ -1,10 +1,5 @@
-//! Game patch start dates, shared by core (version of a log) and the
-//! History views (patch boundaries). Keep sorted ascending.
-
-/// `(start, version)`, ascending. Dates from the official patch notes.
-/// A start is a local `YYYY-MM-DD`, or a UTC `YYYY-MM-DDTHH:MM` when the hour
-/// matters: the start of the maintenance that deploys the patch (nobody logs
-/// during the downtime, so anything after it is the new patch).
+/// A start is a local `YYYY-MM-DD`, or UTC `YYYY-MM-DDTHH:MM` at the patch maintenance start (nobody logs during
+/// downtime)
 pub const PATCHES: &[(&str, &str)] = &[
     ("2022-02-15", "7.0"),
     ("2022-08-02", "7.1"),

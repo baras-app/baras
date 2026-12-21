@@ -1,7 +1,6 @@
 use super::settings::OverlaySettings;
 use serde::{Deserialize, Serialize};
 
-/// Payload of the `overlay-step` event: a config change made by a move-mode stepper
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OverlayStepPatch {
@@ -20,7 +19,7 @@ impl OverlayStepPatch {
         }
     }
 
-    /// Whether both patches set the same value, so the later one replaces the earlier
+    /// So the later one replaces the earlier
     pub fn same_target(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Scale { key: a, .. }, Self::Scale { key: b, .. }) => a == b,

@@ -1,14 +1,10 @@
-//! Operation runs: the pulls of one log in one area at one difficulty, split
-//! after the final boss dies. Derived from recorded pulls at query time;
-//! only the user's tags and note are stored (see `RunMeta`).
+//! Split after the final boss dies; derived at query time, only the user's tags and note are stored (`RunMeta`)
 
 use serde::{Deserialize, Serialize};
 
 use super::{PullRow, Totals};
 
-/// Milliseconds for a `%Y-%m-%dT%H:%M:%S` local timestamp taken at face value
-/// (the convention `PullRow::start_ms` uses). No calendar crate: days since
-/// the epoch via the civil-from-days inverse.
+/// Local timestamp taken at face value, like `PullRow::start_ms`; civil-from-days, no calendar crate
 pub fn iso_to_ms(iso: &str) -> Option<i64> {
     let (date, time) = iso.split_once('T')?;
     let mut d = date.split('-').map(|s| s.parse::<i64>().ok());
@@ -25,65 +21,54 @@ pub fn iso_to_ms(iso: &str) -> Option<i64> {
     Some(((days * 86_400) + h * 3600 + mi * 60 + s) * 1000)
 }
 
-/// A player crossed the area's `[area.timer_start]` region. One per area
-/// visit, recorded with the log's pulls so timed runs survive a re-parse.
+/// One per area visit, recorded with the pulls so timed runs survive a re-parse
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimerStart {
     pub area_id: i64,
     pub difficulty_id: i64,
-    /// ISO 8601 local time
+    /// Local time
     pub time: String,
 }
 
 /// NPC log ids are `<server process><9-digit spawn counter>`
 pub const NPC_COUNTER_SPAN: i64 = 1_000_000_000;
 
-/// One stay in an instanced area (an `AreaEntered` carrying a difficulty),
-/// with what its NPC ids say about which server instance it was. Recorded
-/// with the log's pulls; runs are stitched from these at query time.
+/// An `AreaEntered` carrying a difficulty, with NPC-id evidence of which server instance it was
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct InstanceVisit {
     pub area_id: i64,
     pub difficulty_id: i64,
-    /// ISO 8601 local time
+    /// Local time
     pub entered: String,
-    /// Area, difficulty and server as logged, enough to replay the entry
-    /// for a later log that starts without one
+    /// Enough to replay the entry for a later log that starts without one
     #[serde(default)]
     pub area_name: String,
     #[serde(default)]
     pub difficulty: String,
     #[serde(default)]
     pub server: String,
-    /// Server process hosting the instance (`npc id / NPC_COUNTER_SPAN`);
-    /// 0 until an NPC is seen. A different prefix is a different instance,
-    /// the same prefix is not proof of the same one.
+    /// `npc id / NPC_COUNTER_SPAN`; 0 until an NPC is seen. A different prefix is a different instance; the same is no
+    /// proof
     #[serde(default)]
     pub prefix: i64,
-    /// Lowest and highest spawn counter seen. The counter only climbs within
-    /// a process, so an id at or below an earlier visit's `max_ctr` existed
-    /// before that visit ended.
+    /// The counter only climbs within a process: an id at or below an earlier visit's `max_ctr` existed before it ended
     #[serde(default)]
     pub min_ctr: i64,
     #[serde(default)]
     pub max_ctr: i64,
-    /// ISO 8601 local time the instance was left: the next area entry, else
-    /// the log's last combat end. Empty in history written before it existed.
+    /// Local time: the next area entry, else the last combat end. Empty in older history
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub left: String,
-    /// Class ids of NPCs killed outside boss encounters. The same class
-    /// dying again in a later visit can mean a reset (see `InstanceLineage`).
+    /// The same class dying again in a later visit can mean a reset (see `InstanceLineage`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trash: Vec<i64>,
-    /// Class ids of the NPCs of killed bosses. A killed boss never comes
-    /// back, so one dying again in a later visit means a reset.
+    /// A killed boss never comes back, so one dying again later means a reset
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bosses: Vec<i64>,
 }
 
 impl InstanceVisit {
-    /// Fold one NPC log id into the visit. Ids from another process (never
-    /// observed inside an instance) are ignored.
+    /// Ids from another process (never seen inside an instance) are ignored
     pub fn observe_npc(&mut self, log_id: i64) {
         let (prefix, ctr) = (log_id / NPC_COUNTER_SPAN, log_id % NPC_COUNTER_SPAN);
         if self.prefix == 0 {
@@ -95,9 +80,7 @@ impl InstanceVisit {
     }
 }
 
-/// One distinct `AreaEntered` of a log: the area and the difficulty it was
-/// entered at (0 and empty for open world, and for the first of the two
-/// entry lines an instance logs).
+/// 0 and empty for open world, and for the first of the two entry lines an instance logs
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct AreaSeen {
     pub area_id: i64,
@@ -108,26 +91,20 @@ pub struct AreaSeen {
     pub difficulty: String,
 }
 
-/// How a log relates to the one before it, and where it left off for the
-/// one after it.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct LogContinuity {
-    /// Started without an `AreaEntered` line: the game resumed logging after
-    /// a crash or disconnect
+    /// The game resumed logging after a crash or disconnect
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mid_start: bool,
     /// Filename of the log whose area and player this one resumed
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resumed_from: Option<String>,
-    /// The area the log ended in when that is not an instanced visit (open
-    /// world, fleet, stronghold), with the NPC ids seen there. None while
-    /// inside an instance: the last of `visits` is then where it ended.
+    /// Non-instanced area the log ended in, with NPC ids seen; None inside an instance (last of `visits`)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roaming: Option<InstanceVisit>,
 }
 
-/// User-owned per-run metadata, keyed like a pull by `filename#start_ms` of
-/// the run's first pull.
+/// Keyed like a pull by `filename#start_ms` of the run's first pull
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunMeta {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -145,44 +122,36 @@ impl RunMeta {
     }
 }
 
-/// Timed-run clock for one run.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunTimer {
-    /// ISO 8601 start of the clock
     pub started: String,
     /// No start region was crossed (or recorded); the clock runs from the first pull
     pub from_first_pull: bool,
-    /// Clock at the final-boss kill, or at the last pull's end while the run
-    /// is not cleared
+    /// At the final-boss kill, else the last pull's end
     pub elapsed_secs: i64,
-    /// Achievement limit from the area definition; None when the area has no
-    /// timed run
+    /// None when the area has no timed run
     pub limit_secs: Option<u32>,
-    /// Full clear within the limit; None when there is no limit
+    /// None when there is no limit
     pub achieved: Option<bool>,
 }
 
-/// One run as listed in the rail.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunSummary {
     pub filename: String,
-    /// Log path, present only when the file still exists on disk
+    /// Only when the file still exists on disk
     pub path: Option<String>,
-    /// No path because the log is compressed in the archive; restoring it
-    /// brings the path back
+    /// Compressed in the archive; restoring brings the path back
     #[serde(default)]
     pub archived: bool,
     /// `start_ms` of the first pull: the run's stable key
     pub start_ms: i64,
     pub character: String,
-    /// Logging character's discipline on this run, with icon names
     pub discipline: Option<String>,
     pub discipline_icon: Option<String>,
     /// "Tank" | "Healer" | "Dps"
     #[serde(default)]
     pub role: Option<String>,
     pub role_icon: Option<String>,
-    /// Server display name and patch live at the time
     #[serde(default)]
     pub server: String,
     #[serde(default)]
@@ -210,12 +179,10 @@ pub struct RunSummary {
     /// Operations: every required boss killed. Flashpoints: final boss killed
     pub cleared: bool,
     pub deaths: u32,
-    /// Logging character's deaths
     pub my_deaths: u32,
     /// Seconds in boss combat / from first pull start to last pull end
     pub pull_secs: i64,
     pub span_secs: i64,
-    /// First instance entry to the final kill (cleared) or the last exit;
     /// None when the history predates visit exits
     #[serde(default)]
     pub instance_secs: Option<i64>,
@@ -229,7 +196,6 @@ pub struct RunSummary {
     pub hidden: bool,
 }
 
-/// Points one pull of the open log at the run it belongs to
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunLink {
     pub encounter_id: u64,
@@ -242,11 +208,9 @@ pub struct RunLink {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunList {
     pub runs: Vec<RunSummary>,
-    /// Every tag used on any run, for the tag picker
     pub tags: Vec<String>,
 }
 
-/// One boss of a run, in definition order (unknown bosses after).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunBoss {
     pub name: String,
@@ -259,11 +223,9 @@ pub struct RunBoss {
     pub best_hp_pct: Option<f32>,
     pub phase: Option<String>,
     pub deaths: u32,
-    /// Not pulled in this run
     pub skipped: bool,
 }
 
-/// One player across the run's boss pulls and trash fights.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunPlayer {
     pub name: String,
@@ -280,13 +242,11 @@ pub struct RunPlayer {
     pub first_deaths: u32,
     pub boss: Totals,
     pub trash: Totals,
-    /// Seconds of the boss pulls and trash fights they were in
     pub combat_secs: i64,
     /// Deaths per boss, aligned with `RunDetail::bosses`
     pub deaths_by_boss: Vec<u32>,
 }
 
-/// One trash fight of a run, for the timeline
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrashFight {
     pub start_ms: i64,
@@ -294,7 +254,6 @@ pub struct TrashFight {
     pub deaths: u32,
 }
 
-/// One discipline a player appeared as, with icon names
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlayerSpec {
     pub discipline: String,
@@ -307,7 +266,6 @@ pub struct RunDetail {
     pub run: RunSummary,
     pub bosses: Vec<RunBoss>,
     pub players: Vec<RunPlayer>,
-    /// The run's pulls, chronological
     pub pulls: Vec<PullRow>,
     /// Who died first in each pull, aligned with `pulls`
     #[serde(default)]
@@ -315,11 +273,9 @@ pub struct RunDetail {
     /// Their item rating on that pull, aligned with `first_deaths` (8.0+)
     #[serde(default)]
     pub first_death_ratings: Vec<Option<u16>>,
-    /// Trash fights in the run's window, chronological
     #[serde(default)]
     pub trash: Vec<TrashFight>,
-    /// Start of the run's window (first instance entry, or the previous
-    /// run's final kill); its length is `run.instance_secs`
+    /// First instance entry, or the previous run's final kill
     #[serde(default)]
     pub entered_ms: Option<i64>,
 }

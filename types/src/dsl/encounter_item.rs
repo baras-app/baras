@@ -1,5 +1,3 @@
-//! Editable parts of a boss encounter and the per-kind lookups the Encounter Builder needs
-
 use std::fmt;
 use std::str::FromStr;
 
@@ -10,7 +8,6 @@ use crate::{
     PhaseDefinition,
 };
 
-/// One editable part of a boss encounter, as the Encounter Builder sends it
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "item_type", rename_all = "snake_case")]
 pub enum EncounterItem {
@@ -21,7 +18,7 @@ pub enum EncounterItem {
     Entity(EntityDefinition),
 }
 
-/// The `item_type` tag of an [`EncounterItem`], also the snippet's table name
+/// Also the snippet's table name
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EncounterItemKind {
     Timer,
@@ -42,7 +39,6 @@ impl EncounterItemKind {
         }
     }
 
-    /// Capitalized name for messages
     pub fn label(self) -> &'static str {
         match self {
             Self::Timer => "Timer",
@@ -76,8 +72,7 @@ impl FromStr for EncounterItemKind {
 }
 
 impl EncounterItem {
-    /// Get the unique identifier for this item.
-    /// Most types use `id` field, Entity uses `name`.
+    /// Entity uses `name`, the rest `id`
     pub fn id(&self) -> &str {
         match self {
             Self::Timer(t) => &t.id,
@@ -130,7 +125,6 @@ impl BossEncounterDefinition {
         }
     }
 
-    /// Whether the boss holds an item equal to `item`
     pub fn contains_item(&self, item: &EncounterItem) -> bool {
         match item {
             EncounterItem::Timer(t) => self.timers.contains(t),
@@ -141,7 +135,7 @@ impl BossEncounterDefinition {
         }
     }
 
-    /// Removes every item of `kind` with this ID; false when none was there
+    /// False when none was there
     pub fn remove_item(&mut self, kind: EncounterItemKind, id: &str) -> bool {
         match kind {
             EncounterItemKind::Timer => retain_changed(&mut self.timers, |t| t.id != id),
@@ -152,7 +146,7 @@ impl BossEncounterDefinition {
         }
     }
 
-    /// Replaces the item stored under `id` (an entity's old name on rename); false when there is none
+    /// `id` is an entity's old name on rename; false when there is none
     pub fn replace_item(&mut self, id: &str, item: EncounterItem) -> bool {
         match item {
             EncounterItem::Timer(t) => replace_first(&mut self.timers, t, |x| x.id == id),
@@ -163,7 +157,6 @@ impl BossEncounterDefinition {
         }
     }
 
-    /// Replaces the item with the same kind and ID, or appends it
     pub fn upsert_item(&mut self, item: EncounterItem) {
         if self.has_item(item.kind(), item.id()) {
             let id = item.id().to_string();

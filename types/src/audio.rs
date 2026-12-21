@@ -1,19 +1,14 @@
-//! Sound picker and audio settings
-
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
-/// Audio `file` value meaning "play nothing" (countdown voice only), as opposed to an
-/// unset file, which falls back to speaking the entry's name
+/// Plays nothing (countdown voice only); an unset file speaks the entry's name instead
 pub const NO_SOUND: &str = "none";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sound Picker
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// A grouped set of available sound files for the audio picker UI.
-/// `folder` is the bundled subdirectory under `assets/`, also used
-/// as the persisted prefix (e.g. `"sounds/Alert.mp3"`).
+/// `folder` is the bundled subdirectory under `assets/`, also the persisted prefix (`"sounds/Alert.mp3"`)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SoundCategory {
     pub name: String,
@@ -21,19 +16,16 @@ pub struct SoundCategory {
     pub files: Vec<String>,
 }
 
-/// Audio settings for timer alerts and countdowns
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioSettings {
-    /// Master enable for all audio
     #[serde(default = "default_true")]
     pub enabled: bool,
 
-    /// Volume level (0-200; 100 = natural loudness, above amplifies)
+    /// 0-200; 100 = natural loudness, above amplifies
     #[serde(default = "default_audio_volume")]
     pub volume: u8,
 
-    /// Enable TTS fallback for alerts without a sound file and countdowns
-    /// without a voice pack
+    /// For alerts without a sound file and countdowns without a voice pack
     #[serde(default = "default_true", alias = "alerts_enabled")]
     pub tts_enabled: bool,
 }

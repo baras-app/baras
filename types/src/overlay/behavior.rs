@@ -1,5 +1,3 @@
-//! When overlays show at all, and how every overlay animates; independent of profiles
-
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
@@ -7,18 +5,14 @@ use serde::{Deserialize, Serialize};
 pub struct OverlayBehavior {
     #[serde(default = "default_true")]
     pub overlays_visible: bool,
-    /// Auto-hide overlays when not in a live session (historical, logged out, etc.)
     #[serde(default)]
     pub hide_when_not_live: bool,
-    /// Auto-hide overlays when local player is in a conversation
     #[serde(default)]
     pub hide_during_conversations: bool,
-    /// One-shot overlay animations: the cooldown ready pulse and the timer
-    /// emphasis flash. Off unless the user opts in
+    /// Cooldown ready pulse and timer emphasis flash; opt-in
     #[serde(default)]
     pub animations: bool,
-    /// Countdown dimming over icons with a duration (effects, cooldowns, DoT
-    /// tracker, boss health, raid frames)
+    /// Effects, cooldowns, DoT tracker, boss health, raid frames
     #[serde(default = "default_true")]
     pub icon_wipe: bool,
 }

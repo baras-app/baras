@@ -1,12 +1,9 @@
-//! One-time move of the old per-overlay background opacities into `frame_overrides`.
-
 use serde::Deserialize;
 
 use super::kind::MetricType;
 use super::settings::OverlaySettings;
 
-/// Pre-`frame_overrides` per-overlay opacities, flattened into `OverlaySettings`
-/// so they read from their old keys; never written back
+/// Flattened into `OverlaySettings` to read from their old keys; never written back
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct LegacyOpacities {
@@ -34,8 +31,7 @@ pub struct LegacyOpacities {
 }
 
 impl OverlaySettings {
-    /// An overlay whose old opacity differed from the global one gets an override.
-    /// The raid and legacy effects overlays never drew this background, so theirs are dropped.
+    /// The raid and legacy effects overlays never drew this background, so theirs are dropped
     pub(super) fn migrate_opacities(&mut self) {
         let old = std::mem::take(&mut self.legacy_opacities);
         let global = self.frame_style.opacity;
@@ -79,7 +75,6 @@ mod tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         assert_eq!(s.frame_overrides["timers_a"].opacity, Some(120));
-        // Same as global: no override; raid never drew it
         assert!(s.frame_overrides.get("dps").is_none_or(|o| o.opacity.is_none()));
         assert!(!s.frame_overrides.contains_key("raid"));
 
