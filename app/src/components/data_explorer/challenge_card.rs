@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use super::copy_summary::CopyChallengeButton;
 
 use crate::components::PlayerName;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::encounter_types::{ChallengePlayerSummary, ChallengeSummary};
 use crate::components::overview_table::pct_tier;
 use baras_types::{ChallengeRating, ChallengeRatings, formatting, percentile_label};
@@ -167,12 +167,7 @@ fn card(
                                     }
                                     span { class: "challenge-player-name",
                                         if let Some((role, class, discipline)) = player_icons.get(&player.name) {
-                                            if let Some(asset) = role.as_deref().and_then(get_role_icon) {
-                                                img { class: "role-icon", src: *asset, alt: "" }
-                                            }
-                                            if let Some(asset) = class.as_deref().and_then(get_class_icon) {
-                                                img { class: "class-icon", src: *asset, title: "{discipline}", alt: "" }
-                                            }
+                                            SpecIcons { role: role.clone(), icon: class.clone(), class_look: true, title: discipline.clone() }
                                         }
                                         PlayerName { name: player.name.clone() }
                                     }

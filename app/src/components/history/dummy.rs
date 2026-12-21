@@ -17,7 +17,7 @@ use super::scroll::use_paged;
 use super::toolbar::PatchSelect;
 use crate::api;
 use crate::components::PlayerName;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::overview_table::pct_tier;
 use crate::components::sort::{SortTh, use_sort};
@@ -145,12 +145,7 @@ fn discipline_cell(role_icon: Option<&str>, icon: Option<&str>, name: &str) -> E
     rsx! {
         td {
             span { class: "pull-discipline",
-                if let Some(icon) = role_icon.and_then(get_role_icon) {
-                    img { class: "role-icon", src: *icon, alt: "" }
-                }
-                if let Some(icon) = icon.and_then(get_class_icon) {
-                    img { class: "discipline-icon", src: *icon, alt: "" }
-                }
+                SpecIcons { role: role_icon.map(str::to_string), icon: icon.map(str::to_string) }
                 "{name}"
             }
         }

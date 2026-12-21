@@ -151,3 +151,24 @@ pub fn get_role_icon(icon_name: &str) -> Option<&'static Asset> {
         _ => None,
     }
 }
+
+/// Role icon then discipline icon, from their icon file names. `class_look` sizes the discipline
+/// icon as `class-icon` (explorer cards) instead of `discipline-icon` (history tables)
+#[component]
+pub fn SpecIcons(
+    role: Option<String>,
+    icon: Option<String>,
+    #[props(default)] class_look: bool,
+    #[props(default)] title: Option<String>,
+) -> Element {
+    let role = role.as_deref().and_then(get_role_icon);
+    let icon = icon.as_deref().and_then(get_class_icon);
+    rsx! {
+        if let Some(src) = role {
+            img { class: "role-icon", src: *src, alt: "" }
+        }
+        if let Some(src) = icon {
+            img { class: if class_look { "class-icon" } else { "discipline-icon" }, src: *src, title, alt: "" }
+        }
+    }
+}

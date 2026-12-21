@@ -6,7 +6,7 @@ use baras_types::formatting;
 use baras_types::history::{RunBoss, RunPlayer, Totals};
 
 use crate::components::PlayerName;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::sort::{SortTh, use_sort};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -76,12 +76,7 @@ fn PlayerCell(p: RunPlayer) -> Element {
         span { class: "pull-discipline",
             for spec in p.specs.iter() {
                 span { class: "run-player-spec", title: "{spec.discipline}",
-                    if let Some(icon) = get_role_icon(&spec.role_icon) {
-                        img { class: "role-icon", src: *icon, alt: "" }
-                    }
-                    if let Some(icon) = get_class_icon(&spec.discipline_icon) {
-                        img { class: "discipline-icon", src: *icon, alt: "" }
-                    }
+                    SpecIcons { role: Some(spec.role_icon.clone()), icon: Some(spec.discipline_icon.clone()) }
                 }
             }
             PlayerName { name: p.name.clone(), rating: p.item_rating }

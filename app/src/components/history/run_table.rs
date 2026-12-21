@@ -7,7 +7,7 @@ use super::heatmap::{MONTHS, WEEKDAYS, civil, day_of, today, weekday};
 use super::operations::{RunKey, key_of, tier_class, tier_label};
 use super::overview::short_ts;
 use super::run_detail::fmt_secs;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::sort::{SortTh, use_sort};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -141,12 +141,7 @@ pub(super) fn RunTable(
                                     }
                                     td {
                                         span { class: "pull-discipline", title: "{r.discipline.clone().unwrap_or_default()}",
-                                            if let Some(icon) = r.role_icon.as_deref().and_then(get_role_icon) {
-                                                img { class: "role-icon", src: *icon, alt: "" }
-                                            }
-                                            if let Some(icon) = r.discipline_icon.as_deref().and_then(get_class_icon) {
-                                                img { class: "discipline-icon", src: *icon, alt: "" }
-                                            }
+                                            SpecIcons { role: r.role_icon.clone(), icon: r.discipline_icon.clone() }
                                             "{r.character}"
                                         }
                                     }

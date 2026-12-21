@@ -13,7 +13,7 @@ use super::stat_tabs::{StatTab, StatTabBar};
 use super::toolbar::{HistoryToolbar, SubsetChips};
 use crate::api;
 use crate::components::PlayerName;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::sort::{SortState, SortTh};
 use crate::components::use_file_opener;
 use crate::types::Ui;
@@ -404,12 +404,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                 }
                                                 td {
                                                     span { class: "pull-discipline",
-                                                        if let Some(icon) = row.role_icon.as_deref().and_then(get_role_icon) {
-                                                            img { class: "role-icon", src: *icon, alt: "" }
-                                                        }
-                                                        if let Some(icon) = row.discipline_icon.as_deref().and_then(get_class_icon) {
-                                                            img { class: "discipline-icon", src: *icon, alt: "" }
-                                                        }
+                                                        SpecIcons { role: row.role_icon.clone(), icon: row.discipline_icon.clone() }
                                                         {row.discipline.clone().unwrap_or_else(|| "-".into())}
                                                     }
                                                 }

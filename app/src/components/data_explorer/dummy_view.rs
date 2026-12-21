@@ -9,7 +9,7 @@ use super::dummy_charts::{IntervalDensity, PressTimeline, ability_gaps, quantile
 use crate::api;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::AbilityNamingPills;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::overview_table::pct_tier;
 
@@ -171,12 +171,7 @@ pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Ele
     rsx! {
         div { class: "overview-section",
             div { class: "overview-column-header",
-                if let Some(icon) = player.role_icon.as_deref().and_then(get_role_icon) {
-                    img { class: "role-icon", src: *icon, alt: "" }
-                }
-                if let Some(icon) = player.class_icon.as_deref().and_then(get_class_icon) {
-                    img { class: "class-icon", src: *icon, title: "{player.discipline}", alt: "" }
-                }
+                SpecIcons { role: player.role_icon.clone(), icon: player.class_icon.clone(), class_look: true, title: player.discipline.clone() }
                 " {player.name}"
                 span { class: "text-muted", " {player.discipline}" }
             }

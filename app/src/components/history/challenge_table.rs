@@ -7,7 +7,7 @@ use baras_types::history::PullRow;
 use super::challenge_bests::{bests, challenge_names, shown};
 use super::overview::{result_badge, short_ts};
 use crate::components::PlayerName;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::use_file_opener;
 
 /// Per second when the challenge has rates; the single is the mean of each pull's best window
@@ -118,12 +118,7 @@ pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>) -> Element {
                                     td { colspan: "3",
                                         span { class: "pull-discipline",
                                             i { class: if expanded { "fa-solid fa-chevron-down challenge-caret" } else { "fa-solid fa-chevron-right challenge-caret" } }
-                                            if let Some(icon) = first.role_icon.as_deref().and_then(get_role_icon) {
-                                                img { class: "role-icon", src: *icon, alt: "" }
-                                            }
-                                            if let Some(icon) = first.discipline_icon.as_deref().and_then(get_class_icon) {
-                                                img { class: "discipline-icon", src: *icon, alt: "" }
-                                            }
+                                            SpecIcons { role: first.role_icon.clone(), icon: first.discipline_icon.clone() }
                                             "{discipline}"
                                             span { class: "text-muted", " ({group.len()})" }
                                         }

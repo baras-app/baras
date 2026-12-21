@@ -10,7 +10,7 @@ use super::pvp_trends::shown;
 use super::run_table::day_label;
 use super::scroll::Paged;
 use crate::api;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::sort::{SortTh, use_sort};
 use crate::components::use_file_opener;
 
@@ -155,12 +155,7 @@ pub(super) fn PvpTable(
                                     td { "{r.character}" }
                                     td {
                                         span { class: "pull-discipline",
-                                            if let Some(icon) = r.role_icon.as_deref().and_then(get_role_icon) {
-                                                img { class: "role-icon", src: *icon, alt: "" }
-                                            }
-                                            if let Some(icon) = r.discipline_icon.as_deref().and_then(get_class_icon) {
-                                                img { class: "discipline-icon", src: *icon, alt: "" }
-                                            }
+                                            SpecIcons { role: r.role_icon.clone(), icon: r.discipline_icon.clone() }
                                             {r.discipline.clone().unwrap_or_else(|| "-".into())}
                                         }
                                     }

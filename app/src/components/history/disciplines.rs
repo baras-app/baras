@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use baras_types::formatting;
 use baras_types::history::{PullFilter, PullRow};
 
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::SpecIcons;
 use crate::components::multi_select::toggle_value;
 
 #[derive(Clone, PartialEq)]
@@ -119,12 +119,7 @@ pub(super) fn DisciplineTable(stats: Vec<DisciplineStats>, mut filter: WriteSign
                             },
                             td {
                                 span { class: "pull-discipline",
-                                    if let Some(icon) = d.role_icon.as_deref().and_then(get_role_icon) {
-                                        img { class: "role-icon", src: *icon, alt: "" }
-                                    }
-                                    if let Some(icon) = d.discipline_icon.as_deref().and_then(get_class_icon) {
-                                        img { class: "discipline-icon", src: *icon, alt: "" }
-                                    }
+                                    SpecIcons { role: d.role_icon.clone(), icon: d.discipline_icon.clone() }
                                     "{d.discipline}"
                                 }
                             }
