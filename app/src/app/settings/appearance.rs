@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use baras_types::Density;
 
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
-use crate::api;
+use crate::components::font_select::FontSelect;
 use crate::components::segmented::Segmented;
 use crate::display::Display;
 use crate::theme::{self, ThemeCtl};
@@ -12,34 +12,12 @@ use crate::theme::{self, ThemeCtl};
 const UI_SCALES: [u16; 9] = [75, 80, 90, 100, 110, 125, 135, 150, 175];
 
 #[component]
-fn FontSelect(label: &'static str, value: String, fonts: Vec<String>, on_change: EventHandler<String>) -> Element {
-    rsx! {
-        SettingRow { label,
-            select {
-                class: "input input-sm",
-                onchange: move |e| on_change.call(e.value()),
-                option { value: "", selected: value.is_empty(), "Default" }
-                for font in fonts {
-                    // `selected` per option: the list arrives after the first render
-                    option { key: "{font}", value: "{font}", selected: font == value, "{font}" }
-                }
-            }
-        }
-    }
-}
-
-#[component]
 pub(super) fn AppearanceSection() -> Element {
     let theme_ctl = use_context::<ThemeCtl>();
     let display = use_context::<Display>();
     let choice = (theme_ctl.choice)();
     let vision = (theme_ctl.vision)();
     let s = display.settings.read().clone();
-
-    let mut fonts = use_signal(Vec::<String>::new);
-    use_future(move || async move {
-        fonts.set(api::list_system_fonts().await);
-    });
 
     rsx! {
         div { "data-tip": "display",
@@ -108,17 +86,21 @@ pub(super) fn AppearanceSection() -> Element {
                         on_change: move |density| display.update(move |d| d.density = density),
                     }
                 }
-                FontSelect {
-                    label: "Interface Font",
-                    value: s.ui_font.clone(),
-                    fonts: fonts(),
-                    on_change: move |font: String| display.update(move |d| d.ui_font = font.clone()),
+                SettingRow { label: "Interface Font",
+                    FontSelect {
+                        class: "input input-sm",
+                        default_label: "Default",
+                        value: s.ui_font.clone(),
+                        on_change: move |font: String| display.update(move |d| d.ui_font = font.clone()),
+                    }
                 }
-                FontSelect {
-                    label: "Numbers Font",
-                    value: s.numbers_font.clone(),
-                    fonts: fonts(),
-                    on_change: move |font: String| display.update(move |d| d.numbers_font = font.clone()),
+                SettingRow { label: "Numbers Font",
+                    FontSelect {
+                        class: "input input-sm",
+                        default_label: "Default",
+                        value: s.numbers_font.clone(),
+                        on_change: move |font: String| display.update(move |d| d.numbers_font = font.clone()),
+                    }
                 }
                 SwitchRow {
                     label: "Reduce Motion",

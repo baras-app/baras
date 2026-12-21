@@ -7,8 +7,8 @@ use baras_types::{
 };
 use dioxus::prelude::*;
 
-use crate::api;
 use crate::components::Slider;
+use crate::components::font_select::FontSelect;
 use crate::types::{Color, OverlaySettings, OverlayType};
 
 use super::draft::SettingsDraft;
@@ -309,7 +309,7 @@ pub fn StyleRow(
             BarTrackRow { label, tooltip, value, on_change: move |v| set(Value::Track(v)) }
         },
         (Control::Font, Value::Font(value)) => rsx! {
-            FontSelect { label, value, on_change: move |v| set(Value::Font(v)) }
+            Row { label, FontSelect { value, on_change: move |v| set(Value::Font(v)) } }
         },
         _ => rsx! {},
     };
@@ -465,27 +465,6 @@ pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
                 suffix: "%",
                 tooltip: "Size of rows, icons and text. For thinner bars with the same text, lower Scale and raise Font Scale. The window size only sets how many rows fit.",
                 on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&tab_key(), v as f32 / 100.0)),
-            }
-        }
-    }
-}
-
-#[component]
-fn FontSelect(label: &'static str, value: String, on_change: EventHandler<String>) -> Element {
-    let mut system_fonts: Signal<Vec<String>> = use_signal(Vec::new);
-    use_future(move || async move {
-        system_fonts.set(api::list_system_fonts().await);
-    });
-    rsx! {
-        Row { label,
-            select {
-                value: "{value}",
-                onchange: move |e: Event<FormData>| on_change.call(e.value()),
-                for f in system_fonts().iter() {
-                    // `selected` (not just the select's `value`) so the active
-                    // font stays chosen even though options load asynchronously
-                    option { key: "{f}", value: "{f}", selected: *f == value, "{f}" }
-                }
             }
         }
     }
