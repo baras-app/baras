@@ -195,6 +195,14 @@ fn remove_stale_app_exe() {
     }
 }
 
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 /// App Nap would slow log reading and delay audio alerts while no window is visible. Sleep stays allowed.
 #[cfg(target_os = "macos")]
 fn prevent_app_nap() {
@@ -247,11 +255,7 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if !baras_core::paths::is_overridden() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            show_main_window(app);
         }));
     }
 
@@ -278,8 +282,15 @@ pub fn run() {
         .manage(updater::PendingUpdate::default())
         .on_window_event(on_window_event)
         .invoke_handler(invoke_handler())
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, _event| {
+            // Dock icon clicked. `has_visible_windows` counts overlays, so it can't tell
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                show_main_window(_app);
+            }
+        });
 }
 
 fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
