@@ -20,7 +20,7 @@ pub type SharedOverlayState = Arc<Mutex<state::OverlayState>>;
 
 pub use baras_types::{MetricType, OverlayType};
 
-pub use state::{OverlayCommand, OverlayHandle, OverlayState, PositionEvent};
+pub use state::{OverlayCommand, OverlayHandle, OverlayState, PositionEvent, snapshot_slot};
 
 pub use spawn::set_overlay_fps;
 

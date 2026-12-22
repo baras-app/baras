@@ -430,7 +430,7 @@ pub async fn request_raid_name_detection(overlay_state: &SharedOverlayState) {
         state.get_tx(OverlayType::Raid).cloned()
     };
     if let Some(tx) = raid_tx {
-        let _ = tx.send(OverlayCommand::DetectRaidNames).await;
+        tx.send(OverlayCommand::DetectRaidNames);
     }
 }
 

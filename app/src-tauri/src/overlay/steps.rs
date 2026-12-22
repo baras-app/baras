@@ -2,6 +2,7 @@
 //! overlay, the preview, the settings window); the config is saved once the burst
 //! settles, instead of a disk write per step.
 
+use crate::mailbox;
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -123,7 +124,7 @@ async fn step_scale(
         state.get_tx(kind).cloned()
     };
     if let Some(tx) = tx {
-        let _ = tx.send(OverlayCommand::SetScale(next)).await;
+        tx.send(OverlayCommand::SetScale(next));
     }
     let _ = service.app_handle.emit("overlay-step", patch.clone());
     Some(patch)
@@ -134,7 +135,7 @@ async fn step_raid_grid(
     config: &mut AppConfig,
     overlay_state: &SharedOverlayState,
     service: &ServiceHandle,
-) -> Option<(OverlayStepPatch, Option<tokio::sync::mpsc::Sender<OverlayCommand>>)> {
+) -> Option<(OverlayStepPatch, Option<mailbox::Sender<OverlayCommand>>)> {
     let (mut columns, mut rows) = {
         let state = overlay_state.locked();
         let raid = state
@@ -173,7 +174,7 @@ async fn step_raid_grid(
         (state.get_tx(OverlayType::Raid).cloned(), update)
     };
     if let Some(tx) = &tx {
-        let _ = tx.send(OverlayCommand::UpdateConfig(update)).await;
+        tx.send(OverlayCommand::UpdateConfig(update));
     }
     let _ = service.app_handle.emit("overlay-step", patch.clone());
     Some((patch, tx))

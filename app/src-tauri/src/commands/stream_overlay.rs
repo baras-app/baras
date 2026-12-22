@@ -26,7 +26,7 @@ pub async fn set_web_overlay_enabled(
                 .collect::<Vec<_>>()
         };
         for sender in senders {
-            let _ = sender.send(OverlayCommand::CaptureFrame).await;
+            sender.send(OverlayCommand::CaptureFrame);
         }
     } else {
         server.stop().await;

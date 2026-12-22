@@ -5,6 +5,7 @@ use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_eff
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::timer_data::build_timer_data;
 use crate::audio::AudioSender;
+use crate::mailbox;
 use crate::state::SharedState;
 use baras_core::DisplayTarget;
 use baras_overlay::OverlayData;
@@ -12,13 +13,11 @@ use baras_overlay::icons::IconCache;
 use baras_types::OverlayType;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use tokio::sync::mpsc;
-use tracing::warn;
 
 /// Fast while an overlay or cue needs it, slow (500ms) when idle
 pub(super) async fn effects_loop(
     shared: Arc<SharedState>,
-    overlay_tx: mpsc::Sender<OverlayUpdate>,
+    overlay_tx: mailbox::Sender<OverlayUpdate>,
     audio_tx: AudioSender,
     icon_cache: Option<Arc<IconCache>>,
     stale_alert_cutoff: chrono::NaiveDateTime,
@@ -74,7 +73,7 @@ pub(super) async fn effects_loop(
         // while hidden, recheck once a second so overlays come back
         if shared.auto_hide.is_auto_hidden() && last_stale_check.elapsed() >= std::time::Duration::from_secs(1) {
             last_stale_check = tokio::time::Instant::now();
-            let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+            overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         }
 
         if !any_overlay_active && !needs_audio {
@@ -90,24 +89,15 @@ pub(super) async fn effects_loop(
             let rearranging = shared.rearrange_mode.load(Ordering::Relaxed);
             if let Some(data) = build_raid_frame_data(&shared, rearranging, icon_cache.as_ref()).await {
                 let effect_count: usize = data.frames.iter().map(|f| f.effects.len()).sum();
-                if (rearranging || effect_count > 0 || last_raid_effect_count > 0)
-                    && overlay_tx
-                        .try_send(OverlayUpdate::Data(OverlayData::Raid(data)))
-                        .is_err()
-                {
-                    warn!("Overlay channel full, dropped raid effects update");
+                if rearranging || effect_count > 0 || last_raid_effect_count > 0 {
+                    overlay_tx.send(OverlayUpdate::Data(OverlayData::Raid(data)));
                 }
                 last_raid_effect_count = effect_count;
             } else if rearranging {
                 // In rearrange mode, send empty data to keep overlay rendering
-                if overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::Raid(baras_overlay::RaidFrameData {
-                        frames: vec![],
-                    })))
-                    .is_err()
-                {
-                    warn!("Overlay channel full, dropped raid effects clear");
-                }
+                overlay_tx.send(OverlayUpdate::Data(OverlayData::Raid(baras_overlay::RaidFrameData {
+                    frames: vec![],
+                })));
                 last_raid_effect_count = 0;
             } else {
                 last_raid_effect_count = 0;
@@ -121,7 +111,6 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.effects.len(),
                 OverlayData::EffectsA,
-                "effects A",
             );
         }
 
@@ -133,7 +122,6 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.effects.len(),
                 OverlayData::EffectsB,
-                "effects B",
             );
         }
 
@@ -145,7 +133,6 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.effects.len(),
                 OverlayData::EffectsC,
-                "effects C",
             );
         }
 
@@ -157,7 +144,6 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.entries.len(),
                 OverlayData::Cooldowns,
-                "cooldowns",
             );
         }
 
@@ -169,7 +155,6 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.entries.len(),
                 OverlayData::CooldownsB,
-                "cooldowns B",
             );
         }
 
@@ -181,18 +166,14 @@ pub(super) async fn effects_loop(
                 data,
                 |d| d.targets.len(),
                 OverlayData::DotTracker,
-                "DOT tracker",
             );
         }
 
         if boss_active
             && in_combat
             && let Some(data) = build_boss_health_data(&shared, icon_cache.as_ref()).await
-            && overlay_tx
-                .try_send(OverlayUpdate::Data(OverlayData::BossHealth(data)))
-                .is_err()
         {
-            warn!("Overlay channel full, dropped boss health update");
+            overlay_tx.send(OverlayUpdate::Data(OverlayData::BossHealth(data)));
         }
 
         // Cues: always in live mode (alerts can fire at combat end, effects count down out of combat)
@@ -209,26 +190,12 @@ pub(super) async fn effects_loop(
             && (timer_active || board_active)
             && let Some(bundle) = build_timer_data(&shared, icon_cache.as_ref(), board_active).await
         {
-            if let Some(board) = bundle.boss_priority
-                && overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::BossPriority(board)))
-                    .is_err()
-            {
-                warn!("Overlay channel full, dropped boss priority update");
+            if let Some(board) = bundle.boss_priority {
+                overlay_tx.send(OverlayUpdate::Data(OverlayData::BossPriority(board)));
             }
             if timer_active {
-                if overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::TimersA(bundle.timers_a)))
-                    .is_err()
-                {
-                    warn!("Overlay channel full, dropped timers A update");
-                }
-                if overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::TimersB(bundle.timers_b)))
-                    .is_err()
-                {
-                    warn!("Overlay channel full, dropped timers B update");
-                }
+                overlay_tx.send(OverlayUpdate::Data(OverlayData::TimersA(bundle.timers_a)));
+                overlay_tx.send(OverlayUpdate::Data(OverlayData::TimersB(bundle.timers_b)));
             }
         }
     }
@@ -236,17 +203,16 @@ pub(super) async fn effects_loop(
 
 /// One empty update goes out after the last non-empty one, then nothing.
 fn send_if_shown<D: Default>(
-    overlay_tx: &mpsc::Sender<OverlayUpdate>,
+    overlay_tx: &mailbox::Sender<OverlayUpdate>,
     last_count: &mut usize,
     data: Option<D>,
     count: fn(&D) -> usize,
     wrap: fn(D) -> OverlayData,
-    what: &str,
 ) {
     let data = data.unwrap_or_default();
     let shown = count(&data);
-    if (shown > 0 || *last_count > 0) && overlay_tx.try_send(OverlayUpdate::Data(wrap(data))).is_err() {
-        warn!(overlay = what, "Overlay channel full, dropped update");
+    if shown > 0 || *last_count > 0 {
+        overlay_tx.send(OverlayUpdate::Data(wrap(data)));
     }
     *last_count = shown;
 }

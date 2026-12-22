@@ -3,6 +3,7 @@ use super::effects_loop::effects_loop;
 use super::operation_timer::Now;
 use super::signal_handler::CombatSignalHandler;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
+use crate::mailbox;
 use crate::state::SharedState;
 use baras_core::Reader;
 use baras_core::context::{IStr, ParsingSession, instance_context, resolve};
@@ -151,7 +152,7 @@ impl CombatService {
         // The parse completing is the point where liveness can be judged (game closed,
         // no player, newest log blank), so the game-starting hold ends here
         self.shared.auto_hide.set_game_starting(false);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
 
         let _ = trigger_tx.try_send(MetricsTrigger::InitialLoad);
 
@@ -182,7 +183,7 @@ impl CombatService {
             warn!(error = %e, "Failed to clear data directory");
         }
 
-        let _ = self.overlay_tx.try_send(OverlayUpdate::ClearAllData);
+        self.overlay_tx.send(OverlayUpdate::ClearAllData);
 
         self.shared.raid_registry.locked().clear();
         // A conversation never spans log files
@@ -530,7 +531,7 @@ async fn tail_loop(reader: Reader, path: PathBuf) {
 
 async fn metrics_loop(
     shared: Arc<SharedState>,
-    overlay_tx: mpsc::Sender<OverlayUpdate>,
+    overlay_tx: mailbox::Sender<OverlayUpdate>,
     mut trigger_rx: mpsc::Receiver<MetricsTrigger>,
 ) {
     loop {
@@ -546,7 +547,7 @@ async fn metrics_loop(
         if let Some(data) = calculate_combat_data(&shared).await
             && !data.metrics.is_empty()
         {
-            let _ = overlay_tx.try_send(OverlayUpdate::DataUpdated(data));
+            overlay_tx.send(OverlayUpdate::DataUpdated(data));
         }
 
         if matches!(trigger, MetricsTrigger::CombatStarted) {
@@ -556,7 +557,7 @@ async fn metrics_loop(
                 if let Some(data) = calculate_combat_data(&shared).await
                     && !data.metrics.is_empty()
                 {
-                    let _ = overlay_tx.try_send(OverlayUpdate::DataUpdated(data));
+                    overlay_tx.send(OverlayUpdate::DataUpdated(data));
                 }
             }
         }

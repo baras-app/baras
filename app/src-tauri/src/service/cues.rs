@@ -1,11 +1,10 @@
 use super::OverlayUpdate;
 use crate::audio::{AudioEvent, AudioSender};
+use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
 use baras_core::timers::Cue;
 use chrono::NaiveDateTime;
 use std::sync::Arc;
-use tokio::sync::mpsc;
-use tracing::warn;
 
 /// Live mode only. Timer countdown numbers are only spoken in combat.
 pub(super) async fn take_cues(shared: &Arc<SharedState>, in_combat: bool) -> (Vec<Cue>, bool) {
@@ -33,7 +32,7 @@ pub(super) fn dispatch(
     cues: Vec<Cue>,
     stale_cutoff: NaiveDateTime,
     audio_tx: &AudioSender,
-    overlay_tx: &mpsc::Sender<OverlayUpdate>,
+    overlay_tx: &mailbox::Sender<OverlayUpdate>,
 ) {
     let mut texts = Vec::new();
     for cue in cues {
@@ -51,7 +50,7 @@ pub(super) fn dispatch(
             texts.push(alert);
         }
     }
-    if !texts.is_empty() && overlay_tx.try_send(OverlayUpdate::AlertsFired(texts)).is_err() {
-        warn!("Overlay channel full, dropped timer alerts");
+    if !texts.is_empty() {
+        overlay_tx.send(OverlayUpdate::AlertsFired(texts));
     }
 }

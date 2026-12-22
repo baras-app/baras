@@ -306,7 +306,7 @@ impl CombatService {
         }
 
         let notes = first_boss_notes(bosses).unwrap_or_default();
-        let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes)));
+        self.overlay_tx.send(OverlayUpdate::Data(OverlayData::Notes(notes)));
     }
 }
 

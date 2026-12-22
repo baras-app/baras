@@ -2,9 +2,9 @@
 //! needs window operations on the main thread (run via GCD). So overlays are created INSIDE the
 //! spawned thread via a factory function, not passed as pre-created objects.
 
+use crate::mailbox::mailbox;
 use std::ops::ControlFlow;
 use std::thread;
-use tokio::sync::mpsc;
 
 #[cfg(target_os = "macos")]
 use std::ptr;
@@ -177,7 +177,7 @@ where
     O: Overlay,
     F: FnOnce() -> Result<O, String> + Send + 'static,
 {
-    let (tx, mut rx) = mpsc::channel::<OverlayCommand>(32);
+    let (tx, mut rx) = mailbox::<OverlayCommand>(kind.config_key(), 32);
 
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
@@ -200,7 +200,7 @@ where
         let mut was_resizing = false;
 
         loop {
-            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
+            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv()) {
                 match apply_command(&mut overlay, kind, cmd) {
                     ControlFlow::Continue(render) => needs_render |= render,
                     ControlFlow::Break(()) => return,
@@ -278,7 +278,7 @@ where
     O: Overlay,
     F: FnOnce() -> Result<O, String> + Send + 'static,
 {
-    let (tx, mut rx) = mpsc::channel::<OverlayCommand>(32);
+    let (tx, mut rx) = mailbox::<OverlayCommand>(kind.config_key(), 32);
 
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
@@ -305,7 +305,7 @@ where
         let mut was_resizing = false;
 
         loop {
-            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
+            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv()) {
                 let flow = dispatch::Queue::main().exec_sync(move || {
                     // SAFETY: overlay_ptr is valid and we're on main thread
                     let overlay = unsafe { &mut *overlay_ptr.get() };

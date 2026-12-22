@@ -1,11 +1,11 @@
 use super::{CombatService, OverlayUpdate};
+use crate::mailbox;
 use crate::state::MutexExt;
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 use std::sync::Mutex;
 use std::time::Instant;
 use tauri::{AppHandle, Emitter};
-use tokio::sync::mpsc;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Clock
@@ -256,7 +256,7 @@ impl OperationTimerState {
 pub(super) fn emit_tick(
     timer: &Mutex<OperationTimerState>,
     app_handle: &AppHandle,
-    overlay_tx: &mpsc::Sender<OverlayUpdate>,
+    overlay_tx: &mailbox::Sender<OverlayUpdate>,
 ) {
     let data = timer.locked().to_overlay_data(Now::current());
     let _ = app_handle.emit(
@@ -267,7 +267,7 @@ pub(super) fn emit_tick(
             "operation_name": data.operation_name,
         }),
     );
-    let _ = overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
+    overlay_tx.send(OverlayUpdate::OperationTimerUpdated(data));
 }
 
 impl CombatService {

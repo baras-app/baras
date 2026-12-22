@@ -1,3 +1,4 @@
+use crate::mailbox;
 use baras_core::context::{AppConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
@@ -10,7 +11,10 @@ use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::ServiceHandle;
 use baras_types::{MetricType, OverlayType};
 
-type Started = (OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>);
+/// The router waits on overlay threads while hiding and showing: a hung one must not stop the rest
+const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(5);
+
+type Started = (OverlayType, mailbox::Sender<OverlayCommand>);
 
 pub struct OverlayManager;
 
@@ -24,7 +28,7 @@ impl OverlayManager {
 
         // Buffered; the overlay thread holds its first frame for the first of these.
         for cmd in Self::frame_commands(kind, settings) {
-            let _ = overlay.handle.tx.try_send(cmd);
+            overlay.handle.tx.send(cmd);
         }
 
         overlay
@@ -69,25 +73,26 @@ impl OverlayManager {
     async fn shutdown_all(handles: Vec<OverlayHandle>) {
         let mut threads = Vec::with_capacity(handles.len());
         for overlay in handles {
-            let _ = overlay.tx.send(OverlayCommand::Shutdown).await;
+            overlay.tx.send(OverlayCommand::Shutdown);
             threads.push(overlay.handle);
         }
-        tokio::task::spawn_blocking(move || {
+        let join = tokio::task::spawn_blocking(move || {
             for thread in threads {
                 let _ = thread.join();
             }
-        })
-        .await
-        .ok();
+        });
+        if tokio::time::timeout(UNRESPONSIVE_AFTER, join).await.is_err() {
+            tracing::warn!("An overlay did not close in time, continuing without it");
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Data Sending
     // ─────────────────────────────────────────────────────────────────────────
 
-    pub async fn sync_move_mode(tx: &tokio::sync::mpsc::Sender<OverlayCommand>, move_mode: bool) {
+    pub fn sync_move_mode(tx: &mailbox::Sender<OverlayCommand>, move_mode: bool) {
         if move_mode {
-            let _ = tx.send(OverlayCommand::SetMoveMode(true)).await;
+            tx.send(OverlayCommand::SetMoveMode(true));
         }
     }
 
@@ -95,10 +100,10 @@ impl OverlayManager {
     // Position Persistence
     // ─────────────────────────────────────────────────────────────────────────
 
-    pub async fn query_position(tx: &tokio::sync::mpsc::Sender<OverlayCommand>) -> Option<PositionEvent> {
+    pub async fn query_position(tx: &mailbox::Sender<OverlayCommand>) -> Option<PositionEvent> {
         let (pos_tx, pos_rx) = tokio::sync::oneshot::channel();
-        let _ = tx.send(OverlayCommand::GetPosition(pos_tx)).await;
-        pos_rx.await.ok()
+        tx.send(OverlayCommand::GetPosition(pos_tx));
+        tokio::time::timeout(UNRESPONSIVE_AFTER, pos_rx).await.ok()?.ok()
     }
 
     pub fn position_to_config(pos: &PositionEvent) -> OverlayPositionConfig {
@@ -142,7 +147,7 @@ impl OverlayManager {
     }
 
     pub async fn save_positions_delayed(
-        pending: Vec<(String, tokio::sync::mpsc::Sender<OverlayCommand>)>,
+        pending: Vec<(String, mailbox::Sender<OverlayCommand>)>,
         service: &ServiceHandle,
     ) {
         if pending.is_empty() {
@@ -303,8 +308,8 @@ impl OverlayManager {
         for (kind, tx) in &started {
             // Current settings the constructor does not take (e.g., european_number_format)
             let config_update = Self::create_config_update(*kind, &settings, config.european_number_format);
-            let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
-            Self::sync_move_mode(tx, move_mode).await;
+            tx.send(OverlayCommand::UpdateConfig(config_update));
+            Self::sync_move_mode(tx, move_mode);
         }
         if move_mode {
             for (kind, _) in &started {
@@ -344,7 +349,7 @@ impl OverlayManager {
             let payloads = super::combat_payloads(&data, |kind| started.iter().any(|(k, _)| *k == kind));
             for (kind, payload) in payloads {
                 if let Some((_, tx)) = started.iter().find(|(k, _)| *k == kind) {
-                    let _ = tx.send(OverlayCommand::UpdateData(payload)).await;
+                    tx.send(OverlayCommand::UpdateData(payload));
                 }
             }
         }
@@ -352,9 +357,7 @@ impl OverlayManager {
             if matches!(kind, OverlayType::Notes)
                 && let Some(notes_data) = service.get_current_notes().await
             {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
-                    .await;
+                tx.send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)));
             }
         }
     }
@@ -523,11 +526,11 @@ impl OverlayManager {
             && service.shared.rearrange_mode.swap(false, Ordering::SeqCst)
             && let Some(tx) = raid_tx
         {
-            let _ = tx.send(OverlayCommand::SetRearrangeMode(false)).await;
+            tx.send(OverlayCommand::SetRearrangeMode(false));
         }
 
         for tx in &txs {
-            let _ = tx.send(OverlayCommand::SetMoveMode(new_mode)).await;
+            tx.send(OverlayCommand::SetMoveMode(new_mode));
         }
 
         if new_mode {
@@ -562,7 +565,7 @@ impl OverlayManager {
             return Ok(false);
         };
         let new_mode = !service.shared.rearrange_mode.fetch_xor(true, Ordering::SeqCst);
-        let _ = raid_tx.send(OverlayCommand::SetRearrangeMode(new_mode)).await;
+        raid_tx.send(OverlayCommand::SetRearrangeMode(new_mode));
         service.emit_overlay_status_changed();
 
         Ok(new_mode)
@@ -626,8 +629,8 @@ impl OverlayManager {
                     platform::resolve_absolute_position(pos.x, pos.y, pos.monitor_id.as_deref(), &monitors);
                 // Size first: set_position clamps to the screen with the current size, so
                 // a bottom-flush overlay that is shorter in this profile would be pushed up
-                let _ = tx.send(OverlayCommand::SetSize(pos.width, pos.height)).await;
-                let _ = tx.send(OverlayCommand::SetPosition(abs_x, abs_y)).await;
+                tx.send(OverlayCommand::SetSize(pos.width, pos.height));
+                tx.send(OverlayCommand::SetPosition(abs_x, abs_y));
             }
 
             // The saved size above already fits the saved grid.
@@ -636,9 +639,9 @@ impl OverlayManager {
                 *resize = false;
                 raid_running = true;
             }
-            let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
+            tx.send(OverlayCommand::UpdateConfig(config_update));
             for cmd in Self::frame_commands(kind, settings) {
-                let _ = tx.send(cmd).await;
+                tx.send(cmd);
             }
         }
 

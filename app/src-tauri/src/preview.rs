@@ -1,6 +1,7 @@
 //! The preview lives in `SharedState::preview`. The overlay router merges it into
 //! live data passing through; `run` feeds the overlays that have no live data flowing.
 
+use crate::mailbox;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -316,7 +317,7 @@ pub async fn start(
     // Start alerts fire now; expire/countdown alerts are timed against expiry below
     let alert_text = resolve(req.alert_text.as_deref().unwrap_or(&req.text));
     let (alert_color, alert_icon_id, alert_icon) = (req.color, req.icon_ability_id, preview.icon.clone());
-    let send_alert = move |tx: &tokio::sync::mpsc::Sender<OverlayCommand>, remaining: Option<f32>| {
+    let send_alert = move |tx: &mailbox::Sender<OverlayCommand>, remaining: Option<f32>| {
         let entry = AlertEntry {
             // A stable id makes the overlay update the countdown entry in place
             id: remaining.map(|_| "preview".to_string()),
@@ -331,7 +332,7 @@ pub async fn start(
             icon_ability_id: alert_icon_id,
             icon: alert_icon.clone(),
         };
-        let _ = tx.try_send(OverlayCommand::UpdateData(OverlayData::Alerts(AlertsData {
+        tx.send(OverlayCommand::UpdateData(OverlayData::Alerts(AlertsData {
             entries: vec![entry],
         })));
     };
@@ -422,7 +423,7 @@ pub async fn start(
                 if let Some(preview) = &current {
                     preview.inject(&mut data);
                 }
-                let _ = tx.send(OverlayCommand::UpdateData(data)).await;
+                tx.send(OverlayCommand::UpdateData(data));
             }
 
             if current.is_none() {

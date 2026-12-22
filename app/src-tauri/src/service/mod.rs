@@ -31,6 +31,7 @@ mod tailing;
 mod timer_data;
 mod watcher;
 
+use crate::mailbox;
 use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
@@ -41,6 +42,7 @@ pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 use operation_timer::Now;
 pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
+use std::mem::{Discriminant, discriminant};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -103,6 +105,19 @@ pub enum OverlayUpdate {
     AutoHideInputChanged,
 }
 
+impl mailbox::Queued for OverlayUpdate {
+    type Slot = (Discriminant<OverlayUpdate>, Option<Discriminant<OverlayData>>);
+
+    fn slot(&self) -> Option<Self::Slot> {
+        let data = match self {
+            Self::Data(data) => Some(crate::overlay::snapshot_slot(data)?),
+            Self::DataUpdated(_) | Self::OperationTimerUpdated(_) | Self::AutoHideInputChanged => None,
+            Self::CombatEnded | Self::AlertsFired(_) | Self::AbilityCast { .. } | Self::ClearAllData => return None,
+        };
+        Some((discriminant(self), data))
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Signal Handler
 // ─────────────────────────────────────────────────────────────────────────────
@@ -123,7 +138,7 @@ pub use baras_types::SessionEvent;
 pub struct CombatService {
     app_handle: AppHandle,
     shared: Arc<SharedState>,
-    overlay_tx: mpsc::Sender<OverlayUpdate>,
+    overlay_tx: mailbox::Sender<OverlayUpdate>,
     audio_tx: AudioSender,
     cmd_rx: mpsc::Receiver<ServiceCommand>,
     cmd_tx: mpsc::Sender<ServiceCommand>,
@@ -144,7 +159,7 @@ pub struct CombatService {
 impl CombatService {
     pub fn new(
         app_handle: AppHandle,
-        overlay_tx: mpsc::Sender<OverlayUpdate>,
+        overlay_tx: mailbox::Sender<OverlayUpdate>,
         audio_tx: AudioSender,
         audio_rx: mpsc::Receiver<AudioEvent>,
     ) -> (Self, ServiceHandle, Option<Arc<baras_overlay::icons::IconCache>>) {
@@ -271,12 +286,11 @@ impl CombatService {
                 let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
                     .await
                     .unwrap_or_else(|| baras_overlay::RaidFrameData { frames: vec![] });
-                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Raid(data)));
+                self.overlay_tx.send(OverlayUpdate::Data(OverlayData::Raid(data)));
             }
             ServiceCommand::SendNotesToOverlay(notes_data) => {
-                let _ = self
-                    .overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
+                self.overlay_tx
+                    .send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
             }
             ServiceCommand::StartProcessMonitor => self.start_process_monitor(),
             ServiceCommand::AreaChanged(area_id) => self.on_area_changed(area_id).await,
@@ -293,7 +307,7 @@ impl CombatService {
         let _ = self
             .app_handle
             .emit("session-updated", SessionEvent::TailingModeChanged);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         // A historical file is a different session: zero out the operation timer
         self.shared.operation_timer.locked().reset();
         self.emit_operation_timer_tick();
@@ -310,7 +324,7 @@ impl CombatService {
         let _ = self
             .app_handle
             .emit("session-updated", SessionEvent::TailingModeChanged);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         let newest = {
             let index = self.shared.directory_index.read().await;
             index.newest_file().map(|f| f.path.clone())
@@ -327,9 +341,8 @@ impl CombatService {
             None => None,
         };
         let Some(bosses) = session.as_ref().and_then(|s| s.area_bosses(area_id)) else {
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
+            self.overlay_tx
+                .send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
             return;
         };
         self.send_notes_from_bosses(bosses);

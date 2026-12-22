@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::mailbox;
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState, combat_payloads};
 use crate::service::{OverlayUpdate, ServiceHandle};
 use crate::state::SharedState;
@@ -8,7 +9,7 @@ use tauri::{Emitter, Manager};
 use tokio::sync::{Semaphore, mpsc};
 
 pub fn spawn_overlay_router(
-    mut rx: mpsc::Receiver<OverlayUpdate>,
+    mut rx: mailbox::Receiver<OverlayUpdate>,
     overlay_state: SharedOverlayState,
     service_handle: ServiceHandle,
     shared: Arc<SharedState>,
@@ -130,7 +131,7 @@ async fn request_capture_permission(service_handle: &ServiceHandle, overlay_stat
             .ok()
             .and_then(|state| state.get_tx(OverlayType::Raid).cloned());
         if let Some(tx) = raid_tx {
-            let _ = tx.send(OverlayCommand::DetectRaidNames).await;
+            tx.send(OverlayCommand::DetectRaidNames);
         }
         return;
     }
@@ -381,7 +382,7 @@ async fn detect_raid_names(
     let _ = result_tx.send(raid_detection_message(names_read, matched, pending, ambiguous_count));
 }
 
-async fn send_all(
+fn send_all(
     overlay_state: &SharedOverlayState,
     shared: &SharedState,
     payloads: impl IntoIterator<Item = (OverlayType, OverlayData)>,
@@ -394,14 +395,12 @@ async fn send_all(
             .collect()
     };
     for (tx, data) in sends {
-        let _ = tx
-            .send(OverlayCommand::UpdateData(crate::preview::with_preview(shared, data)))
-            .await;
+        tx.send(OverlayCommand::UpdateData(crate::preview::with_preview(shared, data)));
     }
 }
 
-async fn send_data(overlay_state: &SharedOverlayState, shared: &SharedState, kind: OverlayType, data: OverlayData) {
-    send_all(overlay_state, shared, [(kind, data)]).await;
+fn send_data(overlay_state: &SharedOverlayState, shared: &SharedState, kind: OverlayType, data: OverlayData) {
+    send_all(overlay_state, shared, [(kind, data)]);
 }
 
 fn cleared(kinds: impl IntoIterator<Item = OverlayType>) -> impl Iterator<Item = (OverlayType, OverlayData)> {
@@ -427,7 +426,7 @@ async fn process_overlay_update(
     match update {
         OverlayUpdate::Data(data) => {
             if let Some(kind) = data.kind() {
-                send_data(overlay_state, shared, kind, data).await;
+                send_data(overlay_state, shared, kind, data);
             }
         }
         OverlayUpdate::DataUpdated(data) => {
@@ -438,7 +437,7 @@ async fn process_overlay_update(
             let payloads = combat_payloads(&data, |kind| {
                 running.contains(&kind) && (in_combat || kind != OverlayType::CombatTime)
             });
-            send_all(overlay_state, shared, payloads).await;
+            send_all(overlay_state, shared, payloads);
         }
         OverlayUpdate::AlertsFired(fired_alerts) => {
             use baras_overlay::AlertEntry;
@@ -466,7 +465,7 @@ async fn process_overlay_update(
 
             if !entries.is_empty() {
                 let data = OverlayData::Alerts(baras_overlay::AlertsData { entries });
-                send_data(overlay_state, shared, OverlayType::Alerts, data).await;
+                send_data(overlay_state, shared, OverlayType::Alerts, data);
             }
         }
         OverlayUpdate::AbilityCast { ability_id, name } => {
@@ -477,14 +476,14 @@ async fn process_overlay_update(
                 icon: icon_cache.and_then(|cache| cache.get_icon(ability_id)),
             };
             let data = OverlayData::AbilityCast(baras_overlay::AbilityCastData { entries: vec![entry] });
-            send_data(overlay_state, shared, OverlayType::AbilityCast, data).await;
+            send_data(overlay_state, shared, OverlayType::AbilityCast, data);
         }
         OverlayUpdate::OperationTimerUpdated(timer_data) => {
             let payloads = [
                 (OverlayType::Personal, OverlayData::OperationTimer(timer_data.clone())),
                 (OverlayType::OperationTimer, OverlayData::OperationTimer(timer_data)),
             ];
-            send_all(overlay_state, shared, payloads).await;
+            send_all(overlay_state, shared, payloads);
         }
         OverlayUpdate::CombatEnded => {
             // Challenges is left out on purpose: its final snapshot stays visible
@@ -498,12 +497,12 @@ async fn process_overlay_update(
                 OverlayType::CombatTime,
                 OverlayType::BossPriority,
             ];
-            send_all(overlay_state, shared, cleared(kinds)).await;
+            send_all(overlay_state, shared, cleared(kinds));
             OverlayManager::reconcile_auto_hide(overlay_state, service_handle).await;
         }
         OverlayUpdate::ClearAllData => {
             let running = running_overlays(overlay_state);
-            send_all(overlay_state, shared, cleared(running)).await;
+            send_all(overlay_state, shared, cleared(running));
         }
         OverlayUpdate::AutoHideInputChanged => {
             OverlayManager::reconcile_auto_hide(overlay_state, service_handle).await;

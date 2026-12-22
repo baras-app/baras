@@ -63,7 +63,7 @@ impl CombatService {
         self.shared.index_ready.store(false, Ordering::SeqCst);
 
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
 
         self.start_watcher().await;
     }
@@ -135,7 +135,7 @@ impl CombatService {
             // The old character logged out: drop its "show when absent" placeholders
             clear_uptime_tracking(&self.shared).await;
             let _ = self.app_handle.emit("session-ended", ());
-            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+            self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             return;
         }
 
@@ -197,7 +197,7 @@ impl CombatService {
             );
             self.pending_file = None;
             self.pending_file_interval = None;
-            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+            self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             self.start_tailing(path).await;
         }
     }
@@ -401,7 +401,7 @@ impl CombatService {
                             shared.auto_hide.set_game_starting(true);
                         }
                         if was_running != is_running {
-                            let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+                            overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
                         }
 
                         was_running = is_running;

@@ -4,6 +4,7 @@ mod commands;
 mod desktop_entry;
 mod hotkeys;
 mod logging;
+mod mailbox;
 pub mod overlay;
 mod paths;
 mod preview;
@@ -17,7 +18,6 @@ mod tray;
 mod updater;
 
 use std::sync::{Arc, Mutex};
-use tokio::sync::mpsc;
 
 use audio::create_audio_channel;
 use overlay::{OverlayManager, OverlayState, SharedOverlayState};
@@ -114,7 +114,7 @@ fn setup(
     overlay_state: SharedOverlayState,
     web_overlay_server: stream_overlay::WebOverlayServer,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let (overlay_tx, overlay_rx) = mpsc::channel::<OverlayUpdate>(256);
+    let (overlay_tx, overlay_rx) = mailbox::mailbox::<OverlayUpdate>("overlay updates", 256);
 
     let (audio_tx, audio_rx) = create_audio_channel();
     app.handle().manage(audio_tx.clone());

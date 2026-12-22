@@ -1,10 +1,12 @@
 use std::collections::HashMap;
+use std::mem::{Discriminant, discriminant};
 use std::thread::JoinHandle;
-use tokio::sync::mpsc::Sender;
 
 use baras_overlay::{OverlayConfigUpdate, OverlayData};
 
 use baras_types::{MetricType, OverlayType};
+
+use crate::mailbox::{Queued, Sender};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Commands and Events
@@ -26,6 +28,27 @@ pub enum OverlayCommand {
     CaptureFrame,
     DetectRaidNames,
     Shutdown,
+}
+
+impl Queued for OverlayCommand {
+    type Slot = Discriminant<OverlayData>;
+
+    fn slot(&self) -> Option<Self::Slot> {
+        match self {
+            Self::UpdateData(data) => snapshot_slot(data),
+            _ => None,
+        }
+    }
+}
+
+/// `None` for data that adds to what the overlay shows instead of replacing it
+pub fn snapshot_slot(data: &OverlayData) -> Option<Discriminant<OverlayData>> {
+    match data {
+        OverlayData::Alerts(_) | OverlayData::AbilityCast(_) => None,
+        // An empty frame replacing it would not clear the bar
+        OverlayData::BossHealth(data) if data.force_clear => None,
+        data => Some(discriminant(data)),
+    }
 }
 
 #[derive(Debug, Clone)]

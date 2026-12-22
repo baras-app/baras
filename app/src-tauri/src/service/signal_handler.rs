@@ -1,6 +1,7 @@
 use super::operation_timer::{Now, emit_tick};
 use super::operation_timer_driver::OperationTimerDriver;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
+use crate::mailbox;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::context::IStr;
@@ -21,7 +22,7 @@ pub(super) struct CombatSignalHandler {
     shared: Arc<SharedState>,
     trigger_tx: mpsc::Sender<MetricsTrigger>,
     session_event_tx: mpsc::UnboundedSender<SessionEvent>,
-    overlay_tx: mpsc::Sender<OverlayUpdate>,
+    overlay_tx: mailbox::Sender<OverlayUpdate>,
     cmd_tx: mpsc::Sender<ServiceCommand>,
     /// Set on first DisciplineChanged
     local_player_id: Option<i64>,
@@ -39,7 +40,7 @@ impl CombatSignalHandler {
         shared: Arc<SharedState>,
         trigger_tx: mpsc::Sender<MetricsTrigger>,
         session_event_tx: mpsc::UnboundedSender<SessionEvent>,
-        overlay_tx: mpsc::Sender<OverlayUpdate>,
+        overlay_tx: mailbox::Sender<OverlayUpdate>,
         cmd_tx: mpsc::Sender<ServiceCommand>,
         app_handle: AppHandle,
     ) -> Self {
@@ -109,9 +110,8 @@ impl CombatSignalHandler {
         let _ = self.session_event_tx.send(SessionEvent::CombatStarted);
         // With `clear_after_combat` disabled the bar persists post-combat, but
         // it must not linger into the next fight (e.g. trash after a boss).
-        let _ = self
-            .overlay_tx
-            .try_send(OverlayUpdate::Data(OverlayData::BossHealth(BossHealthData {
+        self.overlay_tx
+            .send(OverlayUpdate::Data(OverlayData::BossHealth(BossHealthData {
                 force_clear: true,
                 ..Default::default()
             })));
@@ -126,7 +126,7 @@ impl CombatSignalHandler {
         }
         let _ = self.trigger_tx.try_send(MetricsTrigger::CombatEnded);
         let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
+        self.overlay_tx.send(OverlayUpdate::CombatEnded);
     }
 
     fn on_player_initialized(&mut self, entity_id: i64, name: IStr) {
@@ -137,16 +137,15 @@ impl CombatSignalHandler {
             self.local_player_id = Some(entity_id);
             self.shared.last_player_id.store(entity_id, Ordering::SeqCst);
             // A different character's casts must not linger
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::Data(OverlayData::AbilityCast(Default::default())));
+            self.overlay_tx
+                .send(OverlayUpdate::Data(OverlayData::AbilityCast(Default::default())));
         }
 
         let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
 
         // The session may be live now: restore overlays without waiting for combat
         if self.shared.auto_hide.is_auto_hidden() {
-            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+            self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         }
     }
 
@@ -176,7 +175,7 @@ impl CombatSignalHandler {
 
     fn set_in_conversation(&self, in_conversation: bool) {
         self.shared.auto_hide.set_in_conversation(in_conversation);
-        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
     }
 
     fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: NaiveDateTime) {
@@ -201,9 +200,8 @@ impl CombatSignalHandler {
         // Metric rebuilds keep the last encounter's enemies until a
         // new encounter replaces them; leaving the warzone is the end.
         if is_live && is_pvp_area(current) && !is_pvp_area(area_id) {
-            let _ = self
-                .overlay_tx
-                .try_send(OverlayUpdate::Data(OverlayData::EnemyFrames(Default::default())));
+            self.overlay_tx
+                .send(OverlayUpdate::Data(OverlayData::EnemyFrames(Default::default())));
         }
         self.shared.current_area_id.store(area_id, Ordering::SeqCst);
         let _ = self.session_event_tx.send(SessionEvent::AreaChanged);
@@ -270,9 +268,8 @@ impl SignalHandler for CombatSignalHandler {
                         text: notes.clone(),
                         boss_name: boss_name.clone(),
                     };
-                    let _ = self
-                        .overlay_tx
-                        .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
+                    self.overlay_tx
+                        .send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
                 }
             }
             GameSignal::OperationTimerStart { entity_id, .. } => {
@@ -286,7 +283,7 @@ impl SignalHandler for CombatSignalHandler {
             } if self.shared.is_overlay_active(OverlayType::AbilityCast)
                 && self.local_player_id == Some(*source_id) =>
             {
-                let _ = self.overlay_tx.try_send(OverlayUpdate::AbilityCast {
+                self.overlay_tx.send(OverlayUpdate::AbilityCast {
                     ability_id: *ability_id as u64,
                     name: resolve(*ability_name).to_string(),
                 });
