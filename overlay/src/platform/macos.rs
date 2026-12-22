@@ -133,26 +133,26 @@ define_class!(
                     kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst,
                 );
 
-                if let Some(image) = ctx.create_image() {
-                    if let Some(ns_ctx) = NSGraphicsContext::currentContext() {
-                        let cg_ctx_ptr: *mut c_void = msg_send![&*ns_ctx, CGContext];
+                if let Some(image) = ctx.create_image()
+                    && let Some(ns_ctx) = NSGraphicsContext::currentContext()
+                {
+                    let cg_ctx_ptr: *mut c_void = msg_send![&*ns_ctx, CGContext];
 
-                        if !cg_ctx_ptr.is_null() {
-                            let cg_ctx = CGContext::from_existing_context_ptr(
-                                cg_ctx_ptr as *mut core_graphics::sys::CGContext,
-                            );
+                    if !cg_ctx_ptr.is_null() {
+                        let cg_ctx = CGContext::from_existing_context_ptr(
+                            cg_ctx_ptr as *mut core_graphics::sys::CGContext,
+                        );
 
-                            cg_ctx.draw_image(
-                                core_graphics::geometry::CGRect::new(
-                                    &core_graphics::geometry::CGPoint::new(0.0, 0.0),
-                                    &core_graphics::geometry::CGSize::new(
-                                        bounds.size.width,
-                                        bounds.size.height,
-                                    ),
+                        cg_ctx.draw_image(
+                            core_graphics::geometry::CGRect::new(
+                                &core_graphics::geometry::CGPoint::new(0.0, 0.0),
+                                &core_graphics::geometry::CGSize::new(
+                                    bounds.size.width,
+                                    bounds.size.height,
                                 ),
-                                &image,
-                            );
-                        }
+                            ),
+                            &image,
+                        );
                     }
                 }
             }
