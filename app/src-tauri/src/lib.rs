@@ -197,19 +197,13 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     if let tauri::WindowEvent::Focused(true) = event {
         updater::recheck_if_stale(window.app_handle());
     }
-    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        let minimize_to_tray = window
-            .app_handle()
-            .try_state::<ServiceHandle>()
-            .map(|handle| tauri::async_runtime::block_on(async { handle.config().await.minimize_to_tray }))
-            .unwrap_or(true);
-
-        if minimize_to_tray {
-            // The plugin only auto-saves on exit
-            let _ = window.app_handle().save_window_state(window_state_flags());
-            let _ = window.hide();
-            api.prevent_close();
-        }
+    if let tauri::WindowEvent::CloseRequested { api, .. } = event
+        && tray::close_to_tray()
+    {
+        // The plugin only auto-saves on exit
+        let _ = window.app_handle().save_window_state(window_state_flags());
+        let _ = window.hide();
+        api.prevent_close();
     }
 }
 

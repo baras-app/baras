@@ -409,4 +409,5 @@ pub(crate) fn apply_runtime_settings(config: &AppConfig) {
     baras_overlay::animation::set_enabled(config.overlay_behavior.animations);
     baras_overlay::animation::set_icon_wipe(config.overlay_behavior.icon_wipe);
     crate::overlay::set_overlay_fps(config.overlay_fps);
+    crate::tray::set_close_to_tray(config.minimize_to_tray);
 }
