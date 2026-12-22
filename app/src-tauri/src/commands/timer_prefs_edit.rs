@@ -8,7 +8,7 @@ use baras_core::timers::history::TimerHistory;
 use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
 use tauri::State;
 
-use super::encounters::{load_timer_preferences, save_timer_preferences};
+use super::encounters::{load_file_with_custom, load_timer_preferences, opted_out, save_timer_preferences};
 use crate::service::ServiceHandle;
 
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
@@ -64,6 +64,44 @@ pub async fn reset_timer_preference_fields(
     push_to_session(&service, prefs).await;
     let _ = service.reload_timer_definitions().await;
     Ok(())
+}
+
+/// Every boss of the area without a `boss_id`. On covers only timers with a sound picked; off covers all.
+/// Returns how many timers changed
+#[tauri::command]
+pub async fn set_timer_sounds(
+    service: State<'_, ServiceHandle>,
+    file_path: String,
+    boss_id: Option<String>,
+    on: bool,
+) -> Result<usize, String> {
+    let bosses = load_file_with_custom(Path::new(&file_path), opted_out(&service))?;
+    let mut prefs = load_timer_preferences();
+    let mut changed = 0;
+    for boss in bosses
+        .iter()
+        .map(|b| &b.boss)
+        .filter(|b| boss_id.as_ref().is_none_or(|id| b.id == *id))
+    {
+        for timer in &boss.timers {
+            let key = boss_timer_key(&boss.area_name, &boss.name, &timer.id);
+            let mut shown = timer.clone();
+            if let Some(pref) = prefs.get(&key) {
+                pref.apply_to(&mut shown);
+                shown.audio.enabled = pref.audio_enabled.unwrap_or(shown.audio.enabled);
+            }
+            if shown.audio.enabled != on && (!on || shown.audio.file.is_some()) {
+                prefs.update_audio_enabled(&key, on);
+                changed += 1;
+            }
+        }
+    }
+    if changed > 0 {
+        save_timer_preferences(&prefs)?;
+        push_to_session(&service, prefs).await;
+        let _ = service.reload_timer_definitions().await;
+    }
+    Ok(changed)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

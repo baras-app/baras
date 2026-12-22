@@ -11,6 +11,7 @@ use crate::types::{
 };
 
 use super::InlineNameCreator;
+use super::boss_header::set_sounds;
 use super::item_clipboard::PasteItemButton;
 use super::log_limits::LogLimitsHelp;
 use super::tabs::EncounterData;
@@ -107,6 +108,10 @@ pub fn TimersTab(
 
     let all_hidden = timers.iter().all(|t| t.roles.is_empty());
     let (bwp_bulk, timers_for_bulk) = (boss_with_path.clone(), timers.clone());
+    // Turning on skips timers without a sound; with nothing left to turn on, the button turns them all off
+    let sounds_to_enable = timers.iter().any(|t| t.audio.file.is_some() && !t.audio.enabled);
+    let has_sounds = sounds_to_enable || timers.iter().any(|t| t.audio.enabled);
+    let bwp_sounds = boss_with_path.clone();
     let timers_for_paste = timers.clone();
     let (bwp_draft, timers_for_draft) = (boss_with_path.clone(), timers.clone());
 
@@ -179,6 +184,21 @@ pub fn TimersTab(
                             },
                             i { class: if all_hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
                             if all_hidden { " Show All" } else { " Hide All" }
+                        }
+                    }
+                    if has_sounds {
+                        button {
+                            class: "btn btn-sm",
+                            title: if sounds_to_enable { "Turn on sound for every timer of this boss that has a sound picked" } else { "Turn off sound for every timer of this boss" },
+                            onclick: move |_| {
+                                let (boss_id, file_path) = (bwp_sounds.boss.id.clone(), bwp_sounds.file_path.clone());
+                                spawn(async move {
+                                    set_sounds(toast, &file_path, Some(&boss_id), sounds_to_enable).await;
+                                    on_refetch.call(());
+                                });
+                            },
+                            i { class: if sounds_to_enable { "fa-solid fa-volume-high" } else { "fa-solid fa-volume-xmark" } }
+                            if sounds_to_enable { " Sounds On" } else { " Sounds Off" }
                         }
                     }
                     PasteItemButton {

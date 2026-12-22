@@ -7,8 +7,10 @@ mod events;
 mod path;
 mod playback;
 mod service;
+mod speech;
 
 pub use events::AudioEvent;
 pub use path::{resolve_bundled_sounds_dir, resolve_sound_path};
 pub use playback::play_file;
 pub use service::{AudioSender, AudioService, create_audio_channel};
+pub use speech::list_voices;

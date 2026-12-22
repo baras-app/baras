@@ -14,6 +14,9 @@ pub(super) fn AudioSection() -> Element {
     let enabled = use_memo(move || config.read().audio.enabled);
     let mut volume = use_signal(|| config.read().audio.volume);
     let tts = use_memo(move || config.read().audio.tts_enabled);
+    let mut rate = use_signal(|| config.read().audio.tts_rate);
+    let voice = use_memo(move || config.read().audio.tts_voice.clone());
+    let voices = use_resource(api::list_tts_voices);
     let tts_hint = if is_linux() {
         "Reads alerts aloud when no sound is set (needs espeak)"
     } else {
@@ -75,6 +78,36 @@ pub(super) fn AudioSection() -> Element {
                         });
                     },
                     "Test"
+                }
+            }
+            SettingRow { label: "Voice", dim: !enabled() || !tts(),
+                select {
+                    class: "input input-sm",
+                    disabled: !enabled() || !tts(),
+                    onchange: move |e| {
+                        let id = e.value();
+                        Config::save("settings", move |cfg| cfg.audio.tts_voice = id);
+                    },
+                    option { value: "", selected: voice().is_empty(), "System Default" }
+                    for v in voices().unwrap_or_default() {
+                        option { key: "{v.id}", value: "{v.id}", selected: v.id == voice(), "{v.name}" }
+                    }
+                }
+            }
+            SettingRow { label: "Speaking Speed", dim: !enabled() || !tts(),
+                Slider {
+                    label: "",
+                    value: rate() as f64,
+                    min: 50.0,
+                    max: 200.0,
+                    step: 5.0,
+                    suffix: "%",
+                    disabled: !enabled() || !tts(),
+                    on_change: move |v: f64| {
+                        let val = v.round() as u8;
+                        rate.set(val);
+                        Config::save("settings", move |cfg| cfg.audio.tts_rate = val);
+                    },
                 }
             }
         }

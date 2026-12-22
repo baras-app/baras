@@ -30,7 +30,7 @@ pub mod triggers;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::sidebar_header::SidebarHeader;
 use area_sidebar::{AreaCategory, BossRow};
-use boss_header::{EditorHeader, export_encounter};
+use boss_header::{EditorHeader, export_encounter, set_sounds};
 use dioxus::prelude::*;
 
 use crate::state::{EncounterBuilderStateStoreExt, UiSessionStateStoreExt};
@@ -376,6 +376,16 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
         }
     };
 
+    let set_area_sounds = move |on: bool| {
+        let Some(file_path) = selected_area_path.peek().clone() else {
+            return;
+        };
+        spawn(async move {
+            set_sounds(toast, &file_path, None, on).await;
+            refetch_bosses(());
+        });
+    };
+
     rsx! {
         div { class: "editor-layout", style: layout_style(),
             DiscardPrompt {}
@@ -448,6 +458,7 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                         on_refetch: refetch_bosses,
                         on_export_area: export_area,
                         on_import: import_into_area,
+                        on_sounds: set_area_sounds,
                         on_delete_area: area.is_user.then_some(EventHandler::new(delete_area)),
                     }
                     if show_new_boss() {

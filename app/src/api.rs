@@ -848,6 +848,16 @@ pub async fn set_all_timer_roles(boss_id: &str, file_path: &str, roles: &[String
     try_invoke("set_all_timer_roles", obj.into()).await.map(|_| ())
 }
 
+/// No boss = every boss of the area. Returns how many timers changed
+pub async fn set_timer_sounds(file_path: &str, boss_id: Option<&str>, on: bool) -> Result<usize, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "filePath", &JsValue::from_str(file_path));
+    js_set(&obj, "bossId", &boss_id.map_or(JsValue::NULL, JsValue::from_str));
+    js_set(&obj, "on", &JsValue::from_bool(on));
+    let result = try_invoke("set_timer_sounds", obj.into()).await?;
+    Ok(from_js(result).unwrap_or_default())
+}
+
 pub async fn take_timer_prefs_notice() -> Option<crate::types::TimerPrefsNotice> {
     from_js(invoke("take_timer_prefs_notice", JsValue::NULL).await)
 }
@@ -1236,6 +1246,10 @@ pub async fn preview_overlay_entry(
 
 pub async fn preview_tts() -> Result<(), String> {
     try_invoke("preview_tts", JsValue::NULL).await.map(|_| ())
+}
+
+pub async fn list_tts_voices() -> Vec<baras_types::VoiceOption> {
+    from_js(invoke("list_tts_voices", JsValue::NULL).await).unwrap_or_default()
 }
 
 /// Picked on the Rust side to keep macOS security-scoped access

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::toast::{ToastSeverity, use_toast};
+use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
 use crate::types::BossWithPath;
 
 #[component]
@@ -11,6 +11,7 @@ pub fn EditorHeader(
     on_refetch: EventHandler<()>,
     on_export_area: EventHandler<()>,
     on_import: EventHandler<()>,
+    on_sounds: EventHandler<bool>,
     /// Offered only for an area the user created
     #[props(default)]
     on_delete_area: Option<EventHandler<()>>,
@@ -61,6 +62,21 @@ pub fn EditorHeader(
                                     onclick: move |_| {
                                         menu_open.set(false);
                                         handler.call(());
+                                    },
+                                    i { class: icon }
+                                    " {label}"
+                                }
+                            }
+                            for (icon, label, on) in [
+                                ("fa-solid fa-volume-high", "Turn On All Sounds", true),
+                                ("fa-solid fa-volume-xmark", "Turn Off All Sounds", false),
+                            ] {
+                                button {
+                                    class: "nav-menu-item",
+                                    title: if on { "Every timer in this area that has a sound picked" } else { "Every timer in this area" },
+                                    onclick: move |_| {
+                                        menu_open.set(false);
+                                        on_sounds.call(on);
                                     },
                                     i { class: icon }
                                     " {label}"
@@ -169,6 +185,17 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>) -> Element {
                 i { class: "fa-solid fa-trash" }
             }
         }
+    }
+}
+
+/// No boss = every boss of the area
+pub(super) async fn set_sounds(mut toast: ToastManager, file_path: &str, boss_id: Option<&str>, on: bool) {
+    let state = if on { "on" } else { "off" };
+    match api::set_timer_sounds(file_path, boss_id, on).await {
+        Ok(0) => toast.show(format!("No sounds to turn {state}"), ToastSeverity::Normal),
+        Ok(1) => toast.show(format!("Sound turned {state} for 1 timer"), ToastSeverity::Success),
+        Ok(n) => toast.show(format!("Sound turned {state} for {n} timers"), ToastSeverity::Success),
+        Err(e) => toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal),
     }
 }
 

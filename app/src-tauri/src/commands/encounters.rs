@@ -108,7 +108,7 @@ pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath
 }
 
 /// Dynamic boss timers are off: the editor shows and edits the bosses as they were before them
-fn opted_out(service: &ServiceHandle) -> bool {
+pub(super) fn opted_out(service: &ServiceHandle) -> bool {
     !service.shared.dynamic_timers.load(std::sync::atomic::Ordering::Relaxed)
 }
 
@@ -185,7 +185,7 @@ fn ensure_dynamic_timers_valid(
 }
 
 /// `legacy`: show the bosses as before dynamic boss timers (user opted out)
-fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
+pub(super) fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
     let user_dir = user_encounters_dir();
     debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
 

@@ -16,6 +16,13 @@ pub struct SoundCategory {
     pub files: Vec<String>,
 }
 
+/// A text-to-speech voice installed on this computer
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VoiceOption {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioSettings {
     #[serde(default = "default_true")]
@@ -28,6 +35,18 @@ pub struct AudioSettings {
     /// For alerts without a sound file and countdowns without a voice pack
     #[serde(default = "default_true", alias = "alerts_enabled")]
     pub tts_enabled: bool,
+
+    /// A `VoiceOption` id; empty = the system's default voice
+    #[serde(default)]
+    pub tts_voice: String,
+
+    /// Percent of normal speed
+    #[serde(default = "default_tts_rate")]
+    pub tts_rate: u8,
+}
+
+fn default_tts_rate() -> u8 {
+    100
 }
 
 fn default_audio_volume() -> u8 {
@@ -40,6 +59,8 @@ impl Default for AudioSettings {
             enabled: true,
             volume: 80,
             tts_enabled: true,
+            tts_voice: String::new(),
+            tts_rate: 100,
         }
     }
 }

@@ -116,6 +116,13 @@ pub async fn preview_tts(audio_tx: State<'_, AudioSender>) -> Result<(), String>
         .map_err(|e| format!("Failed to queue TTS preview: {}", e))
 }
 
+#[tauri::command]
+pub async fn list_tts_voices() -> Result<Vec<baras_types::VoiceOption>, String> {
+    tokio::task::spawn_blocking(crate::audio::list_voices)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// "Mechanic Names" (`mechanic-sounds/`) is bundled-only, no user override.
 #[tauri::command]
 pub async fn list_sound_files(app: tauri::AppHandle) -> Result<Vec<SoundCategory>, String> {

@@ -1,13 +1,13 @@
-//! TTS is only available on Windows/macOS - Linux requires speech-dispatcher.
-
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use baras_types::AudioSettings;
 use tokio::sync::mpsc;
 
 use crate::state::SharedState;
 
 use super::events::AudioEvent;
+use super::speech::Speaker;
 
 pub struct AudioService {
     event_rx: mpsc::Receiver<AudioEvent>,
@@ -21,9 +21,7 @@ pub struct AudioService {
     /// Parent of `sounds/` and `mechanic-sounds/`
     bundled_sounds_dir: PathBuf,
 
-    /// None if initialization failed or unavailable on platform
-    #[cfg(not(target_os = "linux"))]
-    tts: Option<tts::Tts>,
+    speaker: Speaker,
 }
 
 impl AudioService {
@@ -33,35 +31,19 @@ impl AudioService {
         user_sounds_dir: PathBuf,
         bundled_sounds_dir: PathBuf,
     ) -> Self {
-        #[cfg(not(target_os = "linux"))]
-        let tts = {
-            match tts::Tts::default() {
-                Ok(mut engine) => {
-                    let _ = engine.set_rate(engine.normal_rate());
-                    Some(engine)
-                }
-                Err(_) => None,
-            }
-        };
-
         Self {
             event_rx,
             shared,
             user_sounds_dir,
             bundled_sounds_dir,
-            #[cfg(not(target_os = "linux"))]
-            tts,
+            speaker: Speaker::new(),
         }
     }
 
     pub async fn run(mut self) {
         while let Some(event) = self.event_rx.recv().await {
-            let (enabled, tts_enabled, volume) = {
-                let config = self.shared.config.read().await;
-                (config.audio.enabled, config.audio.tts_enabled, config.audio.volume)
-            };
-
-            if !enabled {
+            let settings = self.shared.config.read().await.audio.clone();
+            if !settings.enabled {
                 continue;
             }
 
@@ -71,60 +53,32 @@ impl AudioService {
                     seconds,
                     voice_pack,
                 } => {
-                    if !self.play_countdown_voice(voice_pack, *seconds, volume) && tts_enabled {
-                        self.speak(&format!("{}", seconds), volume);
+                    if !self.play_countdown_voice(voice_pack, *seconds, &settings) && settings.tts_enabled {
+                        self.speaker.speak(&seconds.to_string(), &settings);
                     }
                 }
 
                 AudioEvent::Alert { text, custom_sound } => {
                     if let Some(sound_file) = custom_sound {
                         if sound_file != baras_types::NO_SOUND {
-                            self.play_custom_sound(sound_file, volume);
+                            self.play_custom_sound(sound_file, &settings);
                         }
-                    } else if tts_enabled {
-                        self.speak(text, volume);
+                    } else if settings.tts_enabled {
+                        self.speaker.speak(text, &settings);
                     }
                 }
 
                 AudioEvent::Speak { text } => {
-                    if tts_enabled {
-                        self.speak(text, volume);
+                    if settings.tts_enabled {
+                        self.speaker.speak(text, &settings);
                     }
                 }
             }
         }
     }
 
-    /// Volume 0-200. TTS engines can't amplify past their max, so 100-200 clamps to full engine volume.
-    #[cfg(not(target_os = "linux"))]
-    fn speak(&mut self, text: &str, volume: u8) {
-        if let Some(ref mut tts) = self.tts {
-            let (min, max) = (tts.min_volume(), tts.max_volume());
-            let pct = (volume.min(100)) as f32 / 100.0;
-            let _ = tts.set_volume(min + (max - min) * pct);
-            let _ = tts.speak(text, false);
-        }
-    }
-
-    /// espeak amplitude natively ranges 0-200 with 100 as normal loudness,
-    /// matching the slider directly.
-    #[cfg(target_os = "linux")]
-    fn speak(&mut self, text: &str, volume: u8) {
-        use std::process::Command;
-        let text = text.to_string();
-        std::thread::spawn(move || {
-            let _ = Command::new("espeak")
-                .arg("-a")
-                .arg(volume.to_string())
-                // Text starting with "-" would otherwise be read as an option
-                .arg("--")
-                .arg(&text)
-                .output();
-        });
-    }
-
     /// Voice packs are subfolders of `sounds/` with per-second `1.mp3`, `2.mp3`, ... files.
-    fn play_countdown_voice(&self, voice: &str, seconds: u8, volume: u8) -> bool {
+    fn play_countdown_voice(&self, voice: &str, seconds: u8, settings: &AudioSettings) -> bool {
         let filename = format!("{}.mp3", seconds);
         let user_path = self.user_sounds_dir.join(voice).join(&filename);
         let bundled_path = self.bundled_sounds_dir.join("sounds").join(voice).join(&filename);
@@ -137,17 +91,17 @@ impl AudioService {
             return false;
         };
 
-        super::play_file(path, volume);
+        super::play_file(path, settings.volume);
         true
     }
 
     /// Folder-relative refs, legacy bare filenames, or absolute paths: see [`super::resolve_sound_path`].
-    fn play_custom_sound(&self, filename: &str, volume: u8) {
+    fn play_custom_sound(&self, filename: &str, settings: &AudioSettings) {
         let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_sounds_dir) else {
             return;
         };
 
-        super::play_file(path, volume);
+        super::play_file(path, settings.volume);
     }
 }
 
