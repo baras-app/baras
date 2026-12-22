@@ -1,0 +1,2 @@
+# Log fixtures hold deliberate CRLF and LF endings: Windows checkouts must not convert them
+* -text

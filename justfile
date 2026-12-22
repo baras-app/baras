@@ -215,7 +215,7 @@ site-check *since:
 site-changelogs:
   python3 scripts/site_check.py changelogs
 
-# Run the Check workflow on the current branch including the Windows and macOS lint jobs (pre-release)
+# Run the Check workflow on the current branch including the macOS lint job, which pushes skip (pre-release)
 ci-platform:
   gh workflow run check.yml --ref "$(git branch --show-current)"
 
