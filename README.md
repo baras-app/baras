@@ -1,119 +1,61 @@
-# BARAS
+<p align="center">
+  <img src="etc/app-icon.png" alt="BARAS icon" width="130">
+</p>
 
-The **Battle Analysis and Raid Assessment System** (BARAS) is the ultimate companion for SWTOR endgame content.
+<h1 align="center">BARAS</h1>
 
 <p align="center">
-  <img src="etc/app-icon.png" alt="BARAS Icon" width="150">
+  <b>Battle Analysis and Raid Assessment System</b><br>
+  A free combat log parser and overlay suite for Star Wars: The Old Republic
 </p>
 
 <p align="center">
+  <a href="https://baras-app.github.io/#install"><b>Download</b></a> &nbsp;&middot;&nbsp;
   <a href="https://baras-app.github.io">Website</a> &nbsp;&middot;&nbsp;
-  <a href="https://discord.gg/zmtkYkhSM4">
-    <img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white" alt="Discord">
-  </a>
+  <a href="https://baras-app.github.io/guides/">Guides</a> &nbsp;&middot;&nbsp;
+  <a href="https://discord.gg/zmtkYkhSM4">Discord</a> &nbsp;&middot;&nbsp;
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-> **Questions, bugs, or feedback?** Join the [Discord server](https://discord.gg/zmtkYkhSM4) — it's the fastest way to get help.
+<p align="center">
+  <img src="etc/screenshot-overview.jpg" alt="The BARAS overview of an Apex Vanguard kill, with each player's damage, healing and threat above a DPS chart" width="860">
+</p>
 
-## Installation
+## Just want to use it?
 
-See the [installation guide](https://baras-app.github.io/getting-started/installation/) on the official website to install a release version and view documentation and features.
+**[Download BARAS from the website](https://baras-app.github.io/#install).** It has the installer for your system and
+the setup steps. You don't need anything from this page.
 
-## Platform Support
+- **Need help?** Check the [FAQ](https://baras-app.github.io/#faq) or ask on [Discord](https://discord.gg/zmtkYkhSM4).
+- **Found a bug?** Tell us on Discord or [open an issue](https://github.com/baras-app/baras/issues).
+- **What's new?** Read the [changelog](https://baras-app.github.io/changelog/).
 
-| Platform      | Status                   |
-| ------------- | ------------------------ |
-| Windows 10/11 | ✔️ Native                |
-| Linux         | ✔️ X11, Wayland Native   |
-| MacOS         | 🟡 Native (experimental) |
+## Want to build something?
 
-A Nix flake is available [here](https://github.com/Axiaaa/baras-flake).
+**[Start with the contributing guide](CONTRIBUTING.md).** It covers setup, how the code fits together and where new
+features go. Timer fixes, new overlays and other improvements are all welcome.
 
-## Building from Source
+Have your own idea for an interface? You can build it on the BARAS engine and skip writing a parser and timer system.
+See [Bring your own UI](CONTRIBUTING.md#bring-your-own-ui).
 
-### Prerequisites
+## What it does
 
-- [Rust](https://rustup.rs/) (stable toolchain)
-- `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
-- [Dioxus CLI](https://dioxuslabs.com/): `cargo install dioxus-cli` (use the latest release; older versions can cause build issues)
-- [Tauri CLI](https://v2.tauri.app/): `cargo install tauri-cli`
-- [just](https://github.com/casey/just) command runner (optional, for convenience commands)
+- **Overlays:** more than 30, for metrics, boss timers, raid frames, effects, cooldowns and more
+- **Boss timers:** built in for operations and some flashpoints, and you can edit them or make your own
+- **Analysis:** damage, healing, rotations, death recaps and a replay of the fight on the map
+- **History:** pulls, raid summaries, PvP matches and dummy parses
+- **Streaming:** show your overlays in OBS as a browser source
 
-#### Linux Dependencies
+## Platform support
 
-```
-sudo apt-get install -y \
-  libwebkit2gtk-4.1-dev \
-  libjavascriptcoregtk-4.1-dev \
-  libayatana-appindicator3-dev \
-  librsvg2-dev \
-  patchelf \
-  libxdo-dev \
-  libasound2-dev \
-  libpipewire-0.3-dev
-```
+| Platform      | Status                    |
+| ------------- | ------------------------- |
+| Windows 10/11 | ✔️ Native                 |
+| Linux         | ✔️ X11, Wayland Native    |
+| macOS         | ✔️ Native (Apple Silicon) |
 
-### Development
-
-Build the parse-worker sidecar, then start the Tauri dev server with hot-reload:
-
-```
-just dev
-```
-
-This runs `cargo tauri dev` with the frontend served on `localhost:1420`.
-
-`just dev` keeps its settings, history and caches in a separate `baras-dev` config directory (set through
-`BARAS_CONFIG_DIR`), so it can run beside an installed copy without touching it. `just dev-seed` copies your installed
-settings, definitions and characters into it; `just dev-live` runs against the installed copy's directory instead.
-
-Before opening a pull request, `just lint` and `just test` run the same checks as CI.
-
-### Release Build
-
-Build the parse-worker sidecar and bundle platform-specific artifacts:
-
-```
-just bundle
-```
-
-There is no cross-platform compilation, the file type produced depends on your operating system:
-
-- **Linux**: AppImage and `.deb` in `target/release/bundle/`
-- **Windows**: NSIS installer in `target/release/bundle/nsis/`
-- **macOS**: `.dmg` in `target/release/bundle/dmg/`
-
-**Note:** You will receive an error message informing you that the compiled application is unsigned. This does not prevent the application from running.
-
-### Manual Steps
-
-If not using `just`, the parse-worker sidecar must be built and placed before the Tauri build:
-
-```bash
-# 1. Build the parse-worker
-cargo build --release -p baras-parse-worker
-
-# 2. Copy to Tauri's sidecar binaries directory with the target triple suffix
-mkdir -p app/src-tauri/binaries
-cp target/release/baras-parse-worker app/src-tauri/binaries/baras-parse-worker-<TARGET_TRIPLE>
-#   Linux:   baras-parse-worker-x86_64-unknown-linux-gnu
-#   Windows: baras-parse-worker-x86_64-pc-windows-msvc.exe
-#   macOS:   baras-parse-worker-aarch64-apple-darwin
-
-# 3. Build the app (the release config bundles the parse-worker; without it the app ships without one)
-cd app && cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
-```
-
-## Configuration
-
-Application configuration directories are stored in:
-
-- **Windows**: `%APPDATA%\baras\`
-- **Linux/macOS**: `~/.config/baras/`
-
-- `config.toml` - the primary configuration file saving global settings and overlay profiles
-- `encounters` - timer definitions for bosses. Adding a file in the same format will load it into the app.
-- `effects` - definitions for effects
+Reading player names from the raid frames is not available on macOS. For Nix, there is a community
+[flake](https://github.com/Axiaaa/baras-flake).
 
 ## Disclaimer
 

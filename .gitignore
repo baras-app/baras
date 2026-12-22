@@ -9,7 +9,10 @@ test-log-files/50mb/*.txt
 design/*
 test-log-files/large/*.txt
 .vscode
-docs/
+docs/*
+!docs/ui-patterns.md
+!docs/ui-sizing.md
+!docs/game-reference.md
 .planning/
 *.pkl
 .claude/
