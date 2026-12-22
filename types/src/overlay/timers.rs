@@ -104,6 +104,23 @@ pub(crate) fn default_overlay_border_color() -> Color {
     [128, 128, 128, 255]
 }
 
+impl TimerOverlayConfig {
+    pub fn focus_default() -> Self {
+        Self {
+            lead_in: LeadIn::Within(DEFAULT_FOCUS_SECS),
+            ..Self::default()
+        }
+    }
+
+    /// How long before zero Focus Timers shows a bar
+    pub fn focus_secs(&self) -> u16 {
+        match self.lead_in {
+            LeadIn::Within(secs) => secs,
+            _ => DEFAULT_FOCUS_SECS,
+        }
+    }
+}
+
 impl Default for TimerOverlayConfig {
     fn default() -> Self {
         Self {

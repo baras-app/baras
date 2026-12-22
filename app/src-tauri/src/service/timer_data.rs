@@ -9,6 +9,7 @@ use std::sync::Arc;
 pub(super) struct TimerDataBundle {
     pub(super) timers_a: TimerData,
     pub(super) timers_b: TimerData,
+    pub(super) timers_focus: TimerData,
     /// Only when the boss priority overlay is open and the boss has a board
     pub(super) boss_priority: Option<BossPriorityData>,
 }
@@ -19,7 +20,7 @@ fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
     hasher.finish()
 }
 
-/// Call in combat only. A timer appears on every overlay in its `display_targets`.
+/// Call in combat only. A timer appears on every overlay in its `display_targets`, and on Focus Timers near its end
 pub(super) async fn build_timer_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<IconCache>>,
@@ -27,11 +28,14 @@ pub(super) async fn build_timer_data(
 ) -> Option<TimerDataBundle> {
     use baras_core::timers::TimerDisplayTarget;
 
-    // each overlay's lead-in setting, read before the session locks
-    let lead_ins = {
+    // read before the session locks
+    let (lead_ins, focus_secs) = {
         let config = shared.config.read().await;
         let o = &config.overlay_settings;
-        (o.timers_a_overlay.lead_in, o.timers_b_overlay.lead_in)
+        (
+            (o.timers_a_overlay.lead_in, o.timers_b_overlay.lead_in),
+            o.timers_focus_overlay.focus_secs(),
+        )
     };
     let lead_in = |target: TimerDisplayTarget| match target {
         TimerDisplayTarget::TimersB => lead_ins.1,
@@ -58,6 +62,7 @@ pub(super) async fn build_timer_data(
 
     let mut entries_a = Vec::new();
     let mut entries_b = Vec::new();
+    let mut entries_focus = Vec::new();
     for timer in timer_mgr.active_timers() {
         if timer.role_hidden {
             continue;
@@ -76,6 +81,28 @@ pub(super) async fn build_timer_data(
         if !(remaining > 0.0 || held || dropped) {
             continue;
         }
+        let entry = |total_secs: f32| TimerEntry {
+            key: timer_key,
+            name: timer.name.clone(),
+            remaining_secs: remaining,
+            total_secs,
+            color: timer.color,
+            icon_ability_id: timer.icon_ability_id,
+            icon: icon.clone(),
+            upcoming: held,
+            window_secs: timer.window_secs(),
+            dropped,
+            tie: timer.block,
+        };
+        if !dropped
+            && !timer.display_targets.is_empty()
+            && let Some(total) =
+                timer
+                    .focus
+                    .bar_total(focus_secs, timer.show_at_secs, remaining, timer.shown_total_secs())
+        {
+            entries_focus.push(entry(total));
+        }
         for (target, entries) in [
             (TimerDisplayTarget::TimersA, &mut entries_a),
             (TimerDisplayTarget::TimersB, &mut entries_b),
@@ -84,31 +111,20 @@ pub(super) async fn build_timer_data(
             if !timer.displays_on(target) || !baras_core::timers::ActiveTimer::is_visible_at(remaining, show_at) {
                 continue;
             }
-            entries.push(TimerEntry {
-                key: timer_key,
-                name: timer.name.clone(),
-                remaining_secs: remaining,
-                // a bar with a lead-in fills over it; else the bar as shown (an absorbed
-                // forecast move must not rescale it)
-                total_secs: if show_at > 0.0 {
-                    show_at
-                } else {
-                    timer.shown_total_secs()
-                },
-                color: timer.color,
-                icon_ability_id: timer.icon_ability_id,
-                icon: icon.clone(),
-                upcoming: held,
-                window_secs: timer.window_secs(),
-                dropped,
-                tie: timer.block,
-            });
+            // a bar with a lead-in fills over it; else the bar as shown (an absorbed
+            // forecast move must not rescale it)
+            entries.push(entry(if show_at > 0.0 {
+                show_at
+            } else {
+                timer.shown_total_secs()
+            }));
         }
     }
 
     Some(TimerDataBundle {
         timers_a: TimerData { entries: entries_a },
         timers_b: TimerData { entries: entries_b },
+        timers_focus: TimerData { entries: entries_focus },
         boss_priority,
     })
 }

@@ -26,6 +26,7 @@ const FIXED: [(&str, &[OverlayDef]); 4] = [
         overlay(OverlayType::Challenges, "fa-solid fa-trophy", "Challenge cards for the current boss"),
         overlay(OverlayType::TimersA, "fa-solid fa-clock", "Boss timers, group A"),
         overlay(OverlayType::TimersB, "fa-solid fa-clock", "Boss timers, group B"),
+        overlay(OverlayType::TimersFocus, "fa-solid fa-bullseye", "Large copies of timers about to run out"),
         overlay(OverlayType::Notes, "fa-solid fa-note-sticky", "Boss notes written in the Encounter Builder"),
         overlay(OverlayType::BossPriority, "fa-solid fa-forward", "The boss's next major cast and its ability cooldowns"),
     ]),

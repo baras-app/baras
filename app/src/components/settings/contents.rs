@@ -23,6 +23,8 @@ const ROUTABLE: &[(OverlayType, Option<DisplayTarget>)] = &[
 /// Bosses with a priority board: fixed in the boss models, nothing to edit
 const BOSS_PRIORITY_SHOWS: &str = "Propagator Core XR-53 and Kell Dragon (Styrak), veteran and master";
 
+const FOCUS_TIMERS_SHOWS: &str = "Every timer about to run out, except those turned off in the Encounter Builder";
+
 #[derive(Clone, PartialEq, Default)]
 struct Contents {
     effects: Vec<EffectListItem>,
@@ -46,7 +48,7 @@ fn use_contents(ui_state: Ui) -> Resource<Option<Contents>> {
 }
 
 fn is_timer_key(key: &str) -> bool {
-    key.starts_with("timers_")
+    matches!(key, "timers_a" | "timers_b")
 }
 
 /// Effect names cut to the first few unless `all`, with how many were cut; None for overlays nothing is routed to
@@ -141,6 +143,10 @@ pub(super) fn ContentsTab(ui_state: Ui) -> Element {
                         }
                     }
                     div { class: "setting-row contents-row",
+                        span { class: "contents-label", "Focus Timers" }
+                        span { class: "contents-summary", "{FOCUS_TIMERS_SHOWS}" }
+                    }
+                    div { class: "setting-row contents-row",
                         span { class: "contents-label", "Boss Priority" }
                         span { class: "contents-summary", "{BOSS_PRIORITY_SHOWS}" }
                     }
@@ -156,6 +162,14 @@ pub(super) fn ContentsLine(tab_key: String, ui_state: Ui) -> Element {
     if tab_key == "boss_priority" {
         return rsx! {
             p { class: "hint contents-line", "Shows: {BOSS_PRIORITY_SHOWS}" }
+        };
+    }
+    if tab_key == "timers_focus" {
+        return rsx! {
+            p { class: "hint contents-line",
+                "Shows: {FOCUS_TIMERS_SHOWS} · "
+                PageLink { ui_state, timers: true, text: "Edit in Timers tab" }
+            }
         };
     }
     let Some((text, hidden)) = contents

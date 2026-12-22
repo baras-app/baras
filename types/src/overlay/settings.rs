@@ -101,6 +101,8 @@ pub struct OverlaySettings {
     pub timers_a_overlay: TimerOverlayConfig,
     #[serde(default)]
     pub timers_b_overlay: TimerOverlayConfig,
+    #[serde(default = "TimerOverlayConfig::focus_default")]
+    pub timers_focus_overlay: TimerOverlayConfig,
     #[serde(default)]
     pub challenge_overlay: ChallengeOverlayConfig,
     #[serde(default)]
@@ -185,6 +187,7 @@ impl Default for OverlaySettings {
             frame_style: FrameStyle::default(),
             frame_overrides: ICON_ROW_KEYS
                 .iter()
+                .chain(&["timers_focus"])
                 .map(|key| {
                     let mut o = FrameStyleOverride::default();
                     row_border(&mut o, ROW_BORDER_WIDTH, ROW_BORDER_COLOR);
@@ -201,7 +204,10 @@ impl Default for OverlaySettings {
             scales: OverlayType::all()
                 .filter(|kind| legacy_base_size(*kind).is_some())
                 .map(|kind| (kind.config_key().to_string(), 1.0))
-                .chain([("personal".to_string(), 1.0)])
+                .chain([
+                    ("personal".to_string(), 1.0),
+                    ("timers_focus".to_string(), FOCUS_TIMERS_SCALE),
+                ])
                 .collect(),
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
@@ -221,6 +227,7 @@ impl Default for OverlaySettings {
             boss_health: BossHealthConfig::default(),
             timers_a_overlay: TimerOverlayConfig::default(),
             timers_b_overlay: TimerOverlayConfig::default(),
+            timers_focus_overlay: TimerOverlayConfig::focus_default(),
             challenge_overlay: ChallengeOverlayConfig::default(),
             alerts_overlay: AlertsOverlayConfig::default(),
             effects_a: EffectsConfig::default(),
@@ -245,6 +252,7 @@ impl Default for OverlaySettings {
 
 pub const MIN_LIST_SCALE: f32 = 0.25;
 pub const MAX_LIST_SCALE: f32 = 4.0;
+const FOCUS_TIMERS_SCALE: f32 = 1.6;
 
 /// Window size that rendered at 100% under the old window-driven scale. Converts old setups only: never change these
 /// values
@@ -288,6 +296,7 @@ fn default_position(kind: OverlayType) -> OverlayPositionConfig {
         O::BossHealth => ((650, 280), None),
         O::TimersA => ((650, 510), None),
         O::TimersB => ((650, 740), None),
+        O::TimersFocus => ((940, 770), Some((360, 110))),
         O::Challenges => ((950, 50), None),
         O::Alerts => ((950, 400), None),
         O::EffectsA => ((350, 200), None),
@@ -341,6 +350,7 @@ impl OverlaySettings {
         let legacy = match kind {
             // Its text followed the window width alone: 100% at 200px
             OverlayType::Personal => pos.width as f32 / 200.0,
+            OverlayType::TimersFocus => FOCUS_TIMERS_SCALE,
             _ => {
                 let (base_w, base_h) = legacy_base_size(kind)?;
                 ((pos.width as f32 / base_w) * (pos.height as f32 / base_h)).sqrt()
@@ -698,12 +708,27 @@ mod default_position_tests {
 mod scale_tests {
     use super::*;
 
+    #[test]
+    fn focus_timers_start_off_at_eight_seconds() {
+        let mut s: OverlaySettings = toml::from_str("").unwrap();
+        assert!(!s.is_enabled("timers_focus"));
+        assert_eq!(s.timers_focus_overlay.focus_secs(), 8);
+        assert_eq!(s.list_scale("timers_focus"), Some(1.6));
+        s.timers_focus_overlay.lead_in = crate::LeadIn::ShowAll;
+        assert_eq!(s.timers_focus_overlay.focus_secs(), 8);
+    }
+
     /// New setups start at 100%, but a file from before scales were stored must
     /// keep the size each overlay was drawn at
     #[test]
     fn only_new_setups_start_at_full_scale() {
         let fresh = OverlaySettings::default();
-        assert!(fresh.scales.values().all(|s| *s == 1.0));
+        assert!(
+            fresh
+                .scales
+                .iter()
+                .all(|(key, s)| *s == if key == "timers_focus" { FOCUS_TIMERS_SCALE } else { 1.0 })
+        );
 
         let mut old: OverlaySettings =
             toml::from_str("[positions.alerts]\nx = 0\ny = 0\nwidth = 440\nheight = 240\n").unwrap();

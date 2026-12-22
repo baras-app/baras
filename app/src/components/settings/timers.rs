@@ -16,6 +16,7 @@ const DEFAULT_WITHIN_SECS: u16 = 15;
 pub enum TimerGroup {
     A,
     B,
+    Focus,
 }
 
 impl TimerGroup {
@@ -23,6 +24,7 @@ impl TimerGroup {
         match self {
             Self::A => &s.timers_a_overlay,
             Self::B => &s.timers_b_overlay,
+            Self::Focus => &s.timers_focus_overlay,
         }
     }
 
@@ -30,6 +32,7 @@ impl TimerGroup {
         match self {
             Self::A => &mut s.timers_a_overlay,
             Self::B => &mut s.timers_b_overlay,
+            Self::Focus => &mut s.timers_focus_overlay,
         }
     }
 }
@@ -54,36 +57,51 @@ pub fn TimersTab(
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
             },
             show: rsx! {
-                OwnRow {
-                    SelectRow {
-                        label: "Bar Lead-in",
-                        tooltip: "How early bars appear. A lead-in set in the Encounter Builder wins.",
-                        value: match cfg.lead_in {
-                            LeadIn::AsDesigned => "designed",
-                            LeadIn::ShowAll => "all",
-                            LeadIn::Within(_) => "within",
-                        }.to_string(),
-                        options: vec![("designed", "As Designed"), ("all", "Show All"), ("within", "Within…")],
-                        on_change: move |v: String| draft.edit(|s| {
-                            group.config_mut(s).lead_in = match v.as_str() {
-                                "all" => LeadIn::ShowAll,
-                                "within" => LeadIn::Within(DEFAULT_WITHIN_SECS),
-                                _ => LeadIn::AsDesigned,
-                            }
-                        }),
-                    }
-                }
-                if let LeadIn::Within(secs) = cfg.lead_in {
+                if group == TimerGroup::Focus {
                     OwnRow {
                         Slider {
                             label: "Show Within",
-                            tooltip: "Bars appear this long before zero.",
-                            value: secs as f64,
-                            min: 5.0,
-                            max: 60.0,
-                            step: 5.0,
+                            tooltip: "Timers appear here this long before zero.",
+                            value: cfg.focus_secs() as f64,
+                            min: 3.0,
+                            max: 15.0,
+                            step: 1.0,
                             suffix: "s",
                             on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
+                        }
+                    }
+                } else {
+                    OwnRow {
+                        SelectRow {
+                            label: "Bar Lead-in",
+                            tooltip: "How early bars appear. A lead-in set in the Encounter Builder wins.",
+                            value: match cfg.lead_in {
+                                LeadIn::AsDesigned => "designed",
+                                LeadIn::ShowAll => "all",
+                                LeadIn::Within(_) => "within",
+                            }.to_string(),
+                            options: vec![("designed", "As Designed"), ("all", "Show All"), ("within", "Within…")],
+                            on_change: move |v: String| draft.edit(|s| {
+                                group.config_mut(s).lead_in = match v.as_str() {
+                                    "all" => LeadIn::ShowAll,
+                                    "within" => LeadIn::Within(DEFAULT_WITHIN_SECS),
+                                    _ => LeadIn::AsDesigned,
+                                }
+                            }),
+                        }
+                    }
+                    if let LeadIn::Within(secs) = cfg.lead_in {
+                        OwnRow {
+                            Slider {
+                                label: "Show Within",
+                                tooltip: "Bars appear this long before zero.",
+                                value: secs as f64,
+                                min: 5.0,
+                                max: 60.0,
+                                step: 5.0,
+                                suffix: "s",
+                                on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
+                            }
                         }
                     }
                 }

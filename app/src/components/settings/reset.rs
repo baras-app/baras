@@ -1,6 +1,6 @@
 use baras_types::OverlayType;
 
-use crate::types::{OverlayAppearanceConfig, OverlaySettings};
+use crate::types::{OverlayAppearanceConfig, OverlaySettings, TimerOverlayConfig};
 
 /// Its own options and its overrides of All Overlays; scale and position are kept
 pub(super) fn reset_style(s: &mut OverlaySettings, key: &str) {
@@ -22,6 +22,7 @@ pub(super) fn reset_style(s: &mut OverlaySettings, key: &str) {
         OverlayType::BossHealth => s.boss_health = Default::default(),
         OverlayType::TimersA => s.timers_a_overlay = Default::default(),
         OverlayType::TimersB => s.timers_b_overlay = Default::default(),
+        OverlayType::TimersFocus => s.timers_focus_overlay = TimerOverlayConfig::focus_default(),
         OverlayType::Alerts => s.alerts_overlay = Default::default(),
         OverlayType::EffectsA => s.effects_a = Default::default(),
         OverlayType::EffectsB => s.effects_b = Default::default(),

@@ -79,6 +79,7 @@ pub enum OverlayData {
     BossHealth(BossHealthData),
     TimersA(TimerData),
     TimersB(TimerData),
+    TimersFocus(TimerData),
     Challenges(ChallengeData),
     Alerts(AlertsData),
     EffectsA(EffectsData),
@@ -107,6 +108,7 @@ impl OverlayData {
             Self::BossHealth(_) => OverlayType::BossHealth,
             Self::TimersA(_) => OverlayType::TimersA,
             Self::TimersB(_) => OverlayType::TimersB,
+            Self::TimersFocus(_) => OverlayType::TimersFocus,
             Self::Challenges(_) => OverlayType::Challenges,
             Self::Alerts(_) => OverlayType::Alerts,
             Self::EffectsA(_) => OverlayType::EffectsA,
@@ -134,6 +136,7 @@ impl OverlayData {
             OverlayType::BossHealth => Self::BossHealth(BossHealthData::default()),
             OverlayType::TimersA => Self::TimersA(TimerData::default()),
             OverlayType::TimersB => Self::TimersB(TimerData::default()),
+            OverlayType::TimersFocus => Self::TimersFocus(TimerData::default()),
             OverlayType::Challenges => Self::Challenges(ChallengeData::default()),
             OverlayType::Alerts => return None,
             OverlayType::EffectsA => Self::EffectsA(EffectsData::default()),
@@ -171,6 +174,7 @@ pub enum OverlayConfigUpdate {
     BossHealth(BossHealthConfig, bool),
     TimersA(TimerOverlayConfig, bool),
     TimersB(TimerOverlayConfig, bool),
+    TimersFocus(TimerOverlayConfig, bool),
     /// Card layout, shared metric appearance (spacing and radius resolved), options, class colors, european
     Challenge(
         ChallengeOverlayConfig,

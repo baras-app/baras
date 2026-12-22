@@ -494,6 +494,7 @@ async fn process_overlay_update(
                 OverlayType::PvpScorecard,
                 OverlayType::TimersA,
                 OverlayType::TimersB,
+                OverlayType::TimersFocus,
                 OverlayType::CombatTime,
                 OverlayType::BossPriority,
             ];

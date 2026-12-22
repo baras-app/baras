@@ -8,7 +8,7 @@ pub use baras_types::{
     AbilityNaming, AbilitySelector, AppConfig, BossHealthConfig, ChallengeColumns, ChallengeLayout, ChargeDirection,
     ClassColorConfig, ClassIconMode, Color, CooldownTrackerConfig, DataTab, DisplayTarget, DotTrackerConfig,
     EffectModifier, EffectSelector, EffectStackConfig, EffectsConfig, EffectsLayout, EntityFilter, EntitySelector,
-    IconPosition, LeadIn, MAX_PROFILES, MetricType, MirrorAbility, MitigationType, OverlayAppearanceConfig,
+    FocusMode, IconPosition, LeadIn, MAX_PROFILES, MetricType, MirrorAbility, MitigationType, OverlayAppearanceConfig,
     OverlaySettings, OverlayStepPatch, OverlayType, PersonalStat, PositionAxis, PositionConstraint, PositionEntity,
     PositionOp, RaidOverlaySettings, RefreshAbility, RefreshScope, RefreshTrigger, SoundCategory, StackAggregation,
     TimerDisplayTarget, TimerOverlayConfig, Trigger, WEB_OVERLAY_URL,

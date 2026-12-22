@@ -119,7 +119,7 @@ impl TimerOverlay {
 
         let live = std::mem::take(&mut self.data.entries);
         if self.frame.is_in_move_mode() {
-            self.render_rows(&sample_timers(self.capacity()));
+            self.render_rows(&sample_timers(self.capacity(), self.config.lead_in));
         } else {
             self.render_rows(&live);
         }
@@ -254,7 +254,7 @@ impl TimerOverlay {
 impl Overlay for TimerOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         let timer_data = match data {
-            OverlayData::TimersA(d) | OverlayData::TimersB(d) => d,
+            OverlayData::TimersA(d) | OverlayData::TimersB(d) | OverlayData::TimersFocus(d) => d,
             _ => return false,
         };
         // Skip only empty → empty: active timers need every frame for smooth bars
@@ -266,7 +266,8 @@ impl Overlay for TimerOverlay {
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
         let (OverlayConfigUpdate::TimersA(timer_config, european)
-        | OverlayConfigUpdate::TimersB(timer_config, european)) = config
+        | OverlayConfigUpdate::TimersB(timer_config, european)
+        | OverlayConfigUpdate::TimersFocus(timer_config, european)) = config
         else {
             return;
         };

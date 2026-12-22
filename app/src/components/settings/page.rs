@@ -29,8 +29,8 @@ impl Shared {
         let kind = OverlayType::from_config_key(key);
         let list_rows = matches!(kind, Some(Metric(_)));
         let font_color = kind.is_some_and(|kind| match kind {
-            Metric(_) | Challenges | TimersA | TimersB | DotTracker | AbilityCast | BossPriority | CombatTime
-            | OperationTimer | Notes => true,
+            Metric(_) | Challenges | TimersA | TimersB | TimersFocus | DotTracker | AbilityCast | BossPriority
+            | CombatTime | OperationTimer | Notes => true,
             Personal | PvpScorecard | Raid | BossHealth | Alerts | EffectsA | EffectsB | EffectsC | Cooldowns
             | CooldownsB | EnemyFrames => false,
         });

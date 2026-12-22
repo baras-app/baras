@@ -220,6 +220,7 @@ pub fn SettingsPanel(
                 Some(O::BossHealth) => rsx! { BossHealthTab { draft, tab, on_open_global } },
                 Some(O::TimersA) => rsx! { TimersTab { draft, group: TimerGroup::A, tab, on_open_global } },
                 Some(O::TimersB) => rsx! { TimersTab { draft, group: TimerGroup::B, tab, on_open_global } },
+                Some(O::TimersFocus) => rsx! { TimersTab { draft, group: TimerGroup::Focus, tab, on_open_global } },
                 Some(O::EffectsA) => rsx! { EffectsTab { draft, group: EffectsGroup::A, tab, on_open_global } },
                 Some(O::EffectsB) => rsx! { EffectsTab { draft, group: EffectsGroup::B, tab, on_open_global } },
                 Some(O::EffectsC) => rsx! { EffectsTab { draft, group: EffectsGroup::C, tab, on_open_global } },

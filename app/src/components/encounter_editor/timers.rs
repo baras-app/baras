@@ -52,6 +52,7 @@ fn default_timer(name: String) -> BossTimerDefinition {
         show_on_raid_frames: false,
         show_at_secs: 0.0,
         display_targets: vec![TimerDisplayTarget::TimersA],
+        focus: Default::default(),
         audio: AudioConfig::default(),
         roles: vec!["Tank".into(), "Healer".into(), "Dps".into()],
         wait_for_ability: Vec::new(),

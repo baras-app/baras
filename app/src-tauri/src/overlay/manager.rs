@@ -224,6 +224,7 @@ impl OverlayManager {
                 let timer_config = settings.timers_b_overlay.clone();
                 OverlayConfigUpdate::TimersB(timer_config, eu)
             }
+            OverlayType::TimersFocus => OverlayConfigUpdate::TimersFocus(settings.timers_focus_overlay.clone(), eu),
             OverlayType::Challenges => {
                 let appearance = resolved_appearance(settings, kind.config_key(), || {
                     OverlayAppearanceConfig::default_for_type(kind.config_key())

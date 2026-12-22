@@ -128,6 +128,7 @@ pub enum OverlayType {
     BossHealth,
     TimersA,
     TimersB,
+    TimersFocus,
     Challenges,
     Alerts,
     EffectsA,
@@ -146,12 +147,13 @@ pub enum OverlayType {
 }
 
 impl OverlayType {
-    pub const FIXED: [OverlayType; 20] = [
+    pub const FIXED: [OverlayType; 21] = [
         Self::Personal,
         Self::Raid,
         Self::BossHealth,
         Self::TimersA,
         Self::TimersB,
+        Self::TimersFocus,
         Self::Challenges,
         Self::Alerts,
         Self::EffectsA,
@@ -195,6 +197,7 @@ impl OverlayType {
             self,
             Self::TimersA
                 | Self::TimersB
+                | Self::TimersFocus
                 | Self::Alerts
                 | Self::EffectsA
                 | Self::EffectsB
@@ -215,6 +218,7 @@ impl OverlayType {
             OverlayType::BossHealth => "boss_health",
             OverlayType::TimersA => "timers_a",
             OverlayType::TimersB => "timers_b",
+            OverlayType::TimersFocus => "timers_focus",
             OverlayType::Challenges => "challenges",
             OverlayType::Alerts => "alerts",
             OverlayType::EffectsA => "effects_a",
@@ -241,6 +245,7 @@ impl OverlayType {
             OverlayType::BossHealth => "Boss Health",
             OverlayType::TimersA => "Timers A",
             OverlayType::TimersB => "Timers B",
+            OverlayType::TimersFocus => "Focus Timers",
             OverlayType::Challenges => "Challenges",
             OverlayType::Alerts => "Alerts",
             OverlayType::EffectsA => "Effects A",
@@ -267,6 +272,7 @@ impl OverlayType {
             OverlayType::BossHealth => "baras-boss-health",
             OverlayType::TimersA => "baras-timers", // Keep "baras-timers" for backward compat
             OverlayType::TimersB => "baras-timers-b",
+            OverlayType::TimersFocus => "baras-timers-focus",
             OverlayType::Challenges => "baras-challenges",
             OverlayType::Alerts => "baras-alerts",
             OverlayType::EffectsA => "baras-effects-a",

@@ -477,7 +477,7 @@ pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOv
             overlay
         }
         C::BossHealth(config, _) => start(kind, None, move || BossHealthOverlay::new(window, config)),
-        C::TimersA(config, _) | C::TimersB(config, _) => {
+        C::TimersA(config, _) | C::TimersB(config, _) | C::TimersFocus(config, _) => {
             start(kind, None, move || TimerOverlay::new(window, config, title))
         }
         C::Challenge(config, ..) => start(kind, None, move || ChallengeOverlay::new(window, config)),

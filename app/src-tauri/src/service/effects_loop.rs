@@ -41,8 +41,9 @@ pub(super) async fn effects_loop(
         let active = |kind| shared.is_overlay_active(kind);
         let raid_active = active(OverlayType::Raid);
         let boss_active = active(OverlayType::BossHealth);
-        // Both timer overlays are built together
-        let timer_active = active(OverlayType::TimersA) || active(OverlayType::TimersB);
+        // The timer overlays are built together
+        let timer_active =
+            active(OverlayType::TimersA) || active(OverlayType::TimersB) || active(OverlayType::TimersFocus);
         let board_active = active(OverlayType::BossPriority);
         let effects_a_active = active(OverlayType::EffectsA);
         let effects_b_active = active(OverlayType::EffectsB);
@@ -196,6 +197,7 @@ pub(super) async fn effects_loop(
             if timer_active {
                 overlay_tx.send(OverlayUpdate::Data(OverlayData::TimersA(bundle.timers_a)));
                 overlay_tx.send(OverlayUpdate::Data(OverlayData::TimersB(bundle.timers_b)));
+                overlay_tx.send(OverlayUpdate::Data(OverlayData::TimersFocus(bundle.timers_focus)));
             }
         }
     }
