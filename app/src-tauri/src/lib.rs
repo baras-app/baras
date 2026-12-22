@@ -114,6 +114,9 @@ fn setup(
     overlay_state: SharedOverlayState,
     web_overlay_server: stream_overlay::WebOverlayServer,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "macos")]
+    prevent_app_nap();
+
     let (overlay_tx, overlay_rx) = mailbox::mailbox::<OverlayUpdate>("overlay updates", 256);
 
     let (audio_tx, audio_rx) = create_audio_channel();
@@ -190,6 +193,19 @@ fn remove_stale_app_exe() {
             Err(e) => tracing::warn!(error = %e, "Failed to remove stale app.exe"),
         }
     }
+}
+
+/// App Nap would slow log reading and delay audio alerts while no window is visible. Sleep stays allowed.
+#[cfg(target_os = "macos")]
+fn prevent_app_nap() {
+    use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
+
+    let activity = NSProcessInfo::processInfo().beginActivityWithOptions_reason(
+        NSActivityOptions::UserInitiatedAllowingIdleSystemSleep,
+        &NSString::from_str("Reading the live combat log"),
+    );
+    // Lasts until its token is released
+    std::mem::forget(activity);
 }
 
 fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
