@@ -2,7 +2,7 @@ use super::settings::OverlaySettings;
 use crate::Color;
 use crate::frame_style::FrameStyleOverride;
 
-/// Overlays whose rows are an icon and a bar under one outline
+/// The overlays with an old Bar Border setting, in the order `migrate_bar_border` reads them
 pub(crate) const ICON_ROW_KEYS: [&str; 8] = [
     "timers_a",
     "timers_b",
@@ -13,6 +13,11 @@ pub(crate) const ICON_ROW_KEYS: [&str; 8] = [
     "cooldowns_b",
     "dot_tracker",
 ];
+
+/// Every overlay whose rows are an icon and a bar under one outline
+pub(crate) fn icon_row_keys() -> impl Iterator<Item = &'static str> {
+    ICON_ROW_KEYS.into_iter().chain(["timers_focus"])
+}
 
 /// The old Bar Border's stroke at 100% scale
 pub(crate) const ROW_BORDER_WIDTH: f32 = 0.8;

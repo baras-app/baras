@@ -1,7 +1,7 @@
 //! Per-overlay overrides are left untouched; only Default, StarParse and Details set metric bar colors, icons and row
 //! text
 
-use super::bar_border_migration::{self, ICON_ROW_KEYS, ROW_BORDER_COLOR, ROW_BORDER_WIDTH};
+use super::bar_border_migration::{self, ROW_BORDER_COLOR, ROW_BORDER_WIDTH, icon_row_keys};
 use super::kind::MetricType;
 use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::Color;
@@ -238,7 +238,7 @@ impl StylePreset {
         // Only Default keeps Bar Border, as a new install has it
         let row_border = self == Self::Default;
         s.boss_health.show_border = row_border;
-        for key in ICON_ROW_KEYS {
+        for key in icon_row_keys() {
             let o = s.frame_overrides.entry(key.to_string()).or_default();
             if row_border {
                 bar_border_migration::row_border(o, ROW_BORDER_WIDTH, ROW_BORDER_COLOR);
@@ -325,6 +325,19 @@ fn metric_appearance<'a>(s: &'a mut OverlaySettings, key: &str) -> &'a mut Overl
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn focus_timers_follow_the_other_timer_bars() {
+        let mut s = OverlaySettings::default();
+        for preset in [StylePreset::Transparent, StylePreset::Default] {
+            preset.apply(&mut s);
+            let outline = |key| {
+                let style = s.frame_style_for(key);
+                (style.bar_outline, style.bar_outline_color)
+            };
+            assert_eq!(outline("timers_focus"), outline("timers_a"));
+        }
+    }
 
     #[test]
     fn presets_keep_non_meter_tracks() {

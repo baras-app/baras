@@ -1,4 +1,4 @@
-use super::bar_border_migration::{ICON_ROW_KEYS, ROW_BORDER_COLOR, ROW_BORDER_WIDTH, row_border};
+use super::bar_border_migration::{ROW_BORDER_COLOR, ROW_BORDER_WIDTH, icon_row_keys, row_border};
 use super::opacity_migration::LegacyOpacities;
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
@@ -185,9 +185,7 @@ impl Default for OverlaySettings {
             enabled: HashMap::new(),
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
-            frame_overrides: ICON_ROW_KEYS
-                .iter()
-                .chain(&["timers_focus"])
+            frame_overrides: icon_row_keys()
                 .map(|key| {
                     let mut o = FrameStyleOverride::default();
                     row_border(&mut o, ROW_BORDER_WIDTH, ROW_BORDER_COLOR);
