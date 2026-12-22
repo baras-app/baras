@@ -5,7 +5,7 @@ use crate::components::ability_icon::ColorIcon;
 use crate::components::def_list::{Column, NoteMark};
 use crate::components::editor_common::{Origin, OriginBadge};
 use crate::components::toast::{ToastSeverity, use_toast};
-use crate::types::{BossTimerDefinition, BossWithPath, EncounterItem};
+use crate::types::{BossTimerDefinition, BossWithPath, EncounterItem, FocusMode};
 
 use super::tabs::EncounterData;
 use super::timer_form::TimerEditForm;
@@ -82,7 +82,8 @@ pub(super) fn TimerRow(
             on_refetch.call(());
         });
     });
-    let (for_shown, for_audio) = (timer.clone(), timer.clone());
+    let (for_shown, for_focus, for_audio) = (timer.clone(), timer.clone(), timer.clone());
+    let in_focus = timer.focus != FocusMode::Never;
 
     rsx! {
         div { class: "list-item", class: if expanded { "expanded" }, class: if !timer.enabled { "item-disabled" },
@@ -124,6 +125,21 @@ pub(super) fn TimerRow(
                 // A draft has nothing saved to toggle (the cell stays for the grid)
                 div { class: "def-row-toggles",
                     if !is_draft {
+                        // First, so rows without it keep the other toggles aligned
+                        if !timer.is_alert && !timer.display_targets.is_empty() {
+                            span {
+                                class: "row-toggle",
+                                class: if in_focus { "row-toggle-quiet" },
+                                title: if in_focus { "Hide from Focus Timers" } else { "Show in Focus Timers" },
+                                onclick: move |e| {
+                                    e.stop_propagation();
+                                    let mut updated = for_focus.clone();
+                                    updated.focus = if in_focus { FocusMode::Never } else { FocusMode::Auto };
+                                    save(updated);
+                                },
+                                i { class: if in_focus { "fa-solid fa-bullseye text-primary" } else { "fa-solid fa-bullseye text-muted" } }
+                            }
+                        }
                         span {
                             class: "row-toggle",
                             title: if shown { "Hide for all roles" } else { "Show for all roles" },

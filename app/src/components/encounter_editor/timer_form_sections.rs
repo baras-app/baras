@@ -7,7 +7,7 @@ use crate::components::effect_editor::slug_id;
 use crate::components::form_fields::{
     CheckField, Deprecated, Field, NoteField, NumberField, PickField, TextField, TogglePill,
 };
-use crate::types::{BossTimerDefinition, TimerDisplayTarget};
+use crate::types::{BossTimerDefinition, FocusMode, TimerDisplayTarget};
 use crate::utils::parse_hex_color;
 
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
@@ -19,6 +19,12 @@ fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
         .copied()
         .filter(|t| !matches!(t, TimerDisplayTarget::None))
 }
+
+const FOCUS_MODES: [(FocusMode, &str); 3] = [
+    (FocusMode::Auto, "Last Seconds"),
+    (FocusMode::Always, "From Start"),
+    (FocusMode::Never, "Never"),
+];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Basics: what it is and when it applies
@@ -185,6 +191,18 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                         let mut d = draft.write();
                         d.show_at_secs = v.min(d.duration_secs).max(0.0);
                     },
+                }
+                Field { label: "Focus Timers", help: "When a large copy of this timer shows on the Focus Timers overlay", mark: prefs.mark(&["focus"]),
+                    select {
+                        onchange: move |e| {
+                            if let Some(&(mode, _)) = FOCUS_MODES.iter().find(|(_, label)| *label == e.value()) {
+                                draft.write().focus = mode;
+                            }
+                        },
+                        for (mode, label) in FOCUS_MODES {
+                            option { value: label, selected: mode == d.focus, "{label}" }
+                        }
+                    }
                 }
             }
             Field { label: "Color", mark: prefs.mark(&["color"]),

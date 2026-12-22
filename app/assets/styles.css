@@ -4835,7 +4835,7 @@ a.contributor-name:hover {
   justify-content: flex-end;
 }
 
-/* Audio off is the norm: its toggle only shows on the row under the pointer */
+/* A toggle in its usual state only shows on the row under the pointer */
 .row-toggle-quiet {
   opacity: 0;
 }
@@ -4920,7 +4920,7 @@ a.contributor-name:hover {
 .timer-cols {
   grid-template-columns:
     22px minmax(120px, 2fr) minmax(88px, 1.4fr) minmax(96px, 1.1fr)
-    minmax(88px, 1.3fr) 8px 132px;
+    minmax(88px, 1.3fr) 8px 158px;
 }
 
 /* ─── Phases: name | starts on | ends on | origin */
@@ -4956,7 +4956,7 @@ a.contributor-name:hover {
   }
 
   .timer-cols {
-    grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.4fr) minmax(88px, 1.3fr) 8px 132px;
+    grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.4fr) minmax(88px, 1.3fr) 8px 158px;
   }
 
   .counter-cols {
@@ -4974,7 +4974,7 @@ a.contributor-name:hover {
   }
 
   .timer-cols {
-    grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.3fr) 8px 132px;
+    grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.3fr) 8px 158px;
   }
 
   .phase-cols {
