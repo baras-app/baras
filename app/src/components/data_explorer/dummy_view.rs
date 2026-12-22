@@ -2,10 +2,12 @@ use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 
 use baras_types::formatting;
-use baras_types::{DummyParse, GcdPress, LONG_GCD_MARGIN_SECS, RatingSource, TimeRange, is_long_gap, percentile_label};
+use baras_types::{
+    DummyParse, GcdPress, LONG_GCD_MARGIN_SECS, RatingSource, TimeRange, is_long_gap, percentile_label, quantile,
+};
 
 use super::ctx::ExplorerCtx;
-use super::dummy_charts::{IntervalDensity, PressTimeline, ability_gaps, quantile};
+use super::dummy_charts::{IntervalDensity, PressTimeline, ability_gaps};
 use crate::api;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::AbilityNamingPills;
@@ -170,11 +172,7 @@ pub(super) fn DummyParseView(
         None => (
             "GCDs Used",
             gcd.gcd_count,
-            if gcd.intervals_secs.is_empty() {
-                0.0
-            } else {
-                quantile(&gcd.intervals_secs, 0.5)
-            },
+            quantile(&gcd.intervals_secs, 0.5),
             mean,
             longest,
             "one on-GCD press".to_string(),

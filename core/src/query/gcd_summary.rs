@@ -1,4 +1,4 @@
-use baras_types::{ChannelOutcome, GcdSlot, GcdSummary, is_long_gap};
+use baras_types::{ChannelOutcome, GcdSlot, GcdSummary, is_long_gap, quantile};
 
 use super::enemies::FROM_GROUP;
 use super::press_times::PressTimes;
@@ -102,7 +102,7 @@ pub(super) fn gcd_summary(slots: &mut [GcdSlot], activity: &RaidActivity, times:
         gaps.push(gap);
     }
     gaps.sort_by(f32::total_cmp);
-    summary.median_gap_secs = gaps.get(gaps.len() / 2).copied().unwrap_or(0.0);
+    summary.median_gap_secs = quantile(&gaps, 0.5);
 
     for channel in slots.iter().filter_map(|s| s.channel) {
         match channel.outcome {

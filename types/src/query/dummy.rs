@@ -32,6 +32,12 @@ pub fn is_long_gap(interval_secs: f32, expected_secs: f32) -> bool {
     interval_secs >= expected_secs + LONG_GCD_MARGIN_SECS
 }
 
+/// 0 when empty; the lower of the two middle values for an even count's median
+pub fn quantile(sorted: &[f32], q: f32) -> f32 {
+    let last = sorted.len().saturating_sub(1);
+    sorted.get((last as f32 * q) as usize).copied().unwrap_or(0.0)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AbilityInterval {
     pub ability_id: i64,

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
 use baras_types::formatting;
-use baras_types::{DummyParse, GcdAnalysis};
+use baras_types::{DummyParse, GcdAnalysis, quantile};
 
 use crate::components::ability_icon::{AbilityIcon, fetch_icon_url};
 use crate::components::echarts::{
@@ -232,10 +232,6 @@ pub(super) fn PressTimeline(
 // ─────────────────────────────────────────────────────────────────────────
 
 /// `q` in 0-1; `sorted` ascending
-pub(super) fn quantile(sorted: &[f32], q: f32) -> f32 {
-    sorted[((sorted.len() - 1) as f32 * q) as usize]
-}
-
 fn mean(values: &[f32]) -> f32 {
     values.iter().sum::<f32>() / values.len().max(1) as f32
 }

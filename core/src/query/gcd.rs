@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use baras_types::{AbilityInterval, GcdAnalysis, GcdPress};
+use baras_types::{AbilityInterval, GcdAnalysis, GcdPress, quantile};
 
 use super::channels::{ChannelEvents, channel_ids, classify_channels};
 use super::off_gcd::player_off_gcd;
@@ -62,10 +62,6 @@ impl EncounterQuery<'_> {
             .await?;
         Ok(analyze(&presses, &events))
     }
-}
-
-fn quantile(sorted: &[f32], q: f32) -> f32 {
-    sorted[((sorted.len() - 1) as f32 * q) as usize]
 }
 
 fn analyze(presses: &[(f32, i64, String)], events: &ChannelEvents) -> GcdAnalysis {
