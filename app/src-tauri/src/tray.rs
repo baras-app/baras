@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tauri::{
@@ -8,6 +9,18 @@ use tauri::{
 
 use crate::overlay::{OverlayManager, OverlayState};
 use crate::service::ServiceHandle;
+
+/// A copy of `minimize_to_tray`: the close handler runs on the main thread, where waiting for the
+/// config lock can deadlock with overlays being created
+static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
+
+pub fn set_close_to_tray(enabled: bool) {
+    CLOSE_TO_TRAY.store(enabled, Ordering::Relaxed);
+}
+
+pub fn close_to_tray() -> bool {
+    CLOSE_TO_TRAY.load(Ordering::Relaxed)
+}
 
 pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> {
     let show_hide = MenuItem::with_id(app, "show_hide", "Show/Hide Window", true, None::<&str>)?;
