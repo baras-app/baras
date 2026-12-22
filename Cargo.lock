@@ -166,6 +166,7 @@ dependencies = [
  "ebur128",
  "flate2",
  "futures-util",
+ "objc2-foundation",
  "png",
  "pulldown-cmark",
  "reqwest 0.13.5",
