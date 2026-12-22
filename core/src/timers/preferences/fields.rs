@@ -7,7 +7,7 @@ use crate::dsl::BossTimerDefinition;
 use crate::timers::{TimerDefinition, TimerDisplayTarget};
 
 /// As serialized and as the editor reports them
-pub const COSMETIC_FIELDS: [&str; 13] = [
+pub const COSMETIC_FIELDS: [&str; 14] = [
     "audio_file",
     "audio_offset",
     "countdown_start",
@@ -18,6 +18,7 @@ pub const COSMETIC_FIELDS: [&str; 13] = [
     "icon_ability_id",
     "show_at_secs",
     "display_targets",
+    "focus",
     "display_text",
     "alert_on",
     "note",
@@ -81,6 +82,7 @@ impl TimerPreference {
                 .then(|| edited.icon_ability_id.unwrap_or(0)),
             show_at_secs: changed(&base.show_at_secs, &edited.show_at_secs),
             display_targets: changed(&base.display_targets, &edited.display_targets),
+            focus: changed(&base.focus, &edited.focus),
             display_text: display_text_diff(base, edited),
             alert_on: changed(&base.alert_on, &edited.alert_on),
             audio_offset: changed(&base.audio.offset, &edited.audio.offset),
@@ -99,6 +101,7 @@ impl TimerPreference {
             || self.icon_ability_id.is_some()
             || self.show_at_secs.is_some()
             || self.display_targets.is_some()
+            || self.focus.is_some()
             || self.display_text.is_some()
             || self.alert_on.is_some()
             || self.audio_offset.is_some()
@@ -117,6 +120,7 @@ impl TimerPreference {
             "icon_ability_id" => self.icon_ability_id = None,
             "show_at_secs" => self.show_at_secs = None,
             "display_targets" => self.display_targets = None,
+            "focus" => self.focus = None,
             "display_text" => self.display_text = None,
             "alert_on" => self.alert_on = None,
             "audio_offset" => self.audio_offset = None,
@@ -169,6 +173,7 @@ impl TimerPreference {
         fill(&mut self.icon_ability_id, &other.icon_ability_id);
         fill(&mut self.show_at_secs, &other.show_at_secs);
         fill(&mut self.display_targets, &other.display_targets);
+        fill(&mut self.focus, &other.focus);
         fill(&mut self.display_text, &other.display_text);
         fill(&mut self.alert_on, &other.alert_on);
         fill(&mut self.audio_offset, &other.audio_offset);
@@ -203,6 +208,9 @@ impl TimerPreference {
         if let Some(v) = &self.display_targets {
             t.display_targets = v.clone();
         }
+        if let Some(v) = self.focus {
+            t.focus = v;
+        }
         if let Some(v) = &self.display_text {
             t.display_text = decode_text(v);
         }
@@ -229,6 +237,7 @@ pub fn reset_cosmetic(t: &mut BossTimerDefinition, base: &BossTimerDefinition) {
     t.icon_ability_id = base.icon_ability_id;
     t.show_at_secs = base.show_at_secs;
     t.display_targets = base.display_targets.clone();
+    t.focus = base.focus;
     t.display_text = base.display_text.clone();
     t.alert_on = base.alert_on;
     t.audio.offset = base.audio.offset;
@@ -254,6 +263,7 @@ pub struct TimerLook {
     /// The lead-in is the player's own: overlay-wide lead-in settings leave it alone
     pub show_at_from_pref: bool,
     pub display_targets: Vec<TimerDisplayTarget>,
+    pub focus: baras_types::FocusMode,
     pub alert_text: Option<String>,
     pub alert_countdown_secs: Option<f32>,
     pub audio_file: Option<String>,
@@ -286,6 +296,7 @@ impl TimerPreferences {
             display_targets: p
                 .and_then(|p| p.display_targets.clone())
                 .unwrap_or_else(|| def.display_targets.clone()),
+            focus: p.and_then(|p| p.focus).unwrap_or(def.focus),
             alert_text: pick(|p| p.alert_text.as_ref(), &def.alert_text),
             alert_countdown_secs: p
                 .and_then(|p| p.alert_countdown_secs)

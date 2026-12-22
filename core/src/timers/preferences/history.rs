@@ -23,7 +23,7 @@ pub(crate) fn stable_hash(value: &Value) -> u64 {
 }
 
 /// By field name (`COSMETIC_FIELDS`, plus `enabled` and `audio_enabled`), as JSON
-pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 15] {
+pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 16] {
     let v = |x: serde_json::Result<Value>| x.unwrap_or(Value::Null);
     [
         ("audio_file", v(serde_json::to_value(&t.audio.file))),
@@ -35,6 +35,7 @@ pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 15]
         ("icon_ability_id", v(serde_json::to_value(t.icon_ability_id))),
         ("show_at_secs", v(serde_json::to_value(t.show_at_secs))),
         ("display_targets", v(serde_json::to_value(&t.display_targets))),
+        ("focus", v(serde_json::to_value(t.focus))),
         ("display_text", v(serde_json::to_value(&t.display_text))),
         ("alert_on", v(serde_json::to_value(t.alert_on))),
         ("audio_offset", v(serde_json::to_value(t.audio.offset))),
@@ -57,6 +58,7 @@ pub fn structural_hash(t: &BossTimerDefinition) -> u64 {
     t.icon_ability_id = None;
     t.show_at_secs = 0.0;
     t.display_targets.clear();
+    t.focus = Default::default();
     t.display_text = None;
     t.alert_on = Default::default();
     t.audio.offset = 0;

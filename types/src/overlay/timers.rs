@@ -58,6 +58,36 @@ impl LeadIn {
     }
 }
 
+pub const DEFAULT_FOCUS_SECS: u16 = 8;
+
+/// Whether a timer's bar is copied to Focus Timers
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FocusMode {
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
+impl FocusMode {
+    pub fn is_default(&self) -> bool {
+        *self == Self::Auto
+    }
+
+    /// The seconds a full bar stands for; None = not in Focus Timers
+    pub fn bar_total(self, within: u16, show_at: f32, remaining: f32, shown_total: f32) -> Option<f32> {
+        match self {
+            Self::Never => None,
+            Self::Always => Some(shown_total),
+            Self::Auto => {
+                let from = LeadIn::Within(within).show_at(show_at, false);
+                (remaining <= from).then_some(from)
+            }
+        }
+    }
+}
+
 /// The timer outline flash is parked for reuse: false hides its setting and never starts it
 pub const TIMER_FLASH_ENABLED: bool = false;
 
@@ -150,6 +180,29 @@ mod lead_in_tests {
         ];
         for (mode, show_at, from_pref, want) in cases {
             assert_eq!(mode.show_at(show_at, from_pref), want, "{mode:?} {show_at} {from_pref}");
+        }
+    }
+
+    #[test]
+    fn focus_rules() {
+        use super::FocusMode::*;
+        // (mode, lead-in, remaining, bar as shown) -> seconds a full bar stands for, 8s threshold
+        let cases = [
+            (Auto, 0.0, 9.0, 30.0, None),
+            (Auto, 0.0, 8.0, 30.0, Some(8.0)),
+            (Auto, 0.0, 4.0, 30.0, Some(8.0)),
+            (Auto, 5.0, 6.0, 30.0, None),
+            (Auto, 5.0, 5.0, 30.0, Some(5.0)),
+            (Auto, 20.0, 8.0, 30.0, Some(8.0)),
+            (Always, 5.0, 29.0, 30.0, Some(30.0)),
+            (Never, 0.0, 1.0, 30.0, None),
+        ];
+        for (mode, show_at, remaining, total, want) in cases {
+            assert_eq!(
+                mode.bar_total(8, show_at, remaining, total),
+                want,
+                "{mode:?} {show_at} {remaining}"
+            );
         }
     }
 

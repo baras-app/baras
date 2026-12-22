@@ -34,6 +34,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         boss: None,
         boss_definition_id: None,
         display_targets: vec![crate::timers::TimerDisplayTarget::TimersA],
+        focus: Default::default(),
         difficulties: Vec::new(),
         group_size: None,
         conditions: Vec::new(),

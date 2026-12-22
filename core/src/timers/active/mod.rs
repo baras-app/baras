@@ -53,6 +53,7 @@ pub struct ActiveTimer {
     pub show_at_secs: f32,
     /// The lead-in is the player's own preference: overlay-wide lead-in settings leave it alone
     pub show_at_from_pref: bool,
+    pub focus: baras_types::FocusMode,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
     pub(super) cue: CueState,
@@ -147,6 +148,7 @@ impl ActiveTimer {
             show_on_raid_frames,
             show_at_secs,
             show_at_from_pref: false,
+            focus: baras_types::FocusMode::Auto,
             cue: CueState::default(),
             countdown_skipped: false,
             countdown_start: audio.countdown_start,

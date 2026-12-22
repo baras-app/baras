@@ -81,6 +81,8 @@ pub struct TimerPreference {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_targets: Option<Vec<crate::timers::TimerDisplayTarget>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<baras_types::FocusMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_on: Option<baras_types::AlertTrigger>,

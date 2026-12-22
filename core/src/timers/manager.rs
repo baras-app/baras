@@ -639,6 +639,7 @@ impl TimerManager {
             trigger_context,
         );
         timer.show_at_from_pref = look.show_at_from_pref;
+        timer.focus = look.focus;
         if self.model_on() && !def.wait_for_ability.is_empty() {
             timer.apply_display(&self.display, def.window_gcds);
             timer.forecast_pending = true;

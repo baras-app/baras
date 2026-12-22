@@ -145,6 +145,7 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
             show_on_raid_frames: self.show_on_raid_frames,
             show_at_secs: self.show_at_secs,
             display_targets: self.display_targets.clone(),
+            focus: self.focus,
             alert_on: self.alert_on,
             alert_at_secs: self.alert_at_secs,
             alert_text: self.alert_text.clone(),

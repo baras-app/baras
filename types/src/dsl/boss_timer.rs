@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{AlertTrigger, AudioConfig, Condition, CounterCondition, TimerDisplayTarget, Trigger};
+use crate::{AlertTrigger, AudioConfig, Condition, CounterCondition, FocusMode, TimerDisplayTarget, Trigger};
 
 /// Core fills in the area and boss from the parent encounter for its runtime `TimerDefinition`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -100,6 +100,8 @@ pub struct BossTimerDefinition {
         deserialize_with = "crate::deserialize_display_targets"
     )]
     pub display_targets: Vec<TimerDisplayTarget>,
+    #[serde(default, skip_serializing_if = "FocusMode::is_default")]
+    pub focus: FocusMode,
 
     // ─── Audio ───────────────────────────────────────────────────────────────
     #[serde(default, skip_serializing_if = "AudioConfig::is_default")]

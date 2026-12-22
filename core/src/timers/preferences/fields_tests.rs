@@ -1,4 +1,5 @@
 use super::fields::reset_cosmetic;
+use super::history::structural_hash;
 use super::{TimerPreference, TimerPreferences};
 use crate::dsl::{BossTimerDefinition, BossTimerDefinitionExt};
 
@@ -168,4 +169,18 @@ fn look_carries_name_alert_on_and_audio_offset() {
         "T",
         "a cleared display text shows the timer's own name"
     );
+}
+
+#[test]
+fn focus_choice_is_a_preference() {
+    let base = timer("");
+    let mut edited = base.clone();
+    edited.focus = baras_types::FocusMode::Never;
+    let pref = TimerPreference::from_diff(&base, &edited);
+    assert_eq!(pref.cosmetic_fields(), ["focus"]);
+    let mut back = base.clone();
+    pref.apply_to(&mut back);
+    assert_eq!(back, edited);
+    assert_eq!(structural_hash(&base), structural_hash(&edited));
+    assert!(!toml::to_string(&base).unwrap().contains("focus"));
 }

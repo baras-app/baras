@@ -61,6 +61,8 @@ pub struct TimerDefinition {
         deserialize_with = "baras_types::deserialize_display_targets"
     )]
     pub display_targets: Vec<TimerDisplayTarget>,
+    #[serde(default)]
+    pub focus: baras_types::FocusMode,
 
     // ─── Alerts ─────────────────────────────────────────────────────────────
     #[serde(default)]
