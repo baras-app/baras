@@ -15,7 +15,7 @@ difficulties = ["story", "veteran"]
 
 [[boss.entities]]
 name = "Kenox Oro"
-ids = [4922389003501568]
+ids = [4922389003501568, 5093586399920128]
 is_boss = true
 is_kill_target = true
 triggers_encounter = true
@@ -461,7 +461,7 @@ difficulties = ["story", "veteran"]
 
 [[boss.entities]]
 name = "Force Experiment V-0R"
-ids = [4932512241418240]
+ids = [4932512241418240, 5093594989854720]
 is_boss = true
 is_kill_target = true
 triggers_encounter = true
@@ -725,11 +725,11 @@ name = "Vunsilla Akossa"
 difficulties = ["story", "veteran"]
 is_final_boss = true
 hold_combat_until_victory = true
-victory_trigger = { type = "entity_death", selector = [4946380690817024] }
+victory_trigger = { type = "entity_death", selector = [4946380690817024, 5093642234494976] }
 
 [[boss.entities]]
 name = "Vunsilla Akossa"
-ids = [4946380690817024]
+ids = [4946380690817024, 5093642234494976]
 is_boss = true
 is_kill_target = true
 triggers_encounter = true
