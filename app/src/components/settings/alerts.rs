@@ -21,17 +21,6 @@ pub fn AlertsTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: Even
                 Check { label: "Show Icons", checked: cfg.show_icons, on_change: move |v| draft.edit(|s| s.alerts_overlay.show_icons = v) }
                 OwnRow {
                     Slider {
-                        label: "Display Duration",
-                        value: cfg.default_duration as f64,
-                        min: 1.0,
-                        max: 15.0,
-                        step: 0.5,
-                        suffix: "s",
-                        on_change: move |v: f64| draft.edit(|s| s.alerts_overlay.default_duration = (v as f32).clamp(1.0, 15.0)),
-                    }
-                }
-                OwnRow {
-                    Slider {
                         label: "Fade Duration",
                         value: cfg.fade_duration as f64,
                         min: 0.0,

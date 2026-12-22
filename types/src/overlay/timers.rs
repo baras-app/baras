@@ -102,8 +102,6 @@ pub struct AlertsOverlayConfig {
     /// Pre-Scale size in px: read once by `migrate_own_text_sizes`
     #[serde(default, skip_serializing, rename = "font_size")]
     pub legacy_font_size: Option<u8>,
-    #[serde(default = "default_alerts_duration")]
-    pub default_duration: f32,
     #[serde(default = "default_alerts_fade_duration")]
     pub fade_duration: f32,
     #[serde(default = "default_true")]
@@ -117,9 +115,6 @@ pub struct AlertsOverlayConfig {
 
 /// Alert text at 100% Scale
 pub const ALERTS_BASE_FONT_SIZE: f32 = 18.0;
-fn default_alerts_duration() -> f32 {
-    5.0
-}
 fn default_alerts_fade_duration() -> f32 {
     1.0
 }
@@ -128,7 +123,6 @@ impl Default for AlertsOverlayConfig {
     fn default() -> Self {
         Self {
             legacy_font_size: None,
-            default_duration: default_alerts_duration(),
             fade_duration: default_alerts_fade_duration(),
             show_icons: true,
             legacy_dynamic_background: None,
