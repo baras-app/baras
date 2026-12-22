@@ -35,7 +35,7 @@ use windows::core::PCWSTR;
 
 use windows::Win32::Foundation::RECT;
 
-use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges};
+use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -455,8 +455,7 @@ impl WindowsOverlay {
     }
 
     fn is_in_interactive_region(&self, x: i32, y: i32) -> bool {
-        self.interactive_region
-            .is_some_and(|(rx, ry, rw, rh)| x >= rx && x < rx + rw as i32 && y >= ry && y < ry + rh as i32)
+        region_contains(self.interactive_region, x as f64, y as f64)
     }
 
     fn update_extended_style(&self) {
