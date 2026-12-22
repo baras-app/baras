@@ -2,9 +2,10 @@
 //! needs window operations on the main thread (run via GCD). So overlays are created INSIDE the
 //! spawned thread via a factory function, not passed as pre-created objects.
 
-use crate::mailbox::mailbox;
+use crate::mailbox::{Receiver, mailbox};
 use std::ops::ControlFlow;
 use std::thread;
+use std::time::Duration;
 
 #[cfg(target_os = "macos")]
 use std::ptr;
@@ -165,9 +166,99 @@ fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCom
     ControlFlow::Continue(render)
 }
 
+struct OverlayLoop {
+    kind: OverlayType,
+    rx: Receiver<OverlayCommand>,
+    registry_action_tx: Option<std::sync::mpsc::Sender<RaidRegistryAction>>,
+    first_cmd: Option<OverlayCommand>,
+    needs_render: bool,
+    was_in_resize_corner: bool,
+    was_resizing: bool,
+}
+
+impl OverlayLoop {
+    /// Holds the first frame until the manager's initial window style arrives
+    fn start(
+        kind: OverlayType,
+        mut rx: Receiver<OverlayCommand>,
+        registry_action_tx: Option<std::sync::mpsc::Sender<RaidRegistryAction>>,
+    ) -> Self {
+        let first_cmd = rx.blocking_recv();
+        Self {
+            kind,
+            rx,
+            registry_action_tx,
+            first_cmd,
+            needs_render: true,
+            was_in_resize_corner: false,
+            was_resizing: false,
+        }
+    }
+
+    /// One pass: commands, input, render. Returns how long to sleep, `None` once the overlay is done.
+    fn tick<O: Overlay>(&mut self, overlay: &mut O) -> Option<Duration> {
+        let kind = self.kind;
+        while let Some(cmd) = self.first_cmd.take().or_else(|| self.rx.try_recv()) {
+            match apply_command(overlay, kind, cmd) {
+                ControlFlow::Continue(render) => self.needs_render |= render,
+                ControlFlow::Break(()) => return None,
+            }
+        }
+
+        if !overlay.poll_events() {
+            crate::stream_overlay::remove_frame(kind);
+            return None;
+        }
+
+        if let Some(ref tx) = self.registry_action_tx {
+            for action in overlay.take_pending_registry_actions() {
+                let _ = tx.send(action);
+            }
+        }
+
+        for step in overlay.take_pending_steps() {
+            super::steps::send(kind, step);
+        }
+
+        if overlay.needs_render() | overlay.frame_mut().take_stepper_dirty() {
+            self.needs_render = true;
+        }
+
+        if overlay.frame().window().pending_size().is_some() {
+            self.needs_render = true;
+        }
+
+        // Position is saved on lock, not continuously
+        let _ = overlay.take_position_dirty();
+
+        let in_resize_corner = overlay.in_resize_corner();
+        let is_resizing = overlay.is_resizing();
+        if in_resize_corner != self.was_in_resize_corner || is_resizing != self.was_resizing {
+            self.needs_render = true;
+            self.was_in_resize_corner = in_resize_corner;
+            self.was_resizing = is_resizing;
+        }
+
+        let is_interactive = overlay.is_interactive();
+
+        if self.needs_render {
+            overlay.render();
+            crate::stream_overlay::capture_overlay(kind, overlay);
+            self.needs_render = false;
+        }
+
+        // Locked: the user's rate for countdown overlays, 10/sec for the rest
+        // (visual-change detection skips redundant renders either way).
+        Some(Duration::from_millis(if is_interactive {
+            16
+        } else {
+            locked_sleep_ms(kind)
+        }))
+    }
+}
+
 /// Returns as soon as the thread is started: `PendingOverlay::wait` reports whether the
 /// window was created.
-#[cfg(not(target_os = "macos"))]
 pub fn spawn_overlay_with_factory<O, F>(
     create_overlay: F,
     kind: OverlayType,
@@ -177,10 +268,11 @@ where
     O: Overlay,
     F: FnOnce() -> Result<O, String> + Send + 'static,
 {
-    let (tx, mut rx) = mailbox::<OverlayCommand>(kind.config_key(), 32);
+    let (tx, rx) = mailbox::<OverlayCommand>(kind.config_key(), 32);
 
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
+    #[cfg(not(target_os = "macos"))]
     let handle = thread::spawn(move || {
         let mut overlay = match create_overlay() {
             Ok(o) => {
@@ -193,95 +285,13 @@ where
             }
         };
 
-        // Hold the first frame until the manager's initial window style arrives
-        let mut first_cmd = rx.blocking_recv();
-        let mut needs_render = true;
-        let mut was_in_resize_corner = false;
-        let mut was_resizing = false;
-
-        loop {
-            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv()) {
-                match apply_command(&mut overlay, kind, cmd) {
-                    ControlFlow::Continue(render) => needs_render |= render,
-                    ControlFlow::Break(()) => return,
-                }
-            }
-
-            if !overlay.poll_events() {
-                break;
-            }
-
-            if let Some(ref tx) = registry_action_tx {
-                for action in overlay.take_pending_registry_actions() {
-                    let _ = tx.send(action);
-                }
-            }
-
-            for step in overlay.take_pending_steps() {
-                super::steps::send(kind, step);
-            }
-
-            if overlay.needs_render() | overlay.frame_mut().take_stepper_dirty() {
-                needs_render = true;
-            }
-
-            if overlay.frame().window().pending_size().is_some() {
-                needs_render = true;
-            }
-
-            // Position is saved on lock, not continuously
-            let _ = overlay.take_position_dirty();
-
-            let in_resize_corner = overlay.in_resize_corner();
-            let is_resizing = overlay.is_resizing();
-            if in_resize_corner != was_in_resize_corner || is_resizing != was_resizing {
-                needs_render = true;
-                was_in_resize_corner = in_resize_corner;
-                was_resizing = is_resizing;
-            }
-
-            let is_interactive = overlay.is_interactive();
-
-            if needs_render {
-                overlay.render();
-                crate::stream_overlay::capture_overlay(kind, &mut overlay);
-                needs_render = false;
-            }
-
-            // Locked: the user's rate for countdown overlays, 10/sec for the rest
-            // (visual-change detection skips redundant renders either way).
-            let sleep_ms = if is_interactive { 16 } else { locked_sleep_ms(kind) };
-            thread::sleep(std::time::Duration::from_millis(sleep_ms));
+        let mut state = OverlayLoop::start(kind, rx, registry_action_tx);
+        while let Some(sleep) = state.tick(&mut overlay) {
+            thread::sleep(sleep);
         }
-
-        crate::stream_overlay::remove_frame(kind);
     });
 
-    PendingOverlay {
-        handle: OverlayHandle {
-            tx,
-            handle,
-            kind,
-            registry_action_rx: None,
-        },
-        created: confirm_rx,
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub fn spawn_overlay_with_factory<O, F>(
-    create_overlay: F,
-    kind: OverlayType,
-    registry_action_tx: Option<std::sync::mpsc::Sender<RaidRegistryAction>>,
-) -> PendingOverlay
-where
-    O: Overlay,
-    F: FnOnce() -> Result<O, String> + Send + 'static,
-{
-    let (tx, mut rx) = mailbox::<OverlayCommand>(kind.config_key(), 32);
-
-    let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
-
+    #[cfg(target_os = "macos")]
     let handle = thread::spawn(move || {
         // SendPtr since the overlay can't move between threads
         let overlay_ptr: SendPtr<O> = dispatch::Queue::main().exec_sync(move || match create_overlay() {
@@ -299,109 +309,19 @@ where
             return;
         }
 
-        let mut first_cmd = rx.blocking_recv();
-        let mut needs_render = true;
-        let mut was_in_resize_corner = false;
-        let mut was_resizing = false;
-
-        loop {
-            while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv()) {
-                let flow = dispatch::Queue::main().exec_sync(move || {
-                    // SAFETY: overlay_ptr is valid and we're on main thread
-                    let overlay = unsafe { &mut *overlay_ptr.get() };
-                    apply_command(overlay, kind, cmd)
-                });
-                match flow {
-                    ControlFlow::Continue(render) => needs_render |= render,
-                    ControlFlow::Break(()) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let _ = unsafe { Box::from_raw(overlay_ptr.get()) };
-                        });
-                        return;
-                    }
-                }
-            }
-
-            let should_continue = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &mut *overlay_ptr.get() };
-                overlay.poll_events()
-            });
-
-            if !should_continue {
-                break;
-            }
-
-            if let Some(ref tx) = registry_action_tx {
-                let actions = dispatch::Queue::main().exec_sync(move || {
-                    let overlay = unsafe { &mut *overlay_ptr.get() };
-                    overlay.take_pending_registry_actions()
-                });
-                for action in actions {
-                    let _ = tx.send(action);
-                }
-            }
-
-            let steps = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &mut *overlay_ptr.get() };
-                overlay.take_pending_steps()
-            });
-            for step in steps {
-                super::steps::send(kind, step);
-            }
-
-            let overlay_needs_render = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &mut *overlay_ptr.get() };
-                overlay.needs_render() | overlay.frame_mut().take_stepper_dirty()
-            });
-            if overlay_needs_render {
-                needs_render = true;
-            }
-
-            let has_pending_size = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &*overlay_ptr.get() };
-                overlay.frame().window().pending_size().is_some()
-            });
-            if has_pending_size {
-                needs_render = true;
-            }
-
-            dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &mut *overlay_ptr.get() };
-                let _ = overlay.take_position_dirty();
-            });
-
-            let (in_resize_corner, is_resizing) = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &*overlay_ptr.get() };
-                (overlay.in_resize_corner(), overlay.is_resizing())
-            });
-            if in_resize_corner != was_in_resize_corner || is_resizing != was_resizing {
-                needs_render = true;
-                was_in_resize_corner = in_resize_corner;
-                was_resizing = is_resizing;
-            }
-
-            let is_interactive = dispatch::Queue::main().exec_sync(move || {
-                let overlay = unsafe { &*overlay_ptr.get() };
-                overlay.is_interactive()
-            });
-
-            if needs_render {
-                dispatch::Queue::main().exec_sync(move || {
-                    let overlay = unsafe { &mut *overlay_ptr.get() };
-                    overlay.render();
-                    crate::stream_overlay::capture_overlay(kind, overlay);
-                });
-                needs_render = false;
-            }
-
-            let sleep_ms = if is_interactive { 16 } else { locked_sleep_ms(kind) };
-            thread::sleep(std::time::Duration::from_millis(sleep_ms));
+        let mut state = OverlayLoop::start(kind, rx, registry_action_tx);
+        // One hop to the main thread per tick
+        while let Some(sleep) = dispatch::Queue::main().exec_sync(|| {
+            // SAFETY: overlay_ptr is valid until the drop below and only used on the main thread
+            state.tick(unsafe { &mut *overlay_ptr.get() })
+        }) {
+            thread::sleep(sleep);
         }
 
         dispatch::Queue::main().exec_sync(move || {
-            let _ = unsafe { Box::from_raw(overlay_ptr.get()) };
+            // SAFETY: from Box::into_raw above, dropped once
+            drop(unsafe { Box::from_raw(overlay_ptr.get()) });
         });
-        crate::stream_overlay::remove_frame(kind);
     });
 
     PendingOverlay {
