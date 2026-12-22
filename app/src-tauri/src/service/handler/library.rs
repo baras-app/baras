@@ -14,11 +14,11 @@ impl ServiceHandle {
     // ─────────────────────────────────────────────────────────────────────────
 
     pub async fn refresh_index(&self) -> Result<(), String> {
-        self.send(ServiceCommand::RefreshIndex).await
+        self.send(ServiceCommand::RefreshIndex)
     }
 
     pub async fn restart_watcher(&self) -> Result<(), String> {
-        self.send(ServiceCommand::DirectoryChanged).await
+        self.send(ServiceCommand::DirectoryChanged)
     }
 
     pub async fn log_files(&self) -> Vec<LogFileInfo> {

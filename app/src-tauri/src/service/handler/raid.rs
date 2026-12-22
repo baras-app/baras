@@ -79,6 +79,6 @@ impl ServiceHandle {
     }
 
     pub async fn refresh_raid_frames(&self) {
-        let _ = self.cmd_tx.send(ServiceCommand::RefreshRaidFrames).await;
+        let _ = self.cmd_tx.send(ServiceCommand::RefreshRaidFrames);
     }
 }

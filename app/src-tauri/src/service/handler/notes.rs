@@ -55,7 +55,7 @@ impl ServiceHandle {
             boss_name: boss.name.clone(),
         };
 
-        let _ = self.cmd_tx.send(ServiceCommand::SendNotesToOverlay(notes_data)).await;
+        let _ = self.cmd_tx.send(ServiceCommand::SendNotesToOverlay(notes_data));
 
         Ok(())
     }

@@ -140,8 +140,8 @@ pub struct CombatService {
     shared: Arc<SharedState>,
     overlay_tx: mailbox::Sender<OverlayUpdate>,
     audio_tx: AudioSender,
-    cmd_rx: mpsc::Receiver<ServiceCommand>,
-    cmd_tx: mpsc::Sender<ServiceCommand>,
+    cmd_rx: mpsc::UnboundedReceiver<ServiceCommand>,
+    cmd_tx: mpsc::UnboundedSender<ServiceCommand>,
     tail_handle: Option<tokio::task::JoinHandle<()>>,
     directory_handle: Option<tokio::task::JoinHandle<()>>,
     metrics_handle: Option<tokio::task::JoinHandle<()>>,
@@ -163,7 +163,7 @@ impl CombatService {
         audio_tx: AudioSender,
         audio_rx: mpsc::Receiver<AudioEvent>,
     ) -> (Self, ServiceHandle, Option<Arc<baras_overlay::icons::IconCache>>) {
-        let (cmd_tx, cmd_rx) = mpsc::channel(32);
+        let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
 
         let config = AppConfig::load();
         apply_runtime_settings(&config);

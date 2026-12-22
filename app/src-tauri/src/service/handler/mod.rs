@@ -20,7 +20,7 @@ use crate::state::SharedState;
 
 #[derive(Clone)]
 pub struct ServiceHandle {
-    pub cmd_tx: mpsc::Sender<ServiceCommand>,
+    pub cmd_tx: mpsc::UnboundedSender<ServiceCommand>,
     pub shared: Arc<SharedState>,
     pub app_handle: AppHandle,
 }
@@ -54,11 +54,11 @@ impl ServiceHandle {
     /// Clears the definition caches now, so a read right after an edit never sees the queued reload pending
     pub async fn reload_timer_definitions(&self) -> Result<(), String> {
         self.shared.clear_definition_caches();
-        self.send(ServiceCommand::ReloadTimerDefinitions).await
+        self.send(ServiceCommand::ReloadTimerDefinitions)
     }
 
     pub async fn reload_effect_definitions(&self) -> Result<(), String> {
-        self.send(ServiceCommand::ReloadEffectDefinitions).await
+        self.send(ServiceCommand::ReloadEffectDefinitions)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -87,13 +87,12 @@ impl ServiceHandle {
         }
         self.cmd_tx
             .send(ServiceCommand::OpenHistoricalFile { path, select_encounter })
-            .await
             .map(|()| OpenOutcome::Parsing)
             .map_err(|e| e.to_string())
     }
 
     pub async fn resume_live_tailing(&self) -> Result<(), String> {
-        self.send(ServiceCommand::ResumeLiveTailing).await
+        self.send(ServiceCommand::ResumeLiveTailing)
     }
 
     pub fn is_live_tailing(&self) -> bool {
@@ -112,7 +111,7 @@ impl ServiceHandle {
     /// When the user shows the overlay or turns it off, never on a hide (the reload resets a running pull)
     pub fn set_board_models(&self, wanted: bool) {
         if self.shared.boss_board_enabled.swap(wanted, Ordering::SeqCst) != wanted {
-            let _ = self.cmd_tx.try_send(ServiceCommand::ReloadTimerDefinitions);
+            let _ = self.cmd_tx.send(ServiceCommand::ReloadTimerDefinitions);
         }
     }
 
@@ -129,15 +128,15 @@ impl ServiceHandle {
     // ─────────────────────────────────────────────────────────────────────────
 
     pub async fn start_operation_timer(&self) -> Result<(), String> {
-        self.send(ServiceCommand::StartOperationTimer).await
+        self.send(ServiceCommand::StartOperationTimer)
     }
 
     pub async fn stop_operation_timer(&self) -> Result<(), String> {
-        self.send(ServiceCommand::StopOperationTimer).await
+        self.send(ServiceCommand::StopOperationTimer)
     }
 
     pub async fn reset_operation_timer(&self) -> Result<(), String> {
-        self.send(ServiceCommand::ResetOperationTimer).await
+        self.send(ServiceCommand::ResetOperationTimer)
     }
 
     pub fn is_operation_timer_running(&self) -> bool {

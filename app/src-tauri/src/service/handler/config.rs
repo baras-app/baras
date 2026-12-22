@@ -82,7 +82,7 @@ impl ServiceHandle {
         // Turning dynamic timers on or off swaps the reworked bosses' definitions
         let dynamic = new.timer_display.dynamic_timers;
         if display_changed && self.shared.dynamic_timers.swap(dynamic, Ordering::Relaxed) != dynamic {
-            self.send(ServiceCommand::ReloadTimerDefinitions).await?;
+            self.send(ServiceCommand::ReloadTimerDefinitions)?;
         }
 
         let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);
@@ -93,12 +93,12 @@ impl ServiceHandle {
             crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
         }
         if old.log_directory != new.log_directory {
-            self.send(ServiceCommand::DirectoryChanged).await?;
+            self.send(ServiceCommand::DirectoryChanged)?;
         }
         Ok(())
     }
 
-    pub(super) async fn send(&self, cmd: ServiceCommand) -> Result<(), String> {
-        self.cmd_tx.send(cmd).await.map_err(|e| e.to_string())
+    pub(super) fn send(&self, cmd: ServiceCommand) -> Result<(), String> {
+        self.cmd_tx.send(cmd).map_err(|e| e.to_string())
     }
 }

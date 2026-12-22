@@ -23,7 +23,7 @@ pub(super) struct CombatSignalHandler {
     trigger_tx: mpsc::Sender<MetricsTrigger>,
     session_event_tx: mpsc::UnboundedSender<SessionEvent>,
     overlay_tx: mailbox::Sender<OverlayUpdate>,
-    cmd_tx: mpsc::Sender<ServiceCommand>,
+    cmd_tx: mpsc::UnboundedSender<ServiceCommand>,
     /// Set on first DisciplineChanged
     local_player_id: Option<i64>,
     profile_context: ProfileContextTracker,
@@ -41,7 +41,7 @@ impl CombatSignalHandler {
         trigger_tx: mpsc::Sender<MetricsTrigger>,
         session_event_tx: mpsc::UnboundedSender<SessionEvent>,
         overlay_tx: mailbox::Sender<OverlayUpdate>,
-        cmd_tx: mpsc::Sender<ServiceCommand>,
+        cmd_tx: mpsc::UnboundedSender<ServiceCommand>,
         app_handle: AppHandle,
     ) -> Self {
         let last_id = shared.last_player_id.load(Ordering::SeqCst);
@@ -83,7 +83,7 @@ impl CombatSignalHandler {
             self.deferred_profile_context = Some(context);
         } else if self
             .cmd_tx
-            .try_send(ServiceCommand::AutoSwitchProfile {
+            .send(ServiceCommand::AutoSwitchProfile {
                 context: context.clone(),
             })
             .is_ok()
@@ -165,7 +165,7 @@ impl CombatSignalHandler {
         {
             let new_role = discipline.role();
             self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
-            let _ = self.cmd_tx.try_send(ServiceCommand::ApplyAlacrityPreset);
+            let _ = self.cmd_tx.send(ServiceCommand::ApplyAlacrityPreset);
             // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
             if let Some(context) = self.tracker().set_role(new_role) {
                 self.send_profile_context(context);
@@ -189,7 +189,7 @@ impl CombatSignalHandler {
             *self.shared.pvp_ocr_roster_started_at.locked() = Some(timestamp);
             // The overlay renders its own copy of the slots; without a
             // refresh it keeps showing the previous group's assignments.
-            let _ = self.cmd_tx.try_send(ServiceCommand::RefreshRaidFrames);
+            let _ = self.cmd_tx.send(ServiceCommand::RefreshRaidFrames);
             info!(area_id, "Cleared OCR roster on entering a new PvP area");
         } else if is_live && area_id != current {
             *self.shared.pvp_ocr_roster_started_at.locked() = None;
@@ -206,7 +206,7 @@ impl CombatSignalHandler {
         self.shared.current_area_id.store(area_id, Ordering::SeqCst);
         let _ = self.session_event_tx.send(SessionEvent::AreaChanged);
         // Definitions are already installed; notes and ratings follow async
-        let _ = self.cmd_tx.try_send(ServiceCommand::AreaChanged(area_id));
+        let _ = self.cmd_tx.send(ServiceCommand::AreaChanged(area_id));
     }
 }
 
@@ -215,7 +215,7 @@ impl SignalHandler for CombatSignalHandler {
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
             self.monitor_requested = true;
-            let _ = self.cmd_tx.try_send(ServiceCommand::StartProcessMonitor);
+            let _ = self.cmd_tx.send(ServiceCommand::StartProcessMonitor);
         }
 
         // This handler is built before the subprocess import stores the restored player id/role, so a

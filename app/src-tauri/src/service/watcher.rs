@@ -246,7 +246,7 @@ impl CombatService {
                 while !dir.exists() {
                     tokio::time::sleep(std::time::Duration::from_secs(5)).await;
                 }
-                let _ = cmd_tx.send(ServiceCommand::DirectoryChanged).await;
+                let _ = cmd_tx.send(ServiceCommand::DirectoryChanged);
             }));
             return;
         }
@@ -322,7 +322,7 @@ impl CombatService {
         let handle = tokio::spawn(async move {
             while let Some(event) = watcher.next_event().await {
                 if let Some(cmd) = directory::translate_event(event)
-                    && cmd_tx.send(cmd).await.is_err()
+                    && cmd_tx.send(cmd).is_err()
                 {
                     break;
                 }
