@@ -14,6 +14,7 @@ use objc2_app_kit::{
 use core_graphics::base::{kCGBitmapByteOrder32Little, kCGImageAlphaPremultipliedFirst};
 use core_graphics::color_space::CGColorSpace;
 use core_graphics::context::CGContext;
+use core_graphics::display::CGDisplay;
 
 use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
@@ -330,6 +331,29 @@ impl MacOSOverlay {
         self.main_screen_height - y as f64 - height as f64
     }
 
+    /// Every y is measured from the menu-bar screen: place the window again when its height changes
+    fn follow_screen_change(&mut self) {
+        if CGDisplay::main().bounds().size.height == self.main_screen_height {
+            return;
+        }
+        // AppKit can report the new layout a moment after Core Graphics; until then try again next poll
+        if let Some(height) = MainThreadMarker::new().and_then(origin_screen_height)
+            && height != self.main_screen_height
+        {
+            self.main_screen_height = height;
+            self.move_window(self.x, self.y);
+        }
+    }
+
+    fn move_window(&mut self, x: i32, y: i32) {
+        // The pending size is the window's frame: mid drag-resize the buffer lags it
+        let (width, height) = (self.pending_width, self.pending_height);
+        (self.x, self.y) = super::clamp_to_virtual_screen(x, y, width, height, &self.get_monitors());
+        self.position_dirty = true;
+        self.window
+            .setFrameOrigin(NSPoint::new(self.x as f64, self.convert_y(self.y, height)));
+    }
+
     fn update_view_buffer(&mut self) {
         self.view
             .set_pixel_data(self.bgra_buffer.as_mut_ptr() as *mut c_void, self.width, self.height);
@@ -486,22 +510,9 @@ impl OverlayPlatform for MacOSOverlay {
     }
 
     fn set_position(&mut self, x: i32, y: i32) {
-        let monitors = self.get_monitors();
-        // The pending size is the window's frame: mid drag-resize the buffer lags it
-        let (width, height) = (self.pending_width, self.pending_height);
-        let (cx, cy) = super::clamp_to_virtual_screen(x, y, width, height, &monitors);
-
-        if cx == self.x && cy == self.y {
-            return;
+        if x != self.x || y != self.y {
+            self.move_window(x, y);
         }
-
-        self.x = cx;
-        self.y = cy;
-        self.position_dirty = true;
-
-        let macos_y = self.convert_y(cy, height);
-        let point = NSPoint::new(cx as f64, macos_y);
-        self.window.setFrameOrigin(point);
     }
 
     fn set_size(&mut self, width: u32, height: u32) {
@@ -609,6 +620,8 @@ impl OverlayPlatform for MacOSOverlay {
     }
 
     fn poll_events(&mut self) -> bool {
+        self.follow_screen_change();
+
         // Mouse events come through the view's responder handlers, so AppKit dispatch works alongside Tauri
 
         if !self.click_through {
