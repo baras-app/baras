@@ -46,7 +46,7 @@ pub struct AbilityInterval {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GcdAnalysis {
     pub gcd_count: u32,
-    /// Median time after instant on-GCD activations
+    /// The detected GCD, not the median of `intervals_secs`
     pub typical_gcd_secs: f32,
     /// Ascending
     pub intervals_secs: Vec<f32>,

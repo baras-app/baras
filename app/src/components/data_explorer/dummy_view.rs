@@ -170,7 +170,11 @@ pub(super) fn DummyParseView(
         None => (
             "GCDs Used",
             gcd.gcd_count,
-            gcd.typical_gcd_secs,
+            if gcd.intervals_secs.is_empty() {
+                0.0
+            } else {
+                quantile(&gcd.intervals_secs, 0.5)
+            },
             mean,
             longest,
             "one on-GCD press".to_string(),
