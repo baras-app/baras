@@ -39,6 +39,7 @@ chrono = { workspace = true }
 toml = { workspace = true }
 reqwest = { workspace = true, features = ["multipart", "gzip"] }
 flate2 = "1.1"
+ebur128 = "0.1.10"
 rodio = { version = "0.23", default-features = false, features = ["playback", "wav", "vorbis", "mp3"] }
 zip = { workspace = true }
 base64 = "0.23"

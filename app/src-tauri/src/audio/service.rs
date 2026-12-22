@@ -91,7 +91,7 @@ impl AudioService {
             return false;
         };
 
-        super::play_file(path, settings.volume);
+        super::play_file(path, settings.volume, settings.normalize_loudness);
         true
     }
 
@@ -101,7 +101,7 @@ impl AudioService {
             return;
         };
 
-        super::play_file(path, settings.volume);
+        super::play_file(path, settings.volume, settings.normalize_loudness);
     }
 }
 

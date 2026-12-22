@@ -93,7 +93,7 @@ pub async fn preview_sound(
         return Err("No sound file specified".into());
     }
 
-    let volume = handle.config().await.audio.volume;
+    let audio = handle.config().await.audio;
 
     let user_sounds_dir = baras_core::paths::user_sounds_dir();
     let bundled_root = resolve_bundled_sounds_dir(&app);
@@ -101,7 +101,7 @@ pub async fn preview_sound(
     let path = resolve_sound_path(&filename, &user_sounds_dir, &bundled_root)
         .ok_or_else(|| format!("Sound file not found: {}", filename))?;
 
-    crate::audio::play_file(path, volume);
+    crate::audio::play_file(path, audio.volume, audio.normalize_loudness);
 
     Ok(())
 }

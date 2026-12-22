@@ -43,6 +43,10 @@ pub struct AudioSettings {
     /// Percent of normal speed
     #[serde(default = "default_tts_rate")]
     pub tts_rate: u8,
+
+    /// Sound files play at a similar loudness; text-to-speech is not touched
+    #[serde(default)]
+    pub normalize_loudness: bool,
 }
 
 fn default_tts_rate() -> u8 {
@@ -61,6 +65,7 @@ impl Default for AudioSettings {
             tts_enabled: true,
             tts_voice: String::new(),
             tts_rate: 100,
+            normalize_loudness: false,
         }
     }
 }

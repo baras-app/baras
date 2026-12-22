@@ -13,6 +13,7 @@ pub(super) fn AudioSection() -> Element {
     let mut toast = use_toast();
     let enabled = use_memo(move || config.read().audio.enabled);
     let mut volume = use_signal(|| config.read().audio.volume);
+    let normalize = use_memo(move || config.read().audio.normalize_loudness);
     let tts = use_memo(move || config.read().audio.tts_enabled);
     let mut rate = use_signal(|| config.read().audio.tts_rate);
     let voice = use_memo(move || config.read().audio.tts_voice.clone());
@@ -58,6 +59,15 @@ pub(super) fn AudioSection() -> Element {
                         Config::save("settings", move |cfg| cfg.audio.volume = val);
                     },
                 }
+            }
+            SwitchRow {
+                label: "Normalize Loudness",
+                hint: "Plays every sound file at a similar volume; text-to-speech is not affected",
+                dim: !enabled(),
+                checked: normalize(),
+                on_change: move |on: bool| {
+                    Config::save("settings", move |cfg| cfg.audio.normalize_loudness = on);
+                },
             }
             SwitchRow {
                 label: "Text-to-Speech",

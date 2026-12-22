@@ -4,6 +4,7 @@
 //! with optional support for custom sound files.
 
 mod events;
+mod loudness;
 mod path;
 mod playback;
 mod service;
