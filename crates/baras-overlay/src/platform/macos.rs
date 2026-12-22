@@ -8,7 +8,7 @@ use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSCursor, NSCursorFrameResizeDirections, NSCursorFrameResizePosition, NSEvent,
-    NSGraphicsContext, NSScreen, NSScreenSaverWindowLevel, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSGraphicsContext, NSPanel, NSScreen, NSScreenSaverWindowLevel, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 
 use core_graphics::base::{kCGBitmapByteOrder32Little, kCGImageAlphaPremultipliedFirst};
@@ -211,6 +211,12 @@ define_class!(
         fn accepts_first_responder(&self) -> bool {
             true
         }
+
+        // Otherwise the first click while the game has focus is swallowed
+        #[unsafe(method(acceptsFirstMouse:))]
+        fn accepts_first_mouse(&self, _event: Option<&NSEvent>) -> bool {
+            true
+        }
     }
 );
 
@@ -283,7 +289,7 @@ impl BarasOverlayView {
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub struct MacOSOverlay {
-    window: Retained<NSWindow>,
+    window: Retained<NSPanel>,
     view: Retained<BarasOverlayView>,
     width: u32,
     height: u32,
@@ -379,12 +385,14 @@ impl OverlayPlatform for MacOSOverlay {
                 NSSize::new(config.width as f64, config.height as f64),
             );
 
-            let window: Retained<NSWindow> = {
-                let alloc = NSWindow::alloc(mtm);
-                NSWindow::initWithContentRect_styleMask_backing_defer(
+            // Since macOS 10.14 only a panel can float over another app's fullscreen Space.
+            // Non-activating: a click leaves the game focused (Wine lowers its fullscreen window when it loses focus)
+            let window: Retained<NSPanel> = {
+                let alloc = NSPanel::alloc(mtm);
+                NSPanel::initWithContentRect_styleMask_backing_defer(
                     alloc,
                     rect,
-                    NSWindowStyleMask::Borderless,
+                    NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
                     NSBackingStoreType::Buffered,
                     false,
                 )
@@ -392,6 +400,8 @@ impl OverlayPlatform for MacOSOverlay {
 
             // Required without a window controller, or closing releases the window (MAC-04)
             window.setReleasedWhenClosed(false);
+            // Panels hide with their app by default
+            window.setHidesOnDeactivate(false);
 
             // NSScreenSaverWindowLevel: macOS 15+ moved system UI above NSStatusWindowLevel; still below the lock screen
             window.setLevel(NSScreenSaverWindowLevel);
@@ -406,7 +416,6 @@ impl OverlayPlatform for MacOSOverlay {
                 NSWindowCollectionBehavior::CanJoinAllSpaces
                     | NSWindowCollectionBehavior::Stationary
                     | NSWindowCollectionBehavior::IgnoresCycle
-                    | NSWindowCollectionBehavior::Transient
                     | NSWindowCollectionBehavior::FullScreenAuxiliary,
             );
 
@@ -496,7 +505,7 @@ impl OverlayPlatform for MacOSOverlay {
     }
 
     fn set_size(&mut self, width: u32, height: u32) {
-        if width == self.width && height == self.height {
+        if width == self.pending_width && height == self.pending_height {
             return;
         }
 
@@ -544,6 +553,7 @@ impl OverlayPlatform for MacOSOverlay {
         if enabled {
             self.is_dragging = false;
             self.is_resizing = false;
+            self.finalize_size();
             self.hover(ResizeEdges::default());
         }
     }
@@ -616,8 +626,8 @@ impl OverlayPlatform for MacOSOverlay {
                         self.resize_edges = edges;
                         self.pending_width = self.width;
                         self.pending_height = self.height;
-                        self.resize_start_x = loc_x;
-                        self.resize_start_y = loc_y;
+                        self.resize_start_x = global_x;
+                        self.resize_start_y = global_y;
                     } else {
                         self.is_dragging = true;
                         self.drag_start_x = global_x;
@@ -635,10 +645,6 @@ impl OverlayPlatform for MacOSOverlay {
                 self.is_dragging = false;
                 if self.is_resizing {
                     self.is_resizing = false;
-                    // pending_* holds the raw drag size; keep the snapped size the frame shows
-                    let shown = self.view.frame().size;
-                    self.pending_width = shown.width as u32;
-                    self.pending_height = shown.height as u32;
                     self.finalize_size();
                 }
             }
@@ -663,26 +669,20 @@ impl OverlayPlatform for MacOSOverlay {
                     );
                     self.set_position(x, y);
                 } else if self.is_resizing {
+                    // Screen coordinates: the window origin is its bottom edge, which moves with the resize
                     let (dx, dy) = self
                         .resize_edges
-                        .mask(loc_x - self.resize_start_x, self.resize_start_y - loc_y); // Flip Y
+                        .mask(global_x - self.resize_start_x, self.resize_start_y - global_y); // Flip Y
 
-                    let raw_w = (self.pending_width as i32 + dx as i32)
-                        .clamp(MIN_OVERLAY_SIZE as i32, MAX_OVERLAY_WIDTH as i32)
-                        as u32;
-                    let raw_h = (self.pending_height as i32 + dy as i32)
+                    // width/height keep the size at the press until finalize_size
+                    let raw_w =
+                        (self.width as i32 + dx as i32).clamp(MIN_OVERLAY_SIZE as i32, MAX_OVERLAY_WIDTH as i32) as u32;
+                    let raw_h = (self.height as i32 + dy as i32)
                         .clamp(MIN_OVERLAY_SIZE as i32, MAX_OVERLAY_HEIGHT as i32)
                         as u32;
                     let (snapped_w, snapped_h) =
                         self.snap.size(self.x, self.y, raw_w, raw_h, self.resize_edges, (0, 0));
-
-                    if snapped_w != self.width || snapped_h != self.height {
-                        self.set_size(snapped_w, snapped_h);
-                        self.pending_width = raw_w;
-                        self.pending_height = raw_h;
-                        self.resize_start_x = loc_x;
-                        self.resize_start_y = loc_y;
-                    }
+                    self.set_size(snapped_w, snapped_h);
                 }
             }
 
