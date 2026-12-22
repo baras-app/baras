@@ -23,6 +23,8 @@ const DENSITY_STEPS: usize = 160;
 const BANDWIDTH_RANGE: (f32, f32) = (0.03, 0.15);
 /// Bar width (s) of the per-ability histogram
 const HIST_BIN_SECS: f32 = 0.05;
+/// ECharts rounds marker lines to 0.01 unless this is negative
+const MARK_LINE_PRECISION: i32 = -1;
 
 const MMSS_JS: &str = "var m = Math.floor(v / 60), s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
 
@@ -87,7 +89,7 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
         })
         .collect();
     let typical = json!({
-        "symbol": "none", "silent": true, "label": { "show": false },
+        "symbol": "none", "silent": true, "precision": MARK_LINE_PRECISION, "label": { "show": false },
         "lineStyle": { "color": css_var("--text-accent"), "type": "dashed", "width": 1 },
         "data": [{ "yAxis": gcd.typical_gcd_secs }],
     });
@@ -265,7 +267,7 @@ fn density(sorted: &[f32]) -> Vec<[f32; 3]> {
 fn center_lines(sorted: &[f32]) -> Value {
     let line = |x: f32, kind: &str| json!({ "xAxis": x, "lineStyle": { "color": css_var("--text-primary"), "type": kind, "width": 1 } });
     json!({
-        "symbol": "none", "silent": true, "label": { "show": false },
+        "symbol": "none", "silent": true, "precision": MARK_LINE_PRECISION, "label": { "show": false },
         "data": [line(quantile(sorted, 0.5), "solid"), line(mean(sorted), "dashed")],
     })
 }
