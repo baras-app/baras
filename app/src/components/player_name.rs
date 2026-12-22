@@ -24,10 +24,10 @@ pub fn PlayerName(name: String, #[props(default)] rating: Option<u16>) -> Elemen
         .flatten();
     // One inline box, so a flex parent keeps the name and rating together
     rsx! {
-        span {
-            "{name}"
+        span { class: "player-name",
+            span { class: "player-name-label", "{name}" }
             if let Some(r) = rating {
-                span { class: "text-muted text-xs", " ({r})" }
+                span { class: "player-name-rating text-muted text-xs", " ({r})" }
             }
         }
     }

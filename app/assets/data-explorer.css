@@ -1159,6 +1159,27 @@
   white-space: nowrap;
 }
 
+/* A long name truncates before its item rating does */
+.overview-table .name-text > .player-name,
+.analysis-table .name-text > .player-name {
+  display: flex;
+  min-width: 0;
+}
+
+.overview-table .name-text .player-name-label,
+.analysis-table .name-text .player-name-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overview-table .name-text .player-name-rating,
+.analysis-table .name-text .player-name-rating {
+  flex-shrink: 0;
+  align-self: center;
+  white-space: pre;
+}
+
 .overview-table .class-icon {
   width: 28px;
   height: 28px;
