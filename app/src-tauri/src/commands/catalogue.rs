@@ -210,6 +210,7 @@ fn build_view(
     let moved = state
         .moved
         .iter()
+        .filter(|r| r.can_undo(merged))
         .map(|r| move_view(&r.from, r.to.keys().cloned().collect(), &[]))
         .collect();
 
@@ -598,6 +599,9 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions");
         let catalogue = Catalogue::load_snapshot(&root.join("catalogue")).unwrap();
         let mut bundled = DefinitionSet::new();
+        let fixed = include_str!("../../../../core/src/effects/catalogue/test_built_ins.toml");
+        let fixed: baras_core::effects::DefinitionConfig = toml::from_str(fixed).unwrap();
+        bundled.add_definitions(fixed.effects, false);
         bundled.add_from_dir(&root.join("effects"));
         bundled.add_definitions(catalogue.effects.clone(), false);
         (catalogue, bundled)

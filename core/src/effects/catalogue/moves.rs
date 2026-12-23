@@ -33,6 +33,13 @@ pub struct MoveRecord {
     pub to: BTreeMap<String, String>,
 }
 
+impl MoveRecord {
+    /// An app update can merge or remove built-ins
+    pub fn can_undo(&self, merged: &DefinitionSet) -> bool {
+        self.from.iter().any(|id| merged.get(id).is_some())
+    }
+}
+
 /// Mechanics keys an entry decides (ids, scope, disciplines and duration are checked apart)
 const MECHANICS: [&str; 11] = [
     "ignore_effect_removed",
@@ -385,9 +392,12 @@ pub fn apply_move(m: &Move, bundled: &DefinitionSet, user: &mut UserEffects) -> 
 }
 
 /// The old effects back on, the entries off. An entry changed since the move keeps its
-/// changes for the next time it is turned on.
+/// changes for the next time it is turned on. With no old effect left the entries stay on.
 pub fn undo_move(record: &MoveRecord, bundled: &DefinitionSet, user: &mut UserEffects) {
     let merged = user.apply(bundled);
+    if !record.can_undo(&merged) {
+        return;
+    }
     for (id, look) in &record.to {
         let (Some(entry), Some(now)) = (bundled.get(id), merged.get(id)) else {
             continue;

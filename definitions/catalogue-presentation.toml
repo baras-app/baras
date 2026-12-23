@@ -357,6 +357,15 @@ show_single_stack = true
 display_text = "{effect}"
 color = [80, 200, 80, 255]
 
+["powertech_vanguard.bleeding_retractable_blade"]
+display_text = "{effect}"
+color = [194, 8, 29, 255]
+track_outside_combat = true
+
+["powertech_vanguard.scorch"]
+display_text = "{effect}"
+color = [173, 46, 3, 255]
+
 ["sniper_gunslinger.active_reload"]
 display_targets = ["effects_b"]
 

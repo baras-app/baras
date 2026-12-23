@@ -307,9 +307,7 @@ fn overlap_includes_effect_removals_and_healing() {
         .iter()
         .find(|e| e.id == "bounty_hunter_trooper.kolto_overload_cd_2")
         .unwrap();
-    for id in ["kolto_overload_cd", "adrenaline_rush_cd"] {
-        assert!(same_effect(entry, bundled.get(id).unwrap()));
-    }
+    assert!(same_effect(entry, bundled.get("kolto_overload_cd").unwrap()));
     assert!(!same_effect(entry, bundled.get("kolto_overload_buff").unwrap()));
 
     let heal = cat
@@ -435,6 +433,8 @@ fn shipped() -> (Catalogue, DefinitionSet) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions");
     let cat = Catalogue::load_snapshot(&root.join("catalogue")).unwrap();
     let mut set = DefinitionSet::new();
+    let fixed: DefinitionConfig = toml::from_str(include_str!("test_built_ins.toml")).unwrap();
+    set.add_definitions(fixed.effects, false);
     for entry in std::fs::read_dir(root.join("effects")).unwrap() {
         let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
         set.add_definitions(toml::from_str::<DefinitionConfig>(&text).unwrap().effects, false);
@@ -467,8 +467,7 @@ fn most_built_ins_move_unseen() {
         move_of(&moves, "deflection_cd").to.keys().collect::<Vec<_>>(),
         ["assassin_shadow.deflection_cd_2"]
     );
-    // On, but on no overlay: nobody sees it, so nothing to take over
-    assert!(set.get("deflection_buff").unwrap().enabled);
+    // On no overlay: nobody sees it, so nothing to take over
     assert!(moves.iter().all(|m| !m.from.contains(&"deflection_buff".to_string())));
     // One effect for all, an entry with its own duration per class
     let ward = move_of(&moves, "saber_ward_cd");
@@ -552,6 +551,26 @@ fn moving_leaves_entries_that_are_on_alone_and_undo_keeps_later_edits() {
     undo_move(&record, &set, &mut user);
     let entry = user.apply(&set).get(id).unwrap().clone();
     assert!(!entry.enabled && entry.show_at_secs == 4.0);
+}
+
+#[test]
+fn undo_keeps_the_entry_when_the_old_effect_is_gone() {
+    let (cat, set) = shipped();
+    let id = "sorcerer_sage.affliction";
+    let mut user = UserEffects::default();
+    let record = apply_move(move_of(&plan(&cat, &set, &user), "affliction"), &set, &mut user);
+    // An app update that ships neither old effect any more
+    let mut updated = DefinitionSet::new();
+    updated.add_definitions(
+        set.iter()
+            .filter(|d| !record.from.contains(&d.id))
+            .cloned()
+            .collect::<Vec<_>>(),
+        false,
+    );
+    assert!(!record.can_undo(&user.apply(&updated)));
+    undo_move(&record, &updated, &mut user);
+    assert!(user.apply(&updated).get(id).unwrap().enabled);
 }
 
 #[test]

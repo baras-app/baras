@@ -505,16 +505,24 @@ description = "Rocket Punch, Magnetic Blast, Shatter Slug, and Flame Sweep finis
 
 [[effect]]
 id = "powertech_vanguard.bleeding_retractable_blade"
-name = "Bleeding (Retractable Blade)"
+name = "Retractable Blade / Gut"
 disciplines = ["AdvancedPrototype", "Tactics"]
 duration_secs = 18.0
 trigger = { type = "applied", ids = [2029831608860928, 2029878853501184], source = "self", target = "any" }
 alacrity = true
 icon = 2029831608860672
 category = "dot"
-source = "game_data"
+source = "curated"
 ability = "abl.bounty_hunter.skill.advanced_prototype.retractable_blade"
 description = "Plunges a retractable blade into the target that deals # kinetic damage and causes the target to bleed for # internal damage over #."
+mechanics = { refreshed_by = [
+  { ability = 2029831608860672, on_first_damage = true },
+  { ability = 814278554681344, on_first_damage = true },
+  { ability = 3915725978730496, on_first_damage = true },
+  { ability = 2029878853500928, on_first_damage = true },
+  { ability = 2021194429628416, on_first_damage = true },
+  { ability = 3963988526235648, on_first_damage = true },
+] }
 
 [[effect]]
 id = "powertech_vanguard.sonic_defense"
@@ -726,15 +734,19 @@ description = "Incendiary Missile deals damage up to 4 targets and applies a det
 
 [[effect]]
 id = "powertech_vanguard.scorch"
-name = "Scorch"
+name = "Scorch / Plasmatize"
 disciplines = ["Plasmatech", "Pyrotech"]
 duration_secs = 30.0
 trigger = { type = "applied", ids = [3384812186370048, 3391666954174464], source = "self", target = "any" }
 alacrity = true
 category = "dot"
-source = "game_data"
+source = "curated"
 ability = "abl.bounty_hunter.skill.firebug.scorch"
 description = "Ignites the target with a blast of fire, burning them for # elemental damage over #. Scorch also makes the target Susceptible for #, increasing the damage the target takes from tech attacks by 5%. When an affected target dies, Scorch will jump to the closest unaffected enemy target within 10 meters."
+mechanics = { refreshed_by = [
+  { ability = 3384812186370048, on_first_damage = true },
+  { ability = 3391666954174464, on_first_damage = true },
+] }
 
 [[effect]]
 id = "powertech_vanguard.susceptible_tech"
