@@ -24,6 +24,7 @@ fn default_effect(name: String) -> EffectListItem {
         note: None,
         is_user_override: false,
         is_bundled: false,
+        is_catalogue: false,
         enabled: true,
         trigger: Trigger::EffectApplied {
             effects: vec![],
@@ -145,7 +146,12 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
     let reload = move || async move {
         if let Some(e) = api::get_effect_definitions().await {
-            effects.set(e);
+            // Catalogue entries join this list once turned on; the rest live in the Catalogue tab
+            effects.set(
+                e.into_iter()
+                    .filter(|x| !x.is_catalogue || x.enabled || x.is_user_override)
+                    .collect(),
+            );
         }
     };
     use_future(move || async move {
@@ -238,6 +244,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 name: format!("{} (Copy)", effect.name),
                 is_bundled: false,
                 is_user_override: false,
+                is_catalogue: false,
                 ..effect.clone()
             }));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));

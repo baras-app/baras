@@ -2,6 +2,7 @@ use serde::Serialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
+use baras_types::catalogue::{CatalogueRefresh, CatalogueView, OverlapChoice, TalentScanSummary};
 use baras_types::history::OpenOutcome;
 
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
@@ -1147,6 +1148,79 @@ pub async fn get_icon_preview(ability_id: u64) -> Option<String> {
         Ok(result) => from_js(result),
         Err(_) => None,
     }
+}
+
+/// Icon by its game file name (talents have no ability id in the icon map)
+pub async fn get_icon_by_name(name: &str) -> Option<String> {
+    match try_invoke("get_icon_by_name", build_args("name", &name)).await {
+        Ok(result) => from_js(result),
+        Err(_) => None,
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Catalogue
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One discipline's talent tree and effect menu
+pub async fn get_catalogue_view(discipline: &str) -> Result<CatalogueView, String> {
+    let result = try_invoke("get_catalogue_view", build_args("discipline", &discipline)).await?;
+    from_js(result).ok_or_else(|| "Unreadable catalogue".to_string())
+}
+
+pub async fn refresh_effect_catalogue() -> Result<CatalogueRefresh, String> {
+    let result = try_invoke("refresh_effect_catalogue", JsValue::NULL).await?;
+    from_js(result).ok_or_else(|| "Unreadable catalogue refresh result".to_string())
+}
+
+/// Pick a talent by hand; `None` lets the logs or the default decide again
+pub async fn set_talent_pick(discipline: &str, level: u8, talent: Option<&str>) -> Result<(), String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "discipline", &to_js(&discipline));
+    js_set(&obj, "level", &to_js(&level));
+    js_set(&obj, "talent", &to_js(&talent));
+    try_invoke("set_talent_pick", obj.into()).await?;
+    Ok(())
+}
+
+/// `latest_only`: just the newest log, for the last fight
+pub async fn scan_talent_logs(latest_only: bool) -> Result<TalentScanSummary, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "latestOnly", &to_js(&latest_only));
+    let result = try_invoke("scan_talent_logs", obj.into()).await?;
+    from_js(result).ok_or_else(|| "Unreadable scan result".to_string())
+}
+
+/// One effect as it stands
+pub async fn get_effect_definition(effect_id: &str) -> Result<EffectListItem, String> {
+    let result = try_invoke("get_effect_definition", build_args("effectId", &effect_id)).await?;
+    from_js(result).ok_or_else(|| "Unreadable effect".to_string())
+}
+
+/// Names of the effects the entry replaced
+pub async fn resolve_catalogue_overlap(effect_id: &str, choice: OverlapChoice) -> Result<Vec<String>, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "effectId", &to_js(&effect_id));
+    js_set(&obj, "choice", &to_js(&choice));
+    let result = try_invoke("resolve_catalogue_overlap", obj.into()).await?;
+    Ok(from_js(result).unwrap_or_default())
+}
+
+/// Switch effects over to their catalogue entries; returns the names of those switched off
+pub async fn move_effects(ids: &[String]) -> Result<Vec<String>, String> {
+    let result = try_invoke("move_effects", build_args("ids", &ids)).await?;
+    Ok(from_js(result).unwrap_or_default())
+}
+
+pub async fn undo_effect_moves(ids: &[String]) -> Result<(), String> {
+    try_invoke("undo_effect_moves", build_args("ids", &ids)).await?;
+    Ok(())
+}
+
+/// Stop offering a move for these effects
+pub async fn keep_effects(ids: &[String]) -> Result<(), String> {
+    try_invoke("keep_effects", build_args("ids", &ids)).await?;
+    Ok(())
 }
 
 pub async fn get_mirror_abilities() -> Vec<MirrorAbility> {

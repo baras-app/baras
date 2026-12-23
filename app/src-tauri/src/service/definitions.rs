@@ -1,9 +1,10 @@
-use super::{CombatService, OverlayUpdate, ServiceHandle};
+use super::{CombatService, OverlayUpdate, ServiceHandle, load_catalogue};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
 use baras_core::context::{DefinitionLoader, resolve};
 use baras_core::effects::UserEffects;
+use baras_core::effects::catalogue::{Catalogue, CatalogueState, apply_talents};
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,7 +12,8 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{debug, error, info, warn};
 
-pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
+/// The catalogue's entries come after the built-ins and stay off until the user turns them on
+pub(crate) fn load_bundled_effects(app_handle: &AppHandle, catalogue: &Catalogue) -> DefinitionSet {
     let mut set = DefinitionSet::new();
     if let Some(dir) = app_handle
         .path()
@@ -21,7 +23,17 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     {
         set.add_from_dir(&dir);
     }
+    let dupes = set.add_definitions(catalogue.effects.clone(), false);
+    if !dupes.is_empty() {
+        warn!(?dupes, "Catalogue effects shadowed by bundled ids");
+    }
     set
+}
+
+/// Talent picks and log evidence (`definitions/catalogue.toml`)
+pub(crate) fn load_catalogue_state() -> Result<CatalogueState, String> {
+    let path = CatalogueState::default_path().ok_or("Cannot determine the catalogue state path")?;
+    CatalogueState::load(&path)
 }
 
 /// In the config dir after the timer preference migration changed something, until the notice shows
@@ -243,17 +255,23 @@ impl CombatService {
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
         Self::cleanup_old_effects_dir();
 
-        let bundled = load_bundled_effects(app_handle);
-        let Some(path) = UserEffects::default_path() else {
-            return bundled;
-        };
-        match UserEffects::load(&path, &bundled) {
-            Ok(user) => user.apply(&bundled),
-            Err(e) => {
+        let catalogue = load_catalogue(app_handle);
+        let bundled = load_bundled_effects(app_handle, &catalogue);
+        let user = match UserEffects::default_path().map(|p| UserEffects::load(&p, &bundled)) {
+            Some(Ok(user)) => user,
+            Some(Err(e)) => {
                 error!(error = %e, "Failed to load user effects");
-                bundled
+                UserEffects::default()
             }
-        }
+            None => UserEffects::default(),
+        };
+        // The tracker gets the talents' changes; the editor keeps showing the unpatched set
+        apply_talents(
+            user.apply(&bundled),
+            &catalogue,
+            &load_catalogue_state().inspect_err(|e| warn!("{e}")).unwrap_or_default(),
+            &user,
+        )
     }
 }
 

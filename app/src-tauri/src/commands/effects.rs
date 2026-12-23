@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
 use baras_core::dsl::{AudioConfig, Trigger};
+use baras_core::effects::catalogue::Catalogue;
 use baras_core::effects::{
     AlertTrigger, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects,
     eq_ignoring_toggles,
@@ -14,7 +15,7 @@ use baras_core::effects::{
 use baras_core::game_data::{Discipline, DisciplineFilter};
 use baras_types::{RefreshAbility, RefreshScope};
 
-use crate::service::{ServiceHandle, load_bundled_effects};
+use crate::service::{ServiceHandle, load_bundled_effects, load_catalogue};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types for Frontend
@@ -29,6 +30,9 @@ pub struct EffectListItem {
     pub note: Option<String>,
     pub is_user_override: bool,
     pub is_bundled: bool,
+    /// Generated catalogue entry
+    #[serde(default)]
+    pub is_catalogue: bool,
     pub enabled: bool,
     pub trigger: Trigger,
     pub ignore_effect_removed: bool,
@@ -99,6 +103,7 @@ impl EffectListItem {
             note: def.note.clone(),
             is_user_override,
             is_bundled,
+            is_catalogue: false,
             enabled: def.enabled,
             trigger: def.trigger.clone(),
             ignore_effect_removed: def.ignore_effect_removed,
@@ -221,8 +226,15 @@ impl EffectListItem {
 const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
-fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
-    let bundled = load_bundled_effects(app_handle);
+pub(crate) fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
+    load_effects_with_catalogue(app_handle, &load_catalogue(app_handle))
+}
+
+pub(crate) fn load_effects_with_catalogue(
+    app_handle: &AppHandle,
+    catalogue: &Catalogue,
+) -> Result<(DefinitionSet, UserEffects), String> {
+    let bundled = load_bundled_effects(app_handle, catalogue);
     let user = match UserEffects::default_path() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
@@ -230,17 +242,19 @@ fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), 
     Ok((bundled, user))
 }
 
-fn save_user_effects(user: &UserEffects) -> Result<(), String> {
+pub(crate) fn save_user_effects(user: &UserEffects) -> Result<(), String> {
     let path = UserEffects::default_path().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
 }
 
 /// A bundled effect only counts as overridden when it differs beyond the toggles
-fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
-    match bundled.get(&def.id) {
+fn list_item(def: &EffectDefinition, bundled: &DefinitionSet, catalogue: &Catalogue) -> EffectListItem {
+    let mut item = match bundled.get(&def.id) {
         Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), true),
         None => EffectListItem::from_definition(def, true, false),
-    }
+    };
+    item.is_catalogue = catalogue.contains(&def.id);
+    item
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -249,8 +263,24 @@ fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem 
 
 #[tauri::command]
 pub async fn get_effect_definitions(app_handle: AppHandle) -> Result<Vec<EffectListItem>, String> {
-    let (bundled, user) = load_effects(&app_handle)?;
-    Ok(user.apply(&bundled).iter().map(|e| list_item(e, &bundled)).collect())
+    let catalogue = load_catalogue(&app_handle);
+    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
+    Ok(user
+        .apply(&bundled)
+        .iter()
+        .map(|e| list_item(e, &bundled, &catalogue))
+        .collect())
+}
+
+/// One effect as it stands, for an editor outside the list
+#[tauri::command]
+pub async fn get_effect_definition(app_handle: AppHandle, effect_id: String) -> Result<EffectListItem, String> {
+    let catalogue = load_catalogue(&app_handle);
+    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
+    user.apply(&bundled)
+        .get(&effect_id)
+        .map(|e| list_item(e, &bundled, &catalogue))
+        .ok_or_else(|| format!("Effect '{effect_id}' not found"))
 }
 
 /// Bundled effects store only the changed fields
@@ -335,9 +365,17 @@ pub async fn delete_effect_definition(
     service: State<'_, ServiceHandle>,
     effect_id: String,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
+    let catalogue = load_catalogue(&app_handle);
+    let (bundled, mut user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
+    // Catalogue entries ship off: a reset drops the edits, not the choice to track one
+    let stays_on = catalogue.contains(&effect_id) && user.apply(&bundled).get(&effect_id).is_some_and(|e| e.enabled);
     if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
         return Err(format!("Effect '{}' not found", effect_id));
+    }
+    if let Some(entry) = bundled.get(&effect_id).filter(|_| stays_on) {
+        let mut on = entry.clone();
+        on.enabled = true;
+        user.upsert(&on, Some(entry));
     }
     save_user_effects(&user)?;
 
@@ -540,7 +578,17 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
     };
 
     let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
+    icon_data_url(&app_handle, &icon_name)
+}
 
+/// Icon by its game file name (talents have no ability id in the icon map)
+#[tauri::command]
+pub async fn get_icon_by_name(app_handle: AppHandle, name: String) -> Result<String, String> {
+    icon_data_url(&app_handle, &name)
+}
+
+/// PNG from the bundled icon zip as a data URL
+fn icon_data_url(app_handle: &AppHandle, icon_name: &str) -> Result<String, String> {
     let icons_dir = app_handle
         .path()
         .resolve("icons", tauri::path::BaseDirectory::Resource)

@@ -124,3 +124,57 @@ fn fallback_initials(name: &str) -> String {
         .collect::<String>()
         .to_uppercase()
 }
+
+thread_local! {
+    static NAMED_CACHE: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
+}
+
+/// Icon by game file name (talents), falling back to an ability id, then initials
+#[component]
+pub fn NamedIcon(
+    name: Option<String>,
+    fallback_id: Option<i64>,
+    label: String,
+    #[props(default = 40)] size: u32,
+) -> Element {
+    let mut url = use_signal(|| None::<String>);
+    let mut loaded = use_signal(|| false);
+    use_effect(use_reactive!(|name, fallback_id| {
+        let cached = name
+            .as_ref()
+            .and_then(|n| NAMED_CACHE.with(|c| c.borrow().get(n).cloned()));
+        if let Some(hit) = cached.clone().flatten() {
+            url.set(Some(hit));
+            loaded.set(true);
+            return;
+        }
+        loaded.set(false);
+        spawn(async move {
+            let mut found = None;
+            if let Some(n) = name.clone().filter(|_| cached.is_none()) {
+                found = api::get_icon_by_name(&n).await;
+                NAMED_CACHE.with(|c| c.borrow_mut().insert(n, found.clone()));
+            }
+            if found.is_none()
+                && let Some(id) = fallback_id
+            {
+                found = fetch_icon_url(id as u64).await;
+            }
+            url.set(found);
+            loaded.set(true);
+        });
+    }));
+    rsx! {
+        if let Some(src) = url() {
+            img { class: "ability-icon", src: "{src}", width: "{size}", height: "{size}", alt: "" }
+        } else if loaded() {
+            div {
+                class: "ability-icon-fallback",
+                style: "width: {size}px; height: {size}px;",
+                "{fallback_initials(&label)}"
+            }
+        } else {
+            div { class: "ability-icon-placeholder", style: "width: {size}px; height: {size}px;" }
+        }
+    }
+}

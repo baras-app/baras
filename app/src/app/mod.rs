@@ -11,11 +11,11 @@ use crate::components::history::scroll::use_paged;
 use crate::components::modal::Modal;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
-    AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
-    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayStatusSignals, OverlayToggle,
-    ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame,
-    ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
-    use_toast_provider,
+    AlacrityPill, BossNotesMenu, CataloguePanel, CharactersPanel, ContributorsModal, DataExplorerPanel,
+    EffectEditorPanel, EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl,
+    OverlayStatusSignals, OverlayToggle, ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel,
+    SettingsSection, TipCard, ToastFrame, ToastSeverity, use_file_opener_provider, use_parsely_upload,
+    use_parsely_upload_provider, use_profile_switch_guard, use_toast_provider,
 };
 use crate::types::{AreaVisitInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, UiSessionState};
 
@@ -47,6 +47,7 @@ static HISTORY_CSS: Asset = asset!("/assets/history.css");
 static COMPARE_CSS: Asset = asset!("/assets/compare.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
+static CATALOGUE_CSS: Asset = asset!("/assets/catalogue.css");
 static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
@@ -394,6 +395,7 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: COMPARE_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
+        link { rel: "stylesheet", href: CATALOGUE_CSS }
         // Themes after the components: a theme's component overrides win ties
         for t in crate::theme::THEMES {
             link { key: "{t.id}", rel: "stylesheet", href: "{THEMES_DIR}/{t.id}.css" }
@@ -437,6 +439,7 @@ pub fn App() -> Element {
                             for (tab, icon, label, tip) in [
                                 (MainTab::EncounterBuilder, "fa-solid fa-stopwatch", "Timers", "Boss timers, phases, challenges and more"),
                                 (MainTab::Effects, "fa-solid fa-heart-pulse", "Effects", "HoTs, DoTs, DCDs and other effects that are tracked across all encounters"),
+                                (MainTab::Catalogue, "fa-solid fa-book-journal-whills", "Catalogue", "Every effect worth tracking per discipline, from game data, with its talent tree"),
                             ] {
                                 button {
                                     class: if active_tab() == tab { "tab-btn active" } else { "tab-btn" },
@@ -1025,6 +1028,15 @@ pub fn App() -> Element {
                             state: ui_state,
                             player_discipline: session_info().and_then(|s| s.player_discipline),
                         }
+                    }
+                }
+
+                // ─────────────────────────────────────────────────────────────
+                // Catalogue Tab
+                // ─────────────────────────────────────────────────────────────
+                if active_tab() == MainTab::Catalogue {
+                    CataloguePanel {
+                        player_discipline: session_info().and_then(|s| s.player_discipline),
                     }
                 }
 

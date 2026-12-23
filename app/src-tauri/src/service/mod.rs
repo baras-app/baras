@@ -1,5 +1,6 @@
 mod archive_move;
 mod boss_health;
+mod catalogue_store;
 mod characters;
 mod cleanup;
 mod combat_data;
@@ -34,9 +35,10 @@ mod watcher;
 use crate::mailbox;
 use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
+pub(crate) use catalogue_store::{catalogue_downloads_enabled, load_catalogue, refresh_catalogue};
 pub use combat_data::CombatData;
 use combat_data::calculate_combat_data;
-pub(crate) use definitions::load_bundled_effects;
+pub(crate) use definitions::{load_bundled_effects, load_catalogue_state};
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 use operation_timer::Now;

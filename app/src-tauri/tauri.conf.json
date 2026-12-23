@@ -67,6 +67,9 @@
     ],
     "resources": {
       "../../definitions/effects/*": "definitions/effects/",
+      "../../definitions/catalogue/effects/*.toml": "definitions/catalogue/effects/",
+      "../../definitions/catalogue/talents/*.toml": "definitions/catalogue/talents/",
+      "../../definitions/catalogue/VERSION": "definitions/catalogue/VERSION",
       "../../definitions/encounters/**/*": "definitions/encounters/",
       "../../assets/sounds/*.mp3": "definitions/sounds/",
       "../../assets/sounds/*.wav": "definitions/sounds/",

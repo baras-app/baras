@@ -63,6 +63,9 @@ pub struct EffectListItem {
     pub is_user_override: bool,
     #[serde(default)]
     pub is_bundled: bool,
+    /// Generated catalogue entry (managed in the Catalogue tab)
+    #[serde(default)]
+    pub is_catalogue: bool,
     pub enabled: bool,
     pub trigger: Trigger,
 
