@@ -144,6 +144,24 @@ impl UserEffects {
         }
     }
 
+    /// Top-level keys the user set on an effect (cleared keys included)
+    pub fn overridden_keys(&self, id: &str) -> Vec<String> {
+        let Some(entry) = self.position(id).map(|i| &self.entries[i]) else {
+            return Vec::new();
+        };
+        let reset = entry.get(RESET_KEY).and_then(Value::as_array).into_iter().flatten();
+        entry
+            .keys()
+            .filter(|k| *k != "id" && *k != RESET_KEY)
+            .cloned()
+            .chain(
+                reset
+                    .filter_map(Value::as_str)
+                    .map(|k| k.split('.').next().unwrap_or(k).to_string()),
+            )
+            .collect()
+    }
+
     pub fn remove(&mut self, id: &str) -> bool {
         self.position(id).map(|i| self.entries.remove(i)).is_some()
     }

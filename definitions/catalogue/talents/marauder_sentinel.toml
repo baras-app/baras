@@ -1,0 +1,3619 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[tree]]
+discipline = "Annihilation"
+class = "Marauder"
+mirror = "Watchman"
+role = "dps"
+
+[[tree.talent]]
+id = "devious_wounds"
+name = "Devious Wounds"
+fqn = "abl.sith_warrior.skill.annihilation.devious_wounds"
+ability_id = 3625545103310848
+icon = "mara_pass_devious_wounds"
+description = "Annihilate increases the bleed damage you deal by 5% for # after use."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "thirst_for_rage"
+name = "Thirst for Rage"
+fqn = "abl.sith_warrior.skill.utility.thirst_for_rage"
+ability_id = 3974171893694464
+icon = "mara_uti_thirst_for_rage"
+description = "Bloodthirst generates 12 rage when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes rage."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "interceptor"
+name = "Interceptor"
+fqn = "abl.sith_warrior.skill.utility.interceptor"
+ability_id = 3423690230333440
+icon = "lowslash_old"
+description = "Force Charge, Force Rend, Devastating Blast, and Obliterate snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3423690230333700, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "brazen"
+name = "Brazen"
+fqn = "tal.sith_warrior.skill.utility.brazen"
+ability_id = 3620764804710400
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Fury when attacked. This Fury building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "indefatigable_onslaught"
+name = "Indefatigable Onslaught"
+fqn = "tal.sith_warrior.skill.annihilation.indefatigable_onslaught"
+ability_id = 3233753891602432
+icon = "intimidatingpresence"
+description = "Juyo Form can now stack up to 6 times, and Annihilate can now stack up to 4 times in total."
+level = 73
+column = 4
+kind = "passive"
+modifies = [
+  { effect = "marauder_sentinel.juyo_form", add = { catalogue = { max_stacks = 1 } } },
+  { effect = "marauder_sentinel.annihilator", add = { catalogue = { max_stacks = 1 } } },
+]
+
+[[tree.talent]]
+id = "swift_demise"
+name = "Swift Demise"
+fqn = "tal.sith_warrior.skill.annihilation.swift_demise"
+ability_id = 3458956206800896
+icon = "abl_sw_ma_swift_demise"
+description = "Juyo Form now stacks up to 6 times and Annihilate now stacks up to 4 times in total and build two stacks at a time. In addition, Vicious Throw deals 10% more damage."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_choke"
+name = "Force Choke"
+fqn = "abl.sith_warrior.force_choke"
+ability_id = 807754499358720
+icon = "choke"
+description = "Chokes the target, stunning it for # seconds and generating moderate threat. Deals # kinetic damage and builds 3 rage over the duration. This ability can be channeled while moving."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 807754499358720, via = "cast" },
+  { effect = 807754499358720, via = "own_effect" },
+  { effect = 807754499359098, via = "own_effect" },
+  { effect = 807754499359248, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "mad_dash"
+name = "Mad Dash"
+fqn = "abl.sith_warrior.mad_dash"
+ability_id = 3602532668538880
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 3602532668538880, via = "cast" },
+  { effect = 3602532668538880, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "undying_rage"
+name = "Undying Rage"
+fqn = "abl.sith_warrior.undying_rage"
+ability_id = 2517052698918912
+icon = "shadowcloak"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 2517052698918912, via = "cast" },
+  { effect = 2517052698918912, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "blood_guard"
+name = "Blood Guard"
+fqn = "abl.sith_warrior.skill.annihilation.blood_guard"
+ability_id = 3458771523207168
+icon = "abl_sw_ma_BloodGuard"
+description = "Dealing bleed damage to a target increases your damage reduction by 5% for 3 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cloak_of_retribution"
+name = "Cloak of Retribution"
+fqn = "abl.sith_warrior.skill.utility.cloak_of_retribution"
+ability_id = 4502448576135168
+icon = "standoff"
+description = "Each use of Assault and Battering Assault reduces the active cooldown of Cloak of Pain by 3 seconds. While Cloak of Pain is active, it generates 1 rage whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "path_carver"
+name = "Path Carver"
+fqn = "tal.sith_warrior.skill.utility.path_carver"
+ability_id = 3423664460529664
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "blood_ward"
+name = "Blood Ward"
+fqn = "tal.sith_warrior.skill.utility.blood_ward"
+ability_id = 3423716000137216
+icon = "mara_uti_unflinching_determination"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 807793154064675, via = "name" },
+]
+
+[[tree.talent]]
+id = "deadly_saber"
+name = "Deadly Saber"
+fqn = "abl.sith_warrior.skill.annihilation.deadly_saber"
+ability_id = 1259666663276544
+icon = "vengefulstrike"
+description = "Charges your lightsabers with deadly energy for 15 seconds, causing your next 3 successful melee attacks to make the target bleed for # internal damage over 6 seconds. This effect cannot be applied more than once per second and stacks up to 3 times."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "pulverize"
+name = "Pulverize"
+fqn = "abl.sith_warrior.skill.annihilation.pulverize"
+ability_id = 2521356256149504
+icon = "jumpingstrike"
+description = "Your bleed effects have a 30% chance to grant Pulverize, which increases the damage of your next Dual Saber Throw by 100% and resets its cooldown. This effect can only occur once every 18 seconds."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "short_fuse"
+name = "Short Fuse"
+fqn = "tal.sith_warrior.skill.short_fuse"
+ability_id = 3455537412833280
+icon = "abl_sw_ju_enkindling_agony"
+description = "Increases the amount of Fury built by 2 when activating abilities that consume rage, and reduces the cooldown of Frenzy by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "inexorable"
+name = "Inexorable"
+fqn = "abl.sith_warrior.skill.utility.inexorable"
+ability_id = 3566124230770688
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Unleash is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "steel_self"
+name = "Steel Self"
+fqn = "abl.sith_warrior.skill.utility.steel_self"
+ability_id = 4630202378354688
+icon = "cc_defensive"
+description = "Increases internal and elemental damage reduction by 3%. In addition, Activating Bloodthirst, Cloak of Pain, or Predation reduces the damage you take from area effects by 30% for 10 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4630202378354944, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "interloper"
+name = "Interloper"
+fqn = "tal.sith_warrior.skill.utility.interloper"
+ability_id = 3975065246892032
+icon = "abl_sw_ma_interloper"
+description = "Force Charge gets an additional charge and builds 2 Fury when activating."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "bloodlust"
+name = "Bloodlust"
+fqn = "abl.sith_warrior.skill.annihilation.bloodlust"
+ability_id = 3191186470731776
+icon = "regenerate"
+description = "Your direct damage attacks that hit a bleeding target build 1 rage. This effect cannot occur more than once every 3 seconds. In addition, Annihilate makes its target assailable for # seconds. Assailable targets take 7% more elemental and internal damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "annihilate"
+name = "Annihilate"
+fqn = "abl.sith_warrior.skill.annihilation.annihilate"
+ability_id = 808123866546176
+icon = "execute"
+description = "Strikes the target with both lightsabers for # weapon damage. Each use of this ability grants Annihilator for # seconds, lowering the cooldown of your next Annihilate by 1.5 seconds. Stacks up to 3 times. Requires two lightsabers."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "furious_power"
+name = "Furious Power"
+fqn = "abl.sith_warrior.furious_focus"
+ability_id = 4267054303543296
+icon = "Raging_Face_6_0"
+description = "Consumes all ability charges of Furious Power and applies that many Furious Power stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4267054303543296, via = "cast" },
+  { effect = 4267054303543552, via = "own_effect" },
+  { effect = 4267054303543608, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "bleeding_center"
+name = "Bleeding Center"
+fqn = "abl.sith_warrior.skill.annihilation.mods.passive.bleeding_center"
+ability_id = 4498316817596416
+icon = "warknight_burning_center_7_0_imp"
+description = "Activating Berserk immediately builds 4 Rage and critically hitting with periodic bleed damage builds 2 Fury, even during Berserk. This effect cannot occur more than once every 2 seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "blood_fury"
+name = "Blood Fury"
+fqn = "abl.sith_warrior.skill.annihilation.mods.passive.blood_fury"
+ability_id = 4498329702498304
+icon = "warknight_burning_zen_7_0_imp"
+description = "All melee damage attacks deal # additional bleed damage while Berserk is active. This damage does not consume a charge of Berserk and cannot occur more than once per second."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "juyo_mastery"
+name = "Juyo Mastery"
+fqn = "tal.sith_warrior.skill.annihilation.juyo_mastery"
+ability_id = 3421783264854016
+icon = "abl_tr_co_forced_march"
+description = "Your bleed effects deal 1% more damage and are 2% more likely to critically hit per stack of Juyo Form."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "blood_wave"
+name = "Blood Wave"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier3.blood_wave"
+ability_id = 4498407011909632
+icon = "upgrade_addAOE"
+description = "Dealing damage with Rupture sends a wave out from your primary target, causing any of your bleeds on nearby targets deal damage."
+level = 39
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "force_fracture"
+name = "Force Fracture"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier3.force_lash"
+ability_id = 4498411306876928
+icon = "warknight_force_lash_7_0_imp"
+description = "Lashes out at target with the power of the force, dealing # energy weapon damage and an additional # internal damage for each of your periodic bleed effects on the target. Replaces Rupture."
+level = 39
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 4498411306876928, via = "cast" },
+]
+
+[[tree.talent]]
+id = "rupturing_rage"
+name = "Rupturing Rage"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier3.rupturing_rage"
+ability_id = 4498398421975040
+icon = "upgrade_debuff"
+description = "Rupture applies trauma and refunds its rage when used while Berserk is active. Trauma reduces the healing received by 20% for #."
+level = 39
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4498398421975318, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "rupture"
+name = "Rupture"
+fqn = "abl.sith_warrior.skill.annihilation.rupture"
+ability_id = 3455541707800576
+icon = "rupture"
+description = "Stabs the target for # weapon damage and causes it to bleed for # internal damage over #. Requires two lightsabers."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "hemorrhage"
+name = "Hemorrhage"
+fqn = "abl.sith_warrior.skill.annihilation.hemmorhage"
+ability_id = 1261148426993664
+icon = "disable"
+description = "Your bleed effects have a 20% chance to build 1 rage when dealing damage. This effect cannot occur more than once every second. Your Rupture, Deadly Saber, and Force Rend bleeds heal you for 15% of the damage they deal."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "hungering"
+name = "Hungering"
+fqn = "abl.sith_warrior.skill.annihilation.hungering"
+ability_id = 1261152721960960
+icon = "blood_soaked_skull"
+description = "Your Rupture, Deadly Saber, and Force Rend bleeds heal you for 15% of the damage they deal."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.sith_warrior.skill.mods.tier1.snaring_slash"
+ability_id = 4498359767269376
+icon = "jediKnight"
+description = "Vicious Slash, Massacre and Ravage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4498359767269638, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+name = "Overwhelming Slashes"
+fqn = "abl.sith_warrior.skill.mods.tier1.overwhelming_slashes"
+ability_id = 4490164969668608
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "predation"
+name = "Predation"
+fqn = "abl.sith_warrior.predation"
+ability_id = 2516812180750336
+icon = "rampage"
+description = "Applies Predation to you and your Operation group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2516812180750336, via = "cast" },
+  { effect = 2516812180750336, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "juyo_rend"
+name = "Juyo Rend"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier2.juyo_rend"
+ability_id = 4498441371648000
+icon = "upgrade_cooldown"
+description = "Force Rend immediately maxes out your Juyo stacks and generates 10 Fury."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "draining_center"
+name = "Draining Center"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier2.draining_center"
+ability_id = 4498389832040448
+icon = "upgrade_damageDirect_force"
+description = "Force Rend deals four times its initial damage whenever it consumes a stack of Berserk and heals you for 35% of the damage that it deals."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "critical_bleeds"
+name = "Critical Bleeds"
+fqn = "abl.sith_warrior.skill.annihilation.mods.tier2.critical_bleeds"
+ability_id = 4498437076680704
+icon = "upgrade_critChance"
+description = "While Force Rend is on a target, the critical chance of all your bleed attacks on that target is increased by 10%."
+level = 23
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "hemorrhaging_smash"
+name = "Hemorrhaging Smash"
+fqn = "tal.sith_warrior.skill.annihilation.hemorrhaging_smash"
+ability_id = 3457753615958016
+icon = "abl_sw_ma_hemorrhaging_smash"
+description = "Reduces the cooldown of Smash by 9 seconds and the rage it consumes by 1. In addition, Smash deals 30% more damage and spreads your Rupture and Force Rend bleeds to targets it hits, if it hits a target already affected by those bleeds."
+level = 23
+column = 4
+kind = "passive"
+modifies = [
+  { effect = "warrior_knight.smash_cd", add = { duration_secs = -9.0 } },
+]
+
+[[tree.talent]]
+id = "berserk"
+name = "Berserk"
+fqn = "abl.sith_warrior.skill.annihilation.berserk_juyo"
+ability_id = 4056205769048064
+icon = "berserk"
+description = "Requires and converts 30 stacks of Fury to go Berserk, increasing the critical chance of your bleed attacks by 100% and causing the bleed damage you deal to heal your group members within 10m for 0.75% of max health. Lasts for 6 charges."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "force_rend"
+name = "Force Rend"
+fqn = "abl.sith_warrior.skill.annihilation.force_gash"
+ability_id = 3361615068004352
+icon = "abl_sw_ma_force_gash"
+description = "Summons dark Force power to build 4 rage and rend the target, causing it to bleed for # internal damage over #."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "juyo_form"
+name = "Juyo Form"
+fqn = "abl.sith_warrior.skill.annihilation.juyo_form"
+ability_id = 3967068017786880
+icon = "juyo"
+description = "Utilize an aggressive lightsaber form, causing your melee attacks to increase all damage dealt by 1% for # seconds. Stacks up to 5 times. This effect cannot occur more than once every second. Shii-Cho Form"
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "brooding"
+name = "Brooding"
+fqn = "tal.sith_warrior.skill.utility.brooding"
+ability_id = 3423724590071808
+icon = "brooding"
+description = "You build up to 30 Fury over the course of using Channel Hatred. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "cloak_of_carnage"
+name = "Cloak of Carnage"
+fqn = "tal.sith_warrior.skill.utility.cloak_of_carnage"
+ability_id = 3422582128771072
+icon = "electrocute"
+description = "Increases the damage dealt by Cloak of Pain by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "bleedout"
+name = "Bleedout"
+fqn = "tal.sith_warrior.skill.annihilation.bleedout"
+ability_id = 3224025790676992
+icon = "bloomingshot"
+description = "Increases the critical strike damage of your bleed effects by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "deep_wound"
+name = "Deep Wound"
+fqn = "tal.sith_warrior.skill.annihilation.deep_wound"
+ability_id = 3224030085644288
+icon = "hamstring"
+description = "Increases the direct damage dealt by Rupture by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "enraged_rend"
+name = "Enraged Rend"
+fqn = "tal.sith_warrior.skill.annihilation.enraged_rend"
+ability_id = 3755613892902912
+icon = "abl_sw_ju_gushing_veins"
+description = "Force Rend builds 1 additional rage."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "hastened_rend"
+name = "Hastened Rend"
+fqn = "tal.sith_warrior.skill.annihilation.hastened_rend"
+ability_id = 3755532288524288
+icon = "sithescape"
+description = "Reduces the cooldown of Force Rend by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.force_rend_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree]]
+discipline = "Carnage"
+class = "Marauder"
+mirror = "Combat"
+role = "dps"
+
+[[tree.talent]]
+id = "frenzied_sabers"
+name = "Frenzied Sabers"
+fqn = "abl.sith_warrior.skill.carnage.frenzied_sabers"
+ability_id = 3191469938573312
+icon = "reflection"
+description = "Dealing damage with an Ataru Form strike increases your damage reduction and melee and ranged defense chance by 2%. Stacks up to 3 times. Lasts # seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "thirst_for_rage"
+name = "Thirst for Rage"
+fqn = "abl.sith_warrior.skill.utility.thirst_for_rage"
+ability_id = 3974171893694464
+icon = "mara_uti_thirst_for_rage"
+description = "Bloodthirst generates 12 rage when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes rage."
+level = 73
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "interceptor"
+name = "Interceptor"
+fqn = "abl.sith_warrior.skill.utility.interceptor"
+ability_id = 3423690230333440
+icon = "lowslash_old"
+description = "Force Charge, Force Rend, Devastating Blast, and Obliterate snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3423690230333700, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "brazen"
+name = "Brazen"
+fqn = "tal.sith_warrior.skill.utility.brazen"
+ability_id = 3620764804710400
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Fury when attacked. This Fury building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "slaughter"
+name = "Slaughter"
+fqn = "abl.sith_warrior.skill.carnage.slaughter"
+ability_id = 3191525773148160
+icon = "throwexecute"
+description = "Dealing damage with an Ataru Form strike triggers Slaughter, which finishes the cooldown on Vicious Throw and makes your next Vicious Throw usable on a target at any health level without consuming any rage. This effect cannot occur more than once every 20 seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_choke"
+name = "Force Choke"
+fqn = "abl.sith_warrior.force_choke"
+ability_id = 807754499358720
+icon = "choke"
+description = "Chokes the target, stunning it for # seconds and generating moderate threat. Deals # kinetic damage and builds 3 rage over the duration. This ability can be channeled while moving."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 807754499358720, via = "cast" },
+  { effect = 807754499358720, via = "own_effect" },
+  { effect = 807754499359098, via = "own_effect" },
+  { effect = 807754499359248, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "mad_dash"
+name = "Mad Dash"
+fqn = "abl.sith_warrior.mad_dash"
+ability_id = 3602532668538880
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 3602532668538880, via = "cast" },
+  { effect = 3602532668538880, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "undying_rage"
+name = "Undying Rage"
+fqn = "abl.sith_warrior.undying_rage"
+ability_id = 2517052698918912
+icon = "shadowcloak"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 2517052698918912, via = "cast" },
+  { effect = 2517052698918912, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "efficient_strikes"
+name = "Efficient Strikes"
+fqn = "tal.sith_warrior.skill.carnage.efficient_strikes"
+ability_id = 3460004178821120
+icon = "abl_swjk_mase_efficent_strikes"
+description = "While Berserk is active, Massacre and Sweeping Slash consume 1 less rage."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cloak_of_retribution"
+name = "Cloak of Retribution"
+fqn = "abl.sith_warrior.skill.utility.cloak_of_retribution"
+ability_id = 4502448576135168
+icon = "standoff"
+description = "Each use of Assault and Battering Assault reduces the active cooldown of Cloak of Pain by 3 seconds. While Cloak of Pain is active, it generates 1 rage whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "path_carver"
+name = "Path Carver"
+fqn = "tal.sith_warrior.skill.utility.path_carver"
+ability_id = 3423664460529664
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "blood_ward"
+name = "Blood Ward"
+fqn = "tal.sith_warrior.skill.utility.blood_ward"
+ability_id = 3423716000137216
+icon = "mara_uti_unflinching_determination"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 807793154064675, via = "name" },
+]
+
+[[tree.talent]]
+id = "devastating_blast"
+name = "Devastating Blast"
+fqn = "abl.sith_warrior.skill.carnage.devastating_blast"
+ability_id = 3361602183102464
+icon = "abl_sw_ma_devastating_blast"
+description = "Unleashes a powerful blast of Force energy at the target, dealing # energy damage. The blast stuns standard and weak enemies for # seconds. Replaces Force Scream."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "towering_rage"
+name = "Towering Rage"
+fqn = "tal.sith_warrior.skill.carnage.towering_rage"
+ability_id = 3459802315358208
+icon = "childoftheempire"
+description = "Execute now additionally increases the critical chance of Force Scream and Devastating Blast by 100%."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "short_fuse"
+name = "Short Fuse"
+fqn = "tal.sith_warrior.skill.short_fuse"
+ability_id = 3455537412833280
+icon = "abl_sw_ju_enkindling_agony"
+description = "Increases the amount of Fury built by 2 when activating abilities that consume rage, and reduces the cooldown of Frenzy by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "inexorable"
+name = "Inexorable"
+fqn = "abl.sith_warrior.skill.utility.inexorable"
+ability_id = 3566124230770688
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Unleash is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "steel_self"
+name = "Steel Self"
+fqn = "abl.sith_warrior.skill.utility.steel_self"
+ability_id = 4630202378354688
+icon = "cc_defensive"
+description = "Increases internal and elemental damage reduction by 3%. In addition, Activating Bloodthirst, Cloak of Pain, or Predation reduces the damage you take from area effects by 30% for 10 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4630202378354944, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "interloper"
+name = "Interloper"
+fqn = "tal.sith_warrior.skill.utility.interloper"
+ability_id = 3975065246892032
+icon = "abl_sw_ma_interloper"
+description = "Force Charge gets an additional charge and builds 2 Fury when activating."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "blood_frenzy"
+name = "Blood Frenzy"
+fqn = "abl.sith_warrior.skill.carnage.blood_frenzy"
+ability_id = 1261114067255296
+icon = "cc_attack"
+description = "When Execute is consumed by Force Scream or Devastating Blast, you build 1 rage. In addition, you are immune to interrupts and all controlling effects for # seconds after activating Ferocity. The immunity effect cannot occur more than once every 30 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "ferocity"
+name = "Ferocity"
+fqn = "abl.sith_warrior.skill.carnage.ferocity"
+ability_id = 3915257827295232
+icon = "abl_sw_ma_ferocity"
+description = "Gain two stacks of Ferocity, lasting up to # seconds. Devastating Blast, Gore, Vicious Throw, Ravage, Massacre, Force Scream, Smash, and Sweeping Slash all gain 100% armor penetration while Ferocity is active, and using any of these abilities consumes one stack of Ferocity. Requires two lightsabers."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "furious_power"
+name = "Furious Power"
+fqn = "abl.sith_warrior.furious_focus"
+ability_id = 4267054303543296
+icon = "Raging_Face_6_0"
+description = "Consumes all ability charges of Furious Power and applies that many Furious Power stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4267054303543296, via = "cast" },
+  { effect = 4267054303543552, via = "own_effect" },
+  { effect = 4267054303543608, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "swiftness"
+name = "Swiftness"
+fqn = "abl.sith_warrior.skill.carnage.mods.passive.swiftness"
+ability_id = 4499545178243072
+icon = "warknight_swiftness_7_0_imp"
+description = "Critically hitting increases your movement speed by 5% and your critical hit chance by 5%. Lasts for 6 seconds and stacks up to 5 times."
+level = 43
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4499545178243072, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "quickness"
+name = "Quickness"
+fqn = "abl.sith_warrior.skill.carnage.mods.passive.quickness"
+ability_id = 4499540883275776
+icon = "warknight_quickness_7_0_imp"
+description = "Dealing damage with an Ataru Form strike reduces the cooldown of rage spending offensive abilities by 1 second. This effect can only occur once every second. In addition, Ataru Form deals 3% more damage."
+level = 43
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "execute"
+name = "Execute"
+fqn = "abl.sith_warrior.skill.carnage.execute"
+ability_id = 1261118362222592
+icon = "abl_si_as_shroud_madness"
+description = "Dealing damage with an Ataru Form strike grants Execute, making your next Force Scream or Devastating Blast deal 10% more damage."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "defensive_stance"
+name = "Defensive Stance"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier3.defensive_stance"
+ability_id = 4499566653079552
+icon = "upgrade_damageDirect_weapon"
+description = "Each time you deal damage with Massacre your damage reduction increases by 2%. Stacks up to 3 times and lasts for 6 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4499566653079814, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "rush_down"
+name = "Rush Down"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier3.rush_down"
+ability_id = 4499570948046848
+icon = "upgrade_damageSustained"
+description = "Massacre deals 10% additional damage for each movement enhancing effect you've applied to yourself."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "frenzied_blade"
+name = "Frenzied Blade"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier3.frenzied_blade"
+ability_id = 4499579537981440
+icon = "upgrade_cooldown"
+description = "Massacre's critical chance is increased by 20%. Activating Massacre reduces the cooldown of Frenzy by 2 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "massacre"
+name = "Massacre"
+fqn = "abl.sith_warrior.skill.carnage.massacre"
+ability_id = 1259670958243840
+icon = "overpower"
+description = "Strikes the target with both weapons for # weapon damage and automatically triggers an Ataru Form strike, bypassing Ataru Form's rate limit. For 6 seconds after using Massacre, your Ataru Form has an extra 30% chance to be triggered. Requires two lightsabers. Replaces Vicious Slash."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "ataru_mastery"
+name = "Ataru Mastery"
+fqn = "tal.sith_warrior.skill.carnage.ataru_mastery"
+ability_id = 3257487880880128
+icon = "vicioussaber"
+description = "Increases the damage dealt by your triggered Ataru Form attacks by 5%."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.sith_warrior.skill.mods.tier1.snaring_slash"
+ability_id = 4498359767269376
+icon = "jediKnight"
+description = "Vicious Slash, Massacre and Ravage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4498359767269638, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+name = "Overwhelming Slashes"
+fqn = "abl.sith_warrior.skill.mods.tier1.overwhelming_slashes"
+ability_id = 4490164969668608
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "predation"
+name = "Predation"
+fqn = "abl.sith_warrior.predation"
+ability_id = 2516812180750336
+icon = "rampage"
+description = "Applies Predation to you and your Operation group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2516812180750336, via = "cast" },
+  { effect = 2516812180750336, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "piercing_gore"
+name = "Piercing Gore"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier2.piercing_gore"
+ability_id = 4499558063144960
+icon = "upgrade_increaseTargets"
+description = "Gore deals additional damage to up to 8 enemies in a cone behind the primary target."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "driving_gore"
+name = "Driving Gore"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier2.gore_leap"
+ability_id = 4584048659791872
+icon = "abl_sw_ma_gore"
+description = "Swiftly moves towards the target, impaling them with both lightsabers for # weapon damage and hindering them for # seconds, preventing the use of high mobility actions and escapes. In addition, your movement speed is increased by 10% for 10 seconds. Replaces Gore."
+level = 23
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 4584048659791872, via = "cast" },
+  { effect = 4584048659792156, via = "own_effect" },
+  { effect = 4584048659791872, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "berserk_gore"
+name = "Berserk Gore"
+fqn = "abl.sith_warrior.skill.carnage.mods.tier2.berserk_gore"
+ability_id = 4499562358112256
+icon = "upgrade_critChance"
+description = "Gore's critical hit chance is increased by 10% while Berserk is active and whenever Gore consumes a charge of Berserk its cooldown is reset."
+level = 23
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "ataru_savvy"
+name = "Ataru Savvy"
+fqn = "tal.sith_warrior.skill.carnage.ataru_savvy"
+ability_id = 3421804739690496
+icon = "abl_swjk_mase_ataru_savvy"
+description = "Sweeping Slash triggers an Ataru Form strike on each enemy target it damages."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "berserk"
+name = "Berserk"
+fqn = "abl.sith_warrior.skill.carnage.berserk_ataru"
+ability_id = 4056201474080768
+icon = "berserk"
+description = "Requires and converts 30 stacks of Fury to go Berserk, granting 30% alacrity. Lasts for 6 charges, with each attack consuming 1 charge. An additional stack of Ferocity is granted if Ferocity is used while Berserk is active."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "gore"
+name = "Gore"
+fqn = "abl.sith_warrior.skill.carnage.gore"
+ability_id = 1261122657189888
+icon = "abl_sw_ma_gore"
+description = "Impales the target with both lightsabers, dealing # weapon damage and hindering the target for # seconds, preventing the use of high mobility actions and escapes. In addition, it Sunders the target for 45 seconds. Sundered targets have their armor rating reduced by 20%. Requires two lightsabers."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "ataru_form"
+name = "Ataru Form"
+fqn = "abl.sith_warrior.skill.carnage.ataru_form"
+ability_id = 1259692433080320
+icon = "ataru"
+description = "Utilize an acrobatic lightsaber form, increasing alacrity by 3%. In addition, your successful melee attacks have a 20% chance to trigger a second strike that deals # weapon damage. This effect cannot occur more than once every 1.5 seconds. Replaces Shii-Cho Form."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "brooding"
+name = "Brooding"
+fqn = "tal.sith_warrior.skill.utility.brooding"
+ability_id = 3423724590071808
+icon = "brooding"
+description = "You build up to 30 Fury over the course of using Channel Hatred. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "cloak_of_carnage"
+name = "Cloak of Carnage"
+fqn = "tal.sith_warrior.skill.utility.cloak_of_carnage"
+ability_id = 3422582128771072
+icon = "electrocute"
+description = "Increases the damage dealt by Cloak of Pain by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "force_vigor"
+name = "Force Vigor"
+fqn = "abl.sith_warrior.skill.carnage.force_vigor"
+ability_id = 3459999883853824
+icon = "chargedupforce"
+description = "Increases damage reduction by 2%. In addition, Dual Saber Throw builds 2 rage."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "disembowel"
+name = "Disembowel"
+fqn = "tal.sith_warrior.skill.carnage.disembowel"
+ability_id = 3968970688299008
+icon = "abl_sw_ma_disembowel"
+description = "Gore sunders the target for 45 seconds. Sundered targets have their armor rating reduced by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "dual_wield_mastery"
+name = "Dual Wield Mastery"
+fqn = "tal.sith_warrior.skill.carnage.dual_wield_mastery"
+ability_id = 3257496470814720
+icon = "dualmastery"
+description = "Doubles the damage dealt by offhand weapon attacks."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "enraged_assault"
+name = "Enraged Assault"
+fqn = "tal.sith_warrior.skill.carnage.enraged_assault"
+ability_id = 3224047265513472
+icon = "batteringAssault"
+description = "Reduces the cooldown of Battering Assault by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.battering_assault_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree.talent]]
+id = "sever"
+name = "Sever"
+fqn = "tal.sith_warrior.skill.carnage.sever"
+ability_id = 3224055855448064
+icon = "sunderingassault"
+description = "Increases the critical strike damage bonus of Massacre and Devastating Blast by 15%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "shriek"
+name = "Shriek"
+fqn = "tal.sith_warrior.skill.carnage.shriek"
+ability_id = 3459888214704128
+icon = "empoweredscream"
+description = "Reduces the cooldowns of Force Scream and Devastating Blast by 3 seconds and the rage they consume by 1."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Combat"
+class = "Sentinel"
+mirror = "Carnage"
+role = "dps"
+
+[[tree.talent]]
+id = "saber_screen"
+name = "Saber Screen"
+fqn = "abl.jedi_knight.skill.combat.saber_screen"
+ability_id = 3188815648784384
+icon = "reflection"
+description = "Dealing damage with an Ataru Form strike increases your damage reduction and melee and ranged defense chance by 2%. Stacks up to 3 times. Lasts # seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "inspired_focus"
+name = "Inspired Focus"
+fqn = "abl.jedi_knight.skill.utility.inspired_focus"
+ability_id = 3976280722636800
+icon = "sent_uti_inspired_focus"
+description = "Inspiration generates 12 focus when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes focus."
+level = 73
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "incisor"
+name = "Incisor"
+fqn = "abl.jedi_knight.skill.utility.incisor"
+ability_id = 3516783646474240
+icon = "legslash"
+description = "Force Leap, Force Melt, Clashing Blast, and Zealous Leap snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3516783646474502, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "stoic"
+name = "Stoic"
+fqn = "tal.jedi_knight.skill.utility.stoic"
+ability_id = 3620915128565760
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "hand_of_justice"
+name = "Hand of Justice"
+fqn = "abl.jedi_knight.skill.combat.hand_of_justice"
+ability_id = 3188858598457344
+icon = "forcestrike"
+description = "Dealing damage with an Ataru Form strike triggers Hand of Justice, which finishes the cooldown on Dispatch and makes your next Dispatch usable on a target at any health level without consuming any focus. This effect cannot occur more than once every 20 seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "guarded_by_the_force"
+name = "Guarded by the Force"
+fqn = "abl.jedi_knight.guarded_by_the_force"
+ability_id = 2528571801206784
+icon = "absorbtionfield"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2528571801206784, via = "cast" },
+  { effect = 2528571801206784, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_stasis"
+name = "Force Stasis"
+fqn = "abl.jedi_knight.force_stasis"
+ability_id = 1261925816074240
+icon = "carbonized"
+description = "Subdues the target, stunning it for # seconds. Deals # kinetic damage and builds 3 focus over the duration. This ability can be channeled while moving."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 1261925816074240, via = "cast" },
+  { effect = 1261925816074240, via = "own_effect" },
+  { effect = 1261925816074705, via = "own_effect" },
+  { effect = 1261925816074712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "blade_blitz"
+name = "Blade Blitz"
+fqn = "abl.jedi_knight.blade_blitz"
+ability_id = 3618351033090048
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3618351033090048, via = "cast" },
+  { effect = 3618351033090048, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "efficient_strikes"
+name = "Efficient Strikes"
+fqn = "tal.jedi_knight.skill.combat.efficient_strikes"
+ability_id = 3469676445171712
+icon = "abl_swjk_mase_efficent_strikes"
+description = "While Zen is active, Blade Rush and Cyclone Slash consume 1 less focus."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "adjudicator"
+name = "Adjudicator"
+fqn = "abl.jedi_knight.skill.utility.jedi_adjudicator"
+ability_id = 4475085339492352
+icon = "standoff"
+description = "Each use of Strike and Zealous Strike reduces the active cooldown of Rebuke by 3 seconds. While Rebuke is active, it generates 1 focus whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "trailblazer"
+name = "Trailblazer"
+fqn = "tal.jedi_knight.skill.utility.trailblazer"
+ability_id = 3429995242323968
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "zealous_ward"
+name = "Zealous Ward"
+fqn = "tal.jedi_knight.skill.utility.zealous_ward"
+ability_id = 3477768163557376
+icon = "sent_uti_unwavering_resolve"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 812169725739279, via = "name" },
+]
+
+[[tree.talent]]
+id = "clashing_blast"
+name = "Clashing Blast"
+fqn = "abl.jedi_knight.skill.combat.clashing_blast"
+ability_id = 3409001442181120
+icon = "abl_jk_se_clashing_blast"
+description = "Unleashes a powerful blast of Force energy at the target, dealing # energy damage. The blast stuns standard and weak enemies for # seconds. Replaces Blade Storm."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "immaculate_force"
+name = "Immaculate Force"
+fqn = "tal.jedi_knight.skill.combat.immaculate_force"
+ability_id = 3469624905564160
+icon = "whirling_blow"
+description = "Opportune Attack now additionally increases the critical chance of Blade Storm and Clashing Blast by 100%."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "valor"
+name = "Valor"
+fqn = "tal.jedi_knight.skill.valor"
+ability_id = 3478025861595136
+icon = "valorpointunlock"
+description = "Increases the amount of Centering built by 2 when activating abilities that consume focus, and reduces the cooldown of Valorous Call by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "adamant"
+name = "Adamant"
+fqn = "abl.jedi_knight.skill.utility.adamant"
+ability_id = 3566128525737984
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Resolute is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "steel_self"
+name = "Steel Self"
+fqn = "abl.jedi_knight.skill.utility.steel_self"
+ability_id = 4630219558223872
+icon = "cc_defensive"
+description = "Increases internal and elemental damage reduction by 3%. In addition, Activating Inspiration, Rebuke, or Transcendence reduces the damage you take from area effects by 30% for 10 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4630219558224132, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "intercessor"
+name = "Intercessor"
+fqn = "tal.jedi_knight.skill.utility.intercessor"
+ability_id = 3430046781931520
+icon = "abl_jk_se_intercessor"
+description = "Force Leap gets an additional charge and builds 2 Centering when activated."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "combat_trance"
+name = "Combat Trance"
+fqn = "abl.jedi_knight.skill.combat.combat_trance"
+ability_id = 1262913658552320
+icon = "abl_jk_se_CombatTrance"
+description = "When Opportune Attack is consumed by Blade Storm or Clashing Blast, you build 1 focus. In addition, you are immune to interrupts and all controlling effects for # seconds after activating Precision. The immunity effect cannot occur more than once every 30 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "precision"
+name = "Precision"
+fqn = "abl.jedi_knight.skill.combat.precision_slash"
+ability_id = 2209167968305152
+icon = "twinarcs"
+description = "Gain two stacks of Precision, lasting up to # seconds. Clashing Blast, Lance, Dispatch, Blade Barrage, Blade Rush, Blade Storm, Force Sweep, and Cyclone Slash all gain 100% armor penetration while Precision is active, and using any of these abilities consumes one stack of Precision. Requires two lightsabers."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "force_clarity"
+name = "Force Clarity"
+fqn = "abl.jedi_knight.force_clarity"
+ability_id = 4328931897376768
+icon = "Determined_Face_6_0"
+description = "Consumes all ability charges of Force Clarity and applies that many Force Clarity stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4328931897376768, via = "cast" },
+  { effect = 4328931897377050, via = "own_effect" },
+  { effect = 4328931897377060, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "swiftness"
+name = "Swiftness"
+fqn = "abl.jedi_knight.skill.combat.mods.passive.swiftness"
+ability_id = 4470979350757376
+icon = "warknight_swiftness_7_0_rep"
+description = "Critically hitting increases your movement speed by 5% and your critical hit chance by 5%. Lasts for 6 seconds and stacks up to 5 times."
+level = 43
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4470979350757376, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "quickness"
+name = "Quickness"
+fqn = "abl.jedi_knight.skill.combat.mods.passive.quickness"
+ability_id = 4470983645724672
+icon = "warknight_quickness_7_0_rep"
+description = "Dealing damage with an Ataru Form strike reduces the cooldown of focus spending offensive abilities by 1 second. This effect can only occur once every second. In addition, Ataru Form deals 3% more damage."
+level = 43
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "opportune_attack"
+name = "Opportune Attack"
+fqn = "abl.jedi_knight.skill.combat.opportune_attack"
+ability_id = 3486302263574528
+icon = "flourish"
+description = "Dealing damage with an Ataru Form strike grants Opportune Attack, making your next Blade Storm or Clashing Blast deal 10% more damage."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "defensive_flourish"
+name = "Defensive Flourish"
+fqn = "abl.jedi_knight.skill.combat.mods.tier3.defensive_flourish"
+ability_id = 4471009415528448
+icon = "upgrade_damageDirect_weapon"
+description = "Each time you deal damage with Blade Rush your damage reduction increases by 2%. Stacks up to 3 times and lasts for 6 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4471009415528725, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "rush_down"
+name = "Rush Down"
+fqn = "abl.jedi_knight.skill.combat.mods.tier3.rush_down"
+ability_id = 4471013710495744
+icon = "upgrade_damageSustained"
+description = "Blade Rush deals 10% additional damage for each movement enhancing effect you've applied to yourself."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "valor_blade"
+name = "Valor Blade"
+fqn = "abl.jedi_knight.skill.combat.mods.tier3.valor_blade"
+ability_id = 4471005120561152
+icon = "upgrade_cooldown"
+description = "Blade Rush's critical chance is increased by 20%. Activating Blade Rush reduces the cooldown of Valorous Call by 2 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "blade_rush"
+name = "Blade Rush"
+fqn = "abl.jedi_knight.skill.combat.blade_rush"
+ability_id = 1261711067709440
+icon = "relentlessadvance"
+description = "Strikes the target with both weapons for # weapon damage and automatically triggers an Ataru Form strike, bypassing Ataru Form's rate limit. For 6 seconds after using Blade Rush, your Ataru Form has an extra 30% chance to be triggered. Requires two lightsabers. Replaces Slash."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "ataru_mastery"
+name = "Ataru Mastery"
+fqn = "tal.jedi_knight.skill.combat.ataru_mastery"
+ability_id = 3223660718456832
+icon = "duelwield"
+description = "Increases the damage dealt by your triggered Ataru Form attacks by 5%. In addition, the effects of your Zen ability are modified."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.jedi_knight.skill.mods.tier1.snaring_slash"
+ability_id = 4472860546433024
+icon = "jediKnight"
+description = "Slash, Blade Rush and Blade Barrage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4472860546433280, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "debilitating_slashes"
+name = "Debilitating Slashes"
+fqn = "abl.jedi_knight.skill.mods.tier1.debilitating_slashes"
+ability_id = 4489739767906304
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "transcendence"
+name = "Transcendence"
+fqn = "abl.jedi_knight.transcendence"
+ability_id = 2528567506239488
+icon = "promulgator"
+description = "Applies Transcendence to you and your group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2528567506239488, via = "cast" },
+  { effect = 2528567506239488, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "puncture"
+name = "Puncture"
+fqn = "abl.jedi_knight.skill.combat.mods.tier2.puncture"
+ability_id = 4470996530626560
+icon = "upgrade_increaseTargets"
+description = "Lance deals additional damage to up to 8 enemies in a cone behind the primary target."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "zen_lance"
+name = "Zen Lance"
+fqn = "abl.jedi_knight.skill.combat.mods.tier2.zen_lance"
+ability_id = 4470992235659264
+icon = "upgrade_critChance"
+description = "Lance's critical hit chance is increased by 10% while Zen is active and whenever Lance consumes a charge of Zen its cooldown is reset."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "driving_lance"
+name = "Driving Lance"
+fqn = "abl.jedi_knight.skill.combat.mods.tier2.lance_leap"
+ability_id = 4584001415151616
+icon = "abl_jk_se_lance"
+description = "Swiftly moves towards the target, spearing them with both lightsabers for # weapon damage and hindering them for # seconds, preventing the use of high mobility actions and escapes. In addition, your movement speed is increased by 10% for 10 seconds. Replaces Lance."
+level = 23
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 4584001415151616, via = "cast" },
+  { effect = 4584001415151952, via = "own_effect" },
+  { effect = 4584001415151616, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "ataru_savvy"
+name = "Ataru Savvy"
+fqn = "tal.jedi_knight.skill.combat.ataru_savvy"
+ability_id = 3468680012759040
+icon = "abl_swjk_mase_ataru_savvy"
+description = "Cyclone Slash triggers an Ataru Form strike on each enemy target it damages."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "lance"
+name = "Lance"
+fqn = "abl.jedi_knight.skill.combat.lance"
+ability_id = 3915700208926720
+icon = "abl_jk_se_lance"
+description = "Spears the target with both lightsabers, dealing # weapon damage and hindering the target for # seconds, preventing the use of high mobility actions and escapes. In addition, it Sunders the target for 45 seconds. Sundered targets have their armor rating reduced by 20%. Requires two lightsabers."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "zen"
+name = "Zen"
+fqn = "abl.jedi_knight.skill.combat.zen_ataru"
+ability_id = 4056222948917248
+icon = "jkmiralukansurvivor"
+description = "Requires and converts 30 stacks of Centering to enter a Zen state, granting 30% alacrity. Lasts for 6 charges, with each attack consuming 1 charge. An additional stack of Precision is granted if Precision is used while Zen is active."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "ataru_form"
+name = "Ataru Form"
+fqn = "abl.jedi_knight.skill.combat.ataru_form"
+ability_id = 1261706772742144
+icon = "ataru"
+description = "Utilize an acrobatic lightsaber form, increasing alacrity by 3%. In addition, your successful melee attacks have a 20% chance to trigger a second strike that deals # weapon damage. This effect cannot occur more than once every 1.5 seconds. Replaces Shii-Cho Form"
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "contemplation"
+name = "Contemplation"
+fqn = "tal.jedi_knight.skill.utility.contemplation"
+ability_id = 3477772458524672
+icon = "jkforcesensitiveorphan"
+description = "You build up to 30 Centering over the course of using Introspection. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "jedi_enforcer"
+name = "Jedi Enforcer"
+fqn = "tal.jedi_knight.skill.utility.jedi_enforcer"
+ability_id = 3477682264211456
+icon = "auraofvalor"
+description = "Increases the damage dealt by Rebuke by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "force_health"
+name = "Force Health"
+fqn = "abl.jedi_knight.skill.combat.force_health"
+ability_id = 3469650675367936
+icon = "chargedupforce"
+description = "Increases damage reduction by 2%. In addition, Twin Saber Throw builds 2 focus."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "dual_wield_mastery"
+name = "Dual Wield Mastery"
+fqn = "tal.jedi_knight.skill.combat.dual_wield_mastery"
+ability_id = 3223673603358720
+icon = "dualmastery"
+description = "Doubles the damage dealt by offhand weapon attacks."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "excise"
+name = "Excise"
+fqn = "tal.jedi_knight.skill.combat.excise"
+ability_id = 3970804639334400
+icon = "abl_jk_se_excise"
+description = "Lance sunders the target for 45 seconds. Sundered targets have their armor rating reduced by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "righteous_zeal"
+name = "Righteous Zeal"
+fqn = "tal.jedi_knight.skill.combat.righteous_zeal"
+ability_id = 3223677898326016
+icon = "momentousblow"
+description = "Reduces the cooldown of Zealous Strike by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.battering_assault_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree.talent]]
+id = "saber_storm"
+name = "Saber Storm"
+fqn = "tal.jedi_knight.skill.combat.saber_storm"
+ability_id = 3223682193293312
+icon = "saberstorm"
+description = "Increases the critical strike damage bonus of Blade Rush and Clashing Blast by 15%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "swift_blades"
+name = "Swift Blades"
+fqn = "tal.jedi_knight.skill.combat.swift_blades"
+ability_id = 3469637790466048
+icon = "railshot"
+description = "Reduces the cooldowns of Blade Storm and Clashing Blast by 3 seconds and the focus they consume by 1."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Concentration"
+class = "Sentinel"
+mirror = "Fury"
+role = "dps"
+
+[[tree.talent]]
+id = "burning_slices"
+name = "Burning Slices"
+fqn = "abl.jedi_knight.skill.concentration.burning_slices"
+ability_id = 3971238431031296
+icon = "sent_pass_burning_slices"
+description = "Damage dealt by Blade Barrage stacks a burning effect on the target that builds up to 3 charges and deals up to # elemental damage over #."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "inspired_focus"
+name = "Inspired Focus"
+fqn = "abl.jedi_knight.skill.utility.inspired_focus"
+ability_id = 3976280722636800
+icon = "sent_uti_inspired_focus"
+description = "Inspiration generates 12 focus when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes focus."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "incisor"
+name = "Incisor"
+fqn = "abl.jedi_knight.skill.utility.incisor"
+ability_id = 3516783646474240
+icon = "legslash"
+description = "Force Leap, Force Melt, Clashing Blast, and Zealous Leap snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3516783646474502, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "stoic"
+name = "Stoic"
+fqn = "tal.jedi_knight.skill.utility.stoic"
+ability_id = 3620915128565760
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "centered_focus"
+name = "Centered Focus"
+fqn = "abl.jedi_knight.skill.concentration.centered_focus"
+ability_id = 3630630344589312
+icon = "sent_pass_centered_focus"
+description = "Concentrated Slice grants Centered Focus and Concentrated Defense, increasing the critical damage bonus for your next Force Sweep or Focused Burst by 15% and increasing your defense chance by 10% for 6 seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "concentrated_defense"
+name = "Concentrated Defense"
+fqn = "abl.jedi_knight.skill.concentration.concentrated_defense"
+ability_id = 3477450335977472
+icon = "abl_jk_se_focused_power"
+description = "Concentrated Slice grants Concentrated Defense, increasing your defense chance by 10% for # seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "guarded_by_the_force"
+name = "Guarded by the Force"
+fqn = "abl.jedi_knight.guarded_by_the_force"
+ability_id = 2528571801206784
+icon = "absorbtionfield"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2528571801206784, via = "cast" },
+  { effect = 2528571801206784, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_stasis"
+name = "Force Stasis"
+fqn = "abl.jedi_knight.force_stasis"
+ability_id = 1261925816074240
+icon = "carbonized"
+description = "Subdues the target, stunning it for # seconds. Deals # kinetic damage and builds 3 focus over the duration. This ability can be channeled while moving."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 1261925816074240, via = "cast" },
+  { effect = 1261925816074240, via = "own_effect" },
+  { effect = 1261925816074705, via = "own_effect" },
+  { effect = 1261925816074712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "blade_blitz"
+name = "Blade Blitz"
+fqn = "abl.jedi_knight.blade_blitz"
+ability_id = 3618351033090048
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3618351033090048, via = "cast" },
+  { effect = 3618351033090048, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_flagellation"
+name = "Force Flagellation"
+fqn = "abl.jedi_knight.skill.concentration.force_flagellation"
+ability_id = 3477441746042880
+icon = "novasaber"
+description = "Slash and Cyclone Slash deal # additional Force energy damage. In addition, damage dealt by Force Sweep and Focused Burst overwhelms targets for # seconds. Overwhelmed targets take 10% more damage from area attacks."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "adjudicator"
+name = "Adjudicator"
+fqn = "abl.jedi_knight.skill.utility.jedi_adjudicator"
+ability_id = 4475085339492352
+icon = "standoff"
+description = "Each use of Strike and Zealous Strike reduces the active cooldown of Rebuke by 3 seconds. While Rebuke is active, it generates 1 focus whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "trailblazer"
+name = "Trailblazer"
+fqn = "tal.jedi_knight.skill.utility.trailblazer"
+ability_id = 3429995242323968
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "zealous_ward"
+name = "Zealous Ward"
+fqn = "tal.jedi_knight.skill.utility.zealous_ward"
+ability_id = 3477768163557376
+icon = "sent_uti_unwavering_resolve"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 812169725739279, via = "name" },
+]
+
+[[tree.talent]]
+id = "concentrated_slice"
+name = "Concentrated Slice"
+fqn = "abl.jedi_knight.skill.focus.concentrated_slice"
+ability_id = 3462722893119488
+icon = "abl_jk_gu_focused_strike"
+description = "Slices the target for # weapon damage. Attacks with both weapons if dual wielding."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "gravity_manipulation"
+name = "Gravity Manipulation"
+fqn = "abl.jedi_knight.skill.concentration.gravity_fissure"
+ability_id = 4669076127350784
+icon = "forceactivate"
+description = "Zealous Leap and Force Exhaustion each consume 1 less focus."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "valor"
+name = "Valor"
+fqn = "tal.jedi_knight.skill.valor"
+ability_id = 3478025861595136
+icon = "valorpointunlock"
+description = "Increases the amount of Centering built by 2 when activating abilities that consume focus, and reduces the cooldown of Valorous Call by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "adamant"
+name = "Adamant"
+fqn = "abl.jedi_knight.skill.utility.adamant"
+ability_id = 3566128525737984
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Resolute is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "gravity_vortex"
+name = "Gravity Vortex"
+fqn = "abl.jedi_knight.skill.concentration.gravity_vortex"
+ability_id = 3588720053714944
+icon = "Blue_Spiral_6_0"
+description = "Force Exhaustion triggers Gravity Vortex, granting immunity to interrupts and all controlling effects for # seconds. This effect cannot occur more than once every 30 seconds. In addition, damage taken from area effects is reduced by 15%."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 3588720053714944, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "intercessor"
+name = "Intercessor"
+fqn = "tal.jedi_knight.skill.utility.intercessor"
+ability_id = 3430046781931520
+icon = "abl_jk_se_intercessor"
+description = "Force Leap gets an additional charge and builds 2 Centering when activated."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "koan"
+name = "Koan"
+fqn = "abl.jedi_knight.skill.concentration.koan"
+ability_id = 3477261357416448
+icon = "cloudmind"
+description = "Zen and Force Exhaustion grant Koan, increasing the damage dealt by your next Force Sweep or Focused Burst by 15% and making your next Force Sweep or Focused Burst consume no focus."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_exhaustion"
+name = "Force Exhaustion"
+fqn = "abl.jedi_knight.skill.focus.force_exhaustion"
+ability_id = 1263338860314624
+icon = "forceexhaustion"
+description = "Progressively slows the target from 50% to 5% movement speed over # and deals # kinetic damage each second. At the end of the duration, the target is crushed and takes an additional # kinetic damage."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "force_clarity"
+name = "Force Clarity"
+fqn = "abl.jedi_knight.force_clarity"
+ability_id = 4328931897376768
+icon = "Determined_Face_6_0"
+description = "Consumes all ability charges of Force Clarity and applies that many Force Clarity stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4328931897376768, via = "cast" },
+  { effect = 4328931897377050, via = "own_effect" },
+  { effect = 4328931897377060, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "focused_meditation"
+name = "Focused Meditation"
+fqn = "abl.jedi_knight.skill.concentration.mods.passive.focused_meditation"
+ability_id = 4470897746378752
+icon = "warknight_meditation_7_0_rep"
+description = "Each time you deal damage with a force-based kinetic or energy attack, you generate 1 focus."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "criticality"
+name = "Criticality"
+fqn = "abl.jedi_knight.skill.concentration.mods.passive.criticality"
+ability_id = 4470902041346048
+icon = "warknight_criticality_7_0_rep"
+description = "Your critical hit chance is increased by 25% during Zen."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "heightened_blows"
+name = "Heightened Blows"
+fqn = "abl.jedi_knight.skill.concentration.heightened_blows"
+ability_id = 4575140897619968
+icon = "energyrebounder"
+description = "Force Leap and Zealous Leap trigger Felling Blow, making your next Force Sweep or Focused Burst used within # seconds an automatic critical hit. Force Sweep and Focused Burst increase all damage dealt by 5% for # seconds after dealing damage. This effect cannot occur more than once every 8 seconds."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "zealous_annihilation"
+name = "Zealous Annihilation"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier3.zealous_annihilation"
+ability_id = 4470957875920896
+icon = "upgrade_increaseTargets"
+description = "Killing an enemy within 3 seconds of dealing damage with Zealous Leap resets the cooldown of Zealous Leap, Force Sweep, and Focused Burst and increases their damage by 25% for # seconds. This effect can only occur once every 6 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4470957875920896, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "zealous_defense"
+name = "Zealous Defense"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier3.zealous_defense"
+ability_id = 4470962170888192
+icon = "upgrade_buff"
+description = "Activating Zealous Leap puts a mini ward on yourself, which absorbs # damage. Lasts up to # seconds."
+level = 39
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4470962170888192, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "zealous_revelation"
+name = "Zealous Revelation"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier3.zealous_discovery"
+ability_id = 4470966465855488
+icon = "upgrade_cooldown"
+description = "Activating Zealous Leap builds an additional 4 Centering."
+level = 39
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "zealous_leap"
+name = "Zealous Leap"
+fqn = "abl.jedi_knight.skill.focus.zealous_leap"
+ability_id = 1263330270380032
+icon = "abl_jk_ZealousLeap"
+description = "Leaps to a target, dealing # weapon damage and immobilizing the target for 1 second. Can be used while immobilized. Strikes with both weapons if dual wielding."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "nimble_slashes"
+name = "Nimble Slashes"
+fqn = "abl.jedi_knight.skill.concentration.nimble_slashes"
+ability_id = 3473851153383424
+icon = "meleedpsunlock"
+description = "Strike, Zealous Strike, Slash, Cyclone Slash, Blade Storm, Dispatch, and Concentrated Slice reduce the active cooldowns of Force Sweep, Focused Burst, and Zealous Leap by 1 second."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.jedi_knight.skill.mods.tier1.snaring_slash"
+ability_id = 4472860546433024
+icon = "jediKnight"
+description = "Slash, Blade Rush and Blade Barrage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4472860546433280, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "debilitating_slashes"
+name = "Debilitating Slashes"
+fqn = "abl.jedi_knight.skill.mods.tier1.debilitating_slashes"
+ability_id = 4489739767906304
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "transcendence"
+name = "Transcendence"
+fqn = "abl.jedi_knight.transcendence"
+ability_id = 2528567506239488
+icon = "promulgator"
+description = "Applies Transcendence to you and your group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2528567506239488, via = "cast" },
+  { effect = 2528567506239488, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "unstable_focus"
+name = "Unstable Focus"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier2.unstable_focus"
+ability_id = 4470932106117120
+icon = "upgrade_addAOE"
+description = "Focused Burst unleashes a burst of energy around the primary target dealing # kinetic damage to nearby enemies."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "focusing_strike"
+name = "Focusing Strike"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier2.focusing_strike"
+ability_id = 4470927811149824
+icon = "upgrade_damageDirect_force"
+description = "Focused Burst deals 15% more damage and applies Trauma to targets. Trauma reduces the healing received by 20% for #."
+level = 23
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4470927811150080, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "zenith"
+name = "Zenith"
+fqn = "abl.jedi_knight.skill.concentration.mods.tier2.zenith"
+ability_id = 4470936401084416
+icon = "upgrade_critChance"
+description = "Dealing damage with Focused Burst or Force Sweep increases your critical hit chance and critical hit damage by 15% for # seconds. This effect cannot occur more than once every 8 seconds."
+level = 23
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4470936401084416, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "momentum"
+name = "Momentum"
+fqn = "abl.jedi_knight.skill.focus.momentum"
+ability_id = 3229407384698880
+icon = "cc_follow"
+description = "Reduces the cooldown of Zealous Leap by 3 seconds and causes Force Leap and Zealous Leap to make your next Blade Storm deal 5% more damage and generate 1 focus, rather than consume focus."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "focused_burst"
+name = "Focused Burst"
+fqn = "abl.jedi_knight.skill.focus.focused_burst"
+ability_id = 3460562524569600
+icon = "abl_jk_gu_concentrated_burst"
+description = "Blasts the enemy target with a powerful burst of Force energy, dealing # kinetic damage."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "zen"
+name = "Zen"
+fqn = "abl.jedi_knight.zen"
+ability_id = 2528563211272192
+icon = "jkmiralukansurvivor"
+description = "Requires and converts 30 stacks of Centering to enter a Zen state, instantly generating 4 focus, plus 8 additional focus over the next few seconds."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "shii_cho_mastery"
+name = "Shii-Cho Mastery"
+fqn = "tal.jedi_knight.skill.focus.shiicho_mastery"
+ability_id = 3462701418283008
+icon = "abl_jk_gu_ShiiChoMastery"
+description = "Increases armor penetration and critical hit damage by 15% and Force attack damage by 3%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "contemplation"
+name = "Contemplation"
+fqn = "tal.jedi_knight.skill.utility.contemplation"
+ability_id = 3477772458524672
+icon = "jkforcesensitiveorphan"
+description = "You build up to 30 Centering over the course of using Introspection. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "jedi_enforcer"
+name = "Jedi Enforcer"
+fqn = "tal.jedi_knight.skill.utility.jedi_enforcer"
+ability_id = 3477682264211456
+icon = "auraofvalor"
+description = "Increases the damage dealt by Rebuke by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "decisive_slashes"
+name = "Decisive Slashes"
+fqn = "tal.jedi_knight.skill.concentration.decisive_slashes"
+ability_id = 3477403091337216
+icon = "slash"
+description = "Increases the critical strike chance of Slash, Cyclone Slash, Dispatch, and Concentrated Slice by 5%. In addition, Blade Barrage builds 1 Centering each time it deals damage to a target, even during Zen."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "fervor"
+name = "Fervor"
+fqn = "tal.jedi_knight.skill.concentration.fervor"
+ability_id = 3756348332310528
+icon = "jcforceprodigy"
+description = "Increases the critical strike damage of all attacks by 10% and the critical strike chance of Slash, Cyclone Slash, Dispatch, and Concentrated Slice by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "saber_strength"
+name = "Saber Strength"
+fqn = "tal.jedi_knight.skill.focus.saber_strength"
+ability_id = 3223755207737344
+icon = "forceleap_old"
+description = "Increases the damage you deal with saber attacks by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "swelling_winds"
+name = "Swelling Winds"
+fqn = "tal.jedi_knight.skill.focus.swelling_winds"
+ability_id = 3223759502704640
+icon = "cycloneattack"
+description = "Increases the damage dealt by Force Sweep by 40% and reduces the cooldowns of Force Sweep and Focused Burst by 3 seconds each."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "warrior_knight.smash_cd", add = { duration_secs = -3.0 } },
+  { effect = "warrior_knight.raging_burst_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree]]
+discipline = "Fury"
+class = "Marauder"
+mirror = "Concentration"
+role = "dps"
+
+[[tree.talent]]
+id = "bloody_slashes"
+name = "Bloody Slashes"
+fqn = "abl.sith_warrior.skill.fury.bloody_slashes"
+ability_id = 3969035112808448
+icon = "mara_pass_bloody_slashes"
+description = "Damage dealt by Ravage stacks a bleeding effect on the target that builds up to 3 charges and deals up to # internal damage over #."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "thirst_for_rage"
+name = "Thirst for Rage"
+fqn = "abl.sith_warrior.skill.utility.thirst_for_rage"
+ability_id = 3974171893694464
+icon = "mara_uti_thirst_for_rage"
+description = "Bloodthirst generates 12 rage when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes rage."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "interceptor"
+name = "Interceptor"
+fqn = "abl.sith_warrior.skill.utility.interceptor"
+ability_id = 3423690230333440
+icon = "lowslash_old"
+description = "Force Charge, Force Rend, Devastating Blast, and Obliterate snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3423690230333700, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "brazen"
+name = "Brazen"
+fqn = "tal.sith_warrior.skill.utility.brazen"
+ability_id = 3620764804710400
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Fury when attacked. This Fury building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "furious_defense"
+name = "Furious Defense"
+fqn = "abl.sith_warrior.skill.fury.furious_defense"
+ability_id = 3461507417374720
+icon = "abl_sw_ma_rising_power"
+description = "Furious Strike grants Furious Defense, increasing your defense chance by 10% for # seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "furious_rage"
+name = "Furious Rage"
+fqn = "abl.sith_warrior.skill.fury.furious_rage"
+ability_id = 3626378326966272
+icon = "mara_pass_furious_rage"
+description = "Furious Strike grants Furious Rage and Furious Defense, increasing the critical damage bonus for your next Smash or Raging Burst by 15% and increasing your defense chance by 10% for 6 seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_choke"
+name = "Force Choke"
+fqn = "abl.sith_warrior.force_choke"
+ability_id = 807754499358720
+icon = "choke"
+description = "Chokes the target, stunning it for # seconds and generating moderate threat. Deals # kinetic damage and builds 3 rage over the duration. This ability can be channeled while moving."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 807754499358720, via = "cast" },
+  { effect = 807754499358720, via = "own_effect" },
+  { effect = 807754499359098, via = "own_effect" },
+  { effect = 807754499359248, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "mad_dash"
+name = "Mad Dash"
+fqn = "abl.sith_warrior.mad_dash"
+ability_id = 3602532668538880
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 3602532668538880, via = "cast" },
+  { effect = 3602532668538880, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "undying_rage"
+name = "Undying Rage"
+fqn = "abl.sith_warrior.undying_rage"
+ability_id = 2517052698918912
+icon = "shadowcloak"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 2517052698918912, via = "cast" },
+  { effect = 2517052698918912, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_flagellation"
+name = "Force Flagellation"
+fqn = "abl.sith_warrior.skill.fury.force_flagellation"
+ability_id = 3461400043192320
+icon = "novasaber"
+description = "Vicious Slash and Sweeping Slash deal # additional Force energy damage. In addition, damage dealt by Smash and Raging Burst overwhelms targets for # seconds. Overwhelmed targets take 10% more damage from area attacks."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cloak_of_retribution"
+name = "Cloak of Retribution"
+fqn = "abl.sith_warrior.skill.utility.cloak_of_retribution"
+ability_id = 4502448576135168
+icon = "standoff"
+description = "Each use of Assault and Battering Assault reduces the active cooldown of Cloak of Pain by 3 seconds. While Cloak of Pain is active, it generates 1 rage whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "path_carver"
+name = "Path Carver"
+fqn = "tal.sith_warrior.skill.utility.path_carver"
+ability_id = 3423664460529664
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "blood_ward"
+name = "Blood Ward"
+fqn = "tal.sith_warrior.skill.utility.blood_ward"
+ability_id = 3423716000137216
+icon = "mara_uti_unflinching_determination"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 807793154064675, via = "name" },
+]
+
+[[tree.talent]]
+id = "furious_strike"
+name = "Furious Strike"
+fqn = "abl.sith_warrior.skill.rage.furious_strike"
+ability_id = 3451633287561216
+icon = "abl_sw_ju_furious_strike"
+description = "Strikes the target for # weapon damage. Attacks with both weapons if dual wielding."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "gravity_manipulation"
+name = "Gravity Manipulation"
+fqn = "abl.sith_warrior.skill.fury.gravity_fissure"
+ability_id = 4669063242448896
+icon = "forceactivate"
+description = "Obliterate and Force Crush each consume 1 less rage."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "short_fuse"
+name = "Short Fuse"
+fqn = "tal.sith_warrior.skill.short_fuse"
+ability_id = 3455537412833280
+icon = "abl_sw_ju_enkindling_agony"
+description = "Increases the amount of Fury built by 2 when activating abilities that consume rage, and reduces the cooldown of Frenzy by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "inexorable"
+name = "Inexorable"
+fqn = "abl.sith_warrior.skill.utility.inexorable"
+ability_id = 3566124230770688
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Unleash is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "gravity_vortex"
+name = "Gravity Vortex"
+fqn = "abl.sith_warrior.skill.fury.gravity_vortex"
+ability_id = 3588028563980288
+icon = "Red_Spiral_6_0"
+description = "Force Crush triggers Gravity Vortex, granting immunity to interrupts and all controlling effects for # seconds. This effect cannot occur more than once every 30 seconds. In addition, damage taken from area effects is reduced by 15%."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 3588028563980288, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "interloper"
+name = "Interloper"
+fqn = "tal.sith_warrior.skill.utility.interloper"
+ability_id = 3975065246892032
+icon = "abl_sw_ma_interloper"
+description = "Force Charge gets an additional charge and builds 2 Fury when activating."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "destruction"
+name = "Destruction"
+fqn = "abl.sith_warrior.skill.fury.destruction"
+ability_id = 3461189589794816
+icon = "riflegrenade"
+description = "Berserk and Force Crush grant Destruction, increasing the damage dealt by your next Smash or Raging Burst by 15% and making your next Smash or Raging Burst consume no rage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_crush"
+name = "Force Crush"
+fqn = "abl.sith_warrior.skill.rage.force_crush"
+ability_id = 1148263801552896
+icon = "forceCrush"
+description = "Progressively slows the target from 50% to 5% movement speed over # and deals # kinetic damage each second. At the end of the duration, the target is crushed and takes an additional # kinetic damage."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "furious_power"
+name = "Furious Power"
+fqn = "abl.sith_warrior.furious_focus"
+ability_id = 4267054303543296
+icon = "Raging_Face_6_0"
+description = "Consumes all ability charges of Furious Power and applies that many Furious Power stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4267054303543296, via = "cast" },
+  { effect = 4267054303543552, via = "own_effect" },
+  { effect = 4267054303543608, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "criticality"
+name = "Criticality"
+fqn = "abl.sith_warrior.skill.fury.mods.passive.criticality"
+ability_id = 4499613897719808
+icon = "warknight_criticality_7_0_imp"
+description = "Your critical hit chance is increased by 25% during Berserk."
+level = 43
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "furious_rumination"
+name = "Furious Rumination"
+fqn = "abl.sith_warrior.skill.fury.mods.passive.furious_rumination"
+ability_id = 4499622487654400
+icon = "warknight_meditation_7_0_imp"
+description = "Each time you deal damage with a force-based kinetic or energy attack, you generate 1 rage."
+level = 43
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "cascading_domination"
+name = "Cascading Domination"
+fqn = "abl.sith_warrior.skill.fury.cascading_domination"
+ability_id = 4575132307685376
+icon = "elementaloverload"
+description = "Force Charge and Obliterate trigger Dominate, making your next Smash or Raging Burst used within # seconds an automatic critical hit. Smash and Raging Burst increase all damage dealt by 5% for # seconds after dealing damage. This effect cannot occur more than once every 8 seconds."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "seething_defense"
+name = "Seething Defense"
+fqn = "abl.sith_warrior.skill.fury.mods.tier3.seething_defense"
+ability_id = 4499652552425472
+icon = "upgrade_buff"
+description = "Activating Obliterate puts a mini ward on yourself, which absorbs # damage. Lasts up to # seconds."
+level = 39
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4499652552425472, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "furious_discovery"
+name = "Furious Discovery"
+fqn = "abl.sith_warrior.skill.fury.mods.tier3.furious_discovery"
+ability_id = 4499656847392768
+icon = "upgrade_cooldown"
+description = "Activating Obliterate builds an additional 4 Fury."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "obliteration"
+name = "Obliteration"
+fqn = "abl.sith_warrior.skill.fury.mods.tier3.obliteration"
+ability_id = 4499643962490880
+icon = "upgrade_increaseTargets"
+description = "Killing an enemy within 3 seconds of dealing damage with Obliterate resets the cooldown of Obliterate, Smash, and Raging Burst and increases their damage by 25% for #. This effect can only occur once every 6 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4499643962490880, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "obliterate"
+name = "Obliterate"
+fqn = "abl.sith_warrior.skill.rage.obliterate"
+ability_id = 1009763991158784
+icon = "saberstorm"
+description = "Jumps to a target, dealing # weapon damage and immobilizing it for # second. Can be used while immobilized. Strikes with both weapons if dual wielding."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "rout"
+name = "Rout"
+fqn = "abl.sith_warrior.skill.fury.rout"
+ability_id = 3460833107509248
+icon = "meleedpsunlock"
+description = "Assault, Battering Assault, Vicious Slash, Sweeping Slash, Force Scream, Vicious Throw, and Furious Strike reduce the active cooldowns of Smash, Raging Burst, and Obliterate by 1 second."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.sith_warrior.skill.mods.tier1.snaring_slash"
+ability_id = 4498359767269376
+icon = "jediKnight"
+description = "Vicious Slash, Massacre and Ravage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4498359767269638, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+name = "Overwhelming Slashes"
+fqn = "abl.sith_warrior.skill.mods.tier1.overwhelming_slashes"
+ability_id = 4490164969668608
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "predation"
+name = "Predation"
+fqn = "abl.sith_warrior.predation"
+ability_id = 2516812180750336
+icon = "rampage"
+description = "Applies Predation to you and your Operation group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2516812180750336, via = "cast" },
+  { effect = 2516812180750336, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "subjugate"
+name = "Subjugate"
+fqn = "abl.sith_warrior.skill.fury.mods.tier2.subjugate"
+ability_id = 4499738451771392
+icon = "upgrade_addAOE"
+description = "Raging Burst unleashes a burst of energy around the primary target dealing # kinetic damage to nearby enemies."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "dark_synergy"
+name = "Dark Synergy"
+fqn = "abl.sith_warrior.skill.fury.mods.tier2.dark_synergy"
+ability_id = 4499639667523584
+icon = "upgrade_critChance"
+description = "Dealing damage with Raging Burst or Smash increases your critical hit chance and critical hit damage by 15% for # seconds. This effect cannot occur more than once every 8 seconds."
+level = 23
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4499639667523584, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "unrelenting_rage"
+name = "Unrelenting Rage"
+fqn = "abl.sith_warrior.skill.fury.mods.tier2.unrelenting_rage"
+ability_id = 4499742746738688
+icon = "upgrade_damageDirect_force"
+description = "Raging Burst deals 15% more damage and applies Trauma to targets. Trauma reduces the healing received by 20% for #."
+level = 23
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4499742746738950, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "battle_cry"
+name = "Battle Cry"
+fqn = "abl.sith_warrior.skill.rage.battle_cry"
+ability_id = 3229128211824640
+icon = "nightmare"
+description = "Reduces the cooldown of Obliterate by 3 seconds and causes Force Charge and Obliterate to make your next Force Scream deal 5% more damage and generate 1 rage, rather than consume rage."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "berserk"
+name = "Berserk"
+fqn = "abl.sith_warrior.berserk"
+ability_id = 807724434587648
+icon = "berserk"
+description = "Requires and converts 30 stacks of Fury to go Berserk, instantly generating 4 rage, plus 8 additional rage over the next few seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "raging_burst"
+name = "Raging Burst"
+fqn = "abl.sith_warrior.skill.rage.raging_burst"
+ability_id = 3434638101970944
+icon = "abl_sw_ju_raging_burst2"
+description = "Blasts the enemy target with a powerful burst of Force energy, dealing # kinetic damage."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "shii_cho_mastery"
+name = "Shii-Cho Mastery"
+fqn = "tal.sith_warrior.skill.rage.shiicho_mastery"
+ability_id = 3426490549010432
+icon = "spike"
+description = "Increases armor penetration and critical hit damage by 15% and Force attack damage by 3%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "brooding"
+name = "Brooding"
+fqn = "tal.sith_warrior.skill.utility.brooding"
+ability_id = 3423724590071808
+icon = "brooding"
+description = "You build up to 30 Fury over the course of using Channel Hatred. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "cloak_of_carnage"
+name = "Cloak of Carnage"
+fqn = "tal.sith_warrior.skill.utility.cloak_of_carnage"
+ability_id = 3422582128771072
+icon = "electrocute"
+description = "Increases the damage dealt by Cloak of Pain by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "cruelty"
+name = "Cruelty"
+fqn = "tal.sith_warrior.skill.fury.cruelty"
+ability_id = 3461107985416192
+icon = "slash"
+description = "Increases the critical strike chance of Vicious Slash, Sweeping Slash, Vicious Throw, and Furious Strike by 5%. In addition, Ravage builds 1 Fury each time it deals damage to a target, even during Berserk."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "decimate"
+name = "Decimate"
+fqn = "tal.sith_warrior.skill.rage.decimate"
+ability_id = 3224085920219136
+icon = "thunderfist"
+description = "Increases the damage dealt by Smash by 40% and reduces the cooldowns of Smash and Raging Burst by 3 seconds each."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "warrior_knight.smash_cd", add = { duration_secs = -3.0 } },
+  { effect = "warrior_knight.raging_burst_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree.talent]]
+id = "saber_strength"
+name = "Saber Strength"
+fqn = "tal.sith_warrior.skill.rage.saber_strength"
+ability_id = 3257526535585792
+icon = "sithwarrior"
+description = "Increases the damage you deal with saber attacks by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "vehemence"
+name = "Vehemence"
+fqn = "tal.sith_warrior.skill.fury.vehemence"
+ability_id = 3756344037343232
+icon = "doom_aura"
+description = "Increases the critical strike damage of all attacks by 10% and the critical strike chance of Vicious Slash, Sweeping Slash, Vicious Throw, and Furious Strike by 5%"
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Watchman"
+class = "Sentinel"
+mirror = "Annihilation"
+role = "dps"
+
+[[tree.talent]]
+id = "smoldering_burns"
+name = "Smoldering Burns"
+fqn = "abl.jedi_knight.skill.watchman.smoldering_burns"
+ability_id = 3629578077601792
+icon = "sent_pass_smoldering_burns"
+description = "Merciless Slash increases the burn damage you deal by 5% for # after use."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "inspired_focus"
+name = "Inspired Focus"
+fqn = "abl.jedi_knight.skill.utility.inspired_focus"
+ability_id = 3976280722636800
+icon = "sent_uti_inspired_focus"
+description = "Inspiration generates 12 focus when activated, and you heal for 1% of your maximum health whenever you activate an ability that consumes focus."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "incisor"
+name = "Incisor"
+fqn = "abl.jedi_knight.skill.utility.incisor"
+ability_id = 3516783646474240
+icon = "legslash"
+description = "Force Leap, Force Melt, Clashing Blast, and Zealous Leap snare the target, reducing its movement speed by 50% for # seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3516783646474502, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "stoic"
+name = "Stoic"
+fqn = "tal.jedi_knight.skill.utility.stoic"
+ability_id = 3620915128565760
+icon = "sitwilekrenegade"
+description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "accelerating_victory"
+name = "Accelerating Victory"
+fqn = "tal.jedi_knight.skill.watchman.accelerating_victory"
+ability_id = 3466034312904704
+icon = "abl_jk_se_accelerating_victory"
+description = "Juyo Form now stacks up to 6 times and Merciless Slash now stacks up to 4 times and builds two stacks at a time. In addition, Dispatch deals 10% more damage."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "inexhaustible_zeal"
+name = "Inexhaustible Zeal"
+fqn = "tal.jedi_knight.skill.watchman.inexhaustible_zeal"
+ability_id = 3224592726360064
+icon = "intimidatingpresence"
+description = "Juyo Form can now stack up to 6 times, and Merciless Slash can now stack up to 4 times in total."
+level = 73
+column = 4
+kind = "passive"
+modifies = [
+  { effect = "marauder_sentinel.juyo_form", add = { catalogue = { max_stacks = 1 } } },
+  { effect = "marauder_sentinel.annihilator", add = { catalogue = { max_stacks = 1 } } },
+]
+
+[[tree.talent]]
+id = "guarded_by_the_force"
+name = "Guarded by the Force"
+fqn = "abl.jedi_knight.guarded_by_the_force"
+ability_id = 2528571801206784
+icon = "absorbtionfield"
+description = "Reduces the damage you take by 99% for # seconds."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2528571801206784, via = "cast" },
+  { effect = 2528571801206784, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_stasis"
+name = "Force Stasis"
+fqn = "abl.jedi_knight.force_stasis"
+ability_id = 1261925816074240
+icon = "carbonized"
+description = "Subdues the target, stunning it for # seconds. Deals # kinetic damage and builds 3 focus over the duration. This ability can be channeled while moving."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 1261925816074240, via = "cast" },
+  { effect = 1261925816074240, via = "own_effect" },
+  { effect = 1261925816074705, via = "own_effect" },
+  { effect = 1261925816074712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "blade_blitz"
+name = "Blade Blitz"
+fqn = "abl.jedi_knight.blade_blitz"
+ability_id = 3618351033090048
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing # weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3618351033090048, via = "cast" },
+  { effect = 3618351033090048, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "blazing_ward"
+name = "Blazing Ward"
+fqn = "abl.jedi_knight.skill.watchman.blazing_ward"
+ability_id = 3466347845517312
+icon = "abl_jk_se_BlazingWard"
+description = "Dealing burn damage to a target increases your damage reduction by 5% for 3 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "adjudicator"
+name = "Adjudicator"
+fqn = "abl.jedi_knight.skill.utility.jedi_adjudicator"
+ability_id = 4475085339492352
+icon = "standoff"
+description = "Each use of Strike and Zealous Strike reduces the active cooldown of Rebuke by 3 seconds. While Rebuke is active, it generates 1 focus whenever you are attacked. This effect cannot occur more than once every 2 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "trailblazer"
+name = "Trailblazer"
+fqn = "tal.jedi_knight.skill.utility.trailblazer"
+ability_id = 3429995242323968
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "zealous_ward"
+name = "Zealous Ward"
+fqn = "tal.jedi_knight.skill.utility.zealous_ward"
+ability_id = 3477768163557376
+icon = "sent_uti_unwavering_resolve"
+description = "Activating Saber Ward grants immunity to stun, sleep, lift, and incapacitating effects for 6 seconds, and getting attacked while Saber Ward is active heals you for 3% of your maximum health. This healing effect cannot occur more than once every second."
+level = 64
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 812169725739279, via = "name" },
+]
+
+[[tree.talent]]
+id = "overload_saber"
+name = "Overload Saber"
+fqn = "abl.jedi_knight.skill.watchman.overload_saber"
+ability_id = 1261719657644032
+icon = "vengefulstrike"
+description = "Charges your lightsabers with deadly energy for 15 seconds, causing your next 3 successful melee attacks to make the target burn for # elemental damage over 6 seconds. This effect cannot be applied more than once per second and stacks up to 3 times."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "mind_sear"
+name = "Mind Sear"
+fqn = "abl.jedi_knight.skill.watchman.mind_sear"
+ability_id = 1262187809079296
+icon = "mentaltorment"
+description = "Your burning effects have a 30% chance to grant Mind Sear which increases the damage of your next Twin Saber Throw by 100% and resets its cooldown. This effect can only occur once every 18 seconds."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "valor"
+name = "Valor"
+fqn = "tal.jedi_knight.skill.valor"
+ability_id = 3478025861595136
+icon = "valorpointunlock"
+description = "Increases the amount of Centering built by 2 when activating abilities that consume focus, and reduces the cooldown of Valorous Call by 30 seconds."
+level = 60
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.frenzy_cd", add = { duration_secs = -30.0 } },
+]
+
+[[tree.talent]]
+id = "adamant"
+name = "Adamant"
+fqn = "abl.jedi_knight.skill.utility.adamant"
+ability_id = 3566128525737984
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around. Additionally, the cooldown of Resolute is reduced by 30 seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "steel_self"
+name = "Steel Self"
+fqn = "abl.jedi_knight.skill.utility.steel_self"
+ability_id = 4630219558223872
+icon = "cc_defensive"
+description = "Increases internal and elemental damage reduction by 3%. In addition, Activating Inspiration, Rebuke, or Transcendence reduces the damage you take from area effects by 30% for 10 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4630219558224132, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "intercessor"
+name = "Intercessor"
+fqn = "tal.jedi_knight.skill.utility.intercessor"
+ability_id = 3430046781931520
+icon = "abl_jk_se_intercessor"
+description = "Force Leap gets an additional charge and builds 2 Centering when activated."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "warrior_knight.force_charge_cd", add = { catalogue = { charges = 1 } } },
+]
+
+[[tree.talent]]
+id = "burning_focus"
+name = "Burning Focus"
+fqn = "abl.jedi_knight.skill.watchman.burning_focus"
+ability_id = 1262183514112000
+icon = "abl_jk_se_BurningFocus"
+description = "Your direct damage attacks that hit a burning target build 1 focus. This effect cannot occur more than once every 3 seconds. In addition, Merciless Slash makes its target assailable for # seconds. Assailable targets take 7% more elemental and internal damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "merciless_slash"
+name = "Merciless Slash"
+fqn = "abl.jedi_knight.skill.watchman.merciless_slash"
+ability_id = 1261715362676736
+icon = "cannonball"
+description = "Strikes the target with both lightsabers for # weapon damage. Each use of this ability grants Merciless for # seconds, lowering the cooldown of your next Merciless Slash by 1.5 seconds. Stacks up to 3 times. Requires two lightsabers."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "force_clarity"
+name = "Force Clarity"
+fqn = "abl.jedi_knight.force_clarity"
+ability_id = 4328931897376768
+icon = "Determined_Face_6_0"
+description = "Consumes all ability charges of Force Clarity and applies that many Force Clarity stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4328931897376768, via = "cast" },
+  { effect = 4328931897377050, via = "own_effect" },
+  { effect = 4328931897377060, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "burning_center"
+name = "Burning Center"
+fqn = "abl.jedi_knight.skill.watchman.mods.passive.burning_center"
+ability_id = 4470064522723328
+icon = "warknight_burning_center_7_0_rep"
+description = "Activating Zen immediately builds 4 Focus and critically hitting with periodic burn damage builds 2 Centering, even during Zen. This effect cannot occur more than once every 2 seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "burning_zen"
+name = "Burning Zen"
+fqn = "abl.jedi_knight.skill.watchman.mods.passive.burning_zen"
+ability_id = 4470068817690624
+icon = "warknight_burning_zen_7_0_rep"
+description = "All melee damage attacks deal # additional burn damage while Zen is active. This damage does not consume a charge of Zen and cannot occur more than once per second."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "juyo_mastery"
+name = "Juyo Mastery"
+fqn = "tal.jedi_knight.skill.watchman.juyo_mastery"
+ability_id = 3465437312450560
+icon = "shrapround"
+description = "Your burn effects deal 1% more damage and are 2% more likely to critically hit per stack of Juyo Form."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_fracture"
+name = "Force Fracture"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier3.force_lash"
+ability_id = 4469811119652864
+icon = "warknight_force_lash_7_0_rep"
+description = "Lashes out at target with the power of the force, dealing # energy damage and an additional # elemental damage for each of your periodic burn effects on the target. Replaces Cauterize."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4469811119652864, via = "cast" },
+]
+
+[[tree.talent]]
+id = "flaming_wave"
+name = "Flaming Wave"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier3.flaming_wave"
+ability_id = 4469819709587456
+icon = "upgrade_addAOE"
+description = "Dealing damage with Cauterize sends a wave out from your primary target, causing any of your burns on nearby targets to deal damage."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "cauterizing_focus"
+name = "Cauterizing Focus"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier3.cauterizing_focus"
+ability_id = 4469815414620160
+icon = "upgrade_debuff"
+description = "Cauterize applies trauma and refunds its focus when used while Zen is active. Trauma reduces the healing received by 20% for #."
+level = 39
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4469815414620424, via = "own_effect" },
+  { effect = 4469815414620434, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "cauterize"
+name = "Cauterize"
+fqn = "abl.jedi_knight.skill.watchman.cauterize"
+ability_id = 3460841697443840
+icon = "vicioussaber"
+description = "Strikes the target for # weapon damage and causes it to burn for # elemental damage over #. Requires two lightsabers."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "merciless_zeal"
+name = "Merciless Zeal"
+fqn = "abl.jedi_knight.skill.watchman.merciless_zeal"
+ability_id = 1262192104046592
+icon = "supriseadvantage"
+description = "Your Cauterize, Overload Saber, and Force Melt burns heal you for 15% of the damage they deal."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "plasma_blades"
+name = "Plasma Blades"
+fqn = "abl.jedi_knight.skill.watchman.plasma_blades"
+ability_id = 1262196399013888
+icon = "blazingsabers"
+description = "Your burn effects have a 20% chance to build 1 focus when dealing damage. This effect cannot occur more than once every second. Your Cauterize, Overload Saber, and Force Melt burns heal you for 15% of the damage they deal."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "snaring_slash"
+name = "Snaring Slash"
+fqn = "abl.jedi_knight.skill.mods.tier1.snaring_slash"
+ability_id = 4472860546433024
+icon = "jediKnight"
+description = "Slash, Blade Rush and Blade Barrage slow targets they hit by 50% for 10 seconds."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4472860546433280, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "debilitating_slashes"
+name = "Debilitating Slashes"
+fqn = "abl.jedi_knight.skill.mods.tier1.debilitating_slashes"
+ability_id = 4489739767906304
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "transcendence"
+name = "Transcendence"
+fqn = "abl.jedi_knight.transcendence"
+ability_id = 2528567506239488
+icon = "promulgator"
+description = "Applies Transcendence to you and your group members within 40 meters, increasing movement speed by 80%, melee and ranged defense by 10%, and purges movement-imparing effects. Lasts # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 2528567506239488, via = "cast" },
+  { effect = 2528567506239488, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "critical_melt"
+name = "Critical Melt"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier2.critical_melt"
+ability_id = 4469802529718272
+icon = "upgrade_critChance"
+description = "While Force Melt is on a target, the critical chance of all your burn attacks on that target is increased by 10%."
+level = 23
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "juyo_melt"
+name = "Juyo Melt"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier2.juyo_melt"
+ability_id = 4469798234750976
+icon = "upgrade_cooldown"
+description = "Force Melt immediately maxes out your Juyo stacks and generates 10 Centering."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "melting_center"
+name = "Melting Center"
+fqn = "abl.jedi_knight.skill.watchman.mods.tier2.melting_center"
+ability_id = 4469712335405056
+icon = "upgrade_damageDirect_force"
+description = "Force Melt deals four times its initial damage whenever it consumes a stack of Zen and heals you for 35% of the damage that it deals."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "burning_sweep"
+name = "Burning Sweep"
+fqn = "tal.jedi_knight.skill.watchman.burning_sweep"
+ability_id = 3465153844609024
+icon = "abl_jk_se_burning_sweep"
+description = "Reduces the cooldown of Force Sweep by 9 seconds and the focus it consumes by 1. In addition, Force Sweep deals 30% more damage and spreads your Cauterize and Force Melt burns to targets it hits, if it hits a target already affected by those burns."
+level = 23
+column = 4
+kind = "passive"
+modifies = [
+  { effect = "warrior_knight.smash_cd", add = { duration_secs = -9.0 } },
+]
+
+[[tree.talent]]
+id = "force_melt"
+name = "Force Melt"
+fqn = "abl.jedi_knight.skill.watchman.force_melt"
+ability_id = 3409216190545920
+icon = "abl_jk_se_force_melt"
+description = "Calls on the power of the Force to build 4 focus and melt the target, causing it to burn for # elemental damage over #."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "zen"
+name = "Zen"
+fqn = "abl.jedi_knight.skill.watchman.zen_juyo"
+ability_id = 4056227243884544
+icon = "jkmiralukansurvivor"
+description = "Requires and converts 30 stacks of Centering to enter a Zen state, increasing the critical chance of your burn attacks by 100% and causing the burn damage you deal to heal your group members within 10m for 0.75% of max health. Lasts for 6 charges."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "juyo_form"
+name = "Juyo Form"
+fqn = "abl.jedi_knight.skill.watchman.juyo_form"
+ability_id = 3968292083466240
+icon = "juyo"
+description = "Utilize an offensive lightsaber form, causing your melee attacks to increase all damage dealt by 1% for # seconds. Stacks up to 5 times. This effect cannot occur more than once every second. Replaces Shii-Cho Form."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "contemplation"
+name = "Contemplation"
+fqn = "tal.jedi_knight.skill.utility.contemplation"
+ability_id = 3477772458524672
+icon = "jkforcesensitiveorphan"
+description = "You build up to 30 Centering over the course of using Introspection. This effect cannot occur more than once every 30 seconds."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "jedi_enforcer"
+name = "Jedi Enforcer"
+fqn = "tal.jedi_knight.skill.utility.jedi_enforcer"
+ability_id = 3477682264211456
+icon = "auraofvalor"
+description = "Increases the damage dealt by Rebuke by 15% and increases its duration by 4 seconds."
+level = 4
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.cloak_of_pain", add = { duration_secs = 4.0 } },
+]
+
+[[tree.talent]]
+id = "focused_melt"
+name = "Focused Melt"
+fqn = "tal.jedi_knight.skill.watchman.focused_melt"
+ability_id = 3756206598389760
+icon = "abl_bh_me_collateral_damage"
+description = "Force Melt builds 1 additional focus."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "hastened_melt"
+name = "Hastened Melt"
+fqn = "tal.jedi_knight.skill.watchman.hastened_melt"
+ability_id = 3756477181329408
+icon = "sithescape"
+description = "Reduces the cooldown of Force Melt by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "marauder_sentinel.force_rend_cd", add = { duration_secs = -3.0 } },
+]
+
+[[tree.talent]]
+id = "repelling_blows"
+name = "Repelling Blows"
+fqn = "tal.jedi_knight.skill.watchman.repelling_blows"
+ability_id = 3223806747344896
+icon = "slash"
+description = "Increases the direct damage dealt by Cauterize by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "searing_saber"
+name = "Searing Saber"
+fqn = "tal.jedi_knight.skill.watchman.searing_saber"
+ability_id = 3223811042312192
+icon = "explosivefuel"
+description = "Increases the critical strike damage of your burn effects by 5%."
+level = 1
+column = 0
+kind = "core"

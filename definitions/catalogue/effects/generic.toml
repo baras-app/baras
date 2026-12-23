@@ -1,0 +1,257 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "generic.krall_s_accord"
+name = "Krall's Accord"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [4265916137209856], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.cycling_buff_01"
+item = "Krall's Accord"
+description = "Cycles between enhancing Mastery, Accuracy, Power, Defense, Critical, Absorb, Alacrity and Shield. In that order."
+
+[[effect]]
+id = "generic.rescue"
+name = "Rescue"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [4265916137210124], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.cycling_buff_01"
+item = "Krall's Accord"
+description = "Cycles between enhancing Mastery, Accuracy, Power, Defense, Critical, Absorb, Alacrity and Shield. In that order."
+
+[[effect]]
+id = "generic.durasteel_wall"
+name = "Durasteel Wall"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [4325023477137408], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.defensive.shld_on_damage_taken_01"
+max_stacks = 3
+item = "Durasteel Wall"
+description = "Successfully parrying, deflecting or dodging an attack while under 80% health increases your damage reduction by 1% for 5 seconds. Stacks up to 3 times."
+
+[[effect]]
+id = "generic.the_life_warden"
+name = "The Life Warden"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4267531044913152], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.lifeward_01"
+item = "The Life Warden"
+description = "Taking damage below 20% health will rapidly heal you for a large amount. 10 Minute Cooldown"
+
+[[effect]]
+id = "generic.the_life_warden_2"
+name = "The Life Warden"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 600.0
+trigger = { type = "applied", ids = [4303325302358016], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.lifeward_01_cooldown"
+item = "The Life Warden"
+description = "Taking damage below 20% health will heal you for a large amount. 10 Minute Cooldown"
+
+[[effect]]
+id = "generic.greased_lightning"
+name = "Greased Lightning"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 2.0
+trigger = { type = "applied", ids = [4301336732499968], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.offensive.damage_increase_on_damage_dealt_01"
+max_stacks = 5
+item = "Greased Lightning"
+description = "Dealing damage increases all damage done for 2 seconds. Stacks up to 5 times."
+
+[[effect]]
+id = "generic.biorhythm"
+name = "Biorhythm"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4324993412366336], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.offensive.dmg_increase_on_heal_heal_increase_on_dmg"
+max_stacks = 5
+item = "Biorhythm"
+description = "Dealing damage increases all healing done, Healing increases all damage done. Stacks up to 5 times. Only one effect can be active at a time."
+
+[[effect]]
+id = "generic.rolling_boil"
+name = "Rolling Boil"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [4296126937169920], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.generic.offensive.power_on_relic_proc"
+item = "Rolling Boil"
+description = "Increases Mastery by 5% for 5 seconds when a relic triggers."
+
+[[effect]]
+id = "generic.victory_rush"
+name = "Victory Rush"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Carnage", "Combat", "Concealment", "Concentration", "Deception", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Infiltration", "InnovativeOrdnance", "Lethality", "Lightning", "Madness", "Marksmanship", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Scrapper", "Serenity", "Sharpshooter", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4642528934494208], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.generic.dps.second_wind"
+item = "Victory Rush"
+description = "Defeating an enemy heals you for 20% of your maximum health and increases your movement speed by 75% for #. This effect cannot occur more than once every #."
+
+[[effect]]
+id = "generic.absorb_shield"
+name = "Absorb Shield"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4626328317853696], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.absorb_shield.scales_with_item_rating"
+item = "Absorb Shield"
+description = "Incoming attacks have a 30% chance to grant an Absorb Shield that protects the wearer from # damage for up to # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.critical_surge"
+name = "Critical Surge"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4626341202755584], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.dps_critrating.scales_with_item_rating"
+item = "Critical Surge"
+description = "Healing an ally or damaging an enemy has a 30% chance to grant # Critical Rating for # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.power_surge"
+name = "Power Surge"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4625731317399552], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.dps_power.scales_with_item_rating"
+item = "Power Surge"
+description = "Healing an ally or damaging an enemy has a 30% chance to grant # Power for # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.healing_resonance"
+name = "Healing Resonance"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [4626693390073856], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.heal_hot.scales_with_item_rating"
+item = "Healing Resonance"
+description = "Healing an ally has a 50% chance to restore an additional # health over # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.mastery_surge"
+name = "Mastery Surge"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4626719159877632], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.primary_stat.scales_with_item_rating"
+item = "Mastery Surge"
+description = "Healing an ally or damaging an enemy has a 30% chance to grant # Mastery for # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.shield_overcharge"
+name = "Shield Overcharge"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4626736339746816], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.tank_absorb.scales_with_item_rating"
+item = "Shield Overcharge"
+description = "Shielding an incoming attack grants # Absorption Rating for # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.focused_defense"
+name = "Focused Defense"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4626749224648704], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onhit.tank_defense.scales_with_item_rating"
+item = "Focused Defense"
+description = "Incoming attacks have a 30% chance to grant # Defense Rating for # seconds. This effect can only occur once every # seconds."
+
+[[effect]]
+id = "generic.alacrity_boost"
+name = "Alacrity Boost"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4626766404517888], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onuse.dps_alacrity.scales_with_item_rating"
+item = "Alacrity Boost"
+description = "Increases Alacrity Rating by # for #."
+
+[[effect]]
+id = "generic.critical_boost"
+name = "Critical Boost"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4626774994452480], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onuse.dps_crit.scales_with_item_rating"
+item = "Critical Boost"
+description = "Increases Critical Rating by # for #."
+
+[[effect]]
+id = "generic.power_boost"
+name = "Power Boost"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4626783584387072], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onuse.dps_power.scales_with_item_rating"
+item = "Power Boost"
+description = "Increases Power by # for #."
+
+[[effect]]
+id = "generic.defense_boost"
+name = "Defense Boost"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4626792174321664], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onuse.tank_defense.scales_with_item_rating"
+item = "Defense Boost"
+description = "Increases Defense Rating by # for #."
+
+[[effect]]
+id = "generic.shield_boost"
+name = "Shield Boost"
+disciplines = ["AdvancedPrototype", "Annihilation", "Arsenal", "AssaultSpecialist", "Balance", "Bodyguard", "Carnage", "Combat", "CombatMedic", "Concealment", "Concentration", "Corruption", "Darkness", "Deception", "Defense", "DirtyFighting", "Engineering", "Focus", "Fury", "Gunnery", "Hatred", "Immortal", "Infiltration", "InnovativeOrdnance", "KineticCombat", "Lethality", "Lightning", "Madness", "Marksmanship", "Medicine", "Plasmatech", "Pyrotech", "Rage", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Seer", "Serenity", "Sharpshooter", "ShieldSpecialist", "ShieldTech", "Tactics", "Telekinetics", "Vengeance", "Vigilance", "Virulence", "Watchman"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4626800764256256], source = "self", target = "any" }
+category = "relic"
+source = "game_data"
+ability = "abl.itm.relic.onuse.tank_shield.scales_with_item_rating"
+item = "Shield Boost"
+description = "Increases Shield Rating and Absorption Rating by # for #."

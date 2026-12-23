@@ -1,0 +1,3761 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[tree]]
+discipline = "Darkness"
+class = "Assassin"
+mirror = "KineticCombat"
+role = "tank"
+
+[[tree.talent]]
+id = "conspirator_s_cloak"
+name = "Conspirator's Cloak"
+fqn = "abl.sith_inquisitor.skill.darkness.conspirators_cloak"
+ability_id = 3213455876161536
+icon = "stealthbackstab"
+description = "Exiting stealth instantly grants 4 stacks of Dark Protection. In addition, Thrash, Lacerate, Assassinate, and Phantom Stride grant Conspirator's Cloak, which makes your next Maul consume 50% less Force and deal damage as if you are behind the target regardless of your actual positioning. This effect cannot occur more than once every 10 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reaper_s_rush"
+name = "Reaper's Rush"
+fqn = "abl.sith_inquisitor.skill.utility.reapers_rush"
+ability_id = 3977981529686016
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3977981529686016, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "avoidance"
+name = "Avoidance"
+fqn = "tal.sith_inquisitor.skill.utility.avoidance"
+ability_id = 3410208327991296
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "shroud_of_madness"
+name = "Shroud of Madness"
+fqn = "tal.sith_inquisitor.skill.utility.shroud_of_madness"
+ability_id = 3410358651846656
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "harnessed_darkness"
+name = "Harnessed Darkness"
+fqn = "abl.sith_inquisitor.skill.darkness.harnessed_darkness"
+ability_id = 2312741104648192
+icon = "cloakofpain"
+description = "Shock and Wither grant Harnessed Darkness, which makes the next Depredating Volts used uninterruptible and immune to pushback. In addition, each stack increases the damage dealt by your next Depredating Volts by 15%. Stacks up to 3 times. At 3 stacks, each tick of Depredating Volts grants Dark Protection, which increases damage reduction by 1%. Dark Protection stacks up to 4 times and lasts # seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "overload"
+name = "Overload"
+fqn = "abl.sith_inquisitor.overload"
+ability_id = 808282780336128
+icon = "overload"
+description = "Deals # energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 808282780336128, via = "cast" },
+  { effect = 808282780336396, via = "own_effect" },
+  { effect = 808282780336925, via = "own_effect" },
+  { effect = 808282780336933, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "severing_slash"
+name = "Severing Slash"
+fqn = "abl.sith_inquisitor.severing_slash"
+ability_id = 4258507318624256
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 4258507318624256, via = "cast" },
+  { effect = 4258507318624542, via = "own_effect" },
+  { effect = 4258507318624565, via = "own_effect" },
+  { effect = 4258507318624620, via = "own_effect" },
+  { effect = 4258507318624640, via = "own_effect" },
+  { effect = 4258507318624656, via = "own_effect" },
+  { effect = 4258507318624678, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "whirlwind"
+name = "Whirlwind"
+fqn = "abl.sith_inquisitor.whirlwind"
+ability_id = 808334319943680
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for # seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 808334319943680, via = "cast" },
+  { effect = 808334319943952, via = "own_effect" },
+  { effect = 808334319944689, via = "own_effect" },
+  { effect = 808334319943957, via = "own_effect" },
+  { effect = 808334319944710, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "mounting_darkness"
+name = "Mounting Darkness"
+fqn = "abl.sith_inquisitor.skill.darkness.mounting_darkness"
+ability_id = 1507748269260800
+icon = "abl_si_sa_MountingDarkness"
+description = "Deflection grants Mounting Darkness, causing all enemies within 8 meters to deal 15% less Force and tech damage. This effect lasts for the duration of Deflection. Additionally, damage dealt by Discharge and Wither is increased by 30%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "obfuscating_speed"
+name = "Obfuscating Speed"
+fqn = "abl.sith_inquisitor.skill.utility.obfuscating_speed"
+ability_id = 4490409782804480
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4490409782804480, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.sith_inquisitor.skill.utility.force_phase"
+ability_id = 4484590102118400
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4484590102118400, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.sith_inquisitor.skill.utility.lambaste"
+ability_id = 3410324292108288
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_pull"
+name = "Force Pull"
+fqn = "abl.sith_inquisitor.skill.darkness.force_pull"
+ability_id = 2453744880975872
+icon = "forcePull"
+description = "Uses the Force to draw the target in, instantly pulling it to your location and generating a high amount of threat. Does not work against targets in cover."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "lightning_recovery"
+name = "Lightning Recovery"
+fqn = "abl.sith_inquisitor.skill.darkness.lightning_recovery"
+ability_id = 976117217361920
+icon = "berserk"
+description = "Increases the amount of Force recovered by Lightning Reflexes by 100%. In addition, when you shield, parry, or deflect an attack, the active cooldown of Force Shroud is reduced by 1 second. This effect cannot occur more than once a second."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "lightning_reflexes"
+name = "Lightning Reflexes"
+fqn = "abl.sith_inquisitor.skill.darkness.lightning_reflexes"
+ability_id = 975047770505216
+icon = "abl_si_sa_LightningReflexes"
+description = "Increases your melee and ranged defense by 4%. Additionally, whenever you successfully shield, parry, or deflect an attack, you recover 4% of your total Force and increase the damage dealt by your next Discharge by 75%. This effect cannot occur more than once a second and does not stack. In addition, when you shield, parry, or deflect an attack, the active cooldown of Force Shroud is reduced by 1 second. This effect cannot occur more than once a second."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "formless_phantom"
+name = "Formless Phantom"
+fqn = "abl.sith_inquisitor.skill.utility.formless_phantom"
+ability_id = 4150686459625472
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+level = 51
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 2522790775226910, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.sith_inquisitor.skill.utility.fade"
+ability_id = 3410281342435328
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "force_shroud"
+name = "Force Shroud"
+fqn = "abl.sith_inquisitor.force_shroud"
+ability_id = 954616611078144
+icon = "shadowcloak"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 51
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "dark_stability"
+name = "Dark Stability"
+fqn = "tal.sith_inquisitor.skill.utility.dark_stability"
+ability_id = 3410328587075584
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 3421834804461828, via = "name" },
+]
+
+[[tree.talent]]
+id = "energize"
+name = "Energize"
+fqn = "abl.sith_inquisitor.skill.darkness.energize"
+ability_id = 3428663802462208
+icon = "backlash"
+description = "Damage dealt by Thrash, Maul, and Lacerate have a 30% chance and Assassinate has a 100% chance to finish the cooldown on Shock and make your next Shock cost 15 less Force and automatically critically hit. Energized Shocks that consume a charge of Recklessness deal an additional 50% critical damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "wither"
+name = "Wither"
+fqn = "abl.sith_inquisitor.skill.darkness.wither"
+ability_id = 975687720632320
+icon = "crushingdarkness"
+description = "Withers up to 8 targets to under the weight of the Force, dealing # kinetic damage, slowing the movement speed of all affected targets by 30% for # seconds, and weakening them for # seconds. Weakened targets deal 5% less melee and ranged damage. Does not damage sleeping, lifted, or incapacitated enemies. Generates a high amount of threat."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "thrashing_blades"
+name = "Thrashing Blades"
+fqn = "tal.sith_inquisitor.skill.thrashing_blades"
+ability_id = 3422006603153408
+icon = "sithwarrior"
+description = "Increases the damage dealt by Thrash, Lacerate, Voltaic Slash, and Leeching Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "dark_forces"
+name = "Dark Forces"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.passive.dark_forces"
+ability_id = 4483593669705728
+icon = "sinshad_dark_forces_imp"
+description = "Each time you deal damage to a target you have mind controlled you restore 2 Force and heal for 2% of your maximum health."
+level = 43
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "reckless_defense"
+name = "Reckless Defense"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.passive.reckless_defense"
+ability_id = 4484405418524672
+icon = "sinshad_purging_defense_imp"
+description = "Consuming a charge of Recklessness grants you and nearby allies Reckless Defense, increasing damage reduction by 5% per stack. Reckless Defense stacks up to 3 times and lasts # seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4484405418524942, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "overcharge_saber"
+name = "Overcharge Saber"
+fqn = "abl.sith_inquisitor.overcharge_saber"
+ability_id = 975430022594560
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for # seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. The triggered healing cannot occur more than once per second."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 975430022594560, via = "cast" },
+  { effect = 975430022594560, via = "own_effect" },
+  { effect = 975430022594867, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "dark_bulwark"
+name = "Dark Bulwark"
+fqn = "tal.sith_inquisitor.skill.darkness.dark_bulwark"
+ability_id = 3428569313181696
+icon = "handdeflect"
+description = "Consuming a charge of Dark Ward increases shield absorption by 1%. Stacks up to 10 times. This effect lasts for 20 seconds or until Dark Ward is reactivated. In addition, shielding an attack while Dark Ward is active has a 20% chance to restore a charge and increase its active duration by 1 second."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "dusk_ward"
+name = "Dusk Ward"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier3.dusk_ward"
+ability_id = 4483572194869248
+icon = "upgrade_increaseThreat"
+description = "Each time you consume a charge of Dark Ward the cooldown of Force Cloak is reduced by 2 seconds. If Dark Ward is broken by damage it reduces the accuracy of all nearby enemies by 20% for 6 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4483572194869532, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "twilight_ward"
+name = "Twilight Ward"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier3.twilight_ward"
+ability_id = 4483576489836544
+icon = "upgrade_damageDirect_force"
+description = "Each time you consume a charge of Dark Ward the cooldown of Recklessness is decreased by 2 seconds. If Dark Ward is broken by damage it grants 1 charge of Recklessness to you."
+level = 39
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4483576489836821, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "gloom_ward"
+name = "Gloom Ward"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier3.gloom_ward"
+ability_id = 4483585079771136
+icon = "upgrade_addAOE"
+description = "Each time you consume a charge of Dark Ward the cooldown of Mass Mind Control is reduced by 2 seconds. If Dark Ward is broken by damage it deals # damage to nearby targets, generates a high amount of threat and finishes the cooldowns of Discharge and Wither."
+level = 39
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "dark_ward"
+name = "Dark Ward"
+fqn = "abl.sith_inquisitor.skill.darkness.dark_ward"
+ability_id = 975760735076352
+icon = "swchildoftheempire"
+description = "Surrounds you in a dark ward with 15 charges that increases your shield chance by 18% for # seconds. Each time you successfully shield, Dark Ward loses 1 charge. Does not break Stealth."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "tainted_blood"
+name = "Tainted Blood"
+fqn = "tal.sith_inquisitor.skill.darkness.blood_of_sith"
+ability_id = 3223866876887040
+icon = "swsithpureblood"
+description = "Increases the rate at which your Force regenerates by 30% and increases internal and elemental damage reduction by 10%."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "spike"
+name = "Spike"
+fqn = "abl.sith_inquisitor.spike"
+ability_id = 808312845107200
+icon = "spike"
+description = "Spikes the target upon an overloaded lightsaber, dealing # energy damage and stunning the target for # seconds. Standard and weak enemies are additionally knocked down. Only usable in stealth mode."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 808312845107200, via = "cast" },
+  { effect = 808312845107457, via = "own_effect" },
+  { effect = 808312845107467, via = "own_effect" },
+  { effect = 808312845107520, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "energized_shock"
+name = "Energized Shock"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier1.energized_shock"
+ability_id = 4483559309967360
+icon = "sorcsage_overloaded_strike_imp"
+description = "Shock's critical hit damage is increased by 50% and dealing damage with Shock extends the duration of mind control by 3 seconds to targets already affected by your mind control."
+level = 27
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.sith_inquisitor.skill.mods.tier1.force_magnetism"
+ability_id = 4483357446504448
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "antagonizing_volts"
+name = "Antagonizing Volts"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier2.antagonizing_volts"
+ability_id = 4483537835130880
+icon = "upgrade_damageAdd_energy"
+description = "Increases the damage, critical hit chance, and threat generated by Depredating Volts by 10%."
+level = 23
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "discharge"
+name = "Discharge"
+fqn = "abl.sith_inquisitor.skill.darkness.discharge_dark"
+ability_id = 4056527891595264
+icon = "discharge"
+description = "Strike up to 8 nearby enemies with dark energy, dealing # internal damage and generating a high amount of threat."
+level = 23
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "energized_volts"
+name = "Energized Volts"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier2.energized_volts"
+ability_id = 4483563604934656
+icon = "upgrade_damageDirect_force"
+description = "Depredating Volts deals 20% more damage to targets you have mind controlled and restores 5 Force whenever it deals damage to them."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "chained_volts"
+name = "Chained Volts"
+fqn = "abl.sith_inquisitor.skill.darkness.mods.tier2.chained_volts"
+ability_id = 4483542130098176
+icon = "upgrade_increaseTargets"
+description = "Depredating Volts arcs to nearby targets each time it deals damage."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "torment"
+name = "Torment"
+fqn = "tal.sith_inquisitor.skill.darkness.torment"
+ability_id = 3409881910476800
+icon = "abl_si_as_torment"
+description = "The effects of your Discharge ability are modified, and Discharge causes its targets to become unsteady for 45 seconds. Unsteady targets have their melee and ranged accuracy reduced by 5%. In addition, Lacerate deals 15% more damage to Unsteady targets."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "recklessness"
+name = "Recklessness"
+fqn = "abl.sith_inquisitor.recklessness"
+ability_id = 975399957823488
+icon = "chargedgauntlets"
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "depredating_volts"
+name = "Depredating Volts"
+fqn = "abl.sith_inquisitor.skill.darkness.depredating_volts"
+ability_id = 3408949902573568
+icon = "abl_si_as_depredating_volts"
+description = "Deals # energy damage to the target and consumes 40 Force over the duration of the channel. Slows the movement speed of the target by 50% and stuns weak or standard enemies while channeled. This ability can be channeled while moving."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "dark_charge"
+name = "Dark Charge"
+fqn = "abl.sith_inquisitor.dark_charge"
+ability_id = 3421302228516864
+icon = "darkSaber"
+description = "Dark energy courses through your weapon, giving your melee attacks a 50% chance to deal # internal damage and generate additional threat. Reduces all damage dealt by 10%, but increases armor rating by 150%, shield chance by 15%, threat generation by 200%, accuracy by 10%, and damage reduction by 5%. Replaces Lightning Charge."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "guard"
+name = "Guard"
+fqn = "abl.sith_inquisitor.guard"
+ability_id = 1780023426023424
+icon = "abl_si_as_guard"
+description = "While active, the guarded player takes 5% less damage and generates 25% less threat. In addition, so long as you remain within 15 meters of the guarded player, 50% of all incoming damage from enemy players is transferred back to you."
+level = 1
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "premonition"
+name = "Premonition"
+fqn = "abl.sith_inquisitor.skill.darkness.premonition"
+ability_id = 976095742525440
+icon = "drain_life"
+description = "Increases your stealth detection level by 5, defense by 2%, and shield absorption by 4%."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shroud_of_darkness"
+name = "Shroud of Darkness"
+fqn = "abl.sith_inquisitor.skill.darkness.shroud_of_darkness"
+ability_id = 976061382787072
+icon = "abl_si_as_shroud_darkness"
+description = "Increases damage reduction and Endurance by 2% and allows for Spike to be used out of stealth mode. Additionally, activating Recklessness grants 30% shield absorption for # seconds."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "dark_bastion"
+name = "Dark Bastion"
+fqn = "tal.sith_inquisitor.skill.darkness.dark_bastion"
+ability_id = 3584876057985024
+icon = "ass_pass_dark_bastion"
+description = "The cooldown of Dark Ward is reduced by 5 seconds, the shield chance it provides is increased by an additional 3%, and shielding an attack while it is active has a 20% chance to restore a charge and increase its active duration by 1 second. In addition, Dark Bulwark can build 2 additional stacks."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "assassin_shadow.dark_bulwark", add = { catalogue = { max_stacks = 2 } } },
+  { effect = "assassin_shadow.dark_ward_cd", add = { duration_secs = -5.0 } },
+]
+
+[[tree.talent]]
+id = "electrify"
+name = "Electrify"
+fqn = "tal.sith_inquisitor.skill.darkness.electrify"
+ability_id = 3224618496163840
+icon = "lightningstrike"
+description = "Shock deals 20% more damage and consumes 15 less Force, and Thrash and Lacerate inflict their targets with Trauma, which reduces the healing received from all sources by 20% for 6 seconds."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "haunted_dreams"
+name = "Haunted Dreams"
+fqn = "tal.sith_inquisitor.skill.utility.haunted_dreams"
+ability_id = 3410255572631552
+icon = "nightmare"
+description = "If your Whirlwind breaks early from damage, the target is stunned for 2 seconds. In addition, Whirlwind activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "swelling_shadows"
+name = "Swelling Shadows"
+fqn = "tal.sith_inquisitor.skill.darkness.swelling_shadows"
+ability_id = 3223892646690816
+icon = "forcecharge"
+description = "Increases armor rating by 20% and damage reduction by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Deception"
+class = "Assassin"
+mirror = "Infiltration"
+role = "dps"
+
+[[tree.talent]]
+id = "entropic_field"
+name = "Entropic Field"
+fqn = "abl.sith_inquisitor.skill.deception.entropic_field"
+ability_id = 3410019349430272
+icon = "highenergyclip"
+description = "Dealing critical damage grants Entropic Field, increasing damage reduction by 3% for # seconds. Stacks up to 3 times."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reaper_s_rush"
+name = "Reaper's Rush"
+fqn = "abl.sith_inquisitor.skill.utility.reapers_rush"
+ability_id = 3977981529686016
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3977981529686016, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "avoidance"
+name = "Avoidance"
+fqn = "tal.sith_inquisitor.skill.utility.avoidance"
+ability_id = 3410208327991296
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "shroud_of_madness"
+name = "Shroud of Madness"
+fqn = "tal.sith_inquisitor.skill.utility.shroud_of_madness"
+ability_id = 3410358651846656
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "executioner"
+name = "Executioner"
+fqn = "tal.sith_inquisitor.skill.deception.sith_executioner"
+ability_id = 3224631381065728
+icon = "disorientingblow"
+description = "Increases all damage dealt to targets below 30% of max health by 5%. Additionally, reduces the Force consumed by Assassinate by 10."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "severing_slash"
+name = "Severing Slash"
+fqn = "abl.sith_inquisitor.severing_slash"
+ability_id = 4258507318624256
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { ability = 4258507318624256, via = "cast" },
+  { effect = 4258507318624542, via = "own_effect" },
+  { effect = 4258507318624565, via = "own_effect" },
+  { effect = 4258507318624620, via = "own_effect" },
+  { effect = 4258507318624640, via = "own_effect" },
+  { effect = 4258507318624656, via = "own_effect" },
+  { effect = 4258507318624678, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "whirlwind"
+name = "Whirlwind"
+fqn = "abl.sith_inquisitor.whirlwind"
+ability_id = 808334319943680
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for # seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 808334319943680, via = "cast" },
+  { effect = 808334319943952, via = "own_effect" },
+  { effect = 808334319944689, via = "own_effect" },
+  { effect = 808334319943957, via = "own_effect" },
+  { effect = 808334319944710, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_shroud"
+name = "Force Shroud"
+fqn = "abl.sith_inquisitor.force_shroud"
+ability_id = 954616611078144
+icon = "shadowcloak"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 954616611078144, via = "cast" },
+  { effect = 954616611078144, via = "own_effect" },
+  { effect = 2271329029980472, via = "name" },
+]
+
+[[tree.talent]]
+id = "assassin_s_mark"
+name = "Assassin's Mark"
+fqn = "tal.sith_inquisitor.skill.deception.assassins_mark"
+ability_id = 3224627086098432
+icon = "linetheshot"
+description = "Maul sunders its target for 45 seconds. Sundered targets have their armor reduced by 20%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "obfuscating_speed"
+name = "Obfuscating Speed"
+fqn = "abl.sith_inquisitor.skill.utility.obfuscating_speed"
+ability_id = 4490409782804480
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4490409782804480, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.sith_inquisitor.skill.utility.force_phase"
+ability_id = 4484590102118400
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4484590102118400, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.sith_inquisitor.skill.utility.lambaste"
+ability_id = 3410324292108288
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "ball_lightning"
+name = "Ball Lightning"
+fqn = "abl.sith_inquisitor.skill.deception.ball_lightning"
+ability_id = 3408941312638976
+icon = "abl_si_as_ball_lightning"
+description = "Blasts the target with a ball of lightning for # energy damage. Standard and weak targets are additionally stunned for #. Replaces Shock."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "amped_voltage"
+name = "Amped Voltage"
+fqn = "tal.sith_inquisitor.skill.deception.amped_voltage"
+ability_id = 3585649152098304
+icon = "ass_pass_amped_voltage"
+description = "Activating Phantom Stride builds 3 Static Charges."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "electric_ambush"
+name = "Electric Ambush"
+fqn = "abl.sith_inquisitor.skill.deception.electric_ambush"
+ability_id = 3257230182842368
+icon = "chargedgauntlets"
+description = "Recklessness and Phantom Stride build 3 Static Charges, and exiting combat or activating Force Cloak in combat reduces the active cooldown of Recklessness by 60 seconds. Additionally, the critical damage dealt by Maul is increased by 30%."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "formless_phantom"
+name = "Formless Phantom"
+fqn = "abl.sith_inquisitor.skill.utility.formless_phantom"
+ability_id = 4150686459625472
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+level = 51
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 2522790775226910, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.sith_inquisitor.skill.utility.fade"
+ability_id = 3410281342435328
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "dark_stability"
+name = "Dark Stability"
+fqn = "tal.sith_inquisitor.skill.utility.dark_stability"
+ability_id = 3410328587075584
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 3421834804461828, via = "name" },
+]
+
+[[tree.talent]]
+id = "duplicity"
+name = "Duplicity"
+fqn = "abl.sith_inquisitor.skill.deception.duplicity"
+ability_id = 949110463004672
+icon = "sunderingassault"
+description = "Direct damage attacks grant Duplicity, causing your next Maul to deal 25% more damage and consume 75% less Force. This effect cannot occur more than once every 8 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "low_slash"
+name = "Low Slash"
+fqn = "abl.sith_inquisitor.skill.deception.low_slash"
+ability_id = 1962284658196480
+icon = "lowslash"
+description = "Slashes the target low, dealing # weapon damage and incapacitating the target for # seconds. Damage causes this effect to end prematurely."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "thrashing_blades"
+name = "Thrashing Blades"
+fqn = "tal.sith_inquisitor.skill.thrashing_blades"
+ability_id = 3422006603153408
+icon = "sithwarrior"
+description = "Increases the damage dealt by Thrash, Lacerate, Voltaic Slash, and Leeching Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "lightning_engine"
+name = "Lightning Engine"
+fqn = "abl.sith_inquisitor.skill.deception.mods.passive.lightning_engine"
+ability_id = 4483447640817664
+icon = "sinshad_light_engine_imp"
+description = "Critically hitting with Voltaic Slash or a direct Force attack generates 10 Force and heals you by 1% of your max health. This effect cannot occor more than once per second."
+level = 43
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "lightning_critical"
+name = "Lightning Critical"
+fqn = "abl.sith_inquisitor.skill.deception.mods.passive.lightning_critical"
+ability_id = 4483443345850368
+icon = "sinshad_light_critical_imp"
+description = "Force spending melee attacks now benefit from Recklessness and consume its stacks. You deal additional energy damage to targets you critically hit with melee attacks. This effect cannot happen more than once every 6 seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "overcharge_saber"
+name = "Overcharge Saber"
+fqn = "abl.sith_inquisitor.overcharge_saber"
+ability_id = 975430022594560
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for # seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. The triggered healing cannot occur more than once per second."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 975430022594560, via = "cast" },
+  { effect = 975430022594560, via = "own_effect" },
+  { effect = 975430022594867, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "saber_conduit"
+name = "Saber Conduit"
+fqn = "abl.sith_inquisitor.skill.deception.saber_conduit"
+ability_id = 808626377719808
+icon = "chargedsaber"
+description = "Your Surging Charge restores 9 Force over # seconds when it deals damage to an enemy target. This effect cannot occur more than once every 12 seconds. In addition, Lacerate and Severing Slash build charges of Voltage and Discharge causes its target to become vulnerable for # seconds. Vulnerable targets take 5% more damage from Force attacks."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reckless_voltage"
+name = "Reckless Voltage"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier3.reckless_voltage"
+ability_id = 4483421871013888
+icon = "upgrade_cooldown"
+description = "Voltaic Slash deals 10% more damage and reduces the cooldown of Recklessness by 5 seconds whenever it deals damage."
+level = 39
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "voltaic_engine"
+name = "Voltaic Engine"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier3.voltaic_engine"
+ability_id = 4483417576046592
+icon = "upgrade_damageDirect_force"
+description = "Voltage stacks built by Voltaic Slash increases your critical hit chance by 10% per stack."
+level = 39
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "voltaic_defense"
+name = "Voltaic Defense"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier3.voltaic_defense"
+ability_id = 4483396101210112
+icon = "upgrade_buff"
+description = "Voltage stacks built by Voltaic Slash increases your damage reduction by 5% per stack. In addition, Voltaic Slash slows its target by 50% for 6 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4483396101210368, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "voltaic_slash"
+name = "Voltaic Slash"
+fqn = "abl.sith_inquisitor.skill.deception.voltaic_slash"
+ability_id = 975584641417216
+icon = "lightningswing"
+description = "Strikes the target twice, dealing # weapon damage with each hit. Each use of this ability builds Voltage, which gives Shock and Ball Lightning a 50% chance to automatically trigger your Surging Charge off of its normal rate limit. Stacks up to 2 times. Replaces Thrash."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "induction"
+name = "Induction"
+fqn = "abl.sith_inquisitor.skill.deception.induction"
+ability_id = 1776084941012992
+icon = "force_crush"
+description = "Thrash, Lacerate, Voltaic Slash, Reaping Strike, Maul, and Assassinate grant Induction, reducing the Force cost of your next Shock or Ball Lightning by 25%. Stacks up to 2 times. In addition, Shock and Ball Lightning have a 50% chance to attack the target twice, with the second attack dealing half damage. This second attack cannot trigger Surging Charge."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "twin_surge"
+name = "Twin Surge"
+fqn = "tal.sith_inquisitor.skill.deception.twin_surge"
+ability_id = 3429956587618304
+icon = "thundering_blast"
+description = "Shock and Ball Lightning have a 50% chance to attack the target twice, with the second attack dealing half damage. This second attack cannot trigger Surging Charge."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "overload"
+name = "Overload"
+fqn = "abl.sith_inquisitor.overload"
+ability_id = 808282780336128
+icon = "overload"
+description = "Deals # energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 808282780336128, via = "cast" },
+  { effect = 808282780336396, via = "own_effect" },
+  { effect = 808282780336925, via = "own_effect" },
+  { effect = 808282780336933, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "maul_spike"
+name = "Maul Spike"
+fqn = "abl.sith_inquisitor.skill.mods.tier1.maul_spike"
+ability_id = 4483353151537152
+icon = "sunderingassault"
+description = "Dealing damage with Maul from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+level = 27
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.sith_inquisitor.skill.mods.tier1.force_magnetism"
+ability_id = 4483357446504448
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "penetrating_slash"
+name = "Penetrating Slash"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier2.penetrating_slash"
+ability_id = 4483430460948480
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the armor penetration and critical hit chance of Reaping Strike by 20%."
+level = 23
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "reaper"
+name = "Reaper"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier2.reaper"
+ability_id = 4483434755915776
+icon = "upgrade_critChance"
+description = "Killing an enemy within 3 seconds of dealing damage with Reaping Strike resets the cooldown of all damaging abillities and increases your critical hit chance by 40% for 6 seconds."
+level = 23
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4483434755916038, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "energized_blade"
+name = "Energized Blade"
+fqn = "abl.sith_inquisitor.skill.deception.mods.tier2.energized_blade"
+ability_id = 4483426165981184
+icon = "upgrade_damageAdd_energy"
+description = "The cooldown of Reaping Strike is reduced by 6 seconds whenever you critically hit with a direct Force attack. Reaping Strike costs 10 additional Force."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "dark_embrace"
+name = "Dark Embrace"
+fqn = "tal.sith_inquisitor.skill.deception.dark_embrace"
+ability_id = 3429166313635840
+icon = "rattatakiacolyte"
+description = "Dark Embrace increases Force regeneration by 25% and reduces damage taken by 20% for 15 seconds when triggered. Dark Embrace is active while in stealth mode or for 15 seconds after leaving stealth or activating Maul."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "darkswell"
+name = "Darkswell"
+fqn = "abl.sith_inquisitor.skill.deception.darkswell"
+ability_id = 1775844422844416
+icon = "disappear"
+description = "Maul grants # seconds of Dark Embrace. While Dark Embrace is active, all damage taken is reduced by 15%."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "recklessness"
+name = "Recklessness"
+fqn = "abl.sith_inquisitor.recklessness"
+ability_id = 975399957823488
+icon = "chargedgauntlets"
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "discharge"
+name = "Discharge"
+fqn = "abl.sith_inquisitor.skill.deception.discharge_surging"
+ability_id = 4056540776497152
+icon = "discharge"
+description = "Unleash your Static Charge, dealing # internal damage. This damage scales up with each stack of Static Charge."
+level = 15
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "reaping_strike"
+name = "Reaping Strike"
+fqn = "abl.sith_inquisitor.skill.deception.reaping_strike"
+ability_id = 3915266417229824
+icon = "abl_si_as_reaping_strike"
+description = "Lash the target with an acrobatic strike, dealing # weapon damage. Only usable from stealth or within 15 seconds of performing a critical strike."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "reaping_strike_proc"
+name = "Reaping Strike Proc"
+fqn = "abl.sith_inquisitor.skill.deception.reaping_strike_proc"
+ability_id = 3915270712197120
+icon = "abl_si_as_reaping_strike"
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "surging_charge"
+name = "Surging Charge"
+fqn = "abl.sith_inquisitor.skill.deception.surging_charge"
+ability_id = 948659491438592
+icon = "novaSaber"
+description = "Raw Force energy surges through your weapon, giving your melee attacks a 50% chance to deal # internal damage and build 1 Static Charge. Static Charge stacks up to 3 times and increases the damage dealt by your next Discharge. This effect cannot occur more than once every 6 seconds. Replaces Lightning Charge."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reckless_guile"
+name = "Reckless Guile"
+fqn = "abl.sith_inquisitor.skill.deception.temerity"
+ability_id = 4483469115654144
+icon = "sunderingassault"
+description = "Recklessness grants 1 additional charge when activated."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "crackling_blasts"
+name = "Crackling Blasts"
+fqn = "tal.sith_inquisitor.skill.deception.crackling_blasts"
+ability_id = 3223905531592704
+icon = "abl_si_sa_CracklingBlasts"
+description = "Increases the critical strike damage dealt by Discharge and Ball Lightning by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "dominating_slashes"
+name = "Dominating Slashes"
+fqn = "tal.sith_inquisitor.skill.deception.dominating_slashes"
+ability_id = 3410027939364864
+icon = "abl_si_as_dominating_slashes"
+description = "Increases the damage dealt by Lacerate by 5% and Voltaic Slash and Reaping Strike by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "haunted_dreams"
+name = "Haunted Dreams"
+fqn = "tal.sith_inquisitor.skill.utility.haunted_dreams"
+ability_id = 3410255572631552
+icon = "nightmare"
+description = "If your Whirlwind breaks early from damage, the target is stunned for 2 seconds. In addition, Whirlwind activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "whirling_edge"
+name = "Whirling Edge"
+fqn = "tal.sith_inquisitor.skill.deception.whirling_edge"
+ability_id = 3410032234332160
+icon = "abl_sijc_assh_whirling_edge"
+description = "Increases your armor penetration by 10% and increases the critical chance of Lacerate by 15% and its critical damage bonus by 30%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Hatred"
+class = "Assassin"
+mirror = "Serenity"
+role = "dps"
+
+[[tree.talent]]
+id = "languishing_lashes"
+name = "Languishing Lashes"
+fqn = "abl.sith_inquisitor.skill.hatred.languishing_lashes"
+ability_id = 3585786591051776
+icon = "ass_pass_languishing_lashes"
+description = "Dealing melee damage increases the critical chance of your damaging periodic effects by 20% for #. In addition, Leeching Strike deals 20% more damage to targets below 30% health and restores 4 Force for each of your active periodic damaging effects on the target, up to 3."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "leeching_hunger"
+name = "Leeching Hunger"
+fqn = "tal.sith_inquisitor.skill.hatred.leeching_hunger"
+ability_id = 4075507352076288
+icon = "abl_si_as_sinister_succor"
+description = "Leeching Strike deals 5% more damage and restores 4 Force for each of your active periodic damaging effects on the target, up to 3."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reaper_s_rush"
+name = "Reaper's Rush"
+fqn = "abl.sith_inquisitor.skill.utility.reapers_rush"
+ability_id = 3977981529686016
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3977981529686016, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "avoidance"
+name = "Avoidance"
+fqn = "tal.sith_inquisitor.skill.utility.avoidance"
+ability_id = 3410208327991296
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "shroud_of_madness"
+name = "Shroud of Madness"
+fqn = "tal.sith_inquisitor.skill.utility.shroud_of_madness"
+ability_id = 3410358651846656
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "inevitable_demise"
+name = "Inevitable Demise"
+fqn = "tal.sith_inquisitor.skill.hatred.inevitable_demise"
+ability_id = 3430983084802048
+icon = "forcecrush"
+description = "Death Field, Eradicate, and your periodic damage abilities deal 25% more damage on targets under 30% health."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "severing_slash"
+name = "Severing Slash"
+fqn = "abl.sith_inquisitor.severing_slash"
+ability_id = 4258507318624256
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { ability = 4258507318624256, via = "cast" },
+  { effect = 4258507318624542, via = "own_effect" },
+  { effect = 4258507318624565, via = "own_effect" },
+  { effect = 4258507318624620, via = "own_effect" },
+  { effect = 4258507318624640, via = "own_effect" },
+  { effect = 4258507318624656, via = "own_effect" },
+  { effect = 4258507318624678, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "whirlwind"
+name = "Whirlwind"
+fqn = "abl.sith_inquisitor.whirlwind"
+ability_id = 808334319943680
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for # seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 808334319943680, via = "cast" },
+  { effect = 808334319943952, via = "own_effect" },
+  { effect = 808334319944689, via = "own_effect" },
+  { effect = 808334319943957, via = "own_effect" },
+  { effect = 808334319944710, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_shroud"
+name = "Force Shroud"
+fqn = "abl.sith_inquisitor.force_shroud"
+ability_id = 954616611078144
+icon = "shadowcloak"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 954616611078144, via = "cast" },
+  { effect = 954616611078144, via = "own_effect" },
+  { effect = 2271329029980472, via = "name" },
+]
+
+[[tree.talent]]
+id = "bloodletting"
+name = "Bloodletting"
+fqn = "abl.sith_inquisitor.skill.hatred.bloodletting"
+ability_id = 3430828465979392
+icon = "blood_soaked_skull"
+description = "Your damaging periodic effects have a 30% chance to trigger Bloodletting, which finishes the active cooldown on Assassinate and makes your next Assassinate usable on a target with any health level. This effect cannot occur more than once every #."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "obfuscating_speed"
+name = "Obfuscating Speed"
+fqn = "abl.sith_inquisitor.skill.utility.obfuscating_speed"
+ability_id = 4490409782804480
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4490409782804480, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.sith_inquisitor.skill.utility.force_phase"
+ability_id = 4484590102118400
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4484590102118400, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.sith_inquisitor.skill.utility.lambaste"
+ability_id = 3410324292108288
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "leeching_strike"
+name = "Leeching Strike"
+fqn = "abl.sith_inquisitor.skill.hatred.leeching_strike"
+ability_id = 3410053709168640
+icon = "abl_si_as_leeching_strike"
+description = "Saps the life away from an enemy, dealing # weapon damage to the target and healing you for 100% of the damage dealt. Replaces Maul."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "fulguration"
+name = "Fulguration"
+fqn = "abl.sith_inquisitor.skill.hatred.fulguration"
+ability_id = 3410186853154816
+icon = "crushed"
+description = "Creeping Terror now deals 10% additional damage, and when your Lightning Charge deals damage, it restores 5 Force."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "formless_phantom"
+name = "Formless Phantom"
+fqn = "abl.sith_inquisitor.skill.utility.formless_phantom"
+ability_id = 4150686459625472
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+level = 51
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 2522790775226910, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.sith_inquisitor.skill.utility.fade"
+ability_id = 3410281342435328
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "dark_stability"
+name = "Dark Stability"
+fqn = "tal.sith_inquisitor.skill.utility.dark_stability"
+ability_id = 3410328587075584
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 3421834804461828, via = "name" },
+]
+
+[[tree.talent]]
+id = "force_dread"
+name = "Force Dread"
+fqn = "tal.sith_inquisitor.skill.hatred.force_horrors"
+ability_id = 4484611576954880
+icon = "forcehorrors"
+description = "Increases all periodic damage dealt by 15% and increases the life stolen by Death Field by 100% and causes Creeping Terror and Lightning Charge's Discharge effect to steal life from enemy targets, healing you for 10% of the damage they deal."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "imbibe"
+name = "Imbibe"
+fqn = "tal.sith_inquisitor.skill.hatred.imbibe"
+ability_id = 3430944430096384
+icon = "venomsackrecolor"
+description = "Increases the life stolen by Death Field and Leeching Strike by 100% and causes Creeping Terror and Lightning Charge's Discharge effect to steal life from enemy targets, healing you for 10% of the damage they deal."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "creeping_terror"
+name = "Creeping Terror"
+fqn = "abl.sith_inquisitor.skill.madness.creeping_terror"
+ability_id = 808424514256896
+icon = "creepingTerror"
+description = "Paralyzes the target in fear, dealing # internal damage over # seconds and immobilizing it for # seconds. The immobilizing effect cannot occur more than once every # seconds."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "thrashing_blades"
+name = "Thrashing Blades"
+fqn = "tal.sith_inquisitor.skill.thrashing_blades"
+ability_id = 3422006603153408
+icon = "sithwarrior"
+description = "Increases the damage dealt by Thrash, Lacerate, Voltaic Slash, and Leeching Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "maliciousness"
+name = "Maliciousness"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.passive.maliciousness"
+ability_id = 4483524950228992
+icon = "sinshad_maliciousness_imp"
+description = "Killing an enemy or activating Recklessness resets the cooldowns of all melee attacks and Eradicate and increases their damage by 10% for 20 seconds. Stacks up to 2 times."
+level = 43
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4483524950229248, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "hungering_force"
+name = "Hungering Force"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.passive.hungering_force"
+ability_id = 4483520655261696
+icon = "sinshad_hunger_force_imp"
+description = "The critical hit chance, critical hit damage, and life stolen of your periodic damage effects is increased by 10%. Whenever you are healed by a Hatred discipline effect, you generate 2 Force."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "overcharge_saber"
+name = "Overcharge Saber"
+fqn = "abl.sith_inquisitor.overcharge_saber"
+ability_id = 975430022594560
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for # seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. The triggered healing cannot occur more than once per second."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 975430022594560, via = "cast" },
+  { effect = 975430022594560, via = "own_effect" },
+  { effect = 975430022594867, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "raze"
+name = "Raze"
+fqn = "abl.sith_inquisitor.skill.hatred.raze"
+ability_id = 3420361630679040
+icon = "rupture"
+description = "Melee attacks that strike a target affected by your Discharge grant Raze, finishing the cooldown on Eradicate and making your next Eradicate consume no Force. Additionally, activating Phantom Stride grants Raze, but Raze cannot occur more than once every 9 seconds."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "ruin"
+name = "Ruin"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier3.bouncing_eradicate"
+ability_id = 4483516360294400
+icon = "upgrade_increaseTargets"
+description = "Whenever a target affected by your Eradicate dies, it bounces to the nearest target, instantly dealing its initial damage and priming the target for being Eradicated, causing Eradicate to deal an additional 25% damage on initial hit."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4483516360294656, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "eradication_ray"
+name = "Eradication Ray"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier3.eradication_ray"
+ability_id = 4483503475392512
+icon = "upgrade_damageAdd_kinetic"
+description = "Eradicate now deals all its periodic damage over 1 second."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "befall"
+name = "Befall"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier3.befall"
+ability_id = 4483512065327104
+icon = "upgrade_critChance"
+description = "Dealing damage with Eradicate applies Befall to the target, increasing the critical hit chance of your periodic effects by 20%. Lasts for 10 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4483512065327104, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "eradicate"
+name = "Eradicate"
+fqn = "abl.sith_inquisitor.skill.hatred.eradicate"
+ability_id = 4035839034130432
+icon = "drainingforce"
+description = "Crushes the target with devastating force, dealing # kinetic damage initially, plus an additional # kinetic damage over # seconds. The target also becomes Vulnerable for # seconds, increasing the damage taken from Force attacks by 5%. Replaces Shock."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "deathmark"
+name = "Deathmark"
+fqn = "abl.sith_inquisitor.skill.madness.deathmark"
+ability_id = 808428809224192
+icon = "alienskull"
+description = "Death Field places a Deathmark on affected targets, increasing the amount of damage the targets suffer from your next 15 periodic damaging abilities by 15%. Lasts # seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "overload"
+name = "Overload"
+fqn = "abl.sith_inquisitor.overload"
+ability_id = 808282780336128
+icon = "overload"
+description = "Deals # energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 808282780336128, via = "cast" },
+  { effect = 808282780336396, via = "own_effect" },
+  { effect = 808282780336925, via = "own_effect" },
+  { effect = 808282780336933, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "maul_spike"
+name = "Maul Spike"
+fqn = "abl.sith_inquisitor.skill.mods.tier1.maul_spike"
+ability_id = 4483353151537152
+icon = "sunderingassault"
+description = "Dealing damage with Maul from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+level = 27
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.sith_inquisitor.skill.mods.tier1.force_magnetism"
+ability_id = 4483357446504448
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "death_focus"
+name = "Death Focus"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier2.death_focus"
+ability_id = 4483494885457920
+icon = "upgrade_damageDirect_force"
+description = "Death Field restores 5 Force for each enemy hit and reduces the cooldown of Recklessness by 5 seconds for each hit."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "pervasive_death"
+name = "Pervasive Death"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier2.penetrating_death"
+ability_id = 4483486295523328
+icon = "upgrade_debuff"
+description = "Death Field deals 15% more damage and increases your armor penetration by 12.5% for each target it hits for 10 seconds."
+level = 23
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4483486295523586, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "deadly_field"
+name = "Deadly Field"
+fqn = "abl.sith_inquisitor.skill.hatred.mods.tier2.deadly_field"
+ability_id = 4483490590490624
+icon = "upgrade_cooldown"
+description = "Death Field gains an additional ability charge, allowing it to be used again before going on cooldown. Killing an enemy or activating Recklessness generates one charge."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "profuse_horror"
+name = "Profuse Horror"
+fqn = "tal.sith_inquisitor.skill.hatred.profuse_horror"
+ability_id = 3430751156568064
+icon = "abl_si_as_profuse_horror"
+description = "Lacerate and Severing Slash spread your periodic Discharge and Creeping Terror effects to the targets they damage, as long as it damages targets already affected by your Discharge and Creeping Terror. In addition, Death Field overwhelms its targets for 45 seconds. Overwhelmed targets take 10% more damage from area attacks."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "recklessness"
+name = "Recklessness"
+fqn = "abl.sith_inquisitor.recklessness"
+ability_id = 975399957823488
+icon = "chargedgauntlets"
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "death_field"
+name = "Death Field"
+fqn = "abl.sith_inquisitor.skill.madness.death_field"
+ability_id = 808433104191488
+icon = "deathfield"
+description = "Creates a death field at the target location, dealing # internal damage and stealing life from affected targets to heal you for 10% of the damage dealt. Strikes up to 8 targets within a 5-meter radius."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "nefarious_methods"
+name = "Nefarious Methods"
+fqn = "tal.sith_inquisitor.skill.hatred.nefarious_methods"
+ability_id = 3430721091796992
+icon = "lightningstorm"
+description = "Reduces the damage taken from all periodic effects by 15% and Mass Mind Control increases your damage reduction by 30% for 6 seconds. Additionally, the critical hit chance of Lightning Charge is increased by 50%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "reckless_hatred"
+name = "Reckless Hatred"
+fqn = "abl.sith_inquisitor.skill.hatred.reckless_hatred"
+ability_id = 4483597964673024
+icon = "assassinstraining"
+description = "Critically hitting with periodic damage reduces the cooldown of Recklessness by 2 seconds."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "claws_of_decay"
+name = "Claws of Decay"
+fqn = "tal.sith_inquisitor.skill.hatred.claws_of_decay"
+ability_id = 3420318681006080
+icon = "animalinsectclaw"
+description = "Increases the critical strike damage dealt by Thrash, Assassinate, and Leeching Strike by 12% and reduces the Force Cost of Assassinate by 3."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "crackling_charge"
+name = "Crackling Charge"
+fqn = "tal.sith_inquisitor.skill.hatred.crackling_charge"
+ability_id = 3420322975973376
+icon = "shocked"
+description = "Discharge deals 30% more damage, and the critical hit chance of Lightning Charge is increased by 50%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "dreadful_nightmares"
+name = "Dreadful Nightmares"
+fqn = "tal.sith_inquisitor.skill.hatred.dreadful_nightmares"
+ability_id = 3430914365325312
+icon = "dark_embrace"
+description = "Increases the damage dealt by Eradicate by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "fanaticism"
+name = "Fanaticism"
+fqn = "tal.sith_inquisitor.skill.hatred.fanatacism"
+ability_id = 3420327270940672
+icon = "frenzy"
+description = "Reduces the Force consumed by Death Field by 20."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "haunted_dreams"
+name = "Haunted Dreams"
+fqn = "tal.sith_inquisitor.skill.utility.haunted_dreams"
+ability_id = 3410255572631552
+icon = "nightmare"
+description = "If your Whirlwind breaks early from damage, the target is stunned for 2 seconds. In addition, Whirlwind activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Infiltration"
+class = "Shadow"
+mirror = "Deception"
+role = "dps"
+
+[[tree.talent]]
+id = "kinetic_field"
+name = "Kinetic Field"
+fqn = "abl.jedi_consular.skill.infiltration.kinetic_field"
+ability_id = 1776578862252032
+icon = "highenergyclip"
+description = "Dealing critical damage grants Kinetic Field, increasing damage reduction by 3% for # seconds. Stacks up to 3 times."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "stalker_s_swiftness"
+name = "Stalker's Swiftness"
+fqn = "abl.jedi_consular.skill.utility.stalkers_swiftness"
+ability_id = 3980923582283776
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3980923582284038, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "celerity"
+name = "Celerity"
+fqn = "tal.jedi_consular.skill.utility.celerity"
+ability_id = 3414451755679744
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "cloak_of_resilience"
+name = "Cloak of Resilience"
+fqn = "tal.jedi_consular.skill.utility.cloak_of_resilience"
+ability_id = 3414524770123776
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "judgement"
+name = "Judgement"
+fqn = "tal.jedi_consular.skill.infiltration.judgement"
+ability_id = 3224532596817920
+icon = "twirl"
+description = "Increases all damage dealt to targets below 30% of max health by 5%. Additionally, reduces the Force consumed by Spinning Strike by 10."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cleaving_cut"
+name = "Cleaving Cut"
+fqn = "abl.jedi_consular.cleaving_cut"
+ability_id = 4323357029826560
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { ability = 4323357029826560, via = "cast" },
+  { effect = 4323357029826874, via = "own_effect" },
+  { effect = 4323357029826887, via = "own_effect" },
+  { effect = 4323357029826926, via = "own_effect" },
+  { effect = 4323357029826944, via = "own_effect" },
+  { effect = 4323357029826954, via = "own_effect" },
+  { effect = 4323357029826964, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_lift"
+name = "Force Lift"
+fqn = "abl.jedi_consular.force_lift"
+ability_id = 3488187754217472
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to # seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 3488187754217472, via = "cast" },
+  { effect = 3488187754217794, via = "own_effect" },
+  { effect = 3488187754217802, via = "own_effect" },
+  { effect = 3488187754217812, via = "own_effect" },
+  { effect = 3488187754217820, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "resilience"
+name = "Resilience"
+fqn = "abl.jedi_consular.resilience"
+ability_id = 812822560768000
+icon = "aegis"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 812822560768000, via = "cast" },
+  { effect = 812822560768000, via = "own_effect" },
+  { effect = 2271612497822004, via = "name" },
+]
+
+[[tree.talent]]
+id = "shadow_s_mark"
+name = "Shadow's Mark"
+fqn = "tal.jedi_consular.skill.infiltration.shadows_mark"
+ability_id = 3224536891785216
+icon = "linetheshot"
+description = "Shadow Strike sunders its target for 45 seconds. Sundered targets have their armor reduced by 20%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "kinetic_surge"
+name = "Kinetic Surge"
+fqn = "abl.jedi_consular.skill.utility.kinetic_surge"
+ability_id = 4574320558866432
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4574320558866432, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.jedi_consular.skill.utility.force_phase"
+ability_id = 4563256723111936
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4563256723111936, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.jedi_consular.skill.utility.lambaste"
+ability_id = 3414511885221888
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "psychokinetic_blast"
+name = "Psychokinetic Blast"
+fqn = "abl.jedi_consular.skill.infiltration.psychokinetic_blast"
+ability_id = 3401425119870976
+icon = "abl_jc_sh_psychokinetic_blast"
+description = "Blasts the target with the psychokinetic power of the Force for # kinetic damage. Standard and weak targets are additionally stunned for #. Replaces Project."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "fracturing_force"
+name = "Fracturing Force"
+fqn = "tal.jedi_consular.skill.infiltration.fracturing_force"
+ability_id = 3588702873845760
+icon = "shad_uti_fracturing_force"
+description = "Activating Shadow Stride builds 3 Breaching Shadows."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "potent_shadows"
+name = "Potent Shadows"
+fqn = "abl.jedi_consular.skill.infiltration.potent_shadows"
+ability_id = 3257376211730432
+icon = "agonizingsaber"
+description = "Force Potency and Shadow Stride build 3 Breaching Shadows, and exiting combat or activating Force Cloak in combat reduces the active cooldown of Force Potency by 60 seconds. Additionally, the critical damage dealt by Shadow Strike is increased by 30%."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "intangible_spirit"
+name = "Intangible Spirit"
+fqn = "abl.jedi_consular.skill.utility.intangible_spirit"
+ability_id = 4150703639494656
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+level = 51
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "sturdiness"
+name = "Sturdiness"
+fqn = "tal.jedi_consular.skill.utility.sturdiness"
+ability_id = 3414516180189184
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 812719481553192, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.jedi_consular.skill.utility.fade"
+ability_id = 3414481820450816
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "infiltration_tactics"
+name = "Infiltration Tactics"
+fqn = "abl.jedi_consular.skill.infiltration.infiltration_tactics"
+ability_id = 813037309132800
+icon = "lunge"
+description = "Direct damage attacks grant Infiltration Tactics, causing your next Shadow Strike to deal 25% more damage and consume 75% less Force. This effect cannot occur more than once every 8 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "low_slash"
+name = "Low Slash"
+fqn = "abl.jedi_consular.skill.infiltration.low_slash"
+ability_id = 1962349082705920
+icon = "lowslash"
+description = "Slashes the target low, dealing # weapon damage and incapacitating the target for # seconds. Damage causes this effect to end prematurely."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "applied_force"
+name = "Applied Force"
+fqn = "tal.jedi_consular.skill.applied_force"
+ability_id = 3429089004224512
+icon = "penetratedefenses"
+description = "Increases the damage dealt by Double Strike, Whirling Blow, Clairvoyant Strike, and Serenity Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "far_sight_instruments"
+name = "Far-Sight Instruments"
+fqn = "abl.jedi_consular.skill.infiltration.mods.passive.far_sigh_instruments"
+ability_id = 4543834880999424
+icon = "sinshad_light_engine_rep"
+description = "Critically hitting with Clairvoyant Strike or a direct Force attack generates 10 Force and heals you by 1% of your max health. This effect cannot occor more than once per second."
+level = 43
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "battle_readiness"
+name = "Battle Readiness"
+fqn = "abl.jedi_consular.battle_readiness"
+ability_id = 979849543942144
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. Lasts # seconds. The triggered healing cannot occur more than once per second."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 979849543942144, via = "cast" },
+  { effect = 979849543942144, via = "own_effect" },
+  { effect = 979849543942440, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "critical_augur"
+name = "Critical Augur"
+fqn = "abl.jedi_consular.skill.infiltration.mods.passive.critical_augur"
+ability_id = 4543830586032128
+icon = "sinshad_light_critical_rep"
+description = "Force spending melee attacks now benefit from Force Potency and consume its stacks. You deal additional kinetic damage to targets you critically hit with melee attacks. This effect cannot happen more than once every 6 seconds."
+level = 43
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "profundity"
+name = "Profundity"
+fqn = "abl.jedi_consular.skill.infiltration.profundity"
+ability_id = 813058783969280
+icon = "jkforcesensitiveorphan"
+description = "Your Shadow Technique restores 9 Force over # seconds when it deals damage to an enemy target. This effect cannot occur more than once every 12 seconds. In addition, Whirling Blow and Cleaving Cut build charges of Clairvoyance and Force Breach causes its target to become vulnerable for # seconds. Vulnerable targets take 5% more damage from Force attacks."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "visionary_defense"
+name = "Visionary Defense"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier3.visionary_defense"
+ability_id = 4543860650803200
+icon = "upgrade_buff"
+description = "Clairvoyance stacks built by Clairvoyant Strike increases your damage reduction by 5% per stack. In addition, Clairvoyant Strike slows its target by 50% for 6 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543860650803462, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "vision_engine"
+name = "Vision Engine"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier3.vision_engine"
+ability_id = 4543864945770496
+icon = "upgrade_damageDirect_force"
+description = "Clairvoyance stacks built by Clairvoyant Strike increases your critical hit chance by 10% per stack."
+level = 39
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "potent_perception"
+name = "Potent Perception"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier3.potent_perception"
+ability_id = 4543856355835904
+icon = "upgrade_cooldown"
+description = "Clairvoyant Strike deals 10% more damage and reduces the cooldown of Force Potency by 5 seconds whenever it deals damage."
+level = 39
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "clairvoyant_strike"
+name = "Clairvoyant Strike"
+fqn = "abl.jedi_consular.skill.infiltration.clairvoyant_strike"
+ability_id = 980042817470464
+icon = "inspiringstrike"
+description = "Strikes the target twice, dealing # weapon damage with each hit. Each use of this ability builds Clairvoyance, which gives Project a 50% chance to automatically trigger your Shadow Technique off of its normal rate limit. Stacks up to 2 times. Replaces Double Strike."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "circling_shadows"
+name = "Circling Shadows"
+fqn = "abl.jedi_consular.skill.infiltration.circling_shadows"
+ability_id = 2014421266202624
+icon = "rapidshots"
+description = "Double Strike, Whirling Blow, Clairvoyant Strike, Vaulting Slash, Shadow Strike, and Spinning Strike grant Circling Shadows, reducing the Force cost of your next Project or Psychokinetic Blast by 25%. Stacks up to 2 times. In addition, Project and Psychokinetic Blast have a 50% chance to attack the target twice, with the second attack dealing half damage. This second attack cannot trigger Shadow Technique."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "upheaval"
+name = "Upheaval"
+fqn = "tal.jedi_consular.skill.infiltration.upheaval"
+ability_id = 3414318611693568
+icon = "upheaval"
+description = "Project and Psychokinetic Blast have a 50% chance to attack the target twice, with the second attack dealing half damage. This second attack cannot trigger Shadow Technique."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shadow_spike"
+name = "Shadow Spike"
+fqn = "abl.jedi_consular.skill.mods.tier1.shadow_spike"
+ability_id = 4543783341391872
+icon = "lunge"
+description = "Dealing damage with Shadow Strike from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+level = 27
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_wave"
+name = "Force Wave"
+fqn = "abl.jedi_consular.force_wave"
+ability_id = 3414095273394176
+icon = "shockwave"
+description = "Deals # kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 27
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 3414095273394176, via = "cast" },
+  { effect = 3414095273394444, via = "own_effect" },
+  { effect = 3414095273394452, via = "own_effect" },
+  { effect = 3414095273394460, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.jedi_consular.skill.mods.tier1.force_magnetism"
+ability_id = 4543779046424576
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "absolver"
+name = "Absolver"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier2.absolver"
+ability_id = 4543847765901312
+icon = "upgrade_critChance"
+description = "Killing an enemy within 3 seconds of dealing damage with Vaulting Slash resets the cooldown of all damaging abillities and increases your critical hit chance by 40% for 6 seconds."
+level = 23
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543847765901576, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "penetrating_slash"
+name = "Penetrating Slash"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier2.penetrating_slash"
+ability_id = 4543843470934016
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the armor penetration and critical hit chance of Vaulting Slash by 20%."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "energized_blade"
+name = "Energized Blade"
+fqn = "abl.jedi_consular.skill.infiltration.mods.tier2.energized_blade"
+ability_id = 4543839175966720
+icon = "upgrade_damageAdd_energy"
+description = "The cooldown of Vaulting Slash is reduced by 6 seconds whenever you critically hit with a direct Force attack. Vaulting Slash costs 10 additional Force."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "masked_assault"
+name = "Masked Assault"
+fqn = "abl.jedi_consular.skill.infiltration.masked_assault"
+ability_id = 1776540207546368
+icon = "disappear"
+description = "Shadow Strike grants # seconds of Shadow's Respite. While Shadow's Respite is active, all damage taken is reduced by 15%."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shadow_s_respite"
+name = "Shadow's Respite"
+fqn = "tal.jedi_consular.skill.infiltration.shadows_respite"
+ability_id = 3449691962343424
+icon = "jkwilderfugitive"
+description = "Shadow's Respite increases Force regeneration by 25% and reduces damage taken by 20% for 15 seconds when triggered. Shadow's Respite is active while in stealth mode or for 15 seconds after leaving stealth or activating Shadow Strike."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_potency"
+name = "Force Potency"
+fqn = "abl.jedi_consular.force_potency"
+ability_id = 3428015262400512
+icon = "agonizingsaber"
+description = "Grants 2 charges of Force Potency, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "force_breach"
+name = "Force Breach"
+fqn = "abl.jedi_consular.skill.infiltration.force_breach_shadow"
+ability_id = 4056665330548736
+icon = "disable"
+description = "Unleash your Breaching Shadows, dealing # internal damage. This damage scales up with each stack of Breaching Shadows."
+level = 15
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "vaulting_slash"
+name = "Vaulting Slash"
+fqn = "abl.jedi_consular.skill.infiltration.vaulting_slash"
+ability_id = 3915738863632384
+icon = "abl_jc_sh_vaulting_slash"
+description = "Lash the target with an acrobatic strike, dealing # weapon damage. Only usable from stealth or within 15 seconds of performing a critical strike."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "shadow_technique"
+name = "Shadow Technique"
+fqn = "abl.jedi_consular.skill.infiltration.shadow_technique"
+ability_id = 979819479171072
+icon = "shadowtechnique"
+description = "Utilize a shadow technique, giving your melee attacks a 50% chance to deal # internal damage and build 1 Breaching Shadow. Breaching Shadows stack up to 3 times and increase the damage dealt by your next Force Breach. This effect cannot occur more than once every 6 seconds. Replaces Force Technique."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "vaulting_slash_proc"
+name = "Vaulting Slash Proc"
+fqn = "abl.jedi_consular.skill.infiltration.vaulting_slash_proc"
+ability_id = 3975030887153664
+icon = "abl_jc_sh_vaulting_slash"
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "harmonics"
+name = "Harmonics"
+fqn = "abl.jedi_consular.skill.infiltration.harmonics"
+ability_id = 4543963730018304
+icon = "sunderingassault"
+description = "Force Potency grants 1 additional charge when activated."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "containment"
+name = "Containment"
+fqn = "tal.jedi_consular.skill.utility.containment"
+ability_id = 3414022258950144
+icon = "levitated"
+description = "If your Force Lift breaks early from damage, the target is stunned for 2 seconds. In addition, Force Lift activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "deep_impact"
+name = "Deep Impact"
+fqn = "tal.jedi_consular.skill.infiltration.deep_impact"
+ability_id = 3223553344274432
+icon = "shrapnelburst"
+description = "Increases the critical strike damage dealt by Force Breach and Psychokinetic Blast by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "prevalling_strikes"
+name = "Prevalling Strikes"
+fqn = "tal.jedi_consular.skill.infiltration.prevalling_strikes"
+ability_id = 3414327201628160
+icon = "abl_jc_sh_prevailing_strikes"
+description = "Increases the damage dealt by Whirling Blow by 5% and Clairvoyant Strike and Vaulting Slash by 20%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "whirling_edge"
+name = "Whirling Edge"
+fqn = "tal.jedi_consular.skill.infiltration.whirling_edge"
+ability_id = 3224541186752512
+icon = "abl_sijc_assh_whirling_edge"
+description = "Increases your armor penetration by 10% and increases the critical chance of Whirling Blow by 15% and its critical damage bonus by 30%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "KineticCombat"
+class = "Shadow"
+mirror = "Darkness"
+role = "tank"
+
+[[tree.talent]]
+id = "shadow_wrap"
+name = "Shadow Wrap"
+fqn = "abl.jedi_consular.skill.combat.shadow_wrap"
+ability_id = 3220744435662848
+icon = "stealthbackstab"
+description = "Exiting stealth instantly grants 4 stacks of Shadow Protection. In addition, Double Strike, Whirling Blow, Spinning Strike, and Shadow Stride grant Shadow Wrap, which makes your next Shadow Strike consume 50% less Force and deal damage as if you are behind the target regardless of your actual positioning. This effect cannot occur more than once every 10 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "stalker_s_swiftness"
+name = "Stalker's Swiftness"
+fqn = "abl.jedi_consular.skill.utility.stalkers_swiftness"
+ability_id = 3980923582283776
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3980923582284038, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "celerity"
+name = "Celerity"
+fqn = "tal.jedi_consular.skill.utility.celerity"
+ability_id = 3414451755679744
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "cloak_of_resilience"
+name = "Cloak of Resilience"
+fqn = "tal.jedi_consular.skill.utility.cloak_of_resilience"
+ability_id = 3414524770123776
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "harnessed_shadows"
+name = "Harnessed Shadows"
+fqn = "abl.jedi_consular.skill.combat.harnessed_shadows"
+ability_id = 2312839888896000
+icon = "sonicboom"
+description = "Project and Slow Time grant Harnessed Shadows, which makes the next Cascading Debris used uninterruptible and immune to pushback. In addition, each stack increases the damage dealt by your next Cascading Debris by 15%. Stacks up to 3 times. At 3 stacks, each tick of Cascading Debris grants Shadow Protection, which increases damage reduction by 1%. Shadow Protection stacks up to 4 times and lasts # seconds."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cleaving_cut"
+name = "Cleaving Cut"
+fqn = "abl.jedi_consular.cleaving_cut"
+ability_id = 4323357029826560
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { ability = 4323357029826560, via = "cast" },
+  { effect = 4323357029826874, via = "own_effect" },
+  { effect = 4323357029826887, via = "own_effect" },
+  { effect = 4323357029826926, via = "own_effect" },
+  { effect = 4323357029826944, via = "own_effect" },
+  { effect = 4323357029826954, via = "own_effect" },
+  { effect = 4323357029826964, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_wave"
+name = "Force Wave"
+fqn = "abl.jedi_consular.force_wave"
+ability_id = 3414095273394176
+icon = "shockwave"
+description = "Deals # kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 3414095273394176, via = "cast" },
+  { effect = 3414095273394444, via = "own_effect" },
+  { effect = 3414095273394452, via = "own_effect" },
+  { effect = 3414095273394460, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_lift"
+name = "Force Lift"
+fqn = "abl.jedi_consular.force_lift"
+ability_id = 3488187754217472
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to # seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 3488187754217472, via = "cast" },
+  { effect = 3488187754217794, via = "own_effect" },
+  { effect = 3488187754217802, via = "own_effect" },
+  { effect = 3488187754217812, via = "own_effect" },
+  { effect = 3488187754217820, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "pulsating_force"
+name = "Pulsating Force"
+fqn = "abl.jedi_consular.skill.combat.pulsating_force"
+ability_id = 3974549850816512
+icon = "abl_jc_sh_PulsatingForce"
+description = "Deflection grants Pulsating Force, causing all enemies within 8 meters to deal 15% less Force and tech damage. This effect lasts for the duration of Deflection. Additionally, damage dealt by Force Breach and Slow Time is increased by 30%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "kinetic_surge"
+name = "Kinetic Surge"
+fqn = "abl.jedi_consular.skill.utility.kinetic_surge"
+ability_id = 4574320558866432
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4574320558866432, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.jedi_consular.skill.utility.force_phase"
+ability_id = 4563256723111936
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4563256723111936, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.jedi_consular.skill.utility.lambaste"
+ability_id = 3414511885221888
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_pull"
+name = "Force Pull"
+fqn = "abl.jedi_consular.skill.combat.force_pull"
+ability_id = 2453757765877760
+icon = "forcePull"
+description = "Uses the Force to draw the target in, instantly pulling it to your location and generating a high amount of threat. Does not work against targets in cover."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "double_bladed_saber_tactics"
+name = "Double-bladed Saber Tactics"
+fqn = "abl.jedi_consular.skill.combat.double_bladed_saber_tactics"
+ability_id = 3536793899106304
+icon = "powerswing"
+description = "Increases your melee and ranged defense by 4%. Additionally, whenever you successfully shield, parry, or deflect an attack, you recover 4% of your total Force and increase the damage dealt by your next Force Breach by 75%. This effect cannot occur more than once a second and does not stack. In addition, when you shield, parry, or deflect an attack, the active cooldown of Resilience is reduced by 1 second. This effect cannot occur more than once a second."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "rapid_recovery"
+name = "Rapid Recovery"
+fqn = "abl.jedi_consular.skill.combat.rapid_recovery"
+ability_id = 980614048120832
+icon = "feint"
+description = "Increases the amount of Force recovered by Double-bladed Saber Tactics by 100%. In addition, when you shield, parry, or deflect an attack, the active cooldown of Resilience is reduced by 1 second. This effect cannot occur more than once a second."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "intangible_spirit"
+name = "Intangible Spirit"
+fqn = "abl.jedi_consular.skill.utility.intangible_spirit"
+ability_id = 4150703639494656
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+level = 51
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "resilience"
+name = "Resilience"
+fqn = "abl.jedi_consular.resilience"
+ability_id = 812822560768000
+icon = "aegis"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 51
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "sturdiness"
+name = "Sturdiness"
+fqn = "tal.jedi_consular.skill.utility.sturdiness"
+ability_id = 3414516180189184
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 812719481553192, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.jedi_consular.skill.utility.fade"
+ability_id = 3414481820450816
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "particle_acceleration"
+name = "Particle Acceleration"
+fqn = "abl.jedi_consular.skill.combat.particle_acceleration"
+ability_id = 981172393869312
+icon = "chaffflare"
+description = "Damage dealt by Double Strike, Shadow Strike, and Whirling Blow have a 30% chance and Spinning Strike has a 100% chance to finish the cooldown on Project and make your next Project cost 15 less Force and automatically critically hit. Accelerated Projects that consume a charge of Force Potency deal an additional 50% critical damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "slow_time"
+name = "Slow Time"
+fqn = "abl.jedi_consular.skill.combat.slow_time"
+ability_id = 981503106351104
+icon = "attackslowed"
+description = "Slows the passage of time for up to 8 targets, dealing # kinetic damage, slowing the movement speed of all affected targets by 30% for # seconds, and weakening them for # seconds. Weakened targets deal 5% less melee and ranged damage. Does not damage sleeping, lifted, or incapacitated enemies. Generates a high amount of threat."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "applied_force"
+name = "Applied Force"
+fqn = "tal.jedi_consular.skill.applied_force"
+ability_id = 3429089004224512
+icon = "penetratedefenses"
+description = "Increases the damage dealt by Double Strike, Whirling Blow, Clairvoyant Strike, and Serenity Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "potent_defense"
+name = "Potent Defense"
+fqn = "abl.jedi_consular.skill.combat.mods.passive.potent_defense"
+ability_id = 4543920780345344
+icon = "sinshad_purging_defense_rep"
+description = "Consuming a charge of Force Potency grants you and nearby allies Potent Defense, increasing damage reduction by 5% per stack. Potent Defense stacks up to 3 times and lasts # seconds."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543920780345622, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "battle_readiness"
+name = "Battle Readiness"
+fqn = "abl.jedi_consular.battle_readiness"
+ability_id = 979849543942144
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. Lasts # seconds. The triggered healing cannot occur more than once per second."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 979849543942144, via = "cast" },
+  { effect = 979849543942144, via = "own_effect" },
+  { effect = 979849543942440, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "light_forces"
+name = "Light Forces"
+fqn = "abl.jedi_consular.skill.combat.mods.passive.light_forces"
+ability_id = 4543912190410752
+icon = "sinshad_dark_forces_rep"
+description = "Each time you deal damage to a target you have mind controlled you restore 2 Force and heal for 2% of your maximum health."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "kinetic_bulwark"
+name = "Kinetic Bulwark"
+fqn = "tal.jedi_consular.skill.combat.kinetic_bulwark"
+ability_id = 3414258482151424
+icon = "handdeflect"
+description = "Consuming a charge of Kinetic Ward increases shield absorption by 1%. Stacks up to 10 times. This effect lasts for 20 seconds or until Kinetic Ward is reactivated. In addition, shielding an attack while Kinetic Ward is active has a 20% chance to restore a charge and increase its active duration by 1 second."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "gloom_ward"
+name = "Gloom Ward"
+fqn = "abl.jedi_consular.skill.combat.mods.tier3.gloom_ward"
+ability_id = 4543955140083712
+icon = "upgrade_addAOE"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Mass Mind Control is reduced by 2 seconds. If Kinetic Ward is broken by damage it deals # damage to nearby targets, generates a high amount of threat and finishes the cooldowns of Force Breach and Slow Time."
+level = 39
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "dusk_ward"
+name = "Dusk Ward"
+fqn = "abl.jedi_consular.skill.combat.mods.tier3.dusk_ward"
+ability_id = 4543950845116416
+icon = "upgrade_increaseThreat"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Force Cloak is reduced by 2 seconds. If Kinetic Ward is broken by damage it reduces the accuracy of all nearby enemies by 20% for 6 seconds."
+level = 39
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543950845116700, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "twilight_ward"
+name = "Twilight Ward"
+fqn = "abl.jedi_consular.skill.combat.mods.tier3.twilight_ward"
+ability_id = 4543959435051008
+icon = "upgrade_damageDirect_force"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Force Potency is decreased by 2 seconds. If Kinetic Ward is broken by damage it grants 1 charge of Force Potency to you."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543959435051280, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "kinetic_ward"
+name = "Kinetic Ward"
+fqn = "abl.jedi_consular.skill.combat.kinetic_ward"
+ability_id = 980828796485632
+icon = "abl_jc_sh_KineticWard"
+description = "Erects a kinetic ward with 15 charges that increases your shield chance by 18% for # seconds. Each time you successfully shield, Kinetic Ward loses 1 charge. Does not break Stealth."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "one_with_the_force"
+name = "One with the Force"
+fqn = "tal.jedi_consular.skill.combat.one_with_the_force"
+ability_id = 3223527574470656
+icon = "energydrain"
+description = "Increases the rate at which your Force regenerates by 30% and increases internal and elemental damage reduction by 10%."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "energized_project"
+name = "Energized Project"
+fqn = "abl.jedi_consular.skill.combat.mods.tier1.energized_project"
+ability_id = 4543925075312640
+icon = "sorcsage_overloaded_strike_rep"
+description = "Project's critical hit damage is increased by 50% and dealing damage with Project extends the duration of mind control by 3 seconds to targets already affected by your mind control."
+level = 27
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "spinning_kick"
+name = "Spinning Kick"
+fqn = "abl.jedi_consular.spinning_kick"
+ability_id = 966818613166080
+icon = "spinningKick"
+description = "Performs a spin kick that deals # kinetic damage and stuns the target for # seconds. Standard and weak enemies are additionally knocked down. Only usable in stealth mode."
+level = 27
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 966818613166080, via = "cast" },
+  { effect = 966818613166336, via = "own_effect" },
+  { effect = 966818613166345, via = "own_effect" },
+  { effect = 966818613166422, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.jedi_consular.skill.mods.tier1.force_magnetism"
+ability_id = 4543779046424576
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "chained_cascade"
+name = "Chained Cascade"
+fqn = "abl.jedi_consular.skill.combat.mods.tier2.chained_cascade"
+ability_id = 4543937960214528
+icon = "upgrade_increaseTargets"
+description = "Cascading Debris pummels nearby targets each time it deals damage."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "antagonizing_debris"
+name = "Antagonizing Debris"
+fqn = "abl.jedi_consular.skill.combat.mods.tier2.antagonizing_debris"
+ability_id = 4543929370279936
+icon = "upgrade_damageAdd_kinetic"
+description = "Increases the damage, critical hit chance, and threat generated by Cascading Debris by 10%."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_breach"
+name = "Force Breach"
+fqn = "abl.jedi_consular.skill.combat.force_breach_combat"
+ability_id = 4056656740614144
+icon = "disable"
+description = "Strikes up to 8 nearby enemies with shattering force, dealing # internal damage and generating a high amount of threat."
+level = 23
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "kinetic_cascade"
+name = "Kinetic Cascade"
+fqn = "abl.jedi_consular.skill.combat.mods.tier2.kinetic_cascade"
+ability_id = 4543946550149120
+icon = "upgrade_damageDirect_force"
+description = "Cascading Debris deals 20% more damage to targets you have mind controlled and restores 5 Force whenever it deals damage to them."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "psychokinesis"
+name = "Psychokinesis"
+fqn = "tal.jedi_consular.skill.combat.psychokinesis"
+ability_id = 3414219827445760
+icon = "abl_jc_sh_psychokinesis"
+description = "The effects of your Force Breach ability are modified, and Force Breach causes its targets to become unsteady for 45 seconds. Unsteady targets have their melee and ranged accuracy reduced by 5%. In addition, Whirling Blow deals 15% more damage to Unsteady targets."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_potency"
+name = "Force Potency"
+fqn = "abl.jedi_consular.force_potency"
+ability_id = 3428015262400512
+icon = "agonizingsaber"
+description = "Grants 2 charges of Force Potency, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "cascading_debris"
+name = "Cascading Debris"
+fqn = "abl.jedi_consular.skill.combat.cascading_debris"
+ability_id = 3414228417380352
+icon = "abl_jc_sh_cascading_debris"
+description = "Deals # kinetic damage to the target and consumes 40 Force over the duration of the channel. Slows the movement speed of the target by 50% and stuns weak or standard enemies while channeled. This ability can be channeled while moving."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "combat_technique"
+name = "Combat Technique"
+fqn = "abl.jedi_consular.combat_technique"
+ability_id = 979806594269184
+icon = "callontheforce"
+description = "Utilize a combat technique, giving your melee attacks a 50% chance to deal # internal damage and generate additional threat. Reduces all damage dealt by 10%, but increases armor rating by 150%, shield chance by 15%, threat generation by 200%, accuracy by 10%, and damage reduction by 5%. Replaces Force Technique."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "guard"
+name = "Guard"
+fqn = "abl.jedi_consular.guard"
+ability_id = 1780006246154240
+icon = "abl_jc_sh_guard"
+description = "While active, the guarded player takes 5% less damage and generates 25% less threat. In addition, so long as you remain within 15 meters of the guarded player, 50% of all incoming damage from enemy players is transferred back to you."
+level = 1
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "mental_fortitude"
+name = "Mental Fortitude"
+fqn = "abl.jedi_consular.skill.combat.mental_fortitude"
+ability_id = 980592573284352
+icon = "abl_jc_sh_mental_fortitude"
+description = "Increases damage reduction and Endurance by 2% and allows for Spinning Kick to be used out of Stealth mode. Additionally, activating Force Potency grants 30% shield absorption for # seconds."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shadowsight"
+name = "Shadowsight"
+fqn = "abl.jedi_consular.skill.combat.shadowsight"
+ability_id = 967166505517056
+icon = "unleash"
+description = "Increases your Stealth detection level by 5, defense by 2%, and shield absorption by 4%."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "bombardment"
+name = "Bombardment"
+fqn = "tal.jedi_consular.skill.combat.bombardment"
+ability_id = 3223510394601472
+icon = "pileofrubble"
+description = "Project deals 20% more damage and consumes 15 less Force, and Double Strike and Whirling Blow inflict their targets with Trauma, which reduces the healing received from all sources by 20% for 6 seconds."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "containment"
+name = "Containment"
+fqn = "tal.jedi_consular.skill.utility.containment"
+ability_id = 3414022258950144
+icon = "levitated"
+description = "If your Force Lift breaks early from damage, the target is stunned for 2 seconds. In addition, Force Lift activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "elusiveness"
+name = "Elusiveness"
+fqn = "tal.jedi_consular.skill.combat.elusiveness"
+ability_id = 3482720260849664
+icon = "bhoutlaw"
+description = "Increases armor rating by 20% and damage reduction by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "kinetic_bastion"
+name = "Kinetic Bastion"
+fqn = "tal.jedi_consular.skill.combat.kinetic_bastion"
+ability_id = 3588565434892288
+icon = "shad_pass_kinetic_bastion"
+description = "The cooldown of Kinetic Ward is reduced by 5 seconds, the shield chance it provides is increased by an additional 3%, and shielding an attack while it is active has a 20% chance to restore a charge and increase its active duration by 1 second. In addition, Kinetic Bulwark can build 2 additional stacks."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "assassin_shadow.dark_bulwark", add = { catalogue = { max_stacks = 2 } } },
+  { effect = "assassin_shadow.dark_ward_cd", add = { duration_secs = -5.0 } },
+]
+
+[[tree]]
+discipline = "Serenity"
+class = "Shadow"
+mirror = "Hatred"
+role = "dps"
+
+[[tree.talent]]
+id = "atrophying_attacks"
+name = "Atrophying Attacks"
+fqn = "abl.jedi_consular.skill.serenity.atrophying_attacks"
+ability_id = 3588793068158976
+icon = "shad_pass_atrophying_attacks"
+description = "Dealing melee damage increases the critical chance of your damaging periodic effects by 20% for #. In addition, Serenity Strike deals 20% more damage to targets below 30% health and restores 4 Force for each of your active periodic damaging effects on the target, up to 3."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "serene_poise"
+name = "Serene Poise"
+fqn = "tal.jedi_consular.skill.serenity.serene_poise"
+ability_id = 4075567481618432
+icon = "abl_jc_sh_propitious_poise"
+description = "Serenity Strike deals 5% more damage and restores 4 Force for each of your active periodic damaging effects on the target, up to 3."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "stalker_s_swiftness"
+name = "Stalker's Swiftness"
+fqn = "abl.jedi_consular.skill.utility.stalkers_swiftness"
+ability_id = 3980923582283776
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+level = 73
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3980923582284038, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "celerity"
+name = "Celerity"
+fqn = "tal.jedi_consular.skill.utility.celerity"
+ability_id = 3414451755679744
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+level = 73
+column = 2
+kind = "choice"
+default = false
+modifies = [
+  { effect = "inquisitor_consular.jolt_cd", add = { duration_secs = -3.0 } },
+  { effect = "inquisitor_consular.unbreakable_will_cd", add = { duration_secs = -45.0 } },
+  { effect = "inquisitor_consular.force_speed_cd", add = { duration_secs = -7.0 } },
+]
+
+[[tree.talent]]
+id = "cloak_of_resilience"
+name = "Cloak of Resilience"
+fqn = "tal.jedi_consular.skill.utility.cloak_of_resilience"
+ability_id = 3414524770123776
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "aching_mind"
+name = "Aching Mind"
+fqn = "tal.jedi_consular.skill.serenity.aching_mind"
+ability_id = 3450366272208896
+icon = "creepingterror"
+description = "Force in Balance, Squelch, and your periodic damage abilities deal 25% more damage on targets under 30% health."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "cleaving_cut"
+name = "Cleaving Cut"
+fqn = "abl.jedi_consular.cleaving_cut"
+ability_id = 4323357029826560
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing # weapon damage and slowing their movement speed by 50% for 3 seconds."
+level = 68
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { ability = 4323357029826560, via = "cast" },
+  { effect = 4323357029826874, via = "own_effect" },
+  { effect = 4323357029826887, via = "own_effect" },
+  { effect = 4323357029826926, via = "own_effect" },
+  { effect = 4323357029826944, via = "own_effect" },
+  { effect = 4323357029826954, via = "own_effect" },
+  { effect = 4323357029826964, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_lift"
+name = "Force Lift"
+fqn = "abl.jedi_consular.force_lift"
+ability_id = 3488187754217472
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to # seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 3488187754217472, via = "cast" },
+  { effect = 3488187754217794, via = "own_effect" },
+  { effect = 3488187754217802, via = "own_effect" },
+  { effect = 3488187754217812, via = "own_effect" },
+  { effect = 3488187754217820, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "resilience"
+name = "Resilience"
+fqn = "abl.jedi_consular.resilience"
+ability_id = 812822560768000
+icon = "aegis"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for # seconds. Does not break Stealth."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 812822560768000, via = "cast" },
+  { effect = 812822560768000, via = "own_effect" },
+  { effect = 2271612497822004, via = "name" },
+]
+
+[[tree.talent]]
+id = "crush_spirit"
+name = "Crush Spirit"
+fqn = "abl.jedi_consular.skill.serenity.crush_spirit"
+ability_id = 3600552688615424
+icon = "smash"
+description = "Your damaging periodic effects have a 30% chance to trigger Crush Spirit, which finishes the active cooldown on Spinning Strike and makes your next Spinning Strike usable on a target with any health level. This effect cannot occur more than once every #."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "kinetic_surge"
+name = "Kinetic Surge"
+fqn = "abl.jedi_consular.skill.utility.kinetic_surge"
+ability_id = 4574320558866432
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for #. This effect cannot occur more than once every 18 seconds."
+level = 64
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4574320558866432, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_phase"
+name = "Force Phase"
+fqn = "abl.jedi_consular.skill.utility.force_phase"
+ability_id = 4563256723111936
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+level = 64
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4563256723111936, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "lambaste"
+name = "Lambaste"
+fqn = "tal.jedi_consular.skill.utility.lambaste"
+ability_id = 3414511885221888
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+level = 64
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "serenity_strike"
+name = "Serenity Strike"
+fqn = "abl.jedi_consular.skill.serenity.serenity_strike"
+ability_id = 3414395921104896
+icon = "abl_jc_sh_serenity_strike"
+description = "Redistributes life from an enemy, dealing # weapon damage to the target and healing you for 100% of the damage dealt. Replaces Shadow Strike."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "rebounding_force"
+name = "Rebounding Force"
+fqn = "abl.jedi_consular.skill.serenity.rebounding_force"
+ability_id = 3450357682274304
+icon = "reflection"
+description = "Sever Force deals 10% additional damage and when your Force Technique deals damage, it restores 5 Force."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "intangible_spirit"
+name = "Intangible Spirit"
+fqn = "abl.jedi_consular.skill.utility.intangible_spirit"
+ability_id = 4150703639494656
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+level = 51
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "sturdiness"
+name = "Sturdiness"
+fqn = "tal.jedi_consular.skill.utility.sturdiness"
+ability_id = 3414516180189184
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+level = 51
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 812719481553192, via = "name" },
+]
+
+[[tree.talent]]
+id = "fade"
+name = "Fade"
+fqn = "tal.jedi_consular.skill.utility.fade"
+ability_id = 3414481820450816
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+level = 51
+column = 3
+kind = "choice"
+default = false
+modifies = [
+  { effect = "assassin_shadow.force_cloak_cd", add = { duration_secs = -30.0 } },
+  { effect = "assassin_shadow.force_cloak", add = { duration_secs = 5.0 } },
+]
+
+[[tree.talent]]
+id = "drain_mind"
+name = "Drain Mind"
+fqn = "tal.jedi_consular.skill.serenity.drain_mind"
+ability_id = 4557711920332800
+icon = "drainingforce"
+description = "Increases all periodic damage dealt by 15% and increases the life redirected by Force in Balance by 100% and causes Sever Force and Force Technique's Force Breach effect to steal life from enemy targets, healing you for 10% of the damage they deal."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "psychic_absorption"
+name = "Psychic Absorption"
+fqn = "tal.jedi_consular.skill.serenity.psychic_absorption"
+ability_id = 3450336207437824
+icon = "mentalblock"
+description = "Increases the life redirected by Force in Balance and Serenity Strike by 100% and causes Sever Force and Force Technique's Force Breach effect to steal life from enemy targets, healing you for 10% of the damage they deal."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "sever_force"
+name = "Sever Force"
+fqn = "abl.jedi_consular.skill.balance.sever_force"
+ability_id = 813226287693824
+icon = "sacrifice"
+description = "Weakens the target, freezing it in place for # seconds and dealing # internal damage over # seconds. The immobilizing effect cannot occur more than once every # seconds."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "applied_force"
+name = "Applied Force"
+fqn = "tal.jedi_consular.skill.applied_force"
+ability_id = 3429089004224512
+icon = "penetratedefenses"
+description = "Increases the damage dealt by Double Strike, Whirling Blow, Clairvoyant Strike, and Serenity Strike by 5%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "battle_readiness"
+name = "Battle Readiness"
+fqn = "abl.jedi_consular.battle_readiness"
+ability_id = 979849543942144
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for # when their effects are triggered. Lasts # seconds. The triggered healing cannot occur more than once per second."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 979849543942144, via = "cast" },
+  { effect = 979849543942144, via = "own_effect" },
+  { effect = 979849543942440, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "longing_force"
+name = "Longing Force"
+fqn = "abl.jedi_consular.skill.serenity.mods.passive.longing_force"
+ability_id = 4543869240737792
+icon = "sinshad_hunger_force_rep"
+description = "The critical hit chance, critical hit damage, and life stolen of your periodic damage effects is increased by 10%. Whenever you are healed by a Serenity discipline effect, you generate 2 Force."
+level = 43
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "hallowing"
+name = "Hallowing"
+fqn = "abl.jedi_consular.skill.serenity.mods.passive.hallowing"
+ability_id = 4546953027256320
+icon = "sinshad_maliciousness_rep"
+description = "Killing an enemy or activating Force Potency resets the cooldowns of all melee attacks and Squelch and increases their damage by 10% for 20 seconds. Stacks up to 2 times."
+level = 43
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4546953027256580, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_strike"
+name = "Force Strike"
+fqn = "abl.jedi_consular.skill.serenity.force_strike"
+ability_id = 3600556983582720
+icon = "chargedupforce"
+description = "Melee attacks that strike a target affected by your Force Breach grant Force Strike, finishing the cooldown on Squelch and making your next Squelch consume no Force. Additionally, activating Shadow Stride grants Force Strike, but Force Strike cannot occur more than once every 9 seconds."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "destruction_ray"
+name = "Destruction Ray"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier3.destruction_ray"
+ability_id = 4543907895443456
+icon = "upgrade_damageAdd_kinetic"
+description = "Squelch now deals all its periodic damage over 1 second."
+level = 39
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "ensue"
+name = "Ensue"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier3.ensue"
+ability_id = 4543895010541568
+icon = "upgrade_critChance"
+description = "Dealing damage with Squelch applies Ensue to the target, increasing the critical hit chance of your periodic effects by 20%. Lasts for 10 seconds."
+level = 39
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4543895010541568, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "smite"
+name = "Smite"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier3.smite"
+ability_id = 4543899305508864
+icon = "upgrade_increaseTargets"
+description = "Whenever a target affected by your Squelch dies, it bounces to the nearest target, instantly dealing its initial damage and priming the target for being Smited, causing Squelch to deal an additional 25% damage on initial hit."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4543899305509138, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "squelch"
+name = "Squelch"
+fqn = "abl.jedi_consular.skill.serenity.squelch"
+ability_id = 4036075257331712
+icon = "empathy"
+description = "Squelches the target with mighty force, dealing # kinetic damage initially, plus an additional # kinetic damage over # seconds. The target also becomes Vulnerable for # seconds, increasing the damage taken from Force attacks by 5%. Replaces Project."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "force_suppression"
+name = "Force Suppression"
+fqn = "abl.jedi_consular.skill.balance.force_suppression"
+ability_id = 813170453118976
+icon = "forcesuppression"
+description = "Force in Balance now suppresses resistance to the Force, increasing the amount of damage the targets suffer from your next 15 periodic damaging abilities by 15%. Lasts # seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shadow_spike"
+name = "Shadow Spike"
+fqn = "abl.jedi_consular.skill.mods.tier1.shadow_spike"
+ability_id = 4543783341391872
+icon = "lunge"
+description = "Dealing damage with Shadow Strike from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+level = 27
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "force_wave"
+name = "Force Wave"
+fqn = "abl.jedi_consular.force_wave"
+ability_id = 3414095273394176
+icon = "shockwave"
+description = "Deals # kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+level = 27
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 3414095273394176, via = "cast" },
+  { effect = 3414095273394444, via = "own_effect" },
+  { effect = 3414095273394452, via = "own_effect" },
+  { effect = 3414095273394460, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "force_magnetism"
+name = "Force Magnetism"
+fqn = "abl.jedi_consular.skill.mods.tier1.force_magnetism"
+ability_id = 4543779046424576
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "serene_balance"
+name = "Serene Balance"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier2.serene_balance"
+ability_id = 4543886420606976
+icon = "upgrade_damageDirect_force"
+description = "Force in Balance restores 5 Force for each enemy hit and reduces the cooldown of Force Potency by 5 seconds for each hit."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "balancing_field"
+name = "Balancing Field"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier2.balancing_field"
+ability_id = 4543877830672384
+icon = "upgrade_cooldown"
+description = "Force in Balance gains an additional ability charge, allowing it to be used again before going on cooldown. Killing an enemy or activating Force Potency generates one charge."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "pervasive_balance"
+name = "Pervasive Balance"
+fqn = "abl.jedi_consular.skill.serenity.mods.tier2.pervasive_balance"
+ability_id = 4543890715574272
+icon = "upgrade_debuff"
+description = "Force in Balance deals 15% more damage and increases your armor penetration by 12.5% for each target it hits for 10 seconds."
+level = 23
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4543890715574532, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "prolific_justice"
+name = "Prolific Justice"
+fqn = "tal.jedi_consular.skill.serenity.prolific_justice"
+ability_id = 3450065624498176
+icon = "abl_jc_sh_prolific_justice"
+description = "Whirling Blow and Cleaving Cut spread your periodic Force Breach and Sever Force effects to the targets they damage, as long as it damages targets already affected by your Force Breach and Sever Force. In addition, Force in Balance overwhelms its targets for 45 seconds. Overwhelmed targets take 10% more damage from area attacks."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "force_potency"
+name = "Force Potency"
+fqn = "abl.jedi_consular.force_potency"
+ability_id = 3428015262400512
+icon = "agonizingsaber"
+description = "Grants 2 charges of Force Potency, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "force_in_balance"
+name = "Force in Balance"
+fqn = "abl.jedi_consular.skill.balance.force_in_balance"
+ability_id = 2157001295527936
+icon = "twindisciplines"
+description = "Deals # internal damage and redistributes life from affected targets to heal you for 10% of the damage dealt. Strikes up to 8 targets within a 5-meter radius."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "mind_and_body"
+name = "Mind and Body"
+fqn = "tal.jedi_consular.skill.serenity.mind_and_body"
+ability_id = 3450074214432768
+icon = "abl_jc_sh_MindandBody"
+description = "Reduces the damage taken from all periodic effects by 15%. In addition, Mass Mind Control increases your damage reduction by 30% for 6 seconds. Additionally, the critical hit chance of Force Technique is increased by 50%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "potent_serenity"
+name = "Potent Serenity"
+fqn = "abl.jedi_consular.skill.serenity.potent_serenity"
+ability_id = 4543968024985600
+icon = "assassinstraining"
+description = "Critically hitting with periodic damage reduces the cooldown of Force Potency by 2 seconds."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "adjudication"
+name = "Adjudication"
+fqn = "tal.jedi_consular.skill.serenity.adjudication"
+ability_id = 3414387331170304
+icon = "zabrakswordsman"
+description = "Increases the critical strike damage dealt by Double Strike, Spinning Strike, and Serenity Strike by 12% and reduces the Force Cost of Spinning Strike by 3."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "containment"
+name = "Containment"
+fqn = "tal.jedi_consular.skill.utility.containment"
+ability_id = 3414022258950144
+icon = "levitated"
+description = "If your Force Lift breaks early from damage, the target is stunned for 2 seconds. In addition, Force Lift activates instantly."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "force_focus"
+name = "Force Focus"
+fqn = "tal.jedi_consular.skill.serenity.force_focus"
+ability_id = 3602128941613056
+icon = "railshot"
+description = "Force Breach deals 30% more damage, and the critical hit chance of Force Technique is increased by 50%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "mental_potency"
+name = "Mental Potency"
+fqn = "tal.jedi_consular.skill.serenity.mental_potency"
+ability_id = 3602141826514944
+icon = "mentalfocus"
+description = "Reduces the Force cost of Force in Balance by 20."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "mind_quell"
+name = "Mind Quell"
+fqn = "tal.jedi_consular.skill.serenity.mind_quell"
+ability_id = 3450349092339712
+icon = "introspection"
+description = "Increases the damage dealt by Squelch by 20%."
+level = 1
+column = 0
+kind = "core"

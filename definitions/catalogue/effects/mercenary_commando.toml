@@ -1,0 +1,1072 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "mercenary_commando.advanced_targeting"
+name = "Advanced Targeting"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3402086544834560, 3514618982957056], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.advanced_targeting"
+description = "Unload, Blazing Bolts, Rail Shot, and Mag Shot ignore 30% of the target's armor. In addition, the critical chance of Rapid Scan and Emergency Scan are increased by 5%, and critical results with damage and healing abilities increase critical damage and healing by 10% for #."
+
+[[effect]]
+id = "mercenary_commando.chaff_flare_cd"
+name = "Chaff Flare / Diversion Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [814192655335424, 801273393709056], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.bounty_hunter.chaff_flare"
+requires_talent = { Arsenal = "chaff_flare", AssaultSpecialist = "diversion", Bodyguard = "chaff_flare", CombatMedic = "diversion", Gunnery = "diversion", InnovativeOrdnance = "chaff_flare" }
+description = "Reduces threat towards all current enemies, and for # seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+
+[[effect]]
+id = "mercenary_commando.chaff_flare"
+name = "Chaff Flare / Diversion"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814192655335424, 801273393709056], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.chaff_flare"
+requires_talent = { Arsenal = "chaff_flare", AssaultSpecialist = "diversion", Bodyguard = "chaff_flare", CombatMedic = "diversion", Gunnery = "diversion", InnovativeOrdnance = "chaff_flare" }
+description = "Reduces threat towards all current enemies, and for # seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+
+[[effect]]
+id = "mercenary_commando.unshakable"
+name = "Unshakable"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814192655335733, 801273393709342], source = "self", target = "any" }
+icon = 814192655335424
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.chaff_flare"
+requires_talent = { Arsenal = "chaff_flare", AssaultSpecialist = "diversion", Bodyguard = "chaff_flare", CombatMedic = "diversion", Gunnery = "diversion", InnovativeOrdnance = "chaff_flare" }
+description = "Reduces threat towards all current enemies, and for # seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+
+[[effect]]
+id = "mercenary_commando.decoy"
+name = "Decoy"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814192655335739, 801273393709344], source = "self", target = "any" }
+icon = 814192655335424
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.chaff_flare"
+requires_talent = { Arsenal = "chaff_flare", AssaultSpecialist = "diversion", Bodyguard = "chaff_flare", CombatMedic = "diversion", Gunnery = "diversion", InnovativeOrdnance = "chaff_flare" }
+max_stacks = 2
+description = "Reduces threat towards all current enemies, and for # seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+
+[[effect]]
+id = "mercenary_commando.concussion_missile_cd"
+name = "Concussion Missile Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [1681075969458176, 1682579208011776], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.concussion_missile"
+description = "Fires a missile at the target that knocks it out for up to #. Non-player, non-standard and non-weak targets regenerate health rapidly while knocked out. Damage to the target causes this effect to end prematurely."
+
+[[effect]]
+id = "mercenary_commando.death_from_above_cd"
+name = "Death from Above Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [814201245270016, 2292571938226176], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.death_from_above"
+description = "Rains death from above, firing a volley of missiles that deal # kinetic damage over the duration to up to 8 enemies within 5 meters over the duration. Standard and weak targets are knocked down by the blasts. Generates 30 heat over the duration."
+
+[[effect]]
+id = "mercenary_commando.disabling_shot_cd"
+name = "Disabling Shot Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 24.0
+trigger = { type = "cast", ids = [3029313448312832, 3029339218116608], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.disabling_shot"
+description = "Interrupts the target's current action and prevents that ability from being used for 4 seconds."
+
+[[effect]]
+id = "mercenary_commando.electro_net_cd"
+name = "Electro Net Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 90.0
+trigger = { type = "cast", ids = [3066456325488640, 3066473505357824], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.electro_net"
+description = "Fires an electro net at your target, reducing its movement speed by 50% and dealing # energy damage over # seconds. While affected, a target that moves takes 20% more damage from electro net, and this effect can stack up to 5 times, or up to 10 on enemy players. The electro net also hinders the target, preventing the use of high mobility actions and escapes such as charges, vanishes, and speed boosts for # seconds."
+
+[[effect]]
+id = "mercenary_commando.hindered"
+name = "Hindered"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [3066456325488913, 3066473505358102], source = "self", target = "any" }
+icon = 3066456325488640
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.electro_net"
+description = "Fires an electro net at your target, reducing its movement speed by 50% and dealing # energy damage over # seconds. While affected, a target that moves takes 20% more damage from electro net, and this effect can stack up to 5 times, or up to 10 on enemy players. The electro net also hinders the target, preventing the use of high mobility actions and escapes such as charges, vanishes, and speed boosts for # seconds."
+
+[[effect]]
+id = "mercenary_commando.electro_net"
+name = "Electro Net"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [3066456325488640, 3066473505357824], source = "self", target = "any" }
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.electro_net"
+description = "Fires an electro net at your target, reducing its movement speed by 50% and dealing # energy damage over # seconds. While affected, a target that moves takes 20% more damage from electro net, and this effect can stack up to 5 times, or up to 10 on enemy players. The electro net also hinders the target, preventing the use of high mobility actions and escapes such as charges, vanishes, and speed boosts for # seconds."
+
+[[effect]]
+id = "mercenary_commando.tag_and_bag"
+name = "Tag and Bag"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [3066456325489016, 3066473505358172], source = "self", target = "any" }
+icon = 3066456325488640
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.electro_net"
+description = "Fires an electro net at your target, reducing its movement speed by 50% and dealing # energy damage over # seconds. While affected, a target that moves takes 20% more damage from electro net, and this effect can stack up to 5 times, or up to 10 on enemy players. The electro net also hinders the target, preventing the use of high mobility actions and escapes such as charges, vanishes, and speed boosts for # seconds."
+
+[[effect]]
+id = "mercenary_commando.emergency_scan_cd"
+name = "Emergency Scan Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 21.0
+trigger = { type = "cast", ids = [3401128767127552, 3412772423467008], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.emergency_scan"
+description = "Instantly heals a friendly target for #."
+
+[[effect]]
+id = "mercenary_commando.sticky_dart_cd"
+name = "Sticky Dart Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [2288745122365440, 801363588022272], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_dart"
+requires_talent = { Arsenal = "sticky_dart", AssaultSpecialist = "sticky_grenade", Bodyguard = "sticky_dart", CombatMedic = "sticky_grenade", Gunnery = "sticky_grenade", InnovativeOrdnance = "sticky_dart" }
+description = "Fires a dart that will detonate after several seconds. Standard and weak enemies enter a state of panic while the dart is active. When it detonates, the explosion deals # kinetic damage to up to 8 nearby enemies and slows their movement speed by 60% for #. Standard and weak targets are knocked down by the blast."
+
+[[effect]]
+id = "mercenary_commando.sticky_dart"
+name = "Sticky Dart"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 3.4
+trigger = { type = "applied", ids = [2288745122365440, 801363588022272], source = "self", target = "any" }
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_dart"
+requires_talent = { Arsenal = "sticky_dart", AssaultSpecialist = "sticky_grenade", Bodyguard = "sticky_dart", CombatMedic = "sticky_grenade", Gunnery = "sticky_grenade", InnovativeOrdnance = "sticky_dart" }
+description = "Fires a dart that will detonate after several seconds. Standard and weak enemies enter a state of panic while the dart is active. When it detonates, the explosion deals # kinetic damage to up to 8 nearby enemies and slows their movement speed by 60% for #. Standard and weak targets are knocked down by the blast."
+
+[[effect]]
+id = "mercenary_commando.fusion_missile_cd"
+name = "Fusion Missile Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 20.0
+trigger = { type = "cast", ids = [814235605008384, 2297266337480704], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.fusion_missile"
+description = "Fires a fusion missile that detonates on contact, dealing # kinetic damage to up to 8 targets within 8 meters and searing all targets with radiation burns that deal # additional elemental damage over # seconds. Standard and weak targets enter a state of panic from the flames."
+
+[[effect]]
+id = "mercenary_commando.radiation_burns"
+name = "Radiation Burns"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814235605008646, 2297266337480962], source = "self", target = "any" }
+alacrity = true
+icon = 814235605008384
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.fusion_missile"
+description = "Fires a fusion missile that detonates on contact, dealing # kinetic damage to up to 8 targets within 8 meters and searing all targets with radiation burns that deal # additional elemental damage over # seconds. Standard and weak targets enter a state of panic from the flames."
+
+[[effect]]
+id = "mercenary_commando.hydraulic_overrides_cd"
+name = "Hydraulic Overrides / Hold the Line Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 40.0
+trigger = { type = "cast", ids = [3213829538316288, 801303458480128], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.bounty_hunter.hydraulic_overrides"
+description = "Grants # of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+
+[[effect]]
+id = "mercenary_commando.hydraulic_overrides"
+name = "Hydraulic Overrides / Hold the Line"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [3213829538316288, 801303458480128], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.hydraulic_overrides"
+description = "Grants # of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+
+[[effect]]
+id = "mercenary_commando.jet_boost_cd"
+name = "Jet Boost Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 30.0
+trigger = { type = "cast", ids = [814252784877568, 801264803774464], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.jet_boost"
+description = "Blasts 8 nearby enemies back and away. Targets hit by this take # elemental damage and have their movement slowed by 50% for #."
+
+[[effect]]
+id = "mercenary_commando.onboard_aed_cd"
+name = "Onboard AED Cooldown"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 300.0
+trigger = { type = "cast", ids = [2940854301884416, 2940764107571200], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.onboard_aed"
+description = "Shocks and revives an incapacitated ally. This ability is usable while in combat."
+
+[[effect]]
+id = "mercenary_commando.technical_difficulties"
+name = "Technical Difficulties"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 300.0
+trigger = { type = "applied", ids = [2940854301884684, 2940764107571466], source = "self", target = "any" }
+icon = 2940854301884416
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.onboard_aed"
+description = "Shocks and revives an incapacitated ally. This ability is usable while in combat."
+
+[[effect]]
+id = "mercenary_commando.power_surge_cd"
+name = "Power Surge Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [2025218813984768, 1027927407853568], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.power_surge"
+charges = 1
+description = "Your next ability used within # with an activation time will activate instantly and then grant immunity to pushback and interrupts for #."
+
+[[effect]]
+id = "mercenary_commando.power_surge"
+name = "Power Surge"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2025218813984768, 1027927407853568], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.power_surge"
+description = "Your next ability used within # with an activation time will activate instantly and then grant immunity to pushback and interrupts for #."
+
+[[effect]]
+id = "mercenary_commando.unshakable_2"
+name = "Unshakable"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [2025218813985049, 1027927407853842], source = "self", target = "any" }
+icon = 2025218813984768
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.power_surge"
+description = "Your next ability used within # with an activation time will activate instantly and then grant immunity to pushback and interrupts for #."
+
+[[effect]]
+id = "mercenary_commando.responsive_safeguards_cd"
+name = "Responsive Safeguards / Echoing Deterrence Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [4085553280581632, 3985596506701824], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.bounty_hunter.responsive_safeguards"
+requires_talent = { Arsenal = "responsive_safeguards", AssaultSpecialist = "echoing_deterrence", Bodyguard = "responsive_safeguards", CombatMedic = "echoing_deterrence", Gunnery = "echoing_deterrence", InnovativeOrdnance = "responsive_safeguards" }
+description = "Activates an advanced response system that absorbs all incoming direct single target damage for the next #, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+
+[[effect]]
+id = "mercenary_commando.responsive_safeguards"
+name = "Responsive Safeguards / Echoing Deterrence"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4085553280581632, 3985596506701824], source = "self", target = "any" }
+category = "defensive"
+source = "curated"
+ability = "abl.bounty_hunter.responsive_safeguards"
+requires_talent = { Arsenal = "responsive_safeguards", AssaultSpecialist = "echoing_deterrence", Bodyguard = "responsive_safeguards", CombatMedic = "echoing_deterrence", Gunnery = "echoing_deterrence", InnovativeOrdnance = "responsive_safeguards" }
+description = "Activates an advanced response system that absorbs all incoming direct single target damage for the next #, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+
+[[effect]]
+id = "mercenary_commando.rocket_out_cd"
+name = "Rocket Out Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 17.0
+trigger = { type = "cast", ids = [3633465023004672, 3634860887375872], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.rocket_out"
+requires_talent = { Arsenal = "rocket_out", AssaultSpecialist = "propulsion_round", Bodyguard = "rocket_out", CombatMedic = "propulsion_round", Gunnery = "propulsion_round", InnovativeOrdnance = "rocket_out" }
+charges = 1
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.rocket_out"
+name = "Rocket Out"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 1.0
+trigger = { type = "applied", ids = [3633465023004672, 3634860887375872], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.rocket_out"
+requires_talent = { Arsenal = "rocket_out", AssaultSpecialist = "propulsion_round", Bodyguard = "rocket_out", CombatMedic = "propulsion_round", Gunnery = "propulsion_round", InnovativeOrdnance = "rocket_out" }
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.smoke_screen"
+name = "Smoke Screen"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [3633465023004990, 3634860887376142], source = "self", target = "any" }
+icon = 3633465023004672
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.rocket_out"
+requires_talent = { Arsenal = "rocket_out", AssaultSpecialist = "propulsion_round", Bodyguard = "rocket_out", CombatMedic = "propulsion_round", Gunnery = "propulsion_round", InnovativeOrdnance = "rocket_out" }
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.blazing_bolts_cd"
+name = "Blazing Bolts Cooldown"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3394145150304256, 3393522380046336], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.blazing_bolts"
+description = "Fires a continuous blaze of blaster bolts at the target, dealing # weapon damage and generating 16 heat over the duration. Weak and standard enemies caught in the blaze of bolts are stunned for the duration. Requires two blasters. Replaces Unload."
+
+[[effect]]
+id = "mercenary_commando.priming_bolts"
+name = "Priming Bolts"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [3394145150304574, 3393522380046712], source = "self", target = "any" }
+icon = 3394145150304256
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.blazing_bolts"
+max_stacks = 4
+description = "Fires a continuous blaze of blaster bolts at the target, dealing # weapon damage and generating 16 heat over the duration. Weak and standard enemies caught in the blaze of bolts are stunned for the duration. Requires two blasters. Replaces Unload."
+
+[[effect]]
+id = "mercenary_commando.blowback"
+name = "Blowback"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3394153740238848, 3393526675013632], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.blowback"
+description = "Being interrupted grants Blowback, which makes your next Blazing Bolts immune to interruption. This effect cannot occur more than once every 8 seconds."
+
+[[effect]]
+id = "mercenary_commando.heatseeker_missiles_cd"
+name = "Heatseeker Missiles Cooldown"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [814592087293952, 2025880238948352], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.heatseeker_missiles"
+description = "Fires several missiles that deal # kinetic damage. This damage is increased by 25% if the target is affected by your heat signature."
+
+[[effect]]
+id = "mercenary_commando.tracing_residue"
+name = "Tracing Residue"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [814592087294401, 2025880238948665], source = "self", target = "any" }
+icon = 814592087293952
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.heatseeker_missiles"
+description = "Fires several missiles that deal # kinetic damage. This damage is increased by 25% if the target is affected by your heat signature."
+
+[[effect]]
+id = "mercenary_commando.droid_overwatch"
+name = "Droid Overwatch"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4683554462105865, 4684065563214085], source = "self", target = "any" }
+icon = 4683554462105600
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.mods.hunter_killer_droid"
+description = "When Retractable Blade ticks, you gain a stack of Easy Prey. Each stack increases the damage done by your next intial hit with Retractable Blade by 25%. Max stacks 4. This effect can only occur once every 3 seconds."
+
+[[effect]]
+id = "mercenary_commando.priming_shot_cd"
+name = "Priming Shot Cooldown"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [3411372264128512, 3393513790111744], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.priming_shot"
+description = "Fires a priming shot that deals # weapon damage, allowing your next Tracer Missile to activate instantly and marking the target, if it hits. Marked targets take 5% more damage from ranged weapon attacks. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.tracer_beacon"
+name = "Tracer Beacon"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [3411372264128770, 3393513790112002], source = "self", target = "any" }
+icon = 3411372264128512
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.priming_shot"
+description = "Fires a priming shot that deals # weapon damage, allowing your next Tracer Missile to activate instantly and marking the target, if it hits. Marked targets take 5% more damage from ranged weapon attacks. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.marked_physical"
+name = "Marked (Physical)"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3411372264128776, 3393513790112016], source = "self", target = "any" }
+icon = 3411372264128512
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.priming_shot"
+description = "Fires a priming shot that deals # weapon damage, allowing your next Tracer Missile to activate instantly and marking the target, if it hits. Marked targets take 5% more damage from ranged weapon attacks. Requires two blasters."
+
+[[effect]]
+id = "mercenary_commando.high_velocity_supercharged_gas"
+name = "High Velocity Supercharged Gas / High Velocity Supercharged Cell"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [4056536481529856, 4056545071464448], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.skill.arsenal.supercharged_gas_high_velocity"
+description = "Requires and converts 10 stacks of Supercharge to vent 10 heat and increase armor penetration by 15% for #. While active, damage dealt by Tracer Missile, Heatseeker Missiles, Priming Shot, and Blazing Bolts grant two stacks of Supercharged Velocity, increasing alacrity by 1% per stack. This effect cannot occur more than once per second and can stack up to 6 times."
+
+[[effect]]
+id = "mercenary_commando.supercharged_velocity"
+name = "Supercharged Velocity"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4056536481530204, 4056545071464796], source = "self", target = "any" }
+icon = 4056536481529856
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.supercharged_gas_high_velocity"
+max_stacks = 3
+description = "Requires and converts 10 stacks of Supercharge to vent 10 heat and increase armor penetration by 15% for #. While active, damage dealt by Tracer Missile, Heatseeker Missiles, Priming Shot, and Blazing Bolts grant two stacks of Supercharged Velocity, increasing alacrity by 1% per stack. This effect cannot occur more than once per second and can stack up to 6 times."
+
+[[effect]]
+id = "mercenary_commando.tracer_lock"
+name = "Tracer Lock / Charged Barrel"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [994022936018944, 998219119067136], source = "self", target = "any" }
+category = "proc"
+source = "curated"
+ability = "abl.bounty_hunter.skill.arsenal.tracer_lock"
+max_stacks = 5
+description = "Tracer Missile grants two stacks of Tracer Lock, increasing the damage dealt by the next Rail Shot by 6% or reducing the activation time and increasing the healing dealt by the next Rapid Scan by 20% and increasing the critical chance of both abilities by 3% per stack. Stacks up to 5 times."
+
+[[effect]]
+id = "mercenary_commando.heat_signature"
+name = "Heat Signature"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [985140943651080, 1202535008305422], source = "self", target = "any" }
+icon = 985140943650816
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.tracer_missile"
+description = "Launches a missile at the target that deals # kinetic damage, sunders the target, and leaves a Heat Signature on them. Sundered targets have their armor reduced by 20% for # seconds. Heat signatures leave targets vulnerable to Rail Shot and increase the damage they take from Heatseeker Missiles for # seconds. Replaces Power Shot."
+
+[[effect]]
+id = "mercenary_commando.sundered_physical"
+name = "Sundered (Physical)"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [985140943651123, 1202535008305434], source = "self", target = "any" }
+icon = 985140943650816
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.arsenal.tracer_missile"
+description = "Launches a missile at the target that deals # kinetic damage, sunders the target, and leaves a Heat Signature on them. Sundered targets have their armor reduced by 20% for # seconds. Heat signatures leave targets vulnerable to Rail Shot and increase the damage they take from Heatseeker Missiles for # seconds. Replaces Power Shot."
+
+[[effect]]
+id = "mercenary_commando.critical_efficiency"
+name = "Critical Efficiency / Field Triage"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2274799363555328, 2275967594659840], source = "self", target = "any" }
+category = "proc"
+source = "curated"
+ability = "abl.bounty_hunter.skill.bodyguard.critical_efficiency"
+max_stacks = 3
+description = "Activating Rapid Scan grants a charge of Critical Efficiency, which reduces the heat generated by your next Healing Scan by 5. This effect can stack up to 3 charges."
+
+[[effect]]
+id = "mercenary_commando.emergency_response"
+name = "Emergency Response"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3403241891037184, 3393466545471488], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.emergency_response"
+description = "Eliminates the heat generated by Emergency Scan. In addition, activating Emergency Scan grants Emergency Response, which makes your next Healing Scan activate instantly. Lasts # seconds."
+
+[[effect]]
+id = "mercenary_commando.kolto_pods"
+name = "Kolto Pods"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [3394093610696704, 3169260662685696], source = "self", target = "any" }
+category = "hot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.kolto_pods"
+description = "Kolto Missile leaves a pool of kolto that heals allies for # over # seconds."
+
+[[effect]]
+id = "mercenary_commando.invigorated"
+name = "Invigorated"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3394110790566159, 3393457955537162], source = "self", target = "any" }
+icon = 3394110790565888
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.kolto_residue"
+description = "Kolto Missile leaves a residue on up to 8 enemies in its area of impact, reducing movement speed by 50% for 3 seconds. In addition, Healing Scan grants Invigorated to its target, increasing healing received by 3% for # seconds."
+
+[[effect]]
+id = "mercenary_commando.kolto_shell"
+name = "Kolto Shell / Trauma Probe"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 180.0
+trigger = { type = "applied", ids = [985226842996736, 999516199190528], source = "self", target = "player" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.skill.bodyguard.kolto_shell"
+max_stacks = 6
+description = "Deploys a Kolto Shell around the target that has 7 charges and lasts up to 3 minutes. When the target is damaged, Kolto Shell loses 1 charge and heals the target for #. This effect cannot occur more than once every 2.5 seconds. A target may not have more than one Kolto Shell active."
+mechanics = { default_charges = 7, single_instance_per_target = true, refreshed_by = [985226842996736, 999516199190528] }
+
+[[effect]]
+id = "mercenary_commando.shell_shield"
+name = "Shell Shield"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [985226842997040, 999516199190834], source = "self", target = "any" }
+icon = 985226842996736
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.kolto_shell"
+description = "Deploys a Kolto Shell around the target that has 7 charges and lasts up to 3 minutes. When the target is damaged, Kolto Shell loses 1 charge and heals the target for #. This effect cannot occur more than once every 2.5 seconds. A target may not have more than one Kolto Shell active."
+
+[[effect]]
+id = "mercenary_commando.integrated_scanning"
+name = "Integrated Scanning"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4491427690053632, 4561667585212416], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.mods.integrated_scanning"
+requires_talent = { Bodyguard = "integrated_scanning", CombatMedic = "integrated_probes" }
+description = "Activating Healing Scan grants Integrated Scanning for the next #, increasing all healing you do by 5%."
+
+[[effect]]
+id = "mercenary_commando.residual_globules"
+name = "Residual Globules"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4491453459857408, 4547038926602240], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.mods.residual_globules"
+requires_talent = { Bodyguard = "residual_globules", CombatMedic = "residual_globules" }
+description = "Healing a friendly target with Healing Scan leaves behind a Residual Globule for #. A different friendly target can move into the Residual Globule and be healed for #."
+
+[[effect]]
+id = "mercenary_commando.shell_shield_2"
+name = "Shell Shield"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [4498402716942602, 4561689060048896], source = "self", target = "any" }
+icon = 4498402716942336
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.mods.shell_shield"
+requires_talent = { Bodyguard = "shell_shield", CombatMedic = "trauma_shield" }
+description = "When Kolto Shell heals its target, the target will gain a Shell Shield, which lasts up to # and absorbs up to # damage. This effect cannot occur more than once every #."
+
+[[effect]]
+id = "mercenary_commando.shell_shield_3"
+name = "Shell Shield"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 4.5
+trigger = { type = "applied", ids = [4498402716942336, 4561689060048896], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.mods.shell_shield"
+requires_talent = { Bodyguard = "shell_shield", CombatMedic = "trauma_shield" }
+description = "When Kolto Shell heals its target, the target will gain a Shell Shield, which lasts up to # and absorbs up to # damage. This effect cannot occur more than once every #."
+
+[[effect]]
+id = "mercenary_commando.proactive_medicine"
+name = "Proactive Medicine"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [987305607168260, 2040994228863541], source = "self", target = "any" }
+icon = 987305607168000
+category = "hot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.proactive_medicine"
+description = "Emergency Scan applies Proactive Medicine to the target, healing for an additional # over #. Additionally, Progressive Scan grants the Protected effect to targets it heals, increasing their armor by 10% for # seconds."
+
+[[effect]]
+id = "mercenary_commando.protected"
+name = "Protected"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [987305607168264, 2040994228863553], source = "self", target = "any" }
+icon = 987305607168000
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.proactive_medicine"
+description = "Emergency Scan applies Proactive Medicine to the target, healing for an additional # over #. Additionally, Progressive Scan grants the Protected effect to targets it heals, increasing their armor by 10% for # seconds."
+
+[[effect]]
+id = "mercenary_commando.progressive_scan_cd"
+name = "Progressive Scan Cooldown"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3394132265402368, 3393470840438784], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.bodyguard.progressive_scan"
+description = "Heals a friendly target for # over the duration, and heals one new friendly target within 20 meters for # with each tick, healing up to four total targets with the final tick. 28 heat is generated over the channel duration."
+
+[[effect]]
+id = "mercenary_commando.supercharged_kolto_gas"
+name = "Supercharged Kolto Gas / Supercharged Kolto Cell"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4056523596627968, 4056549366431744], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.skill.bodyguard.supercharged_gas_support"
+description = "Requires and converts 10 stacks of Supercharge to vent 10 heat and increase healing done by 5% for #. While active, Healing Scan has no cooldown and generates 5 less heat."
+
+[[effect]]
+id = "mercenary_commando.early_ignition"
+name = "Early Ignition"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4085574755418112, 3964611296493568], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.early_ignition"
+description = "Mag Shot and Power Shot cause targets with a primed Thermal Detonator to combust early, dealing an additional # damage as burn over # seconds."
+
+[[effect]]
+id = "mercenary_commando.innovative_particle_accelerator"
+name = "Innovative Particle Accelerator"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3408219758133248, 3636763557888000], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.innovative_particle_accelerator"
+description = "Power Shot, Unload, and Sweeping Blasters finish the cooldown on Rail Shot and Mag Shot and make the next Rail Shot or Mag Shot generate no heat. This effect cannot occur more than once every 7.0 seconds."
+
+[[effect]]
+id = "mercenary_commando.mag_shot_cd"
+name = "Mag Shot Cooldown"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3394733560823808, 3393762898214912], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.mag_shot"
+description = "Fires a very powerful shot at the target that deals # weapon damage. Requires two blasters. Replaces Rail Shot."
+
+[[effect]]
+id = "mercenary_commando.relentless_ordnance"
+name = "Relentless Ordnance"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4504669074227200, 4574350623637504], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.relentless_ordnance"
+description = "Elemental attacks deal 5% more damage to bleeding targets, and periodic effects deal 30% more damage to targets below 30% max health. In addition, once every 10 seconds, gaining a stack of Supercharge grants Relentless Ordnance, increasing your critical chance by 10% for # seconds."
+
+[[effect]]
+id = "mercenary_commando.bleeding"
+name = "Serrated Bolt"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3418278571540736, 3394707791020290], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.serrated_shot"
+description = "Fires special serrated bolts at the target that deal # weapon damage and cause the target to bleed for # internal damage over # seconds. This bleed marks its target for # seconds. Marked targets take 5% more damage from ranged weapon attacks. Requires two blasters."
+mechanics = { refreshed_by = [
+  { ability = 3418278571540480, on_first_damage = true },
+  { ability = 3394707791020032, on_first_damage = true },
+] }
+
+[[effect]]
+id = "mercenary_commando.marked_physical_2"
+name = "Marked"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3418278571540762], source = "self", target = "any" }
+alacrity = true
+category = "debuff"
+source = "curated"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.serrated_shot"
+description = "Fires special serrated bolts at the target that deal # weapon damage and cause the target to bleed for # internal damage over # seconds. This bleed marks its target for # seconds. Marked targets take 5% more damage from ranged weapon attacks. Requires two blasters."
+mechanics = { refreshed_by = [
+  { ability = 3418278571540480, on_first_damage = true },
+] }
+
+[[effect]]
+id = "mercenary_commando.speed_to_burn"
+name = "Speed to Burn"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3409284910022656, 3414060913655808], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.speed_to_burn"
+description = "Damage dealt by Mag Shot makes your next Power Shot, Serrated Shot, or Rapid Scan activate instantly. This effect cannot occur more than once every 15 seconds."
+
+[[effect]]
+id = "mercenary_commando.surging_shots"
+name = "Surging Shots"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3634474340319232, 3636724903182336], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.surging_shots"
+max_stacks = 10
+description = "Dealing periodic damage grants Surging Shots, increasing the damage dealt by your next Power Shot or Sweeping Blasters by 1%. This effect can stack up to 10 times and lasts up to #."
+
+[[effect]]
+id = "mercenary_commando.volatile_warhead"
+name = "Volatile Warhead"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3408524700811264, 3170720951566336], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.innovative_ordnance.volatile_warhead"
+description = "Dealing periodic damage to a target with less than 30% max health grants Volatile Warhead, which reduces the heat generated by your next Missile Blast by 10, increases the damage it deals by 75%, and causes it to generate two stacks of Supercharge. This effect cannot occur more than once every 12 seconds."
+
+[[effect]]
+id = "mercenary_commando.energy_redoubt"
+name = "Energy Redoubt"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3394840935006476, 3413631416926473], source = "self", target = "any" }
+icon = 3394840935006208
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.energy_rebounder"
+requires_talent = { Arsenal = "energy_rebounder", AssaultSpecialist = "reflexive_shield", Bodyguard = "energy_rebounder", CombatMedic = "reflexive_shield", Gunnery = "reflexive_shield", InnovativeOrdnance = "energy_rebounder" }
+description = "When you take damage, the active cooldown of Energy Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to # seconds and absorbs # damage. This effect cannot occur more than once every 10 seconds."
+
+[[effect]]
+id = "mercenary_commando.improved_vents"
+name = "Improved Vents"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3394763625594880, 3413605647122432], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.improved_vents"
+requires_talent = { Arsenal = "improved_vents", AssaultSpecialist = "cell_capacitor", Bodyguard = "improved_vents", CombatMedic = "cell_capacitor", Gunnery = "cell_capacitor", InnovativeOrdnance = "improved_vents" }
+description = "Vent Heat now immediately vents an additional 15 heat and grants 10% alacrity for # seconds."
+
+[[effect]]
+id = "mercenary_commando.power_barrier"
+name = "Power Barrier"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3394793690365952, 3393964761677824], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.power_barrier"
+requires_talent = { Arsenal = "power_barrier", AssaultSpecialist = "charged_barrier", Bodyguard = "power_barrier", CombatMedic = "charged_barrier", Gunnery = "charged_barrier", InnovativeOrdnance = "power_barrier" }
+max_stacks = 3
+description = "Power Shot and Rapid Scan generate a Power Barrier, which increases damage reduction by 2% per stack for #. Stacks up to 3 times."
+
+[[effect]]
+id = "mercenary_commando.smoke_screen_2"
+name = "Smoke Screen"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [3956828815753216, 3971199776325632], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.smoke_screen"
+description = "Rocket Out generates a Smoke Screen when used, keeping you from being leapt to or pulled and making you immune to interrupts and ability activation pushbacks for the next 4 seconds. In addition, taking melee or Tech damage within 4 seconds of previously using Rocket Out, refreshes its cooldown. These effects cannot occur more than once every 40 seconds."
+
+[[effect]]
+id = "mercenary_commando.supercharge"
+name = "Supercharge"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+trigger = { type = "applied", ids = [3401326335623168, 3408198283296768], source = "self", target = "any" }
+category = "proc"
+source = "curated"
+ability = "abl.bounty_hunter.supercharge"
+max_stacks = 10
+description = "Activating Rapid Shots, Kolto Shot, Power Shot, Tracer Missile, or Rapid Scan generates a stack of Supercharge. While channeled, Recharge and Reload generates stacks of Supercharge. Each stack increases all damage and healing done by 0.1%. Stacks up to 10 times and lasts # seconds."
+mechanics = { is_refreshed_on_modify = true, refresh_scope = "source", refreshed_by = [3392096450904064, 3408262707806208, 814287144615936, 801333523251200] }
+
+[[effect]]
+id = "mercenary_commando.supercharged_celerity_cd"
+name = "Supercharged Celerity Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 300.0
+trigger = { type = "cast", ids = [3409808896032768, 3413304999411712], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.supercharged_celerity"
+requires_talent = { Arsenal = "supercharged_celerity", AssaultSpecialist = "supercharged_celerity", Bodyguard = "supercharged_celerity", CombatMedic = "supercharged_celerity", Gunnery = "supercharged_celerity", InnovativeOrdnance = "supercharged_celerity" }
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts # seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+
+[[effect]]
+id = "mercenary_commando.supercharged_celerity"
+name = "Supercharged Celerity"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3409808896032768, 3413304999411712], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.supercharged_celerity"
+requires_talent = { Arsenal = "supercharged_celerity", AssaultSpecialist = "supercharged_celerity", Bodyguard = "supercharged_celerity", CombatMedic = "supercharged_celerity", Gunnery = "supercharged_celerity", InnovativeOrdnance = "supercharged_celerity" }
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts # seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+
+[[effect]]
+id = "mercenary_commando.exhausted"
+name = "Exhausted"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 300.0
+trigger = { type = "applied", ids = [3409808896033041, 3413304999411987], source = "self", target = "any" }
+icon = 3409808896032768
+category = "self_debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.supercharged_celerity"
+requires_talent = { Arsenal = "supercharged_celerity", AssaultSpecialist = "supercharged_celerity", Bodyguard = "supercharged_celerity", CombatMedic = "supercharged_celerity", Gunnery = "supercharged_celerity", InnovativeOrdnance = "supercharged_celerity" }
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts # seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+
+[[effect]]
+id = "mercenary_commando.supercharged_gas"
+name = "Supercharged Gas / Supercharged Cell"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 16.0
+trigger = { type = "applied", ids = [3401291975884800, 3408202578264064], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.bounty_hunter.supercharged_gas"
+description = "Requires and converts 10 stacks of Supercharge to vent 10 heat, increase periodic damage dealt by 10% for #, and cause the next successful ranged attack on a target affected by your Incendiary Missile's burn to apply Supercharged Burn to the target, which deals # elemental damage over #."
+
+[[effect]]
+id = "mercenary_commando.supercharged_burn"
+name = "Supercharged Burn"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [3401291975885091, 3408202578264346], source = "self", target = "any" }
+alacrity = true
+icon = 3401291975884800
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.supercharged_gas"
+description = "Requires and converts 10 stacks of Supercharge to vent 10 heat, increase periodic damage dealt by 10% for #, and cause the next successful ranged attack on a target affected by your Incendiary Missile's burn to apply Supercharged Burn to the target, which deals # elemental damage over #."
+
+[[effect]]
+id = "mercenary_commando.unload_cd"
+name = "Unload Cooldown"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [814312914419712, 801290573578240], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.unload"
+description = "Unloads your blaster into the target, dealing # weapon damage and generating 24 heat over the duration. Weak and standard enemies caught in the blaster fire are stunned for the duration. Fires both blasters if dual wielding."
+
+[[effect]]
+id = "mercenary_commando.burning_priming_shot"
+name = "Burning (Arsenal)"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4322399252119847], source = "self", target = "any" }
+alacrity = true
+category = "tactical"
+source = "curated"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.ars_gun.dmg_sust_01"
+item = "Burning Shot"
+description = "Priming Shot causes its target to burn. Blazing Bolts, Heatseeker Missiles, and Tracer Missile all tick its damage."
+
+[[effect]]
+id = "mercenary_commando.burning_vortex_bolt"
+name = "Burning (Vortex Bolt)"
+disciplines = ["Arsenal", "Gunnery"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4322399252119861], source = "self", target = "any" }
+alacrity = true
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.ars_gun.dmg_sust_01"
+item = "Burning Shot"
+description = "Priming Shot causes its target to burn. Blazing Bolts, Heatseeker Missiles, and Tracer Missile all tick its damage."
+
+[[effect]]
+id = "mercenary_commando.power_cycle"
+name = "Power Cycle"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4324954757660934], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.utl_dps_01"
+item = "Power Cycle"
+description = "When you use an ability with an activation time with Power Surge, that ability is not put on cooldown."
+
+[[effect]]
+id = "mercenary_commando.power_cycle_2"
+name = "Power Cycle"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4324954757660940], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.utl_dps_01"
+item = "Power Cycle"
+description = "When you use an ability with an activation time with Power Surge, that ability is not put on cooldown."
+
+[[effect]]
+id = "mercenary_commando.jettison"
+name = "Jettison"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [4321733532188672, 4321733532188962], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.utl_move_01"
+item = "Jettison"
+description = "Jet Boost increases your movement speed by 50% for 3 seconds. For each enemy you hit with Jet Boost, the active recharge time for Rocket Out is reduced by 2 seconds."
+
+[[effect]]
+id = "mercenary_commando.missile_back"
+name = "Missile Back"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 0.1
+trigger = { type = "applied", ids = [4321742122123264, 4321742122123532], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.merc_com.utl_stun_01"
+item = "Missile Back"
+description = "Missile Blast knocks its target back and vents 10 heat."
+
+[[effect]]
+id = "mercenary_commando.concentrated_fire"
+name = "Concentrated Fire"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4526697961488384, 4526697961488654], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.mer_com.concentrated_fire"
+item = "Concentrated Fire"
+description = "Activating Supercharged Gas makes your next Rail Shot, Mag Shot, or Emergency Scan critically hit or heal."
+
+[[effect]]
+id = "mercenary_commando.target_eliminator"
+name = "Target Eliminator"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4526813925605376, 4526813925605644], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.mer_com.target_eliminator"
+item = "Target Eliminator"
+description = "Heatseeker Missiles and Serrated Shot increase damage dealt by 2% for # seconds. Cannot occur more than once every 30 seconds."
+
+[[effect]]
+id = "mercenary_commando.kolto_shell_others"
+name = "Other's Kolto Shell / Other's Trauma Probe"
+disciplines = ["Bodyguard", "CombatMedic"]
+duration_secs = 180.0
+trigger = { type = "applied", ids = [985226842996736, 999516199190528], source = "others", target = "player" }
+category = "hot"
+source = "curated"
+mechanics = { single_instance_per_target = true, refreshed_by = [985226842996736, 999516199190528] }
+
+[[effect]]
+id = "mercenary_commando.energy_shield_buff"
+name = "Energy Shield / Reactive Shield (Mercenary)"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [814218425139459, 801329228284194], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+
+[[effect]]
+id = "mercenary_commando.energy_shield_cd"
+name = "Energy Shield / Reactive Shield Cooldown (Mercenary)"
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+duration_secs = 120.0
+trigger = { type = "applied", ids = [814218425139459, 801329228284194], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+mechanics = { duration_rules = [
+  { adjust_duration_secs = -3.0, icd_secs = 1.5, trigger = { type = "damage_received" } },
+] }

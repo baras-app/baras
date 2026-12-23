@@ -1,0 +1,3769 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[tree]]
+discipline = "Concealment"
+class = "Operative"
+mirror = "Scrapper"
+role = "dps"
+
+[[tree.talent]]
+id = "calculated_frenzy"
+name = "Calculated Frenzy"
+fqn = "abl.agent.skill.concealment.calculated_frenzy"
+ability_id = 3202911731449856
+icon = "opportunity"
+description = "Backstab grants Calculated Frenzy, which increases ranged and tech critical chance by 10% for # seconds. In addition, damage dealt by Veiled Strike causes the target to become susceptible for # seconds. Susceptible targets take 5% more damage from tech attacks."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "evasive_imperative"
+name = "Evasive Imperative"
+fqn = "abl.agent.skill.utility.evasive_imperative"
+ability_id = 3402120904572928
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "jarring_strike"
+name = "Jarring Strike"
+fqn = "tal.agent.skill.utility.jarring_strike"
+ability_id = 3440530797101056
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 814789655789952, via = "name" },
+]
+
+[[tree.talent]]
+id = "blow_for_blow"
+name = "Blow for Blow"
+fqn = "tal.agent.skill.utility.blow_for_blow"
+ability_id = 4086137396133888
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+level = 73
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 814811130626362, via = "name" },
+]
+
+[[tree.talent]]
+id = "revealing_weakness"
+name = "Revealing Weakness"
+fqn = "tal.agent.skill.concealment.revealing_weakness"
+ability_id = 4086051496787968
+icon = "abl_ag_op_mutilating_methods"
+description = "Damage dealt by Volatile Substance marks the target with Revealing Weakness, allowing your next Backstab against the target to be useable while face-to-face with the target and treated as though you attacked from stealth."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrate"
+name = "Infiltrate"
+fqn = "abl.agent.infiltrate"
+ability_id = 2144558775271424
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2144558775271424, via = "cast" },
+  { effect = 2144558775271424, via = "own_effect" },
+  { effect = 2144558775271686, via = "own_effect" },
+  { effect = 2144558775271703, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_bang"
+name = "Flash Bang"
+fqn = "abl.agent.flash_bang"
+ability_id = 814819720560640
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 814819720560640, via = "cast" },
+  { effect = 814819720560898, via = "own_effect" },
+  { effect = 814819720560928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "holotraverse"
+name = "Holotraverse"
+fqn = "abl.agent.holotraverse"
+ability_id = 3704525256916992
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3704525256916992, via = "cast" },
+  { effect = 3704525256916992, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "shadow_operative_elite"
+name = "Shadow Operative Elite"
+fqn = "abl.agent.skill.concealment.shadow_operative_elite"
+ability_id = 3202950386155520
+icon = "fadeaway"
+description = "Increases your effective stealth level by 2. In addition, when you activate Exfiltrate, you dodge or resist all incoming attacks for 1.5 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_shield"
+name = "Med Shield"
+fqn = "abl.agent.skill.utility.med_shield"
+ability_id = 3402112314638336
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "endorphin_rush"
+name = "Endorphin Rush"
+fqn = "abl.agent.skill.utility.endorphin_rush"
+ability_id = 3402125199540224
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "evasive_screen"
+name = "Evasive Screen"
+fqn = "tal.agent.skill.utility.evasive_screen"
+ability_id = 3403568308551680
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "veiled_strike"
+name = "Veiled Strike"
+fqn = "abl.agent.skill.concealment.veiled_strike"
+ability_id = 3403456639401984
+icon = "abl_ag_op_veiled_strike"
+description = "Strikes the target for # kinetic damage, granting a Tactical Advantage. Replaces Shiv."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "prey_on_the_weak"
+name = "Prey on the Weak"
+fqn = "tal.agent.skill.concealment.prey_on_the_weak"
+ability_id = 3673859190423552
+icon = "op_pass_prey_on_the_weak"
+description = "Laceration deals 10% more damage to targets affected by your Acid Blade."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrator"
+name = "Infiltrator"
+fqn = "abl.agent.skill.utility.infiltrator"
+ability_id = 3403499589074944
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "advanced_cloaking"
+name = "Advanced Cloaking"
+fqn = "abl.agent.skill.utility.advanced_cloaking"
+ability_id = 3403551128682496
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for # seconds."
+level = 51
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3403551128682496, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+name = "Chem-resistant Inlays"
+fqn = "tal.agent.skill.utility.chem_resistant_inlays"
+ability_id = 3402103724703744
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "acid_blade"
+name = "Acid Blade"
+fqn = "abl.agent.skill.concealment.acid_blade"
+ability_id = 1791387909488640
+icon = "acidblade"
+description = "Coats your instruments in acid, causing Backstab to deal an additional # internal poison damage over # seconds and increase armor penetration by 30% for # seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "volatile_substance"
+name = "Volatile Substance"
+fqn = "abl.agent.skill.concealment.volatile_substance"
+ability_id = 3403448049467392
+icon = "abl_ag_op_volatile_substance"
+description = "Injects a substance into the target that, after settling in for a few seconds, will react when the target takes damage from one of your poisons, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "elite_education"
+name = "Elite Education"
+fqn = "tal.agent.imperial_education"
+ability_id = 3403765877047296
+icon = "iamilitaryofficer"
+description = "Increases the critical chance of Kolto Infusion, Backstab, and Lethal Strike by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "tactical_critical"
+name = "Tactical Critical"
+fqn = "abl.agent.skill.concealment.mods.passive.tactical_critical"
+ability_id = 4474866296160256
+icon = "agesmu_taccrit_7_0_imp"
+description = "Critically hitting with a direct damage attack applies Tactical Critical to you, which increases your critical hit chance by 2% per stack. Stacks up to 5 times and lasts 8 seconds. Activating Stim Boost purges movement based effects and grants 5 stacks of Tactical Critical."
+level = 43
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4474866296160512, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "advanced_stealth"
+name = "Advanced Stealth"
+fqn = "abl.agent.skill.concealment.mods.passive.advanced_stealth"
+ability_id = 4474870591127552
+icon = "agesmu_advanced_stealth_imp"
+description = "Gaining a Tactical Advantage with an attack that breaks stealth applies Active Stealth for # seconds. While you are in Active Stealth your chance to dodge melee and ranged attacks is increased by 200% and your next direct damage attack critically hits. Dealing or taking damage breaks Active Stealth."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474870591127812, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "tactical_overdrive"
+name = "Tactical Overdrive"
+fqn = "abl.agent.tactical_overdrive"
+ability_id = 4309969616764928
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for # seconds."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 4309969616764928, via = "cast" },
+  { effect = 4309969616764928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "culling"
+name = "Culling"
+fqn = "abl.agent.skill.concealment.culling"
+ability_id = 2278269697130496
+icon = "aimboost"
+description = "Increases damage dealt by Laceration and Collateral Strike by 5%. In addition, when Collateral Strike damages a target, you recover 2 energy."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "crippling_throw"
+name = "Crippling Throw"
+fqn = "abl.agent.skill.concealment.mods.tier3.crippling_throw"
+ability_id = 4474853411258368
+icon = "abl_ag_op_crippling_slice"
+description = "Throws a knife at the target, dealing # kinetic damage and immobilizing it, preventing it from moving or turning for # seconds. Grants a Tactical Advantage."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4474853411258368, via = "cast" },
+  { effect = 4474853411258624, via = "own_effect" },
+  { effect = 4474853411258632, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "the_best_defense"
+name = "The Best Defense"
+fqn = "abl.agent.skill.concealment.mods.tier3.best_defense"
+ability_id = 4474862001192960
+icon = "upgrade_debuff"
+description = "Crippling Slice now steals life from the target, healing you for 100% of the damage it deals and causing the target to deal 20% less damage to you for 6 seconds."
+level = 39
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4474862001193216, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "crippling_wounds"
+name = "Crippling Wounds"
+fqn = "abl.agent.skill.concealment.mods.tier3.crippling_wounds"
+ability_id = 4474857706225664
+icon = "upgrade_critChance"
+description = "Crippling Slice causes the next direct damage attack against the target critically hit. This effect lasts 10 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474857706225920, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "crippling_slice"
+name = "Crippling Slice"
+fqn = "abl.agent.skill.concealment.crippling_slice"
+ability_id = 3403443754500096
+icon = "abl_ag_op_crippling_slice"
+description = "Slices the target low for # kinetic damage and immobilizes it, preventing it from moving or turning for # seconds."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "tactical_opportunity"
+name = "Tactical Opportunity"
+fqn = "abl.agent.skill.concealment.tactical_opportunity"
+ability_id = 2278196682686464
+icon = "hiltstrike"
+description = "Collateral Strike immediately re-grants Tactical Advantage when hitting a poisoned target. This effect cannot occur more than once every 10 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.agent.skill.mods.tier1.curbing_strategies"
+ability_id = 4474810461585408
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for #. In addition, Noxious Knives deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4474810461585670, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "debilitate"
+name = "Debilitate"
+fqn = "abl.agent.debilitate"
+ability_id = 814802540691456
+icon = "hamstring"
+description = "Deals # energy damage and stuns the target for # seconds."
+level = 27
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 814802540691456, via = "cast" },
+  { effect = 814802540691712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "quick_countermeasures"
+name = "Quick Countermeasures"
+fqn = "abl.agent.skill.concealment.mods.tier1.quick_countermeasures"
+ability_id = 4474887770996736
+icon = "evasion"
+description = "Reduces the cooldown of Evasion by 15 seconds. While Evasion is active, your movement speed is increased by 100% and the damage you take from area effects is reduced by 60%."
+level = 27
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "potent_brew"
+name = "Potent Brew"
+fqn = "tal.agent.imperial_brew"
+ability_id = 3403465229336576
+icon = "bubblydrink"
+description = "Increases the damage dealt by Corrosive Dart and the healing done by Kolto Probe by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "defensive_stance"
+name = "Defensive Stance"
+fqn = "abl.agent.skill.concealment.mods.tier2.defensive_stance"
+ability_id = 4474844821323776
+icon = "upgrade_buff"
+description = "Dealing damage with Laceration applies a Defensive Stance to you, increasing your damage reduction by 5% per stack. Lasts for # seconds and stacks up to 3 times."
+level = 23
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474844821324039, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "roll_knife"
+name = "Roll Knife"
+fqn = "abl.agent.skill.concealment.mods.tier2.roll_knife"
+ability_id = 4474840526356480
+icon = "upgrade_cooldown"
+description = "Laceration's critical hit chance is increased by 10%. Activating Laceration reduces Stim Boost's cooldown by 10 seconds."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "relentless_blades"
+name = "Relentless Blades"
+fqn = "abl.agent.skill.concealment.mods.tier2.relentless_blades"
+ability_id = 4474836231389184
+icon = "upgrade_damageDirect_weapon"
+description = "Laceration no longer costs energy, deals 10% more damage and slows the target by 50% for 6 seconds."
+level = 23
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474836231389440, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "collateral_strike"
+name = "Collateral Strike"
+fqn = "abl.agent.skill.concealment.collateral_strike"
+ability_id = 2278218157522944
+icon = "stockstrike"
+description = "Laceration triggers a Collateral Strike, dealing # additional kinetic damage. Standard and weak targets are additionally stunned by Collateral Strike."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "preparedness"
+name = "Preparedness"
+fqn = "tal.agent.preparedness"
+ability_id = 3466807407017984
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Evasion will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "laceration"
+name = "Laceration"
+fqn = "abl.agent.skill.concealment.laceration"
+ability_id = 2176972893454336
+icon = "finishingstrikes"
+description = "Executes your Tactical Advantage, lacerating the target for # kinetic damage. Requires and consumes Tactical Advantage."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "stim_boost"
+name = "Stim Boost"
+fqn = "abl.agent.stim_boost"
+ability_id = 2278046358831104
+icon = "stimulants"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "critical_stimulants"
+name = "Critical Stimulants"
+fqn = "tal.agent.skill.concealment.critical_stimulants"
+ability_id = 4476000167526400
+icon = "stimulants"
+description = "Increases your critical hit damage by 20% while Stim Boost is active."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "scouting"
+name = "Scouting"
+fqn = "tal.agent.skill.concealment.scouting"
+ability_id = 3200412060483584
+icon = "tacticalmap"
+description = "Increases your stealth detection level by 5 and chance to dodge by 2%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "skirmisher"
+name = "Skirmisher"
+fqn = "tal.agent.skirmisher"
+ability_id = 3451255330439168
+icon = "defensivecommand"
+description = "Increases the damage dealt by Overload Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Fragmentation Grenade has been increased by 50%, and Fragmentation Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "deadly_toxins"
+name = "Deadly Toxins"
+fqn = "tal.agent.skill.concealment.deadly_toxins"
+ability_id = 4055050422845440
+icon = "virulentpoison"
+description = "Increases the critical chance of Noxious Knives by 15% and its critical damage bonus by 30%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "enhanced_chemicals"
+name = "Enhanced Chemicals"
+fqn = "tal.agent.skill.concealment.enhanced_chemicals"
+ability_id = 3403460934369280
+icon = "abl_ag_op_enhance_chem"
+description = "Increases the damage dealt by and critical chance of Volatile Substance by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "medical_doctor"
+name = "Medical Doctor"
+fqn = "tal.agent.medical_doctor"
+ability_id = 3508868021747712
+icon = "healingscan"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "meticulously_kept_blades"
+name = "Meticulously Kept Blades"
+fqn = "tal.agent.skill.concealment.meticulously_kept_blades"
+ability_id = 3223055128068096
+icon = "trickblades"
+description = "Increases the critical damage dealt by Veiled Strike, Backstab, Volatile Substance, and Laceration by 10%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "surgical_strikes"
+name = "Surgical Strikes"
+fqn = "tal.agent.skill.concealment.surgical_strikes"
+ability_id = 3223059423035392
+icon = "perforatingshot"
+description = "Increases the damage dealt by Veiled Strike and Overload Shot by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "waylay"
+name = "Waylay"
+fqn = "tal.agent.skill.concealment.waylay"
+ability_id = 3223068012969984
+icon = "criticalblade"
+description = "Increases the damage dealt by Backstab by 5% and reduces its energy cost by 5."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Lethality"
+class = "Operative"
+mirror = "Ruffian"
+role = "dps"
+
+[[tree.talent]]
+id = "augmented_toxins"
+name = "Augmented Toxins"
+fqn = "tal.agent.skill.lethality.augmented_toxins"
+ability_id = 4086060086722560
+icon = "abl_ag_op_mordant_susceptibility"
+description = "Lethal Strike grants Augmented Toxins, increasing the critical chance and critical multiplier of your damaging and healing periodic effects by 30% for 6 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "evasive_imperative"
+name = "Evasive Imperative"
+fqn = "abl.agent.skill.utility.evasive_imperative"
+ability_id = 3402120904572928
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "jarring_strike"
+name = "Jarring Strike"
+fqn = "tal.agent.skill.utility.jarring_strike"
+ability_id = 3440530797101056
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 814789655789952, via = "name" },
+]
+
+[[tree.talent]]
+id = "blow_for_blow"
+name = "Blow for Blow"
+fqn = "tal.agent.skill.utility.blow_for_blow"
+ability_id = 4086137396133888
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+level = 73
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 814811130626362, via = "name" },
+]
+
+[[tree.talent]]
+id = "devouring_microbes"
+name = "Devouring Microbes"
+fqn = "tal.agent.skill.lethality.devouring_microbes"
+ability_id = 3223123847544832
+icon = "wither"
+description = "Increases the damage dealt by poison effects by 15% on targets below 30% of max health. In addition, if a target dies with Toxic Blast, it finishes the cooldown of Toxic Blast."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrate"
+name = "Infiltrate"
+fqn = "abl.agent.infiltrate"
+ability_id = 2144558775271424
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2144558775271424, via = "cast" },
+  { effect = 2144558775271424, via = "own_effect" },
+  { effect = 2144558775271686, via = "own_effect" },
+  { effect = 2144558775271703, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_bang"
+name = "Flash Bang"
+fqn = "abl.agent.flash_bang"
+ability_id = 814819720560640
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 814819720560640, via = "cast" },
+  { effect = 814819720560898, via = "own_effect" },
+  { effect = 814819720560928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "holotraverse"
+name = "Holotraverse"
+fqn = "abl.agent.holotraverse"
+ability_id = 3704525256916992
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3704525256916992, via = "cast" },
+  { effect = 3704525256916992, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "quickening"
+name = "Quickening"
+fqn = "abl.agent.skill.lethality.quickening"
+ability_id = 3202812947202048
+icon = "trenchhealer"
+description = "Increases the duration of your Evasion by 1 second and your effective stealth level by 2. In addition, when you activate Exfiltrate, you gain Quickening, which makes your next Kolto Infusion activate instantly, cost no energy, and not require or consume Tactical Advantage. This effect cannot occur more than once every 10 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_shield"
+name = "Med Shield"
+fqn = "abl.agent.skill.utility.med_shield"
+ability_id = 3402112314638336
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "endorphin_rush"
+name = "Endorphin Rush"
+fqn = "abl.agent.skill.utility.endorphin_rush"
+ability_id = 3402125199540224
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "evasive_screen"
+name = "Evasive Screen"
+fqn = "tal.agent.skill.utility.evasive_screen"
+ability_id = 3403568308551680
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "lethal_strike"
+name = "Lethal Strike"
+fqn = "abl.agent.skill.lethality.lethal_strike"
+ability_id = 3403731517308928
+icon = "abl_ag_op_lethal_strike"
+description = "Ambushes an enemy for # kinetic damage and # internal damage. If used while stealthed, deals # kinetic damage, # internal damage, and grants a Tactical Advantage. Replaces Backstab."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "lethal_purpose"
+name = "Lethal Purpose"
+fqn = "abl.agent.skill.lethality.lethal_purpose"
+ability_id = 2291554030977024
+icon = "assassinstraining"
+description = "Reduces the cooldown of Adrenaline Probe by 15 seconds. In addition, dealing damage with a poison effect restores 1 energy."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrator"
+name = "Infiltrator"
+fqn = "abl.agent.skill.utility.infiltrator"
+ability_id = 3403499589074944
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "advanced_cloaking"
+name = "Advanced Cloaking"
+fqn = "abl.agent.skill.utility.advanced_cloaking"
+ability_id = 3403551128682496
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for # seconds."
+level = 51
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 3403551128682496, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+name = "Chem-resistant Inlays"
+fqn = "tal.agent.skill.utility.chem_resistant_inlays"
+ability_id = 3402103724703744
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "acidic_compounds"
+name = "Acidic Compounds"
+fqn = "tal.agent.skill.lethality.acidic_compounds"
+ability_id = 3675280824598528
+icon = "op_pass_acidic_compounds"
+description = "Toxic Blast deals 10% more damage and Corrosive Grenade has a 10% chance to deal its damage twice whenever it harms a target."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "corrosive_microbes"
+name = "Corrosive Microbes"
+fqn = "tal.agent.skill.lethality.corrosive_microbes"
+ability_id = 3427916478152704
+icon = "fungalsample1"
+description = "Corrosive Dart and Corrosive Grenade have a 10% chance to deal their damage twice whenever they harm a target. In addition, Corrosive Grenade makes its targets assailable for 45 seconds. Assailable targets take 7% more elemental and internal damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "toxic_blast"
+name = "Toxic Blast"
+fqn = "abl.agent.skill.lethality.toxic_blast"
+ability_id = 3440831444811776
+icon = "abl_ag_op_toxic_blast"
+description = "Deals # weapon damage and for the next # causes the target to take # additional weapon damage whenever it takes damage from one of your poison effects. Grants a Tactical Advantage."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "elite_education"
+name = "Elite Education"
+fqn = "tal.agent.imperial_education"
+ability_id = 3403765877047296
+icon = "iamilitaryofficer"
+description = "Increases the critical chance of Kolto Infusion, Backstab, and Lethal Strike by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "tactical_stims"
+name = "Tactical Stims"
+fqn = "abl.agent.skill.lethality.mods.passive.tactical_stims"
+ability_id = 4474956490473472
+icon = "agesmu_stim_burst_7_0_imp"
+description = "Stim Boost's cooldown is reduced by 15 seconds. Activating Stim Boost purges movement impairing effects and maxes out your Tactical Advantage."
+level = 43
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "tactical_overdrive"
+name = "Tactical Overdrive"
+fqn = "abl.agent.tactical_overdrive"
+ability_id = 4309969616764928
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for # seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 4309969616764928, via = "cast" },
+  { effect = 4309969616764928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "tactical_offense"
+name = "Tactical Offense"
+fqn = "abl.agent.skill.lethality.mods.passive.tactical_offense"
+ability_id = 4474952195506176
+icon = "agesmu_tac_stims_imp"
+description = "Having a Tactical Advantage increases your critical hit chance and all damage and healing dealt by 5%."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "lethal_proliferation"
+name = "Lethal Proliferation"
+fqn = "tal.agent.skill.lethality.lethal_proliferation"
+ability_id = 3403735812276224
+icon = "op_pass_prey_on_the_weak"
+description = "Toxic Haze spreads your Corrosive Dart to the targets it damages, as long as it damages at least one target already affected by your Corrosive Dart."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "critical_grenade"
+name = "Critical Grenade"
+fqn = "abl.agent.skill.lethality.mods.tier3.critical_grenade"
+ability_id = 4474935015636992
+icon = "upgrade_critChance"
+description = "Corrosive Grenade increases the critical hit chance of your periodic poison effects to targets it affects by 20%."
+level = 39
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "corrosive_refund"
+name = "Corrosive Refund"
+fqn = "abl.agent.skill.lethality.mods.tier3.corrosive_refund"
+ability_id = 4474930720669696
+icon = "upgrade_lessCost_energy"
+description = "Corrosive Grenade refunds 2 energy for each target it hits."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "corrosive_defense"
+name = "Corrosive Defense"
+fqn = "abl.agent.skill.lethality.mods.tier3.corrosive_defense"
+ability_id = 4474939310604288
+icon = "upgrade_damageDirect_tech"
+description = "Corrosive Grenade deals 10% more initial damage and grants 2% damage reduction per target it hits for 10 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474939310604550, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "corrosive_grenade"
+name = "Corrosive Grenade"
+fqn = "abl.agent.skill.lethality.corrosive_grenade"
+ability_id = 1703989619982336
+icon = "stickygrenade"
+description = "Hurls a grenade that spews poisonous acid in a 5-meter radius, dealing # internal poison damage on impact and # internal poison damage over # seconds to up to 8 targets."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "fatality"
+name = "Fatality"
+fqn = "abl.agent.skill.lethality.fatality"
+ability_id = 3202769997529088
+icon = "focusedsights"
+description = "Shiv triggers Fatality, which makes your next Corrosive Assault regrant Tactical Advantage and cost no energy. This effect cannot occur more than once every 10 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.agent.skill.mods.tier1.curbing_strategies"
+ability_id = 4474810461585408
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for #. In addition, Noxious Knives deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474810461585670, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "sly_countermeasures"
+name = "Sly Countermeasures"
+fqn = "abl.agent.skill.lethality.mods.tier1.sly_countermeasures"
+ability_id = 4474896360931328
+icon = "evasion"
+description = "Increases the duration of Evasion by 2 seconds. While Evasion is active, the damage you take from area effects is reduced by 60%."
+level = 27
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "debilitate"
+name = "Debilitate"
+fqn = "abl.agent.debilitate"
+ability_id = 814802540691456
+icon = "hamstring"
+description = "Deals # energy damage and stuns the target for # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 814802540691456, via = "cast" },
+  { effect = 814802540691712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "potent_brew"
+name = "Potent Brew"
+fqn = "tal.agent.imperial_brew"
+ability_id = 3403465229336576
+icon = "bubblydrink"
+description = "Increases the damage dealt by Corrosive Dart and the healing done by Kolto Probe by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "corrosive_return"
+name = "Corrosive Return"
+fqn = "abl.agent.skill.lethality.mods.tier2.corrosive_return"
+ability_id = 4474917835767808
+icon = "upgrade_build_energy"
+description = "If Corrosive Assault would reduce your Tactical Advantage to zero, it is refunded instead. This effect can only occur once every 10 seconds."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "penetrating_strategies"
+name = "Penetrating Strategies"
+fqn = "abl.agent.skill.lethality.mods.tier2.penetrating_strategies"
+ability_id = 4474904950865920
+icon = "upgrade_damageSustained"
+description = "Increaes the armor penetration, critical hit chance, and critical hit damage of Corrosive Assault by 10%."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "corrosive_impair"
+name = "Corrosive Impair"
+fqn = "abl.agent.skill.lethality.mods.tier2.corrosive_impair"
+ability_id = 4474909245833216
+icon = "upgrade_damageDirect_weapon"
+description = "Corrosive Assault deals 10% additional weapon damage and slows the target by 50% for 6 seconds."
+level = 23
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474909245833472, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "license_to_kill"
+name = "License to Kill"
+fqn = "tal.agent.skill.lethality.license_to_kill"
+ability_id = 3223145322381312
+icon = "imperialagent"
+description = "Reduces the energy cost of Corrosive Assault by 5, and causes damage dealt by Shiv to make its target susceptible for 45 seconds. Susceptible targets take 5% more damage from tech attacks."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "preparedness"
+name = "Preparedness"
+fqn = "tal.agent.preparedness"
+ability_id = 3466807407017984
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Evasion will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "corrosive_assault"
+name = "Corrosive Assault"
+fqn = "abl.agent.skill.lethality.corrosive_assault"
+ability_id = 3440822854877184
+icon = "abl_ag_op_corrosive_assault"
+description = "Executes your Tactical Advantage to fire a volley of corrosive shots, dealing # weapon damage and causing your periodic poison effects on the target to also deal damage. Requires and consumes a Tactical Advantage."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "stim_boost"
+name = "Stim Boost"
+fqn = "abl.agent.stim_boost"
+ability_id = 2278046358831104
+icon = "stimulants"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "combat_stims"
+name = "Combat Stims"
+fqn = "abl.agent.skill.lethality.combat_stims"
+ability_id = 2513359027044352
+icon = "stimulants"
+description = "Stim Boost immediately restores 10 energy when activated and grants Revitalizers, restoring 5% of total health every 3 seconds and reducing damage received by 20% for the duration. Additionally reduces the cooldown of Stim Boost by 30 seconds."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "toxic_regulators"
+name = "Toxic Regulators"
+fqn = "tal.agent.skill.lethality.toxic_regulators"
+ability_id = 3428010967433216
+icon = "advanced_shield"
+description = "Your periodic damaging effects don't tick on targets affected by any of your sleep effects. In addition, you always take 30% reduced damage from periodic effects, and your damage reduction is increased by 15% for 6 seconds after Shield Probe ends."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "skirmisher"
+name = "Skirmisher"
+fqn = "tal.agent.skirmisher"
+ability_id = 3451255330439168
+icon = "defensivecommand"
+description = "Increases the damage dealt by Overload Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Fragmentation Grenade has been increased by 50%, and Fragmentation Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "adhesive_corrosives"
+name = "Adhesive Corrosives"
+fqn = "tal.agent.skill.lethality.adhesive_corrosives"
+ability_id = 3427886413381632
+icon = "movementslowed"
+description = "Corrosive Grenade reduces the movement speed of all affected targets by 30% for its full duration."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "cut_down"
+name = "Cut Down"
+fqn = "tal.agent.skill.lethality.cut_down"
+ability_id = 3223110962642944
+icon = "linetheshot"
+description = "Increases the damage dealt by Lethal Strike, Overload Shot, and Noxious Knives by 15%. In addition, Shiv deals 10% more damage to targets affected by your poison effects."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "lethal_dose"
+name = "Lethal Dose"
+fqn = "tal.agent.skill.lethality.lethal_dose"
+ability_id = 3223141027414016
+icon = "creepingterror"
+description = "Increases the critical hit chance of all periodic effects by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "lethal_injectors"
+name = "Lethal Injectors"
+fqn = "tal.agent.skill.lethality.lethal_injectors"
+ability_id = 3465918348787712
+icon = "hypo4"
+description = "Increases the duration of Corrosive Dart by 6 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "agent_smuggler.corrosive_dart", add = { duration_secs = 6.0 } },
+]
+
+[[tree.talent]]
+id = "medical_doctor"
+name = "Medical Doctor"
+fqn = "tal.agent.medical_doctor"
+ability_id = 3508868021747712
+icon = "healingscan"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Medicine"
+class = "Operative"
+mirror = "Sawbones"
+role = "healer"
+
+[[tree.talent]]
+id = "curative_jolt"
+name = "Curative Jolt"
+fqn = "abl.agent.skill.medic.curative_jolt"
+ability_id = 4085828158488576
+icon = "abl_ag_op_curative_swell"
+description = "Kolto Infusion grants Curative Jolt, increasing the critical chance of your next Surgical Probe by 100%. This effect can only occur once every 18 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "evasive_imperative"
+name = "Evasive Imperative"
+fqn = "abl.agent.skill.utility.evasive_imperative"
+ability_id = 3402120904572928
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "jarring_strike"
+name = "Jarring Strike"
+fqn = "tal.agent.skill.utility.jarring_strike"
+ability_id = 3440530797101056
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 814789655789952, via = "name" },
+]
+
+[[tree.talent]]
+id = "toxic_haze"
+name = "Toxic Haze"
+fqn = "abl.agent.skill.medic.toxic_haze_ranged"
+ability_id = 3991184259153920
+icon = "abl_sp_toxic_haze"
+description = "Executes your Tactical Advantage to hurl a canister that fills the target area with poisonous gas, dealing # internal damage to up to 8 enemy targets within 8 meters over #. The haze stuns standard and weak enemies for #. Requires and consumes Tactical Advantage."
+level = 73
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "blow_for_blow"
+name = "Blow for Blow"
+fqn = "tal.agent.skill.utility.blow_for_blow"
+ability_id = 4086137396133888
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+level = 73
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 814811130626362, via = "name" },
+]
+
+[[tree.talent]]
+id = "tactical_medicine"
+name = "Tactical Medicine"
+fqn = "tal.agent.skill.medic.tactical_medicine"
+ability_id = 3402073659932672
+icon = "abl_ag_op_tactical_med"
+description = "Executing a Tactical Advantage with a healing ability increases all healing done by 3% for 6 seconds. In addition, the range of Toxic Haze is increased by 30 meters."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrate"
+name = "Infiltrate"
+fqn = "abl.agent.infiltrate"
+ability_id = 2144558775271424
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2144558775271424, via = "cast" },
+  { effect = 2144558775271424, via = "own_effect" },
+  { effect = 2144558775271686, via = "own_effect" },
+  { effect = 2144558775271703, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_bang"
+name = "Flash Bang"
+fqn = "abl.agent.flash_bang"
+ability_id = 814819720560640
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 814819720560640, via = "cast" },
+  { effect = 814819720560898, via = "own_effect" },
+  { effect = 814819720560928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "holotraverse"
+name = "Holotraverse"
+fqn = "abl.agent.holotraverse"
+ability_id = 3704525256916992
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 3704525256916992, via = "cast" },
+  { effect = 3704525256916992, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "medical_consult"
+name = "Medical Consult"
+fqn = "tal.agent.skill.medic.medical_consult"
+ability_id = 3223231221727232
+icon = "diagnosticscan"
+description = "Increases the critical chance of Kolto Probe by 3%. Additionally, Kolto Infusion makes its target resistant for 45 seconds. Resistant targets have their elemental and internal damage reduction increased by 3%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_shield"
+name = "Med Shield"
+fqn = "abl.agent.skill.utility.med_shield"
+ability_id = 3402112314638336
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "endorphin_rush"
+name = "Endorphin Rush"
+fqn = "abl.agent.skill.utility.endorphin_rush"
+ability_id = 3402125199540224
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "evasive_screen"
+name = "Evasive Screen"
+fqn = "tal.agent.skill.utility.evasive_screen"
+ability_id = 3403568308551680
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "resuscitation_probe"
+name = "Resuscitation Probe"
+fqn = "abl.agent.resuscitation_probe"
+ability_id = 814875555135488
+icon = "resuscitationprobe"
+description = "Summons a droid that revives an incapacitated ally. This ability is usable while in combat."
+level = 60
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "kolto_waves"
+name = "Kolto Waves"
+fqn = "abl.agent.skill.medic.kolto_waves"
+ability_id = 3402082249867264
+icon = "abl_ag_op_kolto_waves"
+description = "Heals up to 8 allies that remain within 8 meters of the targeted area for # health over the channel duration. Depletes 28 energy over the duration of the channel."
+level = 60
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "accomplished_doctor"
+name = "Accomplished Doctor"
+fqn = "tal.agent.skill.medic.accomplished_doctor"
+ability_id = 3223218336825344
+icon = "accomplishedsawbones"
+description = "Increases the critical healing bonus of Kolto Injection and Kolto Infusion by 10%. In addition, healing a target with Surgical Probe or Kolto Infusion will refresh the duration of your Kolto Probe on that target, if that target has 2 stacks of your Kolto Probe."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "infiltrator"
+name = "Infiltrator"
+fqn = "abl.agent.skill.utility.infiltrator"
+ability_id = 3403499589074944
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "advanced_cloaking"
+name = "Advanced Cloaking"
+fqn = "abl.agent.skill.utility.advanced_cloaking"
+ability_id = 3403551128682496
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for # seconds."
+level = 51
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 3403551128682496, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+name = "Chem-resistant Inlays"
+fqn = "tal.agent.skill.utility.chem_resistant_inlays"
+ability_id = 3402103724703744
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "surgical_precision"
+name = "Surgical Precision"
+fqn = "abl.agent.skill.medic.surgical_precision"
+ability_id = 2280533144895488
+icon = "surveyorskit"
+description = "Increases the max stack limit of Tactical Advantage by 1. In addition, Surgical Probe immediately re-grants Tactical Advantage once every 10 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "surgical_probe"
+name = "Surgical Probe"
+fqn = "abl.agent.skill.medic.surgical_probe"
+ability_id = 815240627355648
+icon = "advancedmedicalprobe"
+description = "Executes your Tactical Advantage to summon a probe that instantly heals the target for #. Requires and consumes Tactical Advantage."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "elite_education"
+name = "Elite Education"
+fqn = "tal.agent.imperial_education"
+ability_id = 3403765877047296
+icon = "iamilitaryofficer"
+description = "Increases the critical chance of Kolto Infusion, Backstab, and Lethal Strike by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "stim_burst"
+name = "Stim Burst"
+fqn = "abl.agent.skill.medic.mods.passive.stim_burst"
+ability_id = 4474995145179136
+icon = "agesmu_stim_burst_7_0_imp"
+description = "Activating Stim Boost increases your healing done by 15% for 15 seconds."
+level = 43
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4474995145179136, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "tactical_overdrive"
+name = "Tactical Overdrive"
+fqn = "abl.agent.tactical_overdrive"
+ability_id = 4309969616764928
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for # seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 4309969616764928, via = "cast" },
+  { effect = 4309969616764928, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "tactical_effectiveness"
+name = "Tactical Effectiveness"
+fqn = "abl.agent.skill.medic.mods.passive.tactical_effectiveness"
+ability_id = 4474999440146432
+icon = "agesmu_tac_stims_imp"
+description = "Having a Tactical Advantage increases all damage and healing dealt by 5%."
+level = 43
+column = 3
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "patient_studies"
+name = "Patient Studies"
+fqn = "abl.agent.skill.medic.patient_studies"
+ability_id = 2279936144441344
+icon = "imperialdatapad"
+description = "Increases the speed at which Diagnostic Scan channels by 30%. In addition, critical Diagnostic Scan heals restore 2 energy."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "nanotech_stim"
+name = "Nanotech Stim"
+fqn = "abl.agent.skill.medic.mods.tier3.nanotech_stim"
+ability_id = 4474986555244544
+icon = "upgrade_cooldown"
+description = "For each target affected by Recuperative Nanotech, the cooldown of Stim Boost is reduced by 2 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "nano_mark"
+name = "Nano Mark"
+fqn = "abl.agent.skill.medic.mods.tier3.nano_mark"
+ability_id = 4474982260277248
+icon = "upgrade_damageSustained"
+description = "Initial target of Recuperative Nanotech receives 10% increased healing from you for the duration of Recuperative Nanotech."
+level = 39
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 815232037421565, via = "name" },
+]
+
+[[tree.talent]]
+id = "critical_nanotech"
+name = "Critical Nanotech"
+fqn = "abl.agent.skill.medic.mods.tier3.critical_nanotech"
+ability_id = 4474990850211840
+icon = "upgrade_critChance"
+description = "For each subsequent target affected by Recuperative Nanotech, the critical hit chance of Recuperative Nanotech is increased by 10%."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 815232037421575, via = "name" },
+]
+
+[[tree.talent]]
+id = "recuperative_nanotech"
+name = "Recuperative Nanotech"
+fqn = "abl.agent.skill.medic.recuperative_nano_tech"
+ability_id = 815232037421056
+icon = "recuperativenanotech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "medical_engineering"
+name = "Medical Engineering"
+fqn = "abl.agent.skill.medic.medical_engineering"
+ability_id = 2280052108558336
+icon = "luminescentcells1"
+description = "Each tick of Kolto Waves, Kolto Probe, and Recuperative Nanotech has a 10% chance to grant Tactical Advantage. This effect cannot occur more than once every 6 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.agent.skill.mods.tier1.curbing_strategies"
+ability_id = 4474810461585408
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for #. In addition, Noxious Knives deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4474810461585670, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "clever_countermeasures"
+name = "Clever Countermeasures"
+fqn = "abl.agent.skill.medic.mods.tier1.clever_countermeasures"
+ability_id = 4474965080408064
+icon = "evasion"
+description = "Increases the duration of Evasion by 2 seconds. In addition, activating Evasion grants a Tactical Advantage."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "debilitate"
+name = "Debilitate"
+fqn = "abl.agent.debilitate"
+ability_id = 814802540691456
+icon = "hamstring"
+description = "Deals # energy damage and stuns the target for # seconds."
+level = 27
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 814802540691456, via = "cast" },
+  { effect = 814802540691712, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "potent_brew"
+name = "Potent Brew"
+fqn = "tal.agent.imperial_brew"
+ability_id = 3403465229336576
+icon = "bubblydrink"
+description = "Increases the damage dealt by Corrosive Dart and the healing done by Kolto Probe by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "kolto_stim"
+name = "Kolto Stim"
+fqn = "abl.agent.skill.medic.mods.tier2.kolto_stim"
+ability_id = 4474973670342656
+icon = "upgrade_lessCost_AP"
+description = "Kolto Injection heals for 10% more and when used on yourself grants an additional Tactical Advantage."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "kolto_burst"
+name = "Kolto Burst"
+fqn = "abl.agent.skill.medic.mods.tier2.kolto_burst"
+ability_id = 4474969375375360
+icon = "upgrade_increaseTargets"
+description = "Kolto Injection heals up to 8 allies within 8 meters of you for # when used on yourself."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "reactive_substance"
+name = "Reactive Substance"
+fqn = "abl.agent.skill.medic.mods.tier2.defensive_injection"
+ability_id = 4474977965309952
+icon = "upgrade_buff"
+description = "Kolto Injection applies a reactive substance to the target for # seconds. If the target is dealt damage during this time, they heal for # and the effect is removed. Stacks up to 2 times."
+level = 23
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4474977965309952, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "surprise_surgery"
+name = "Surprise Surgery"
+fqn = "tal.agent.skill.medic.surprise_surgery"
+ability_id = 3443326820810752
+icon = "supriseadvantage"
+description = "Exiting Stealth mode grants 2 stacks of Tactical Advantage. Additionally, Diagnostic Scan can now be channeled while moving."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "preparedness"
+name = "Preparedness"
+fqn = "tal.agent.preparedness"
+ability_id = 3466807407017984
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Evasion will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "kolto_injection"
+name = "Kolto Injection"
+fqn = "abl.agent.skill.medic.kolto_injection"
+ability_id = 3401961990782976
+icon = "koltoinfusion"
+description = "Heals a friendly target for # and grants a Tactical Advantage."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "stim_boost"
+name = "Stim Boost"
+fqn = "abl.agent.stim_boost"
+ability_id = 2278046358831104
+icon = "stimulants"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "surgical_steadiness"
+name = "Surgical Steadiness"
+fqn = "tal.agent.skill.medic.surgical_steadiness"
+ability_id = 3223248401596416
+icon = "firstaid"
+description = "Reduces the pushback suffered while activating healing abilities by 70%, and reduces the threat generated by heals by 10%. In addition, expending all charges of Exfiltrate grants Unshakable for 4 seconds."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "skirmisher"
+name = "Skirmisher"
+fqn = "tal.agent.skirmisher"
+ability_id = 3451255330439168
+icon = "defensivecommand"
+description = "Increases the damage dealt by Overload Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Fragmentation Grenade has been increased by 50%, and Fragmentation Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "incisive_action"
+name = "Incisive Action"
+fqn = "abl.agent.skill.medic.incisive_action"
+ability_id = 2279639791697920
+icon = "cyberneticexperiement"
+description = "Reduces the activation time of Kolto Injection by 0.5 seconds and allows it to grant Tactical Advantage when activated."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "tox_screen"
+name = "Tox Screen"
+fqn = "abl.agent.skill.medic.tox_screen"
+ability_id = 2280447245549568
+icon = "cyborgveteran"
+description = "Toxin Scan now removes negative mental effects and heals the target for #."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "durable_meds"
+name = "Durable Meds"
+fqn = "tal.agent.skill.medic.durable_meds"
+ability_id = 3233741006700544
+icon = "powerednanotech"
+description = "Increases the duration of Recuperative Nanotech by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "operative_scoundrel.recuperative_nanotech", add = { duration_secs = 3.0 } },
+  { effect = "operative_scoundrel.nano_mark", add = { duration_secs = 3.0 } },
+]
+
+[[tree.talent]]
+id = "enduring_kolto"
+name = "Enduring Kolto"
+fqn = "tal.agent.skill.medic.enduring_kolto"
+ability_id = 3673687391731712
+icon = "op_pass_enduring_kolto"
+description = "Increases the duration of Kolto Probe by 3 seconds. Additionally, Stim Boost grants Enduring Kolto when activated, making your next Kolto Infusion or Kolto Injection activate instantly."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "operative_scoundrel.kolto_probe", add = { duration_secs = 3.0 } },
+]
+
+[[tree.talent]]
+id = "medical_doctor"
+name = "Medical Doctor"
+fqn = "tal.agent.medical_doctor"
+ability_id = 3508868021747712
+icon = "healingscan"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "medical_therapy"
+name = "Medical Therapy"
+fqn = "tal.agent.skill.medic.medical_therapy"
+ability_id = 3223235516694528
+icon = "medicalcrate"
+description = "The energy cost of Recuperative Nanotech is reduced by 5, and targets affected by Recuperative Nanotech are Invigorated for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "prognosis_critical"
+name = "Prognosis: Critical"
+fqn = "tal.agent.skill.medic.prognosis_critical"
+ability_id = 3223244106629120
+icon = "emergencystimpak"
+description = "Increases the critical chance of Diagnostic Scan and Kolto Waves by 10%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree]]
+discipline = "Ruffian"
+class = "Scoundrel"
+mirror = "Lethality"
+role = "dps"
+
+[[tree.talent]]
+id = "cut_to_the_quick"
+name = "Cut to the Quick"
+fqn = "tal.smuggler.skill.ruffian.cut_to_the_quick"
+ability_id = 3914141135798272
+icon = "abl_sm_sc_cut_to_the_quick"
+description = "Point Blank Shot grants Cut to the Quick, increasing the critical chance and critical multiplier of your damaging and healing periodic effects by 30% for 6 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "scramble"
+name = "Scramble"
+fqn = "abl.smuggler.skill.utility.scramble"
+ability_id = 3405891885858816
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "back_at_ya"
+name = "Back At Ya"
+fqn = "tal.smuggler.skill.utility.back_at_ya"
+ability_id = 3951683444932608
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 1010159128150312, via = "name" },
+]
+
+[[tree.talent]]
+id = "k_o"
+name = "K.O."
+fqn = "tal.smuggler.skill.utility.knockout"
+ability_id = 3451208085798912
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "cold_blooded"
+name = "Cold Blooded"
+fqn = "tal.smuggler.skill.ruffian.cold_blooded"
+ability_id = 3459836675096576
+icon = "shadowcloak"
+description = "Increases the damage dealt by bleeding effects by 15% on targets below 30% of max health. In addition, if a target dies with Sanguinary Shot, it finishes the cooldown of Sanguinary Shot."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "smuggle"
+name = "Smuggle"
+fqn = "abl.smuggler.smuggle"
+ability_id = 2145168660627456
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2145168660627456, via = "cast" },
+  { effect = 2145168660627456, via = "own_effect" },
+  { effect = 2145168660627714, via = "own_effect" },
+  { effect = 2145168660627741, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_grenade"
+name = "Flash Grenade"
+fqn = "abl.smuggler.flash_grenade"
+ability_id = 807200448577536
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 807200448577536, via = "cast" },
+  { effect = 807200448577792, via = "own_effect" },
+  { effect = 807200448578039, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "trick_move"
+name = "Trick Move"
+fqn = "abl.smuggler.trick_move"
+ability_id = 3675615832047616
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3675615832047616, via = "cast" },
+  { effect = 3675615832047616, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "scurry"
+name = "Scurry"
+fqn = "abl.smuggler.skill.ruffian.scurry"
+ability_id = 3406695044743168
+icon = "trenchhealer"
+description = "Increases the duration of your Dodge by 1 second and your effective stealth level by 2. In addition, when you activate Scamper, you gain Scurry, which makes your next Kolto Pack activate instantly, cost no energy, and not require or consume Upper Hand. This effect cannot occur more than once every 10 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_screen"
+name = "Med Screen"
+fqn = "abl.smuggler.skill.utility.med_screen"
+ability_id = 3405844641218560
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "keep_cool"
+name = "Keep Cool"
+fqn = "abl.smuggler.skill.utility.keep_cool"
+ability_id = 3405861821087744
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "skedaddle"
+name = "Skedaddle"
+fqn = "tal.smuggler.skill.utility.skedaddle"
+ability_id = 3405879000956928
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "point_blank_shot"
+name = "Point Blank Shot"
+fqn = "abl.smuggler.skill.ruffian.point_blank_shot"
+ability_id = 3406802418925568
+icon = "abl_sm_sc_point_blank_shot"
+description = "Blasts an enemy at point-blank range for # kinetic damage and # internal damage. If used while stealthed, deals # kinetic damage, # internal damage, and grants an Upper Hand. Replaces Back Blast."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "fighting_spirit"
+name = "Fighting Spirit"
+fqn = "abl.smuggler.skill.dirty_fighting.fighting_spirit"
+ability_id = 1415805904355328
+icon = "cc_aggressive"
+description = "Reduces the cooldown of Cool Head by 15 seconds. In addition, dealing damage with a bleed effect restores 1 energy."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "flee_the_scene"
+name = "Flee the Scene"
+fqn = "abl.smuggler.skill.utility.flee_the_scene"
+ability_id = 3405848936185856
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for # seconds."
+level = 51
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 3405848936185856, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "sneaky"
+name = "Sneaky"
+fqn = "abl.smuggler.skill.utility.sneaky"
+ability_id = 3405831756316672
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "scar_tissue"
+name = "Scar Tissue"
+fqn = "tal.smuggler.skill.utility.scartissue"
+ability_id = 3405823166382080
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "mortal_wound"
+name = "Mortal Wound"
+fqn = "tal.smuggler.skill.dirty_fighting.mortal_wound"
+ability_id = 3440303163834368
+icon = "disable"
+description = "Vital Shot and Shrap Bomb have a 10% chance to deal their damage twice whenever they harm a target. In addition, Shrap Bomb makes its targets assailable for 45 seconds. Assailable targets take 7% more elemental and internal damage."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "sharpened_materials"
+name = "Sharpened Materials"
+fqn = "tal.smuggler.skill.ruffian.sharpened_materials"
+ability_id = 3676513480212480
+icon = "scound_pass_sharpened_materials"
+description = "Sanguinary Shot deals 10% more damage and Shrap Bomb has a 10% chance to deal its damage twice whenever it harms a target."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "sanguinary_shot"
+name = "Sanguinary Shot"
+fqn = "abl.smuggler.skill.ruffian.sanguinary_shot"
+ability_id = 3459828085161984
+icon = "rupture"
+description = "Deals # weapon damage and for the next # causes the target to take # additional weapon damage whenever it takes damage from one of your bleed effects. Grants an Upper Hand."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "element_of_surprise"
+name = "Element of Surprise"
+fqn = "tal.smuggler.element_of_surprise"
+ability_id = 3464857491865600
+icon = "mirilantrader"
+description = "Increases the critical chance of Kolto Pack, Back Blast, and Point Blank Shot by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "leveraged_offense"
+name = "Leveraged Offense"
+fqn = "abl.smuggler.skill.ruffian.mods.passive.leveraged_offense"
+ability_id = 4525083053785088
+icon = "agesmu_tac_stims_rep"
+description = "Having Upper Hand increases your critical hit chance and all damage and healing dealt by 5%."
+level = 43
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "hot_streak"
+name = "Hot Streak"
+fqn = "abl.smuggler.hot_streak"
+ability_id = 4327347054444544
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for # seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 4327347054444544, via = "cast" },
+  { effect = 4327347054444544, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "artful_cunning"
+name = "Artful Cunning"
+fqn = "abl.smuggler.skill.ruffian.mods.passive.artful_cunning"
+ability_id = 4525087348752384
+icon = "agesmu_advanced_stealth_rep"
+description = "Pugnacity's cooldown is reduced by 15 seconds. Pugnacity purges movement impairing effects and maxes out your Upper Hand."
+level = 43
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "black_market_mods"
+name = "Black Market Mods"
+fqn = "tal.smuggler.skill.ruffian.black_market_mods"
+ability_id = 3406776649121792
+icon = "blastercompetitiontrigger"
+description = "Bushwhack spreads your Vital Shot to the targets it damages, as long as it damages at least one target already affected by your Vital Shot."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shrap_defense"
+name = "Shrap Defense"
+fqn = "abl.smuggler.skill.ruffian.mods.tier3.shrap_defense"
+ability_id = 4525121708490752
+icon = "upgrade_damageDirect_tech"
+description = "Shrap Bomb deals 10% more initial damage and grants 2% damage reduction per target it hits for 10 seconds."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525121708491014, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "critical_bomb"
+name = "Critical Bomb"
+fqn = "abl.smuggler.skill.ruffian.mods.tier3.critical_bomb"
+ability_id = 4525143183327232
+icon = "upgrade_critChance"
+description = "Shrap Bomb increases the critical hit chance of your periodic bleed effects to targets it affects by 20%."
+level = 39
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "explosive_refund"
+name = "Explosive Refund"
+fqn = "abl.smuggler.skill.ruffian.mods.tier3.explosive_refund"
+ability_id = 4525138888359936
+icon = "upgrade_lessCost_energy"
+description = "Shrap Bomb refunds 2 energy for each target it hits."
+level = 39
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "shrap_bomb"
+name = "Shrap Bomb"
+fqn = "abl.smuggler.skill.dirty_fighting.shrap_bomb"
+ability_id = 807698664783872
+icon = "fraggrenade"
+description = "Hurls a bomb that explodes with razor-sharp shrapnel in a 5-meter radius, dealing # internal bleed damage on impact and # internal bleed damage over # seconds to up to 8 targets."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "unfair_advantage"
+name = "Unfair Advantage"
+fqn = "abl.smuggler.skill.ruffian.unfair_advantage"
+ability_id = 3406699339710464
+icon = "rioteer"
+description = "Blaster Whip triggers Unfair Advantage, which makes your next Brutal Shots regrant Upper Hand and cost no energy. This effect cannot occur more than once every 10 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.smuggler.skill.mods.tier1.curbing_strategies"
+ability_id = 4525010039341056
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for #. In addition, Lacerating Blast deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525010039341318, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "sly_surrender"
+name = "Sly Surrender"
+fqn = "abl.smuggler.skill.ruffian.mods.tier1.sly_surrender"
+ability_id = 4525095938686976
+icon = "evasion"
+description = "Increases the duration of Dodge by 2 seconds. While Dodge is active, the damage you take from area effects is reduced by 60%."
+level = 27
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 807277757989134, via = "name" },
+]
+
+[[tree.talent]]
+id = "dirty_kick"
+name = "Dirty Kick"
+fqn = "abl.smuggler.dirty_kick"
+ability_id = 807178973741056
+icon = "dirtyKick"
+description = "Stuns the target for # seconds and deals # kinetic damage."
+level = 27
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 807178973741056, via = "cast" },
+  { effect = 807178973741312, via = "own_effect" },
+  { effect = 807178973741357, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "browbeater"
+name = "Browbeater"
+fqn = "tal.smuggler.browbeater"
+ability_id = 3404070819725312
+icon = "bloomingshot"
+description = "Increases the damage dealt by Vital Shot and the healing done by Slow-release Medpac by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "brutal_impair"
+name = "Brutal Impair"
+fqn = "abl.smuggler.skill.ruffian.mods.tier2.brutal_impair"
+ability_id = 4525100233654272
+icon = "upgrade_damageDirect_weapon"
+description = "Brutal Shots deals 10% additional weapon damage and slows the target by 50% for 6 seconds."
+level = 23
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525100233654534, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "penetrating_strategies"
+name = "Penetrating Strategies"
+fqn = "abl.smuggler.skill.ruffian.mods.tier2.penetrating_strategies"
+ability_id = 4525117413523456
+icon = "upgrade_damageSustained"
+description = "Increases the armor penetration, critical hit chance, and critical hit damage of Brutal Shots by 10%."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "brutal_return"
+name = "Brutal Return"
+fqn = "abl.smuggler.skill.ruffian.mods.tier2.brutal_return"
+ability_id = 4525104528621568
+icon = "upgrade_build_energy"
+description = "If Brutal Shots would reduce your Upper Hand to zero, it is refunded instead. This effect can only occur once every 10 seconds."
+level = 23
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "rough_and_tumble"
+name = "Rough and Tumble"
+fqn = "tal.smuggler.skill.ruffian.rough_and_tumble"
+ability_id = 3406772354154496
+icon = "cc_attack"
+description = "Reduces the energy cost of Brutal Shots by 5, and causes damage dealt by Blaster Whip to make its target susceptible for 45 seconds. Susceptible targets take 5% more damage from tech attacks."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "street_tough"
+name = "Street Tough"
+fqn = "tal.smuggler.street_tough"
+ability_id = 3466923371134976
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Dodge will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "pugnacity"
+name = "Pugnacity"
+fqn = "abl.smuggler.pugnacity"
+ability_id = 2276199522893824
+icon = "combattechnique"
+description = "Psych yourself up, immediately gaining Upper Hand and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "brutal_shots"
+name = "Brutal Shots"
+fqn = "abl.smuggler.skill.ruffian.brutal_shots"
+ability_id = 3406729404481536
+icon = "abl_sm_sc_BrutalShots"
+description = "Exploits Upper Hand to fire a volley of brutal shots, dealing # weapon damage and causing your periodic bleed effects on the target to also deal damage. Requires and consumes Upper Hand."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "concussion"
+name = "Concussion"
+fqn = "tal.smuggler.skill.dirty_fighting.concussion"
+ability_id = 3406673569906688
+icon = "forcedetect"
+description = "Your periodic damaging effects don't tick on targets affected by any of your sleep effects. In addition, you always take 30% reduced damage from periodic effects, and your damage reduction is increased by 15% for 6 seconds after Defense Screen ends."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "pugnacious"
+name = "Pugnacious"
+fqn = "abl.smuggler.skill.ruffian.pugnacious"
+ability_id = 3406686454808576
+icon = "combattechnique"
+description = "Pugnacity immediately restores 10 energy when activated and grants Surprise Comeback, restoring 5% of total health every 3 seconds and reducing damage received by 20% for the duration. Additionally reduces the cooldown of Pugnacity by 30 seconds."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "blasters_blazing"
+name = "Blasters Blazing"
+fqn = "tal.smuggler.blasters_blazing"
+ability_id = 3451259625406464
+icon = "unload"
+description = "Increases the damage dealt by Quick Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Thermal Grenade has been increased by 50%, and Thermal Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "black_market_equipment"
+name = "Black Market Equipment"
+fqn = "tal.smuggler.skill.dirty_fighting.black_market_equipment"
+ability_id = 3224133164859392
+icon = "armament1"
+description = "Increases the critical hit chance of all periodic effects by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "cheap_shots"
+name = "Cheap Shots"
+fqn = "tal.smuggler.skill.ruffian.cheap_shots"
+ability_id = 3510757807357952
+icon = "abl_sm_sc_blkmarket_mods"
+description = "Increases the damage dealt by Quick Shot, Lacerating Blast, and Point Blank Shot by 15%. In addition, Blaster Whip deals 10% more damage to targets affected by your bleed effects."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "defibrillator"
+name = "Defibrillator"
+fqn = "tal.smuggler.defibrillator"
+ability_id = 3508876611682304
+icon = "armortechupgrade1"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "feelin_woozy"
+name = "Feelin' Woozy"
+fqn = "tal.smuggler.skill.dirty_fighting.feelin_woozy"
+ability_id = 3438924479332352
+icon = "forcestun"
+description = "Shrap Bomb reduces the movement speed of all affected targets by 30% for its full duration."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "open_wound"
+name = "Open Wound"
+fqn = "tal.smuggler.skill.dirty_fighting.open_wound"
+ability_id = 3224171819565056
+icon = "perforatingshot"
+description = "Increases the duration of Vital Shot by 6 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "agent_smuggler.corrosive_dart", add = { duration_secs = 6.0 } },
+]
+
+[[tree]]
+discipline = "Sawbones"
+class = "Scoundrel"
+mirror = "Medicine"
+role = "healer"
+
+[[tree.talent]]
+id = "bootlegged_remedy"
+name = "Bootlegged Remedy"
+fqn = "abl.smuggler.skill.sawbones.bootlegged_remedy"
+ability_id = 4085003524767744
+icon = "abl_sm_sc_panacean_punch"
+description = "Kolto Pack grants Bootlegged Remedy, increasing the critical chance of your next Emergency Medpac by 100%. This effect can only occur once every 18 seconds."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "scramble"
+name = "Scramble"
+fqn = "abl.smuggler.skill.utility.scramble"
+ability_id = 3405891885858816
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "back_at_ya"
+name = "Back At Ya"
+fqn = "tal.smuggler.skill.utility.back_at_ya"
+ability_id = 3951683444932608
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 1010159128150312, via = "name" },
+]
+
+[[tree.talent]]
+id = "bushwhack"
+name = "Bushwhack"
+fqn = "abl.smuggler.skill.sawbones.bushwhack_ranged"
+ability_id = 3996475658862592
+icon = "abl_sm_bushwhack"
+description = "Exploits Upper Hand to call in droids that fill the target area with spinning blades, dealing # internal bleed damage to up to 8 enemy targets within 8 meters over #. The blades stun standard and weak enemies for #. Requires and consumes Upper Hand."
+level = 73
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "k_o"
+name = "K.O."
+fqn = "tal.smuggler.skill.utility.knockout"
+ability_id = 3451208085798912
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "bedside_manner"
+name = "Bedside Manner"
+fqn = "tal.smuggler.skill.sawbones.bedside_manner"
+ability_id = 3224236244074496
+icon = "abl_sm_sc_bedside_manner"
+description = "Exploiting an Upper Hand with a healing ability increases all healing done by 3% for 6 seconds. In addition, the range of Bushwhack is increased by 30 meters."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "smuggle"
+name = "Smuggle"
+fqn = "abl.smuggler.smuggle"
+ability_id = 2145168660627456
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2145168660627456, via = "cast" },
+  { effect = 2145168660627456, via = "own_effect" },
+  { effect = 2145168660627714, via = "own_effect" },
+  { effect = 2145168660627741, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_grenade"
+name = "Flash Grenade"
+fqn = "abl.smuggler.flash_grenade"
+ability_id = 807200448577536
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { ability = 807200448577536, via = "cast" },
+  { effect = 807200448577792, via = "own_effect" },
+  { effect = 807200448578039, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "trick_move"
+name = "Trick Move"
+fqn = "abl.smuggler.trick_move"
+ability_id = 3675615832047616
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 3675615832047616, via = "cast" },
+  { effect = 3675615832047616, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "healing_hand"
+name = "Healing Hand"
+fqn = "tal.smuggler.skill.sawbones.healing_hand"
+ability_id = 3224240539041792
+icon = "firstaid"
+description = "Increases the critical chance of Slow-release Medpac by 3%. Additionally, Kolto Pack makes its target resistant for 45 seconds. Resistant targets have their elemental and internal damage reduction increased by 3%."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_screen"
+name = "Med Screen"
+fqn = "abl.smuggler.skill.utility.med_screen"
+ability_id = 3405844641218560
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "keep_cool"
+name = "Keep Cool"
+fqn = "abl.smuggler.skill.utility.keep_cool"
+ability_id = 3405861821087744
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "skedaddle"
+name = "Skedaddle"
+fqn = "tal.smuggler.skill.utility.skedaddle"
+ability_id = 3405879000956928
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "heartrigger_patch"
+name = "Heartrigger Patch"
+fqn = "abl.smuggler.heartrigger_patch"
+ability_id = 807217628446720
+icon = "heartriggerpatch"
+description = "Shocks and revives an incapacitated ally. This ability is usable while in combat."
+level = 60
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "kolto_waves"
+name = "Kolto Waves"
+fqn = "abl.smuggler.skill.sawbones.kolto_waves"
+ability_id = 3406411576901632
+icon = "abl_sm_sc_kolto_waves"
+description = "Heals up to 8 allies that remain within 8 meters of the targeted area for # health over the channel duration. Depletes 28 energy over the duration of the channel."
+level = 60
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "accomplished_sawbones"
+name = "Accomplished Sawbones"
+fqn = "tal.smuggler.skill.sawbones.accomplished_sawbones"
+ability_id = 3224227654139904
+icon = "accomplishedsawbones"
+description = "Increases the critical healing bonus of Underworld Medicine and Kolto Pack by 10%. In addition, healing a target with Emergency Medpac or Kolto Pack will refresh the duration of your Slow-release Medpac on that target, if that target has 2 stacks of your Slow-release Medpac."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "flee_the_scene"
+name = "Flee the Scene"
+fqn = "abl.smuggler.skill.utility.flee_the_scene"
+ability_id = 3405848936185856
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for # seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 3405848936185856, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "sneaky"
+name = "Sneaky"
+fqn = "abl.smuggler.skill.utility.sneaky"
+ability_id = 3405831756316672
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "scar_tissue"
+name = "Scar Tissue"
+fqn = "tal.smuggler.skill.utility.scartissue"
+ability_id = 3405823166382080
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "emergent_emergencies"
+name = "Emergent Emergencies"
+fqn = "abl.smuggler.skill.sawbones.emergent_emergencies"
+ability_id = 2281714260901888
+icon = "mirilanyouthleader"
+description = "Increases the max stack limit of Upper Hand by 1. In addition, Emergency Medpac immediately regrants Upper Hand once every 10 seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "emergency_medpac"
+name = "Emergency Medpac"
+fqn = "abl.smuggler.skill.sawbones.emergency_medpac"
+ability_id = 807518276157440
+icon = "koltoinfusion"
+description = "Exploits Upper Hand to instantly heal the target for #. Requires and consumes Upper Hand."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "element_of_surprise"
+name = "Element of Surprise"
+fqn = "tal.smuggler.element_of_surprise"
+ability_id = 3464857491865600
+icon = "mirilantrader"
+description = "Increases the critical chance of Kolto Pack, Back Blast, and Point Blank Shot by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "healer_s_edge"
+name = "Healer's Edge"
+fqn = "abl.smuggler.skill.sawbones.mods.passive.healers_edge"
+ability_id = 4525233377640448
+icon = "agesmu_tac_stims_rep"
+description = "Having an Upper Hand increases all damage and healing dealt by 5%."
+level = 43
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "in_the_zone"
+name = "In the Zone"
+fqn = "abl.smuggler.skill.sawbones.mods.passive.in_the_zone"
+ability_id = 4525241967575040
+icon = "agesmu_taccrit_7_0_rep"
+description = "Activating Pugnacity increases your healing done by 15% for 15 seconds."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525241967575040, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "hot_streak"
+name = "Hot Streak"
+fqn = "abl.smuggler.hot_streak"
+ability_id = 4327347054444544
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for # seconds."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 4327347054444544, via = "cast" },
+  { effect = 4327347054444544, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "patient_studies"
+name = "Patient Studies"
+fqn = "abl.smuggler.skill.sawbones.patient_studies"
+ability_id = 2281701376000000
+icon = "republicdatapad"
+description = "Increases the speed at which Diagnostic Scan channels by 30%. In addition, critical Diagnostic Scan heals restore 2 energy."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "critical_cloud"
+name = "Critical Cloud"
+fqn = "abl.smuggler.skill.sawbones.mods.tier3.critical_cloud"
+ability_id = 4525491075678208
+icon = "upgrade_critChance"
+description = "For each subsequent target affected by Kolto Cloud, the critical hit chance of Kolto Cloud is increased by 10%."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 1147159994958272, via = "name" },
+]
+
+[[tree.talent]]
+id = "nutrient_rich_technologies"
+name = "Nutrient Rich Technologies"
+fqn = "abl.smuggler.skill.sawbones.mods.tier3.nutrient_tech"
+ability_id = 4525508255547392
+icon = "upgrade_cooldown"
+description = "For each target affected by Kolto Cloud, the cooldown of Pugnacity is reduced by 2 seconds."
+level = 39
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "kolto_mark"
+name = "Kolto Mark"
+fqn = "abl.smuggler.skill.sawbones.mods.tier3.kolto_mark"
+ability_id = 4525503960580096
+icon = "upgrade_damageSustained"
+description = "The initial target of Kolto Cloud receives 10% increased healing from you for the duration of Kolto Cloud."
+level = 39
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 1147159994958264, via = "name" },
+]
+
+[[tree.talent]]
+id = "kolto_cloud"
+name = "Kolto Cloud"
+fqn = "abl.smuggler.skill.sawbones.kolto_cloud"
+ability_id = 1147159994957824
+icon = "recuperativenanotech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "medpac_mastery"
+name = "Medpac Mastery"
+fqn = "abl.smuggler.skill.sawbones.medpac_mastery"
+ability_id = 807544045961216
+icon = "medkit"
+description = "Each tick of Slow-release Medpac, Kolto Cloud, and Kolto Waves has a 10% chance to grant Upper Hand. This effect cannot occur more than once every 6 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.smuggler.skill.mods.tier1.curbing_strategies"
+ability_id = 4525010039341056
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for #. In addition, Lacerating Blast deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4525010039341318, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "clever_surrender"
+name = "Clever Surrender"
+fqn = "abl.smuggler.skill.sawbones.mods.tier1.clever_surrender"
+ability_id = 4525246262542336
+icon = "evasion"
+description = "Increases the duration of Dodge by 2 seconds. In addition, activating Dodge grants an Upper Hand."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "dirty_kick"
+name = "Dirty Kick"
+fqn = "abl.smuggler.dirty_kick"
+ability_id = 807178973741056
+icon = "dirtyKick"
+description = "Stuns the target for # seconds and deals # kinetic damage."
+level = 27
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 807178973741056, via = "cast" },
+  { effect = 807178973741312, via = "own_effect" },
+  { effect = 807178973741357, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "browbeater"
+name = "Browbeater"
+fqn = "tal.smuggler.browbeater"
+ability_id = 3404070819725312
+icon = "bloomingshot"
+description = "Increases the damage dealt by Vital Shot and the healing done by Slow-release Medpac by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "underworld_tactics"
+name = "Underworld Tactics"
+fqn = "abl.smuggler.skill.sawbones.mods.tier2.underworld_tactics"
+ability_id = 4525263442411520
+icon = "upgrade_lessCost_AP"
+description = "Underworld Medicine heals for 10% more and when used on yourself grants an additional Upper Hand."
+level = 23
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "medical_burst"
+name = "Medical Burst"
+fqn = "abl.smuggler.skill.sawbones.mods.tier2.medical_burst"
+ability_id = 4525254852476928
+icon = "upgrade_increaseTargets"
+description = "Underworld Medicine heals up to 8 allies within 8 meters of you for # when used on yourself."
+level = 23
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "reactive_substance"
+name = "Reactive Substance"
+fqn = "abl.smuggler.skill.sawbones.mods.tier2.defensive_medicine"
+ability_id = 4525250557509632
+icon = "upgrade_buff"
+description = "Underworld Medicine applies a reactive substance to the target for # seconds. If the target is dealt damage during this time, they heal for # and the effect is removed. Stacks up to 2 times."
+level = 23
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { effect = 4525250557509632, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "smuggled_med_delivery"
+name = "Smuggled Med Delivery"
+fqn = "tal.smuggler.skill.sawbones.smuggled_med_delivery"
+ability_id = 3456009859235840
+icon = "assaulttech"
+description = "Exiting Stealth grants 2 stacks of Upper Hand. Additionally, Diagnostic Scan can now be channeled while moving."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "street_tough"
+name = "Street Tough"
+fqn = "tal.smuggler.street_tough"
+ability_id = 3466923371134976
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Dodge will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "pugnacity"
+name = "Pugnacity"
+fqn = "abl.smuggler.pugnacity"
+ability_id = 2276199522893824
+icon = "combattechnique"
+description = "Psych yourself up, immediately gaining Upper Hand and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "underworld_medicine"
+name = "Underworld Medicine"
+fqn = "abl.smuggler.skill.sawbones.underworld_medicine"
+ability_id = 3406424461803520
+icon = "underworldmedicine"
+description = "Heals a friendly target for # and grants Upper Hand."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "smuggled_technology"
+name = "Smuggled Technology"
+fqn = "tal.smuggler.skill.sawbones.smuggled_technology"
+ability_id = 3224253423943680
+icon = "medicalcrate"
+description = "Reduces the pushback suffered while activating healing abilities by 70%, and reduces the threat generated by heals by 10%. In addition, expending all charges of Scamper grants Unshakable for 4 seconds."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "blasters_blazing"
+name = "Blasters Blazing"
+fqn = "tal.smuggler.blasters_blazing"
+ability_id = 3451259625406464
+icon = "unload"
+description = "Increases the damage dealt by Quick Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Thermal Grenade has been increased by 50%, and Thermal Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "exploratory_surgery"
+name = "Exploratory Surgery"
+fqn = "abl.smuggler.skill.sawbones.exploratory_surgery"
+ability_id = 1549456696672256
+icon = "shiv"
+description = "Reduces the activation time of Underworld Medicine by 0.5 seconds and allows it to grant Upper Hand when activated."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "psych_meds"
+name = "Psych Meds"
+fqn = "abl.smuggler.skill.sawbones.psych_meds"
+ability_id = 982263315562496
+icon = "lockout"
+description = "Triage now removes negative mental effects and heals the target for #."
+level = 1
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "defibrillator"
+name = "Defibrillator"
+fqn = "tal.smuggler.defibrillator"
+ability_id = 3508876611682304
+icon = "armortechupgrade1"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "homegrown_pharmacology"
+name = "Homegrown Pharmacology"
+fqn = "tal.smuggler.skill.sawbones.homegrown_pharmacology"
+ability_id = 3224244834009088
+icon = "bioanalysis"
+description = "The energy cost of Kolto Cloud is reduced by 5, and targets affected by Kolto Cloud are Invigorated for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "prognosis_critical"
+name = "Prognosis: Critical"
+fqn = "tal.smuggler.skill.sawbones.prognosis_critical"
+ability_id = 3256740556570624
+icon = "emergencystimpak"
+description = "Increases the critical chance of Diagnostic Scan and Kolto Waves by 10%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "prolonged_prescription"
+name = "Prolonged Prescription"
+fqn = "tal.smuggler.skill.sawbones.prolonged_prescription"
+ability_id = 3676174177796096
+icon = "scound_pass_prolonged_prescription"
+description = "Increases the duration of Slow-release Medpac by 3 seconds. Additionally, Pugnacity grants Prolonged Prescription when activated, making your next Kolto Pack or Underworld Medicine activate instantly."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "operative_scoundrel.kolto_probe", add = { duration_secs = 3.0 } },
+]
+
+[[tree.talent]]
+id = "puissant_poultices"
+name = "Puissant Poultices"
+fqn = "tal.smuggler.skill.sawbones.puissant_poultices"
+ability_id = 3224695805575168
+icon = "homegrownpharmacology"
+description = "Increases the duration of Kolto Cloud by 3 seconds."
+level = 1
+column = 0
+kind = "core"
+modifies = [
+  { effect = "operative_scoundrel.recuperative_nanotech", add = { duration_secs = 3.0 } },
+  { effect = "operative_scoundrel.nano_mark", add = { duration_secs = 3.0 } },
+]
+
+[[tree]]
+discipline = "Scrapper"
+class = "Scoundrel"
+mirror = "Concealment"
+role = "dps"
+
+[[tree.talent]]
+id = "rolling_punches"
+name = "Rolling Punches"
+fqn = "abl.smuggler.skill.scrapper.rolling_punches"
+ability_id = 3204118617260032
+icon = "scrapperbrawler"
+description = "Back Blast grants Rolling Punches, which increases ranged and tech critical chance by 10% for # seconds. In addition, damage dealt by Bludgeon causes the target to become susceptible for # seconds. Susceptible targets take 5% more damage from tech attacks."
+level = 78
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "scramble"
+name = "Scramble"
+fqn = "abl.smuggler.skill.utility.scramble"
+ability_id = 3405891885858816
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+level = 73
+column = 1
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "back_at_ya"
+name = "Back At Ya"
+fqn = "tal.smuggler.skill.utility.back_at_ya"
+ability_id = 3951683444932608
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+level = 73
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 1010159128150312, via = "name" },
+]
+
+[[tree.talent]]
+id = "k_o"
+name = "K.O."
+fqn = "tal.smuggler.skill.utility.knockout"
+ability_id = 3451208085798912
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+level = 73
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "hot_and_ready"
+name = "Hot and Ready"
+fqn = "tal.smuggler.skill.scrapper.hot_and_ready"
+ability_id = 4085020704636928
+icon = "abl_sm_sc_on_the_shoot"
+description = "Damage dealt by Blood Boiler marks the target with Hot and Ready, allowing your next Back Blast against the target to be useable while face-to-face with the target and treated as though you attacked from stealth."
+level = 73
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "smuggle"
+name = "Smuggle"
+fqn = "abl.smuggler.smuggle"
+ability_id = 2145168660627456
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+level = 68
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 2145168660627456, via = "cast" },
+  { effect = 2145168660627456, via = "own_effect" },
+  { effect = 2145168660627714, via = "own_effect" },
+  { effect = 2145168660627741, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flash_grenade"
+name = "Flash Grenade"
+fqn = "abl.smuggler.flash_grenade"
+ability_id = 807200448577536
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+level = 68
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { ability = 807200448577536, via = "cast" },
+  { effect = 807200448577792, via = "own_effect" },
+  { effect = 807200448578039, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "trick_move"
+name = "Trick Move"
+fqn = "abl.smuggler.trick_move"
+ability_id = 3675615832047616
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+level = 68
+column = 3
+kind = "choice"
+default = true
+detect = [
+  { ability = 3675615832047616, via = "cast" },
+  { effect = 3675615832047616, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "slippery_devil"
+name = "Slippery Devil"
+fqn = "abl.smuggler.skill.scrapper.slippery_devil"
+ability_id = 3204105732358144
+icon = "fadeaway"
+description = "Increases your effective stealth level by 2. In addition, when you activate Scamper, you dodge or resist all incoming attacks for 1.5 seconds."
+level = 68
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "med_screen"
+name = "Med Screen"
+fqn = "abl.smuggler.skill.utility.med_screen"
+ability_id = 3405844641218560
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+level = 64
+column = 1
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "keep_cool"
+name = "Keep Cool"
+fqn = "abl.smuggler.skill.utility.keep_cool"
+ability_id = 3405861821087744
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+level = 64
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "skedaddle"
+name = "Skedaddle"
+fqn = "tal.smuggler.skill.utility.skedaddle"
+ability_id = 3405879000956928
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+level = 64
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "bludgeon"
+name = "Bludgeon"
+fqn = "abl.smuggler.skill.scrapper.bludgeon"
+ability_id = 3406458821541888
+icon = "abl_sm_sc_bludgeon"
+description = "Bashes the target with the scattergun's butt for # kinetic damage, granting an Upper Hand. Replaces Blaster Whip."
+level = 60
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "pierce_and_batter"
+name = "Pierce and Batter"
+fqn = "tal.smuggler.skill.scrapper.pierce_and_batter"
+ability_id = 3676504890277888
+icon = "scound_pass_pierce_and_batter"
+description = "Sucker Punch deals 10% more damage to targets affected by your Flechette Round."
+level = 60
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "flee_the_scene"
+name = "Flee the Scene"
+fqn = "abl.smuggler.skill.utility.flee_the_scene"
+ability_id = 3405848936185856
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for # seconds."
+level = 51
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 3405848936185856, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "sneaky"
+name = "Sneaky"
+fqn = "abl.smuggler.skill.utility.sneaky"
+ability_id = 3405831756316672
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+level = 51
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "scar_tissue"
+name = "Scar Tissue"
+fqn = "tal.smuggler.skill.utility.scartissue"
+ability_id = 3405823166382080
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+level = 51
+column = 3
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "flechette_round"
+name = "Flechette Round"
+fqn = "abl.smuggler.skill.scrapper.flechette_round"
+ability_id = 2277183070404608
+icon = "pointblankshot"
+description = "Loads your shotgun with flechettes, causing Back Blast to deal an additional # internal bleed damage over # seconds and increasing armor penetration by 30% for # seconds."
+level = 51
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "blood_boiler"
+name = "Blood Boiler"
+fqn = "abl.smuggler.skill.scrapper.blood_boiler"
+ability_id = 3406463116509184
+icon = "abl_sm_sc_blood_boiler"
+description = "Summons a probe that boils the blood of the target for a few seconds, after which, damage dealt by one of your bleeds will trigger an explosion, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+level = 47
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "element_of_surprise"
+name = "Element of Surprise"
+fqn = "tal.smuggler.element_of_surprise"
+ability_id = 3464857491865600
+icon = "mirilantrader"
+description = "Increases the critical chance of Kolto Pack, Back Blast, and Point Blank Shot by 15%."
+level = 47
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "upper_critical"
+name = "Upper Critical"
+fqn = "abl.smuggler.skill.scrapper.mods.passive.upper_critical"
+ability_id = 4525005744373760
+icon = "agesmu_taccrit_7_0_rep"
+description = "Critically hitting with a direct damage attack applies Upper Critical to you, which increases your critical hit chance by 2% per stack. Stacks up to 5 times and lasts 8 seconds. Activating Pugnacity purges movement based effects and grants 5 stacks of Upper Critical."
+level = 43
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4525005744374020, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "advanced_stealth"
+name = "Advanced Stealth"
+fqn = "abl.smuggler.skill.scrapper.mods.passive.advanced_stealth"
+ability_id = 4525001449406464
+icon = "agesmu_advanced_stealth_rep"
+description = "Gaining an Upper Hand with an attack that breaks stealth applies Active Stealth for # seconds. While you are in Active Stealth your chance to dodge melee and ranged attacks is increased by 200% and your next direct damage attack critically hits. Dealing or taking damage breaks Active Stealth."
+level = 43
+column = 2
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525001449406728, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "hot_streak"
+name = "Hot Streak"
+fqn = "abl.smuggler.hot_streak"
+ability_id = 4327347054444544
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for # seconds."
+level = 43
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 4327347054444544, via = "cast" },
+  { effect = 4327347054444544, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "turn_the_tables"
+name = "Turn the Tables"
+fqn = "abl.smuggler.skill.scrapper.turn_the_tables"
+ability_id = 2277148710666240
+icon = "shotgun1"
+description = "Increases the damage dealt by Sucker Punch and Flying Fists by 5%. In addition, when Flying Fists damages a target, you recover 2 energy."
+level = 43
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "crippling_shot"
+name = "Crippling Shot"
+fqn = "abl.smuggler.skill.scrapper.mods.tier3.crippling_shot"
+ability_id = 4525048694046720
+icon = "abl_sm_sc_shank_shot"
+description = "Blasts the target, dealing # kinetic damage and immobilizing it, preventing it from moving or turning for # seconds. Grants Upper Hand."
+level = 39
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { ability = 4525048694046720, via = "cast" },
+  { effect = 4525048694046992, via = "own_effect" },
+  { effect = 4525048694047000, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "the_best_defense"
+name = "The Best Defense"
+fqn = "abl.smuggler.skill.scrapper.mods.tier3.best_defense"
+ability_id = 4525040104112128
+icon = "upgrade_debuff"
+description = "Shank Shot now steals life from the target, healing you for 100% of the damage it deals and causing the target to deal 20% less damage to you for 6 seconds."
+level = 39
+column = 2
+kind = "choice"
+default = true
+detect = [
+  { effect = 4525040104112390, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "setup_shot"
+name = "Setup Shot"
+fqn = "abl.smuggler.skill.scrapper.mods.tier3.setup_shot"
+ability_id = 4525052989014016
+icon = "upgrade_critChance"
+description = "Shank Shot causes the next direct damage attack against the target critically hit. This effect lasts 10 seconds."
+level = 39
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525052989014276, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "shank_shot"
+name = "Shank Shot"
+fqn = "abl.smuggler.skill.scrapper.shank_shot"
+ability_id = 3406471706443776
+icon = "abl_sm_sc_shank_shot"
+description = "Fires a close-up scattergun shot at the target's shank, dealing # kinetic damage and immobilizing the target, preventing it from moving or turning for # seconds."
+level = 35
+column = 2
+kind = "ability"
+
+[[tree.talent]]
+id = "round_two"
+name = "Round Two"
+fqn = "abl.smuggler.skill.scrapper.round_two"
+ability_id = 2276891012628480
+icon = "block"
+description = "Flying Fists immediately regrants Upper Hand when hitting a bleeding target. This effect cannot occur more than once every 10 seconds."
+level = 35
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "curbing_strategies"
+name = "Curbing Strategies"
+fqn = "abl.smuggler.skill.mods.tier1.curbing_strategies"
+ability_id = 4525010039341056
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for #. In addition, Lacerating Blast deals 25% more damage."
+level = 27
+column = 1
+kind = "choice"
+default = true
+detect = [
+  { effect = 4525010039341318, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "strategic_surrender"
+name = "Strategic Surrender"
+fqn = "abl.smuggler.skill.scrapper.mods.tier1.strategic_surrender"
+ability_id = 4525022924242944
+icon = "evasion"
+description = "Reduces the cooldown of Dodge by 15 seconds. While Dodge is active, your movement speed is increased by 100% and the damage you take from area effects is reduced by 60%."
+level = 27
+column = 2
+kind = "choice"
+default = false
+
+[[tree.talent]]
+id = "dirty_kick"
+name = "Dirty Kick"
+fqn = "abl.smuggler.dirty_kick"
+ability_id = 807178973741056
+icon = "dirtyKick"
+description = "Stuns the target for # seconds and deals # kinetic damage."
+level = 27
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { ability = 807178973741056, via = "cast" },
+  { effect = 807178973741312, via = "own_effect" },
+  { effect = 807178973741357, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "browbeater"
+name = "Browbeater"
+fqn = "tal.smuggler.browbeater"
+ability_id = 3404070819725312
+icon = "bloomingshot"
+description = "Increases the damage dealt by Vital Shot and the healing done by Slow-release Medpac by 5%."
+level = 27
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "relentless_fists"
+name = "Relentless Fists"
+fqn = "abl.smuggler.skill.scrapper.mods.tier2.relentless_fists"
+ability_id = 4525031514177536
+icon = "upgrade_damageDirect_weapon"
+description = "Sucker Punch no longer costs energy, deals 10% more damage and slows the target by 50% for 6 seconds."
+level = 23
+column = 1
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525031514177796, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "rolling_fists"
+name = "Rolling Fists"
+fqn = "abl.smuggler.skill.scrapper.mods.tier2.rolling_fists"
+ability_id = 4526500392992768
+icon = "upgrade_cooldown"
+description = "Sucker Punch's critical hit chance is increased by 10%. Activating Sucker Punch reduces Pugnacity's cooldown by 10 seconds."
+level = 23
+column = 2
+kind = "choice"
+default = true
+
+[[tree.talent]]
+id = "defensive_stance"
+name = "Defensive Stance"
+fqn = "abl.smuggler.skill.scrapper.mods.tier2.defensive_stance"
+ability_id = 4525027219210240
+icon = "upgrade_buff"
+description = "Dealing damage with Sucker Punch applies a Defensive Stance to you, increasing your damage reduction by 5% per stack. Lasts for # seconds and stacks up to 3 times."
+level = 23
+column = 3
+kind = "choice"
+default = false
+detect = [
+  { effect = 4525027219210502, via = "own_effect" },
+]
+
+[[tree.talent]]
+id = "flying_fists"
+name = "Flying Fists"
+fqn = "abl.smuggler.skill.scrapper.flying_fists"
+ability_id = 1153499366686720
+icon = "weakenresolve"
+description = "Sucker Punch triggers Flying Fists, dealing # additional kinetic damage. Standard and weak targets are additionally stunned by Flying Fists."
+level = 23
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "street_tough"
+name = "Street Tough"
+fqn = "tal.smuggler.street_tough"
+ability_id = 3466923371134976
+icon = "healerunlock"
+description = "Increases energy regeneration rate by 1 per second. In addition, Dodge will now purge all hostile removable effects when activated."
+level = 23
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "pugnacity"
+name = "Pugnacity"
+fqn = "abl.smuggler.pugnacity"
+ability_id = 2276199522893824
+icon = "combattechnique"
+description = "Psych yourself up, immediately gaining Upper Hand and boosting alacrity by 10% for # seconds. Does not break stealth."
+level = 15
+column = 1
+kind = "ability"
+
+[[tree.talent]]
+id = "sucker_punch"
+name = "Sucker Punch"
+fqn = "abl.smuggler.skill.scrapper.sucker_punch"
+ability_id = 985076519141376
+icon = "suckerpunch"
+description = "Exploits Upper Hand to sucker punch the target for # kinetic damage. Requires and consumes Upper Hand."
+level = 15
+column = 3
+kind = "ability"
+
+[[tree.talent]]
+id = "critical_stimulants"
+name = "Critical Stimulants"
+fqn = "tal.smuggler.skill.scrapper.critical_stimulants"
+ability_id = 4524997154439168
+icon = "stimulants"
+description = "Increases your critical hit damage by 20% while Pugnacity is active."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "shifty_eyed"
+name = "Shifty-eyed"
+fqn = "tal.smuggler.skill.scrapper.shifty_eyed"
+ability_id = 3224279193747456
+icon = "aimboost"
+description = "Increases stealth detection level by 5 and chance to dodge by 2%."
+level = 15
+column = 4
+kind = "passive"
+
+[[tree.talent]]
+id = "blasters_blazing"
+name = "Blasters Blazing"
+fqn = "tal.smuggler.blasters_blazing"
+ability_id = 3451259625406464
+icon = "unload"
+description = "Increases the damage dealt by Quick Shot by 15% and your weapon damage by 20%. In addition, the area damage dealt by Thermal Grenade has been increased by 50%, and Thermal Grenade now deals its area damage to any nearby enemy targets, even if those targets are stronger than weak or standard."
+level = 15
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "defibrillator"
+name = "Defibrillator"
+fqn = "tal.smuggler.defibrillator"
+ability_id = 3508876611682304
+icon = "armortechupgrade1"
+description = "Reduces the cooldown of Revive by 100%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "let_em_have_it"
+name = "Let 'Em Have It"
+fqn = "tal.smuggler.skill.scrapper.let_em_have_it"
+ability_id = 3406441641672704
+icon = "abl_agsm_sngs_crippling_diversion"
+description = "Increases the critical chance of Lacerating Blast by 15% and its critical damage bonus by 30%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "pressure_cooker"
+name = "Pressure Cooker"
+fqn = "tal.smuggler.skill.scrapper.pressure_cooker"
+ability_id = 3406467411476480
+icon = "abl_sm_sc_pressure_cooker"
+description = "Increases the damage dealt by and critical chance of Blood Boiler by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "sawed_off"
+name = "Sawed Off"
+fqn = "tal.smuggler.skill.scrapper.sawed_off"
+ability_id = 3224270603812864
+icon = "scatterblast"
+description = "Increases the damage dealt by Back Blast by 5% and reduces its energy cost by 5."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "scrappy"
+name = "Scrappy"
+fqn = "tal.smuggler.skill.scrapper.scrappy"
+ability_id = 3224274898780160
+icon = "bhrattatakigladiator"
+description = "Increases the damage dealt by Bludgeon and Quick Shot by 5%."
+level = 1
+column = 0
+kind = "core"
+
+[[tree.talent]]
+id = "underdog"
+name = "Underdog"
+fqn = "tal.smuggler.skill.scrapper.underdogs_luck"
+ability_id = 3224292078649344
+icon = "bravado"
+description = "Increases the critical damage dealt by Back Blast, Sucker Punch, Blood Boiler, and Bludgeon by 10%."
+level = 1
+column = 0
+kind = "core"

@@ -1,0 +1,1009 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "juggernaut_guardian.blade_turning"
+name = "Blade Turning"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 2.0
+trigger = { type = "applied", ids = [2312058204848128, 2311847751450624], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.blade_turning"
+description = "The first 2 seconds of Saber Ward grants 100% melee and ranged defense."
+
+[[effect]]
+id = "juggernaut_guardian.endure_pain_cd"
+name = "Endure Pain / Enure Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [2211074933784576, 2211126473392128], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.sith_warrior.endure_pain"
+description = "Temporarily increases your maximum health by 30% for # and removes all cleansable effects. When the effect ends, the health is lost."
+
+[[effect]]
+id = "juggernaut_guardian.endure_pain"
+name = "Endure Pain / Enure (Immortal)"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [2211074933784576, 2211126473392128], source = "self", target = "any" }
+category = "hot"
+source = "curated"
+ability = "abl.sith_warrior.endure_pain"
+description = "Temporarily increases your maximum health by 30% for # and removes all cleansable effects. When the effect ends, the health is lost."
+
+[[effect]]
+id = "juggernaut_guardian.enrage_cd"
+name = "Enrage Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [2515566640234496, 3461146640121856], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.enrage"
+description = "Immediately generates 6 rage."
+
+[[effect]]
+id = "juggernaut_guardian.enraged_defense_cd"
+name = "Enraged Defense Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [2793644297814016, 2793700132388864], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.enraged_defense"
+description = "Empowers you with 12 charges of Enraged Defense, lasting up to # seconds. Whenever you take damage a charge of Enraged Defense is consumed to heal you for #. This ability can be used while stunned or otherwise controlled but cannot be used while above 70% health."
+
+[[effect]]
+id = "juggernaut_guardian.enraged_defense"
+name = "Enraged Defense / Focused Defense"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2793644297814016, 2793700132388864], source = "self", target = "any" }
+category = "defensive"
+source = "curated"
+ability = "abl.sith_warrior.enraged_defense"
+max_stacks = 12
+description = "Empowers you with 12 charges of Enraged Defense, lasting up to # seconds. Whenever you take damage a charge of Enraged Defense is consumed to heal you for #. This ability can be used while stunned or otherwise controlled but cannot be used while above 70% health."
+
+[[effect]]
+id = "juggernaut_guardian.through_power"
+name = "Through Power"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [2793644297814386, 2793700132389234], source = "self", target = "any" }
+icon = 2793644297814016
+category = "defensive"
+source = "game_data"
+ability = "abl.sith_warrior.enraged_defense"
+description = "Empowers you with 12 charges of Enraged Defense, lasting up to # seconds. Whenever you take damage a charge of Enraged Defense is consumed to heal you for #. This ability can be used while stunned or otherwise controlled but cannot be used while above 70% health."
+
+[[effect]]
+id = "juggernaut_guardian.force_push_cd"
+name = "Force Push Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [995337196011520, 1681844768604160], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.force_push"
+description = "Deals # kinetic damage, knocks the target back several meters, and knocks the target down for # seconds. Force Push immediately finishes the cooldown of Force Charge."
+
+[[effect]]
+id = "juggernaut_guardian.guard"
+name = "Guard"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [1780032015958016, 1780044900859904], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.guard"
+description = "While active, the guarded player takes 5% less damage and generates 25% less threat. In addition, so long as you remain within 15 meters of the guarded player, 50% of all incoming damage from enemy players is transferred back to you."
+
+[[effect]]
+id = "juggernaut_guardian.rule_of_two"
+name = "Rule of Two"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1780032015958335, 1780044900860239], source = "self", target = "any" }
+icon = 1780032015958016
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.guard"
+description = "While active, the guarded player takes 5% less damage and generates 25% less threat. In addition, so long as you remain within 15 meters of the guarded player, 50% of all incoming damage from enemy players is transferred back to you."
+
+[[effect]]
+id = "juggernaut_guardian.intercede_cd"
+name = "Intercede Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 20.0
+trigger = { type = "cast", ids = [1984695797547008, 812118186131456], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.intercede"
+description = "Leaps to a friendly target, reducing their threat by a moderate amount and reducing damage taken by 20% for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.intercede"
+name = "Intercede"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1984695797547008, 812118186131456], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.intercede"
+description = "Leaps to a friendly target, reducing their threat by a moderate amount and reducing damage taken by 20% for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.intimidating_roar_cd"
+name = "Intimidating Roar Cooldown"
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [1596770056404992, 1596834480914432], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.intimidating_roar"
+description = "Paralyzes up to 8 nearby enemies in fear, preventing all action for up to # seconds. Damage ends the effect prematurely."
+
+[[effect]]
+id = "juggernaut_guardian.damage_reduced_mental"
+name = "Damage Reduced (Mental)"
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [1596770056405323, 1596834480914799], source = "self", target = "any" }
+icon = 1596770056404992
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.intimidating_roar"
+description = "Paralyzes up to 8 nearby enemies in fear, preventing all action for up to # seconds. Damage ends the effect prematurely."
+
+[[effect]]
+id = "juggernaut_guardian.saber_reflect_cd"
+name = "Saber Reflect Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [3126177845739520, 3126160665870336], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.sith_warrior.saber_reflect"
+requires_talent = { Defense = "saber_reflect", Focus = "saber_reflect", Immortal = "saber_reflect", Rage = "saber_reflect", Vengeance = "saber_reflect", Vigilance = "saber_reflect" }
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for # seconds. The damage done by each reflect is capped."
+
+[[effect]]
+id = "juggernaut_guardian.saber_reflect"
+name = "Saber Reflect"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [3126177845739520, 3126160665870336], source = "self", target = "any" }
+category = "defensive"
+source = "curated"
+ability = "abl.sith_warrior.saber_reflect"
+requires_talent = { Defense = "saber_reflect", Focus = "saber_reflect", Immortal = "saber_reflect", Rage = "saber_reflect", Vengeance = "saber_reflect", Vigilance = "saber_reflect" }
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for # seconds. The damage done by each reflect is capped."
+
+[[effect]]
+id = "juggernaut_guardian.saber_throw_cd"
+name = "Saber Throw Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 30.0
+trigger = { type = "cast", ids = [807788859097088, 812165430771712], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.saber_throw"
+description = "Throws the main hand lightsaber at a distant target, inflicting # weapon damage and building 3 rage."
+
+[[effect]]
+id = "juggernaut_guardian.aegis_assault_cd"
+name = "Aegis Assault Cooldown"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3438288824172544, 3409336449630208], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.aegis_assault"
+description = "Increases damage reduction and shield absorption by 3% for #, generates 6 rage, and deals # weapon damage to the target with a series of quick melee attacks. Replaces Sundering Assault."
+
+[[effect]]
+id = "juggernaut_guardian.aegis_assault"
+name = "Aegis Assault"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [3438288824172544, 3409336449630208], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.aegis_assault"
+description = "Increases damage reduction and shield absorption by 3% for #, generates 6 rage, and deals # weapon damage to the target with a series of quick melee attacks. Replaces Sundering Assault."
+
+[[effect]]
+id = "juggernaut_guardian.consuming_power"
+name = "Consuming Power"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [3438288824172846, 3409336449630481], source = "self", target = "any" }
+icon = 3438288824172544
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.aegis_assault"
+description = "Increases damage reduction and shield absorption by 3% for #, generates 6 rage, and deals # weapon damage to the target with a series of quick melee attacks. Replaces Sundering Assault."
+
+[[effect]]
+id = "juggernaut_guardian.backhand_cd"
+name = "Backhand Cooldown"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [1582326081388544, 3453231015395328], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.backhand"
+description = "Bashes the target for # kinetic damage, stunning it for #. This ability generates a high amount of threat."
+
+[[effect]]
+id = "juggernaut_guardian.blade_barricade"
+name = "Blade Barricade"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3424394604969984, 3429359587164160], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.blade_barricade"
+description = "Retaliation raises a Blade Barricade, increasing your defense chance by 5% for #."
+
+[[effect]]
+id = "juggernaut_guardian.impaired_mental"
+name = "Impaired (Mental)"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [2211062048883004, 2211203782803765], source = "self", target = "any" }
+icon = 2211062048882688
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.crushing_blow"
+description = "Crushes the target beneath a powerful blow, dealing # weapon damage, enabling Retaliation, and impairing the target for #. Impaired targets deal 5% less damage with Force and tech attacks. If you are protected by your Aegis Assault, Crushing Blow damages up to 7 additional nearby enemies for the same amount. Does not damage sleeping, lifted, or incapacitated enemies. This attack knocks down all affected standard and weak enemies. Generates a high amount of threat."
+
+[[effect]]
+id = "juggernaut_guardian.defensive_slashes"
+name = "Defensive Slashes"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3611199912542208, 3620777689612288], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.defensive_slashes"
+max_stacks = 3
+description = "Dealing damage with Ravage increases your defense chance by 2%. Stacks up to 3 times and lasts for #."
+
+[[effect]]
+id = "juggernaut_guardian.invincible_cd"
+name = "Invincible Cooldown"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 180.0
+trigger = { type = "cast", ids = [1000001530494976, 812483258351616], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.invincible"
+description = "Reduces all damage taken by 40% for #."
+
+[[effect]]
+id = "juggernaut_guardian.invincible"
+name = "Invincible / Warding Call"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [1000001530494976, 812483258351616], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.sith_warrior.skill.immortal.invincible"
+description = "Reduces all damage taken by 40% for #."
+
+[[effect]]
+id = "juggernaut_guardian.war_machine"
+name = "War Machine"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4490100545159168, 4465224094580736], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.mods.passive.critical_defense"
+requires_talent = { Defense = "critical_defense", Immortal = "war_machine" }
+description = "Critically hitting with a direct attack reduces the cooldown of your Threatening Rage by 1 second. Threatening Rage purges movement imparing effects and increases your melee and ranged defense chance by 10% for 10 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.aegis_shield"
+name = "Aegis Shield"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4650470329024512, 4661839107457304], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.mods.tier2.aegis_shield"
+requires_talent = { Defense = "warding_shield", Immortal = "aegis_shield" }
+description = "Dealing damage with Aegis Assault grants a barrier of protection to up to 8 allies within 10 meters for 6 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.unsteady_force"
+name = "Unsteady (Force)"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [1262372492673305, 1282013378117909], source = "self", target = "any" }
+icon = 1262372492673024
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.quake"
+description = "Targets damaged by your Smash and Sweeping Slash become unsteady. Unsteady targets have their melee and ranged accuracy decreased by 5% for # seconds. In addition, damage dealt by Force Scream is increased by 40%."
+
+[[effect]]
+id = "juggernaut_guardian.revenge"
+name = "Revenge"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [1261642348232704, 1281979018379264], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.revenge"
+max_stacks = 3
+description = "Parrying, deflecting, shielding, or resisting an attack has a 50% chance to grant Revenge, reducing the rage consumed by your next Force Scream or Vicious Throw by 1. Lasts up to # seconds, and stacks up to 3 times."
+
+[[effect]]
+id = "juggernaut_guardian.sonic_barrier"
+name = "Sonic Barrier"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [2308471907155968, 2308467612188672], source = "self", target = "any" }
+category = "defensive"
+source = "game_data"
+ability = "abl.sith_warrior.skill.immortal.sonic_barrier"
+description = "Activating Force Scream grants Sonic Barrier, which absorbs # damage. Lasts up to # seconds. Retaliation raises a Blade Barricade, increasing your defense chance by 5% for 10 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.cascading_power"
+name = "Cascading Power"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3191740521512960, 3187673187483648], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.cascading_power"
+description = "Increases all damage dealt by 5% for # seconds after dealing damage with Smash or Raging Burst. This effect cannot occur more than once every 8 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.dominate"
+name = "Dominate"
+disciplines = ["Focus", "Rage"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [1261775492218880, 1263403284824064], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.dominate"
+description = "Force Charge and Obliterate make your next Smash or Raging Burst used within # seconds an automatic critical hit."
+
+[[effect]]
+id = "juggernaut_guardian.enveloping_rage"
+name = "Enveloping Rage"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3617801277276160, 3621061157453824], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.enveloping_rage"
+description = "Activating Raging Burst or Smash increases your damage reduction by 10% for #. This effect cannot occur more than once every 8 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.focused_speed"
+name = "Focused Speed"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4490259458949405, 4456294857572649], source = "self", target = "any" }
+icon = 4490259458949120
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.mods.special.unstable_rage"
+description = "Enrage generates 6 rage and increases movement speed by 50% for 6 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.dark_synergy"
+name = "Dark Synergy"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4490268048883712, 4456316332408832], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.mods.tier2.dark_synergy"
+requires_talent = { Focus = "zenith", Rage = "dark_synergy" }
+description = "Dealing damage with Raging Burst or Smash increases your critical hit chance and critical hit damage by 15% for # seconds. This effect cannot occur more than once every 8 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.trauma_physical"
+name = "Trauma (Physical)"
+disciplines = ["Focus", "Rage"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4490276638818566, 4468771737567494], source = "self", target = "any" }
+icon = 4490276638818304
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.mods.tier2.unrelenting_rage"
+requires_talent = { Focus = "focusing_strike", Rage = "unrelenting_rage" }
+description = "Raging Burst deals 15% more damage and applies Trauma to targets. Trauma reduces the healing received by 20% for #."
+
+[[effect]]
+id = "juggernaut_guardian.obliteration"
+name = "Obliteration"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4490310998556672, 4468776032534528], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.mods.tier3.obliteration"
+requires_talent = { Focus = "zealous_annihilation", Rage = "obliteration" }
+description = "Killing an enemy within 3 seconds of dealing damage with Obliterate resets the cooldown of Obliterate, Smash, and Raging Burst and increases their damage by 25% for # seconds. This effect can only occur once every 6 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.seething_defense"
+name = "Seething Defense"
+disciplines = ["Focus", "Rage"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4490306703589376, 4468780327501824], source = "self", target = "any" }
+category = "defensive"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.mods.tier3.seething_defense"
+requires_talent = { Focus = "zealous_defense", Rage = "seething_defense" }
+description = "Activating Obliterate puts a mini ward on yourself, which absorbs # damage. Lasts up to # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.shockwave"
+name = "Shockwave"
+disciplines = ["Focus", "Rage"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [1383701023817728, 1417102984478720], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.shockwave"
+description = "Enrage and Force Crush grant Shockwave, increasing the damage dealt by your next Smash or Raging Burst by 15% and making your next Smash or Raging Burst consume no rage. Additionally, the cooldown of Enrage is reduced by 15 seconds, and Enrage generates 6 additional rage over # seconds when used."
+
+[[effect]]
+id = "juggernaut_guardian.enraged"
+name = "Enraged"
+disciplines = ["Focus", "Rage"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1383701023818020, 1417102984479039], source = "self", target = "any" }
+icon = 1383701023817728
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.rage.shockwave"
+description = "Enrage and Force Crush grant Shockwave, increasing the damage dealt by your next Smash or Raging Burst by 15% and making your next Smash or Raging Burst consume no rage. Additionally, the cooldown of Enrage is reduced by 15 seconds, and Enrage generates 6 additional rage over # seconds when used."
+
+[[effect]]
+id = "juggernaut_guardian.sundered_physical"
+name = "Sundered (Physical)"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3426546383585572, 3430012422193458], source = "self", target = "any" }
+icon = 3426546383585280
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.crushing_fist"
+requires_talent = { Defense = "purifying_sweep", Focus = "purifying_sweep", Immortal = "crushing_fist", Rage = "crushing_fist", Vengeance = "crushing_fist", Vigilance = "purifying_sweep" }
+description = "Smash and Vengeful Slam sunder the targets they damage for # seconds. Sundered targets have their armor rating decreased by 20%."
+
+[[effect]]
+id = "juggernaut_guardian.extending_roar"
+name = "Extending Roar"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4082933350531072, 3973695152324608], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.extending_roar"
+requires_talent = { Defense = "unyielding_justice", Focus = "unyielding_justice", Immortal = "extending_roar", Rage = "extending_roar", Vengeance = "extending_roar", Vigilance = "unyielding_justice" }
+description = "Increases the range of Force Scream to 30 meters, but Force Scream deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Extending Roar, allowing your next Force Scream to deal full damage regardless of the distance from the target."
+
+[[effect]]
+id = "juggernaut_guardian.unstoppable"
+name = "Unstoppable"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [4645428037419283, 4645707210293511], source = "self", target = "any" }
+icon = 4645428037419008
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.field_commander"
+requires_talent = { Defense = "front_line_veteran", Immortal = "field_commander" }
+description = "Force Charge finishes the cooldown of Disruption and grants Unstoppable, granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.pooled_hatred"
+name = "Pooled Hatred"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3426524908748800, 3429990947356672], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.pooled_hatred"
+requires_talent = { Defense = "gather_strength", Focus = "gather_strength", Immortal = "pooled_hatred", Rage = "pooled_hatred", Vengeance = "pooled_hatred", Vigilance = "gather_strength" }
+max_stacks = 5
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes rage. This effect can stack up to 5 times and lasts # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.reckoning"
+name = "Reckoning"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3973665087553536, 3973914195656704], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.reckoning"
+requires_talent = { Defense = "thwart", Immortal = "reckoning" }
+description = "Intercede grants Reckoning, increasing the damage dealt by your next melee ability by 20%. This effect lasts for # seconds. Additionally, reduces the cooldown of Intercede by 5 seconds and reduces the threat and damage taken by an additional 10% each for the friendly target of Intercede."
+
+[[effect]]
+id = "juggernaut_guardian.unstoppable_2"
+name = "Unstoppable"
+disciplines = ["Focus", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 4.0
+trigger = { type = "applied", ids = [4498269572956430, 4474548468580625], source = "self", target = "any" }
+icon = 4498269572956160
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.war_master"
+requires_talent = { Focus = "war_master", Rage = "war_master", Vengeance = "war_master", Vigilance = "war_master" }
+description = "Force Charge grants Unstoppable, granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for # seconds. Additionally, during this time, damage reduction is increased by 20%. for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.warmonger"
+name = "Warmonger"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3438847169921024, 3429973767487488], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.utility.warmonger"
+requires_talent = { Defense = "battlefield_command", Focus = "battlefield_command", Immortal = "warmonger", Rage = "warmonger", Vengeance = "warmonger", Vigilance = "battlefield_command" }
+description = "Getting attacked reduces the active cooldown of Force Charge by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Charge enables your next Vicious Throw or Hew to be used against a target with any percentage of health."
+
+[[effect]]
+id = "juggernaut_guardian.destroyer"
+name = "Destroyer"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3192328932032512, 3187106251800576], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.destroyer"
+description = "Increases the damage dealt by your bleeding effects by 15%. In addition, your Ravage and bleed damage has a 30% chance to trigger Destroyer, which finishes the cooldown on Hew and makes your next Hew consume no rage and usable on a target with any health level. This effect cannot occur more than once every 20 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.bleeding_draining_scream"
+name = "Draining Scream / Burning Blade"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [807857578574081, 1280638988583168], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.sith_warrior.skill.vengeance.draining_scream"
+description = "Shatter finishes the active cooldown on Ravage and generates 3 rage. Force Scream causes the target to bleed for # internal damage over # seconds."
+mechanics = { refreshed_by = [
+  { ability = 998270658674688, on_first_damage = true },
+  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 1191698805817344, on_first_damage = true },
+  { ability = 3903584106184704 },
+] }
+
+[[effect]]
+id = "juggernaut_guardian.bleeding_eviscerate"
+name = "Eviscerate / Burning Purpose"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3426078232150278, 3429814853697796], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.sith_warrior.skill.vengeance.eviscerate"
+description = "Impale causes the target to bleed for # internal damage over # seconds and beats the target down for # seconds. Beat Down targets take 5% more damage from melee attacks."
+mechanics = { refreshed_by = [
+  { ability = 2210507998101504, on_first_damage = true },
+  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 2210512293068800, on_first_damage = true },
+] }
+
+[[effect]]
+id = "juggernaut_guardian.beat_down_physical"
+name = "Beat Down (Physical)"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3426078232150302, 3429814853697820], source = "self", target = "any" }
+icon = 3426078232150016
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.eviscerate"
+description = "Impale causes the target to bleed for # internal damage over # seconds and beats the target down for # seconds. Beat Down targets take 5% more damage from melee attacks."
+
+[[effect]]
+id = "juggernaut_guardian.impale_cd"
+name = "Impale Cooldown"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [2210507998101504, 2210512293068800], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.impale"
+description = "Impales the target for # weapon damage."
+
+[[effect]]
+id = "juggernaut_guardian.blood_rites"
+name = "Blood Rites"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4490426962673664, 4453941215494144], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.mods.passive.blood_rites"
+requires_talent = { Vengeance = "blood_rites", Vigilance = "searing_meditation" }
+description = "Bloodrage no longer generates rage. Instead, activating Bloodrage grants Blood Rites, increasing the critical hit chance of all your periodic bleed effects by 50% and generating 1 rage each time you critically hit with an internal bleed effect for 20 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.skewering_strike_cd"
+name = "Skewering Strike Cooldown"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [4575978416242688, 4575969826308096], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.mods.tier3.skewering_strike"
+requires_talent = { Vengeance = "skewering_strike", Vigilance = "leaping_strike" }
+description = "Leaps to the target, impaling it for # weapon damage and immobilizing them for 3 seconds. Replaces Impale and triggers any of its effects."
+
+[[effect]]
+id = "juggernaut_guardian.savagery"
+name = "Savagery"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [1177770226876416, 1280780722503680], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.savagery"
+max_stacks = 2
+description = "Shatter, Impale, Hew, and Vengeful Slam increase the critical chance of your next Force Scream by 50%. Lasts # seconds. Stacks up to 2 times."
+
+[[effect]]
+id = "juggernaut_guardian.bleeding_shatter"
+name = "Bleeding Shatter / Plasma Brand"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [1169953386397954, 3429368177099009], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.sith_warrior.skill.vengeance.shatter"
+description = "Channels the Force into your lightsaber and crushes your target under its weight, instantly dealing # internal damage, with a further # internal damage over # seconds."
+mechanics = { refreshed_by = [
+  { ability = 1169953386397696, on_first_damage = true },
+  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 3429368177098752, on_first_damage = true },
+  { ability = 3903584106184704, on_first_damage = true },
+] }
+
+[[effect]]
+id = "juggernaut_guardian.sundered_physical_2"
+name = "Sundered (Physical)"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [2849362908545306, 2848894757110042], source = "self", target = "any" }
+icon = 2849362908545024
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.sundering_throw"
+description = "Reduces the cooldown of Saber Throw by 5 seconds, and causes Saber Throw to sunder its target for # seconds. Sundered targets have their armor rating reduced by 20%."
+
+[[effect]]
+id = "juggernaut_guardian.vengeful_slam_cd"
+name = "Vengeful Slam Cooldown"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3503361873674240, 3503417708249088], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.skill.vengeance.vengeful_slam"
+description = "Slams your weapon on the ground, causing a Force-empowered shockwave that deals # energy damage to up to 8 enemies within 5 meters. Stuns weak and standard enemies for #. Replaces Smash."
+
+[[effect]]
+id = "juggernaut_guardian.sundering_assault_cd"
+name = "Sundering Assault Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [807806038966272, 998060205277184], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.sundering_assault"
+description = "Generate 5 rage and strike the target for # weapon damage, causing the target to become sundered. Sundered targets have their armor reduced by 20% for #."
+
+[[effect]]
+id = "juggernaut_guardian.sundered_physical_3"
+name = "Sundered (Physical)"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [807806038966715, 998060205277557], source = "self", target = "any" }
+icon = 807806038966272
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.sundering_assault"
+description = "Generate 5 rage and strike the target for # weapon damage, causing the target to become sundered. Sundered targets have their armor reduced by 20% for #."
+
+[[effect]]
+id = "juggernaut_guardian.taunt_cd"
+name = "Taunt Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [807814628900864, 3461103690448896], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_warrior.taunt"
+description = "Taunts the target, forcing it to attack you for #. Player targets deal 30% less damage when attacking anyone other than you for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.taunt"
+name = "Taunt"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [807814628900864, 3461103690448896], source = "self", target = "any" }
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.taunt"
+description = "Taunts the target, forcing it to attack you for #. Player targets deal 30% less damage when attacking anyone other than you for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.threatening_scream_cd"
+name = "Threatening Scream / Challenging Call Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [3436141340524544, 812079531425792], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.sith_warrior.threatening_scream"
+charges = 1
+description = "Immediately reduces threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "juggernaut_guardian.taunt_2"
+name = "Taunt"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3436141340524805, 812079531426107], source = "self", target = "any" }
+icon = 3436141340524544
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.threatening_scream"
+description = "Immediately reduces threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "juggernaut_guardian.taunt_3"
+name = "Taunt"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3436141340524815, 812079531426137], source = "self", target = "any" }
+icon = 3436141340524544
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_warrior.threatening_scream"
+description = "Immediately reduces threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "juggernaut_guardian.hardened_defense"
+name = "Hardened Defense"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3436141340524832, 812079531426376], source = "self", target = "any" }
+icon = 3436141340524544
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.threatening_scream"
+description = "Immediately reduces threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "juggernaut_guardian.strengthening_scream"
+name = "Strengthening Scream"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3436141340524836, 812079531426382], source = "self", target = "any" }
+icon = 3436141340524544
+category = "buff"
+source = "game_data"
+ability = "abl.sith_warrior.threatening_scream"
+max_stacks = 8
+description = "Immediately reduces threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "juggernaut_guardian.crushing_defense"
+name = "Crushing Defense"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4274836784283908], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.imm_def.def_aoe_01"
+max_stacks = 8
+item = "Crushing Defense"
+description = "Crushing Blow generates stacks of Crushing Defense for every enemy it hits, granting 2.5% increased damage reduction per stack for 10 seconds. Stacks up to 8 times."
+
+[[effect]]
+id = "juggernaut_guardian.retaliating_defense"
+name = "Retaliating Defense"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4274832489316618], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.imm_def.def_sust_01"
+item = "Retaliating Defense"
+description = "Retaliation consumes Aegis Assault damage reduction and grants Retaliating Defense, increasing damage reduction by 7% for 20 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.riposte_form"
+name = "Riposte Form"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4274832489316622], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.imm_def.def_sust_01"
+item = "Retaliating Defense"
+description = "Retaliation consumes Aegis Assault damage reduction and grants Retaliating Defense, increasing damage reduction by 7% for 20 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.joiner_s_pressure"
+name = "Joiner's Pressure"
+disciplines = ["Focus", "Rage"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4286961476960521], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.rag_foc.dmg_burst_03"
+item = "Impulse Driver"
+description = "Activating Force Push on a target affected by Force Crush grants Joiner's Pressure, increasing your damage dealt by 20% for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.joiner_s_pressure_2"
+name = "Joiner's Pressure"
+disciplines = ["Focus", "Rage"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4286961476960531], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.rag_foc.dmg_burst_03"
+item = "Impulse Driver"
+description = "Activating Force Push on a target affected by Force Crush grants Joiner's Pressure, increasing your damage dealt by 20% for # seconds."
+
+[[effect]]
+id = "juggernaut_guardian.obfuscating_throw"
+name = "Obfuscating Throw"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4306525052993536], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.utl_debuff_01"
+item = "Obfuscating Throw"
+description = "Saber Throw lowers the targets accuracy by 70% for 6 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.interceding_defense"
+name = "Interceding Defense"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4282129638752524], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.utl_def_03"
+max_stacks = 8
+item = "Interceding Defense"
+description = "Intercede gives you 2.5% damage reduction per ally near the target for 6 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.payback"
+name = "Payback"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4275012877943058], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.ven_vig.dmg_burst_01"
+item = "Payback"
+description = "Hew triggers a Retaliation that does 30% more damage."
+
+[[effect]]
+id = "juggernaut_guardian.payback_2"
+name = "Payback"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4275012877943060], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.war_kni.jug_guar.ven_vig.dmg_burst_01"
+item = "Payback"
+description = "Hew triggers a Retaliation that does 30% more damage."
+
+[[effect]]
+id = "juggernaut_guardian.champion_s_precision"
+name = "Champion's Precision"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4505811535528198], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.war_kni.jug_gua.champions_precision"
+item = "Champion's Precision"
+description = "Activating Enrage, Bloodrage or Threatening Rage grants Champion's Precision, increasing your critical hit chance by 20% for 8 seconds."
+
+[[effect]]
+id = "juggernaut_guardian.burning_slash"
+name = "Burning Overhead Slash"
+disciplines = ["Vengeance", "Vigilance"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3429814853697536], source = "self", target = "any" }
+alacrity = true
+icon = 2210512293068800
+category = "dot"
+source = "curated"
+mechanics = { refreshed_by = [
+  { ability = 2210512293068800, on_first_damage = true },
+  { ability = 3903584106184704 },
+] }
+
+[[effect]]
+id = "juggernaut_guardian.enraged_defense_cd_2"
+name = "Enraged Defense / Focused Defense Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 120.0
+trigger = { type = "applied", ids = [2793644297814016, 2793700132388864], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+
+[[effect]]
+id = "juggernaut_guardian.invincible_cd_2"
+name = "Invincible / Warding Call Cooldown"
+disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 150.0
+trigger = { type = "applied", ids = [1000001530494976, 812483258351616], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+
+[[effect]]
+id = "juggernaut_guardian.endure_pain_buff"
+name = "Endure Pain / Enure"
+disciplines = ["Focus", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [2211074933784576, 2211126473392128], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+
+[[effect]]
+id = "juggernaut_guardian.saber_ward_jugg_cd"
+name = "Saber Ward Cooldown (Immortal)"
+disciplines = ["Defense", "Immortal"]
+duration_secs = 150.0
+trigger = { type = "applied", ids = [807793154064384, 812169725739008], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+mechanics = { duration_rules = [
+  { adjust_duration_secs = -2.0, icd_secs = 1.0, trigger = { type = "damage_received" } },
+] }
+
+[[effect]]
+id = "juggernaut_guardian.saber_ward_jugg_dps_cd"
+name = "Saber Ward Cooldown (Vengeance / Rage)"
+disciplines = ["Focus", "Rage", "Vengeance", "Vigilance"]
+duration_secs = 180.0
+trigger = { type = "applied", ids = [807793154064384, 812169725739008], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"

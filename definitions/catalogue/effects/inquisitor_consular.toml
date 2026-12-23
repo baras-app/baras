@@ -1,0 +1,235 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "inquisitor_consular.electrocute_cd"
+name = "Electrocute / Force Stun Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [808244125630464, 1679250608357376], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "curated"
+ability = "abl.sith_inquisitor.electrocution"
+description = "Electrocutes the target, dealing # energy damage and stunning it for # seconds."
+
+[[effect]]
+id = "inquisitor_consular.electrocute"
+name = "Electrocute"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [808244125630464, 1679250608357376], source = "self", target = "any" }
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_inquisitor.electrocution"
+description = "Electrocutes the target, dealing # energy damage and stunning it for # seconds."
+
+[[effect]]
+id = "inquisitor_consular.force_speed_cd"
+name = "Force Speed Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 20.0
+trigger = { type = "cast", ids = [808257010532352, 812762431225856], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.force_speed"
+description = "Increases movement speed by 150% for # seconds. Does not break Stealth."
+
+[[effect]]
+id = "inquisitor_consular.force_speed"
+name = "Force Speed"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 2.0
+trigger = { type = "applied", ids = [808257010532352, 812762431225856], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.sith_inquisitor.force_speed"
+description = "Increases movement speed by 150% for # seconds. Does not break Stealth."
+
+[[effect]]
+id = "inquisitor_consular.phasing_phantasm"
+name = "Phasing Phantasm"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 2.0
+trigger = { type = "applied", ids = [808257010532709, 812762431226180], source = "self", target = "any" }
+icon = 808257010532352
+category = "buff"
+source = "game_data"
+ability = "abl.sith_inquisitor.force_speed"
+description = "Increases movement speed by 150% for # seconds. Does not break Stealth."
+
+[[effect]]
+id = "inquisitor_consular.jolt_cd"
+name = "Jolt Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [875060931854336, 875086701658112], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.jolt"
+description = "Interrupts the target's current action and prevents that ability from being used for 4 seconds."
+
+[[effect]]
+id = "inquisitor_consular.overload_cd"
+name = "Overload Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 20.0
+trigger = { type = "cast", ids = [808282780336128, 3414095273394176], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.overload"
+description = "Deals # energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+
+[[effect]]
+id = "inquisitor_consular.recklessness_cd"
+name = "Recklessness Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 90.0
+trigger = { type = "cast", ids = [975399957823488, 3428015262400512], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.recklessness"
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+
+[[effect]]
+id = "inquisitor_consular.recklessness"
+name = "Recklessness / Force Potency"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [975399957823488, 3428015262400512], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.sith_inquisitor.recklessness"
+max_stacks = 2
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+mechanics = { is_refreshed_on_modify = true }
+
+[[effect]]
+id = "inquisitor_consular.reckless_slaughter"
+name = "Reckless Slaughter"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [975399957823800, 3428015262400790], source = "self", target = "any" }
+icon = 975399957823488
+category = "buff"
+source = "game_data"
+ability = "abl.sith_inquisitor.recklessness"
+max_stacks = 3
+description = "Grants 2 charges of Recklessness, which increases the Force critical chance of your direct attacks and heals by 60%. Each time a direct Force ability critically hits or each time a channeled Force ability is activated, 1 charge is consumed. Lasts # seconds."
+
+[[effect]]
+id = "inquisitor_consular.movement_speed_increase"
+name = "Movement Speed Increase"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [808308550140682, 876461091193564], source = "self", target = "any" }
+icon = 808308550139904
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_inquisitor.shock"
+description = "Shocks the target for # energy damage. Standard and weak targets are additionally stunned for #."
+
+[[effect]]
+id = "inquisitor_consular.creeping_terror"
+name = "Creeping Terror / Sever Force"
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [808424514256896, 813226287693824], source = "self", target = "other_entity" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.sith_inquisitor.skill.madness.creeping_terror"
+description = "Paralyzes the target in fear, dealing # internal damage over # seconds and immobilizing it for # seconds. The immobilizing effect cannot occur more than once every # seconds."
+mechanics = { refreshed_by = [
+  { ability = 808424514256896, on_first_damage = true },
+  { ability = 813226287693824, on_first_damage = true },
+] }
+
+[[effect]]
+id = "inquisitor_consular.death_field_cd"
+name = "Death Field Cooldown"
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [808433104191488, 2157001295527936], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.skill.madness.death_field"
+charges = 1
+description = "Creates a death field at the target location, dealing # internal damage and stealing life from affected targets to heal you for 10% of the damage dealt. Strikes up to 8 targets within a 5-meter radius."
+
+[[effect]]
+id = "inquisitor_consular.overwhelmed_mental"
+name = "Overwhelmed (Mental)"
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [808433104191907, 2157001295528248], source = "self", target = "any" }
+icon = 808433104191488
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_inquisitor.skill.madness.death_field"
+description = "Creates a death field at the target location, dealing # internal damage and stealing life from affected targets to heal you for 10% of the damage dealt. Strikes up to 8 targets within a 5-meter radius."
+
+[[effect]]
+id = "inquisitor_consular.vitiate_s_malice"
+name = "Vitiate's Malice"
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [808433104191977, 2157001295528278], source = "self", target = "any" }
+icon = 808433104191488
+category = "buff"
+source = "game_data"
+ability = "abl.sith_inquisitor.skill.madness.death_field"
+description = "Creates a death field at the target location, dealing # internal damage and stealing life from affected targets to heal you for 10% of the damage dealt. Strikes up to 8 targets within a 5-meter radius."
+
+[[effect]]
+id = "inquisitor_consular.deathmark"
+name = "Deathmark"
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [808428809224449, 813170453119278], source = "self", target = "any" }
+icon = 808428809224192
+category = "self_debuff"
+source = "game_data"
+ability = "abl.sith_inquisitor.skill.madness.deathmark"
+max_stacks = 15
+description = "Death Field places a Deathmark on affected targets, increasing the amount of damage the targets suffer from your next 15 periodic damaging abilities by 15%. Lasts # seconds."
+
+[[effect]]
+id = "inquisitor_consular.unbreakable_will_cd"
+name = "Unbreakable Will Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [808330024976384, 812740956389376], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.unbreakable_will"
+description = "Summons an unbreakable will, immediately purging incapacitating and movement-impairing effects."
+
+[[effect]]
+id = "inquisitor_consular.whirlwind_cd"
+name = "Whirlwind Cooldown"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [808334319943680, 3488187754217472], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.sith_inquisitor.whirlwind"
+requires_talent = { Balance = "force_lift", Corruption = "whirlwind", Darkness = "whirlwind", Deception = "whirlwind", Hatred = "whirlwind", Infiltration = "force_lift", KineticCombat = "force_lift", Lightning = "whirlwind", Madness = "whirlwind", Seer = "force_lift", Serenity = "force_lift", Telekinetics = "force_lift" }
+description = "Traps the target in a whirlwind for # seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+
+[[effect]]
+id = "inquisitor_consular.dizzying_force"
+name = "Dizzying Force"
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [808334319944710, 3488187754217820], source = "self", target = "any" }
+icon = 808334319943680
+category = "debuff"
+source = "game_data"
+ability = "abl.sith_inquisitor.whirlwind"
+requires_talent = { Balance = "force_lift", Corruption = "whirlwind", Darkness = "whirlwind", Deception = "whirlwind", Hatred = "whirlwind", Infiltration = "force_lift", KineticCombat = "force_lift", Lightning = "whirlwind", Madness = "whirlwind", Seer = "force_lift", Serenity = "force_lift", Telekinetics = "force_lift" }
+description = "Traps the target in a whirlwind for # seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."

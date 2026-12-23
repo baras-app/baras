@@ -1,0 +1,952 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "operative_scoundrel.cloaking_screen_cd"
+name = "Cloaking Screen / Disappearing Act Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [2278037768896512, 2276212407795712], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.agent.cloaking_screen"
+description = "Overloads your stealth generator, immediately exiting combat, purging all hostile removable effects and entering stealth mode. For # seconds, you become virtually undetectable."
+
+[[effect]]
+id = "operative_scoundrel.cloaking_screen"
+name = "Cloaking Screen"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [2278037768896512, 2276212407795712], source = "self", target = "any" }
+category = "defensive"
+source = "game_data"
+ability = "abl.agent.cloaking_screen"
+description = "Overloads your stealth generator, immediately exiting combat, purging all hostile removable effects and entering stealth mode. For # seconds, you become virtually undetectable."
+
+[[effect]]
+id = "operative_scoundrel.evasion"
+name = "Evasion"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 2.0
+trigger = { type = "applied", ids = [2278037768896816, 2276212407796005], source = "self", target = "any" }
+icon = 2278037768896512
+category = "defensive"
+source = "game_data"
+ability = "abl.agent.cloaking_screen"
+description = "Overloads your stealth generator, immediately exiting combat, purging all hostile removable effects and entering stealth mode. For # seconds, you become virtually undetectable."
+
+[[effect]]
+id = "operative_scoundrel.debilitate_cd"
+name = "Debilitate Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 30.0
+trigger = { type = "cast", ids = [814802540691456, 807178973741056], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.debilitate"
+requires_talent = { Concealment = "debilitate", Lethality = "debilitate", Medicine = "debilitate", Ruffian = "dirty_kick", Sawbones = "dirty_kick", Scrapper = "dirty_kick" }
+charges = 1
+description = "Deals # energy damage and stuns the target for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.evasion_cd"
+name = "Evasion / Dodge Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [814811130626048, 1010159128150016], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
+ability = "abl.agent.evasion"
+description = "Increases your chance to dodge melee and ranged attacks by 200% for # seconds and lowers threat by a moderate amount. Does not break Stealth."
+mechanics = { duration_rules = [
+  { adjust_duration_secs = -3.0, icd_secs = 1.5, trigger = { type = "damage_received" } },
+] }
+
+[[effect]]
+id = "operative_scoundrel.evasion_2"
+name = "Evasion / Dodge (Concealment)"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 4.5
+trigger = { type = "applied", ids = [814811130626048, 1010159128150016], source = "self", target = "any" }
+category = "defensive"
+source = "curated"
+ability = "abl.agent.evasion"
+description = "Increases your chance to dodge melee and ranged attacks by 200% for # seconds and lowers threat by a moderate amount. Does not break Stealth."
+
+[[effect]]
+id = "operative_scoundrel.blow_for_blow"
+name = "Blow for Blow"
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [814811130626362, 1010159128150312], source = "self", target = "any" }
+icon = 814811130626048
+category = "defensive"
+source = "game_data"
+ability = "abl.agent.evasion"
+description = "Increases your chance to dodge melee and ranged attacks by 200% for # seconds and lowers threat by a moderate amount. Does not break Stealth."
+
+[[effect]]
+id = "operative_scoundrel.exfiltrate"
+name = "Exfiltrate"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 1.5
+trigger = { type = "applied", ids = [3202400630341632, 3203848034320384], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.agent.exfiltrate"
+description = "Roll forward 12 meters. While rolling, your chance to dodge melee and ranged attacks is increased by 30%. Does not break stealth. Cannot be used while immobilized or hindered. Exfiltrate has 2 ability charges and recharges one charge every 7 seconds."
+
+[[effect]]
+id = "operative_scoundrel.mobile_strategies"
+name = "Mobile Strategies"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3202400630341947, 3203848034320681], source = "self", target = "any" }
+icon = 3202400630341632
+category = "buff"
+source = "game_data"
+ability = "abl.agent.exfiltrate"
+max_stacks = 2
+description = "Roll forward 12 meters. While rolling, your chance to dodge melee and ranged attacks is increased by 30%. Does not break stealth. Cannot be used while immobilized or hindered. Exfiltrate has 2 ability charges and recharges one charge every 7 seconds."
+
+[[effect]]
+id = "operative_scoundrel.unshakable"
+name = "Unshakable"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 4.5
+trigger = { type = "applied", ids = [3202400630341954, 3203848034320689], source = "self", target = "any" }
+icon = 3202400630341632
+category = "buff"
+source = "game_data"
+ability = "abl.agent.exfiltrate"
+description = "Roll forward 12 meters. While rolling, your chance to dodge melee and ranged attacks is increased by 30%. Does not break stealth. Cannot be used while immobilized or hindered. Exfiltrate has 2 ability charges and recharges one charge every 7 seconds."
+
+[[effect]]
+id = "operative_scoundrel.flash_bang_cd"
+name = "Flash Bang Cooldown"
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [814819720560640, 807200448577536], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.flash_bang"
+description = "Detonates a flash bang that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+
+[[effect]]
+id = "operative_scoundrel.flash_powder"
+name = "Flash Powder"
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [814819720560928, 807200448578039], source = "self", target = "any" }
+icon = 814819720560640
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.flash_bang"
+description = "Detonates a flash bang that blinds the target for # seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+
+[[effect]]
+id = "operative_scoundrel.holotraverse_cd"
+name = "Holotraverse Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 35.0
+trigger = { type = "cast", ids = [3704525256916992, 3675615832047616], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.holotraverse"
+requires_talent = { Concealment = "holotraverse", Lethality = "holotraverse", Medicine = "holotraverse", Ruffian = "trick_move", Sawbones = "trick_move", Scrapper = "trick_move" }
+charges = 1
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+
+[[effect]]
+id = "operative_scoundrel.holotraverse"
+name = "Holotraverse"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [3704525256916992, 3675615832047616], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.agent.holotraverse"
+requires_talent = { Concealment = "holotraverse", Lethality = "holotraverse", Medicine = "holotraverse", Ruffian = "trick_move", Sawbones = "trick_move", Scrapper = "trick_move" }
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for #. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+
+[[effect]]
+id = "operative_scoundrel.infiltrate_cd"
+name = "Infiltrate Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [2144558775271424, 2145168660627456], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.infiltrate"
+requires_talent = { Concealment = "infiltrate", Lethality = "infiltrate", Medicine = "infiltrate", Ruffian = "smuggle", Sawbones = "smuggle", Scrapper = "smuggle" }
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+
+[[effect]]
+id = "operative_scoundrel.infiltrate"
+name = "Infiltrate"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2144558775271424, 2145168660627456], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.agent.infiltrate"
+requires_talent = { Concealment = "infiltrate", Lethality = "infiltrate", Medicine = "infiltrate", Ruffian = "smuggle", Sawbones = "smuggle", Scrapper = "smuggle" }
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+
+[[effect]]
+id = "operative_scoundrel.infiltrate_2"
+name = "Infiltrate"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 1.2
+trigger = { type = "applied", ids = [2144558775271686, 2145168660627714], source = "self", target = "any" }
+icon = 2144558775271424
+category = "buff"
+source = "game_data"
+ability = "abl.agent.infiltrate"
+requires_talent = { Concealment = "infiltrate", Lethality = "infiltrate", Medicine = "infiltrate", Ruffian = "smuggle", Sawbones = "smuggle", Scrapper = "smuggle" }
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts # seconds. Cannot be used in combat. Only usable while in stealth mode."
+
+[[effect]]
+id = "operative_scoundrel.kolto_infusion"
+name = "Kolto Infusion"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [1014376786034688, 3470823201439744], source = "self", target = "any" }
+category = "hot"
+source = "game_data"
+ability = "abl.agent.kolto_infusion"
+description = "Executes your Tactical Advantage to heal the target immediately for #. Requires and consumes Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.resistant"
+name = "Resistant"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [1014376786035048, 3470823201440056], source = "self", target = "any" }
+icon = 1014376786034688
+category = "buff"
+source = "game_data"
+ability = "abl.agent.kolto_infusion"
+description = "Executes your Tactical Advantage to heal the target immediately for #. Requires and consumes Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.kolto_probe"
+name = "Kolto Probe / Slow Release Medpac"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 21.0
+trigger = { type = "applied", ids = [814832605462528, 3406415871868928], source = "self", target = "player" }
+alacrity = true
+category = "hot"
+source = "curated"
+ability = "abl.agent.kolto_probe"
+max_stacks = 2
+description = "Summons a droid that heals a friendly target for # over # seconds. Stacks up to 2 times."
+mechanics = { refreshed_by = [
+  814832605462528,
+  { ability = 1014376786034688, min_stacks = 2, trigger = "heal" },
+  { ability = 815240627355648, min_stacks = 2, trigger = "heal" },
+  3406415871868928,
+  { ability = 807518276157440, min_stacks = 2, trigger = "heal" },
+  { ability = 3470823201439744, min_stacks = 2, trigger = "heal" },
+] }
+
+[[effect]]
+id = "operative_scoundrel.resuscitation_probe_cd"
+name = "Resuscitation Probe Cooldown"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 300.0
+trigger = { type = "cast", ids = [814875555135488, 807217628446720], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.resuscitation_probe"
+description = "Summons a droid that revives an incapacitated ally. This ability is usable while in combat."
+
+[[effect]]
+id = "operative_scoundrel.communication_breakdown"
+name = "Communication Breakdown"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 300.0
+trigger = { type = "applied", ids = [814875555135770, 807217628447020], source = "self", target = "any" }
+icon = 814875555135488
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.resuscitation_probe"
+description = "Summons a droid that revives an incapacitated ally. This ability is usable while in combat."
+
+[[effect]]
+id = "operative_scoundrel.susceptible_tech"
+name = "Susceptible (Tech)"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [814884145070400, 3465149549641984], source = "self", target = "any" }
+icon = 814884145070080
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.shiv"
+description = "Stabs a target for # kinetic damage."
+
+[[effect]]
+id = "operative_scoundrel.poisoned_acid_blade"
+name = "Poisoned (Acid Blade)"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1791387909488933, 2277183070404889], source = "self", target = "any" }
+alacrity = true
+icon = 1791387909488640
+category = "dot"
+source = "game_data"
+ability = "abl.agent.skill.concealment.acid_blade"
+description = "Coats your instruments in acid, causing Backstab to deal an additional # internal poison damage over # seconds and increase armor penetration by 30% for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.acid_blade"
+name = "Acid Blade"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [1791387909488640, 2277183070404608], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.acid_blade"
+description = "Coats your instruments in acid, causing Backstab to deal an additional # internal poison damage over # seconds and increase armor penetration by 30% for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.calculated_frenzy"
+name = "Calculated Frenzy"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3202911731449856, 3204118617260032], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.calculated_frenzy"
+description = "Backstab grants Calculated Frenzy, which increases ranged and tech critical chance by 10% for # seconds. In addition, damage dealt by Veiled Strike causes the target to become susceptible for # seconds. Susceptible targets take 5% more damage from tech attacks."
+
+[[effect]]
+id = "operative_scoundrel.susceptible_tech_2"
+name = "Susceptible (Tech)"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3202911731450128, 3204118617260301], source = "self", target = "any" }
+icon = 3202911731449856
+category = "self_debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.calculated_frenzy"
+description = "Backstab grants Calculated Frenzy, which increases ranged and tech critical chance by 10% for # seconds. In addition, damage dealt by Veiled Strike causes the target to become susceptible for # seconds. Susceptible targets take 5% more damage from tech attacks."
+
+[[effect]]
+id = "operative_scoundrel.crippling_slice_cd"
+name = "Crippling Slice Cooldown"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3403443754500096, 3406471706443776], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.concealment.crippling_slice"
+description = "Slices the target low for # kinetic damage and immobilizes it, preventing it from moving or turning for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.active_stealth"
+name = "Active Stealth"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4474870591127812, 4525001449406728], source = "self", target = "any" }
+icon = 4474870591127552
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.passive.advanced_stealth"
+requires_talent = { Concealment = "advanced_stealth", Scrapper = "advanced_stealth" }
+description = "Gaining a Tactical Advantage with an attack that breaks stealth applies Active Stealth for # seconds. While you are in Active Stealth your chance to dodge melee and ranged attacks is increased by 200% and your next direct damage attack critically hits. Dealing or taking damage breaks Active Stealth."
+
+[[effect]]
+id = "operative_scoundrel.tactical_critical"
+name = "Tactical Critical"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4474866296160512, 4525005744374020], source = "self", target = "any" }
+icon = 4474866296160256
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.passive.tactical_critical"
+requires_talent = { Concealment = "tactical_critical", Scrapper = "upper_critical" }
+max_stacks = 5
+description = "Critically hitting with a direct damage attack applies Tactical Critical to you, which increases your critical hit chance by 2% per stack. Stacks up to 5 times and lasts 8 seconds. Activating Stim Boost purges movement based effects and grants 5 stacks of Tactical Critical."
+
+[[effect]]
+id = "operative_scoundrel.defensive_stance"
+name = "Defensive Stance"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4474844821324039, 4525027219210502], source = "self", target = "any" }
+icon = 4474844821323776
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.tier2.defensive_stance"
+requires_talent = { Concealment = "defensive_stance", Scrapper = "defensive_stance" }
+max_stacks = 3
+description = "Dealing damage with Laceration applies a Defensive Stance to you, increasing your damage reduction by 5% per stack. Lasts for # seconds and stacks up to 3 times."
+
+[[effect]]
+id = "operative_scoundrel.crippled_crippling_slice"
+name = "Crippled (Crippling Slice)"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4474862001193216, 4525040104112390], source = "self", target = "any" }
+icon = 4474862001192960
+category = "self_debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.tier3.best_defense"
+requires_talent = { Concealment = "the_best_defense", Scrapper = "the_best_defense" }
+description = "Crippling Slice now steals life from the target, healing you for 100% of the damage it deals and causing the target to deal 20% less damage to you for 6 seconds."
+
+[[effect]]
+id = "operative_scoundrel.crippling_throw_cd"
+name = "Crippling Throw Cooldown"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [4474853411258368, 4525048694046720], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.tier3.crippling_throw"
+requires_talent = { Concealment = "crippling_throw", Scrapper = "crippling_shot" }
+description = "Throws a knife at the target, dealing # kinetic damage and immobilizing it, preventing it from moving or turning for # seconds. Grants a Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.crippling_wounds"
+name = "Crippling Wounds"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4474857706225920, 4525052989014276], source = "self", target = "any" }
+icon = 4474857706225664
+category = "self_debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.mods.tier3.crippling_wounds"
+requires_talent = { Concealment = "crippling_wounds", Scrapper = "setup_shot" }
+description = "Crippling Slice causes the next direct damage attack against the target critically hit. This effect lasts 10 seconds."
+
+[[effect]]
+id = "operative_scoundrel.shadow_operative_elite"
+name = "Shadow Operative Elite"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 1.5
+trigger = { type = "applied", ids = [3202950386155520, 3204105732358144], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.concealment.shadow_operative_elite"
+description = "Increases your effective stealth level by 2. In addition, when you activate Exfiltrate, you dodge or resist all incoming attacks for 1.5 seconds."
+
+[[effect]]
+id = "operative_scoundrel.volatile_substance_cd"
+name = "Volatile Substance Cooldown"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [3403448049467392, 3406463116509184], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.concealment.volatile_substance"
+description = "Injects a substance into the target that, after settling in for a few seconds, will react when the target takes damage from one of your poisons, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+
+[[effect]]
+id = "operative_scoundrel.volatile_substance"
+name = "Volatile Substance"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3403448049467392, 3406463116509184], source = "self", target = "any" }
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.volatile_substance"
+description = "Injects a substance into the target that, after settling in for a few seconds, will react when the target takes damage from one of your poisons, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+
+[[effect]]
+id = "operative_scoundrel.assailable_mental"
+name = "Assailable (Mental)"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3403448049467654, 3406463116509450], source = "self", target = "any" }
+icon = 3403448049467392
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.volatile_substance"
+description = "Injects a substance into the target that, after settling in for a few seconds, will react when the target takes damage from one of your poisons, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+
+[[effect]]
+id = "operative_scoundrel.revealing_weakness"
+name = "Revealing Weakness"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3403448049467662, 3406463116509458], source = "self", target = "any" }
+icon = 3403448049467392
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.skill.concealment.volatile_substance"
+description = "Injects a substance into the target that, after settling in for a few seconds, will react when the target takes damage from one of your poisons, dealing # internal damage and making the target assailable for # seconds. Assailable targets take 7% more damage from elemental and internal attacks."
+
+[[effect]]
+id = "operative_scoundrel.revitalizers"
+name = "Revitalizers"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2513359027044625, 3406686454808843], source = "self", target = "any" }
+icon = 2513359027044352
+category = "hot"
+source = "game_data"
+ability = "abl.agent.skill.lethality.combat_stims"
+description = "Stim Boost immediately restores 10 energy when activated and grants Revitalizers, restoring 5% of total health every 3 seconds and reducing damage received by 20% for the duration. Additionally reduces the cooldown of Stim Boost by 30 seconds."
+
+[[effect]]
+id = "operative_scoundrel.fatality"
+name = "Fatality"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3202769997529088, 3406699339710464], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.lethality.fatality"
+description = "Shiv triggers Fatality, which makes your next Corrosive Assault regrant Tactical Advantage and cost no energy. This effect cannot occur more than once every 10 seconds."
+
+[[effect]]
+id = "operative_scoundrel.augmented_toxins"
+name = "Augmented Toxins"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3403731517309280, 3406802418925921], source = "self", target = "any" }
+icon = 3403731517308928
+category = "buff"
+source = "game_data"
+ability = "abl.agent.skill.lethality.lethal_strike"
+description = "Ambushes an enemy for # kinetic damage and # internal damage. If used while stealthed, deals # kinetic damage, # internal damage, and grants a Tactical Advantage. Replaces Backstab."
+
+[[effect]]
+id = "operative_scoundrel.corrosive_defense"
+name = "Corrosive Defense"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4474939310604550, 4525121708491014], source = "self", target = "any" }
+icon = 4474939310604288
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.lethality.mods.tier3.corrosive_defense"
+requires_talent = { Lethality = "corrosive_defense", Ruffian = "shrap_defense" }
+max_stacks = 8
+description = "Corrosive Grenade deals 10% more initial damage and grants 2% damage reduction per target it hits for 10 seconds."
+
+[[effect]]
+id = "operative_scoundrel.quickening"
+name = "Quickening"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3202812947202048, 3406695044743168], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.lethality.quickening"
+description = "Increases the duration of your Evasion by 1 second and your effective stealth level by 2. In addition, when you activate Exfiltrate, you gain Quickening, which makes your next Kolto Infusion activate instantly, cost no energy, and not require or consume Tactical Advantage. This effect cannot occur more than once every 10 seconds."
+
+[[effect]]
+id = "operative_scoundrel.toxic_blast_cd"
+name = "Toxic Blast Cooldown"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3440831444811776, 3459828085161984], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.lethality.toxic_blast"
+description = "Deals # weapon damage and for the next # causes the target to take # additional weapon damage whenever it takes damage from one of your poison effects. Grants a Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.toxic_blast"
+name = "Toxic Blast / Sanginary Shot"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3440831444811776, 3459828085161984], source = "self", target = "any" }
+category = "debuff"
+source = "curated"
+ability = "abl.agent.skill.lethality.toxic_blast"
+description = "Deals # weapon damage and for the next # causes the target to take # additional weapon damage whenever it takes damage from one of your poison effects. Grants a Tactical Advantage."
+mechanics = { refreshed_by = [
+  { ability = 3440831444811776, on_first_damage = true },
+  { ability = 3459828085161984, on_first_damage = true },
+] }
+
+[[effect]]
+id = "operative_scoundrel.curative_jolt"
+name = "Curative Jolt"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4085828158488576, 4085003524767744], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.medic.curative_jolt"
+description = "Kolto Infusion grants Curative Jolt, increasing the critical chance of your next Surgical Probe by 100%. This effect can only occur once every 18 seconds."
+
+[[effect]]
+id = "operative_scoundrel.stim_burst"
+name = "Stim Burst"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4474995145179136, 4525241967575040], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.medic.mods.passive.stim_burst"
+requires_talent = { Medicine = "stim_burst", Sawbones = "in_the_zone" }
+description = "Activating Stim Boost increases your healing done by 15% for 15 seconds."
+
+[[effect]]
+id = "operative_scoundrel.reactive_substance"
+name = "Reactive Substance"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4474977965309952, 4525250557509632], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.medic.mods.tier2.defensive_injection"
+requires_talent = { Medicine = "reactive_substance", Sawbones = "reactive_substance" }
+max_stacks = 2
+description = "Kolto Injection applies a reactive substance to the target for # seconds. If the target is dealt damage during this time, they heal for # and the effect is removed. Stacks up to 2 times."
+
+[[effect]]
+id = "operative_scoundrel.recuperative_nanotech_cd"
+name = "Recuperative Nanotech Cooldown"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [815232037421056, 1147159994957824], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.medic.recuperative_nano_tech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+
+[[effect]]
+id = "operative_scoundrel.recuperative_nanotech"
+name = "Recuperative Nanotech"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [815232037421056, 1147159994957824], source = "self", target = "any" }
+category = "hot"
+source = "game_data"
+ability = "abl.agent.skill.medic.recuperative_nano_tech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+
+[[effect]]
+id = "operative_scoundrel.invigorated"
+name = "Invigorated"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [815232037421555, 1147159994958254], source = "self", target = "any" }
+icon = 815232037421056
+category = "buff"
+source = "game_data"
+ability = "abl.agent.skill.medic.recuperative_nano_tech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+
+[[effect]]
+id = "operative_scoundrel.nano_mark"
+name = "Nano Mark"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [815232037421565, 1147159994958264], source = "self", target = "any" }
+icon = 815232037421056
+category = "buff"
+source = "game_data"
+ability = "abl.agent.skill.medic.recuperative_nano_tech"
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+
+[[effect]]
+id = "operative_scoundrel.critical_nanotech"
+name = "Critical Nanotech"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [815232037421575, 1147159994958272], source = "self", target = "any" }
+icon = 815232037421056
+category = "buff"
+source = "game_data"
+ability = "abl.agent.skill.medic.recuperative_nano_tech"
+max_stacks = 4
+description = "Heals the target and up to 3 allies within 10 meters for # over # seconds and Invigorates them for 45 seconds. Invigorated targets receive 3% more healing from all sources."
+
+[[effect]]
+id = "operative_scoundrel.toxic_haze_cd"
+name = "Toxic Haze Cooldown"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3991184259153920, 3996475658862592], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.skill.medic.toxic_haze_ranged"
+description = "Executes your Tactical Advantage to hurl a canister that fills the target area with poisonous gas, dealing # internal damage to up to 8 enemy targets within 8 meters over #. The haze stuns standard and weak enemies for #. Requires and consumes Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.advanced_cloaking"
+name = "Advanced Cloaking"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3403551128682496, 3405848936185856], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.agent.skill.utility.advanced_cloaking"
+requires_talent = { Concealment = "advanced_cloaking", Lethality = "advanced_cloaking", Medicine = "advanced_cloaking", Ruffian = "flee_the_scene", Sawbones = "flee_the_scene", Scrapper = "flee_the_scene" }
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.sedatives_tech"
+name = "Sedatives (Tech)"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [814888440037743, 1138200693178662], source = "self", target = "any" }
+icon = 814888440037376
+category = "debuff"
+source = "game_data"
+ability = "abl.agent.sleep_dart"
+description = "Puts the target to sleep for 60 seconds. Damage will break the effect prematurely. Only usable from stealth and only usable on targets not in combat. Only one target can be incapacitated at a time. Does not affect droids."
+
+[[effect]]
+id = "operative_scoundrel.stim_boost_cd"
+name = "Stim Boost / Pugnacity Cooldown"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [2278046358831104, 2276199522893824], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "curated"
+ability = "abl.agent.stim_boost"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+
+[[effect]]
+id = "operative_scoundrel.stim_boost"
+name = "Stim Boost / Pugnacity"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2278046358831104, 2276199522893824], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+ability = "abl.agent.stim_boost"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+
+[[effect]]
+id = "operative_scoundrel.enduring_kolto"
+name = "Enduring Kolto"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2278046358831363, 2276199522894090], source = "self", target = "any" }
+icon = 2278046358831104
+category = "buff"
+source = "game_data"
+ability = "abl.agent.stim_boost"
+description = "Inject yourself with a specially-engineered Imperial stim, immediately gaining Tactical Advantage and boosting alacrity by 10% for # seconds. Does not break stealth."
+
+[[effect]]
+id = "operative_scoundrel.tactical_advantage"
+name = "Tactical Advantage / Upper Hand"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 24.0
+trigger = { type = "applied", ids = [2278063538700288, 2275727076491264], source = "self", target = "any" }
+category = "proc"
+source = "curated"
+ability = "abl.agent.tactical_advantage"
+max_stacks = 2
+description = "Defeating an opponent or activating Shiv puts you in a position of Tactical Advantage, enabling the use of executions for #. Up to 2 charges of Tactical Advantage can exist at once."
+mechanics = { duration_rules = [
+  { refill_duration = true, trigger = { type = "own_stack_change", direction = "increased" } },
+  { refill_duration = true, trigger = { type = "own_stack_change", direction = "neutral" } },
+] }
+
+[[effect]]
+id = "operative_scoundrel.tactical_medicine"
+name = "Tactical Medicine"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [2278063538700621, 2275727076491549], source = "self", target = "any" }
+icon = 2278063538700288
+category = "proc"
+source = "game_data"
+ability = "abl.agent.tactical_advantage"
+description = "Defeating an opponent or activating Shiv puts you in a position of Tactical Advantage, enabling the use of executions for #. Up to 2 charges of Tactical Advantage can exist at once."
+
+[[effect]]
+id = "operative_scoundrel.tactical_overdrive_cd"
+name = "Tactical Overdrive Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 180.0
+trigger = { type = "cast", ids = [4309969616764928, 4327347054444544], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.tactical_overdrive"
+requires_talent = { Concealment = "tactical_overdrive", Lethality = "tactical_overdrive", Medicine = "tactical_overdrive", Ruffian = "hot_streak", Sawbones = "hot_streak", Scrapper = "hot_streak" }
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.tactical_overdrive"
+name = "Tactical Overdrive"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4309969616764928, 4327347054444544], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.agent.tactical_overdrive"
+requires_talent = { Concealment = "tactical_overdrive", Lethality = "tactical_overdrive", Medicine = "tactical_overdrive", Ruffian = "hot_streak", Sawbones = "hot_streak", Scrapper = "hot_streak" }
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for # seconds."
+
+[[effect]]
+id = "operative_scoundrel.tactical_superiority_cd"
+name = "Tactical Superiority Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 300.0
+trigger = { type = "cast", ids = [3462357820899328, 3462615518937088], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.tactical_superiority"
+description = "Executes your Tactical Advantage to grant Tactical Superiority to you and your Operation group members within 40 meters, increasing critical chance by 10% for # seconds. Does not break stealth. Those affected by Tactical Superiority become Agitated and cannot regain Tactical Superiority for 5 minutes."
+
+[[effect]]
+id = "operative_scoundrel.tactical_superiority"
+name = "Tactical Superiority"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3462357820899328, 3462615518937088], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.agent.tactical_superiority"
+description = "Executes your Tactical Advantage to grant Tactical Superiority to you and your Operation group members within 40 meters, increasing critical chance by 10% for # seconds. Does not break stealth. Those affected by Tactical Superiority become Agitated and cannot regain Tactical Superiority for 5 minutes."
+
+[[effect]]
+id = "operative_scoundrel.agitated"
+name = "Agitated"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 300.0
+trigger = { type = "applied", ids = [3462357820899622, 3462615518937382], source = "self", target = "any" }
+icon = 3462357820899328
+category = "self_debuff"
+source = "game_data"
+ability = "abl.agent.tactical_superiority"
+description = "Executes your Tactical Advantage to grant Tactical Superiority to you and your Operation group members within 40 meters, increasing critical chance by 10% for # seconds. Does not break stealth. Those affected by Tactical Superiority become Agitated and cannot regain Tactical Superiority for 5 minutes."
+
+[[effect]]
+id = "operative_scoundrel.toxic_haze_cd_2"
+name = "Toxic Haze Cooldown"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3987765465186304, 3994371124887552], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.agent.toxic_haze"
+description = "Executes your Tactical Advantage to drop a canister that fills the vicinity with poisonous gas, dealing # internal damage to up to 8 enemy targets within 8 meters over #. The haze stuns standard and weak enemies for #. Requires and consumes Tactical Advantage."
+
+[[effect]]
+id = "operative_scoundrel.prepared_strike"
+name = "Prepared Strike"
+disciplines = ["Concealment", "Scrapper"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4310012566437888, 4310012566438169], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.age_smu.op_sco.con_scr.dmg_burst_01"
+item = "Prepared Strike"
+description = "Veiled Strike automatically critically hits targets affected by your unexploded Volatile Substance and triggers it immediately. Dealing damage this way causes your next Backstab to critically hit."
+
+[[effect]]
+id = "operative_scoundrel.tactical_probe"
+name = "Tactical Probe"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4310742710878208, 4310742710878474], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.age_smu.op_sco.med_saw.heal_sust_01"
+max_stacks = 3
+item = "Tactical Probe"
+description = "Activating Surgical Probe reduces the activation time of the next Kolto Injection by .25 seconds. At 3 stacks, Kolto Injection activates instantly and consumes all stacks."
+
+[[effect]]
+id = "operative_scoundrel.field_medic_s_critical_bonus"
+name = "Field Medic's Critical Bonus"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4505944679514372], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.age_smu.ope_sco.field_medic"
+item = "Field Medic"
+description = "Activating a healing ability has a 15% chance to grant Field Medic's Critical Bonus which causes your next Kolto Injection to be a critical. This effect can only occur once every 30 seconds. Only usable by Medicine Operative."
+
+[[effect]]
+id = "operative_scoundrel.critical_tactics"
+name = "Critical Tactics"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4505871665070340], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.age_smu.ope_sco.tactician"
+item = "Tactician"
+description = "Gaining a Tactical Advantage increases your critical chance by 10% for #."
+
+[[effect]]
+id = "operative_scoundrel.tactician_s_focus"
+name = "Tactician's Focus"
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4505906024808708], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.age_smu.ope_sco.tacticians_focus"
+item = "Tacticians Focus"
+description = "Dealing critical damage with Veiled Strike or Lethal Strike grants Tactician's Focus, making your next Laceration or Corrosive Assault critically hit. This effect can't occur more than once every 30 seconds."
+
+[[effect]]
+id = "operative_scoundrel.corrosive_grenade_op"
+name = "Corrosive Grenade (Op) / Shrap Bomb (Ruffian)"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 24.0
+trigger = { type = "applied", ids = [1703989619982930, 807698664784339], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+mechanics = { is_aoe_refresh = true, refreshed_by = [
+  { ability = 1703989619982930, on_first_damage = true },
+  { ability = 807698664784339, on_first_damage = true },
+] }
+
+[[effect]]
+id = "operative_scoundrel.evasion_medicine_buff"
+name = "Evasion / Dodge (Medicine)"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814811130626048, 1010159128150016], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+
+[[effect]]
+id = "operative_scoundrel.evasion_lethality_buff"
+name = "Evasion / Dodge (Lethality)"
+disciplines = ["Lethality", "Ruffian"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [814811130626048, 1010159128150016], source = "self", target = "any" }
+category = "buff"
+source = "curated"
+
+[[effect]]
+id = "operative_scoundrel.surgical_probe_timer"
+name = "Surgical Probe / Emergency Medpac (Tactical Advantage)"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 10.0
+trigger = { type = "cast", ids = [815240627355648, 807518276157440], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "curated"
+mechanics = { ignore_refreshes = true, refresh_scope = "source" }
+
+[[effect]]
+id = "operative_scoundrel.curative_jolt_timer"
+name = "Curative Jolt / Bootlegged Remedy"
+disciplines = ["Medicine", "Sawbones"]
+duration_secs = 18.0
+trigger = { type = "heal", ids = [1014376786034688, 3470823201439744], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "curated"
+mechanics = { ignore_refreshes = true, refresh_scope = "source" }

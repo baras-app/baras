@@ -1,0 +1,1437 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "powertech_vanguard.carbonize_cd"
+name = "Carbonize Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [2027628290637824, 2027503736586240], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.carbonize"
+description = "Encases up to 8 enemies within 8 meters in carbonite, dealing # internal damage and stunning them for #."
+
+[[effect]]
+id = "powertech_vanguard.deadly_onslaught_cd"
+name = "Deadly Onslaught Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 20.0
+trigger = { type = "cast", ids = [4085454496333824, 3963997116170240], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.deadly_onslaught"
+description = "Unleashes a rapid onslaught of ordnance dealing # kinetic damage and # elemental damage to up to 8 enemies in the targeted area while generating 30 heat over the duration of the channel. Standard and weak targets are knocked down by the blasts. Can be used while moving."
+
+[[effect]]
+id = "powertech_vanguard.explosive_fuel_cd"
+name = "Explosive Fuel Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [986266225082368, 1003974375243776], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.explosive_fuel"
+name = "Explosive Fuel"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [986266225082368, 1003974375243776], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.coolant"
+name = "Coolant"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [986266225082627, 1003974375244044], source = "self", target = "any" }
+icon = 986266225082368
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.specialist_package"
+name = "Specialist Package"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [986266225082635, 1003974375244033], source = "self", target = "any" }
+icon = 986266225082368
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.pressure_overrides"
+name = "Pressure Overrides"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [986266225082643, 1003974375244048], source = "self", target = "any" }
+icon = 986266225082368
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.mandalorian_iron"
+name = "Mandalorian Iron"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [986266225082653, 1003974375244059], source = "self", target = "any" }
+icon = 986266225082368
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.explosive_fuel"
+max_stacks = 3
+description = "Increases ranged and tech critical hit chance by 25% for #."
+
+[[effect]]
+id = "powertech_vanguard.grapple_cd"
+name = "Grapple Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [814239899975680, 2029092874485760], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.grapple"
+charges = 1
+description = "Fires a grapple line that pulls the target to the Powertech and generates a high amount of threat. Targets are immobilized for 3 seconds. Cannot be used on targets in cover."
+
+[[effect]]
+id = "powertech_vanguard.reel_and_rattle"
+name = "Reel and Rattle"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814239899976275, 2029092874486240], source = "self", target = "any" }
+icon = 814239899975680
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.grapple"
+description = "Fires a grapple line that pulls the target to the Powertech and generates a high amount of threat. Targets are immobilized for 3 seconds. Cannot be used on targets in cover."
+
+[[effect]]
+id = "powertech_vanguard.heat_chain"
+name = "Heat Chain"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814239899976305, 2029092874486254], source = "self", target = "any" }
+icon = 814239899975680
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.grapple"
+description = "Fires a grapple line that pulls the target to the Powertech and generates a high amount of threat. Targets are immobilized for 3 seconds. Cannot be used on targets in cover."
+
+[[effect]]
+id = "powertech_vanguard.guard"
+name = "Guard"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [1776136480620544, 1775934617157632], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.guard"
+description = "While active, the guarded player takes 5% less damage and generates 25% less threat. In addition, so long as you remain within 15 meters of the guarded player, 50% of all incoming damage from enemy players is transferred back to you."
+
+[[effect]]
+id = "powertech_vanguard.hydraulic_overrides_cd"
+name = "Hydraulic Overrides Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 40.0
+trigger = { type = "cast", ids = [4516080802332672, 4559408432414720], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.hydraulic_overrides_powertech"
+requires_talent = { AdvancedPrototype = "hydraulic_overrides", Plasmatech = "hold_the_line", Pyrotech = "hydraulic_overrides", ShieldSpecialist = "hold_the_line", ShieldTech = "hydraulic_overrides", Tactics = "hold_the_line" }
+description = "Grants # of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+
+[[effect]]
+id = "powertech_vanguard.hydraulic_overrides"
+name = "Hydraulic Overrides"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [4516080802332672, 4559408432414720], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.hydraulic_overrides_powertech"
+requires_talent = { AdvancedPrototype = "hydraulic_overrides", Plasmatech = "hold_the_line", Pyrotech = "hydraulic_overrides", ShieldSpecialist = "hold_the_line", ShieldTech = "hydraulic_overrides", Tactics = "hold_the_line" }
+description = "Grants # of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+
+[[effect]]
+id = "powertech_vanguard.jet_charge_cd"
+name = "Jet Charge Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [814257079844864, 3647535335866368], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.jet_charge"
+requires_talent = { AdvancedPrototype = "jet_charge", Plasmatech = "storm", Pyrotech = "jet_charge", Tactics = "storm" }
+description = "Jet to a distant target, dealing # kinetic damage, interrupting the target's current action and immobilizing the target for #. Cannot be used against targets in cover. Using Jet Charge grants Battering Ram, resetting the cooldown of Jet Charge and increasing movement speed by 30% for 6 seconds. While Battering Ram is active, Jet Charge may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+
+[[effect]]
+id = "powertech_vanguard.battering_ram"
+name = "Battering Ram"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [814257079845221, 3647535335866722], source = "self", target = "any" }
+icon = 814257079844864
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.jet_charge"
+requires_talent = { AdvancedPrototype = "jet_charge", Plasmatech = "storm", Pyrotech = "jet_charge", Tactics = "storm" }
+description = "Jet to a distant target, dealing # kinetic damage, interrupting the target's current action and immobilizing the target for #. Cannot be used against targets in cover. Using Jet Charge grants Battering Ram, resetting the cooldown of Jet Charge and increasing movement speed by 30% for 6 seconds. While Battering Ram is active, Jet Charge may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+
+[[effect]]
+id = "powertech_vanguard.neural_dart_cd"
+name = "Neural Dart Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [1971557492588544, 801316343382016], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.neural_dart"
+description = "Fires a neural dart that taunts the target, forcing it to attack you. Player targets deal 30% less damage when attacking anyone other than you. Effect lasts #."
+
+[[effect]]
+id = "powertech_vanguard.taunt"
+name = "Taunt"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1971557492588806, 801316343382296], source = "self", target = "any" }
+icon = 1971557492588544
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.neural_dart"
+description = "Fires a neural dart that taunts the target, forcing it to attack you. Player targets deal 30% less damage when attacking anyone other than you. Effect lasts #."
+
+[[effect]]
+id = "powertech_vanguard.taunt_2"
+name = "Taunt"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [1971557492588811, 801316343382297], source = "self", target = "any" }
+icon = 1971557492588544
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.neural_dart"
+description = "Fires a neural dart that taunts the target, forcing it to attack you. Player targets deal 30% less damage when attacking anyone other than you. Effect lasts #."
+
+[[effect]]
+id = "powertech_vanguard.quell_cd"
+name = "Quell Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [2204499338854400, 2204391964672000], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.quell"
+description = "Interrupts the target's current action and prevents that ability from being used for the next 4 seconds."
+
+[[effect]]
+id = "powertech_vanguard.sundered_physical"
+name = "Sundered (Physical)"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [814300029518142, 801367882989848], source = "self", target = "any" }
+icon = 814300029517824
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.rocket_punch"
+description = "Engages the jetpack, allowing you to strike the target with a heavy punch that deals # kinetic damage."
+
+[[effect]]
+id = "powertech_vanguard.searing_wave_cd"
+name = "Searing Wave Cooldown"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [3915721683763200, 4085759439011840], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.searing_wave"
+description = "Torches everything in a 10-meter cone with a flamethrower, dealing # elemental damage to up to 8 targets."
+
+[[effect]]
+id = "powertech_vanguard.shatter_slug_cd"
+name = "Shatter Slug Cooldown"
+disciplines = ["AdvancedPrototype", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3915725978730496, 3963988526235648], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.shatter_slug"
+description = "Fires a high impact slug that instantly explodes on contact with the target, spraying the area with shrapnel shards that deal # kinetic damage to up to 8 enemies within 8 meters of the initial target."
+
+[[effect]]
+id = "powertech_vanguard.shoulder_cannon"
+name = "Shoulder Cannon"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 300.0
+trigger = { type = "applied", ids = [3066482095292416, 3066516455030784], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.shoulder_cannon"
+max_stacks = 4
+description = "Deploys a shoulder cannon that gradually loads 4 missiles over time. Once loaded, the shoulder cannon can be triggered again to fire against an enemy target within 10 meters, launching 1 missile that deals # kinetic damage. A missile can be launched up to once per 1.5 seconds. Loading and launching the shoulder cannon does not respect the global cooldown and can be done while controlled. Once all missiles have been loaded, depleting all missiles puts the shoulder cannon on cooldown for 1.5 minutes."
+
+[[effect]]
+id = "powertech_vanguard.missile_loader"
+name = "Missile Loader"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3066482095292718, 3066516455031145], source = "self", target = "any" }
+icon = 3066482095292416
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.shoulder_cannon"
+description = "Deploys a shoulder cannon that gradually loads 4 missiles over time. Once loaded, the shoulder cannon can be triggered again to fire against an enemy target within 10 meters, launching 1 missile that deals # kinetic damage. A missile can be launched up to once per 1.5 seconds. Loading and launching the shoulder cannon does not respect the global cooldown and can be done while controlled. Once all missiles have been loaded, depleting all missiles puts the shoulder cannon on cooldown for 1.5 minutes."
+
+[[effect]]
+id = "powertech_vanguard.energy_burn"
+name = "Energy Burn"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [3645817348947968, 3648699272003584], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burn"
+description = "Energy Burst causes the target to burn for # elemental damage over #. This effect can stack up to 4 times on the target, and each Energy Lode unleashed generates one stack."
+
+[[effect]]
+id = "powertech_vanguard.energy_burn_2"
+name = "Energy Burn"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [3388896700268816, 3393354876322064], source = "self", target = "any" }
+alacrity = true
+icon = 3388896700268544
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+max_stacks = 4
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.lingering_heat"
+name = "Lingering Heat"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [3388896700268832, 3393354876322072], source = "self", target = "any" }
+alacrity = true
+icon = 3388896700268544
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_burst"
+name = "Power Burst"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3388896700268840, 3393354876322080], source = "self", target = "any" }
+icon = 3388896700268544
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+max_stacks = 4
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_burst_2"
+name = "Power Burst"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3388896700268846, 3393354876322086], source = "self", target = "any" }
+icon = 3388896700268544
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+max_stacks = 3
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_burst_3"
+name = "Power Burst"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3388896700268850, 3393354876322092], source = "self", target = "any" }
+icon = 3388896700268544
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+max_stacks = 2
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_burst_4"
+name = "Power Burst"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [3388896700268854, 3393354876322098], source = "self", target = "any" }
+icon = 3388896700268544
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_burst"
+description = "Unleashes your High Energy Gas Cylinder's stored energy to decimate the target, dealing # energy damage. This damage increases based on your current number of Energy Lodes. Energy Lodes build when Rail Shot is used, and up to 4 charges may be stored at once. Applies Energy Burn, dealing damage over 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.energy_redoubt"
+name = "Energy Redoubt"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3182695320387849, 3174264299585801], source = "self", target = "any" }
+icon = 3182695320387584
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.energy_rebounder"
+description = "When you take damage, the active cooldown of Energy Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to # seconds and absorbs # damage. This effect cannot occur more than once every 10 seconds."
+
+[[effect]]
+id = "powertech_vanguard.energy_lode"
+name = "Energy Lode"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 28800.0
+trigger = { type = "applied", ids = [3960032861356335, 3963924101726511], source = "self", target = "any" }
+icon = 3960032861356032
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.high_energy_gas_cylinder"
+max_stacks = 4
+description = "Loads your blaster with a high-energy gas cylinder. While active, all energy and kinetic damage dealt is increased by 5%. Replaces Combustible Gas Cylinder"
+
+[[effect]]
+id = "powertech_vanguard.advanced_shielding"
+name = "Advanced Shielding"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4498488616288256, 4543697442045952], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.mods.passive.advanced_shielding"
+requires_talent = { AdvancedPrototype = "advanced_shielding", Tactics = "war_machine" }
+description = "When activating Energy Shield you gain Advanced Shielding, making your next Kolto Overload heal up to 45% health or your next Power Yield last for 15 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_yield_cd"
+name = "Power Yield Cooldown"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [4498514386092032, 4543706031980544], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.mods.special.power_yield"
+description = "Applies 5 stacks of Power Yield to you, each stack increases your armor by 40% and your damage done by 2% for 10 seconds. In addition Energy Burst's critical hit chance is increased by 100%. Power Yield instantly builds 4 Energy Lodes and getting critically hit while under Power Yield builds an Energy Lode. This effect can occur once every 2 seconds."
+
+[[effect]]
+id = "powertech_vanguard.power_yield"
+name = "Power Yield"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4498514386092300], source = "self", target = "any" }
+icon = 4498514386092032
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.mods.special.power_yield"
+max_stacks = 5
+description = "Applies 5 stacks of Power Yield to you, each stack increases your armor by 40% and your damage done by 2% for 10 seconds. In addition Energy Burst's critical hit chance is increased by 100%. Power Yield instantly builds 4 Energy Lodes and getting critically hit while under Power Yield builds an Energy Lode. This effect can occur once every 2 seconds."
+
+[[effect]]
+id = "powertech_vanguard.lingering_heat_2"
+name = "Lingering Heat"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [4490504272085252, 4543495578583296], source = "self", target = "any" }
+alacrity = true
+icon = 4490504272084992
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.mods.tier1.lingering_heat"
+requires_talent = { AdvancedPrototype = "lingering_heat", Tactics = "superheated_cells" }
+description = "Energy Burst applies an additional burn dealing # elemental damage over 12 seconds."
+
+[[effect]]
+id = "powertech_vanguard.easy_prey"
+name = "Easy Prey"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4491311725936897, 4543684557144325], source = "self", target = "any" }
+icon = 4491311725936640
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.mods.tier3.easy_prey"
+requires_talent = { AdvancedPrototype = "easy_prey", Tactics = "tactical_knife" }
+max_stacks = 4
+description = "When Retractable Blade ticks, you gain a stack of Easy Prey. Each stack increases the damage done by your next intial hit with Retractable Blade by 25%. Max stacks 4. This effect can only occur once every 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.prototype_armor"
+name = "Prototype Armor"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4151807446089728, 4151816036024320], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.prototype_armor"
+max_stacks = 3
+description = "Taking critical damage grants Prototype Armor, increasing damage reduction by 2% for # seconds. Stacks up to 3 times. In addition activating Sonic Missile increases your defense chance by 30% for 6 seconds."
+
+[[effect]]
+id = "powertech_vanguard.prototype_particle_accelerator"
+name = "Prototype Particle Accelerator"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [991037933748224, 3399170262040576], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.prototype_particle_accelerator"
+description = "Rocket Punch, Magnetic Blast, Shatter Slug, and Flame Sweep finish the cooldown on Rail Shot and make the next Rail Shot generate no heat. This effect cannot occur more than once every 6 seconds."
+
+[[effect]]
+id = "powertech_vanguard.bleeding_retractable_blade"
+name = "Bleeding (Retractable Blade)"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 18.0
+trigger = { type = "applied", ids = [2029831608860928, 2029878853501184], source = "self", target = "any" }
+alacrity = true
+icon = 2029831608860672
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.retractable_blade"
+description = "Plunges a retractable blade into the target that deals # kinetic damage and causes the target to bleed for # internal damage over #."
+
+[[effect]]
+id = "powertech_vanguard.sonic_defense"
+name = "Sonic Defense"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3399221801648128, 3399183146942464], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.sonic_defense"
+description = "Activating Sonic Missile increases your defense chance by 30% for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.charged_gauntlets"
+name = "Charged Gauntlets"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [992738740797440, 3397645548650496], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.charged_gauntlets"
+description = "Activating Flaming Fist makes your next Rail Shot an automatic critical hit. Increases the critical bonus damage of Searing Wave, Flaming Fist, Scorch, and Immolate by 10%."
+
+[[effect]]
+id = "powertech_vanguard.consuming_flames"
+name = "Consuming Flames"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4085484561104896, 4064417746518016], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.consuming_flames"
+description = "Searing Wave causes the next Immolate to deal 30% more damage. In addition, increases the critical chance of Immolate by 10%"
+
+[[effect]]
+id = "powertech_vanguard.flame_barrage"
+name = "Flame Barrage"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [1708872997797888, 3391632594436096], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.flame_barrage"
+description = "Immolate makes your next Flame Burst or Flame Sweep generate no heat. Additionally, Searing Wave will now overwhelm the targets it damages. Overwhelmed targets take 10% more damage from area attacks."
+
+[[effect]]
+id = "powertech_vanguard.overwhelmed_mental"
+name = "Overwhelmed (Mental)"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [1708872997798162, 3391632594436376], source = "self", target = "any" }
+icon = 1708872997797888
+category = "self_debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.flame_barrage"
+description = "Immolate makes your next Flame Burst or Flame Sweep generate no heat. Additionally, Searing Wave will now overwhelm the targets it damages. Overwhelmed targets take 10% more damage from area attacks."
+
+[[effect]]
+id = "powertech_vanguard.immolate_cd"
+name = "Immolate Cooldown"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [814519072849920, 3972084539588608], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.immolate"
+description = "Sprays the target with fuel and ignites it into a fireball that deals # elemental damage."
+
+[[effect]]
+id = "powertech_vanguard.boiling_point"
+name = "Boiling Point"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4502474345938944, 4546978797060096], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.passive.boiling_point"
+requires_talent = { Plasmatech = "reactive_plating", Pyrotech = "boiling_point" }
+description = "When activating Kolto Overload you gain Boiling Point. This allows your next Thermal Yield to gain an additional stack and return damage to attackers or your next Sonic Missile will heal allies and grant you 10% damage reduction."
+
+[[effect]]
+id = "powertech_vanguard.chilled_retribution"
+name = "Chilled Retribution"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4502491525808128, 4546948732289024], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.passive.chilled_retribution"
+requires_talent = { Plasmatech = "elite_vanguard", Pyrotech = "chilled_retribution" }
+description = "When activating Energy Shield you gain 25% movement speed and immunity from incapacitating effects for 6 seconds. In addition when taking damage from direct attacks your cooldown on Carbonize is reduced by 2 seconds. This can occur once every 3 seconds."
+
+[[effect]]
+id = "powertech_vanguard.thermal_yield_cd"
+name = "Thermal Yield Cooldown"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [4502478640906240, 4546987386994688], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.special.thermal_yield"
+description = "Applies a stack of Power Yield to you, increasing your armor by 40% and your damage done by 2% for 10 seconds. Whenever you take damage, an additional stack of Power Yield is applied, up to 5 times.In addition, the heat cost of Immolate and Searing Wave is reduced by 5%. This lasts up to 30 seconds."
+
+[[effect]]
+id = "powertech_vanguard.thermal_yield"
+name = "Thermal Yield"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4502478640906508, 4546987386994952], source = "self", target = "any" }
+icon = 4502478640906240
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.special.thermal_yield"
+max_stacks = 5
+description = "Applies a stack of Power Yield to you, increasing your armor by 40% and your damage done by 2% for 10 seconds. Whenever you take damage, an additional stack of Power Yield is applied, up to 5 times.In addition, the heat cost of Immolate and Searing Wave is reduced by 5%. This lasts up to 30 seconds."
+
+[[effect]]
+id = "powertech_vanguard.heatstroke"
+name = "Heatstroke"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4499532293341445, 4546910077583621], source = "self", target = "any" }
+icon = 4499532293341184
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier1.heatstroke"
+requires_talent = { Plasmatech = "suppressive_heat", Pyrotech = "heatstroke" }
+max_stacks = 4
+description = "Flaming Fist builds a stack of Heatstroke increasing the damage of your Combustible Gas Cylinder by 25% per stack. Lasts for #. This effect can stack up to 4 times."
+
+[[effect]]
+id = "powertech_vanguard.primed_ignition"
+name = "Primed Ignition"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4498535860928512, 4546918667517952], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier1.primed_ignition"
+requires_talent = { Plasmatech = "heavy_plasma_round", Pyrotech = "primed_ignition" }
+description = "Flaming Fist charges your vambrace with volatile fuel, causing your next Immolate or Flame Burst to deal 30% more damage. This effect can only occur once every 30 seconds."
+
+[[effect]]
+id = "powertech_vanguard.mandalorian_warhead_cd"
+name = "Mandalorian Warhead Cooldown"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [4502504410710016, 4546935847387136], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier3.mandalorian_warhead"
+requires_talent = { Plasmatech = "armor_piercing_round", Pyrotech = "mandalorian_warhead" }
+description = "Fires a missile that explodes on contact, igniting the target for # elemental damage. In addition, Mandalorian Warhead will now make targets assailiable, increasing the elemental and internal damage the targets take by 7%. Replaces Incendiary Missile"
+
+[[effect]]
+id = "powertech_vanguard.assailable_mental"
+name = "Assailable (Mental)"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [4502504410710338, 4546935847387400], source = "self", target = "any" }
+icon = 4502504410710016
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier3.mandalorian_warhead"
+requires_talent = { Plasmatech = "armor_piercing_round", Pyrotech = "mandalorian_warhead" }
+description = "Fires a missile that explodes on contact, igniting the target for # elemental damage. In addition, Mandalorian Warhead will now make targets assailiable, increasing the elemental and internal damage the targets take by 7%. Replaces Incendiary Missile"
+
+[[effect]]
+id = "powertech_vanguard.primed_rail_shot"
+name = "Primed Rail Shot"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4502517295612161, 4546940142354699], source = "self", target = "any" }
+icon = 4502517295611904
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier3.primed_immolation"
+requires_talent = { Plasmatech = "heated_bolt", Pyrotech = "primed_rail_shot" }
+description = "When you deal damage with Incendiary Missile, your next Rail Shot applies Burning Shot, dealing # elemental damage over 12 seconds. This effect can occur once every 10 seconds."
+
+[[effect]]
+id = "powertech_vanguard.burning_primed_rail_shot"
+name = "Burning (Primed Rail Shot)"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [4502517295612162, 4546940142354702], source = "self", target = "any" }
+alacrity = true
+icon = 4502517295611904
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier3.primed_immolation"
+requires_talent = { Plasmatech = "heated_bolt", Pyrotech = "primed_rail_shot" }
+description = "When you deal damage with Incendiary Missile, your next Rail Shot applies Burning Shot, dealing # elemental damage over 12 seconds. This effect can occur once every 10 seconds."
+
+[[effect]]
+id = "powertech_vanguard.whistling_birds"
+name = "Whistling Birds"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4502547360383261, 4546944437322001], source = "self", target = "any" }
+icon = 4502547360382976
+category = "self_debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.mods.tier3.whistling_birds"
+requires_talent = { Plasmatech = "primed_det_packs", Pyrotech = "whistling_birds" }
+description = "Incendiary Missile deals damage up to 4 targets and applies a detonator to each target it hits. When the targets are hit by Searing Wave each detonator explodes dealing damage to each target."
+
+[[effect]]
+id = "powertech_vanguard.scorch"
+name = "Scorch"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [3384812186370048, 3391666954174464], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.scorch"
+description = "Ignites the target with a blast of fire, burning them for # elemental damage over #. Scorch also makes the target Susceptible for #, increasing the damage the target takes from tech attacks by 5%. When an affected target dies, Scorch will jump to the closest unaffected enemy target within 10 meters."
+
+[[effect]]
+id = "powertech_vanguard.susceptible_tech"
+name = "Susceptible (Tech)"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3384812186370318, 3391666954174757], source = "self", target = "any" }
+icon = 3384812186370048
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.scorch"
+description = "Ignites the target with a blast of fire, burning them for # elemental damage over #. Scorch also makes the target Susceptible for #, increasing the damage the target takes from tech attacks by 5%. When an affected target dies, Scorch will jump to the closest unaffected enemy target within 10 meters."
+
+[[effect]]
+id = "powertech_vanguard.superheated_flamethrower"
+name = "Superheated Flamethrower"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [3385271747870720, 3391495155482624], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.superheated_flame_thrower"
+max_stacks = 2
+description = "Flame Burst, Flame Sweep, and Immolate grant Superheated Flamethrower, increasing the damage dealt by your next Searing Wave by 50% and causing it to slow affected targets by 45% for 3 seconds. This effect stacks up to 2 times."
+
+[[effect]]
+id = "powertech_vanguard.weakened_physical"
+name = "Weakened (Physical)"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [991390121066781, 2043940576428324], source = "self", target = "any" }
+icon = 991390121066496
+category = "self_debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.combust"
+description = "Flame Burst and Flame Sweep cause trauma and weaken their targets. Weakened targets deal 5% less damage with ranged and melee attacks for # seconds. Targets with Trauma receive 20% less healing from all sources for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.trauma_physical"
+name = "Trauma (Physical)"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [991390121066787, 2043940576428330], source = "self", target = "any" }
+icon = 991390121066496
+category = "self_debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.combust"
+description = "Flame Burst and Flame Sweep cause trauma and weaken their targets. Weakened targets deal 5% less damage with ranged and melee attacks for # seconds. Targets with Trauma receive 20% less healing from all sources for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.firestorm_cd"
+name = "Firestorm Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [3178507727273984, 3389987621961728], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.firestorm"
+description = "Incinerates everything in a 10-meter cone, dealing # elemental damage to up to 8 enemy targets. Affected targets are impaired for # seconds, reducing the Force and tech damage they deal by 5%."
+
+[[effect]]
+id = "powertech_vanguard.impaired_mental"
+name = "Impaired (Mental)"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3178507727274302, 3389987621962024], source = "self", target = "any" }
+icon = 3178507727273984
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.firestorm"
+description = "Incinerates everything in a 10-meter cone, dealing # elemental damage to up to 8 enemy targets. Affected targets are impaired for # seconds, reducing the Force and tech damage they deal by 5%."
+
+[[effect]]
+id = "powertech_vanguard.oil_fire_damage_reduction"
+name = "Oil Fire (Damage Reduction"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3178507727274368, 3389987621962056], source = "self", target = "any" }
+icon = 3178507727273984
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.firestorm"
+max_stacks = 8
+description = "Incinerates everything in a 10-meter cone, dealing # elemental damage to up to 8 enemy targets. Affected targets are impaired for # seconds, reducing the Force and tech damage they deal by 5%."
+
+[[effect]]
+id = "powertech_vanguard.target_rich_environment"
+name = "Target Rich Environment"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3178507727274372, 3389987621962062], source = "self", target = "any" }
+icon = 3178507727273984
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.firestorm"
+max_stacks = 8
+description = "Incinerates everything in a 10-meter cone, dealing # elemental damage to up to 8 enemy targets. Affected targets are impaired for # seconds, reducing the Force and tech damage they deal by 5%."
+
+[[effect]]
+id = "powertech_vanguard.flame_engine"
+name = "Flame Engine"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3182025305489408, 3172602147241984], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.flame_engine"
+description = "Direct damage attacks have a 50% chance to trigger Flame Engine, which finishes the cooldown on Searing Wave, Firestorm or Heavy Flamethrower and causes your next Searing Wave, Firestorm, and Heavy Flamethrower to generate no heat and deal 40% more damage. This effect cannot occur more than once every 15 seconds."
+
+[[effect]]
+id = "powertech_vanguard.flame_surge"
+name = "Flame Surge"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [991372941197312, 801604106190848], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.flame_surge"
+max_stacks = 2
+description = "Increases the damage dealt by Flame Sweep by 15%. In addition, Jet Charge grants 2 charges of Flame Surge, which makes your Flame Burst and Flame Sweep generate no heat. Each use of Flame Burst or Flame Sweep consumes a charge of Flame Surge."
+
+[[effect]]
+id = "powertech_vanguard.heat_blast_cd"
+name = "Heat Blast Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [2264070535249920, 2264568751456256], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.heat_blast"
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage to the primary target and up to 3 additional targets within 5 meters. Heat Blast vents 10 heat and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown."
+
+[[effect]]
+id = "powertech_vanguard.heat_blast"
+name = "Heat Blast"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [2264070535249920, 2264568751456256], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.heat_blast"
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage to the primary target and up to 3 additional targets within 5 meters. Heat Blast vents 10 heat and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown."
+
+[[effect]]
+id = "powertech_vanguard.heat_release"
+name = "Heat Release"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [2264070535250210, 2264568751456578], source = "self", target = "any" }
+icon = 2264070535249920
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.heat_blast"
+max_stacks = 4
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage to the primary target and up to 3 additional targets within 5 meters. Heat Blast vents 10 heat and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown."
+
+[[effect]]
+id = "powertech_vanguard.heat_screen"
+name = "Heat Screen"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [2841833830875136, 2842082938978304], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.heat_screen"
+max_stacks = 3
+description = "Shielding an attack or triggering your Ion Gas Cylinder generates a Heat Screen, increasing shield absorption by 1% for # seconds. Stacks up to 3 times. This effect cannot occur more than once every 1.5 seconds. In addition, each time you build a Heat Screen or refresh your Heat Screen stacks, the active cooldown of Heat Blast is reduced by 1 second."
+
+[[effect]]
+id = "powertech_vanguard.shocked"
+name = "Shocked"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 9.0
+trigger = { type = "applied", ids = [3960050041225514, 3963919806759210], source = "self", target = "any" }
+alacrity = true
+icon = 3960050041225216
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.ion_gas_cylinder"
+description = "Loads your blaster with ion-charged gas, giving ranged attacks a 15% chance to deal # additional energy damage once every 1.5 seconds. In addition, when Ion Gas Cylinder deals damage, it will also shock the target for # additional energy damage over 9 seconds. While this cylinder is active, armor rating is increased by 61.5%, damage reduction is increased by 5%, shield chance is increased by 15%, threat generation is increased by 200%, accuracy is increased by 10%, and all damage dealt is reduced by 10%. Replaces Combustible Gas Cylinder."
+
+[[effect]]
+id = "powertech_vanguard.energy_yield_cd"
+name = "Energy Yield Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [4504089253642240, 4547060401438720], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.special.energy_yield"
+description = "Applies a stack of Energy Yield to you, increasing your armor by 40% and your damage done by 2% for 15 seconds. Whenever you take damage, an additional stack of Energy Yield is applied, up to 5 times. In addition, you gain a stack of Energy Heal. Each stack heals you for 6% of your health."
+
+[[effect]]
+id = "powertech_vanguard.energy_yield"
+name = "Energy Yield"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4504089253642508, 4547060401438996], source = "self", target = "any" }
+icon = 4504089253642240
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.special.energy_yield"
+max_stacks = 5
+description = "Applies a stack of Energy Yield to you, increasing your armor by 40% and your damage done by 2% for 15 seconds. Whenever you take damage, an additional stack of Energy Yield is applied, up to 5 times. In addition, you gain a stack of Energy Heal. Each stack heals you for 6% of your health."
+
+[[effect]]
+id = "powertech_vanguard.energy_heal"
+name = "Energy Heal"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [4504089253642520, 4547060401439008], source = "self", target = "any" }
+icon = 4504089253642240
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.special.energy_yield"
+max_stacks = 5
+description = "Applies a stack of Energy Yield to you, increasing your armor by 40% and your damage done by 2% for 15 seconds. Whenever you take damage, an additional stack of Energy Yield is applied, up to 5 times. In addition, you gain a stack of Energy Heal. Each stack heals you for 6% of your health."
+
+[[effect]]
+id = "powertech_vanguard.counter_attack"
+name = "Counter Attack"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4502933907439616, 4547090466209792], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier1.counter_attack"
+requires_talent = { ShieldSpecialist = "defensive_armor", ShieldTech = "counter_attack" }
+description = "Shielding an attack grants Counter Attack, increasing the damage of Firestorm and Rail Shot by 10%. This effect can occur once every 10 seconds, lasts for 20 seconds, and is removed once you deal damage with Rail Shot."
+
+[[effect]]
+id = "powertech_vanguard.heavy_flamethrower_cd"
+name = "Heavy Flamethrower Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 18.0
+trigger = { type = "cast", ids = [4502852303060992, 4547064696406016], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier1.heavy_flamethrower"
+requires_talent = { ShieldSpecialist = "pulse_cannon", ShieldTech = "heavy_flamethrower" }
+description = "Torches everything in a 10-meter cone with a flamethrower, dealing # elemental damage to up to 8 targets and generating 28 heat over the duration. Affected targets are impaired for 45 seconds, reducing their Force and Tech damage by 5%. Can not be interrupted. Replaces Firestorm."
+
+[[effect]]
+id = "powertech_vanguard.impaired_mental_2"
+name = "Impaired (Mental)"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [4502852303061396, 4547064696406370], source = "self", target = "any" }
+icon = 4502852303060992
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier1.heavy_flamethrower"
+requires_talent = { ShieldSpecialist = "pulse_cannon", ShieldTech = "heavy_flamethrower" }
+description = "Torches everything in a 10-meter cone with a flamethrower, dealing # elemental damage to up to 8 targets and generating 28 heat over the duration. Affected targets are impaired for 45 seconds, reducing their Force and Tech damage by 5%. Can not be interrupted. Replaces Firestorm."
+
+[[effect]]
+id = "powertech_vanguard.extraction_plan_cd"
+name = "Extraction Plan Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [4503015511818240, 4553258039246848], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier2.friendly_grapple"
+requires_talent = { ShieldSpecialist = "extraction_plan", ShieldTech = "extraction_plan" }
+charges = 1
+description = "Fires a grapple line that pulls the target to the Bounty Hunter and generates a high amount of threat. In addition, grapple can also pull allies. Cannot be used on targets in cover. Replaces Grapple."
+
+[[effect]]
+id = "powertech_vanguard.contracted_defense"
+name = "Contracted Defense"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4503110001099008, 4554224406888710], source = "self", target = "any" }
+icon = 4503110001098752
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier3.contracted_defense"
+requires_talent = { ShieldSpecialist = "frontline_solider", ShieldTech = "contracted_defense" }
+max_stacks = 5
+description = "Firing Heat Blast grants you a stack of Contracted Defense. This increases your shield chance by 1% per stack. In addition Flame Burst and Flame Sweep also generate a stack of Contracted Defense after firing the initial Heat Blast. If stacks fall off, Heat Blast will need to be refired in order for Flame Sweep and Flame Burst to build stacks. Max stack of 5."
+
+[[effect]]
+id = "powertech_vanguard.payday_cd"
+name = "Payday Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [4503213080313856, 4557699035430912], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier3.payday"
+requires_talent = { ShieldSpecialist = "disruptor_rifle", ShieldTech = "payday" }
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage, and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown. In addition it grants 3% shield chance and reduces the cooldown of Neural Dart by 3 seconds. Replaces Heat Blast."
+
+[[effect]]
+id = "powertech_vanguard.payday"
+name = "Payday"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4503213080313856, 4557699035430912], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier3.payday"
+requires_talent = { ShieldSpecialist = "disruptor_rifle", ShieldTech = "payday" }
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage, and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown. In addition it grants 3% shield chance and reduces the cooldown of Neural Dart by 3 seconds. Replaces Heat Blast."
+
+[[effect]]
+id = "powertech_vanguard.payday_2"
+name = "Payday"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4503213080314174, 4557699035431206], source = "self", target = "any" }
+icon = 4503213080313856
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.mods.tier3.payday"
+requires_talent = { ShieldSpecialist = "disruptor_rifle", ShieldTech = "payday" }
+description = "Fires a shot that consumes all Heat Screens to deal # elemental damage, and increase shield absorption by 25% for # seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown. In addition it grants 3% shield chance and reduces the cooldown of Neural Dart by 3 seconds. Replaces Heat Blast."
+
+[[effect]]
+id = "powertech_vanguard.oil_slick_cd"
+name = "Oil Slick Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [2264298168516608, 3396893929373696], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.oil_slick"
+description = "Sprays an oil slick over 10 meters for #. Enemies that enter and remain within the oil slick become unbalanced, slowed by 70% and suffering a 15% melee and ranged accuracy loss."
+
+[[effect]]
+id = "powertech_vanguard.accuracy_reduced_tech"
+name = "Accuracy Reduced (Tech)"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 1.0
+trigger = { type = "applied", ids = [2264298168516924, 3396893929373961], source = "self", target = "any" }
+icon = 2264298168516608
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.oil_slick"
+description = "Sprays an oil slick over 10 meters for #. Enemies that enter and remain within the oil slick become unbalanced, slowed by 70% and suffering a 15% melee and ranged accuracy loss."
+
+[[effect]]
+id = "powertech_vanguard.rising_phoenix_cd"
+name = "Rising Phoenix Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [4504978311872512, 4559163619278848], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.rising_phoenix"
+description = "Jet to a distant target, dealing # kinetic damage, interrupting the target's current action and immobilizing the target for #. In addition, up to 4 targets within 10 meters are immobilized. Cannot be used against targets in cover. In addition, Rising Phoenix grants 2 charges of Flame Surge, which makes your Flame Burst and Flame Sweep generate no heat."
+
+[[effect]]
+id = "powertech_vanguard.battering_ram_2"
+name = "Battering Ram"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4504978311872879, 4559163619279215], source = "self", target = "any" }
+icon = 4504978311872512
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.rising_phoenix"
+description = "Jet to a distant target, dealing # kinetic damage, interrupting the target's current action and immobilizing the target for #. In addition, up to 4 targets within 10 meters are immobilized. Cannot be used against targets in cover. In addition, Rising Phoenix grants 2 charges of Flame Surge, which makes your Flame Burst and Flame Sweep generate no heat."
+
+[[effect]]
+id = "powertech_vanguard.shield_enhancers"
+name = "Shield Enhancers"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3379460657119232, 3389991916929024], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.shield_enhancers"
+max_stacks = 3
+description = "Rocket Punch and Rail Shot grant Shield Enhancers when activated, increasing shield chance by 1% for # seconds. Stacks up to 3 times."
+
+[[effect]]
+id = "powertech_vanguard.translocate_cd"
+name = "Translocate Cooldown"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 90.0
+trigger = { type = "cast", ids = [3638880976764928, 3647110134104064], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.translocate"
+requires_talent = { ShieldSpecialist = "transpose", ShieldTech = "translocate" }
+description = "Swap places with a group member and bestow a benign presence upon them for up to #. Targets with a benign presence are ignored by most enemies, cannot be leapt to or pulled, and are immune to interrupts and ability activation pushback until they use an aggressive or healing ability. This ability is immune to activation pushback and only works on other players."
+
+[[effect]]
+id = "powertech_vanguard.benign_presence"
+name = "Benign Presence"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3638880976765268, 3647110134104338], source = "self", target = "any" }
+icon = 3638880976764928
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.shield_tech.translocate"
+requires_talent = { ShieldSpecialist = "transpose", ShieldTech = "translocate" }
+description = "Swap places with a group member and bestow a benign presence upon them for up to #. Targets with a benign presence are ignored by most enemies, cannot be leapt to or pulled, and are immune to interrupts and ability activation pushback until they use an aggressive or healing ability. This ability is immune to activation pushback and only works on other players."
+
+[[effect]]
+id = "powertech_vanguard.pyro_shield"
+name = "Pyro Shield"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [3391379191365632, 3393406415929344], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.pyro_shield"
+requires_talent = { AdvancedPrototype = "pyro_shield", Plasmatech = "electro_shield", Pyrotech = "pyro_shield", ShieldSpecialist = "electro_shield", ShieldTech = "pyro_shield", Tactics = "electro_shield" }
+description = "When activated, your Energy Shield ignites in a blaze, scorching attackers for # elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+
+[[effect]]
+id = "powertech_vanguard.sonic_missile_cd"
+name = "Sonic Missile Cooldown"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [880189122805760, 801354998087680], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.sonic_missile"
+description = "Fires a sonic missile, immediately reducing threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "powertech_vanguard.taunt_3"
+name = "Taunt"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [880189122806063, 801354998087972], source = "self", target = "any" }
+icon = 880189122805760
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.sonic_missile"
+description = "Fires a sonic missile, immediately reducing threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "powertech_vanguard.taunt_4"
+name = "Taunt"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [880189122806064, 801354998088003], source = "self", target = "any" }
+icon = 880189122805760
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.sonic_missile"
+description = "Fires a sonic missile, immediately reducing threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "powertech_vanguard.sonic_rebounder"
+name = "Sonic Rebounder"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [880189122806402, 801354998088314], source = "self", target = "any" }
+icon = 880189122805760
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.sonic_missile"
+description = "Fires a sonic missile, immediately reducing threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "powertech_vanguard.hitman"
+name = "Hitman"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [880189122806415, 801354998088334], source = "self", target = "any" }
+icon = 880189122805760
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.sonic_missile"
+description = "Fires a sonic missile, immediately reducing threat towards all current enemies by a moderate amount. Player targets deal 30% less damage for # when attacking anyone other than you."
+
+[[effect]]
+id = "powertech_vanguard.energized_vambrace"
+name = "Energized Vambrace"
+disciplines = ["AdvancedPrototype", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [4325981254844416, 4325981254844682], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.ap_tact.dmg_sust_01"
+max_stacks = 4
+item = "Energized Vambrace"
+description = "Gaining an Energy Lode stack increases Retractable Blade's bleed and Magnetic Blast's damage by 5% for 10 seconds. Stacks up to 4 times."
+
+[[effect]]
+id = "powertech_vanguard.explosive_weaponry"
+name = "Explosive Weaponry"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 0.5
+trigger = { type = "applied", ids = [4325994139746304, 4325994139746574], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_aoe_01"
+item = "Explosive Weaponry"
+description = "While Explosive Fuel is active Flaming Fist, Flame Burst and Immolate do damage to all nearby targets and Searing Wave hits twice."
+
+[[effect]]
+id = "powertech_vanguard.flame_dissipation"
+name = "Flame Dissipation"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4325989844779268], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_sust_01"
+max_stacks = 5
+item = "Flame Dissipation"
+description = "When Superheated Flamethrower reaches or refreshes to 2 stacks, it applies Flame Dissipation to you, lowering the cost Searing Wave by 3 heat. Stacks up to 5 times, and is consumed by Searing Wave at 5 stacks. When consumed, Flame Dissipation increases your flame attack damage by 10% for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.flame_dissipation_2"
+name = "Flame Dissipation"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4325989844779272], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_sust_01"
+item = "Flame Dissipation"
+description = "When Superheated Flamethrower reaches or refreshes to 2 stacks, it applies Flame Dissipation to you, lowering the cost Searing Wave by 3 heat. Stacks up to 5 times, and is consumed by Searing Wave at 5 stacks. When consumed, Flame Dissipation increases your flame attack damage by 10% for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.pulse_activation"
+name = "Pulse Activation"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 30.0
+trigger = { type = "applied", ids = [4325989844779286], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_sust_01"
+max_stacks = 5
+item = "Flame Dissipation"
+description = "When Superheated Flamethrower reaches or refreshes to 2 stacks, it applies Flame Dissipation to you, lowering the cost Searing Wave by 3 heat. Stacks up to 5 times, and is consumed by Searing Wave at 5 stacks. When consumed, Flame Dissipation increases your flame attack damage by 10% for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.pulse_activation_2"
+name = "Pulse Activation"
+disciplines = ["Plasmatech", "Pyrotech"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4325989844779294], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_sust_01"
+item = "Flame Dissipation"
+description = "When Superheated Flamethrower reaches or refreshes to 2 stacks, it applies Flame Dissipation to you, lowering the cost Searing Wave by 3 heat. Stacks up to 5 times, and is consumed by Searing Wave at 5 stacks. When consumed, Flame Dissipation increases your flame attack damage by 10% for # seconds."
+
+[[effect]]
+id = "powertech_vanguard.hotswap"
+name = "Hotswap"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4326101513928966], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.stech_sspec.def_utl_01"
+item = "Hotswap"
+description = "Translocating a guarded target gives them a large amount of damage reduction for 6 seconds, taunts enemies and places a benign presence on you. After 6 seconds, you swap back."
+
+[[effect]]
+id = "powertech_vanguard.benign_presence_2"
+name = "Benign Presence"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4326101513928960], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.stech_sspec.def_utl_01"
+item = "Hotswap"
+description = "Translocating a guarded target gives them a large amount of damage reduction for 6 seconds, taunts enemies and places a benign presence on you. After 6 seconds, you swap back."
+
+[[effect]]
+id = "powertech_vanguard.hotswap_2"
+name = "Hotswap"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4326101513928988], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.stech_sspec.def_utl_01"
+item = "Hotswap"
+description = "Translocating a guarded target gives them a large amount of damage reduction for 6 seconds, taunts enemies and places a benign presence on you. After 6 seconds, you swap back."
+
+[[effect]]
+id = "powertech_vanguard.benign_presence_3"
+name = "Benign Presence"
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [4326101513928996], source = "self", target = "any" }
+category = "tactical"
+source = "game_data"
+ability = "abl.itm.tactical.sow.bou_tro.pow_vang.stech_sspec.def_utl_01"
+item = "Hotswap"
+description = "Translocating a guarded target gives them a large amount of damage reduction for 6 seconds, taunts enemies and places a benign presence on you. After 6 seconds, you swap back."
+
+[[effect]]
+id = "powertech_vanguard.combat_tech_s_damage_bonus"
+name = "Combat Tech's Damage Bonus"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4518838171336966], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.combat_tech"
+item = "Shock Trooper"
+description = "Flaming Fist and Rocket Punch's heat is reduced by 4. Flaming Fist, Magnetic Blast and Heat Blast increase damage dealt by 10% for 15 seconds. Cannot occur more than once every 30 seconds."
+
+[[effect]]
+id = "powertech_vanguard.emergency_power"
+name = "Emergency Power"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [4511704230658308], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.emergency_power"
+item = "Supercommando"
+description = "Activating Power Yield, Thermal Yield, or Energy Yield grants a shield that absorbs # damage. Lasts up to #."
+
+[[effect]]
+id = "powertech_vanguard.autocannon"
+name = "Autocannon"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "applied", ids = [4574075745730844], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.mandalorian_armaments"
+item = "Mandalorian Armaments"
+description = "When Shoulder Cannon is put on cooldown, it applies Autocannon to you for 60 seconds, firing a rocket at your current target whenever you deal direct damage. This additional rocket can fire once every 10 seconds."
+
+[[effect]]
+id = "powertech_vanguard.autocannon_2"
+name = "Autocannon"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "applied", ids = [4574075745730850], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.mandalorian_armaments"
+item = "Mandalorian Armaments"
+description = "When Shoulder Cannon is put on cooldown, it applies Autocannon to you for 60 seconds, firing a rocket at your current target whenever you deal direct damage. This additional rocket can fire once every 10 seconds."
+
+[[effect]]
+id = "powertech_vanguard.firefall"
+name = "Firefall"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4511699935691032], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.shock_trooper"
+max_stacks = 7
+item = "Firefall"
+description = "Activating Explosive Fuel gives you Firefall for the duration of Explosive Fuel. During this time, dealing damage with Searing Wave, Flame Burst, Magnetic Blast, Rocket Punch or Flaming Fist, Deadly Onslaught, Shatter Slug, and Flame Sweep builds stacks of Firefall. When Explosive Fuel ends, it detonates, dealing elemental damage to all enemies around that scales with Firefall stacks. After Firefall explodes, your abilities cost 50% less heat for 20 seconds."
+
+[[effect]]
+id = "powertech_vanguard.ionfall"
+name = "Ionfall"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [4511699935691040], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.shock_trooper"
+max_stacks = 7
+item = "Firefall"
+description = "Activating Explosive Fuel gives you Firefall for the duration of Explosive Fuel. During this time, dealing damage with Searing Wave, Flame Burst, Magnetic Blast, Rocket Punch or Flaming Fist, Deadly Onslaught, Shatter Slug, and Flame Sweep builds stacks of Firefall. When Explosive Fuel ends, it detonates, dealing elemental damage to all enemies around that scales with Firefall stacks. After Firefall explodes, your abilities cost 50% less heat for 20 seconds."
+
+[[effect]]
+id = "powertech_vanguard.freefall"
+name = "Freefall"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4511699935691048], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.shock_trooper"
+item = "Firefall"
+description = "Activating Explosive Fuel gives you Firefall for the duration of Explosive Fuel. During this time, dealing damage with Searing Wave, Flame Burst, Magnetic Blast, Rocket Punch or Flaming Fist, Deadly Onslaught, Shatter Slug, and Flame Sweep builds stacks of Firefall. When Explosive Fuel ends, it detonates, dealing elemental damage to all enemies around that scales with Firefall stacks. After Firefall explodes, your abilities cost 50% less heat for 20 seconds."
+
+[[effect]]
+id = "powertech_vanguard.freefall_2"
+name = "Freefall"
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 20.0
+trigger = { type = "applied", ids = [4511699935691052], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.powertech.shock_trooper"
+item = "Firefall"
+description = "Activating Explosive Fuel gives you Firefall for the duration of Explosive Fuel. During this time, dealing damage with Searing Wave, Flame Burst, Magnetic Blast, Rocket Punch or Flaming Fist, Deadly Onslaught, Shatter Slug, and Flame Sweep builds stacks of Firefall. When Explosive Fuel ends, it detonates, dealing elemental damage to all enemies around that scales with Firefall stacks. After Firefall explodes, your abilities cost 50% less heat for 20 seconds."

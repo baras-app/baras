@@ -1,0 +1,400 @@
+# Bundled BARAS catalogue snapshot. The upstream API serves the equivalent JSON.
+version = 1
+
+[[effect]]
+id = "bounty_hunter_trooper.burning"
+name = "Burning"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [2020687623487746, 1202324554907921], source = "self", target = "any" }
+alacrity = true
+icon = 2020687623487488
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.combustible_gas_cylinder"
+description = "Ranged weapon attacks have a 25% chance to deal # additional elemental damage over #. This effect cannot occur more than once per second."
+
+[[effect]]
+id = "bounty_hunter_trooper.determination_cd"
+name = "Determination Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [814205540237312, 801372177956864], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.determination"
+description = "Purges all incapacitating and movement-impairing effects."
+
+[[effect]]
+id = "bounty_hunter_trooper.electro_dart_cd"
+name = "Electro Dart Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "cast", ids = [814214130171904, 958439131971584], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.electro_dart"
+requires_talent = { AdvancedPrototype = "electro_dart", Arsenal = "electro_dart", AssaultSpecialist = "cryo_grenade", Bodyguard = "electro_dart", CombatMedic = "cryo_grenade", Gunnery = "cryo_grenade", InnovativeOrdnance = "electro_dart", Plasmatech = "cryo_grenade", Pyrotech = "electro_dart", ShieldSpecialist = "cryo_grenade", ShieldTech = "electro_dart", Tactics = "cryo_grenade" }
+description = "Fires an electro dart, dealing # energy damage and stunning the target for #."
+
+[[effect]]
+id = "bounty_hunter_trooper.energy_shield_cd"
+name = "Energy Shield Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [814218425139200, 801329228283904], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.energy_shield"
+description = "Increases damage reduction by 25% for #."
+
+[[effect]]
+id = "bounty_hunter_trooper.energy_shield"
+name = "Energy Shield"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [814218425139459, 801329228284194], source = "self", target = "any" }
+icon = 814218425139200
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.energy_shield"
+description = "Increases damage reduction by 25% for #."
+
+[[effect]]
+id = "bounty_hunter_trooper.unshakable"
+name = "Unshakable"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [814218425139506, 801329228284183], source = "self", target = "any" }
+icon = 814218425139200
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.energy_shield"
+description = "Increases damage reduction by 25% for #."
+
+[[effect]]
+id = "bounty_hunter_trooper.trauma_regulators"
+name = "Trauma Regulators"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "applied", ids = [814218425139534, 801329228284199], source = "self", target = "any" }
+icon = 814218425139200
+category = "defensive"
+source = "game_data"
+ability = "abl.bounty_hunter.energy_shield"
+max_stacks = 10
+description = "Increases damage reduction by 25% for #."
+
+[[effect]]
+id = "bounty_hunter_trooper.kolto_overload_cd"
+name = "Kolto Overload Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 180.0
+trigger = { type = "cast", ids = [2264285283614720, 801251918872576], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.kolto_overload"
+description = "Applies a Health Monitor that lasts up to # seconds, which triggers a Kolto Overload if your health is 35% or less. Once triggered, Kolto Overload rapidly heals you up to 35% of your max health for # seconds but will not exceed 35% of your max health. Does not go on cooldown until Health Monitor is triggered."
+
+[[effect]]
+id = "bounty_hunter_trooper.health_monitor"
+name = "Kolto Overload: Health Monitor / Adrenaline Rush"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 60.0
+trigger = { type = "applied", ids = [2264285283615002, 801251918872844], source = "self", target = "any" }
+category = "defensive"
+source = "curated"
+ability = "abl.bounty_hunter.kolto_overload"
+description = "Applies a Health Monitor that lasts up to # seconds, which triggers a Kolto Overload if your health is 35% or less. Once triggered, Kolto Overload rapidly heals you up to 35% of your max health for # seconds but will not exceed 35% of your max health. Does not go on cooldown until Health Monitor is triggered."
+
+[[effect]]
+id = "bounty_hunter_trooper.kolto_overload"
+name = "Kolto Overload / Adrenaline Rush"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 8.0
+trigger = { type = "applied", ids = [2264285283614720, 801251918872576], source = "self", target = "any" }
+category = "hot"
+source = "curated"
+ability = "abl.bounty_hunter.kolto_overload"
+description = "Applies a Health Monitor that lasts up to # seconds, which triggers a Kolto Overload if your health is 35% or less. Once triggered, Kolto Overload rapidly heals you up to 35% of your max health for # seconds but will not exceed 35% of your max health. Does not go on cooldown until Health Monitor is triggered."
+
+[[effect]]
+id = "bounty_hunter_trooper.rail_shot_cd"
+name = "Rail Shot Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [814278554681344, 2021194429628416], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.rail_shot"
+description = "Fires a very powerful shot at the target that deals # weapon damage. Only usable against incapacitated targets or targets suffering from periodic damage. Deals additional damage if dual wielding."
+
+[[effect]]
+id = "bounty_hunter_trooper.thermal_detonator_cd"
+name = "Thermal Detonator Cooldown"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "cast", ids = [3387565260406784, 3393277566910464], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.thermal_detonator"
+name = "Thermal Detonator"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 3.4
+trigger = { type = "applied", ids = [3387565260406784, 3393277566910464], source = "self", target = "any" }
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.susceptible_tech"
+name = "Susceptible (Tech)"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [3387565260407077, 3393277566910757], source = "self", target = "any" }
+icon = 3387565260406784
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.burning_thermal_detonator"
+name = "Burning (Thermal Detonator)"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [3387565260407094, 3393277566910763], source = "self", target = "any" }
+alacrity = true
+icon = 3387565260406784
+category = "dot"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.magnetic_resonance"
+name = "Magnetic Resonance"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 12.0
+trigger = { type = "applied", ids = [3387565260407147, 3393277566910799], source = "self", target = "any" }
+icon = 3387565260406784
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.powered_detonator"
+name = "Powered Detonator"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3387565260407179, 3393277566910813], source = "self", target = "any" }
+icon = 3387565260406784
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.powered_detonator_2"
+name = "Powered Detonator"
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+duration_secs = 10.0
+trigger = { type = "applied", ids = [3387565260407185, 3393277566910825], source = "self", target = "any" }
+icon = 3387565260406784
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.advanced_prototype.thermal_detonator"
+description = "Hurls a thermal detonator that adheres to the target and detonates after several seconds, exploding for # kinetic damage. Standard and weak enemies enter a state of panic when the explosive attaches and are knocked down when it detonates."
+
+[[effect]]
+id = "bounty_hunter_trooper.burning_incendiary_missile"
+name = "Incendiary Missile / Incendiary Round"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance", "Plasmatech", "Pyrotech"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2027022700249344, 3391477975613734], source = "self", target = "any" }
+alacrity = true
+category = "dot"
+source = "curated"
+ability = "abl.bounty_hunter.skill.firebug.incendiary_missile"
+description = "Fires a missile that explodes on contact, igniting the target for # elemental damage and an additional # elemental damage over #."
+mechanics = { refreshed_by = [
+  { ability = 2027022700249088, on_first_damage = true },
+  { ability = 3391477975613440, on_first_damage = true },
+] }
+
+[[effect]]
+id = "bounty_hunter_trooper.assailable_mental"
+name = "Assailable (Mental)"
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance", "Plasmatech", "Pyrotech"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [2027022700249408, 3391477975613760], source = "self", target = "any" }
+icon = 2027022700249088
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.firebug.incendiary_missile"
+description = "Fires a missile that explodes on contact, igniting the target for # elemental damage and an additional # elemental damage over #."
+
+[[effect]]
+id = "bounty_hunter_trooper.gyroscopic_alignment_jets"
+name = "Gyroscopic Alignment Jets"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [3390992644308992, 3393363466256384], source = "self", target = "any" }
+category = "proc"
+source = "game_data"
+ability = "abl.bounty_hunter.skill.utility.gyroscopic_alignment_jets"
+requires_talent = { AdvancedPrototype = "gyroscopic_alignment_jets", Arsenal = "gyroscopic_alignment_jets", AssaultSpecialist = "parallactic_combat_stims", Bodyguard = "gyroscopic_alignment_jets", CombatMedic = "parallactic_combat_stims", Gunnery = "parallactic_combat_stims", InnovativeOrdnance = "gyroscopic_alignment_jets", Plasmatech = "parallactic_combat_stims", Pyrotech = "gyroscopic_alignment_jets", ShieldSpecialist = "parallactic_combat_stims", ShieldTech = "gyroscopic_alignment_jets", Tactics = "parallactic_combat_stims" }
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within # seconds deals 10% more damage or healing."
+
+[[effect]]
+id = "bounty_hunter_trooper.advanced_terminator_droid_cd"
+name = "Advanced Terminator Droid Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "cast", ids = [2025029835423744, 801359293054976], source = "self", target = "any" }
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.stealth_scan"
+requires_talent = { AdvancedPrototype = "advanced_terminator_droid", Arsenal = "advanced_terminator_droid", AssaultSpecialist = "suppression_droid", Bodyguard = "advanced_terminator_droid", CombatMedic = "suppression_droid", Gunnery = "suppression_droid", InnovativeOrdnance = "advanced_terminator_droid", Plasmatech = "suppression_droid", Pyrotech = "advanced_terminator_droid", ShieldSpecialist = "suppression_droid", ShieldTech = "advanced_terminator_droid", Tactics = "suppression_droid" }
+description = "Fires off a Terminator Droid to scan the area for #, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+
+[[effect]]
+id = "bounty_hunter_trooper.explored_area"
+name = "Explored Area"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 6.0
+trigger = { type = "applied", ids = [2025029835424119, 801359293055396], source = "self", target = "any" }
+icon = 2025029835423744
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.stealth_scan"
+requires_talent = { AdvancedPrototype = "advanced_terminator_droid", Arsenal = "advanced_terminator_droid", AssaultSpecialist = "suppression_droid", Bodyguard = "advanced_terminator_droid", CombatMedic = "suppression_droid", Gunnery = "suppression_droid", InnovativeOrdnance = "advanced_terminator_droid", Plasmatech = "suppression_droid", Pyrotech = "advanced_terminator_droid", ShieldSpecialist = "suppression_droid", ShieldTech = "advanced_terminator_droid", Tactics = "suppression_droid" }
+description = "Fires off a Terminator Droid to scan the area for #, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+
+[[effect]]
+id = "bounty_hunter_trooper.battlefield_protocols"
+name = "Battlefield Protocols"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [2025029835424126, 801359293055404], source = "self", target = "any" }
+icon = 2025029835423744
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.stealth_scan"
+requires_talent = { AdvancedPrototype = "advanced_terminator_droid", Arsenal = "advanced_terminator_droid", AssaultSpecialist = "suppression_droid", Bodyguard = "advanced_terminator_droid", CombatMedic = "suppression_droid", Gunnery = "suppression_droid", InnovativeOrdnance = "advanced_terminator_droid", Plasmatech = "suppression_droid", Pyrotech = "advanced_terminator_droid", ShieldSpecialist = "suppression_droid", ShieldTech = "advanced_terminator_droid", Tactics = "suppression_droid" }
+max_stacks = 5
+description = "Fires off a Terminator Droid to scan the area for #, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+
+[[effect]]
+id = "bounty_hunter_trooper.terminator_droid_tech"
+name = "Terminator Droid (Tech)"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [2025029835424183, 801359293055426], source = "self", target = "any" }
+icon = 2025029835423744
+category = "debuff"
+source = "game_data"
+ability = "abl.bounty_hunter.stealth_scan"
+requires_talent = { AdvancedPrototype = "advanced_terminator_droid", Arsenal = "advanced_terminator_droid", AssaultSpecialist = "suppression_droid", Bodyguard = "advanced_terminator_droid", CombatMedic = "suppression_droid", Gunnery = "suppression_droid", InnovativeOrdnance = "advanced_terminator_droid", Plasmatech = "suppression_droid", Pyrotech = "advanced_terminator_droid", ShieldSpecialist = "suppression_droid", ShieldTech = "advanced_terminator_droid", Tactics = "suppression_droid" }
+description = "Fires off a Terminator Droid to scan the area for #, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+
+[[effect]]
+id = "bounty_hunter_trooper.thermal_sensor_override_cd"
+name = "Thermal Sensor Override Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 120.0
+trigger = { type = "cast", ids = [1953561579618304, 1201697489682432], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "game_data"
+ability = "abl.bounty_hunter.thermal_sensor_override"
+charges = 1
+description = "Your next ability generates no heat. Effect lasts #."
+
+[[effect]]
+id = "bounty_hunter_trooper.thermal_sensor_override"
+name = "Thermal Sensor Override"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 15.0
+trigger = { type = "applied", ids = [1953561579618304, 1201697489682432], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.thermal_sensor_override"
+description = "Your next ability generates no heat. Effect lasts #."
+
+[[effect]]
+id = "bounty_hunter_trooper.liquid_cooling"
+name = "Liquid Cooling"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 5.0
+trigger = { type = "applied", ids = [1953561579618582, 1201697489682704], source = "self", target = "any" }
+icon = 1953561579618304
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.thermal_sensor_override"
+description = "Your next ability generates no heat. Effect lasts #."
+
+[[effect]]
+id = "bounty_hunter_trooper.vent_heat_cd"
+name = "Vent Heat / Recharge Cells Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 90.0
+trigger = { type = "cast", ids = [814317209387008, 1991194083065856], source = "self", target = "any" }
+alacrity = true
+category = "cooldown"
+source = "curated"
+ability = "abl.bounty_hunter.vent_heat"
+description = "Your next ability generates no heat, and you vent 50 heat over # after using it."
+
+[[effect]]
+id = "bounty_hunter_trooper.vent_heat"
+name = "Vent Heat"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 45.0
+trigger = { type = "applied", ids = [814317209387008, 1991194083065856], source = "self", target = "any" }
+category = "buff"
+source = "game_data"
+ability = "abl.bounty_hunter.vent_heat"
+description = "Your next ability generates no heat, and you vent 50 heat over # after using it."
+
+[[effect]]
+id = "bounty_hunter_trooper.ally_energy_shield"
+name = "Ally Energy Shield"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [4526680781619500], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.squad_leader"
+item = "Squad Leader"
+description = "Whenever you take damage with Energy Shield, a weaker shield is applied to nearby allies for # seconds."
+
+[[effect]]
+id = "bounty_hunter_trooper.ally_reactive_shield"
+name = "Ally Reactive Shield"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 3.0
+trigger = { type = "applied", ids = [4526680781619516], source = "self", target = "any" }
+category = "implant"
+source = "game_data"
+ability = "abl.itm.legendary.bh_tr.squad_leader"
+item = "Squad Leader"
+description = "Whenever you take damage with Energy Shield, a weaker shield is applied to nearby allies for # seconds."
+
+[[effect]]
+id = "bounty_hunter_trooper.kolto_overload_cd_2"
+name = "Kolto Overload / Adrenaline Rush Cooldown"
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+duration_secs = 180.0
+trigger = { type = "removed", ids = [2264285283615002, 801251918872844], source = "self", target = "any" }
+category = "cooldown"
+source = "curated"
