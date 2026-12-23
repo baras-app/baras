@@ -272,3 +272,11 @@ extract-abilities *args:
 # Sync bundled definitions with Parsely's metadata snapshot (assets/game-data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
 parsely-sync *args:
   python3 -I scripts/parsely_sync.py {{args}}
+
+# Regenerate the shipped effect catalogue from extractor output (env: SWTOR_EXTRACTOR; e.g. --data-version 2026.12.07.2, or --check to only see what changes)
+catalogue-gen *args:
+  python3 tools/catalogue/update.py --extractor "${SWTOR_EXTRACTOR:-$HOME/dedicatedabilitydataswtorsextractor}" {{args}}
+
+# Compare the generated catalogue with combat logs (run catalogue-gen first; args: log folder or files, --out FILE, --disc NAME)
+catalogue-evidence *args:
+  python3 tools/catalogue/log_evidence.py --discipline-ids assets/game-data/discipline_ids.csv {{args}}
