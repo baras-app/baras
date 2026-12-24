@@ -14,11 +14,18 @@ baras-core = { path = "../core" }
 baras-types = { path = "../types" }
 clap = { version = "4", features = ["derive"] }
 chrono = { workspace = true }
+arrow = { workspace = true }
+parquet = { workspace = true }
+# test-util: the live check moves tokio's timers itself
+tokio = { workspace = true, features = ["fs", "rt", "sync", "test-util", "time"] }
 toml = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }
 encoding_rs = { workspace = true }
 image-webp = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 
 [lints]
 workspace = true
