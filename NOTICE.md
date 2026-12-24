@@ -22,10 +22,10 @@ All rights remain with their respective owners.
 **Star Wars: The Old Republic game assets**, property of Electronic Arts Inc., Broadsword Online Games Inc.
 and/or Lucasfilm Ltd., included for identification and interoperability only:
 
-- Class, discipline, faction and role icons: `overlay/assets/class/`, `overlay/assets/discipline/`,
-  `overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`
+- Class, discipline, faction and role icons: `crates/baras-overlay/assets/class/`, `crates/baras-overlay/assets/discipline/`,
+  `crates/baras-overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`
 - Datamined game data: `assets/game-data/` and the game data values embedded in
-  `core/src/game_data/` (the generating code is BARAS source)
+  `crates/baras-core/src/game_data/` (the generating code is BARAS source)
 
 **Audio** in `assets/sounds/` and `assets/mechanic-sounds/`:
 
@@ -35,8 +35,8 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 
 **Fonts and icon sets** under their own licenses:
 
-- Inter (`overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-Inter.txt](LICENSES/OFL-1.1-Inter.txt))
-- Barlow Condensed (`overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-BarlowCondensed.txt](LICENSES/OFL-1.1-BarlowCondensed.txt))
+- Inter (`crates/baras-overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-Inter.txt](LICENSES/OFL-1.1-Inter.txt))
+- Barlow Condensed (`crates/baras-overlay/assets/fonts/`): SIL Open Font License 1.1 ([LICENSES/OFL-1.1-BarlowCondensed.txt](LICENSES/OFL-1.1-BarlowCondensed.txt))
 - Font Awesome (`app/assets/fontawesome/`): see [app/assets/fontawesome/LICENSE.txt](app/assets/fontawesome/LICENSE.txt)
 
 ## Disclaimer

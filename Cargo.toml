@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["types", "core", "overlay", "app", "app/src-tauri", "validate", "parse-worker", "raid-ocr", "cli"]
+members = ["app", "app/src-tauri", "crates/*"]
 
 [workspace.package]
 publish = false

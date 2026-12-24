@@ -1,0 +1,1523 @@
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+use crate::combat_log::LogParser;
+use crate::dsl::{BossConfig, BossEncounterDefinition, LoadedBoss, load_bosses_from_file};
+use crate::state::SessionCache;
+
+use super::{EventProcessor, GameSignal};
+
+fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../definitions/encounters/operations")
+        .join(file);
+    load_bosses_from_file(&path).unwrap_or_else(|e| panic!("{file}: {e}"))
+}
+
+fn collect_signals_from_fixture(fixture_path: &Path) -> Vec<GameSignal> {
+    collect_signals_from_fixture_ext(fixture_path, Vec::new(), false)
+}
+
+fn collect_signals_with_boss_defs(fixture_path: &Path, bosses: Vec<BossEncounterDefinition>) -> Vec<GameSignal> {
+    collect_signals_from_fixture_ext(fixture_path, bosses, false)
+}
+
+fn collect_signals_from_fixture_ext(
+    fixture_path: &Path,
+    bosses: Vec<BossEncounterDefinition>,
+    debug: bool,
+) -> Vec<GameSignal> {
+    let mut file = File::open(fixture_path).expect("Failed to open fixture file");
+
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).expect("Failed to read file");
+    let content = String::from_utf8_lossy(&bytes);
+    collect_signals_from_content(&content, bosses, debug)
+}
+
+fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<GameSignal> {
+    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let mut processor = EventProcessor::new();
+    let mut cache = SessionCache::default();
+
+    if !bosses.is_empty() {
+        cache.load_boss_definitions(bosses.into_iter().map(LoadedBoss::new).collect(), false);
+    }
+
+    let mut all_signals = Vec::new();
+
+    for (line_num, line) in content.lines().enumerate() {
+        if let Some(event) = parser.parse_line(line_num as u64, line) {
+            if debug && line.contains("EnterCombat") {
+                eprintln!("Line {}: EnterCombat event parsed", line_num);
+                eprintln!("  effect_id: {}", event.effect.effect_id);
+                eprintln!("  type_id: {}", event.effect.type_id);
+                eprintln!("  source: {:?}", crate::context::resolve(event.source_entity.name));
+            }
+            let (signals, _event, _) = processor.process_event(event, &mut cache);
+            if debug && !signals.is_empty() {
+                for s in &signals {
+                    eprintln!("  -> Signal: {}", signal_type_name(s));
+                }
+            }
+            all_signals.extend(signals);
+        }
+    }
+
+    all_signals
+}
+
+fn signal_type_name(signal: &GameSignal) -> &'static str {
+    match signal {
+        GameSignal::CombatStarted { .. } => "CombatStarted",
+        GameSignal::CombatEnded { .. } => "CombatEnded",
+        GameSignal::EntityDeath { .. } => "EntityDeath",
+        GameSignal::EntityRevived { .. } => "EntityRevived",
+        GameSignal::NpcFirstSeen { .. } => "NpcFirstSeen",
+        GameSignal::EffectApplied { .. } => "EffectApplied",
+        GameSignal::EffectRemoved { .. } => "EffectRemoved",
+        GameSignal::EffectChargesChanged { .. } => "EffectChargesChanged",
+        GameSignal::AbilityActivated { .. } => "AbilityActivated",
+        GameSignal::AbilityFailed { .. } => "AbilityFailed",
+        GameSignal::ResourceSpent { .. } => "ResourceSpent",
+        GameSignal::DamageTaken { .. } => "DamageTaken",
+        GameSignal::HealingDone { .. } => "HealingDone",
+        GameSignal::TargetChanged { .. } => "TargetChanged",
+        GameSignal::TargetCleared { .. } => "TargetCleared",
+        GameSignal::OperationTimerStart { .. } => "OperationTimerStart",
+        GameSignal::AreaEntered { .. } => "AreaEntered",
+        GameSignal::PlayerInitialized { .. } => "PlayerInitialized",
+        GameSignal::DisciplineChanged { .. } => "DisciplineChanged",
+        GameSignal::BossEncounterDetected { .. } => "BossEncounterDetected",
+        GameSignal::BossHpChanged { .. } => "BossHpChanged",
+        GameSignal::PhaseChanged { .. } => "PhaseChanged",
+        GameSignal::PhaseEndTriggered { .. } => "PhaseEndTriggered",
+        GameSignal::CounterChanged { .. } => "CounterChanged",
+        GameSignal::ThreatModified { .. } => "ThreatModified",
+        GameSignal::TimerStarted { .. } => "TimerStarted",
+        GameSignal::TimerExpired { .. } => "TimerExpired",
+        GameSignal::TimerCanceled { .. } => "TimerCanceled",
+        GameSignal::InstanceReset { .. } => "InstanceReset",
+    }
+}
+
+#[test]
+fn discipline_batch_does_not_choose_the_local_player_by_order() {
+    const LOCAL_ID: i64 = 1002;
+    const REMOTE_ID: i64 = 1001;
+
+    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let mut processor = EventProcessor::new();
+    let mut cache = SessionCache::default();
+
+    let enter = "[19:54:00.824] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [Event {836045448945472}: EnterCombat {836045448945489}]";
+    let remote_discipline = "[19:54:00.824] [@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)] [] [] [DisciplineChanged {836045448953665}: Shadow {16141082698337403481}/Kinetic Combat {2031339142381622}]";
+    let local_discipline = "[19:54:00.825] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [DisciplineChanged {836045448953665}: Sentinel {16141154905109553504}/Watchman {2031339142381614}]";
+    let remote_update = "[19:54:00.830] [@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(400000/485275)] [=] [Force Wave {3414095273394176}] [Event {836045448945472}: AbilityActivate {836045448945479}]";
+
+    let event = parser.parse_line(1, enter).expect("EnterCombat should parse");
+    processor.process_event(event, &mut cache);
+    assert_eq!(cache.player.id, LOCAL_ID);
+    assert!(!cache.player_initialized);
+
+    let event = parser
+        .parse_line(2, remote_discipline)
+        .expect("remote discipline should parse");
+    let (signals, _, _) = processor.process_event(event, &mut cache);
+    assert!(
+        !signals
+            .iter()
+            .any(|signal| matches!(signal, GameSignal::PlayerInitialized { .. }))
+    );
+    assert_eq!(cache.player.id, LOCAL_ID);
+    let remote = cache
+        .player_disciplines
+        .get(&REMOTE_ID)
+        .expect("remote player should join the provisional roster");
+    assert_eq!((remote.current_hp, remote.max_hp), (485_275, 485_275));
+
+    let event = parser
+        .parse_line(3, local_discipline)
+        .expect("local discipline should parse");
+    let (signals, _, _) = processor.process_event(event, &mut cache);
+    assert!(signals.iter().any(|signal| matches!(
+        signal,
+        GameSignal::PlayerInitialized {
+            entity_id: LOCAL_ID,
+            ..
+        }
+    )));
+    assert!(cache.player_initialized);
+
+    let roster_seen_at = cache.player_disciplines[&REMOTE_ID].last_seen_at;
+    let event = parser.parse_line(4, remote_update).expect("health update should parse");
+    processor.process_event(event, &mut cache);
+    let remote = &cache.player_disciplines[&REMOTE_ID];
+    assert_eq!((remote.current_hp, remote.max_hp), (400_000, 485_275));
+    assert!(
+        remote.last_seen_at > roster_seen_at,
+        "a health-bearing event should refresh roster freshness"
+    );
+}
+
+#[test]
+fn test_bestia_pull_emits_expected_signals() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/bestia_pull.txt");
+
+    let signals = collect_signals_from_fixture(fixture_path);
+
+    let signal_types: HashSet<&str> = signals.iter().map(signal_type_name).collect();
+
+    eprintln!(
+        "Collected {} signals of {} unique types:",
+        signals.len(),
+        signal_types.len()
+    );
+    for signal_type in &signal_types {
+        let count = signals.iter().filter(|s| signal_type_name(s) == *signal_type).count();
+        eprintln!("  - {}: {}", signal_type, count);
+    }
+
+    assert!(signal_types.contains("CombatStarted"), "Missing CombatStarted signal");
+    assert!(
+        signal_types.contains("DisciplineChanged"),
+        "Missing DisciplineChanged signal"
+    );
+    assert!(signal_types.contains("EffectApplied"), "Missing EffectApplied signal");
+    assert!(signal_types.contains("EffectRemoved"), "Missing EffectRemoved signal");
+    assert!(
+        signal_types.contains("AbilityActivated"),
+        "Missing AbilityActivated signal"
+    );
+    assert!(signal_types.contains("TargetChanged"), "Missing TargetChanged signal");
+
+    let discipline_count = signals
+        .iter()
+        .filter(|s| matches!(s, GameSignal::DisciplineChanged { .. }))
+        .count();
+    assert!(
+        discipline_count >= 8,
+        "Expected at least 8 DisciplineChanged signals (one per player), got {}",
+        discipline_count
+    );
+
+    let combat_started = signals.iter().find(|s| matches!(s, GameSignal::CombatStarted { .. }));
+    assert!(combat_started.is_some(), "No CombatStarted signal found");
+}
+
+#[test]
+fn test_effect_applied_has_source_info() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/bestia_pull.txt");
+
+    let signals = collect_signals_from_fixture(fixture_path);
+
+    let effect_applied = signals.iter().find(|s| matches!(s, GameSignal::EffectApplied { .. }));
+
+    if let Some(GameSignal::EffectApplied {
+        source_id,
+        source_name,
+        source_entity_type,
+        target_id,
+        target_name,
+        ..
+    }) = effect_applied
+    {
+        assert!(*source_id != 0, "source_id should not be 0");
+        assert!(
+            !crate::context::resolve(*source_name).is_empty(),
+            "source_name should not be empty"
+        );
+        eprintln!(
+            "EffectApplied: source={} ({:?}), target={} ({:?})",
+            crate::context::resolve(*source_name),
+            source_entity_type,
+            crate::context::resolve(*target_name),
+            target_id
+        );
+    } else {
+        panic!("No EffectApplied signal found");
+    }
+}
+
+#[test]
+fn test_target_changed_signals() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/bestia_pull.txt");
+
+    let signals = collect_signals_from_fixture(fixture_path);
+
+    let target_signals: Vec<_> = signals
+        .iter()
+        .filter_map(|s| {
+            if let GameSignal::TargetChanged {
+                source_id,
+                target_id,
+                target_name,
+                target_entity_type,
+                ..
+            } = s
+            {
+                Some((source_id, target_id, target_name, target_entity_type))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    assert!(!target_signals.is_empty(), "Expected at least one TargetChanged signal");
+    eprintln!("Found {} TargetChanged signals", target_signals.len());
+
+    let npc_targets: Vec<_> = target_signals
+        .iter()
+        .filter(|(_, _, _, entity_type)| matches!(entity_type, crate::combat_log::EntityType::Npc))
+        .collect();
+    assert!(!npc_targets.is_empty(), "Expected at least one target to be an NPC");
+    eprintln!("  - {} targets are NPCs", npc_targets.len());
+}
+
+#[test]
+fn test_npc_first_seen_for_all_npcs() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/bestia_pull.txt");
+
+    let signals = collect_signals_from_fixture(fixture_path);
+
+    let npc_signals: Vec<_> = signals
+        .iter()
+        .filter_map(|s| {
+            if let GameSignal::NpcFirstSeen {
+                npc_id, entity_name, ..
+            } = s
+            {
+                Some((*npc_id, entity_name.clone()))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    assert!(!npc_signals.is_empty(), "Expected NpcFirstSeen signals for NPCs");
+    eprintln!("Found {} NpcFirstSeen signals:", npc_signals.len());
+    for (npc_id, name) in &npc_signals {
+        eprintln!("  - {} (npc_id={})", name, npc_id);
+    }
+
+    let bestia_id: i64 = 3273941900591104;
+    let monster_id: i64 = 3291675820556288;
+    let larva_id: i64 = 3292079547482112;
+
+    assert!(
+        npc_signals.iter().any(|(id, _)| *id == bestia_id),
+        "Expected NpcFirstSeen for Dread Master Bestia"
+    );
+    assert!(
+        npc_signals.iter().any(|(id, _)| *id == monster_id),
+        "Expected NpcFirstSeen for Dread Monster"
+    );
+    assert!(
+        npc_signals.iter().any(|(id, _)| *id == larva_id),
+        "Expected NpcFirstSeen for Dread Larva"
+    );
+}
+
+#[test]
+fn test_entity_death_target_cleared_and_revive() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/death_and_revive.txt");
+
+    let signals = collect_signals_from_fixture(fixture_path);
+
+    let signal_types: HashSet<&str> = signals.iter().map(signal_type_name).collect();
+    eprintln!("Death/revive fixture signals:");
+    for signal_type in &signal_types {
+        let count = signals.iter().filter(|s| signal_type_name(s) == *signal_type).count();
+        eprintln!("  - {}: {}", signal_type, count);
+    }
+
+    assert!(signal_types.contains("EntityDeath"), "Expected EntityDeath signals");
+    let death_signals: Vec<_> = signals
+        .iter()
+        .filter_map(|s| {
+            if let GameSignal::EntityDeath {
+                entity_name,
+                entity_type,
+                npc_id,
+                ..
+            } = s
+            {
+                Some((entity_name.clone(), *entity_type, *npc_id))
+            } else {
+                None
+            }
+        })
+        .collect();
+    eprintln!("Found {} EntityDeath signals:", death_signals.len());
+    for (name, etype, npc_id) in &death_signals {
+        eprintln!("  - {} ({:?}, npc_id={})", name, etype, npc_id);
+    }
+    assert!(death_signals.len() >= 3, "Expected at least 3 deaths");
+
+    assert!(signal_types.contains("TargetCleared"), "Expected TargetCleared signals");
+    let cleared_count = signals
+        .iter()
+        .filter(|s| matches!(s, GameSignal::TargetCleared { .. }))
+        .count();
+    eprintln!("Found {} TargetCleared signals", cleared_count);
+    assert!(cleared_count >= 4, "Expected at least 4 TargetCleared");
+
+    assert!(signal_types.contains("EntityRevived"), "Expected EntityRevived signals");
+    let revive_count = signals
+        .iter()
+        .filter(|s| matches!(s, GameSignal::EntityRevived { .. }))
+        .count();
+    eprintln!("Found {} EntityRevived signals", revive_count);
+    assert!(revive_count >= 2, "Expected at least 2 revives");
+}
+
+#[test]
+fn test_boss_signals_with_definitions() {
+    let fixture_path = Path::new("../../test-log-files/fixtures/bestia_pull.txt");
+
+    let signals = collect_signals_with_boss_defs(fixture_path, bundled_operation("the_dread_palace.toml"));
+
+    let detected: Vec<&str> = signals
+        .iter()
+        .filter_map(|s| match s {
+            GameSignal::BossEncounterDetected { definition_id, .. } => Some(definition_id.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(detected, ["bestia"]);
+}
+
+/// Counters are evaluated before phase transitions (so counter_condition guards work), then again after so
+/// PhaseEntered/PhaseEnded/AnyPhaseChange triggers see the new phases.
+#[test]
+fn test_counter_phase_entered_trigger() {
+    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::context::intern;
+    use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
+    use crate::encounter::EncounterState;
+    use crate::encounter::roster::NpcInfo;
+    use crate::game_data::effect_id;
+
+    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+
+    const ADD_NPC_CLASS_ID: i64 = 999001;
+    const ADD_NPC_LOG_ID: i64 = 888001;
+
+    let boss_def = BossEncounterDefinition {
+        id: "test_phase_counter".to_string(),
+        name: "Test Phase Counter".to_string(),
+        entities: vec![
+            EntityDefinition {
+                name: "Boss".to_string(),
+                ids: vec![100001],
+                is_boss: true,
+                is_kill_target: true,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+            EntityDefinition {
+                name: "Add".to_string(),
+                ids: vec![ADD_NPC_CLASS_ID],
+                is_boss: false,
+                is_kill_target: false,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+        ],
+        phases: vec![
+            PhaseDefinition {
+                id: "p1".to_string(),
+                name: "Phase 1".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::CombatStart,
+                end_trigger: None,
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+            PhaseDefinition {
+                id: "p2".to_string(),
+                name: "Phase 2".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::EntityDeath {
+                    selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
+                    position: vec![],
+                },
+                end_trigger: None,
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+        ],
+        counters: vec![
+            CounterDefinition {
+                id: "phase_enter_ct".to_string(),
+                name: "Phase Enter Counter".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                increment_on: Trigger::PhaseEntered {
+                    phase_id: "p2".to_string(),
+                },
+                decrement_on: None,
+                reset_on: Trigger::CombatEnd,
+                initial_value: 0,
+                decrement: false,
+                set_value: None,
+                track_effect_stacks: None,
+            },
+            CounterDefinition {
+                id: "phase_end_ct".to_string(),
+                name: "Phase End Counter".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                increment_on: Trigger::PhaseEnded {
+                    phase_id: "p1".to_string(),
+                },
+                decrement_on: None,
+                reset_on: Trigger::CombatEnd,
+                initial_value: 0,
+                decrement: false,
+                set_value: None,
+                track_effect_stacks: None,
+            },
+        ],
+        ..Default::default()
+    };
+
+    let mut cache = SessionCache::default();
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
+
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+
+    enc.roster.npcs.insert(
+        ADD_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Add"),
+            log_id: ADD_NPC_LOG_ID,
+            class_id: ADD_NPC_CLASS_ID,
+            current_hp: 1000,
+            max_hp: 1000,
+            ..Default::default()
+        },
+    );
+
+    let mut processor = EventProcessor::new();
+
+    // NpcFirstSeen dedup needs the add seen first
+    let npc_seen_event = CombatEvent {
+        line_number: 1,
+        timestamp: ts,
+        source_entity: Entity {
+            name: intern("Add"),
+            class_id: ADD_NPC_CLASS_ID,
+            log_id: ADD_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (1000, 1000),
+            position: None,
+        },
+        target_entity: Entity::default(),
+        action: Action::default(),
+        effect: Effect::default(),
+        details: Details::default(),
+    };
+    let _ = processor.process_event(npc_seen_event, &mut cache);
+
+    let death_event = CombatEvent {
+        line_number: 2,
+        timestamp: ts + chrono::Duration::seconds(10),
+        source_entity: Entity::default(),
+        target_entity: Entity {
+            name: intern("Add"),
+            class_id: ADD_NPC_CLASS_ID,
+            log_id: ADD_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (0, 1000),
+            position: None,
+        },
+        action: Action::default(),
+        effect: Effect {
+            effect_id: effect_id::DEATH,
+            ..Default::default()
+        },
+        details: Details::default(),
+    };
+    let (signals, _, _) = processor.process_event(death_event, &mut cache);
+
+    for s in &signals {
+        eprintln!("Signal: {}", signal_type_name(s));
+        if let GameSignal::PhaseChanged {
+            old_phase, new_phase, ..
+        } = s
+        {
+            eprintln!("  PhaseChanged: {:?} -> {}", old_phase, new_phase);
+        }
+        if let GameSignal::CounterChanged {
+            counter_id,
+            old_value,
+            new_value,
+            ..
+        } = s
+        {
+            eprintln!("  CounterChanged: {} {} -> {}", counter_id, old_value, new_value);
+        }
+    }
+
+    let has_entity_death = signals.iter().any(|s| matches!(s, GameSignal::EntityDeath { .. }));
+    assert!(has_entity_death, "Expected EntityDeath signal");
+
+    let has_phase_change = signals
+        .iter()
+        .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+    assert!(has_phase_change, "Expected PhaseChanged to p2 on EntityDeath");
+
+    let phase_enter_counter = signals
+        .iter()
+        .find(|s| matches!(s, GameSignal::CounterChanged { counter_id, .. } if counter_id == "phase_enter_ct"));
+    assert!(
+        phase_enter_counter.is_some(),
+        "Expected CounterChanged for phase_enter_ct (PhaseEntered trigger). \
+         This tests the two-pass counter evaluation fix."
+    );
+    if let Some(GameSignal::CounterChanged {
+        old_value, new_value, ..
+    }) = phase_enter_counter
+    {
+        assert_eq!(*old_value, 0, "Counter should start at 0");
+        assert_eq!(*new_value, 1, "Counter should increment to 1");
+    }
+
+    let enc = cache.current_encounter();
+    assert_eq!(
+        enc.mechanics.get_counter("phase_enter_ct"),
+        1,
+        "phase_enter_ct should be 1 after PhaseEntered(p2)"
+    );
+    assert_eq!(
+        enc.mechanics.phase(),
+        Some("p2"),
+        "Current phase should be p2 after entity death transition"
+    );
+}
+
+/// Phase cascade A → B → C in a single process_event call.
+#[test]
+fn test_phase_cascade_in_single_event() {
+    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::context::intern;
+    use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
+    use crate::encounter::EncounterState;
+    use crate::encounter::roster::NpcInfo;
+    use crate::game_data::effect_id;
+
+    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+
+    const ADD_NPC_CLASS_ID: i64 = 999001;
+    const ADD_NPC_LOG_ID: i64 = 888001;
+
+    let boss_def = BossEncounterDefinition {
+        id: "test_cascade".to_string(),
+        name: "Test Cascade".to_string(),
+        entities: vec![
+            EntityDefinition {
+                name: "Boss".to_string(),
+                ids: vec![100001],
+                is_boss: true,
+                is_kill_target: true,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+            EntityDefinition {
+                name: "Add".to_string(),
+                ids: vec![ADD_NPC_CLASS_ID],
+                is_boss: false,
+                is_kill_target: false,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+        ],
+        phases: vec![
+            PhaseDefinition {
+                id: "p1".to_string(),
+                name: "Phase 1".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::CombatStart,
+                end_trigger: Some(Trigger::EntityDeath {
+                    selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
+                    position: vec![],
+                }),
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+            PhaseDefinition {
+                id: "p2".to_string(),
+                name: "Phase 2 (transient)".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::PhaseEnded {
+                    phase_id: "p1".to_string(),
+                },
+                // p2's end trigger fires on the same EntityDeath that started the chain
+                end_trigger: Some(Trigger::EntityDeath {
+                    selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
+                    position: vec![],
+                }),
+                preceded_by: Some("p1".to_string()),
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+            PhaseDefinition {
+                id: "p3".to_string(),
+                name: "Phase 3 (final)".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::PhaseEnded {
+                    phase_id: "p2".to_string(),
+                },
+                end_trigger: None,
+                preceded_by: Some("p2".to_string()),
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+        ],
+        counters: vec![CounterDefinition {
+            id: "cascade_ct".to_string(),
+            name: "Cascade Counter".to_string(),
+            enabled: true,
+            display_text: None,
+            note: None,
+            increment_on: Trigger::AnyPhaseChange,
+            decrement_on: None,
+            reset_on: Trigger::CombatEnd,
+            initial_value: 0,
+            decrement: false,
+            set_value: None,
+            track_effect_stacks: None,
+        }],
+        ..Default::default()
+    };
+
+    let mut cache = SessionCache::default();
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
+
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    enc.roster.npcs.insert(
+        ADD_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Add"),
+            log_id: ADD_NPC_LOG_ID,
+            class_id: ADD_NPC_CLASS_ID,
+            current_hp: 1000,
+            max_hp: 1000,
+            ..Default::default()
+        },
+    );
+
+    let mut processor = EventProcessor::new();
+
+    let npc_event = CombatEvent {
+        line_number: 1,
+        timestamp: ts,
+        source_entity: Entity {
+            name: intern("Add"),
+            class_id: ADD_NPC_CLASS_ID,
+            log_id: ADD_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (1000, 1000),
+            position: None,
+        },
+        target_entity: Entity::default(),
+        action: Action::default(),
+        effect: Effect::default(),
+        details: Details::default(),
+    };
+    let _ = processor.process_event(npc_event, &mut cache);
+
+    let death_event = CombatEvent {
+        line_number: 2,
+        timestamp: ts + chrono::Duration::seconds(10),
+        source_entity: Entity::default(),
+        target_entity: Entity {
+            name: intern("Add"),
+            class_id: ADD_NPC_CLASS_ID,
+            log_id: ADD_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (0, 1000),
+            position: None,
+        },
+        action: Action::default(),
+        effect: Effect {
+            effect_id: effect_id::DEATH,
+            ..Default::default()
+        },
+        details: Details::default(),
+    };
+    let (signals, _, _) = processor.process_event(death_event, &mut cache);
+
+    for s in &signals {
+        match s {
+            GameSignal::PhaseChanged {
+                old_phase, new_phase, ..
+            } => {
+                eprintln!("PhaseChanged: {:?} -> {}", old_phase, new_phase);
+            }
+            GameSignal::CounterChanged {
+                counter_id,
+                old_value,
+                new_value,
+                ..
+            } => {
+                eprintln!("CounterChanged: {} {} -> {}", counter_id, old_value, new_value);
+            }
+            GameSignal::PhaseEndTriggered { phase_id, .. } => {
+                eprintln!("PhaseEndTriggered: {}", phase_id);
+            }
+            _ => {}
+        }
+    }
+
+    let phase_changes: Vec<_> = signals
+        .iter()
+        .filter_map(|s| match s {
+            GameSignal::PhaseChanged { new_phase, .. } => Some(new_phase.as_str()),
+            _ => None,
+        })
+        .collect();
+
+    assert!(
+        phase_changes.contains(&"p2"),
+        "Expected PhaseChanged to p2. Got: {:?}",
+        phase_changes
+    );
+    assert!(
+        phase_changes.contains(&"p3"),
+        "Expected PhaseChanged to p3 (cascade). Got: {:?}",
+        phase_changes
+    );
+
+    let enc = cache.current_encounter();
+    assert_eq!(enc.mechanics.phase(), Some("p3"), "Final phase should be p3");
+
+    let cascade_count = enc.mechanics.get_counter("cascade_ct");
+    assert!(
+        cascade_count >= 2,
+        "cascade_ct should be >= 2 (one per phase change), got {}",
+        cascade_count
+    );
+}
+
+#[test]
+fn test_counter_reaches_enables_phase() {
+    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::context::intern;
+    use crate::dsl::CounterCondition;
+    use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
+    use crate::encounter::EncounterState;
+    use crate::encounter::roster::NpcInfo;
+    use crate::game_data::effect_id;
+
+    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+
+    const ADD_NPC_CLASS_ID: i64 = 999001;
+
+    let boss_def = BossEncounterDefinition {
+        id: "test_counter_phase".to_string(),
+        name: "Test Counter Phase".to_string(),
+        entities: vec![
+            EntityDefinition {
+                name: "Boss".to_string(),
+                ids: vec![100001],
+                is_boss: true,
+                is_kill_target: true,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+            EntityDefinition {
+                name: "Add".to_string(),
+                ids: vec![ADD_NPC_CLASS_ID],
+                is_boss: false,
+                is_kill_target: false,
+                triggers_encounter: None,
+                show_on_hp_overlay: None,
+                hp_markers: vec![],
+                shields: vec![],
+                pushes_at: None,
+                can_return: true,
+                single_instance: false,
+            },
+        ],
+        phases: vec![
+            PhaseDefinition {
+                id: "p1".to_string(),
+                name: "Phase 1".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::CombatStart,
+                end_trigger: None,
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+            PhaseDefinition {
+                id: "p2".to_string(),
+                name: "Phase 2 (after 3 kills)".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::EntityDeath {
+                    selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
+                    position: vec![],
+                },
+                end_trigger: None,
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: Some(CounterCondition {
+                    counter_id: "kill_count".to_string(),
+                    operator: crate::dsl::ComparisonOp::Gte,
+                    value: 3,
+                }),
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+        ],
+        counters: vec![CounterDefinition {
+            id: "kill_count".to_string(),
+            name: "Kill Count".to_string(),
+            enabled: true,
+            display_text: None,
+            note: None,
+            increment_on: Trigger::EntityDeath {
+                selector: vec![crate::dsl::triggers::EntitySelector::Name("Add".to_string())],
+                position: vec![],
+            },
+            decrement_on: None,
+            reset_on: Trigger::CombatEnd,
+            initial_value: 0,
+            decrement: false,
+            set_value: None,
+            track_effect_stacks: None,
+        }],
+        ..Default::default()
+    };
+
+    let mut cache = SessionCache::default();
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
+
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+
+    let mut processor = EventProcessor::new();
+
+    // Different log_ids so each registers as a fresh death
+    for i in 0..3u32 {
+        let log_id = 888000 + i as i64;
+        let event_ts = ts + chrono::Duration::seconds(i as i64 + 1);
+
+        let enc = cache.current_encounter_mut();
+        enc.roster.npcs.insert(
+            log_id,
+            NpcInfo {
+                name: intern("Add"),
+                log_id,
+                class_id: ADD_NPC_CLASS_ID,
+                current_hp: 1000,
+                max_hp: 1000,
+                ..Default::default()
+            },
+        );
+
+        let seen = CombatEvent {
+            line_number: i as u64 * 2,
+            timestamp: event_ts,
+            source_entity: Entity {
+                name: intern("Add"),
+                class_id: ADD_NPC_CLASS_ID,
+                log_id,
+                entity_type: EntityType::Npc,
+                health: (1000, 1000),
+                position: None,
+            },
+            target_entity: Entity::default(),
+            action: Action::default(),
+            effect: Effect::default(),
+            details: Details::default(),
+        };
+        let _ = processor.process_event(seen, &mut cache);
+
+        let death = CombatEvent {
+            line_number: i as u64 * 2 + 1,
+            timestamp: event_ts,
+            source_entity: Entity::default(),
+            target_entity: Entity {
+                name: intern("Add"),
+                class_id: ADD_NPC_CLASS_ID,
+                log_id,
+                entity_type: EntityType::Npc,
+                health: (0, 1000),
+                position: None,
+            },
+            action: Action::default(),
+            effect: Effect {
+                effect_id: effect_id::DEATH,
+                ..Default::default()
+            },
+            details: Details::default(),
+        };
+        let (signals, _, _) = processor.process_event(death, &mut cache);
+
+        let kill_num = i + 1;
+        eprintln!(
+            "Kill #{}: counter={}",
+            kill_num,
+            cache.current_encounter().mechanics.get_counter("kill_count")
+        );
+
+        if kill_num < 3 {
+            let has_p2 = signals
+                .iter()
+                .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+            assert!(
+                !has_p2,
+                "Phase should NOT transition to p2 after only {} kills",
+                kill_num
+            );
+        } else {
+            let has_p2 = signals
+                .iter()
+                .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+            assert!(
+                has_p2,
+                "Phase SHOULD transition to p2 on kill #{} (counter_condition: kill_count >= 3)",
+                kill_num
+            );
+        }
+    }
+
+    let enc = cache.current_encounter();
+    assert_eq!(enc.mechanics.phase(), Some("p2"), "Final phase should be p2");
+    assert_eq!(enc.mechanics.get_counter("kill_count"), 3, "kill_count should be 3");
+}
+
+/// Regression: `increment_on = phase_ended("X")` must increment once when X has an `end_trigger` and another phase
+/// starts on `phase_ended("X")` (both `PhaseEndTriggered` and `PhaseChanged { old_phase }` matched before).
+#[test]
+fn test_phase_ended_counter_no_double_increment() {
+    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::context::intern;
+    use crate::dsl::triggers::EffectSelector;
+    use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
+    use crate::encounter::EncounterState;
+    use crate::encounter::roster::NpcInfo;
+    use crate::game_data::effect_type_id;
+
+    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+
+    // Mimics the fs_shield → fs_tanks cycle from Explosive Conflict
+
+    const BOSS_NPC_CLASS_ID: i64 = 100001;
+    const BOSS_NPC_LOG_ID: i64 = 200001;
+    const SHIELD_EFFECT_ID: i64 = 9999;
+
+    let boss_def = BossEncounterDefinition {
+        id: "test_dedup".to_string(),
+        name: "Test PhaseEnded Dedup".to_string(),
+        entities: vec![EntityDefinition {
+            name: "Boss".to_string(),
+            ids: vec![BOSS_NPC_CLASS_ID],
+            is_boss: true,
+            is_kill_target: true,
+            triggers_encounter: None,
+            show_on_hp_overlay: None,
+            hp_markers: vec![],
+            shields: vec![],
+            pushes_at: None,
+            can_return: true,
+            single_instance: false,
+        }],
+        phases: vec![
+            PhaseDefinition {
+                id: "tanks".to_string(),
+                name: "Tanks".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::PhaseEnded {
+                    phase_id: "shield".to_string(),
+                },
+                end_trigger: None,
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+            PhaseDefinition {
+                id: "shield".to_string(),
+                name: "Shield".to_string(),
+                enabled: true,
+                display_text: None,
+                note: None,
+                start_trigger: Trigger::EffectApplied {
+                    effects: vec![EffectSelector::Id(SHIELD_EFFECT_ID as u64)],
+                    source: baras_types::EntityFilter::Any,
+                    target: baras_types::EntityFilter::Any,
+                    position: vec![],
+                },
+                end_trigger: Some(Trigger::EffectRemoved {
+                    effects: vec![EffectSelector::Id(SHIELD_EFFECT_ID as u64)],
+                    source: baras_types::EntityFilter::Any,
+                    target: baras_types::EntityFilter::Any,
+                    position: vec![],
+                }),
+                preceded_by: None,
+                conditions: vec![],
+                counter_condition: None,
+                resets_counters: vec![],
+                difficulties: vec![],
+            },
+        ],
+        counters: vec![CounterDefinition {
+            id: "shield_count".to_string(),
+            name: "Shield Count".to_string(),
+            enabled: true,
+            display_text: None,
+            note: None,
+            increment_on: Trigger::PhaseEnded {
+                phase_id: "shield".to_string(),
+            },
+            decrement_on: None,
+            reset_on: Trigger::CombatEnd,
+            initial_value: 0,
+            decrement: false,
+            set_value: None,
+            track_effect_stacks: None,
+        }],
+        ..Default::default()
+    };
+
+    let mut cache = SessionCache::default();
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
+
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "shield", ts);
+    enc.roster.npcs.insert(
+        BOSS_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Boss"),
+            log_id: BOSS_NPC_LOG_ID,
+            class_id: BOSS_NPC_CLASS_ID,
+            current_hp: 100_000,
+            max_hp: 100_000,
+            ..Default::default()
+        },
+    );
+
+    let mut processor = EventProcessor::new();
+
+    let npc_event = CombatEvent {
+        line_number: 1,
+        timestamp: ts,
+        source_entity: Entity {
+            name: intern("Boss"),
+            class_id: BOSS_NPC_CLASS_ID,
+            log_id: BOSS_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (100_000, 100_000),
+            position: None,
+        },
+        target_entity: Entity::default(),
+        action: Action::default(),
+        effect: Effect::default(),
+        details: Details::default(),
+    };
+    let _ = processor.process_event(npc_event, &mut cache);
+
+    let shield_removed = CombatEvent {
+        line_number: 2,
+        timestamp: ts + chrono::Duration::seconds(25),
+        source_entity: Entity::default(),
+        target_entity: Entity {
+            name: intern("Boss"),
+            class_id: BOSS_NPC_CLASS_ID,
+            log_id: BOSS_NPC_LOG_ID,
+            entity_type: EntityType::Npc,
+            health: (100_000, 100_000),
+            position: None,
+        },
+        action: Action::default(),
+        effect: Effect {
+            type_id: effect_type_id::REMOVEEFFECT,
+            effect_id: SHIELD_EFFECT_ID,
+            ..Default::default()
+        },
+        details: Details::default(),
+    };
+    let (signals, _, _) = processor.process_event(shield_removed, &mut cache);
+
+    for s in &signals {
+        match s {
+            GameSignal::PhaseChanged {
+                old_phase, new_phase, ..
+            } => {
+                eprintln!("PhaseChanged: {:?} -> {}", old_phase, new_phase);
+            }
+            GameSignal::CounterChanged {
+                counter_id,
+                old_value,
+                new_value,
+                ..
+            } => {
+                eprintln!("CounterChanged: {} {} -> {}", counter_id, old_value, new_value);
+            }
+            GameSignal::PhaseEndTriggered { phase_id, .. } => {
+                eprintln!("PhaseEndTriggered: {}", phase_id);
+            }
+            _ => {}
+        }
+    }
+
+    let has_tanks = signals
+        .iter()
+        .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "tanks"));
+    assert!(has_tanks, "Expected PhaseChanged to tanks");
+
+    let counter_changes: Vec<_> = signals
+        .iter()
+        .filter_map(|s| match s {
+            GameSignal::CounterChanged {
+                counter_id,
+                old_value,
+                new_value,
+                ..
+            } if counter_id == "shield_count" => Some((*old_value, *new_value)),
+            _ => None,
+        })
+        .collect();
+
+    assert_eq!(
+        counter_changes.len(),
+        1,
+        "shield_count should increment exactly once, got {} changes: {:?}",
+        counter_changes.len(),
+        counter_changes
+    );
+    assert_eq!(
+        counter_changes[0],
+        (0, 1),
+        "shield_count should go from 0 to 1, got {:?}",
+        counter_changes[0]
+    );
+
+    let enc = cache.current_encounter();
+    assert_eq!(enc.mechanics.phase(), Some("tanks"), "Final phase should be tanks");
+    assert_eq!(
+        enc.mechanics.get_counter("shield_count"),
+        1,
+        "shield_count should be 1 (not 2)"
+    );
+}
+
+/// Environmental damage logs `[]` as the source; DamageTaken must still be emitted so timers can match `source = {
+/// selector = [0] }`.
+#[test]
+fn test_damage_signal_emitted_for_empty_source() {
+    let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
+    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let mut processor = EventProcessor::new();
+    let mut cache = SessionCache::default();
+
+    let event = parser.parse_line(1, line).expect("line should parse");
+    let (signals, _, _) = processor.process_event(event, &mut cache);
+
+    let damage = signals.iter().find_map(|s| match s {
+        GameSignal::DamageTaken {
+            source_entity_type,
+            source_npc_id,
+            source_id,
+            ability_id,
+            ..
+        } => Some((*source_entity_type, *source_npc_id, *source_id, *ability_id)),
+        _ => None,
+    });
+    assert_eq!(
+        damage,
+        Some((crate::combat_log::EntityType::Empty, 0, 0, 4311124962967854)),
+        "DamageTaken should be emitted with an Empty source"
+    );
+}
+
+/// Nahut "Pursuit": an `effect_removed` phase trigger must fire only when that effect is removed, not when the
+/// same-named ability removes another effect.
+#[test]
+fn test_effect_removed_phase_ignores_removing_ability() {
+    const P: &str = "[@Tester#690062569980999|(0.00,0.00,0.00,0.00)|(100000/100000)]";
+    const N: &str = "[NAHUT {4108011664572416}:1001|(1.00,1.00,1.00,0.00)|(5000000/5000000)]";
+    let log = format!(
+        "[12:00:00.000] {P} [] [] [AreaEntered {{836045448953664}}: Valley of the Machine Gods {{833571547775765}} 8 Player Master {{836045448953655}}] (he3000) <v7.0.0b>
+[12:00:01.000] {P} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]
+[12:00:02.000] {N} {P} [Encounter Start {{4132016236789760}}] [ApplyEffect {{836045448945477}}: Encounter Start {{4132016236789760}}]
+[12:00:10.000] {N} {P} [Pursuit {{4126462844076032}}] [ApplyEffect {{836045448945477}}: Pursuit {{4126462844076032}}]
+[12:00:10.100] {N} {P} [Pursuit {{4126462844076032}}] [ApplyEffect {{836045448945477}}: Pursuit Mark {{4126462844076999}}]
+[12:00:15.000] {N} {P} [Pursuit {{4126462844076032}}] [RemoveEffect {{836045448945478}}: Pursuit Mark {{4126462844076999}}]
+[12:00:20.000] {N} {P} [Pursuit {{4126462844076032}}] [RemoveEffect {{836045448945478}}: Pursuit {{4126462844076032}}]
+[12:00:25.000] {P} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]
+"
+    );
+    let config: BossConfig = toml::from_str(
+        r#"
+[[boss]]
+id = "nahut_test"
+name = "NAHUT"
+difficulties = ["story", "veteran", "master"]
+encounter_trigger = { type = "effect_applied", effects = [4132016236789760] }
+
+[[boss.entities]]
+name = "NAHUT"
+ids = [4108011664572416]
+is_boss = true
+
+[[boss.phases]]
+id = "pursuit"
+name = "Pursuit"
+start_trigger = { type = "effect_applied", effects = [4126462844076032] }
+
+[[boss.phases]]
+id = "after_pursuit"
+name = "After Pursuit"
+start_trigger = { type = "effect_removed", effects = [4126462844076032] }
+"#,
+    )
+    .unwrap();
+
+    let signals = collect_signals_from_content(&log, config.bosses, false);
+
+    let transitions: Vec<(String, chrono::NaiveTime)> = signals
+        .iter()
+        .filter_map(|s| match s {
+            GameSignal::PhaseChanged {
+                new_phase, timestamp, ..
+            } => Some((new_phase.clone(), timestamp.time())),
+            _ => None,
+        })
+        .collect();
+    let t = |h, m, s| chrono::NaiveTime::from_hms_opt(h, m, s).unwrap();
+    assert_eq!(
+        transitions,
+        vec![
+            ("pursuit".to_string(), t(12, 0, 10)),
+            ("after_pursuit".to_string(), t(12, 0, 20))
+        ],
+        "phase must flip on the Pursuit effect removal (20s), not when Pursuit removes another effect (15s)"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Battle rez attribution when the healer's TargetSet was lost
+// ─────────────────────────────────────────────────────────────────────────
+
+const REZ_LOCAL: &str = "[@Ari'mior#689903976132962|(500.73,2811.81,261.19,-39.72)|(481636/481636)]";
+const REZ_LOCAL_DEAD: &str = "[@Ari'mior#689903976132962|(500.73,2811.81,261.19,-39.72)|(0/481636)]";
+const REZ_HEALER: &str = "[@Tureis#688512241679298|(485.09,2813.87,317.41,-27.85)|(443634/443634)]";
+const REZ_OTHER: &str = "[@Inpulsa's Brokenheart#690538484217315|(484.92,2788.54,317.41,-84.83)|(415877/443634)]";
+const REZ_OTHER_DEAD: &str = "[@Inpulsa's Brokenheart#690538484217315|(484.92,2788.54,317.41,-84.83)|(0/443634)]";
+const REZ_BOSS: &str = "[ESNE {4088538282852352}:47487001802345|(487.01,2780.48,317.41,22.21)|(14906726/18734600)]";
+
+/// From the 2026-10-29 A&E log: the game dropped the healer's TargetSet on the body during a 3s log stall, and
+/// Resuscitation Probe was activated while their tracked target was a living player. The 25% HP Revived must be
+/// treated as a battle rez.
+fn rez_log(other_dies_first: bool) -> String {
+    let other_death = if other_dies_first {
+        format!(
+            "[22:54:05.000] {REZ_BOSS} {REZ_OTHER_DEAD} [] [Event {{836045448945472}}: Death {{836045448945493}}]\n"
+        )
+    } else {
+        String::new()
+    };
+    format!(
+        "[22:51:07.087] {REZ_LOCAL} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]
+[22:51:07.087] {REZ_LOCAL} [] [] [DisciplineChanged {{836045448953665}}: Assassin {{16141163438392504574}}/Darkness {{2031339142381582}}]
+[22:51:07.087] {REZ_HEALER} [] [] [DisciplineChanged {{836045448953665}}: Operative {{16140905232405801950}}/Medicine {{2031339142381596}}]
+[22:51:07.087] {REZ_OTHER} [] [] [DisciplineChanged {{836045448953665}}: Powertech {{16141007401395916385}}/Pyrotech {{2031339142381602}}]
+[22:54:04.544] {REZ_HEALER} {REZ_OTHER} [] [Event {{836045448945472}}: TargetSet {{836045448953668}}]
+{other_death}[22:54:09.638] {REZ_LOCAL_DEAD} [=] [] [Event {{836045448945472}}: Death {{836045448945493}}]
+[22:54:12.720] {REZ_HEALER} [=] [Resuscitation Probe {{814875555135488}}] [Event {{836045448945472}}: AbilityActivate {{836045448945479}}]
+[22:54:15.183] [@Ari'mior#689903976132962|(485.97,2814.34,317.41,-39.72)|(120409/481636)] [=] [] [Event {{836045448945472}}: Revived {{836045448945494}}]
+[22:54:16.000] {REZ_BOSS} {REZ_OTHER} [Remote Access {{4113827050291200}}] [ApplyEffect {{836045448945477}}: Damage {{836045448945501}}] (1000 kinetic {{836045448940873}})
+[22:54:30.000] {REZ_LOCAL} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]
+[22:56:00.000] {REZ_LOCAL} [=] [Sprint {{810670782152704}}] [ApplyEffect {{836045448945477}}: Sprint {{810670782152704}}]
+"
+    )
+}
+
+fn combat_ended_seconds(signals: &[GameSignal]) -> Vec<u32> {
+    use chrono::Timelike;
+    signals
+        .iter()
+        .filter_map(|s| match s {
+            GameSignal::CombatEnded { timestamp, .. } => Some(timestamp.second()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn test_battle_rez_with_stale_healer_target_keeps_combat_alive() {
+    let signals = collect_signals_from_content(&rez_log(false), Vec::new(), false);
+    assert_eq!(
+        combat_ended_seconds(&signals),
+        vec![30],
+        "the only CombatEnded must carry the ExitCombat time (:30), not the Revived at :15"
+    );
+}
+
+#[test]
+fn test_battle_rez_with_stale_target_and_two_dead_players_is_unattributed() {
+    // With another player also dead the rez could be for either, so the OOC-revive classification is kept
+    let signals = collect_signals_from_content(&rez_log(true), Vec::new(), false);
+    let ended = combat_ended_seconds(&signals);
+    assert_eq!(ended.len(), 1, "exactly one CombatEnded: {ended:?}");
+    assert!(
+        ended[0] < 30,
+        "combat should end at the revive, not at ExitCombat: {ended:?}"
+    );
+}
+
+#[test]
+fn item_rating_stays_with_its_pull() {
+    const ALPHA: i64 = 1002;
+    const BRAVO: i64 = 1001;
+    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let mut processor = EventProcessor::new();
+    let mut cache = SessionCache::default();
+
+    let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";
+    let bravo = "[@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)]";
+    let npc = "[Training Dummy {2857785339412480}:1000000001|(1.00,1.00,1.00,0.00)|(900000/1000000)]";
+    let disc = |t: &str, rating: &str| {
+        format!(
+            "[{t}] {alpha} [] [] [DisciplineChanged {{836045448953665}}: Sentinel {{16141154905109553504}}/Watchman {{2031339142381614}}]{rating}"
+        )
+    };
+    let hit = |t: &str, who: &str| {
+        format!(
+            "[{t}] {who} {npc} [Slash {{3393479101333504}}] [ApplyEffect {{836045448945477}}: Damage {{836045448945501}}] (1000 kinetic {{836045448940873}})"
+        )
+    };
+    let lines = [
+        format!(
+            "[20:00:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"
+        ),
+        format!("[20:00:01.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
+        disc("20:00:01.000", " (343)"),
+        format!("[20:00:01.000] {alpha} [] [] [Average durability] (0.79)"),
+        format!(
+            "[20:00:01.000] {bravo} [] [] [DisciplineChanged {{836045448953665}}: Shadow {{16141082698337403481}}/Kinetic Combat {{2031339142381622}}]"
+        ),
+        hit("20:00:02.000", alpha),
+        hit("20:00:02.500", bravo),
+        format!("[20:00:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
+        format!("[20:01:00.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
+        disc("20:01:00.000", " (350)"),
+        hit("20:01:01.000", alpha),
+        format!("[20:01:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
+        format!(
+            "[20:02:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"
+        ),
+    ];
+    for (i, line) in lines.iter().enumerate() {
+        let event = parser.parse_line(i as u64 + 1, line).expect("line should parse");
+        processor.process_event(event, &mut cache);
+    }
+
+    let pulls: Vec<_> = cache
+        .encounter_history
+        .summaries()
+        .iter()
+        .filter(|s| s.player_metrics.iter().any(|p| p.entity_id == ALPHA))
+        .collect();
+    assert_eq!(pulls.len(), 2, "both pulls summarized");
+    let gear = |pull: usize, id: i64| {
+        let p = pulls[pull].player_metrics.iter().find(|p| p.entity_id == id);
+        p.map(|p| (p.item_rating, p.durability))
+    };
+    assert_eq!(gear(0, ALPHA), Some((Some(343), Some(0.79))));
+    assert_eq!(gear(0, BRAVO), Some((None, None)));
+    assert_eq!(gear(1, ALPHA).map(|g| g.0), Some(Some(350)));
+    assert_eq!(cache.player_disciplines[&ALPHA].gear.item_rating, Some(350));
+}

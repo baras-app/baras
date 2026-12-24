@@ -1,0 +1,42 @@
+[package]
+name = "baras-raid-ocr"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# `query` pulls the DataFusion stack, which recognition has no use for. The app
+# still enables it through its own dependency on baras-core.
+baras-core = { path = "../baras-core", default-features = false }
+baras-overlay = { path = "../baras-overlay" }
+
+ocrs = "0.14"
+# Pinned to the rten major ocrs 0.14 links against — mixing majors gives two
+# incompatible copies of Model and RotatedRect.
+# The models we download are in rten's own format, which 0.28 no longer
+# enables by default (it prefers ONNX).
+rten = { version = "0.28", default-features = false, features = ["rten_format"] }
+rten-imageproc = "0.28"
+
+reqwest = { workspace = true }
+sha2 = { workspace = true }
+tracing = { workspace = true }
+
+# Debug dumps of the crops handed to recognition.
+png = { workspace = true }
+chrono = { workspace = true }
+
+# Lanczos-3 upscaling of the crops.
+fast_image_resize = "6"
+
+# Physical core count, for capping rten's thread pool.
+num_cpus = "1"
+
+# `malloc_trim` after a detection pass: glibc otherwise keeps every thread's
+# freed tensors in its own arena.
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"

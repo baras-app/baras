@@ -101,7 +101,7 @@ in the order of their definition file.
 
 ## Already implemented
 
-Check here before building or rescanning. Paths are under `core/src/` unless noted.
+Check here before building or rescanning. Paths are under `crates/baras-core/src/` unless noted.
 
 | Game concept | Where |
 |---|---|

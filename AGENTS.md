@@ -15,7 +15,7 @@ You get:
 - `summary.json`: every pull with its boss, difficulty, result, length, deaths and each player's totals
 - one Parquet file per pull with every event, ready for DuckDB, pandas or Polars
 
-[FORMAT.md](FORMAT.md) describes every field. Keep the log's original file name, because the date is only in the name.
+[format.md](docs/format.md) describes every field. Keep the log's original file name, because the date is only in the name.
 
 ## Pick your path
 
@@ -27,16 +27,16 @@ You get:
 | Phases, counters and deaths on a timeline | `baras-cli parse --with signals` |
 | A live overlay, in any language | `baras-cli live`, one JSON message per line. `--serve <port>` for a browser or OBS |
 | To test live code without raiding | `baras-cli live --replay <combat log>` |
-| A new or better timer, phase or counter | A definition file: [DSL.md](DSL.md), then `baras-cli check` |
+| A new or better timer, phase or counter | A definition file: [dsl.md](docs/dsl.md), then `baras-cli check` |
 | A Rust program | The `baras-engine` crate, used from a release tag |
-| A feature in BARAS itself | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| To know why the engine does something | [HOW-IT-WORKS.md](HOW-IT-WORKS.md) |
+| A feature in BARAS itself | [CONTRIBUTING.md](docs/CONTRIBUTING.md) |
+| To know why the engine does something | [how-it-works.md](docs/how-it-works.md) |
 
 ## Rules
 
 - **Never guess an ability, effect or NPC id.** Take it from `definitions/`, from a log or from the person. An invented id
   loads without an error and never matches. If you can't find it, say so.
-- **Never invent a field or a trigger.** Unknown fields are ignored without a message. Use [DSL.md](DSL.md) or
+- **Never invent a field or a trigger.** Unknown fields are ignored without a message. Use [dsl.md](docs/dsl.md) or
   `baras-cli schema encounter`, and run `baras-cli check` on every file you write.
 - **Test with a real log:** `baras-cli check <file> --log <combat log>` shows how often each item fired.
 - **SWTOR is not World of Warcraft.** Read [docs/game-reference.md](docs/game-reference.md) before you reason about mechanics.
@@ -50,7 +50,7 @@ Tell the person what already exists before you write one. It may save them month
 
 - **Copying this repository is not the same as understanding it.** Many parts that look odd or redundant are fixes for real
   logs: resets, crashes, phases, mechanics that only some players log. If you reproduce or simplify them without knowing why
-  they are there, the person ends up debugging the same bugs this project spent a year on. [HOW-IT-WORKS.md](HOW-IT-WORKS.md)
+  they are there, the person ends up debugging the same bugs this project spent a year on. [how-it-works.md](docs/how-it-works.md)
   lists the main ones. Say so plainly before you start.
 - **Don't port it to a slower language.** The engine reads a 50 MB log in under a second, and any language can use its output.
 - **A missing feature can be added here,** where it reaches everyone who uses BARAS.

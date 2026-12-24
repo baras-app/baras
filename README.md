@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="etc/app-icon.png" alt="BARAS icon" width="130">
+  <img src="docs/images/app-icon.png" alt="BARAS icon" width="130">
 </p>
 
 <h1 align="center">BARAS</h1>
@@ -14,11 +14,11 @@
   <a href="https://baras-app.github.io">Website</a> &nbsp;&middot;&nbsp;
   <a href="https://baras-app.github.io/guides/">Guides</a> &nbsp;&middot;&nbsp;
   <a href="https://discord.gg/zmtkYkhSM4">Discord</a> &nbsp;&middot;&nbsp;
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="docs/CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
-  <img src="etc/screenshot-overview.jpg" alt="The BARAS overview of an Apex Vanguard kill, with each player's damage, healing and threat above a DPS chart" width="860">
+  <img src="docs/images/screenshot-overview.jpg" alt="The BARAS overview of an Apex Vanguard kill, with each player's damage, healing and threat above a DPS chart" width="860">
 </p>
 
 ## Just want to use it?
@@ -32,11 +32,11 @@ the setup steps. You don't need anything from this page.
 
 ## Want to build something?
 
-**[Start with the contributing guide](CONTRIBUTING.md).** It covers setup, how the code fits together and where new
+**[Start with the contributing guide](docs/CONTRIBUTING.md).** It covers setup, how the code fits together and where new
 features go. Timer fixes, new overlays and other improvements are all welcome.
 
 Have your own idea for an interface? You can build it on the BARAS engine and skip writing a parser and timer system.
-See [Bring your own UI](CONTRIBUTING.md#bring-your-own-ui).
+See [Bring your own UI](docs/CONTRIBUTING.md#bring-your-own-ui).
 
 ## What it does
 

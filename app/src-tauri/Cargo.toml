@@ -23,15 +23,15 @@ name = "app_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-baras-core = { path = "../../core" }
-baras-types = { path = "../../types" }
+baras-core = { path = "../../crates/baras-core" }
+baras-types = { path = "../../crates/baras-types" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
-baras-overlay = { path = "../../overlay" }
+baras-overlay = { path = "../../crates/baras-overlay" }
 tokio = { workspace = true, features = ["sync", "net", "io-util"] }
 png = { workspace = true }
 arboard = { version = "3", features = ["wayland-data-control"] }
@@ -49,7 +49,7 @@ tracing-subscriber = { workspace = true }
 tracing-appender = { workspace = true }
 rolling-file = { workspace = true }
 # Recognition model is downloaded on first use, not bundled.
-baras-raid-ocr = { path = "../../raid-ocr" }
+baras-raid-ocr = { path = "../../crates/baras-raid-ocr" }
 futures-util = { workspace = true, default-features = true }
 sha2 = { workspace = true }
 
