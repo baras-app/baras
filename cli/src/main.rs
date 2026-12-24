@@ -1,9 +1,6 @@
 mod check;
 mod cut;
 mod definitions;
-// Until parse_log is written its inputs are not read and its output is not built
-#[allow(dead_code)]
-mod engine;
 mod error;
 mod live;
 mod parse;

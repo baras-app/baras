@@ -1602,7 +1602,9 @@ pub async fn import_encounter_toml(
                 .join("_");
             let file_path = user_dir.join(format!("{}.toml", filename));
             if file_path.exists() {
-                return Err(format!("{filename}.toml already exists. Import into that area instead."));
+                return Err(format!(
+                    "{filename}.toml already exists. Import into that area instead."
+                ));
             }
 
             let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;

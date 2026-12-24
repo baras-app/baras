@@ -2,14 +2,15 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use baras_core::engine::TimerScope;
+use baras_core::log::Log;
 use baras_core::output::{PullLines, cut_pull, log_file_name, log_started_at};
-use baras_core::{EncounterSummary, HiddenNames};
+use baras_core::{EncounterSummary, Engine, HiddenNames};
 use chrono::NaiveDateTime;
 use clap::Args;
 
 use crate::LogArgs;
 use crate::definitions::Definitions;
-use crate::engine::{LogJob, parse_log};
 use crate::error::CliError;
 
 #[derive(Args)]
@@ -30,27 +31,23 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
     let log = std::fs::read(&args.path).map_err(CliError::read(&args.path))?;
     let started_at = log_started_at(&args.path, args.log.date)?;
     let definitions = Definitions::load(&args.log)?;
-    let parsed = parse_log(&LogJob {
-        path: &args.path,
-        started_at,
-        definitions: &definitions,
-        events_to: None,
-        signals: false,
-        names: None,
-        threads: None,
-    })?;
+    let mut source = Log::open(&args.path)?;
+    if let Some(date) = args.log.date {
+        source = source.on_date(date);
+    }
+    let mut engine = Engine::new().with_encounters(definitions.encounters()?.scope(TimerScope::ForPhases));
+    engine.run(source.events()?, |_, _| {})?;
 
-    let found = parsed
-        .pulls
+    let found = engine
+        .fights()
         .iter()
-        .map(|pull| &pull.summary)
         .find(|summary| summary.encounter_id == args.pull)
         .and_then(|summary| Some((summary, PullLines::of(summary)?)));
     let Some((summary, lines)) = found else {
-        let known: Vec<_> = parsed
-            .pulls
+        let known: Vec<_> = engine
+            .fights()
             .iter()
-            .map(|pull| pull.summary.encounter_id.to_string())
+            .map(|fight| fight.encounter_id.to_string())
             .collect();
         return Err(CliError::NoPull {
             path: args.path.clone(),

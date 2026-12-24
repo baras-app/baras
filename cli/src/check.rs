@@ -48,3 +48,20 @@ pub fn report(path: &Path, bundled: Option<&Path>) -> Result<(), CliError> {
         _ => Err(CliError::BadDefinitions(errors)),
     }
 }
+
+/// Before a log is read: only what makes the numbers wrong
+pub fn refuse_errors(path: &Path, bundled: Option<&Path>) -> Result<(), CliError> {
+    let report = check_path(path, bundled).map_err(CliError::read(path))?;
+    let errors: Vec<_> = report
+        .problems
+        .iter()
+        .filter(|problem| matches!(problem.level, Level::Error))
+        .collect();
+    for problem in &errors {
+        eprintln!("{problem}");
+    }
+    match errors.len() {
+        0 => Ok(()),
+        count => Err(CliError::BadDefinitions(count)),
+    }
+}

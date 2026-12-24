@@ -63,8 +63,10 @@ pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppH
 pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;
-        let state = session.cache().current_encounter().lifecycle.state;
-        let open_pull = state != baras_core::encounter::EncounterState::NotStarted;
+        let open_pull = !matches!(
+            session.cache().current_encounter().lifecycle.state,
+            baras_core::encounter::EncounterState::NotStarted
+        );
         build_pull_history(&session).map(|mut h| {
             if open_pull {
                 // The open pull is not recorded: leave the file stale so the next scan adds it

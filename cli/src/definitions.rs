@@ -25,11 +25,11 @@ impl Definitions {
         };
         let user_folder = args.user_definitions.as_deref().map(existing).transpose()?;
 
-        check::report(&folder, None)?;
+        check::refuse_errors(&folder, None)?;
         let mut hasher = Sha256::new();
         hash_folder(&folder, &mut hasher)?;
         if let Some(user_folder) = &user_folder {
-            check::report(user_folder, Some(&folder))?;
+            check::refuse_errors(user_folder, Some(&folder))?;
             hasher.update(b"user");
             hash_folder(user_folder, &mut hasher)?;
         }
