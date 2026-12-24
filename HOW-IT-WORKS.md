@@ -142,6 +142,9 @@ A boss can have a `victory_trigger` instead, and then only that decides. A few b
 middle of the fight. `hold_combat_until_victory` keeps those as one pull. File:
 `core/src/encounter/lifecycle/outcome.rs`.
 
+A trigger can first fire in the seconds after `ExitCombat`. That is still a kill, timed at the exit. If it had already
+fired, what comes after the exit does not move the kill time. File: `core/src/encounter/mechanics/victory.rs`.
+
 The game also does not always log a death, mostly in 16-player raids. Health reaching zero counts as a death too, and the
 real line corrects the time and killer if it comes within 3 seconds. After that it is a new death.
 File: `core/src/encounter/roster/deaths.rs`.

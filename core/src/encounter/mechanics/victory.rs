@@ -1,11 +1,23 @@
 use crate::combat_log::CombatEvent;
-use crate::encounter::lifecycle;
+use crate::encounter::{EncounterState, lifecycle};
 use crate::signal_processor::{GameSignal, trigger_eval};
 use crate::state::SessionCache;
 
 pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache: &mut SessionCache) {
     let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {
+        return;
+    }
+    // Some bosses only count as killed just after the exit. A kill that stands is not moved by what follows it: the
+    // raid targeting the loot chest fires the trigger again.
+    let exit_time = match enc.lifecycle.state {
+        EncounterState::PostCombat { exit_time } => Some(exit_time),
+        _ => None,
+    };
+    let in_grace_window = lifecycle::within_grace_window(enc, event.timestamp);
+    if (enc.lifecycle.victory_triggered && (in_grace_window || exit_time.is_some()))
+        || (exit_time.is_some() && !in_grace_window)
+    {
         return;
     }
     let Some(boss_def) = enc.active_boss_definition() else {
@@ -24,6 +36,6 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
     if trigger_fired {
         let enc = cache.current_encounter_mut();
         enc.lifecycle.victory_triggered = true;
-        enc.lifecycle.victory_triggered_at = Some(event.timestamp);
+        enc.lifecycle.victory_triggered_at = Some(exit_time.unwrap_or(event.timestamp));
     }
 }

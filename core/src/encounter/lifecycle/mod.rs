@@ -155,7 +155,7 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_co
 
 // ─── Time rules, shared by the event path and the wall-clock tick ───────────
 
-fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> bool {
+pub(crate) fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> bool {
     let Some(exit_time) = enc.lifecycle.grace_exit else {
         return false;
     };
