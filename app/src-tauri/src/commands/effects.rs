@@ -22,7 +22,7 @@ const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
-    let user = match UserEffects::default_path() {
+    let user = match baras_core::paths::user_effects_file() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
@@ -30,7 +30,7 @@ fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), 
 }
 
 fn save_user_effects(user: &UserEffects) -> Result<(), String> {
-    let path = UserEffects::default_path().ok_or("Cannot determine user effects path")?;
+    let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
 }
 

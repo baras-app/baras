@@ -100,10 +100,6 @@ pub struct UserEffects {
 }
 
 impl UserEffects {
-    pub fn default_path() -> Option<PathBuf> {
-        crate::paths::definitions_dir().map(|p| p.join("effects.toml"))
-    }
-
     pub fn load(path: &Path, bundled: &DefinitionSet) -> Result<Self, UserEffectsError> {
         if !path.exists() {
             return Ok(Self::default());

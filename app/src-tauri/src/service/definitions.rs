@@ -238,7 +238,7 @@ impl CombatService {
         Self::cleanup_old_effects_dir();
 
         let bundled = load_bundled_effects(app_handle);
-        let Some(path) = UserEffects::default_path() else {
+        let Some(path) = baras_core::paths::user_effects_file() else {
             return bundled;
         };
         match UserEffects::load(&path, &bundled) {
