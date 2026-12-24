@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use hashbrown::HashMap;
@@ -401,10 +401,6 @@ struct ModelFile {
     npcs: std::collections::HashMap<String, NpcData>,
 }
 
-pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
-    definition.with_extension("model.json")
-}
-
 pub(crate) fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
     let text = crate::dsl::read_definition(path).map_err(|source| TimerError::ReadModel {
         path: path.to_path_buf(),
@@ -424,6 +420,7 @@ pub(crate) fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsl::model_path_for;
 
     #[test]
     fn shipped_xrr3_model_loads() {

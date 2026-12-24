@@ -5,8 +5,7 @@ use hashbrown::HashSet;
 
 use super::BossEncounterDefinition;
 use super::check::{Level, Problem, validate_boss};
-use super::loader::definition_exists;
-use crate::timers::reactive::model_path_for;
+use super::loader::{definition_exists, model_path_for};
 
 #[derive(Debug, Clone)]
 pub struct LoadedBoss {

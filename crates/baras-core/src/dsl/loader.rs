@@ -67,6 +67,11 @@ pub(crate) fn read_definition(path: &Path) -> io::Result<Cow<'static, str>> {
     fs::read_to_string(path).map(Cow::Owned)
 }
 
+/// The boss model that belongs to a definition file
+pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
+    definition.with_extension("model.json")
+}
+
 pub(super) fn definition_exists(path: &Path) -> bool {
     #[cfg(feature = "bundled")]
     if super::bundled::text(path).is_some() {

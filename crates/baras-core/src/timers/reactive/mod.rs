@@ -14,6 +14,6 @@ mod tracker_tests;
 
 pub(in crate::timers) use boss_board::label as label_board;
 pub use boss_board::{BossBoard, BossBoardRow};
-pub(crate) use data::{AreaModels, load_area_models, model_path_for};
+pub(crate) use data::{AreaModels, load_area_models};
 pub(crate) use npc::{Board, BoardRow};
 pub(crate) use tracker::{Forecast, ReactiveTracker};
