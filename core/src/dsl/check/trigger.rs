@@ -20,20 +20,20 @@ impl<'a> TriggerCheck<'a> {
     }
 
     pub(super) fn run(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
-        self.visit(trigger, spot, None, out);
+        self.visit(trigger, spot, false, out);
     }
 
-    fn visit(&self, trigger: &Trigger, spot: &Spot, branches: Option<&[Trigger]>, out: &mut Vec<Finding>) {
-        if !self.can_fire(trigger, branches) {
+    fn visit(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
+        if !self.place.can_fire(trigger) {
             let message = format!(
                 "`{}` never fires {}{}",
                 trigger.type_name(),
                 self.place,
                 self.instead(trigger)
             );
-            out.push(match branches {
-                Some(_) => spot.warning("never-fires", message),
-                None => spot.error("never-fires", message),
+            out.push(match in_any_of {
+                true => spot.warning("never-fires", message),
+                false => spot.error("never-fires", message),
             });
             return;
         }
@@ -43,35 +43,18 @@ impl<'a> TriggerCheck<'a> {
                 out.push(spot.error("empty-list", "an empty list never fires"));
             }
             for (i, branch) in conditions.iter().enumerate() {
-                self.visit(branch, &spot.at(i), Some(conditions), out);
+                self.visit(branch, &spot.at(i), true, out);
             }
             return;
         }
-        if self.place == Place::TimerCancel && matches!(trigger, Trigger::CombatStart) {
-            out.push(spot.error(
-                "cancels-at-once",
-                "`combat_start` cancels the timer as soon as it starts",
-            ));
-        }
-        self.empty_list(trigger, spot, branches.is_some(), out);
-        self.ignored(trigger, spot, branches.is_some(), out);
+        self.empty_list(trigger, spot, in_any_of, out);
+        self.ignored(trigger, spot, out);
         self.references(trigger, spot, out);
-    }
-
-    /// A `damage_dealt` beside a `damage_taken` does start a timer: the list is looked up by either and matched whole
-    fn can_fire(&self, trigger: &Trigger, branches: Option<&[Trigger]>) -> bool {
-        self.place.can_fire(trigger)
-            || (self.place == Place::TimerStart
-                && matches!(trigger, Trigger::DamageDealt { .. })
-                && branches.is_some_and(|b| b.iter().any(|t| matches!(t, Trigger::DamageTaken { .. }))))
     }
 
     fn instead(&self, trigger: &Trigger) -> &'static str {
         match (self.place, trigger) {
-            (Place::TimerStart, Trigger::DamageDealt { .. }) => "; use `damage_taken` with a `source`",
-            (Place::TimerStart | Place::TimerCancel, Trigger::BossHpAbove { .. }) => {
-                "; start a phase with it and use `phase_entered`"
-            }
+            (Place::TimerCancel, Trigger::CombatStart) => ": no timer runs before the pull",
             (Place::CounterChange, Trigger::CombatStart) => "; use `initial_value`",
             (Place::Effect, Trigger::AnyOf { .. }) => "; list all ids in one trigger",
             _ => "",
@@ -140,21 +123,17 @@ impl<'a> TriggerCheck<'a> {
     // Fields this place does not look at
     // ───────────────────────────────────────────────────────────────────────
 
-    fn ignored(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
+    fn ignored(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
         let source = trigger.source_filter().is_some_and(|f| !f.is_any());
         let target = trigger.target_filter().is_some_and(|f| !f.is_any());
         let position = !trigger.position_constraints().is_empty();
-        let is_target_set = matches!(trigger, Trigger::TargetSet { .. });
 
         let mut ignore = |field: &'static str, why: &str| {
             let message = format!("ignored {}{why}", self.place);
             out.push(spot.key(field).warning("ignored-field", message));
         };
         let (skips_source, skips_target, skips_position, why) = match self.place {
-            Place::TimerStart | Place::TimerCancel if in_any_of => (true, true, true, " inside an `any_of`"),
-            Place::TimerCancel => (false, is_target_set, false, ""),
             Place::Shield => (true, true, true, ""),
-            Place::Effect => (false, false, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
             _ => (false, false, false, ""),
         };
@@ -166,12 +145,6 @@ impl<'a> TriggerCheck<'a> {
         }
         if position && skips_position {
             ignore("position", why);
-        }
-        if let Trigger::DamageTaken { mitigation, .. } = trigger
-            && self.place == Place::Effect
-            && !mitigation.is_empty()
-        {
-            ignore("mitigation", "");
         }
         if let Trigger::TargetSet { selector, .. } = trigger
             && !selector.is_empty()

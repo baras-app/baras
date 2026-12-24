@@ -1428,6 +1428,22 @@ fn test_damage_taken_empty_source_selector_zero() {
         0,
         "NPC selector must not match empty source"
     );
+
+    let mut dealt = make_def(EntityFilter::Any);
+    dealt.trigger = TimerTrigger::DamageDealt {
+        abilities: vec![AbilitySelector::Id(4137075708264448)],
+        source: EntityFilter::Any,
+        target: EntityFilter::LocalPlayer,
+        mitigation: vec![],
+        position: vec![],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![dealt]);
+    manager.handle_signal(&make_signal(), &idle());
+    assert!(manager.active_timers().is_empty(), "damage_dealt keeps its filters");
+    manager.set_local_player_id(12345);
+    manager.handle_signal(&make_signal(), &idle());
+    assert_eq!(manager.active_timers().len(), 1, "damage_dealt starts on the hit");
 }
 
 #[test]
@@ -1475,6 +1491,143 @@ fn started_timer_uses_preference_look() {
     assert_eq!(mine.show_at_secs, 5.0);
     assert!(mine.show_at_from_pref);
     assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
+}
+
+#[test]
+fn boss_hp_above_starts_and_cancels() {
+    let above = |hp_percent| TimerTrigger::BossHpAbove {
+        hp_percent,
+        selector: vec![],
+    };
+    let mut timer = make_timer("heal", "Heal Check", above(50.0), 30.0);
+    timer.cancel_trigger = Some(above(80.0));
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    let start = now();
+    let enc = make_encounter(start, 1.0);
+    let mut running_after = |old_hp_percent, new_hp_percent| {
+        let signal = GameSignal::BossHpChanged {
+            entity_id: 1,
+            npc_id: 2,
+            entity_name: "Boss".to_string(),
+            current_hp: 1,
+            max_hp: 1,
+            old_hp_percent,
+            new_hp_percent,
+            timestamp: start,
+        };
+        manager.handle_signal(&signal, &enc);
+        manager.active_timers().iter().filter(|t| !t.is_dropped()).count()
+    };
+    assert_eq!(running_after(60.0, 40.0), 0);
+    assert_eq!(running_after(40.0, 55.0), 1);
+    assert_eq!(running_after(70.0, 85.0), 0);
+}
+
+#[test]
+fn a_target_set_cancel_checks_the_target() {
+    let mut timer = make_timer("sphere", "Sphere", TimerTrigger::CombatStart, 30.0);
+    timer.cancel_trigger = Some(TimerTrigger::TargetSet {
+        selector: vec![EntitySelector::Id(77)],
+        target: EntityFilter::LocalPlayer,
+    });
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    manager.set_local_player_id(5);
+    let start = now();
+    let enc = make_encounter(start, 1.0);
+    let mut running_after = |target_id| {
+        let signal = GameSignal::TargetChanged {
+            source_id: 1,
+            source_entity_type: crate::combat_log::EntityType::Npc,
+            source_npc_id: 77,
+            source_name: crate::context::empty_istr(),
+            target_id,
+            target_entity_type: crate::combat_log::EntityType::Player,
+            target_name: crate::context::empty_istr(),
+            target_npc_id: 0,
+            timestamp: start,
+        };
+        manager.handle_signal(&signal, &enc);
+        manager.active_timers().iter().filter(|t| !t.is_dropped()).count()
+    };
+    assert_eq!(running_after(6), 1);
+    assert_eq!(running_after(5), 0);
+}
+
+#[test]
+fn a_branch_of_any_of_keeps_its_filters() {
+    let hit = |abilities, target| TimerTrigger::DamageTaken {
+        abilities: vec![AbilitySelector::Id(abilities)],
+        source: EntityFilter::Any,
+        target,
+        mitigation: vec![],
+        position: vec![],
+    };
+    let trigger = TimerTrigger::AnyOf {
+        conditions: vec![hit(1, EntityFilter::LocalPlayer), hit(2, EntityFilter::Any)],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![make_timer("any", "Any", trigger, 30.0)]);
+    manager.set_local_player_id(5);
+    let mut started_by = |ability_id, target_id| {
+        let signal = GameSignal::DamageTaken {
+            ability_id,
+            ability_name: crate::context::empty_istr(),
+            source_id: 1,
+            source_entity_type: crate::combat_log::EntityType::Npc,
+            source_name: crate::context::empty_istr(),
+            source_npc_id: 77,
+            target_id,
+            target_entity_type: crate::combat_log::EntityType::Player,
+            target_name: crate::context::empty_istr(),
+            target_npc_id: 0,
+            timestamp: now(),
+            absorbed: 0,
+            defense_type_id: 0,
+            is_crit: false,
+        };
+        manager.handle_signal(&signal, &idle());
+        manager.active_timers().len()
+    };
+    assert_eq!(started_by(1, 6), 0);
+    assert_eq!(started_by(2, 6), 1);
+    assert_eq!(started_by(1, 5), 2);
+}
+
+#[test]
+fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
+    let trigger = TimerTrigger::AnyOf {
+        conditions: vec![
+            TimerTrigger::TimeElapsed { secs: 60.0 },
+            TimerTrigger::TimeElapsed { secs: 30.0 },
+        ],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![make_timer("late", "Late", trigger, 20.0)]);
+    let start = now();
+    let started = GameSignal::CombatStarted {
+        timestamp: start + chrono::Duration::seconds(31),
+        encounter_id: 1,
+    };
+    manager.handle_signal(&started, &make_encounter(start, 31.0));
+    let started_at: Vec<_> = manager.active_timers().iter().map(|t| t.started_at).collect();
+    assert_eq!(started_at, [start + chrono::Duration::seconds(30)]);
+}
+
+#[test]
+fn combat_start_cancels_nothing() {
+    let mut timer = make_timer("enrage", "Enrage", TimerTrigger::CombatStart, 300.0);
+    timer.cancel_trigger = Some(TimerTrigger::CombatStart);
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    let start = now();
+    let started = GameSignal::CombatStarted {
+        timestamp: start,
+        encounter_id: 1,
+    };
+    manager.handle_signal(&started, &make_encounter(start, 0.5));
+    assert!(manager.active_timers().iter().any(|t| !t.is_dropped()));
 }
 
 fn idle() -> crate::encounter::CombatEncounter {

@@ -69,7 +69,7 @@ difficulties = ["veteran"]
 id = "mine"
 name = "Mine"
 duration = 30
-trigger = { type = "damage_dealt", abilities = [1] }
+trigger = { type = "combat_end" }
 conditions = [
   { type = "phase_active", phase_ids = ["p1"] },
   { type = "phase_active", phase_ids = ["p2"] },

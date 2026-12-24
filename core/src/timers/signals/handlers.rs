@@ -166,7 +166,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                     && matches_position_constraints(t.position_constraints(), pos, pos)
             });
         }
-        // An NPC set its target (a sphere picking a player): the cancel side has no filters
+        // An NPC set its target (a sphere picking a player)
         GameSignal::TargetChanged {
             source_id,
             source_npc_id,
@@ -178,7 +178,6 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let name = resolve(*source_name);
-            let matches = |t: &TimerTrigger| t.matches_target_set(entities, *source_npc_id, Some(name));
             let ctx = manager.filter_context(encounter);
             let source = Party {
                 id: *source_id,
@@ -194,11 +193,12 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                 npc_id: 0,
                 pos: ctx.position_of(*target_id),
             };
-            let starts = manager.active_definitions(K::TargetSet, encounter, |t| {
-                matches(t) && matches_source_target_filters(t, &ctx, source, target)
-            });
+            let matches = |t: &TimerTrigger| {
+                t.matches_target_set(entities, *source_npc_id, Some(name))
+                    && matches_source_target_filters(t, &ctx, source, target)
+            };
             let names = make_context(*source_name, *target_name);
-            for def in starts {
+            for def in manager.active_definitions(K::TargetSet, encounter, matches) {
                 manager.start_timer(&def, *timestamp, None, names);
             }
             manager.cancel_timers_matching(matches);
@@ -216,6 +216,12 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             if *new_hp_percent > 0.0 {
                 on_trigger(manager, encounter, K::BossHpBelow, *timestamp, |t| {
                     t.matches_boss_hp_below(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
+                });
+            }
+            // After a wipe the reset heals the boss
+            if encounter.lifecycle.state == EncounterState::InCombat {
+                on_trigger(manager, encounter, K::BossHpAbove, *timestamp, |t| {
+                    t.matches_boss_hp_above(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
                 });
             }
         }
@@ -261,6 +267,14 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
     }
 }
 
+/// The earliest combat time any branch of the trigger waits for
+fn earliest_combat_time(trigger: &TimerTrigger) -> Option<f32> {
+    match trigger {
+        TimerTrigger::AnyOf { conditions } => conditions.iter().filter_map(earliest_combat_time).reduce(f32::min),
+        _ => trigger.combat_time_threshold(),
+    }
+}
+
 /// Called on every tick and signal; `start_timer` ignores already-active timers. Starts are backdated to
 /// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
 pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
@@ -286,13 +300,13 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         .collect();
 
     for def in matching {
-        let threshold = def.trigger.combat_time_threshold().unwrap_or(0.0);
+        let threshold = earliest_combat_time(&def.trigger).unwrap_or(0.0);
         let start_ts = combat_start + chrono::Duration::milliseconds((threshold * 1000.0) as i64);
         manager.combat_time_started.insert(def.id.clone());
         manager.start_timer(&def, start_ts, None, None);
     }
 
-    manager.cancel_timers_matching(|t| t.is_combat_time_met(combat_secs));
+    manager.cancel_timers_matching(|t| t.is_time_elapsed_met(combat_secs));
 }
 
 pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {

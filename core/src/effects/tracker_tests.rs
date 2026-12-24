@@ -237,6 +237,27 @@ fn test_instant_alert_ability_cast_fires_alert_no_active_effect() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[test]
+fn a_trigger_checks_target_mitigation_and_position() {
+    let fired = |trigger: &str| {
+        let mut def = make_effect("alert", "Alert", toml::from_str(trigger).unwrap(), None);
+        def.is_alert = true;
+        def.alert_text = Some("!".to_string());
+        let mut tracker = make_tracker(vec![def]);
+        tracker.handle_signal(&ability_activated_signal(7, now()), &idle());
+        tracker.handle_signal(&damage_taken_signal(8, 1, 2, now()), &idle());
+        !tracker.take_cues().is_empty()
+    };
+    let cast = |target| format!("type = 'ability_cast'\nabilities = [7]\ntarget = '{target}'");
+    assert!(fired(&cast("any_player")));
+    assert!(!fired(&cast("any_npc")));
+    let hit = |result| format!("type = 'damage_taken'\nabilities = [8]\nmitigation = ['{result}']");
+    assert!(fired(&hit("hit")));
+    assert!(!fired(&hit("parry")));
+    let nowhere = "position = [{ entity = 'target', axis = 'x', op = 'gt', value = 0.0 }]";
+    assert!(!fired(&format!("{}\n{nowhere}", hit("hit"))));
+}
+
+#[test]
 fn test_non_instant_effect_creates_active_effect() {
     let def = make_effect(
         "normal_effect",

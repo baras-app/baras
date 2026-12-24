@@ -363,21 +363,19 @@ A trigger in a place marked "no" loads without an error and never fires.
 | `time_elapsed` | yes | no | yes | no | no | no | no |
 | `ability_cast`, `effect_applied`, `effect_removed` | yes | yes | yes | yes | yes | yes | yes |
 | `damage_taken`, `healing_taken` | yes | yes | yes | yes | yes | yes | yes |
-| `damage_dealt` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `damage_dealt` | yes | yes | yes | yes | yes | yes | no |
 | `threat_modified` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
-| `boss_hp_above` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `boss_hp_above` | yes | yes | yes | yes | yes | yes | no |
 | `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
-| `target_set` | yes | avoid (3) | avoid (3) | avoid (3) | avoid (3) | yes | no |
+| `target_set` | yes | avoid (2) | avoid (2) | avoid (2) | avoid (2) | yes | no |
 | `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
 | `timer_*` | yes | yes | yes | yes | no | yes | no |
 | `any_of` | yes | yes | yes | yes | yes | yes | no |
 
 1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
    For a starting value, use `initial_value`.
-2. Use `damage_taken` with a `source` in place of `damage_dealt`. There is no replacement for `boss_hp_above` in a timer:
-   start a phase with it, and start the timer on the phase.
-3. The `selector` is not checked there, so it fires when *anyone* changes target.
+2. The `selector` is not checked there, so it fires when *anyone* changes target.
 
 "Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`
 and `threat_modified`.
@@ -512,8 +510,7 @@ difficulties = ["veteran"]
 
 Text can contain `{source}`, `{target}` and `{n}`, the number of the caster for `per_source`.
 
-Timers run only in combat and all of them stop when the fight ends. A `cancel_trigger` on `target_set` ignores the
-`target` field.
+Timers run only in combat and all of them stop when the fight ends. So `combat_start` never fires as a `cancel_trigger`.
 
 ### Dynamic timers
 
@@ -586,7 +583,6 @@ color = [38, 181, 81, 255]
 
 **Trigger.** One of `effect_applied`, `effect_removed`, `ability_cast`, `damage_taken` or `healing_taken`. Nothing else works
 here, `any_of` included. List several ids in one trigger instead. An empty list never fires, for `damage_taken` too.
-`mitigation` and `position` are not checked.
 
 **Who.** Besides `source` and `target`:
 
@@ -634,8 +630,8 @@ It is on by default for the DoT tracker.
 `track_uptime_after_first` (only once it was seen).
 
 **Alerts and sound.** `is_alert` (no effect is tracked, only an alert), `alert_on`, `alert_text`, `alert_countdown_secs` and
-`audio`, as for timers. Differences: `on_apply` and `on_expire` show nothing without `alert_text`, and an alert on
-`ability_cast` does not check `target`. Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
+`audio`, as for timers. The difference: `on_apply` and `on_expire` show nothing without `alert_text`.
+Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
 
 ### Modifiers
 

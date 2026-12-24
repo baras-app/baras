@@ -284,7 +284,14 @@ impl SignalHandler for EffectTracker {
                     *target_npc_id,
                     *timestamp,
                     encounter,
-                    EffectDefinition::is_damage_taken_trigger,
+                    |def| {
+                        def.is_damage_taken_trigger()
+                            && def.trigger.matches_damage_taken(
+                                *ability_id as u64,
+                                Some(crate::context::resolve(*ability_name)),
+                                *defense_type_id,
+                            )
+                    },
                 );
             }
             GameSignal::HealingDone {
