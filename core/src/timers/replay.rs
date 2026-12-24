@@ -5,13 +5,10 @@
 //! line before them, for the area and difficulty) are all the replay needs.
 
 use std::path::Path;
-use std::sync::{Arc, Mutex};
 
 use chrono::{Duration, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
 use hashbrown::HashMap;
-use memchr::memchr_iter;
-use memmap2::Mmap;
 
 use baras_types::{
     BoardRow, ReplayAlert, ReplayBoard, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers,
@@ -20,10 +17,11 @@ use baras_types::{
 
 use super::{CueKind, TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
-use crate::context::ParsingSession;
 use crate::dsl::LoadedBoss;
-use crate::encounter::{CombatEncounter, EncounterState};
-use crate::signal_processor::{GameSignal, SignalHandler};
+use crate::encounter::EncounterState;
+use crate::engine::{Engine, Step};
+use crate::log::{LogDate, LogError, without_ending};
+use crate::signal_processor::GameSignal;
 
 /// How far the replayed start of the fight may be from the one first parsed
 const START_SLACK_MS: i64 = 1000;
@@ -31,7 +29,7 @@ const START_SLACK_MS: i64 = 1000;
 /// Longest the clock moves between two looks at the timers, as the live tick does
 const STEP_MS: i64 = 100;
 
-/// The lines of a log an encounter was parsed from (1-based, inclusive)
+/// The lines of a log an encounter was parsed from (1-based, inclusive, empty lines not counted)
 pub struct ReplayLines<'a> {
     pub path: &'a Path,
     pub session_date: NaiveDateTime,
@@ -65,38 +63,27 @@ fn end_reason(restarted: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) 
     }
 }
 
-/// Phase and counter changes, in the order their signals were evaluated
-#[derive(Clone, Default)]
-struct StateLog(Arc<Mutex<Vec<(NaiveDateTime, ReplayStateChange)>>>);
-
-impl StateLog {
-    fn take(&self) -> Vec<(NaiveDateTime, ReplayStateChange)> {
-        std::mem::take(&mut *self.0.lock().unwrap_or_else(|p| p.into_inner()))
-    }
-}
-
-impl SignalHandler for StateLog {
-    fn handle_signal(&mut self, signal: &GameSignal, _: &CombatEncounter) {
-        let (at, counter, id, value) = match signal {
-            GameSignal::PhaseChanged {
-                new_phase, timestamp, ..
-            } => (*timestamp, false, new_phase, 0),
-            GameSignal::CounterChanged {
-                counter_id,
-                new_value,
-                timestamp,
-                ..
-            } => (*timestamp, true, counter_id, *new_value),
-            _ => return,
-        };
-        let change = ReplayStateChange {
-            t: 0.0,
-            counter,
-            id: id.clone(),
-            value,
-        };
-        self.0.lock().unwrap_or_else(|p| p.into_inner()).push((at, change));
-    }
+/// A phase or counter change, its time still to be made relative to the fight
+fn state_change(signal: &GameSignal) -> Option<(NaiveDateTime, ReplayStateChange)> {
+    let (at, counter, id, value) = match signal {
+        GameSignal::PhaseChanged {
+            new_phase, timestamp, ..
+        } => (*timestamp, false, new_phase, 0),
+        GameSignal::CounterChanged {
+            counter_id,
+            new_value,
+            timestamp,
+            ..
+        } => (*timestamp, true, counter_id, *new_value),
+        _ => return None,
+    };
+    let change = ReplayStateChange {
+        t: 0.0,
+        counter,
+        id: id.clone(),
+        value,
+    };
+    Some((at, change))
 }
 
 #[derive(Default)]
@@ -106,7 +93,6 @@ struct Recorder {
     /// After a warm-up: a fight that began before this is not the one to record
     not_before: Option<NaiveDateTime>,
     open: HashMap<TimerKey, OpenTimer>,
-    state: StateLog,
     out: ReplayTimers,
 }
 
@@ -126,17 +112,12 @@ impl Recorder {
         out.stop = stop;
     }
 
-    /// Looks at the timers after the clock moved to `now`. False once the
+    /// Looks at the timers after `step` moved the clock to `now`. False once the
     /// fight is over: nothing after it belongs to the replay.
-    fn observe(&mut self, session: &ParsingSession, now: NaiveDateTime) -> bool {
-        let (Some(timers), Some(enc)) = (
-            session.timer_manager(),
-            session.session_cache.as_ref().map(|c| c.current_encounter()),
-        ) else {
+    fn observe(&mut self, engine: &mut Engine, step: &Step, now: NaiveDateTime) -> bool {
+        let Some((timers, enc)) = engine.timers_and_encounter() else {
             return true;
         };
-        let changes = self.state.take();
-        let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
         let removed = timers.take_model_removals();
         let in_combat = matches!(enc.lifecycle.state, EncounterState::InCombat);
         match (self.fight, enc.lifecycle.enter_combat_time) {
@@ -156,7 +137,12 @@ impl Recorder {
             && !over
         {
             // Changes made while the raid waited for the pull are not part of it
-            for (at, mut change) in changes.into_iter().filter(|(at, _)| *at >= start) {
+            for (at, mut change) in step
+                .signals
+                .iter()
+                .filter_map(state_change)
+                .filter(|(at, _)| *at >= start)
+            {
                 change.t = self.secs(at);
                 self.out.state.push(change);
             }
@@ -308,7 +294,6 @@ impl Recorder {
             }
             seen.push(key);
         }
-        drop(timers);
 
         let gone: Vec<TimerKey> = self.open.keys().filter(|key| !seen.contains(key)).cloned().collect();
         for key in gone {
@@ -322,16 +307,6 @@ impl Recorder {
             }
         }
         !over
-    }
-
-    /// Drops what the warm-up lines produced: none of it belongs to the recorded fight
-    fn discard(&mut self, session: &ParsingSession) {
-        self.state.take();
-        if let Some(timers) = session.timer_manager() {
-            let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
-            timers.take_model_removals();
-            timers.take_cues();
-        }
     }
 
     /// When the timers next need a look before `until`: the next one to run
@@ -357,10 +332,8 @@ pub fn replay_timers(
     preferences: TimerPreferences,
     display: TimerDisplay,
     local_player_id: Option<i64>,
-) -> std::io::Result<ReplayTimers> {
-    let file = std::fs::File::open(lines.path)?;
-    let mmap = unsafe { Mmap::map(&file)? };
-    let bytes = mmap.as_ref();
+) -> Result<ReplayTimers, LogError> {
+    let log = crate::log::map(lines.path)?;
 
     let mut manager = TimerManager::new()
         .without_role_filtering()
@@ -374,18 +347,16 @@ pub fn replay_timers(
         manager.set_local_player_id(id);
     }
     let mut recorder = Recorder::default();
-    let mut session = ParsingSession::timer_replay(manager);
-    session.add_signal_handler(Box::new(recorder.state.clone()));
     // Bosses only: a replayed pull has no area rules to apply
-    session.install_area_definitions(0, bosses.into(), false);
+    let mut engine = Engine::with_timers(manager, bosses);
 
-    let parser = LogParser::for_file(lines.path, lines.session_date);
+    let date = LogDate::from(lines.session_date);
+    let parser = match date.started_at(&log) {
+        Some(first_line_at) => LogParser::resumed(first_line_at),
+        None => LogParser::new(date),
+    };
     let mut clock: Option<NaiveDateTime> = None;
-    let mut start = 0usize;
-    let ends = memchr_iter(b'\n', bytes).chain((!bytes.ends_with(b"\n")).then_some(bytes.len()));
-    for (number, end) in (1u64..).zip(ends) {
-        let raw = &bytes[start..end];
-        start = end + 1;
+    for (number, raw) in (1u64..).zip(crate::log::lines(&log)) {
         if number > lines.end {
             break;
         }
@@ -393,8 +364,8 @@ pub fn replay_timers(
             continue;
         }
         let warming = number < lines.start && lines.warm_from.is_some_and(|from| number >= from);
-        let (line, _, _) = WINDOWS_1252.decode(raw);
-        let Some(event) = parser.parse_line(number, line.trim_end_matches('\r')) else {
+        let (line, _, _) = WINDOWS_1252.decode(without_ending(raw));
+        let Some(event) = parser.parse_line(number, &line) else {
             continue;
         };
         let at = event.timestamp;
@@ -404,12 +375,15 @@ pub fn replay_timers(
                 && now + Duration::milliseconds(STEP_MS) < at
             {
                 let step = now + Duration::milliseconds(STEP_MS);
-                session.tick_timers_at(step);
+                engine.tick_parts(step);
                 clock = Some(step);
             }
-            session.process_event(event);
+            engine.push(event);
             clock = Some(clock.map_or(at, |now| now.max(at)));
-            recorder.discard(&session);
+            if let Some((timers, _)) = engine.timers_and_encounter() {
+                timers.take_model_removals();
+                timers.take_cues();
+            }
             continue;
         }
         if lines.warm_from.is_some() && recorder.not_before.is_none() {
@@ -418,17 +392,17 @@ pub fn replay_timers(
         // Timers run out, repeat and chain between two lines
         while recorder.fight.is_some()
             && let Some(now) = clock
-            && let Some(step) = recorder.next_step(now, at)
+            && let Some(until) = recorder.next_step(now, at)
         {
-            session.tick_timers_at(step);
-            clock = Some(step);
-            if !recorder.observe(&session, step) {
+            let step = engine.tick_parts(until);
+            clock = Some(until);
+            if !recorder.observe(&mut engine, &step, until) {
                 return Ok(recorder.out);
             }
         }
-        session.process_event(event);
+        let step = engine.push(event);
         clock = Some(clock.map_or(at, |now| now.max(at)));
-        let live = recorder.observe(&session, at);
+        let live = recorder.observe(&mut engine, &step, at);
         // Split differently than the fight on the map: its times would not line up
         if let (Some((began, _)), Some(expected)) = (recorder.fight, lines.fight_start)
             && (began - expected).num_milliseconds().abs() > START_SLACK_MS
