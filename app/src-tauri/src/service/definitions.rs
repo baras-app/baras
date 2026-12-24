@@ -4,6 +4,7 @@ use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
 use baras_core::context::{DefinitionLoader, resolve};
 use baras_core::effects::UserEffects;
+use baras_core::timers::TimerPreferences;
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -116,7 +117,14 @@ impl CombatService {
         let shared = Arc::clone(&self.shared);
         Arc::new(Box::new(move |area_id| {
             let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
-            baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref(), legacy)
+            let mut defs = baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref(), legacy)?;
+            if let Some(path) = baras_core::paths::timer_preferences_file() {
+                match TimerPreferences::load(&path) {
+                    Ok(prefs) => prefs.apply_switches(&mut defs.bosses),
+                    Err(e) => warn!(error = %e, "Failed to load phase and counter preferences"),
+                }
+            }
+            Some(defs)
         }))
     }
 

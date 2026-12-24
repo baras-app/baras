@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::dsl::LoadedBoss;
 use crate::game_data::Role;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -191,6 +192,27 @@ impl TimerPreferences {
         pref.enabled = Some(enabled);
     }
 
+    /// Switches off the phases and counters the player turned off in the editor
+    pub fn apply_switches(&self, bosses: &mut [LoadedBoss]) {
+        if self.phases.is_empty() && self.counters.is_empty() {
+            return;
+        }
+        for boss in bosses.iter_mut().map(|b| &mut b.def) {
+            for phase in &mut boss.phases {
+                let key = boss_phase_key(&boss.area_name, &boss.name, &phase.id);
+                if let Some(enabled) = self.get_phase(&key).and_then(|p| p.enabled) {
+                    phase.enabled = enabled;
+                }
+            }
+            for counter in &mut boss.counters {
+                let key = boss_counter_key(&boss.area_name, &boss.name, &counter.id);
+                if let Some(enabled) = self.get_counter(&key).and_then(|p| p.enabled) {
+                    counter.enabled = enabled;
+                }
+            }
+        }
+    }
+
     fn without_empty(&self) -> Self {
         Self {
             timers: self
@@ -356,6 +378,31 @@ mod tests {
 
         prefs.update_audio_enabled("test.timer", false);
         assert_eq!(prefs.get("test.timer").unwrap().audio_enabled, Some(false));
+    }
+
+    #[test]
+    fn a_switched_off_phase_and_counter_are_disabled_in_the_definitions() {
+        let toml = r#"
+            id = "red"
+            name = "Red"
+            area_name = "Dxun"
+            [[phases]]
+            id = "burn"
+            name = "Burn"
+            trigger = { type = "combat_start" }
+            [[counters]]
+            id = "adds"
+            name = "Adds"
+            increment_on = { type = "combat_start" }
+        "#;
+        let mut bosses = [LoadedBoss::new(toml::from_str(toml).unwrap())];
+        let mut prefs = TimerPreferences::new();
+        prefs.update_phase_enabled(&boss_phase_key("Dxun", "Red", "burn"), false);
+        prefs.update_counter_enabled(&boss_counter_key("Dxun", "Red", "adds"), false);
+
+        prefs.apply_switches(&mut bosses);
+        assert!(!bosses[0].phases[0].enabled);
+        assert!(!bosses[0].counters[0].enabled);
     }
 
     #[test]
