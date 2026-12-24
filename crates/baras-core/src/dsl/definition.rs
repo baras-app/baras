@@ -161,7 +161,6 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
             retrigger_lockout_secs: self.retrigger_lockout_secs,
             repeats: self.repeats,
             color: self.color,
-            show_on_raid_frames: self.show_on_raid_frames,
             show_at_secs: self.show_at_secs,
             display_targets: self.display_targets.clone(),
             alert_on: self.alert_on,

@@ -140,8 +140,8 @@ trigger = { type = "timer_expires", timer_id = "first" }
 duration_secs = 1.0
 "#;
 
-#[test]
-fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ticks() {
+/// The boss is known from the fourth line on, a second into the fight; the last is nine seconds later
+fn boss_fight() -> [CombatEvent; 5] {
     let area = "[20:00:00.000] [@Tester#689000000000001|(1.00,2.00,3.00,4.00)|(1000/1000)] [] [] \
                 [AreaEntered {836045448953664}: Dxun {833571547775792}] (he3000) <v7.0.0b>";
     let [enter, hit, _] = <[CombatEvent; 3]>::try_from(events()).unwrap();
@@ -149,8 +149,12 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
     entered.timestamp = enter.timestamp - TimeDelta::seconds(5);
     let mut late_hit = hit.clone();
     late_hit.timestamp += TimeDelta::seconds(9);
-    // The boss is known from its second line on
-    let lines = [entered, enter, hit.clone(), hit, late_hit];
+    [entered, enter, hit.clone(), hit, late_hit]
+}
+
+#[test]
+fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ticks() {
+    let lines = boss_fight();
 
     let fight = |ticks: bool| {
         let mut engine = Engine::new().with_encounters(Encounters::toml(CHAIN).unwrap());
@@ -170,4 +174,52 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
         .to_vec();
     assert_eq!(fight(false), (seen, 4));
     assert_eq!(fight(true), fight(false));
+}
+
+#[test]
+fn a_counter_moved_by_a_timer_starts_a_shield_and_wins_the_fight() {
+    let definition = r#"
+[area]
+name = "Dxun"
+area_id = 833571547775792
+
+[[boss]]
+id = "b"
+name = "B"
+victory_trigger = { type = "counter_reaches", counter_id = "ended", value = 1 }
+
+[[boss.entities]]
+name = "B"
+ids = [111]
+is_boss = true
+
+[[boss.entities.shields]]
+label = "S"
+total = 500
+start_trigger = { type = "counter_reaches", counter_id = "ended", value = 1 }
+end_trigger = { type = "never" }
+
+[[boss.counter]]
+id = "ended"
+name = "Ended"
+increment_on = { type = "timer_expires", timer_id = "first" }
+
+[[boss.timer]]
+id = "first"
+name = "First"
+trigger = { type = "combat_start" }
+duration_secs = 2.5
+"#;
+    let mut engine = Engine::new().with_encounters(Encounters::toml(definition).unwrap());
+    let lines = boss_fight();
+    let ended = lines[1].timestamp + TimeDelta::milliseconds(2500);
+    for line in lines {
+        engine.push(line);
+    }
+    let encounter = engine.cache().current_encounter();
+    assert_eq!(
+        encounter.mechanics.boss_shields.values().collect::<Vec<_>>(),
+        [&(500, 500)]
+    );
+    assert_eq!(encounter.lifecycle.victory_triggered_at, Some(ended));
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::context::{empty_istr, intern};
+use crate::context::{IStr, empty_istr, intern};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
 use crate::log::LogDate;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
@@ -15,6 +15,11 @@ mod tests;
 
 pub(crate) use names::player_ids;
 pub use names::{HiddenNames, HideNames};
+
+/// The longest seen in 13.5 million lines, German and French ones among them, has 453
+pub(crate) const MAX_LINE_BYTES: usize = 4096;
+/// The longest seen has 52
+const MAX_NAME_BYTES: usize = 256;
 
 macro_rules! parse_i64 {
     ($s:expr) => {
@@ -35,8 +40,14 @@ fn named(name: &str, id: i64) -> &str {
     }
 }
 
+/// None for a name too long to be the game's: every one read is kept until the process ends
+fn intern_name(name: &str) -> Option<IStr> {
+    (name.len() <= MAX_NAME_BYTES).then(|| intern(name))
+}
+
 /// The time of day a raw line starts with
 pub(crate) fn line_time(line: &[u8]) -> Option<NaiveTime> {
+    let line = &line[..line.len().min(MAX_LINE_BYTES)];
     let start = memchr(b'[', line)? + 1;
     let end = start + 12;
     parse_time(line.get(start..end)?).filter(|_| line.get(end) == Some(&b']'))
@@ -114,6 +125,9 @@ impl LogParser {
 
     pub fn parse_line(&self, line_number: u64, _line: &str) -> Option<CombatEvent> {
         let b = _line.as_bytes();
+        if b.len() > MAX_LINE_BYTES {
+            return None;
+        }
 
         // Top-level `[...]` groups only: names can hold their own brackets (`Asleep [Any]`)
         let mut brackets = [0usize; 5];
@@ -129,7 +143,7 @@ impl LogParser {
                     }
                     brackets[count] = pos;
                 }
-                depth += 1;
+                depth = depth.checked_add(1)?;
             } else {
                 depth = depth.checked_sub(1)?;
                 if depth == 0 {
@@ -167,7 +181,7 @@ impl LogParser {
             && let Some(open) = details_segment.find("(he")
             && let Some(len) = details_segment[open..].find(')')
         {
-            effect.server = intern(&details_segment[open + 1..open + len]);
+            effect.server = intern_name(&details_segment[open + 1..open + len])?;
         }
         let details = LogParser::parse_details(details_segment, effect.effect_id, effect.type_id)?;
 
@@ -218,6 +232,9 @@ impl LogParser {
         let health_segment = segment.get(pipe1..).unwrap_or("");
 
         let (name, class_id, log_id, entity_type) = LogParser::parse_entity_name_id(name_segment)?;
+        if name.len() > MAX_NAME_BYTES {
+            return None;
+        }
         let health = LogParser::parse_entity_health(health_segment)?;
         let (name, log_id) = match &self.hidden_names {
             Some(hidden) if entity_type == EntityType::Player => {
@@ -266,7 +283,8 @@ impl LogParser {
     /// Coordinates are always logged with two decimals, so manual digit accumulation avoids float parsing on the hot
     /// path.
     fn parse_fixed_f32(b: &[u8]) -> Option<f32> {
-        if b.is_empty() {
+        // An i64 holds any 18 digits
+        if b.is_empty() || b.len() > 18 {
             return None;
         }
         let neg = b[0] == b'-';
@@ -358,7 +376,7 @@ impl LogParser {
         let action_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
 
         Some(Action {
-            name: intern(named(action_name, action_id)),
+            name: intern_name(named(action_name, action_id))?,
             action_id,
         })
     }
@@ -395,18 +413,18 @@ impl LogParser {
             return Some(Effect { ..Default::default() });
         }
 
-        let type_name = intern(segment.get(..braces[0]).unwrap_or("").trim());
+        let type_name = intern_name(segment.get(..braces[0]).unwrap_or("").trim())?;
         let type_id = parse_i64!(segment.get(braces[0] + 1..end_braces[0]).unwrap_or(""));
         let effect_name = segment
             .get(end_braces[0] + 2..braces[1].saturating_sub(1))
             .unwrap_or("")
             .trim();
         let effect_id = parse_i64!(segment.get(braces[1] + 1..end_braces[1]).unwrap_or(""));
-        let effect_name = intern(named(effect_name, effect_id));
+        let effect_name = intern_name(named(effect_name, effect_id))?;
 
         let (difficulty_name, difficulty_id) = if type_id == effect_type_id::AREAENTERED && brace_count == 3 {
             (
-                intern(segment.get(end_braces[1] + 1..braces[2]).unwrap_or("").trim()),
+                intern_name(segment.get(end_braces[1] + 1..braces[2]).unwrap_or("").trim())?,
                 parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or("")),
             )
         } else {
@@ -415,7 +433,7 @@ impl LogParser {
 
         let (discipline_name, discipline_id) = if type_id == effect_type_id::DISCIPLINECHANGED {
             (
-                intern(segment.get(slash? + 1..braces[2]).unwrap_or("").trim()),
+                intern_name(segment.get(slash? + 1..braces[2]).unwrap_or("").trim())?,
                 parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or("")),
             )
         } else {
@@ -557,7 +575,7 @@ impl LogParser {
             let dmg_type_id = parse_i64!(inner.get(bs + 1..be).unwrap_or(""));
             // The first brace is a defense or absorbed marker when the type is left blank
             if matches!(dmg_type_id, KINETIC | ENERGY | ELEMENTAL | INTERNAL) {
-                (intern(dmg_type), dmg_type_id)
+                (intern_name(dmg_type)?, dmg_type_id)
             } else {
                 (intern(""), 0)
             }

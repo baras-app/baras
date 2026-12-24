@@ -143,7 +143,7 @@ impl EventProcessor {
         mechanics::check_shield_triggers(&signals, cache);
 
         // After signal emission, for HP-based victory triggers
-        mechanics::check_victory_trigger(&event, &signals, cache);
+        mechanics::check_victory_trigger(Some(&event), &signals, event.timestamp, cache);
 
         // Grace-window events reach the tracker too; it keeps only trailing hits on the dead boss
         challenges::process_challenge_events(&event, cache);

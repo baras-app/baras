@@ -46,10 +46,9 @@ pub struct Roster {
     pub all_players_dead: bool,
     /// `(player id, combat secs, killer id)` in order; killer is 0 when inferred from 0 HP
     pub deaths: Vec<(i64, f32, i64)>,
-    /// `npcs` is append-only within an encounter and `is_boss` is fixed per entry, so `npcs.len()` is an exact
-    /// staleness key.
     boss_ids_cache: Arc<std::collections::HashSet<i64>>,
-    boss_ids_cache_len: usize,
+    /// Registered since the last `refresh_boss_ids`: filters see a new boss only from there on
+    new_boss_ids: Vec<i64>,
 }
 
 impl Default for Roster {
@@ -65,7 +64,7 @@ impl Default for Roster {
             all_players_dead: false,
             deaths: Vec::new(),
             boss_ids_cache: Arc::new(std::collections::HashSet::new()),
-            boss_ids_cache_len: usize::MAX,
+            new_boss_ids: Vec::new(),
         }
     }
 }

@@ -204,7 +204,7 @@ impl Job<'_> {
 
         let encounters = Encounters::loader(Arc::clone(&self.areas)).scope(TimerScope::ForPhases);
         let mut engine = Engine::new().with_encounters(encounters);
-        let mut recorder = self.wants(Part::Events).then(|| PullRecorder::new(0, usize::MAX));
+        let mut recorder = self.wants(Part::Events).then(|| PullRecorder::new(0, None));
         let mut events_files = HashMap::new();
         let mut signals = self.wants(Part::Signals).then(PullAttribution::default);
         let mut messages = Vec::new();

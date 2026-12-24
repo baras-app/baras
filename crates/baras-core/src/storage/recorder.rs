@@ -26,9 +26,9 @@ pub struct FinishedPull {
 }
 
 impl PullRecorder {
-    /// `next_file` pulls are over already. Rows are held in chunks of `chunk_rows`: small ones make `live` cheap,
-    /// `usize::MAX` gives every pull a single batch.
-    pub fn new(next_file: u32, chunk_rows: usize) -> Self {
+    /// `next_file` pulls are over already. Rows are held in chunks of `chunk_rows`, at most and by default 65,536: small
+    /// ones make `live` cheap.
+    pub fn new(next_file: u32, chunk_rows: Option<usize>) -> Self {
         Self {
             rows: PullRows::new(chunk_rows),
             next_file,

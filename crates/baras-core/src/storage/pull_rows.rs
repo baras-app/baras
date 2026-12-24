@@ -6,6 +6,9 @@ use super::columns::Columns;
 use super::row_context::RowContext;
 use crate::combat_log::CombatEvent;
 
+/// Arrow counts the bytes of a text column in an i32, and every row repeats names from the log. A multiple of Parquet's
+/// write batch (1,024), so where a long pull is split does not show in its file.
+const MAX_CHUNK_ROWS: usize = 65_536;
 /// Past this the builders grow on their own
 const MAX_CAPACITY: usize = 50_000;
 
@@ -33,7 +36,8 @@ pub struct LiveRows<'a> {
 }
 
 impl PullRows {
-    pub fn new(chunk_rows: usize) -> Self {
+    pub fn new(chunk_rows: Option<usize>) -> Self {
+        let chunk_rows = chunk_rows.map_or(MAX_CHUNK_ROWS, |rows| rows.min(MAX_CHUNK_ROWS));
         Self {
             sealed: Vec::new(),
             open: Columns::with_capacity(chunk_rows.min(MAX_CAPACITY)),
@@ -125,7 +129,7 @@ mod tests {
             facing: 81.28,
         };
 
-        let mut rows = PullRows::new(2);
+        let mut rows = PullRows::new(Some(2));
         rows.append(&event(Some(position)), &row(&credits));
         rows.append(&event(None), &row(&[]));
         rows.append(&event(None), &row(&credits));

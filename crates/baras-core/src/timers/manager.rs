@@ -246,10 +246,6 @@ impl TimerManager {
         self.rebuild_trigger_index();
     }
 
-    pub fn set_definitions(&mut self, definitions: Vec<TimerDefinition>) {
-        self.load_definitions(definitions);
-    }
-
     /// Boss definitions themselves live in SessionCache. Returns false if skipped (same fingerprint).
     pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>) -> bool {
         let new_fingerprint = Self::compute_boss_fingerprint(&bosses);
@@ -492,7 +488,8 @@ impl TimerManager {
         snapshot
     }
 
-    pub fn signal_events(&self) -> &TimerEvents {
+    #[cfg(test)]
+    pub(crate) fn signal_events(&self) -> &TimerEvents {
         &self.signal_events
     }
 
@@ -629,7 +626,6 @@ impl TimerManager {
             color,
             look.icon_ability_id,
             def.triggers_timer.clone(),
-            def.show_on_raid_frames,
             look.show_at_secs,
             &audio_with_prefs,
             look.display_targets,
