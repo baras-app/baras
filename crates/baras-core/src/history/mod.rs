@@ -23,7 +23,7 @@ pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport, Rename};
 pub use meta::LibraryMeta;
-pub use resume::AreaResume;
+pub use resume::{area_resume_for, entry_before};
 pub use store::{
     HISTORY_VERSION, HistoryHeader, LogHistory, PullRecord, TrashRecord, history_file_for, history_file_name,
     mtime_secs,

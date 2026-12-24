@@ -1,6 +1,7 @@
 //! Turns a log's events into fights, signals, timers and effects. One owner, no clock and no lock of its own:
 //! whoever drives it says what time it is.
 
+mod area_resume;
 mod checkpoint;
 mod clock;
 mod definitions;
@@ -26,7 +27,6 @@ use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
-use crate::history::AreaResume;
 use crate::signal_processor::{EventProcessor, GameSignal};
 use crate::state::SessionCache;
 use crate::timers::{TimerBar, TimerManager};
@@ -35,7 +35,7 @@ use clock::EngineClock;
 use encounter_part::EncounterPart;
 
 pub use crate::context::{AlertText, Cue, CueKind, CueSource, GameTime};
-#[doc(hidden)]
+pub use area_resume::AreaResume;
 pub use checkpoint::Checkpoint;
 pub use definitions::{AreaLoader, DefinitionsError, Effects, Encounters, TimerScope};
 pub use fight::{EffectStacks, FightView, SeenPhase};
@@ -531,7 +531,7 @@ impl Engine {
         self.brief_effects();
     }
 
-    /// For a finished log whose caller ran `AreaResume::entry_before` ahead of its first line
+    /// For a finished log whose caller pushed the entry lines it never got, made from `previous_log`
     pub fn set_resumed_from(&mut self, previous_log: String) {
         self.cache.resumed_from = Some(previous_log);
     }

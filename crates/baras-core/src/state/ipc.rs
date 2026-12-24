@@ -1,6 +1,6 @@
 //! Contract for parse-worker output; both sides serialize with these exact types.
 
-use crate::context::resolve;
+use crate::context::{intern, resolve};
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::engine::Checkpoint;
@@ -64,6 +64,20 @@ impl WorkerPlayerDiscipline {
             discipline_inferred: player.discipline_inferred,
             item_rating: player.gear.item_rating,
             durability: player.gear.durability,
+        }
+    }
+}
+
+impl From<WorkerPlayerDiscipline> for PlayerInfo {
+    fn from(player: WorkerPlayerDiscipline) -> Self {
+        Self {
+            id: player.entity_id,
+            name: intern(&player.name),
+            class_id: player.class_id,
+            class_name: player.class_name,
+            discipline_id: player.discipline_id,
+            discipline_name: player.discipline_name,
+            ..Self::default()
         }
     }
 }

@@ -82,7 +82,6 @@ impl LiveBuilder {
 
     /// Goes on where the parse worker stopped if the first log opened is the one it read, else from its first line.
     /// `fights` are all that ended before the checkpoint. A replay ignores it
-    #[doc(hidden)]
     pub fn resume_from(self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) -> Self {
         Self {
             resume: Some(Resume { checkpoint, fights }),

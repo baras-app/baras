@@ -40,7 +40,7 @@ pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppH
 }
 
 /// Awaited, unlike the per-fight saves: a log that resumes this one after a crash or disconnect
-/// looks up where it ended (`history::AreaResume`), and a pull cut off mid-fight has no save of its own.
+/// looks up where it ended (`history::area_resume_for`), and a pull cut off mid-fight has no save of its own.
 pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;

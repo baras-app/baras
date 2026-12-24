@@ -8,7 +8,7 @@ use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCo
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
 use baras_core::context::GameTime;
-use baras_core::history::AreaResume;
+use baras_core::history::area_resume_for;
 use baras_core::log::{Follower, LogError, Position};
 use baras_core::state::ipc::ParseWorkerOutput;
 use baras_core::{Effects, Engine, Settings, instance_context};
@@ -159,7 +159,7 @@ impl CombatService {
             engine = engine.with_effects(Effects::definitions(self.definitions.clone()));
         }
         let log = path.clone();
-        let resume = tokio::task::spawn_blocking(move || AreaResume::for_log(&log)).await;
+        let resume = tokio::task::spawn_blocking(move || area_resume_for(&log)).await;
         if let Ok(Some(resume)) = resume {
             engine = engine.with_area_resume(resume);
         }

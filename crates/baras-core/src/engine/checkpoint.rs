@@ -10,7 +10,6 @@ use crate::state::cache::SessionState;
 
 /// An engine right after a pull ended, and the line it goes on from. The next pull is not in it: its timers, effects and
 /// challenges come from reading its lines.
-#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Checkpoint {
     pub position: Position,
@@ -34,7 +33,6 @@ impl Checkpoint {
 impl Engine {
     /// Right after the step that closed a pull. `position` is that step's line for `Opening::ThisLine`, else the line
     /// after it.
-    #[doc(hidden)]
     pub fn checkpoint(&self, opening: Opening, position: Position, log_started: Option<NaiveDateTime>) -> Checkpoint {
         Checkpoint {
             position,
@@ -51,7 +49,6 @@ impl Engine {
 
     /// For a new engine, with its encounters and effects already set. The next line to push is the one at the
     /// checkpoint's position. `fights`: all that ended before it
-    #[doc(hidden)]
     pub fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) {
         let Checkpoint {
             position: _,
