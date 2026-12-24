@@ -7,10 +7,10 @@ use std::time::Duration;
 use chrono::NaiveDateTime;
 
 use crate::context::{CueQueue, CueSource, FiredAlert};
-use crate::dsl::BossTimerDefinitionExt;
 use crate::dsl::LoadedBoss;
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::GameSignal;
+use crate::timers::definition::BossTimerDefinitionExt;
 
 use super::active::secs_until;
 use super::audio::cues::format_alert_text;

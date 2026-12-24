@@ -1,6 +1,7 @@
 use super::fields::reset_cosmetic;
 use super::{TimerPreference, TimerPreferences};
-use crate::dsl::{BossTimerDefinition, BossTimerDefinitionExt};
+use crate::dsl::BossTimerDefinition;
+use crate::timers::definition::BossTimerDefinitionExt;
 
 fn timer(extra: &str) -> BossTimerDefinition {
     toml::from_str(&format!(

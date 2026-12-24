@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::{ENCOUNTER_DSL_VERSION, PhaseDefinition, PhaseDefinitionExt, first_version};
 use crate::combat_log::Position;
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
-use crate::game_data::{Difficulty, Role};
+use crate::game_data::Difficulty;
 
 pub use baras_types::{
     AreaType, BossEncounterDefinition, BossTimerDefinition, EncounterItem, EncounterItemKind, EntityDefinition,
@@ -128,75 +128,6 @@ impl ShieldDefinitionExt for ShieldDefinition {
             return entry.total;
         }
         self.total
-    }
-}
-
-pub(crate) trait BossTimerDefinitionExt {
-    fn to_timer_definition(
-        &self,
-        area_id: i64,
-        area_name: &str,
-        boss_name: &str,
-        boss_id: &str,
-    ) -> crate::timers::TimerDefinition;
-}
-
-impl BossTimerDefinitionExt for BossTimerDefinition {
-    fn to_timer_definition(
-        &self,
-        area_id: i64,
-        area_name: &str,
-        boss_name: &str,
-        boss_id: &str,
-    ) -> crate::timers::TimerDefinition {
-        crate::timers::TimerDefinition {
-            id: self.id.clone(),
-            name: self.display_text.clone().unwrap_or_else(|| self.name.clone()),
-            own_name: self.name.clone(),
-            enabled: self.enabled,
-            trigger: self.trigger.clone(),
-            duration_secs: self.duration_secs,
-            is_alert: self.is_alert,
-            can_be_refreshed: self.can_be_refreshed,
-            retrigger_lockout_secs: self.retrigger_lockout_secs,
-            repeats: self.repeats,
-            color: self.color,
-            show_on_raid_frames: self.show_on_raid_frames,
-            show_at_secs: self.show_at_secs,
-            display_targets: self.display_targets.clone(),
-            alert_on: self.alert_on,
-            alert_at_secs: self.alert_at_secs,
-            alert_text: self.alert_text.clone(),
-            alert_countdown_secs: self.alert_countdown_secs,
-            audio: self.audio.clone(),
-            triggers_timer: self.chains_to.clone(),
-            cancel_trigger: self.cancel_trigger.clone(),
-            area_ids: vec![area_id],
-            encounters: vec![area_name.to_string()], // Kept for logging/legacy
-            boss: Some(boss_name.to_string()),
-            boss_definition_id: Some(boss_id.to_string()),
-            difficulties: self.difficulties.clone(),
-            group_size: self.group_size,
-            conditions: self.conditions.clone(),
-            phases: self.phases.clone(),
-            counter_condition: self.counter_condition.clone(),
-            per_target: self.per_target,
-            per_source: self.per_source,
-            icon_ability_id: self.icon_ability_id,
-            wait_for_ability: self.wait_for_ability.clone(),
-            hold_on_near_tie: self.hold_on_near_tie,
-            window_gcds: self.window_gcds,
-            moves_timer: self.moves_timer.clone(),
-            default_roles: self
-                .roles
-                .iter()
-                .filter_map(|r| {
-                    [Role::Tank, Role::Healer, Role::Dps]
-                        .into_iter()
-                        .find(|x| x.as_str() == r)
-                })
-                .collect(),
-        }
     }
 }
 
