@@ -269,8 +269,7 @@ fn run(
         return None;
     };
 
-    // One batch per pull
-    let mut recorder = PullRecorder::new(0, usize::MAX);
+    let mut recorder = PullRecorder::new(0, None);
     let mut last_pull = None;
     // The files are independent: each is encoded on the rayon pool, idle now, while the engine goes on
     rayon::in_place_scope(|scope| {

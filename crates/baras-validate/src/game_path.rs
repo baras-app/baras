@@ -62,7 +62,7 @@ impl GamePath {
             live = live.resume_from(checkpoint, parsed.encounters);
         }
         let mut rows = Rows {
-            recorder: PullRecorder::new(pulls, 4_096),
+            recorder: PullRecorder::new(pulls, Some(4_096)),
             dir: rows_dir.to_path_buf(),
             failed: None,
         };
