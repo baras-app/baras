@@ -172,7 +172,6 @@ fn activate_boss(
     out.push(GameSignal::BossEncounterDetected {
         definition_id: def_id.clone(),
         boss_name,
-        definition_idx: idx,
         entity_id,
         npc_id,
         boss_npc_class_ids: npc_ids,

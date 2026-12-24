@@ -7,14 +7,13 @@ use super::pull_files::write_pulls;
 use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
-use baras_core::context::{instance_context, resolve};
+use baras_core::context::{GameTime, instance_context};
 use baras_core::engine::TimerScope;
-use baras_core::game_data::Discipline;
 use baras_core::history::AreaResume;
 use baras_core::log::{Follower, LogError, Position};
 use baras_core::state::ipc::ParseWorkerOutput;
 use baras_core::timers::TimerPreferences;
-use baras_core::{Effects, Encounters, Engine, SessionCache};
+use baras_core::{Effects, Encounters, Engine};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -86,7 +85,7 @@ impl CombatService {
                 log.catch_up(opened, live, to_send).await;
                 // Going on in the same kind of area as before starts no clock of its own
                 if live && from.is_none() {
-                    self.backfill_operation_timer(session.read().await.cache());
+                    self.backfill_operation_timer(&*session.read().await);
                 }
                 Some(log)
             }
@@ -240,36 +239,35 @@ impl CombatService {
         let position = checkpoint.position;
         let mut session = session.write().await;
         session.resume(checkpoint, parsed.encounters);
-        let cache = session.cache();
-        let area = &cache.current_area;
+        let area_id = session.area().map_or(0, |area| area.id);
 
         // So timer definition reloads work
-        if area.area_id != 0 {
-            self.shared.current_area_id.store(area.area_id, Ordering::SeqCst);
+        if area_id != 0 {
+            self.shared.current_area_id.store(area_id, Ordering::SeqCst);
         }
-        if cache.player_initialized {
-            self.sync_player_context(cache, to_send);
+        if session.player_confirmed() {
+            self.sync_player_context(&session, to_send);
         }
-        if let Some(bosses) = session.area_bosses(area.area_id) {
+        if let Some(bosses) = session.area_bosses(area_id) {
             self.send_notes_from_bosses(bosses);
         }
 
         if live {
-            self.backfill_operation_timer(cache);
+            self.backfill_operation_timer(&session);
         }
         Some(position)
     }
 
     /// Resuming live mid-instance (app restart, reconnect): the clock picks up the run so far. Historical opens never
     /// drive it.
-    fn backfill_operation_timer(&self, cache: &SessionCache) {
-        let area = &cache.current_area;
-        if let Some(at) = cache.recorded_run_start()
+    fn backfill_operation_timer(&self, engine: &Engine) {
+        let instance = engine.area().map_or((0, 0), |area| (area.id, area.difficulty_id));
+        if let Some(at) = engine.run_started_at().map(GameTime::naive)
             && self
                 .shared
                 .operation_timer
                 .locked()
-                .backfill(at, (area.area_id, area.difficulty_id), Now::current())
+                .backfill(at, instance, Now::current())
         {
             info!(run_started = %at, "Backfilled the operation timer");
             self.emit_operation_timer_tick();
@@ -277,11 +275,12 @@ impl CombatService {
     }
 
     /// `AppSignals` never sees the signals the subprocess consumed
-    fn sync_player_context(&self, cache: &SessionCache, to_send: &mut Vec<Outgoing>) {
-        let player_id = cache.player.id;
-        self.shared.last_player_id.store(player_id, Ordering::SeqCst);
-        let discipline = cache.player_disciplines.get(&player_id).map(|p| p.discipline_id);
-        let Some(discipline) = discipline.and_then(Discipline::from_guid) else {
+    fn sync_player_context(&self, engine: &Engine, to_send: &mut Vec<Outgoing>) {
+        let Some(player) = engine.player() else {
+            return;
+        };
+        self.shared.last_player_id.store(player.id, Ordering::SeqCst);
+        let Some(discipline) = player.discipline else {
             return;
         };
         let role = discipline.role();
@@ -289,11 +288,10 @@ impl CombatService {
         // Auto-switching signals were consumed by the subprocess, so a change while the app was closed
         // would keep the wrong profile until the next area transition. Gated on is_live_tailing; a file
         // without an area yet (disconnect log) waits for its AreaEntered.
-        let area = &cache.current_area;
-        if area.area_id != 0 {
-            let (instance, group_size) = instance_context(area.area_id, area.difficulty_id);
+        if let Some(area) = engine.area() {
+            let (instance, group_size) = instance_context(area.id, area.difficulty_id);
             let context = ProfileContext {
-                character: resolve(cache.player.name).to_string(),
+                character: player.name.to_string(),
                 instance,
                 group_size,
                 role,

@@ -1,8 +1,7 @@
 use std::sync::atomic::Ordering;
 
 use baras_core::EncounterSummary;
-use baras_core::context::{GameTime, resolve};
-use baras_core::encounter::EncounterState;
+use baras_core::context::GameTime;
 use baras_core::game_data::Discipline;
 use baras_core::history::{now_iso, start_ms_of};
 use baras_types::history::ParselyUpload;
@@ -20,7 +19,6 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref()?;
         let session = session.read().await;
-        let cache = session.cache();
 
         let start_datetime = session.started();
         // Plain local timestamps: the frontend formats them in the user's clock setting
@@ -30,9 +28,8 @@ impl ServiceHandle {
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
 
         let end_naive = if !is_live {
-            let last_end_time = cache
-                .encounter_history
-                .summaries()
+            let last_end_time = session
+                .fights()
                 .iter()
                 .rev()
                 .find_map(|s| s.end_time.as_ref())
@@ -86,49 +83,28 @@ impl ServiceHandle {
             false
         };
 
-        let discipline_enum = if cache.player_initialized {
-            Discipline::from_name(&cache.player.discipline_name)
-        } else {
-            None
-        };
+        let player = session.player().filter(|_| session.player_confirmed());
+        let discipline = player.as_ref().and_then(|p| Discipline::from_name(p.discipline_name));
+        let area_name = session.area().map(|area| area.name.to_string());
 
         Some(SessionInfo {
-            player_name: if cache.player_initialized {
-                Some(resolve(cache.player.name).to_string())
-            } else {
-                None
-            },
-            player_class: if cache.player_initialized {
-                Some(cache.player.class_name.clone())
-            } else {
-                None
-            },
-            player_discipline: if cache.player_initialized {
-                Some(cache.player.discipline_name.clone())
-            } else {
-                None
-            },
-            class_icon: discipline_enum.map(|d| d.icon_name().to_string()),
-            role_icon: discipline_enum.map(|d| d.role().icon_name().to_string()),
-            area_name: if !cache.current_area.area_name.is_empty() {
-                Some(cache.current_area.area_name.clone())
-            } else {
-                None
-            },
+            player_name: player.as_ref().map(|p| p.name.to_string()),
+            player_class: player.as_ref().map(|p| p.class_name.to_string()),
+            player_discipline: player.as_ref().map(|p| p.discipline_name.to_string()),
+            class_icon: discipline.map(|d| d.icon_name().to_string()),
+            role_icon: discipline.map(|d| d.role().icon_name().to_string()),
+            area_name: area_name.filter(|name| !name.is_empty()),
             in_combat: self.shared.in_combat.load(Ordering::SeqCst),
-            encounter_count: cache
-                .encounters()
-                .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
-                .map(|e| e.id + 1)
-                .max()
-                .unwrap_or(0) as usize,
+            encounter_count: session
+                .latest_fight()
+                .map_or(0, |fight| fight.encounter_id() as usize + 1),
             session_start,
             session_end,
             duration_formatted,
             stale_session,
-            character_mismatch: cache.character_mismatch,
-            missing_area: cache.missing_area,
-            area_resume_pending: cache.missing_area && session.area_resume_pending(),
+            character_mismatch: session.character_mismatch(),
+            missing_area: session.missing_area(),
+            area_resume_pending: session.missing_area() && session.area_resume_pending(),
         })
     }
 
@@ -141,7 +117,7 @@ impl ServiceHandle {
         let Some(session) = session_guard.as_ref() else {
             return Vec::new();
         };
-        session.read().await.cache().encounter_history.summaries().to_vec()
+        session.read().await.fights().to_vec()
     }
 
     /// Also stored in `library.json` keyed by the pull's stable start time, so a re-parse cannot lose it.
@@ -156,7 +132,7 @@ impl ServiceHandle {
             .finished_fight(encounter_id)
             .and_then(|s| s.start_time.as_deref())
             .and_then(start_ms_of);
-        let updated = session.fight_history_mut().set_parsely_link(encounter_id, link.clone());
+        let updated = session.set_parsely_link(encounter_id, link.clone());
         if updated && let (Some(filename), Some(start_ms)) = (filename, start_ms) {
             let upload = ParselyUpload {
                 link,

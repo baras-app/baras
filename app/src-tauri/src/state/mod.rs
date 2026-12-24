@@ -209,7 +209,7 @@ impl SharedState {
             return true;
         };
 
-        if !session.read().await.cache().player_initialized {
+        if !session.read().await.player_confirmed() {
             return true;
         }
 

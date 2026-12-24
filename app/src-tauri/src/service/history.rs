@@ -7,9 +7,8 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
-use baras_core::context::resolve;
 use baras_core::history::{LogHistory, start_ms_of};
-use baras_core::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
+use baras_core::state::ipc::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
 use super::LiveSession;
@@ -19,27 +18,6 @@ use crate::state::SharedState;
 pub const BACKFILL_EVENT: &str = "history-backfill";
 /// So open history views refetch
 pub const HISTORY_UPDATED_EVENT: &str = "history-updated";
-
-pub fn build_pull_history(session: &LiveSession) -> Option<LogHistory> {
-    let cache = session.cache();
-    let character = cache
-        .player_initialized
-        .then(|| resolve(cache.player.name).to_string())
-        .filter(|n| !n.is_empty());
-    LogHistory::from_summaries(
-        session.path(),
-        character,
-        cache
-            .player_disciplines
-            .get(&cache.player.id)
-            .map(WorkerPlayerDiscipline::from_player),
-        cache.encounter_history.summaries(),
-        &cache.timer_starts,
-        &cache.visits,
-        cache.continuity(),
-        &cache.areas_seen,
-    )
-}
 
 /// Off the async runtime; failures are logged, never fatal.
 pub fn save_in_background(history: LogHistory, app: AppHandle) {
@@ -52,7 +30,10 @@ pub fn save_in_background(history: LogHistory, app: AppHandle) {
 }
 
 pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppHandle) {
-    let history = build_pull_history(&*session.read().await);
+    let history = {
+        let session = session.read().await;
+        session.log_history(session.path())
+    };
     if let Some(history) = history {
         save_in_background(history, app.clone());
     }
@@ -63,12 +44,8 @@ pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppH
 pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;
-        let open_pull = !matches!(
-            session.cache().current_encounter().lifecycle.state,
-            baras_core::encounter::EncounterState::NotStarted
-        );
-        build_pull_history(&session).map(|mut h| {
-            if open_pull {
+        session.log_history(session.path()).map(|mut h| {
+            if session.fight().is_some() {
                 // The open pull is not recorded: leave the file stale so the next scan adds it
                 h.source_len = 0;
             }
@@ -98,7 +75,7 @@ pub async fn restore_parsely_links(session: &Arc<RwLock<LiveSession>>, shared: &
     if links.is_empty() {
         return;
     }
-    let restored = session.fight_history_mut().restore_parsely_links(|s| {
+    let restored = session.restore_parsely_links(|s| {
         s.start_time
             .as_deref()
             .and_then(start_ms_of)

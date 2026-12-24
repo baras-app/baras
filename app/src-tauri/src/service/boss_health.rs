@@ -17,7 +17,7 @@ pub(super) fn boss_health_data(
         return BossHealthData::default();
     }
 
-    let entries = engine.cache().get_boss_health();
+    let entries = engine.fight().map(|fight| fight.boss_health()).unwrap_or_default();
 
     // By target entity id, so two NPCs sharing a display name don't share icons
     let mut boss_icons: HashMap<i64, Vec<BossEffectIcon>> = HashMap::new();

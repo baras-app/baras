@@ -4,7 +4,6 @@ use super::Engine;
 use crate::context::GameTime;
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DisplayTarget, EffectDefinition, EffectTracker};
-use crate::encounter::summary::EncounterHistory;
 use crate::timers::{BossBoard, TimerPreferences};
 
 /// For a UI that also shows what is not running, and what its settings work on
@@ -74,10 +73,5 @@ impl Engine {
     /// The log may still show that the player is where the log before it ended
     pub fn area_resume_pending(&self) -> bool {
         self.resume.is_some()
-    }
-
-    #[doc(hidden)]
-    pub fn fight_history_mut(&mut self) -> &mut EncounterHistory {
-        &mut self.cache.encounter_history
     }
 }

@@ -444,8 +444,8 @@ impl Engine {
 
     /// The fight going on, or waiting out its grace window
     pub fn fight(&self) -> Option<FightView<'_>> {
-        self.view(self.cache.current_encounter())
-            .filter(|_| self.cache.current_encounter().lifecycle.is_active())
+        let current = self.cache.current_encounter();
+        self.view(current).filter(|_| current.lifecycle.is_active())
     }
 
     /// The one going on, else the last one that ended. None right after `resume`, which only brings back `fights`

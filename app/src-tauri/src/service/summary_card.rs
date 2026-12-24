@@ -199,10 +199,10 @@ impl ServiceHandle {
     pub async fn local_player_name(&self) -> Result<String, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-        let cache = session.cache();
-        cache
-            .player_initialized
-            .then(|| baras_core::context::resolve(cache.player.name).to_string())
+        session
+            .player()
+            .filter(|_| session.player_confirmed())
+            .map(|player| player.name.to_string())
             .ok_or_else(|| "Local player unknown".to_string())
     }
 

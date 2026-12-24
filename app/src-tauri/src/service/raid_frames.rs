@@ -145,7 +145,7 @@ pub(super) fn raid_frame_data(
         return None;
     }
 
-    let local_player_id = engine.cache().player.id;
+    let local_player_id = engine.player().map_or(0, |player| player.id);
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 

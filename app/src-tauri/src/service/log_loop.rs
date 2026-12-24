@@ -82,7 +82,7 @@ impl LogLoop {
             let signals = &mut self.signals;
             let ended = {
                 let mut session = self.session.write().await;
-                session.finish(&mut |engine, step| tell(signals, engine, step, &mut out));
+                session.finish(&mut |engine, step| signals.on_step(step, engine, &mut out));
                 session.take_ended_pulls()
             };
             keep_lasting(&mut out);
@@ -106,7 +106,7 @@ impl LogLoop {
         let (targets, last_line, ended) = {
             let mut session = self.session.write().await;
             for line in lines {
-                let mut on_step = |engine: &Engine, step: &Step| tell(signals, engine, step, out);
+                let mut on_step = |engine: &Engine, step: &Step| signals.on_step(step, engine, out);
                 match live {
                     true => session.live_line(line.event, &mut on_step),
                     false => session.old_line(line.event, &mut on_step),
@@ -208,7 +208,7 @@ impl LogLoop {
             if waited > SLOW_LOCK {
                 debug!(waited_ms = waited.as_millis() as u64, "Waited for the session");
             }
-            let mut on_step = |engine: &Engine, step: &Step| tell(signals, engine, step, &mut out);
+            let mut on_step = |engine: &Engine, step: &Step| signals.on_step(step, engine, &mut out);
             for line in lines {
                 self.follower.on_line(&line.event, at);
                 session.live_line(line.event, &mut on_step);
@@ -233,8 +233,4 @@ impl LogLoop {
             let _ = writer_tx.send(pull);
         }
     }
-}
-
-fn tell(signals: &mut AppSignals, engine: &Engine, step: &Step, out: &mut Vec<Outgoing>) {
-    signals.on_step(step, engine.cache().current_encounter(), out);
 }

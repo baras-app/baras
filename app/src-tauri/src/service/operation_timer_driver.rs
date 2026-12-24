@@ -1,6 +1,6 @@
 use super::operation_timer::{Now, OperationTimerState};
-use baras_core::GameSignal;
-use baras_core::encounter::CombatEncounter;
+use baras_core::boss::LoadedBoss;
+use baras_core::{Engine, GameSignal};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 
@@ -43,9 +43,8 @@ impl OperationTimerState {
 
 #[derive(Debug, Default)]
 pub(super) struct OperationTimerDriver {
-    /// (encounter id, area kind), snapshotted on detection: on CombatEnded the encounter passed in is
-    /// already the next, empty one, and a fight whose end only comes with a zone-out ends after the
-    /// area changed. Only that encounter's kill stops the clock, never a trash pull after a wipe.
+    /// (encounter id, area kind), snapshotted on detection: a fight whose end only comes with a zone-out
+    /// ends after the area changed. Only that encounter's kill stops the clock, never a trash pull after a wipe.
     final_boss: Option<(u64, InstanceKind)>,
 }
 
@@ -66,7 +65,7 @@ impl OperationTimerDriver {
     pub(super) fn forward(
         &mut self,
         signal: &GameSignal,
-        encounter: &CombatEncounter,
+        engine: &Engine,
         fight: u64,
         prev: InstanceKind,
         kind: InstanceKind,
@@ -83,12 +82,11 @@ impl OperationTimerDriver {
                 new: kind,
                 area_id: *area_id,
                 difficulty_id: *difficulty_id,
-                name: area_display_name(encounter, *area_id, area_name),
+                name: area_display_name(engine.bosses(), *area_id, area_name),
             }),
-            GameSignal::BossEncounterDetected { definition_idx, .. } => {
-                self.final_boss = encounter
-                    .boss_definitions()
-                    .get(*definition_idx)
+            GameSignal::BossEncounterDetected { definition_id, .. } => {
+                self.final_boss = engine
+                    .boss_definition(definition_id)
                     .is_some_and(|d| d.is_final_boss)
                     .then_some((fight, kind));
                 // Operations without a start region (or one never logged) start on the first pull
@@ -118,25 +116,24 @@ impl OperationTimerDriver {
     }
 }
 
-/// The fight at the first of `signals`: the one they end, else `current`, the encounter after them
-pub(super) fn detected_in(signals: &[GameSignal], current: &CombatEncounter) -> u64 {
+/// The fight at the first of `signals`: the one they end, else `current`, the one after them
+pub(super) fn detected_in(signals: &[GameSignal], current: u64) -> u64 {
     signals
         .iter()
         .find_map(|signal| match signal {
             GameSignal::CombatEnded { encounter_id, .. } => Some(*encounter_id),
             _ => None,
         })
-        .unwrap_or(current.id)
+        .unwrap_or(current)
 }
 
 /// From the loaded definitions (the parser loads them before dispatching AreaEntered), else as
 /// logged. PvP areas all show as "PvP".
-fn area_display_name(encounter: &CombatEncounter, area_id: i64, logged: &str) -> String {
+fn area_display_name(bosses: &[LoadedBoss], area_id: i64, logged: &str) -> String {
     if baras_core::game_data::is_pvp_area(area_id) {
         return "PvP".to_string();
     }
-    encounter
-        .boss_definitions()
+    bosses
         .iter()
         .find(|d| d.area_id == area_id)
         .filter(|d| !d.area_name.is_empty())

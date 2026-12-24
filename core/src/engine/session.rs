@@ -55,9 +55,7 @@ pub struct AreaView<'a> {
 }
 
 impl<'a> PlayerView<'a> {
-    /// `seen`: the registry's entry, which has what changes with every line
-    fn new(player: &'a PlayerInfo, seen: Option<&'a PlayerInfo>) -> Self {
-        let seen = seen.unwrap_or(player);
+    fn new(player: &'a PlayerInfo) -> Self {
         Self {
             id: player.id,
             name: resolve(player.name),
@@ -67,10 +65,10 @@ impl<'a> PlayerView<'a> {
             discipline_id: player.discipline_id,
             discipline_name: &player.discipline_name,
             discipline_inferred: player.discipline_inferred,
-            gear: seen.gear,
-            hp: seen.current_hp,
-            max_hp: seen.max_hp,
-            last_seen_at: seen.last_seen_at.map(GameTime::from_log),
+            gear: player.gear,
+            hp: player.current_hp,
+            max_hp: player.max_hp,
+            last_seen_at: player.last_seen_at.map(GameTime::from_log),
         }
     }
 }
@@ -97,7 +95,10 @@ impl Engine {
     /// Who logs; None until the log shows it. Their class and discipline can come later: `player_confirmed`
     pub fn player(&self) -> Option<PlayerView<'_>> {
         let player = &self.cache.player;
-        (player.id != 0).then(|| PlayerView::new(player, self.cache.player_disciplines.get(&player.id)))
+        // Theirs among all players is kept up to date, but `set_player` can know more
+        let seen = self.cache.player_disciplines.get(&player.id);
+        let seen = seen.filter(|seen| seen.discipline_id != 0 || player.discipline_id == 0);
+        (player.id != 0).then(|| PlayerView::new(seen.unwrap_or(player)))
     }
 
     /// Whether the log has named the class and discipline of who logs
@@ -106,16 +107,13 @@ impl Engine {
     }
 
     pub fn player_info(&self, id: i64) -> Option<PlayerView<'_>> {
-        self.cache
-            .player_disciplines
-            .get(&id)
-            .map(|player| PlayerView::new(player, None))
+        self.cache.player_disciplines.get(&id).map(PlayerView::new)
     }
 
     /// Everybody whose class or discipline the log has shown, by id
     pub fn known_players(&self) -> Vec<PlayerView<'_>> {
         let known = self.cache.player_disciplines.values();
-        let mut players: Vec<_> = known.map(|player| PlayerView::new(player, None)).collect();
+        let mut players: Vec<_> = known.map(PlayerView::new).collect();
         players.sort_unstable_by_key(|player| player.id);
         players
     }
