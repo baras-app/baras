@@ -107,6 +107,17 @@ fn newest_file_is_latest_by_name() {
 }
 
 #[test]
+fn newest_file_skips_names_without_a_date() {
+    let logs = tempfile::tempdir().unwrap();
+    write_log(logs.path(), A, ALPHA);
+    let b = write_log(logs.path(), B, ALPHA);
+    write_log(logs.path(), "combat_raid night.txt", ALPHA);
+    let (index, newest) = DirectoryIndex::build_index_newest(logs.path()).unwrap();
+    assert_eq!(newest, Some(b));
+    assert_eq!(index.len(), 1);
+}
+
+#[test]
 fn session_numbers_count_per_character_and_day() {
     let logs = tempfile::tempdir().unwrap();
     write_log(logs.path(), A, ALPHA);

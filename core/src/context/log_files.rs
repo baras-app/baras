@@ -155,24 +155,16 @@ impl DirectoryIndex {
             return Ok((index, None));
         }
 
-        let mut files: Vec<_> = fs::read_dir(dir)?
+        let newest = fs::read_dir(dir)?
             .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path()
-                    .file_name()
-                    .and_then(|f| f.to_str())
-                    .map(|f| f.starts_with("combat_"))
-                    .unwrap_or(false)
+            .filter_map(|e| {
+                let (_, started) = parse_log_filename(e.file_name().to_str()?)?;
+                Some((started, e.path()))
             })
-            .collect();
-
-        if files.is_empty() {
+            .max();
+        let Some((_, path)) = newest else {
             return Ok((index, None));
-        }
-
-        files.sort_by_key(|e| e.file_name());
-        let newest = files.last().unwrap();
-        let path = newest.path();
+        };
 
         if let Some(log_file) = index.create_entry(&path) {
             index.add_entry(log_file);
