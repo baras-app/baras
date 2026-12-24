@@ -7,7 +7,7 @@ use baras_core::game_data::Discipline;
 use baras_core::history::{now_iso, start_ms_of};
 use baras_types::history::ParselyUpload;
 
-use crate::service::{CombatData, LiveView, SessionInfo};
+use crate::service::{CombatData, SessionInfo};
 
 use super::ServiceHandle;
 

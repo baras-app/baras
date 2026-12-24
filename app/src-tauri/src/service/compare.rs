@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use baras_core::EncounterSummary;
 use baras_core::encounter::summary::ChallengePlayerSummary;
@@ -13,6 +14,7 @@ use baras_core::query::{
     DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, RecapPull, TimeRange,
     TimeSeriesPoint,
 };
+use baras_core::storage::FinishedPull;
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
 use baras_types::{
     ChallengeShows, ChallengeValue, CompareCandidates, CompareChallenge, CompareCut, CompareData, CompareLines,
@@ -21,10 +23,10 @@ use baras_types::{
 };
 use tracing::warn;
 
+use super::ServiceHandle;
 use super::history;
 use super::player_icons::{enrich_overview, icons_by_name};
 use super::query::apply_replay_icons;
-use super::{LiveView, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 
 pub struct CompareLog {
@@ -108,7 +110,12 @@ async fn clear_side(shared: &SharedState, side: Side) {
     shared.compare_query_contexts[side as usize].clear().await;
 }
 
-type OpenLog = (PathBuf, Vec<EncounterSummary>);
+struct OpenLog {
+    dir: PathBuf,
+    encounters: Vec<EncounterSummary>,
+    /// The wanted pull, while its file is not written
+    unwritten: Option<Arc<FinishedPull>>,
+}
 
 impl ServiceHandle {
     /// A pull of the open log is linked in; any other log is parsed whole, or shared when the other
@@ -141,7 +148,8 @@ impl ServiceHandle {
             .map(|d| d.join(side.dir_name()))
             .map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
-        if let Some((session_dir, encounters)) = open {
+        if let Some(open) = open {
+            let encounters = open.encounters;
             let summary = find_pull(&encounters, start_ms).ok_or("Pull not found in its log")?;
             let name = baras_core::storage::encounter_filename(summary.encounter_id as u32);
             // Pulls of the same open log gather in one dir; another log starts a fresh one
@@ -152,7 +160,10 @@ impl ServiceHandle {
                     next_subdir(&root).map_err(|e| e.to_string())?
                 }
             };
-            link_file(&session_dir.join(&name), &dir.join(&name)).map_err(|e| e.to_string())?;
+            match open.unwritten {
+                Some(pull) => pull.write(&dir).map_err(|e| e.to_string())?,
+                None => link_file(&open.dir.join(&name), &dir.join(&name)).map_err(|e| e.to_string())?,
+            }
             *slot.locked() = Some(CompareLog {
                 log: log.to_path_buf(),
                 dir,
@@ -354,9 +365,14 @@ impl ServiceHandle {
                 Some(session) => {
                     let session = session.read().await;
                     if session.path() == log {
-                        let dir = session.encounters_dir().ok_or("No encounters directory")?.clone();
-                        let summaries = session.cache().encounter_history.summaries().to_vec();
-                        Some((dir, summaries))
+                        let encounters = session.fights().to_vec();
+                        let unwritten = find_pull(&encounters, side.start_ms)
+                            .and_then(|pull| session.unwritten_pull(pull.encounter_id as u32));
+                        Some(OpenLog {
+                            dir: session.encounters_dir().to_path_buf(),
+                            encounters,
+                            unwritten,
+                        })
                     } else {
                         None
                     }

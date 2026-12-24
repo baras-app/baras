@@ -12,7 +12,7 @@ use baras_core::history::{LogHistory, start_ms_of};
 use baras_core::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
 use baras_types::history::BackfillEvent;
 
-use super::{LiveSession, LiveView};
+use super::LiveSession;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 

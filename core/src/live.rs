@@ -20,6 +20,7 @@
 mod follow;
 mod replay;
 mod runner;
+mod ticks;
 
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,7 @@ use crate::log::{Log, LogDate, LogError};
 use follow::Follow;
 use replay::Replay;
 use runner::Runner;
+pub use ticks::LiveTicks;
 
 /// What to follow and what to look for in it
 pub struct Live {

@@ -10,6 +10,7 @@ mod effects;
 mod enemies;
 mod gcd;
 mod gcd_summary;
+mod live_snapshot;
 mod off_gcd;
 mod overview;
 mod pre_combat;
@@ -28,6 +29,7 @@ mod usage;
 mod windows;
 
 pub use death_verdict::RecapPull;
+pub use live_snapshot::LiveSnapshot;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -36,7 +38,7 @@ use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::datasource::MemTable;
 use datafusion::prelude::*;
 
-use crate::storage::{EncounterWriter, LiveRows};
+use crate::storage::FinishedPull;
 use column_helpers::*;
 use pre_combat::*;
 
@@ -158,27 +160,33 @@ impl QueryContext {
         })
     }
 
-    pub async fn register_live(&self, writer: &EncounterWriter) -> Result<QueryContextGuard<'_>, String> {
-        self.register_live_rows(writer.live()).await
-    }
-
-    pub async fn register_live_rows(&self, rows: LiveRows<'_>) -> Result<QueryContextGuard<'_>, String> {
-        let mut state = self.state.write().await;
-        Self::refresh_live(&mut state, rows)?;
-        Ok(QueryContextGuard {
-            guard: state.downgrade(),
-        })
-    }
-
-    fn refresh_live(state: &mut QueryContextState, live: LiveRows<'_>) -> Result<(), String> {
-        let batches: Vec<RecordBatch> = live.sealed.iter().cloned().chain(live.open).collect();
+    pub async fn register_live_rows(&self, rows: impl Into<LiveSnapshot>) -> Result<QueryContextGuard<'_>, String> {
+        let live = rows.into();
         let source = RegisteredSource::Live {
             buffer_id: live.buffer_id,
-            rows: batches.iter().map(RecordBatch::num_rows).sum(),
+            rows: live.batches.iter().map(RecordBatch::num_rows).sum(),
         };
+        self.register_batches(source, live.batches).await
+    }
+
+    /// For a pull whose file is not written yet
+    pub async fn register_pull(&self, pull: &FinishedPull) -> Result<QueryContextGuard<'_>, String> {
+        self.register_batches(RegisteredSource::None, pull.batches.clone())
+            .await
+    }
+
+    /// `None` as the source: registered anew by every query
+    async fn register_batches(
+        &self,
+        source: RegisteredSource,
+        batches: Vec<RecordBatch>,
+    ) -> Result<QueryContextGuard<'_>, String> {
         let schema = batches.first().ok_or("Live buffer is empty")?.schema();
-        if state.current_source == source {
-            return Ok(());
+        let mut state = self.state.write().await;
+        if source != RegisteredSource::None && state.current_source == source {
+            return Ok(QueryContextGuard {
+                guard: state.downgrade(),
+            });
         }
 
         let _ = state.ctx.deregister_table("events");
@@ -189,7 +197,9 @@ impl QueryContext {
             .map_err(|e| e.to_string())?;
 
         state.current_source = source;
-        Ok(())
+        Ok(QueryContextGuard {
+            guard: state.downgrade(),
+        })
     }
 
     pub async fn clear(&self) {

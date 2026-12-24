@@ -1,4 +1,4 @@
-use super::{CombatService, LiveView, OverlayUpdate, ServiceHandle};
+use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;

@@ -1,9 +1,7 @@
 use super::OverlayUpdate;
-use super::cues::{dispatch, take_cues};
 use super::overlay_frame::{OverlayFrame, Wanted};
-use super::raid_frames::{promote_provisional_slots, register_new_targets};
+use super::raid_frames::promote_provisional_slots;
 use super::timer_data::TimerDataBundle;
-use crate::audio::AudioSender;
 use crate::mailbox;
 use crate::state::SharedState;
 use baras_overlay::icons::IconCache;
@@ -23,29 +21,21 @@ struct LastShown {
     dot_tracker: usize,
 }
 
-/// Fast while an overlay or cue needs it, slow (500ms) when idle
+/// Fast while an overlay is open, slow (500ms) when idle
 pub(super) async fn effects_loop(
     shared: Arc<SharedState>,
     overlay_tx: mailbox::Sender<OverlayUpdate>,
-    audio_tx: AudioSender,
     icon_cache: Option<Arc<IconCache>>,
-    stale_alert_cutoff: chrono::NaiveDateTime,
 ) {
     let mut last = LastShown::default();
     let mut last_stale_check = tokio::time::Instant::now();
 
-    // Set by the effect audio pass: keeps the fast poll while an effect
-    // still has countdown/offset/expiration audio to play
-    let mut effect_audio_pending = false;
-
     loop {
         let open = Wanted::open_overlays(&shared);
         let in_combat = shared.in_combat.load(Ordering::Relaxed);
-        let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
-        let needs_audio = is_live && (in_combat || open.raid || effect_audio_pending);
 
-        // 30ms matches tail polling for consistent ~60ms max latency
-        let sleep_ms = if open.any() || needs_audio { 30 } else { 500 };
+        // 30ms matches the log loop for consistent ~60ms max latency
+        let sleep_ms = if open.any() { 30 } else { 500 };
         tokio::time::sleep(std::time::Duration::from_millis(sleep_ms)).await;
 
         // Liveness facts like a new file getting content change without an event:
@@ -55,7 +45,7 @@ pub(super) async fn effects_loop(
             overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         }
 
-        if !open.any() && !is_live {
+        if !open.any() {
             continue;
         }
 
@@ -63,7 +53,6 @@ pub(super) async fn effects_loop(
         if open.raid && shared.roster_changed.swap(false, Ordering::Relaxed) {
             promote_provisional_slots(&shared).await;
         }
-        register_new_targets(&shared).await;
 
         let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
         let bars = is_live && in_combat;
@@ -81,14 +70,6 @@ pub(super) async fn effects_loop(
         };
         let timers = send_effects(frame, wanted, rearranging, &mut last, &overlay_tx);
 
-        // Cues: always in live mode (alerts can fire at combat end, effects count down out of combat)
-        effect_audio_pending = false;
-        if is_live {
-            let (due, pending) = take_cues(&shared).await;
-            effect_audio_pending = pending;
-            dispatch(due, stale_alert_cutoff, &audio_tx, &overlay_tx);
-        }
-
         if let Some(bundle) = timers {
             if let Some(board) = bundle.boss_priority {
                 overlay_tx.send(OverlayUpdate::Data(OverlayData::BossPriority(board)));
@@ -101,7 +82,7 @@ pub(super) async fn effects_loop(
     }
 }
 
-/// All but the timers, which go out after the cues
+/// All but the timers
 fn send_effects(
     frame: OverlayFrame,
     wanted: Wanted,

@@ -1,4 +1,4 @@
-use super::live_session::Views;
+use baras_core::Engine;
 use baras_core::context::GameTime;
 use baras_core::timers::{BarState, BossBoard, TimerBar, TimerDisplayTarget};
 use baras_overlay::icons::{IconCache, IconData};
@@ -30,7 +30,7 @@ fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
 
 /// Call in combat only. A timer appears on every overlay in its `display_targets`.
 pub(super) fn timer_data(
-    views: &Views,
+    engine: &Engine,
     now: Option<GameTime>,
     icon_cache: Option<&Arc<IconCache>>,
     lead_ins: LeadIns,
@@ -38,7 +38,7 @@ pub(super) fn timer_data(
 ) -> TimerDataBundle {
     // an empty board when the model has none (boss dead, wipe), so the overlay never keeps a stale one
     let boss_priority = board_active.then(|| {
-        views
+        engine
             .boss_board()
             .zip(now)
             .map(|(board, now)| board_data(board, now.naive(), icon_cache))
@@ -48,7 +48,7 @@ pub(super) fn timer_data(
     let mut entries_a = Vec::new();
     let mut entries_b = Vec::new();
     if let Some(now) = now {
-        for mut bar in views.boss_timers() {
+        for mut bar in engine.boss_timers() {
             let key = bar_key(&bar.id, bar.instance);
             let icon = bar
                 .icon_ability_id

@@ -5,7 +5,7 @@ use baras_overlay::summary_card::{
     BossResult, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, RunCard, RunCardBoss, RunCardPlayer, SummaryCard,
 };
 
-use super::{LiveView, ServiceHandle};
+use super::ServiceHandle;
 use crate::state::MutexExt;
 
 /// `%Y-%m-%dT%H:%M:%S`, already local

@@ -11,7 +11,6 @@ use baras_core::library::{LibraryMut, LibraryView};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 
-use super::LiveView;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 

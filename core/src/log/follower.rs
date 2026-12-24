@@ -115,24 +115,39 @@ impl Follower {
                 false => Read::Idle,
             });
         }
-        for raw in self.partial[..complete].split_inclusive(|b| *b == b'\n') {
-            let byte = self.byte;
-            self.byte += raw.len() as u64;
-            let text = without_ending(raw);
-            if text.is_empty() {
-                continue;
-            }
-            let number = self.line;
-            self.line += 1;
-            self.parser.anchor_on(text);
-            let (text, _, _) = WINDOWS_1252.decode(text);
-            match self.parser.parse_line(number, &text) {
-                Some(event) => out.push(LogLine { event, byte }),
-                None => self.dropped.record(&self.path, number, &text),
-            }
-        }
-        self.partial.drain(..complete);
+        let mut read = std::mem::take(&mut self.partial);
+        out.extend(
+            read[..complete]
+                .split_inclusive(|b| *b == b'\n')
+                .filter_map(|raw| self.parse(raw)),
+        );
+        read.drain(..complete);
+        self.partial = read;
         Ok(Read::Lines(out.len()))
+    }
+
+    /// The last line if it has no line ending, for a log nobody writes to any more
+    pub fn unfinished_line(&mut self) -> Option<LogLine> {
+        let raw = std::mem::take(&mut self.partial);
+        self.parse(&raw)
+    }
+
+    fn parse(&mut self, raw: &[u8]) -> Option<LogLine> {
+        let byte = self.byte;
+        self.byte += raw.len() as u64;
+        let text = without_ending(raw);
+        if text.is_empty() {
+            return None;
+        }
+        let number = self.line;
+        self.line += 1;
+        self.parser.anchor_on(text);
+        let (text, _, _) = WINDOWS_1252.decode(text);
+        let event = self.parser.parse_line(number, &text);
+        if event.is_none() {
+            self.dropped.record(&self.path, number, &text);
+        }
+        event.map(|event| LogLine { event, byte })
     }
 
     fn is_replaced(&self) -> io::Result<bool> {

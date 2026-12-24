@@ -1,6 +1,6 @@
 use baras_types::{DummyParse, TimeRange};
 
-use super::{LiveView, ServiceHandle};
+use super::ServiceHandle;
 
 impl ServiceHandle {
     /// Percentiles for a whole-fight kill only; `range` narrows every stat to that window.
