@@ -5,6 +5,7 @@ mod clock;
 mod definitions;
 mod encounter_part;
 mod fight;
+mod resume;
 mod step;
 mod views;
 

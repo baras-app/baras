@@ -30,7 +30,7 @@ impl ServiceHandle {
             self.shared.query_context.register_parquet(&path).await?
         } else {
             let writer = session.encounter_writer().ok_or("No live encounter buffer")?;
-            self.shared.query_context.register_live(writer).await?
+            self.shared.query_context.register_live_rows(writer.live()).await?
         };
         Ok((ctx, picked))
     }
