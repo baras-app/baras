@@ -7,7 +7,7 @@ use baras_core::timers::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
 use crate::paths::bundled_encounters_dir;
-use crate::service::{ServiceHandle, map_store};
+use crate::service::{LiveView, ServiceHandle, map_store};
 use baras_core::paths::user_encounters_dir;
 
 /// Replayed with the definitions and timer preferences in use now. Empty for non-boss fights.
@@ -17,7 +17,9 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+        let summary = session
+            .finished_fight(encounter_idx.into())
+            .ok_or("Encounter not found")?;
         let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)
         else {
             return Ok(ReplayTimers::default());
@@ -26,21 +28,12 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             return Ok(ReplayTimers::default());
         };
         let fight_start = summary.start_time.as_deref().and_then(|t| t.parse().ok());
-        let local_player_id = session
-            .session_cache
-            .as_ref()
-            .filter(|cache| cache.player_initialized)
-            .map(|cache| cache.player.id);
-        let settings = session
-            .timer_manager()
-            .map(|mgr| {
-                let mgr = mgr.lock().unwrap_or_else(|p| p.into_inner());
-                (mgr.preferences().clone(), mgr.display().clone())
-            })
-            .unwrap_or_default();
+        let cache = session.cache();
+        let local_player_id = cache.player_initialized.then_some(cache.player.id);
+        let settings = session.timer_settings().unwrap_or_default();
         (
-            session.active_file.clone().ok_or("No active log file")?,
-            session.game_session_date.ok_or("Log has no date")?,
+            session.path().to_path_buf(),
+            session.started().ok_or("Log has no date")?,
             (summary.area_entered_line, start, end, fight_start),
             bosses,
             settings,
@@ -87,7 +80,9 @@ pub async fn get_replay_maps(
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+        let summary = session
+            .finished_fight(encounter_idx.into())
+            .ok_or("Encounter not found")?;
         // A PvP match has no boss: it is replayed on the pages of its zone
         if summary.boss_name.is_none() && !is_pvp_area(summary.area_id) {
             return Ok(ready(Vec::new()));

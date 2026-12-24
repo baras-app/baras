@@ -11,6 +11,7 @@ use baras_core::library::{LibraryMut, LibraryView};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 
+use super::LiveView;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
@@ -63,9 +64,7 @@ pub fn area_catalog(shared: &SharedState, app: &AppHandle) -> Arc<AreaCatalog> {
 }
 
 pub async fn live_path(shared: &SharedState) -> Option<PathBuf> {
-    let guard = shared.session.read().await;
-    let session = guard.as_ref()?;
-    session.read().await.active_file.clone()
+    shared.read_session(|session| session.path().to_path_buf()).await
 }
 
 pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path>) -> CleanupPlan {

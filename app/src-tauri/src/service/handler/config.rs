@@ -3,7 +3,7 @@ use std::sync::atomic::Ordering;
 use baras_core::context::{AppConfig, AppConfigExt};
 use tauri::{Emitter, Manager};
 
-use crate::service::ServiceCommand;
+use crate::service::{LiveView, ServiceCommand};
 use crate::state::MutexExt;
 
 use super::ServiceHandle;
@@ -64,19 +64,20 @@ impl ServiceHandle {
         let alacrity_changed = old.alacrity_percent != new.alacrity_percent;
         let latency_changed = old.latency_ms != new.latency_ms;
         let display_changed = old.timer_display != new.timer_display;
-        if (alacrity_changed || latency_changed || display_changed)
-            && let Some(session) = self.shared.session.read().await.as_ref()
-        {
-            let session = session.read().await;
-            if alacrity_changed {
-                session.set_effect_alacrity(new.alacrity_percent);
-            }
-            if latency_changed {
-                session.set_effect_latency(new.latency_ms);
-            }
-            if display_changed {
-                session.set_timer_display(new.timer_display.clone());
-            }
+        if alacrity_changed || latency_changed || display_changed {
+            self.shared
+                .with_session(|session| {
+                    if alacrity_changed {
+                        session.set_alacrity(new.alacrity_percent);
+                    }
+                    if latency_changed {
+                        session.set_latency(new.latency_ms);
+                    }
+                    if display_changed {
+                        session.set_timer_display(new.timer_display.clone());
+                    }
+                })
+                .await;
         }
 
         // Turning dynamic timers on or off swaps the reworked bosses' definitions

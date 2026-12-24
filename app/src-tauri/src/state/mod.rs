@@ -9,10 +9,12 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;
 
 use baras_core::characters::CharacterStore;
-use baras_core::context::{AppConfig, DirectoryIndex, LogAreaCache, ParsingSession};
+use baras_core::context::{AppConfig, DirectoryIndex, LogAreaCache};
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::query::QueryContext;
 use baras_types::OverlayType;
+
+use crate::service::{LiveSession, LiveView};
 
 // ─── Auto-Hide State ─────────────────────────────────────────────────────────
 
@@ -60,7 +62,7 @@ impl AutoHideState {
 pub struct SharedState {
     pub config: RwLock<AppConfig>,
     pub directory_index: RwLock<DirectoryIndex>,
-    pub session: RwLock<Option<Arc<RwLock<ParsingSession>>>>,
+    pub session: RwLock<Option<Arc<RwLock<LiveSession>>>>,
     pub in_combat: AtomicBool,
     pub watching: AtomicBool,
     pub is_live_tailing: AtomicBool,
@@ -211,10 +213,7 @@ impl SharedState {
             return true;
         };
 
-        let s = session.read().await;
-        let has_player = s.session_cache.as_ref().map(|c| c.player_initialized).unwrap_or(false);
-
-        if !has_player {
+        if !session.read().await.cache().player_initialized {
             return true;
         }
 
@@ -225,7 +224,7 @@ impl SharedState {
 
     pub async fn with_session<F, T>(&self, f: F) -> Option<T>
     where
-        F: FnOnce(&mut ParsingSession) -> T,
+        F: FnOnce(&mut LiveSession) -> T,
     {
         let session_lock = self.session.read().await;
         if let Some(session_arc) = &*session_lock {
@@ -238,7 +237,7 @@ impl SharedState {
 
     pub async fn read_session<F, T>(&self, f: F) -> Option<T>
     where
-        F: FnOnce(&ParsingSession) -> T,
+        F: FnOnce(&LiveSession) -> T,
     {
         let session_lock = self.session.read().await;
         let session = session_lock.as_ref()?.read().await;

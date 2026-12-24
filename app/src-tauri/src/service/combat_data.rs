@@ -2,8 +2,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::player_icons::{PlayerIcons, icons_by_id};
+use super::{LiveSession, LiveView};
 use crate::state::SharedState;
-use baras_core::context::{ParsingSession, resolve};
+use baras_core::context::{GameTime, resolve};
 use baras_core::encounter::summary::{ChallengePlayerSummary, classify_encounter, open_world_name};
 use baras_core::encounter::{EncounterState, PhaseType, PvpScore};
 use baras_core::game_data::{BossInfo, Difficulty, Discipline};
@@ -17,7 +18,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
-    let cache = session.session_cache.as_ref()?;
+    let cache = session.cache();
 
     // Spec shows the discipline alone; class is the fallback before it's known
     let class_discipline = [&cache.player.discipline_name, &cache.player.class_name]
@@ -39,13 +40,13 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 // ═══════════════════════════════════════════════════════════════════════════
 
 fn live_data(
-    session: &ParsingSession,
+    session: &LiveSession,
     cache: &SessionCache,
     encounter: &CombatEncounter,
     class_discipline: Option<String>,
 ) -> Option<CombatData> {
     let player_entity_id = cache.player.id;
-    let now = session.interpolated_game_time().or(session.last_event_time)?;
+    let now = session.now()?.naive();
     let encounter_count = cache
         .encounters()
         .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
@@ -206,7 +207,7 @@ fn live_encounter_name(
 
 /// Stable first-seen slot order; discipline from the session registry (source of truth).
 fn enemy_frames(
-    session: &ParsingSession,
+    session: &LiveSession,
     cache: &SessionCache,
     encounter: &CombatEncounter,
 ) -> Vec<baras_overlay::EnemyFrame> {
@@ -230,7 +231,7 @@ fn enemy_frames(
         enemies.truncate(team_size);
     }
     enemies.sort_by_key(|p| (p.first_seen_at, p.id));
-    let now = session.interpolated_game_time().or(session.last_event_time);
+    let now = session.now().map(GameTime::naive);
     let stale_secs = |seen: Option<chrono::NaiveDateTime>| {
         let gone = (now? - seen?).num_seconds();
         (gone >= ENEMY_STALE_SECS).then_some(gone as u32)
@@ -271,7 +272,7 @@ fn enemy_frames(
 }
 
 fn live_challenges(
-    session: &ParsingSession,
+    session: &LiveSession,
     encounter: &CombatEncounter,
     metrics: &[PlayerMetrics],
     player_entity_id: i64,
@@ -285,7 +286,7 @@ fn live_challenges(
     let current_time = encounter
         .lifecycle
         .exit_combat_time
-        .or(session.last_event_time)
+        .or(session.last_line_at().map(GameTime::naive))
         .unwrap_or_else(|| chrono::Local::now().naive_local());
 
     let players = Contributions::new(metrics, player_entity_id);

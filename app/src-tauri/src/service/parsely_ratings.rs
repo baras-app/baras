@@ -17,7 +17,7 @@ use baras_core::encounter::summary::ChallengeSummary;
 use baras_core::game_data::{Discipline, Role};
 use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
 
-use super::ServiceHandle;
+use super::{LiveView, ServiceHandle};
 
 mod challenges;
 use crate::commands::USER_AGENT;
@@ -364,10 +364,8 @@ impl ServiceHandle {
                 return Vec::new();
             };
             let session = session.read().await;
-            let Some(cache) = session.session_cache.as_ref() else {
-                return Vec::new();
-            };
-            cache
+            session
+                .cache()
                 .encounter_history
                 .summaries()
                 .iter()
@@ -389,7 +387,9 @@ impl ServiceHandle {
         let (path, duration) = self
             .shared
             .read_session(|session| {
-                let summary = session.summary(encounter_idx).filter(|s| s.success && !s.partial)?;
+                let summary = session
+                    .finished_fight(encounter_idx.into())
+                    .filter(|s| s.success && !s.partial)?;
                 Some((summary.parsely_rating.clone()?, summary.duration_seconds))
             })
             .await??;
@@ -474,8 +474,8 @@ impl ServiceHandle {
         let (path, area_paths, players, rated_challenges) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
-            let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
-            let summary = session.summary(encounter_idx)?;
+            let summaries = session.cache().encounter_history.summaries();
+            let summary = session.finished_fight(encounter_idx.into())?;
             if !challenges::is_rated(summary) {
                 return Some(EncounterRatings::default());
             }

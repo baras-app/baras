@@ -723,14 +723,7 @@ pub async fn set_all_timer_roles(
     }
     save_timer_preferences(&prefs)?;
 
-    if let Some(session) = service.shared.session.read().await.as_ref() {
-        let session = session.read().await;
-        if let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-        {
-            mgr.set_preferences(prefs);
-        }
-    }
+    super::timer_prefs_edit::push_to_session(&service, prefs).await;
 
     let _ = service.reload_timer_definitions().await;
     Ok(())

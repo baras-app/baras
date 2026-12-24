@@ -9,7 +9,7 @@ use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, bos
 use tauri::State;
 
 use super::encounters::{load_file_with_custom, load_timer_preferences, opted_out, save_timer_preferences};
-use crate::service::ServiceHandle;
+use crate::service::{LiveView, ServiceHandle};
 
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
 /// fields on its own definition
@@ -26,14 +26,10 @@ pub(crate) fn apply_timer_edit_prefs(
 }
 
 pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPreferences) {
-    if let Some(session) = service.shared.session.read().await.as_ref() {
-        let session = session.read().await;
-        if let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-        {
-            mgr.set_preferences(prefs);
-        }
-    }
+    service
+        .shared
+        .with_session(|session| session.set_timer_preferences(prefs))
+        .await;
 }
 
 #[tauri::command]

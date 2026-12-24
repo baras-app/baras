@@ -1,4 +1,4 @@
-use crate::service::ServiceCommand;
+use crate::service::{LiveView, ServiceCommand};
 
 use super::ServiceHandle;
 
@@ -11,18 +11,14 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref()?;
         let session = session.read().await;
-        let cache = session.session_cache.as_ref()?;
-
-        crate::service::definitions::first_boss_notes(cache.boss_definitions())
+        crate::service::definitions::first_boss_notes(session.cache().boss_definitions())
     }
 
     pub async fn get_area_bosses_for_notes(&self) -> Result<Vec<crate::commands::BossNotesInfo>, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let cache = session.session_cache.as_ref().ok_or("No session cache")?;
-
-        let definitions = cache.boss_definitions();
+        let definitions = session.cache().boss_definitions();
 
         let bosses: Vec<crate::commands::BossNotesInfo> = definitions
             .iter()
@@ -40,9 +36,7 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let cache = session.session_cache.as_ref().ok_or("No session cache")?;
-
-        let definitions = cache.boss_definitions();
+        let definitions = session.cache().boss_definitions();
 
         let boss = definitions
             .iter()

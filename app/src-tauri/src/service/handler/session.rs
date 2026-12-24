@@ -1,13 +1,13 @@
 use std::sync::atomic::Ordering;
 
 use baras_core::EncounterSummary;
-use baras_core::context::resolve;
+use baras_core::context::{GameTime, resolve};
 use baras_core::encounter::EncounterState;
 use baras_core::game_data::Discipline;
 use baras_core::history::{now_iso, start_ms_of};
 use baras_types::history::ParselyUpload;
 
-use crate::service::{CombatData, SessionInfo};
+use crate::service::{CombatData, LiveView, SessionInfo};
 
 use super::ServiceHandle;
 
@@ -20,13 +20,9 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref()?;
         let session = session.read().await;
-        let cache = session.session_cache.as_ref()?;
+        let cache = session.cache();
 
-        let start_datetime = session.active_file.as_ref().and_then(|path| {
-            let filename = path.file_name()?.to_str()?;
-            let (_, datetime) = baras_core::context::parse_log_filename(filename)?;
-            Some(datetime)
-        });
+        let start_datetime = session.started();
         // Plain local timestamps: the frontend formats them in the user's clock setting
         const ISO: &str = "%Y-%m-%dT%H:%M:%S";
         let session_start = start_datetime.map(|dt| dt.format(ISO).to_string());
@@ -43,12 +39,8 @@ impl ServiceHandle {
                 .and_then(|iso| chrono::NaiveDateTime::parse_from_str(iso, "%+").ok());
 
             last_end_time.or_else(|| {
-                session.active_file.as_ref().and_then(|path| {
-                    path.metadata()
-                        .ok()
-                        .and_then(|m| m.modified().ok())
-                        .map(|st| chrono::DateTime::<chrono::Local>::from(st).naive_local())
-                })
+                let modified = session.path().metadata().ok()?.modified().ok()?;
+                Some(chrono::DateTime::<chrono::Local>::from(modified).naive_local())
             })
         } else {
             None
@@ -60,7 +52,8 @@ impl ServiceHandle {
             let end = if is_live {
                 // Last log line timestamp, so duration freezes when the session goes stale
                 session
-                    .last_event_time
+                    .last_line_at()
+                    .map(GameTime::naive)
                     .unwrap_or_else(|| chrono::Local::now().naive_local())
             } else {
                 end_naive?
@@ -148,12 +141,7 @@ impl ServiceHandle {
         let Some(session) = session_guard.as_ref() else {
             return Vec::new();
         };
-        let session = session.read().await;
-        let Some(cache) = session.session_cache.as_ref() else {
-            return Vec::new();
-        };
-
-        cache.encounter_history.summaries().to_vec()
+        session.read().await.cache().encounter_history.summaries().to_vec()
     }
 
     /// Also stored in `library.json` keyed by the pull's stable start time, so a re-parse cannot lose it.
@@ -163,24 +151,12 @@ impl ServiceHandle {
             return false;
         };
         let mut session = session.write().await;
-        let filename = session
-            .active_file
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .and_then(|f| f.to_str())
-            .map(str::to_string);
-        let Some(cache) = session.session_cache.as_mut() else {
-            return false;
-        };
-
-        let start_ms = cache
-            .encounter_history
-            .summaries()
-            .iter()
-            .find(|s| s.encounter_id == encounter_id)
+        let filename = session.path().file_name().and_then(|f| f.to_str()).map(str::to_string);
+        let start_ms = session
+            .finished_fight(encounter_id)
             .and_then(|s| s.start_time.as_deref())
             .and_then(start_ms_of);
-        let updated = cache.encounter_history.set_parsely_link(encounter_id, link.clone());
+        let updated = session.fight_history_mut().set_parsely_link(encounter_id, link.clone());
         if updated && let (Some(filename), Some(start_ms)) = (filename, start_ms) {
             let upload = ParselyUpload {
                 link,

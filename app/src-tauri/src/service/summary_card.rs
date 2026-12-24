@@ -5,7 +5,7 @@ use baras_overlay::summary_card::{
     BossResult, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, RunCard, RunCardBoss, RunCardPlayer, SummaryCard,
 };
 
-use super::ServiceHandle;
+use super::{LiveView, ServiceHandle};
 use crate::state::MutexExt;
 
 /// `%Y-%m-%dT%H:%M:%S`, already local
@@ -103,7 +103,9 @@ impl ServiceHandle {
         let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let summary = session
+                    .finished_fight(encounter_idx.into())
+                    .ok_or("Encounter not found")?;
                 let boss = summary.boss_name.clone().ok_or("Not a boss encounter")?;
                 if summary.partial {
                     return Err("Encounter still in progress".to_string());
@@ -197,11 +199,10 @@ impl ServiceHandle {
     pub async fn local_player_name(&self) -> Result<String, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-        session
-            .session_cache
-            .as_ref()
-            .filter(|cache| cache.player_initialized)
-            .map(|cache| baras_core::context::resolve(cache.player.name).to_string())
+        let cache = session.cache();
+        cache
+            .player_initialized
+            .then(|| baras_core::context::resolve(cache.player.name).to_string())
             .ok_or_else(|| "Local player unknown".to_string())
     }
 
@@ -214,7 +215,9 @@ impl ServiceHandle {
         let (mut card, duration_secs, challenge_name, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let summary = session
+                    .finished_fight(encounter_idx.into())
+                    .ok_or("Encounter not found")?;
                 let c = summary.challenges.get(challenge).ok_or("Challenge not found")?;
                 let windows = c.occurrences.len();
                 let (name, total, per_second, window_secs, by_player) = match occurrence {

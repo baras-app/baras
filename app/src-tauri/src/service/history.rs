@@ -7,11 +7,12 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
-use baras_core::context::{ParsingSession, resolve};
+use baras_core::context::resolve;
 use baras_core::history::{LogHistory, start_ms_of};
 use baras_core::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
 use baras_types::history::BackfillEvent;
 
+use super::{LiveSession, LiveView};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
@@ -19,15 +20,14 @@ pub const BACKFILL_EVENT: &str = "history-backfill";
 /// So open history views refetch
 pub const HISTORY_UPDATED_EVENT: &str = "history-updated";
 
-pub fn build_pull_history(session: &ParsingSession) -> Option<LogHistory> {
-    let cache = session.session_cache.as_ref()?;
-    let path = session.active_file.as_ref()?;
+pub fn build_pull_history(session: &LiveSession) -> Option<LogHistory> {
+    let cache = session.cache();
     let character = cache
         .player_initialized
         .then(|| resolve(cache.player.name).to_string())
         .filter(|n| !n.is_empty());
     LogHistory::from_summaries(
-        path,
+        session.path(),
         character,
         cache
             .player_disciplines
@@ -51,7 +51,7 @@ pub fn save_in_background(history: LogHistory, app: AppHandle) {
     });
 }
 
-pub async fn persist_pull_history(session: &Arc<RwLock<ParsingSession>>, app: &AppHandle) {
+pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppHandle) {
     let history = build_pull_history(&*session.read().await);
     if let Some(history) = history {
         save_in_background(history, app.clone());
@@ -60,14 +60,11 @@ pub async fn persist_pull_history(session: &Arc<RwLock<ParsingSession>>, app: &A
 
 /// Awaited, unlike the per-fight saves: a log that resumes this one after a crash or disconnect
 /// looks up where it ended (`history::AreaResume`), and a pull cut off mid-fight has no save of its own.
-pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
+pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;
-        let open_pull = session
-            .session_cache
-            .as_ref()
-            .map(|c| c.current_encounter())
-            .is_some_and(|e| e.lifecycle.state != baras_core::encounter::EncounterState::NotStarted);
+        let state = session.cache().current_encounter().lifecycle.state;
+        let open_pull = state != baras_core::encounter::EncounterState::NotStarted;
         build_pull_history(&session).map(|mut h| {
             if open_pull {
                 // The open pull is not recorded: leave the file stale so the next scan adds it
@@ -85,14 +82,9 @@ pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
 
 /// So the Data Explorer offers the link rather than another upload. Links key by the pull's start
 /// time, which survives a re-parse.
-pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared: &SharedState) {
+pub async fn restore_parsely_links(session: &Arc<RwLock<LiveSession>>, shared: &SharedState) {
     let mut session = session.write().await;
-    let Some(filename) = session
-        .active_file
-        .as_ref()
-        .and_then(|p| p.file_name())
-        .and_then(|f| f.to_str())
-    else {
+    let Some(filename) = session.path().file_name().and_then(|f| f.to_str()) else {
         return;
     };
     let links: HashMap<i64, String> = {
@@ -104,19 +96,17 @@ pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared
     if links.is_empty() {
         return;
     }
-    if let Some(cache) = session.session_cache.as_mut() {
-        let restored = cache.encounter_history.restore_parsely_links(|s| {
-            s.start_time
-                .as_deref()
-                .and_then(start_ms_of)
-                .and_then(|ms| links.get(&ms).cloned())
-        });
-        info!(
-            restored,
-            known = links.len(),
-            "Restored Parsely links onto parsed encounters"
-        );
-    }
+    let restored = session.fight_history_mut().restore_parsely_links(|s| {
+        s.start_time
+            .as_deref()
+            .and_then(start_ms_of)
+            .and_then(|ms| links.get(&ms).cloned())
+    });
+    info!(
+        restored,
+        known = links.len(),
+        "Restored Parsely links onto parsed encounters"
+    );
 }
 
 /// Tauri bundle name with target triple, plain name next to the exe, else PATH.

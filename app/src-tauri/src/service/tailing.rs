@@ -2,7 +2,7 @@ use super::combat_data::calculate_combat_data;
 use super::effects_loop::effects_loop;
 use super::operation_timer::Now;
 use super::signal_handler::CombatSignalHandler;
-use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
+use super::{CombatService, LiveView, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
 use crate::state::SharedState;
 use baras_core::Reader;
@@ -218,7 +218,7 @@ impl CombatService {
         session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
 
         // Area definitions install synchronously on AreaEntered
-        session.set_definition_loader(self.definition_loader());
+        session.set_loader(self.definition_loader());
 
         self.shared.current_area_id.store(0, Ordering::SeqCst);
 
