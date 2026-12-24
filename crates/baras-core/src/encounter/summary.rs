@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use baras_types::ChallengeColumns;
 use baras_types::history::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
 use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
@@ -14,7 +15,7 @@ use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
 use crate::combat_log::EntityType;
-use crate::context::{ChallengeColumns, resolve};
+use crate::context::resolve;
 use crate::debug_log;
 use crate::game_data::{
     BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind, pvp_match_label,

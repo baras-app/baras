@@ -6,7 +6,7 @@ use super::{LiveInstance, SessionCache};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::EncounterSummary;
-use crate::history::InstanceLineage;
+use crate::state::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
 

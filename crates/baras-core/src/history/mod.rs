@@ -24,7 +24,6 @@ pub use catalog::AreaCatalog;
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport, Rename};
 pub use meta::LibraryMeta;
 pub use resume::AreaResume;
-pub(crate) use runs::InstanceLineage;
 pub use store::{
     HISTORY_VERSION, HistoryHeader, LogHistory, PullRecord, TrashRecord, history_file_for, history_file_name,
     mtime_secs,

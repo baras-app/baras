@@ -3,14 +3,13 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::instance_context;
 use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
-use crate::game_data::Difficulty;
-use crate::history::InstanceLineage;
+use crate::game_data::{Difficulty, instance_context};
+use crate::state::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
 use hashbrown::{HashMap, HashSet as HashbrownSet};

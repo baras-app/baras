@@ -1,5 +1,4 @@
-use crate::game_data::{Difficulty, pvp_area_kind};
-use baras_types::{InstanceKind, OverlayProfile, ProfileContext};
+use baras_types::{OverlayProfile, ProfileContext};
 use std::cmp::Reverse;
 
 /// The most specific matching profile; ties go to the lower `order`. No match → the default profile.
@@ -12,22 +11,11 @@ pub fn resolve_profile<'a>(profiles: &'a [OverlayProfile], ctx: &ProfileContext)
         .map(|p| p.name.as_str())
 }
 
-pub fn instance_context(area_id: i64, difficulty_id: i64) -> (InstanceKind, Option<u8>) {
-    if pvp_area_kind(area_id).is_some() {
-        return (InstanceKind::Pvp, None);
-    }
-    match Difficulty::from_difficulty_id(difficulty_id).map(|d| d.group_size()) {
-        Some(4) => (InstanceKind::Flashpoint, Some(4)),
-        Some(size) => (InstanceKind::Operation, Some(size)),
-        None => (InstanceKind::OpenWorld, None),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game_data::{Role, difficulty_id, pvp_area_ids};
-    use baras_types::{OverlaySettings, ProfileMatch};
+    use crate::game_data::Role;
+    use baras_types::{InstanceKind, OverlaySettings, ProfileMatch};
 
     fn profile(name: &str, rule: ProfileMatch) -> OverlayProfile {
         let mut p = OverlayProfile::new(name.to_string(), OverlaySettings::default());
@@ -177,24 +165,5 @@ mod tests {
         assert!(healer.can_tie(&healer_tank));
         assert!(!healer.can_tie(&tank));
         assert!(!healer.can_tie(&size));
-    }
-
-    #[test]
-    fn instance_context_classifies() {
-        let warzone = pvp_area_ids().next().unwrap();
-        assert_eq!(instance_context(warzone, 0), (InstanceKind::Pvp, None));
-        assert_eq!(
-            instance_context(1, difficulty_id::MASTER_4),
-            (InstanceKind::Flashpoint, Some(4))
-        );
-        assert_eq!(
-            instance_context(1, difficulty_id::STORY_4),
-            (InstanceKind::Flashpoint, Some(4))
-        );
-        assert_eq!(
-            instance_context(1, difficulty_id::VETERAN_16),
-            (InstanceKind::Operation, Some(16))
-        );
-        assert_eq!(instance_context(1, 0), (InstanceKind::OpenWorld, None));
     }
 }

@@ -35,4 +35,4 @@ pub(crate) use interner::istr_text;
 pub use interner::{IStr, empty_istr, intern, resolve};
 pub use log_files::{DirectoryIndex, LogFileMetaData, extract_last_event_time, parse_log_filename};
 pub use profile_context::ProfileContextTracker;
-pub use profile_resolve::{instance_context, resolve_profile};
+pub use profile_resolve::resolve_profile;

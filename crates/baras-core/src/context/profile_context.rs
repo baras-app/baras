@@ -1,4 +1,4 @@
-use super::profile_resolve::instance_context;
+use crate::game_data::instance_context;
 use baras_types::{InstanceKind, ProfileContext, Role};
 
 /// Hands out a context only once character, role and area are known and it changed, so a zone-in asks for

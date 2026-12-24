@@ -1,7 +1,7 @@
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::{instance_context, resolve};
+use crate::context::resolve;
 use crate::encounter::EncounterState;
-use crate::game_data::{Difficulty, effect_type_id};
+use crate::game_data::{Difficulty, effect_type_id, instance_context};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 use baras_types::InstanceKind;
