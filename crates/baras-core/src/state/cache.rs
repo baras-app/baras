@@ -136,11 +136,18 @@ impl SessionCache {
                 .map(|n| n.class_id)
                 .collect();
             dead.sort_unstable();
-            for id in dead {
-                if !killed.contains(&id) {
-                    killed.push(id);
+            dead.dedup();
+            let mut is_new = vec![true; dead.len()];
+            for known in killed.iter() {
+                if let Ok(at) = dead.binary_search(known) {
+                    is_new[at] = false;
                 }
             }
+            killed.extend(
+                dead.into_iter()
+                    .zip(is_new)
+                    .filter_map(|(id, is_new)| is_new.then_some(id)),
+            );
         }
 
         let mut new_instance = false;
