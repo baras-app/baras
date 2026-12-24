@@ -243,7 +243,7 @@ fn parse_file(
         engine.finish();
     }
 
-    let mut output = engine.cache().to_worker_output(event_count);
+    let mut output = engine.worker_output(event_count);
     output.checkpoint = checkpoint;
     Ok(output)
 }

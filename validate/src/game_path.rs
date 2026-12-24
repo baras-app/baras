@@ -91,7 +91,7 @@ impl GamePath {
             return Err(e.into());
         }
         Ok(LiveOutput {
-            summary: self.game.cache().to_worker_output(event_count),
+            summary: self.game.worker_output(event_count),
             cues: self.cues.lines,
         })
     }

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{PlayerReport, SignalMessage};
+use super::{LiveFight, SignalMessage};
 
 /// One line of `baras-cli live`. Signals and cues are events; fight, timers and effects are the whole current state,
 /// replacing the one sent before.
@@ -30,27 +30,6 @@ pub enum LiveMessage {
 pub struct EntityRef {
     pub id: i64,
     pub name: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct LiveFight {
-    pub encounter_id: u64,
-    pub elapsed_secs: f32,
-    pub boss_id: Option<String>,
-    pub boss_name: Option<String>,
-    pub phase: Option<String>,
-    pub phase_name: Option<String>,
-    pub bosses: Vec<LiveBoss>,
-    pub players: Vec<PlayerReport>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct LiveBoss {
-    pub entity_id: i64,
-    pub npc_id: i64,
-    pub name: String,
-    pub hp: i32,
-    pub max_hp: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

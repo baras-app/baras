@@ -273,7 +273,7 @@ impl<'a> FightView<'a> {
         player_states(self.encounter, &self.cache.player_disciplines, self.cache.player.id)
     }
 
-    /// Of players, in order. Not those after the kill
+    /// Of players, in order, up to the end of combat: after a kill (`victory_at`) that can be later than the fight's end
     pub fn deaths(&self) -> Vec<PullDeath> {
         death_list(self.encounter)
     }

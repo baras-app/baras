@@ -1,13 +1,14 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
+use baras_core::context::intern;
 use baras_core::engine::{Cue, CueKind};
 use baras_core::output::{LiveEffect, LiveFight, LiveMessage, SignalConverter};
 use baras_core::timers::TimerBar;
 use baras_core::{Engine, GameSignal, Step};
 
 use super::Part;
-use super::messages::{EffectEnd, live_cue, live_fight, live_timer, shown_effects, shown_timers};
+use super::messages::{EffectEnd, live_cue, live_timer, shown_effects, shown_timers};
 
 /// Its numbers change with every hit
 const FIGHT_EVERY: Duration = Duration::from_millis(500);
@@ -46,37 +47,35 @@ impl Feed {
         let Some(now) = engine.now().filter(|_| self.sends(Part::Signals)) else {
             return;
         };
-        let (timestamp, cache) = (now.naive(), engine.cache());
+        let timestamp = now.naive();
         let mut known = Vec::new();
-        if cache.player_initialized {
+        if let Some(player) = engine.player().filter(|_| engine.player_confirmed()) {
             known.push(GameSignal::PlayerInitialized {
-                entity_id: cache.player.id,
-                name: cache.player.name,
+                entity_id: player.id,
+                name: intern(player.name),
                 timestamp,
             });
         }
-        let area = &cache.current_area;
-        if area.area_id != 0 {
+        if let Some(area) = engine.area() {
             known.push(GameSignal::AreaEntered {
-                area_id: area.area_id,
-                area_name: area.area_name.clone(),
+                area_id: area.id,
+                area_name: area.name.to_string(),
                 difficulty_id: area.difficulty_id,
-                difficulty_name: area.difficulty_name.clone(),
+                difficulty_name: area.difficulty_name.to_string(),
                 timestamp,
             });
         }
-        let mut players: Vec<_> = cache
-            .player_disciplines
-            .values()
-            .filter(|player| player.discipline_id != 0)
-            .collect();
-        players.sort_unstable_by_key(|player| player.id);
-        known.extend(players.into_iter().map(|player| GameSignal::DisciplineChanged {
-            entity_id: player.id,
-            class_id: player.class_id,
-            discipline_id: player.discipline_id,
-            timestamp,
-        }));
+        let players = engine.known_players().into_iter();
+        known.extend(
+            players
+                .filter(|player| player.discipline_id != 0)
+                .map(|player| GameSignal::DisciplineChanged {
+                    entity_id: player.id,
+                    class_id: player.class_id,
+                    discipline_id: player.discipline_id,
+                    timestamp,
+                }),
+        );
         self.convert(&known, out);
     }
 
@@ -169,7 +168,7 @@ impl Feed {
             return;
         }
         self.fight_at = Some(at);
-        let fight = engine.fight().map(|fight| live_fight(engine, &fight));
+        let fight = engine.fight().as_ref().map(LiveFight::new);
         if self.fight.as_ref() != Some(&fight) {
             out.push(LiveMessage::Fight { fight: fight.clone() });
             self.fight = Some(fight);

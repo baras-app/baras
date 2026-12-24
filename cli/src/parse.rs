@@ -261,8 +261,8 @@ impl Job<'_> {
             schema_version: SCHEMA_VERSION,
             engine_version: env!("CARGO_PKG_VERSION").to_string(),
             definitions_hash: self.definitions.hash.clone(),
-            player: LogPlayer::new(&engine.cache().player),
-            area: LogArea::new(&engine.cache().current_area),
+            player: engine.player().as_ref().map(LogPlayer::from),
+            area: engine.area().as_ref().map(LogArea::from),
             unparsed_lines,
             fights: engine
                 .fights()

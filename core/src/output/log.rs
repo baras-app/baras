@@ -1,9 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::FightReport;
-use crate::context::resolve;
-use crate::encounter::PlayerInfo;
-use crate::state::info::AreaInfo;
+use crate::engine::{AreaView, PlayerView};
 
 /// summary.json
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -36,24 +34,24 @@ pub struct LogArea {
     pub server: Option<String>,
 }
 
-impl LogPlayer {
-    pub fn new(player: &PlayerInfo) -> Option<Self> {
-        (player.id != 0).then(|| Self {
+impl From<&PlayerView<'_>> for LogPlayer {
+    fn from(player: &PlayerView) -> Self {
+        Self {
             id: player.id,
-            name: resolve(player.name).to_string(),
-        })
+            name: player.name.to_string(),
+        }
     }
 }
 
-impl LogArea {
-    pub fn new(area: &AreaInfo) -> Option<Self> {
+impl From<&AreaView<'_>> for LogArea {
+    fn from(area: &AreaView) -> Self {
         let named = |s: &str| Some(s.to_string()).filter(|s| !s.is_empty());
-        (area.area_id != 0).then(|| Self {
-            id: area.area_id,
-            name: area.area_name.clone(),
+        Self {
+            id: area.id,
+            name: area.name.to_string(),
             difficulty_id: Some(area.difficulty_id).filter(|id| *id != 0),
-            difficulty: named(&area.difficulty_name),
-            server: named(&area.server),
-        })
+            difficulty: named(area.difficulty_name),
+            server: named(area.server),
+        }
     }
 }

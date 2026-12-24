@@ -1,47 +1,9 @@
 use baras_core::Engine;
-use baras_core::context::resolve;
 use baras_core::effects::DisplayTarget;
 use baras_core::effects::tracker::{EffectState, ViewEntity};
-use baras_core::engine::{self, Cue, CueKind, FightView, GameTime};
-use baras_core::output::{
-    BarState, CueAction, CueSource, EntityRef, LiveBoss, LiveCue, LiveEffect, LiveFight, LiveTimer, PlayerReport,
-};
+use baras_core::engine::{self, Cue, CueKind, GameTime};
+use baras_core::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
 use baras_core::timers::{self, TimerBar, TimerDisplayTarget};
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Fight
-// ═══════════════════════════════════════════════════════════════════════════
-
-pub fn live_fight(engine: &Engine, fight: &FightView) -> LiveFight {
-    let boss = fight.boss();
-    let phase = fight.phase();
-    let npcs = &engine.cache().current_encounter().roster.npcs;
-    let mut bosses = fight.boss_health();
-    bosses.sort_by_key(|boss| (boss.first_seen_at, boss.entity_id));
-    let mut players: Vec<_> = fight.players().iter().map(PlayerReport::from).collect();
-    players.sort_unstable_by_key(|player| player.id);
-    LiveFight {
-        encounter_id: fight.encounter_id(),
-        elapsed_secs: fight.elapsed_secs(),
-        boss_id: boss.map(|boss| boss.id.clone()),
-        boss_name: boss.map(|boss| boss.name.clone()),
-        phase: phase.map(str::to_owned),
-        phase_name: boss
-            .and_then(|boss| boss.phases.iter().find(|p| Some(p.id.as_str()) == phase))
-            .map(|phase| phase.name.clone()),
-        bosses: bosses
-            .into_iter()
-            .map(|boss| LiveBoss {
-                entity_id: boss.entity_id,
-                npc_id: npcs.get(&boss.entity_id).map_or(0, |npc| npc.class_id),
-                name: boss.name,
-                hp: boss.current,
-                max_hp: boss.max,
-            })
-            .collect(),
-        players,
-    }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Timers
@@ -64,7 +26,7 @@ pub fn live_timer(engine: &Engine, bar: &TimerBar) -> LiveTimer {
         name: bar.name.clone(),
         target: bar.instance.map(|id| EntityRef {
             id,
-            name: name_of(engine, id),
+            name: engine.entity_name(id).unwrap_or_default().to_string(),
         }),
         state: match bar.state {
             timers::BarState::Running => BarState::Running,
@@ -76,14 +38,6 @@ pub fn live_timer(engine: &Engine, bar: &TimerBar) -> LiveTimer {
         color: bar.color,
         icon_ability_id: bar.icon_ability_id,
     }
-}
-
-fn name_of(engine: &Engine, id: i64) -> String {
-    let roster = &engine.cache().current_encounter().roster;
-    let npc = roster.npcs.get(&id).map(|npc| npc.name);
-    npc.or_else(|| roster.players.get(&id).map(|player| player.name))
-        .map(|name| resolve(name).to_string())
-        .unwrap_or_default()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

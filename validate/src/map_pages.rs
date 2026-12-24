@@ -13,7 +13,6 @@ use serde::Deserialize;
 
 use baras_core::combat_log::{EntityType, LogParser};
 use baras_core::context::parse_log_filename;
-use baras_core::encounter::EncounterState;
 use baras_core::engine::TimerScope;
 use baras_core::{Encounters, Engine};
 use baras_types::{MapDefinition, is_floor_known};
@@ -80,17 +79,15 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
                 .map(|at| (e.log_id, at))
         });
         engine.push(event);
-        let enc = engine.cache().current_encounter();
-        if enc.lifecycle.state != EncounterState::InCombat {
-            continue;
-        }
-        let (Some(boss), Some(area)) = (
-            enc.active_boss_definition(),
-            enc.ident.area_id.and_then(|id| index.area.iter().find(|a| a.id == id)),
-        ) else {
+        let Some(going_on) = engine.fight().filter(|fight| fight.is_in_combat()) else {
             continue;
         };
-        let fight = fights.entry((enc.id, boss.id.clone())).or_default();
+        let area_id = going_on.area().id;
+        let area = index.area.iter().find(|a| a.id == area_id);
+        let (Some(boss), Some(area)) = (going_on.boss(), area) else {
+            continue;
+        };
+        let fight = fights.entry((going_on.encounter_id(), boss.id.clone())).or_default();
         for (player, at) in positions.into_iter().flatten() {
             fight.total += 1;
             let at = (at.x, at.y, at.z);
