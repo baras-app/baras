@@ -175,14 +175,8 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
             encounters: vec![area_name.to_string()], // Kept for logging/legacy
             boss: Some(boss_name.to_string()),
             boss_definition_id: Some(boss_id.to_string()),
-            difficulties: self
-                .difficulties
-                .iter()
-                .map(|d| strip_group_size_suffix(d).to_string())
-                .collect(),
-            group_size: self
-                .group_size
-                .or_else(|| infer_group_size_from_difficulties(&self.difficulties)),
+            difficulties: self.difficulties.clone(),
+            group_size: self.group_size,
             conditions: self.conditions.clone(),
             phases: self.phases.clone(),
             counter_condition: self.counter_condition.clone(),
@@ -204,35 +198,6 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
                 .collect(),
         }
     }
-}
-
-pub(super) fn strip_group_size_suffix(key: &str) -> &str {
-    for suffix in ["_8", "_16", "_4"] {
-        if let Some(base) = key.strip_suffix(suffix)
-            && matches!(base, "story" | "veteran" | "master")
-        {
-            return base;
-        }
-    }
-    key
-}
-
-pub(super) fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
-    let mut found: Option<u8> = None;
-    for d in difficulties {
-        for (suffix, size) in [("_8", 8u8), ("_16", 16), ("_4", 4)] {
-            if d.ends_with(suffix) {
-                let base = &d[..d.len() - suffix.len()];
-                if matches!(base, "story" | "veteran" | "master") {
-                    if found.is_some() && found != Some(size) {
-                        return None; // Mixed sizes, can't infer
-                    }
-                    found = Some(size);
-                }
-            }
-        }
-    }
-    found
 }
 
 pub(crate) trait BossEncounterDefinitionExt {

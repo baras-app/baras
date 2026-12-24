@@ -67,7 +67,7 @@ impl<'a> TriggerCheck<'a> {
 
     fn empty_list(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
         let Some(field) = empty_field(trigger) else { return };
-        // Phases, counters and victory never look at the selector
+        // An empty selector means any source here
         let any_npc_target = matches!(
             self.place,
             Place::PhaseStart
@@ -133,7 +133,6 @@ impl<'a> TriggerCheck<'a> {
             out.push(spot.key(field).warning("ignored-field", message));
         };
         let (skips_source, skips_target, skips_position, why) = match self.place {
-            Place::Shield => (true, true, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
             _ => (false, false, false, ""),
         };
@@ -145,12 +144,6 @@ impl<'a> TriggerCheck<'a> {
         }
         if position && skips_position {
             ignore("position", why);
-        }
-        if let Trigger::TargetSet { selector, .. } = trigger
-            && !selector.is_empty()
-            && !matches!(self.place, Place::TimerStart | Place::TimerCancel | Place::Shield)
-        {
-            ignore("selector", ", so it fires when anyone changes target");
         }
     }
 

@@ -6,10 +6,9 @@ use super::finding::{Finding, Spot};
 use super::place::Place;
 use super::reference::{Kind, Known};
 use super::trigger::TriggerCheck;
-use crate::dsl::definition::{infer_group_size_from_difficulties, strip_group_size_suffix};
 use crate::dsl::{
     BossEncounterDefinition, BossTimerDefinition, ChallengeCondition, ChallengeDefinition, CounterDefinition,
-    EffectSelector, EntityDefinition, PhaseDefinition, Trigger,
+    EntityDefinition, PhaseDefinition, Trigger,
 };
 
 /// The checks that need no file: what a loaded boss can never do as written
@@ -123,12 +122,6 @@ impl BossCheck<'_> {
                 self.out
                     .push(effects.error("empty-list", "without effects the counter stays at 0"));
             }
-            for (i, effect) in stacks.effects.iter().enumerate() {
-                if let EffectSelector::Name(name) = effect {
-                    let message = format!("only ids are counted here, `{name}` is not");
-                    self.out.push(effects.at(i).error("needs-id", message));
-                }
-            }
             return;
         }
         self.trigger(Place::CounterChange, &counter.increment_on, &spot.key("increment_on"));
@@ -151,11 +144,6 @@ impl BossCheck<'_> {
             known.id(Kind::Timer, id, &spot.key("chains_to"), out);
         }
         known.ids(Kind::Timer, &timer.moves_timer, &spot.key("moves_timer"), out);
-        if timer.group_size.is_none() && sizes_change_meaning(&timer.difficulties) {
-            let message = "a timer reads the difficulties and the group sizes of this list apart, so mixed sizes match \
-                           other difficulties than written; use one size, `group_size` or two timers";
-            out.push(spot.key("difficulties").warning("mixed-sizes", message));
-        }
     }
 
     fn challenge(&mut self, challenge: &ChallengeDefinition, spot: &Spot) {
@@ -172,11 +160,9 @@ impl BossCheck<'_> {
                 ChallengeCondition::Source { matcher } | ChallengeCondition::Target { matcher } => {
                     known.filter(matcher, &spot.key("match"), out);
                 }
-                ChallengeCondition::BossHpRange { .. } => {
-                    let message = "with several NPCs this may read the health of the wrong one; use a phase";
-                    out.push(spot.warning("unreliable", message));
-                }
-                ChallengeCondition::Ability { .. } | ChallengeCondition::Effect { .. } => {}
+                ChallengeCondition::BossHpRange { .. }
+                | ChallengeCondition::Ability { .. }
+                | ChallengeCondition::Effect { .. } => {}
             }
         }
     }
@@ -222,18 +208,4 @@ pub(super) fn repeated(ids: &[&str]) -> Vec<usize> {
     (0..ids.len())
         .filter(|&i| *first.entry(ids[i]).or_insert(i) != i)
         .collect()
-}
-
-/// Whether the engine's reading of a timer's list (all difficulties, one common size) differs from the list
-fn sizes_change_meaning(difficulties: &[String]) -> bool {
-    let size = infer_group_size_from_difficulties(difficulties);
-    let bases: Vec<&str> = difficulties.iter().map(|d| strip_group_size_suffix(d)).collect();
-    [8, 16].into_iter().any(|group| {
-        bases.iter().any(|base| {
-            let written = difficulties
-                .iter()
-                .any(|d| d == base || *d == format!("{base}_{group}"));
-            written != size.is_none_or(|s| s == group)
-        })
-    })
 }

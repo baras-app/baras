@@ -251,16 +251,11 @@ A shield has `label`, `start_trigger`, `end_trigger`, `total` and optionally `ic
 difficulty, add `hp = [{ difficulties = [...], group_size = 16, total = ... }]`. The first entry that fits is used, then
 `total`. An entry with a mistake in it is skipped without a message.
 
-Shield triggers look only at *what* happened. Their `source`, `target` and `position` are not checked.
-
 ## Shared pieces
 
 ### Difficulties
 
 `story`, `veteran` and `master`, or with a group size: `veteran_8`, `veteran_16`, `veteran_4`. An empty list means all.
-
-In a timer, don't mix sizes in one list. `["veteran_8", "master_16"]` matches both difficulties in both sizes. Use the same
-size throughout, or `group_size`, or two timers.
 
 ### Ids and names
 
@@ -329,7 +324,7 @@ trigger = { type = "effect_applied", effects = [3294703772500224], target = "loc
 | `boss_hp_above` | Health rises past a value | `hp_percent`, `selector` | **any entity of the boss** |
 | `npc_appears` | An NPC is first seen | `selector`, position | never fires |
 | `entity_death` | Something dies | `selector`, position | **any death, players too** |
-| `target_set` | An NPC picks a target | `selector` (the NPC), `target` | never fires |
+| `target_set` | An NPC picks a target | `selector` (the NPC), `target` | never fires in timers and shields, **anyone** elsewhere |
 | `phase_entered`, `phase_ended` | A phase starts or ends | `phase_id` | |
 | `any_phase_change` | Any phase starts | | |
 | `counter_reaches` | A counter arrives at a value | `counter_id`, `value` | |
@@ -368,14 +363,14 @@ A trigger in a place marked "no" loads without an error and never fires.
 | `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_above` | yes | yes | yes | yes | yes | yes | no |
 | `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
-| `target_set` | yes | avoid (2) | avoid (2) | avoid (2) | avoid (2) | yes | no |
+| `target_set` | yes | yes (2) | yes (2) | yes (2) | yes (2) | yes | no |
 | `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
 | `timer_*` | yes | yes | yes | yes | no | yes | no |
 | `any_of` | yes | yes | yes | yes | yes | yes | no |
 
 1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
    For a starting value, use `initial_value`.
-2. The `selector` is not checked there, so it fires when *anyone* changes target.
+2. Without a `selector` it fires when *anyone* changes target.
 
 "Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`
 and `threat_modified`.
@@ -452,8 +447,7 @@ Counters only run while the boss is active, and every pull starts fresh.
 
 To follow stacks, use `track_effect_stacks = { effects = [...], target = "boss", aggregation = "max" }`. `aggregation` is
 `max` (default), `sum` or `min` over everyone who matches `target`. The counter then ignores all its triggers, though
-`increment_on` still has to be there. **List effects by id.** With a name, the counter stays at 0.
-
+`increment_on` still has to be there.
 ## Timers
 
 ```toml
@@ -552,7 +546,7 @@ These conditions are not the ones timers use. All must be true:
 | `source`, `target` | `match`, a value from [Who](#who-source-and-target) | Companions never match |
 | `ability` | `ability_ids` | Ids only. Never true for `effect_count` and `effect_stacks` |
 | `effect` | `effect_ids` | Ids only. Never true for damage and healing |
-| `boss_hp_range` | `min_hp`, `max_hp` | Avoid it for now: with several NPCs it may read the wrong one. Use a phase |
+| `boss_hp_range` | `min_hp`, `max_hp` | Health of any NPC with `npc_id`, or of any boss of the encounter without it |
 
 `target` never matches for `interrupt_count`.
 
@@ -683,12 +677,11 @@ The file loads, no error is shown, and it doesn't work.
 8. **The wrong file name.** `dread_fortress_custom.toml` matches no bundled file.
 9. **A phase that starts on a cast.** It works in your log and not for the players who don't log that boss.
 10. **An `end_trigger` used to leave a phase.** The phase stays active until another starts.
-11. **Names in a counter's `track_effect_stacks`.** The counter stays at 0. Use ids.
-12. **Ability names in another language.** They match nothing.
-13. **Missing NPC ids.** The boss works in veteran and not in master, because master uses another id.
-14. **`enabled = false` to hide a bar.** It stops the timer, and everything waiting for it. To only hide it, use
+11. **Ability names in another language.** They match nothing.
+12. **Missing NPC ids.** The boss works in veteran and not in master, because master uses another id.
+13. **`enabled = false` to hide a bar.** It stops the timer, and everything waiting for it. To only hide it, use
     `display_targets = []`.
-15. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
+14. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
     fields. Nothing reads them.
 
 `baras-cli check` finds most of these. For the rest, run it with `--log` and look at what fired.
