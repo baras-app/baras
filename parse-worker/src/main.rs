@@ -367,7 +367,9 @@ impl FastEncounterWriter {
     fn write_batch_to_file(batch: RecordBatch, path: PathBuf) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let schema = batch.schema();
         let file = File::create(&path)?;
-        let props = WriterProperties::builder().set_compression(Compression::LZ4).build();
+        let props = WriterProperties::builder()
+            .set_compression(Compression::LZ4_RAW)
+            .build();
 
         let mut writer = ArrowWriter::try_new(file, schema, Some(props))?;
         writer.write(&batch)?;

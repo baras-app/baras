@@ -343,7 +343,9 @@ impl EncounterWriter {
         let batch = Self::build_record_batch(&self.rows, &schema)?;
 
         let file = File::create(path)?;
-        let props = WriterProperties::builder().set_compression(Compression::LZ4).build();
+        let props = WriterProperties::builder()
+            .set_compression(Compression::LZ4_RAW)
+            .build();
 
         let mut writer = ArrowWriter::try_new(file, schema, Some(props))?;
         writer.write(&batch)?;
