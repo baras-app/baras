@@ -53,7 +53,7 @@ use watcher::LOG_RESCAN_INTERVAL;
 use baras_core::DefinitionSet;
 pub use baras_core::IncomingDamageRow;
 use baras_core::context::{AppConfig, AppConfigExt, DirectoryIndex};
-use baras_core::timers::FiredAlert;
+use baras_core::timers::Cue;
 use baras_overlay::{NotesData, OverlayData};
 
 use crate::audio::{AudioEvent, AudioSender, AudioService};
@@ -98,7 +98,7 @@ pub enum OverlayUpdate {
     CombatEnded,
     Data(OverlayData),
     DataUpdated(CombatData),
-    AlertsFired(Vec<FiredAlert>),
+    AlertsFired(Vec<Cue>),
     OperationTimerUpdated(baras_overlay::OperationTimerData),
     AbilityCast { ability_id: u64, name: String },
     ClearAllData,

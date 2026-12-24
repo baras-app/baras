@@ -439,19 +439,21 @@ async fn process_overlay_update(
             });
             send_all(overlay_state, shared, payloads);
         }
-        OverlayUpdate::AlertsFired(fired_alerts) => {
+        OverlayUpdate::AlertsFired(cues) => {
             use baras_overlay::AlertEntry;
             use std::time::Instant;
 
-            let entries: Vec<AlertEntry> = fired_alerts
+            let entries: Vec<AlertEntry> = cues
                 .into_iter()
-                .filter(|a| a.alert_text_enabled)
-                .map(|a| {
+                .filter_map(|cue| {
+                    let baras_core::timers::CueKind::Text(a) = cue.kind else {
+                        return None;
+                    };
                     let icon = a
                         .icon_ability_id
                         .and_then(|id| icon_cache.and_then(|cache| cache.get_icon(id)));
-                    AlertEntry {
-                        id: Some(a.id),
+                    Some(AlertEntry {
+                        id: Some(cue.id),
                         text: a.text,
                         color: a.color.unwrap_or([255, 255, 255, 255]),
                         created_at: Instant::now(),
@@ -459,7 +461,7 @@ async fn process_overlay_update(
                         remaining_secs: a.remaining_secs,
                         icon_ability_id: a.icon_ability_id,
                         icon,
-                    }
+                    })
                 })
                 .collect();
 

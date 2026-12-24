@@ -16,7 +16,8 @@ mod profile_resolve;
 pub mod profile_store;
 pub mod watcher;
 
-pub use cue::{Cue, CueState, FiredAlert};
+pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
+pub(crate) use cue::{CueQueue, FiredAlert};
 pub use error::ConfigError;
 pub use failed_scans::FailedScans;
 pub(crate) use game_clock::GameClock;

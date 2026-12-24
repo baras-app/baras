@@ -1,7 +1,7 @@
 //! Replays a log through a live-mode `ParsingSession` and writes one line per observable tracker change.
 //! Only public outputs are read, so an unchanged timeline means unchanged behavior across refactors.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
@@ -14,7 +14,7 @@ use baras_core::boss::{LoadedBoss, build_area_index, load_bosses_from_file};
 use baras_core::combat_log::LogParser;
 use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename, resolve};
 use baras_core::effects::{DefinitionSet, EffectDefinition};
-use baras_core::timers::Cue;
+use baras_core::timers::CueKind;
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
@@ -94,33 +94,37 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         let mut t = tracker.lock().unwrap_or_else(|p| p.into_inner());
         t.tick_at(ts);
 
-        // ─── Alerts ─────────────────────────────────────────────────────────
+        // ─── Cues ───────────────────────────────────────────────────────────
         // Countdown alerts re-fire every tick; record only when one starts.
         let mut countdowns: Vec<String> = Vec::new();
-        for alert in t.take_fired_alerts() {
-            if alert.remaining_secs.is_some() {
-                if !countdowns_prev.contains(&alert.id) {
-                    lines_out.push(format!("COUNTDOWN {}", alert.id));
-                    counts.entry(alert.id.clone()).or_default().alert += 1;
+        let cues = t.take_cues();
+        let sounding: HashSet<String> = cues
+            .iter()
+            .filter(|cue| matches!(cue.kind, CueKind::Sound { .. }))
+            .map(|cue| cue.id.clone())
+            .collect();
+        for cue in cues {
+            match cue.kind {
+                CueKind::Text(alert) if alert.remaining_secs.is_some() => {
+                    if !countdowns_prev.contains(&cue.id) {
+                        lines_out.push(format!("COUNTDOWN {}", cue.id));
+                        counts.entry(cue.id.clone()).or_default().alert += 1;
+                    }
+                    countdowns.push(cue.id);
                 }
-                countdowns.push(alert.id);
-            } else {
-                lines_out.push(format!(
-                    "ALERT {} text={:?} audio={} file={:?}",
-                    alert.id, alert.text, alert.audio_enabled, alert.audio_file
-                ));
-                counts.entry(alert.id).or_default().alert += 1;
+                CueKind::Text(alert) if !sounding.contains(&cue.id) => {
+                    lines_out.push(format!("TEXT {} text={:?}", cue.id, alert.text));
+                    counts.entry(cue.id).or_default().alert += 1;
+                }
+                CueKind::Text(_) => {}
+                CueKind::Sound { file } => {
+                    lines_out.push(format!("SOUND {:?} file={file:?}", cue.speech));
+                    counts.entry(cue.id).or_default().alert += 1;
+                }
+                CueKind::Countdown { seconds, .. } => lines_out.push(format!("COUNT {seconds}")),
             }
         }
         countdowns_prev = countdowns;
-
-        // Live runs tick() and the audio poll on separate loops; replay fixes the order (tick first).
-        for audio in t.take_audio_at(ts) {
-            lines_out.push(match audio {
-                Cue::Countdown { name, seconds, .. } => format!("AUDIO_COUNTDOWN {name:?} {seconds}"),
-                Cue::Alert(sound) => format!("AUDIO_SOUND {:?} file={:?}", sound.text, sound.audio_file),
-            });
-        }
 
         for target in t.take_new_targets() {
             lines_out.push(format!("REGISTER {} {}", resolve(target.name), target.entity_id));
