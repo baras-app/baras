@@ -1,14 +1,15 @@
 //! Contract for parse-worker output; both sides serialize with these exact types.
 
-use crate::context::{intern, resolve};
-use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::EncounterSummary;
-use crate::engine::Checkpoint;
-use crate::state::AreaInfo;
+use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+use crate::context::intern;
+use crate::encounter::roster::PlayerInfo;
+use crate::encounter::summary::EncounterSummary;
+use crate::engine::{AreaView, Checkpoint, Engine, GameTime, PlayerView};
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct WorkerPlayerInfo {
     pub name: String,
     pub class_name: String,
@@ -17,11 +18,17 @@ pub struct WorkerPlayerInfo {
 }
 
 impl WorkerPlayerInfo {
-    pub fn from_player(player: &PlayerInfo) -> Self {
+    /// Class and discipline only as logged
+    fn of(engine: &Engine) -> Self {
+        let Some(player) = engine.player() else {
+            return Self::default();
+        };
+        let confirmed = engine.player_confirmed();
+        let logged = |name: &str, is_logged: bool| if is_logged { name.to_string() } else { String::new() };
         Self {
-            name: resolve(player.name).to_string(),
-            class_name: player.class_name.clone(),
-            discipline_name: player.discipline_name.clone(),
+            name: player.name.to_string(),
+            class_name: logged(player.class_name, confirmed),
+            discipline_name: logged(player.discipline_name, confirmed && !player.discipline_inferred),
             entity_id: player.id,
         }
     }
@@ -49,17 +56,17 @@ pub struct WorkerPlayerDiscipline {
     pub durability: Option<f32>,
 }
 
-impl WorkerPlayerDiscipline {
-    pub fn from_player(player: &PlayerInfo) -> Self {
+impl From<PlayerView<'_>> for WorkerPlayerDiscipline {
+    fn from(player: PlayerView<'_>) -> Self {
         Self {
             entity_id: player.id,
-            name: resolve(player.name).to_string(),
+            name: player.name.to_string(),
             class_id: player.class_id,
-            class_name: player.class_name.clone(),
+            class_name: player.class_name.to_string(),
             discipline_id: player.discipline_id,
-            discipline_name: player.discipline_name.clone(),
-            last_seen_at: player.last_seen_at,
-            current_hp: player.current_hp,
+            discipline_name: player.discipline_name.to_string(),
+            last_seen_at: player.last_seen_at.map(GameTime::naive),
+            current_hp: player.hp,
             max_hp: player.max_hp,
             discipline_inferred: player.discipline_inferred,
             item_rating: player.gear.item_rating,
@@ -83,7 +90,7 @@ impl From<WorkerPlayerDiscipline> for PlayerInfo {
 }
 
 /// Controls exactly which AreaInfo fields are sent over IPC.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct WorkerAreaInfo {
     pub area_name: String,
     pub area_id: i64,
@@ -96,16 +103,16 @@ pub struct WorkerAreaInfo {
     pub entered_at: Option<NaiveDateTime>,
 }
 
-impl WorkerAreaInfo {
-    pub fn from_area(area: &AreaInfo) -> Self {
+impl From<AreaView<'_>> for WorkerAreaInfo {
+    fn from(area: AreaView<'_>) -> Self {
         Self {
-            area_name: area.area_name.clone(),
-            area_id: area.area_id,
+            area_name: area.name.to_string(),
+            area_id: area.id,
             difficulty_id: area.difficulty_id,
-            difficulty_name: area.difficulty_name.clone(),
-            server: area.server.clone(),
+            difficulty_name: area.difficulty_name.to_string(),
+            server: area.server.to_string(),
             entered_at_line: area.entered_at_line,
-            entered_at: area.entered_at,
+            entered_at: area.entered_at.map(GameTime::naive),
         }
     }
 }
@@ -128,12 +135,34 @@ pub struct ParseWorkerOutput {
     #[serde(default)]
     pub missing_area: bool,
     #[serde(default)]
-    pub timer_starts: Vec<baras_types::history::TimerStart>,
+    pub timer_starts: Vec<TimerStart>,
     #[serde(default)]
-    pub visits: Vec<baras_types::history::InstanceVisit>,
+    pub visits: Vec<InstanceVisit>,
     #[serde(default)]
-    pub continuity: baras_types::history::LogContinuity,
+    pub continuity: LogContinuity,
     #[serde(default)]
-    pub areas_seen: Vec<baras_types::history::AreaSeen>,
+    pub areas_seen: Vec<AreaSeen>,
     pub elapsed_ms: u128,
+}
+
+impl ParseWorkerOutput {
+    /// Without a checkpoint
+    pub fn of(engine: &Engine, event_count: usize) -> Self {
+        Self {
+            checkpoint: None,
+            event_count,
+            encounter_count: engine.fights().len(),
+            encounters: engine.fights().to_vec(),
+            player: WorkerPlayerInfo::of(engine),
+            area: engine.area().map(WorkerAreaInfo::from).unwrap_or_default(),
+            player_disciplines: engine.known_players().into_iter().map(Into::into).collect(),
+            character_mismatch: engine.character_mismatch(),
+            missing_area: engine.missing_area(),
+            timer_starts: engine.run_starts().to_vec(),
+            visits: engine.visits().to_vec(),
+            continuity: engine.continuity(),
+            areas_seen: engine.areas_seen().to_vec(),
+            elapsed_ms: 0,
+        }
+    }
 }

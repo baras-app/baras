@@ -11,7 +11,6 @@ use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
 use crate::game_data::{Difficulty, instance_context};
 use crate::state::InstanceLineage;
 use crate::state::info::AreaInfo;
-use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
 use hashbrown::{HashMap, HashSet as HashbrownSet};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -543,28 +542,6 @@ impl SessionCache {
 
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
         self.current.active_boss_definition()
-    }
-
-    /// Without a checkpoint
-    pub fn to_worker_output(&self, event_count: usize) -> ParseWorkerOutput {
-        let mut players: Vec<_> = self.player_disciplines.values().collect();
-        players.sort_by_key(|p| p.id);
-        ParseWorkerOutput {
-            checkpoint: None,
-            event_count,
-            encounter_count: self.encounter_history.summaries().len(),
-            encounters: self.encounter_history.summaries().to_vec(),
-            player: WorkerPlayerInfo::from_player(&self.player),
-            area: WorkerAreaInfo::from_area(&self.current_area),
-            player_disciplines: players.into_iter().map(WorkerPlayerDiscipline::from_player).collect(),
-            character_mismatch: self.character_mismatch,
-            missing_area: self.missing_area,
-            timer_starts: self.timer_starts.clone(),
-            visits: self.visits.clone(),
-            continuity: self.continuity(),
-            areas_seen: self.areas_seen.clone(),
-            elapsed_ms: 0,
-        }
     }
 }
 

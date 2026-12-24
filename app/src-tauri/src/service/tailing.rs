@@ -10,7 +10,7 @@ use crate::state::{MutexExt, SharedState};
 use baras_core::context::GameTime;
 use baras_core::history::area_resume_for;
 use baras_core::log::{Follower, LogError, Position};
-use baras_core::state::ipc::ParseWorkerOutput;
+use baras_core::worker::ParseWorkerOutput;
 use baras_core::{Effects, Engine, Settings, instance_context};
 use baras_types::ProfileContext;
 use std::path::PathBuf;

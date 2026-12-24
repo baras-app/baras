@@ -12,8 +12,8 @@ use baras_core::dsl::{AreaIndex, build_area_index, load_area_definitions};
 use baras_core::engine::{Checkpoint, Encounters, Engine, Opening, TimerScope};
 use baras_core::history::entry_before;
 use baras_core::log::{LogDate, Position};
-use baras_core::state::ParseWorkerOutput;
 use baras_core::storage::{FinishedPull, PullRecorder};
+use baras_core::worker::ParseWorkerOutput;
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
 use memmap2::Mmap;
@@ -242,7 +242,7 @@ fn parse_file(
         engine.finish();
     }
 
-    let mut output = engine.worker_output(event_count);
+    let mut output = ParseWorkerOutput::of(&engine, event_count);
     output.checkpoint = checkpoint;
     Ok(output)
 }

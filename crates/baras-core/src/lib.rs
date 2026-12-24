@@ -22,6 +22,7 @@ pub mod signal_processor;
 pub mod state;
 pub mod storage;
 pub mod timers;
+pub mod worker;
 
 pub use dsl as boss;
 pub use game_data as swtor_data;

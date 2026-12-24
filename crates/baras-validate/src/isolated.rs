@@ -8,8 +8,8 @@ use chrono::NaiveDateTime;
 use baras_core::boss::{build_area_index, load_area_definitions};
 use baras_core::context::parse_log_filename;
 use baras_core::engine::AreaLoader;
-use baras_core::state::ParseWorkerOutput;
 use baras_core::timers::TimerPreferences;
+use baras_core::worker::ParseWorkerOutput;
 
 pub type Error = Box<dyn std::error::Error>;
 

@@ -9,7 +9,7 @@ use baras_core::Live;
 use baras_core::context::{AppConfig, AppConfigExt};
 use baras_core::log::Log;
 use baras_core::output::LiveMessage;
-use baras_core::state::ParseWorkerOutput;
+use baras_core::worker::ParseWorkerOutput;
 use clap::{Args, ValueEnum};
 
 use crate::LogArgs;

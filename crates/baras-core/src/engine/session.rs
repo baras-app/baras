@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::Engine;
@@ -9,9 +7,7 @@ use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{AbsorbShield, PlayerGear};
 use crate::game_data::{Difficulty, Discipline};
-use crate::history::LogHistory;
 use crate::state::info::AreaInfo;
-use crate::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
 
 /// A player as the whole log knows them. A fight has more: `FightView::player_states`
 #[derive(Debug, Clone, PartialEq)]
@@ -207,25 +203,6 @@ impl Engine {
         self.cache.current_encounter().id
     }
 
-    /// What the history keeps of the log at `path`. None for a path that is no file's
-    pub fn log_history(&self, path: &Path) -> Option<LogHistory> {
-        let cache = &self.cache;
-        let character = cache.player_initialized.then(|| resolve(cache.player.name).to_string());
-        LogHistory::from_summaries(
-            path,
-            character.filter(|name| !name.is_empty()),
-            cache
-                .player_disciplines
-                .get(&cache.player.id)
-                .map(WorkerPlayerDiscipline::from_player),
-            self.fights(),
-            &cache.timer_starts,
-            &cache.visits,
-            cache.continuity(),
-            &cache.areas_seen,
-        )
-    }
-
     /// Returns false for a fight that is not among `fights`
     pub fn set_parsely_link(&mut self, encounter_id: u64, link: String) -> bool {
         self.cache.encounter_history.set_parsely_link(encounter_id, link)
@@ -234,11 +211,5 @@ impl Engine {
     /// For the fights without one, after the log was read again. Returns how many were set
     pub fn restore_parsely_links(&mut self, link_for: impl Fn(&EncounterSummary) -> Option<String>) -> usize {
         self.cache.encounter_history.restore_parsely_links(link_for)
-    }
-
-    /// Without a checkpoint
-    #[doc(hidden)]
-    pub fn worker_output(&self, event_count: usize) -> ParseWorkerOutput {
-        self.cache.to_worker_output(event_count)
     }
 }
