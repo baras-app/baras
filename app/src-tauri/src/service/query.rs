@@ -4,7 +4,7 @@ use baras_core::query::{
     LiveSnapshot, PlayerDeath, QueryContextGuard, RaidOverviewRow, RecapPull, ReplayData, TimeRange,
 };
 use baras_core::storage::{FinishedPull, encounter_filename};
-use baras_core::{EncounterSummary, Engine};
+use baras_core::{Engine, FinishedFight};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -68,7 +68,7 @@ impl ServiceHandle {
             .register_encounter_with(encounter_idx, |session| match encounter_idx {
                 Some(idx) => session
                     .finished_fight(idx.into())
-                    .map(|s| (s.encounter_type == PhaseType::PvP, icons_by_name(s)))
+                    .map(|s| (s.kind == PhaseType::PvP, icons_by_name(s)))
                     .unwrap_or_default(),
                 None => (live_is_pvp(session), live_icons_by_name(session)),
             })
@@ -88,7 +88,7 @@ impl ServiceHandle {
             .register_encounter_with(encounter_idx, |session| match encounter_idx {
                 Some(idx) => session
                     .finished_fight(idx.into())
-                    .map(|s| (s.encounter_type == PhaseType::PvP, Some(recap_pull(s))))
+                    .map(|s| (s.kind == PhaseType::PvP, Some(recap_pull(s))))
                     .unwrap_or_default(),
                 None => (live_is_pvp(session), None),
             })
@@ -147,9 +147,9 @@ fn live_is_pvp(engine: &Engine) -> bool {
     engine.latest_fight().is_some_and(|fight| fight.pvp().is_some())
 }
 
-pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSummary) {
+pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &FinishedFight) {
     for entity in &mut data.entities {
-        if let Some(pm) = summary.player_metrics.iter().find(|pm| pm.name == entity.name) {
+        if let Some(pm) = summary.players.iter().find(|pm| pm.name == entity.name) {
             entity.discipline_id = pm.discipline.map(Discipline::guid);
             entity.class_icon = pm.class_icon.clone();
             entity.role_icon = pm.role_icon.clone();
@@ -158,7 +158,7 @@ pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSumma
     }
 }
 
-pub(super) fn recap_pull(summary: &EncounterSummary) -> RecapPull {
+pub(super) fn recap_pull(summary: &FinishedFight) -> RecapPull {
     RecapPull {
         end: Some(summary.duration_seconds as f32),
         raid_size: summary.raid_size,

@@ -8,7 +8,7 @@ use baras_core::encounter::PvpScore;
 use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
 use baras_core::engine::{FightView, PvpView};
 use baras_core::game_data::{Difficulty, PvpAreaKind, is_pvp_area, pvp_area_kind};
-use baras_core::{EncounterSummary, Engine, EntityType, IncomingDamageRow, PlayerMetrics};
+use baras_core::{Engine, EntityType, FinishedFight, IncomingDamageRow, PlayerMetrics};
 use baras_overlay::{
     ChallengeData, ChallengeEntry, Color, EnemyFrame, PersonalStats, PlayerContribution, PvpScorecardData,
 };
@@ -151,11 +151,11 @@ fn live_challenges(fight: &FightView, metrics: &[PlayerMetrics], player_entity_i
 
 fn summary_data(
     engine: &Engine,
-    summary: &EncounterSummary,
+    summary: &FinishedFight,
     player_entity_id: i64,
     class_discipline: Option<String>,
 ) -> CombatData {
-    let metrics = summary.player_metrics.clone();
+    let metrics = summary.players.clone();
     let pvp_scorecard = summary
         .pvp_score
         .as_ref()
@@ -167,10 +167,10 @@ fn summary_data(
         encounter_time_secs: summary.duration_seconds.max(0) as u64,
         encounter_count: engine.fights().len(),
         class_discipline,
-        encounter_name: Some(summary.display_name.clone()),
+        encounter_name: Some(summary.name.clone()),
         difficulty: short_difficulty(
             engine.area().map_or(0, |area| area.difficulty_id),
-            summary.difficulty.as_deref().unwrap_or_default(),
+            summary.difficulty_name.as_deref().unwrap_or_default(),
         ),
         challenges,
         current_phase: None,
@@ -184,8 +184,8 @@ fn summary_data(
     }
 }
 
-fn summary_challenges(summary: &EncounterSummary, player_entity_id: i64) -> ChallengeData {
-    let players = Contributions::new(&summary.player_metrics, player_entity_id);
+fn summary_challenges(summary: &FinishedFight, player_entity_id: i64) -> ChallengeData {
+    let players = Contributions::new(&summary.players, player_entity_id);
     ChallengeData {
         entries: summary
             .challenges
@@ -245,7 +245,7 @@ impl Contributions {
     ) -> impl Iterator<Item = ChallengeEntry> + use<> {
         let c = challenge;
         let color = c.color.map(rgba);
-        let columns = c.columns();
+        let columns = c.columns;
         let total = ChallengeEntry {
             name: match per_occurrence {
                 true => format!("{} (Total)", c.name),

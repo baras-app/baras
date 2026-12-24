@@ -1,5 +1,5 @@
-//! `PullRecord` is the subset of `EncounterSummary` the History tab needs, so the live struct can change
-//! without a store version bump.
+//! `PullRecord` is the subset of `FinishedFight` the History tab needs. It is on players' disks: `FinishedFight` can
+//! change without a store version bump, this can not.
 
 use serde::{Deserialize, Serialize};
 
@@ -7,10 +7,12 @@ use baras_types::PvpFaction;
 use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
 
 use super::ChallengeLine;
-use crate::encounter::summary::EncounterSummary;
+use crate::context::GameTime;
+use crate::encounter::metrics::PlayerMetrics;
+use crate::encounter::summary::FinishedFight;
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::Discipline;
-use crate::history::time::start_ms_of;
+use crate::history::time::start_ms;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PullRecord {
@@ -106,61 +108,58 @@ pub struct RosterLine {
     pub totals: Totals,
 }
 
-impl From<&EncounterSummary> for PullRecord {
-    fn from(s: &EncounterSummary) -> Self {
-        let start_time = s.start_time.clone().unwrap_or_default();
-        let start_ms = start_ms_of(&start_time)
-            .or_else(|| s.end_time.as_deref().and_then(start_ms_of))
-            .unwrap_or(s.encounter_id as i64);
+impl From<&PlayerMetrics> for RosterLine {
+    fn from(m: &PlayerMetrics) -> Self {
         Self {
-            start_ms,
-            encounter_id: s.encounter_id,
-            start_time,
-            end_time: s.end_time.clone(),
-            duration_secs: s.duration_seconds,
-            kind: s.encounter_type,
-            area_name: s.area_name.clone(),
-            area_id: s.area_id,
-            server: s.server.clone(),
-            difficulty: s.difficulty.clone(),
-            boss_name: s.boss_name.clone(),
-            display_name: s.display_name.clone(),
-            success: s.success,
-            // Legacy summaries carry no end reason (Unknown); the success flag
-            // is the one fact they do have, so a kill stays a kill
-            end_reason: if s.success { PullEnd::Kill } else { s.end_reason },
-            partial: s.partial,
-            raid_size: s.raid_size,
-            progress: s.progress.clone(),
-            deaths: s.deaths.clone(),
-            roster: s
-                .player_metrics
-                .iter()
-                .map(|m| RosterLine {
-                    entity_id: m.entity_id,
-                    name: m.name.clone(),
-                    discipline: m.discipline,
-                    discipline_name: m.discipline_name.clone(),
-                    item_rating: m.item_rating,
-                    dps: m.dps,
-                    edps: m.edps,
-                    bossdps: m.bossdps,
-                    hps: m.hps,
-                    ehps: m.ehps,
-                    dtps: m.dtps,
-                    apm: m.apm,
-                    crit_pct: m.damage_crit_pct,
-                    crit_damage_pct: m.crit_damage_pct,
-                    pvp_faction: m.pvp_faction,
-                    totals: super::trash::totals_of(m),
-                })
-                .collect(),
-            challenges: s.challenges.iter().map(ChallengeLine::from).collect(),
-            pvp_outcome: s.pvp_outcome,
-            pvp_score: s.pvp_score.clone(),
-            is_warzone: s.is_warzone,
-            pvp_match_end: s.pvp_match_end,
-            dummy_hp: s.dummy_hp,
+            entity_id: m.entity_id,
+            name: m.name.clone(),
+            discipline: m.discipline,
+            discipline_name: m.discipline_name.clone(),
+            item_rating: m.item_rating,
+            dps: m.dps,
+            edps: m.edps,
+            bossdps: m.bossdps,
+            hps: m.hps,
+            ehps: m.ehps,
+            dtps: m.dtps,
+            apm: m.apm,
+            crit_pct: m.damage_crit_pct,
+            crit_damage_pct: m.crit_damage_pct,
+            pvp_faction: m.pvp_faction,
+            totals: super::trash::totals_of(m),
+        }
+    }
+}
+
+impl From<&FinishedFight> for PullRecord {
+    fn from(f: &FinishedFight) -> Self {
+        Self {
+            start_ms: start_ms(f),
+            encounter_id: f.encounter_id,
+            start_time: f.started_at.iso(),
+            end_time: f.ended_at.map(GameTime::iso),
+            duration_secs: f.duration_seconds,
+            kind: f.kind,
+            area_name: f.area_name.clone(),
+            area_id: f.area_id,
+            server: f.server.clone(),
+            difficulty: f.difficulty_name.clone(),
+            boss_name: f.boss_name.clone(),
+            display_name: f.name.clone(),
+            success: f.success,
+            // Won is a kill, whatever the log ends in
+            end_reason: if f.success { PullEnd::Kill } else { f.end_reason },
+            partial: f.partial,
+            raid_size: f.raid_size,
+            progress: f.progress.clone(),
+            deaths: f.deaths.clone(),
+            roster: f.players.iter().map(RosterLine::from).collect(),
+            challenges: f.challenges.iter().map(ChallengeLine::from).collect(),
+            pvp_outcome: f.pvp_outcome,
+            pvp_score: f.pvp_score.clone(),
+            is_warzone: f.is_warzone,
+            pvp_match_end: f.pvp_match_end,
+            dummy_hp: f.dummy_hp,
         }
     }
 }

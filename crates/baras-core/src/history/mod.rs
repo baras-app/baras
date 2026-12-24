@@ -17,7 +17,7 @@ mod time;
 use std::path::PathBuf;
 
 use crate::encounter::PhaseType;
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 
 pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
@@ -30,7 +30,7 @@ pub use store::{
     mtime_secs,
 };
 pub(crate) use time::iso_of;
-pub use time::{now_iso, start_ms_of};
+pub use time::{now_iso, start_ms, start_ms_of};
 
 pub const DUMMY_GROUP: &str = "Training Dummy";
 
@@ -42,9 +42,9 @@ pub fn history_dir() -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-pub(crate) fn is_recordable(summary: &EncounterSummary) -> bool {
-    match summary.encounter_type {
+pub(crate) fn is_recordable(fight: &FinishedFight) -> bool {
+    match fight.kind {
         PhaseType::DummyParse | PhaseType::PvP => true,
-        _ => summary.boss_name.is_some(),
+        _ => fight.boss_name.is_some(),
     }
 }

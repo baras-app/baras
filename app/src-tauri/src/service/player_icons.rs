@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use baras_core::game_data::Discipline;
 use baras_core::query::RaidOverviewRow;
-use baras_core::{EncounterSummary, Engine, PlayerMetrics};
+use baras_core::{Engine, FinishedFight, PlayerMetrics};
 use baras_overlay::Role;
 
 #[derive(Debug, Clone, Default)]
@@ -55,9 +55,9 @@ pub(super) fn icons_by_id(metrics: &[PlayerMetrics]) -> HashMap<i64, PlayerIcons
 }
 
 /// The discipline each player had in this encounter, by name
-pub(super) fn icons_by_name(summary: &EncounterSummary) -> HashMap<String, PlayerIcons> {
+pub(super) fn icons_by_name(summary: &FinishedFight) -> HashMap<String, PlayerIcons> {
     summary
-        .player_metrics
+        .players
         .iter()
         .filter(|pm| pm.class_icon.is_some() && pm.role_icon.is_some())
         .map(|pm| (pm.name.clone(), PlayerIcons::from_metrics(pm)))

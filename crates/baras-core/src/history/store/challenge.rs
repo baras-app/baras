@@ -55,7 +55,7 @@ fn rate(value: i64, duration_secs: f32) -> Option<f32> {
     (duration_secs > 0.0).then(|| value as f32 / duration_secs)
 }
 
-/// Counts (`metric` is the summary's `{:?}` of `ChallengeMetric`) compare raw; amounts per second
+/// Counts (`metric` is the `{:?}` of `ChallengeMetric`) compare raw; amounts per second
 fn is_count(metric: &str) -> bool {
     matches!(
         metric,
@@ -111,7 +111,7 @@ impl From<&ChallengeSummary> for ChallengeLine {
     fn from(c: &ChallengeSummary) -> Self {
         Self {
             name: c.name.clone(),
-            metric: c.metric.clone(),
+            metric: format!("{:?}", c.metric),
             total_value: c.total_value,
             per_second: c.per_second,
             by_player: c.by_player.iter().map(|p| (p.entity_id, p.value)).collect(),

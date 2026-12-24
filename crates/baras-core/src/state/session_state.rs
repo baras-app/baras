@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{LiveInstance, SessionCache};
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::{EncounterHistory, EncounterSummary, PullCounts};
+use crate::encounter::summary::{EncounterHistory, FinishedFight, PullCounts};
 use crate::encounter::{CombatEncounter, ShieldTracker};
 use crate::state::AreaInfo;
 
@@ -105,7 +105,7 @@ impl SessionCache {
     }
 
     /// Still without definitions
-    pub(crate) fn from_state(state: SessionState, fights: Vec<EncounterSummary>) -> Self {
+    pub(crate) fn from_state(state: SessionState, fights: Vec<FinishedFight>) -> Self {
         let SessionState {
             player,
             player_initialized,

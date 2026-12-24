@@ -97,7 +97,6 @@ impl CombatService {
         info!(elapsed_ms = timer.elapsed().as_millis() as u64, "Parse completed");
 
         history::persist_pull_history(&session, &self.app_handle).await;
-        history::restore_parsely_links(&session, &self.shared).await;
         let _ = self.app_handle.emit("session-updated", SessionEvent::FileLoaded);
 
         // The parse completing is the point where liveness can be judged (game closed,

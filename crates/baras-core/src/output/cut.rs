@@ -3,7 +3,7 @@ use hashbrown::{HashMap, HashSet};
 use memchr::memmem;
 
 use crate::combat_log::{line_time, player_ids};
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::game_data::effect_type_id;
 use crate::log::lines;
 
@@ -20,11 +20,11 @@ pub struct PullLines {
 }
 
 impl PullLines {
-    pub fn of(summary: &EncounterSummary) -> Option<Self> {
+    pub fn of(fight: &FinishedFight) -> Option<Self> {
         Some(Self {
-            first: summary.event_start_line?,
-            last: summary.event_end_line?,
-            area_entered: summary.area_entered_line,
+            first: fight.event_start_line?,
+            last: fight.event_end_line?,
+            area_entered: fight.area_entered_line,
         })
     }
 }

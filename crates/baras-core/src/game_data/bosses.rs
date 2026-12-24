@@ -52,7 +52,7 @@ pub enum Difficulty {
 
 impl Difficulty {
     /// Returns the group size (4, 8, or 16)
-    pub(crate) fn group_size(&self) -> u8 {
+    pub fn group_size(&self) -> u8 {
         match self {
             Difficulty::Story4 | Difficulty::Veteran4 | Difficulty::Master4 => 4,
             Difficulty::Story8 | Difficulty::Veteran8 | Difficulty::Master8 => 8,
@@ -91,18 +91,8 @@ impl Difficulty {
         }
     }
 
-    /// Percentile table path on Parsely for a boss slug: `{slug}/{mode}/{size}`
-    pub fn parsely_rating_path(&self, slug: &str) -> String {
-        let mode = match self.config_key() {
-            "story" => "sm",
-            "veteran" => "hm",
-            _ => "mm",
-        };
-        format!("{slug}/{mode}/{}", self.group_size())
-    }
-
     /// Config key for TOML serialization (e.g., "veteran", "master", "story")
-    pub(crate) fn config_key(&self) -> &'static str {
+    pub fn config_key(&self) -> &'static str {
         match self {
             Difficulty::Story4 | Difficulty::Story8 | Difficulty::Story16 => "story",
             Difficulty::Veteran4 | Difficulty::Veteran8 | Difficulty::Veteran16 => "veteran",
@@ -134,7 +124,7 @@ impl Difficulty {
 
     /// Whether this is the highest tier among a boss's `difficulties`
     /// (empty = every tier, so master)
-    pub(crate) fn is_top_tier_of(&self, tiers: &[String]) -> bool {
+    pub fn is_top_tier_of(&self, tiers: &[String]) -> bool {
         const ORDER: [&str; 3] = ["story", "veteran", "master"];
         let rank = |t: &str| ORDER.iter().position(|o| t.eq_ignore_ascii_case(o));
         let top = tiers

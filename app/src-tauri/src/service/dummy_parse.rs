@@ -18,7 +18,7 @@ impl ServiceHandle {
                     .finished_fight(encounter_idx.into())
                     .ok_or("Encounter not found")?;
                 let player = summary
-                    .player_metrics
+                    .players
                     .iter()
                     .find(|p| p.name == source_name)
                     .ok_or("Player not in encounter")?;
@@ -32,7 +32,9 @@ impl ServiceHandle {
                         ..Default::default()
                     },
                     player.discipline,
-                    summary.parsely_rating.clone().filter(|_| killed && range.is_none()),
+                    (killed && range.is_none())
+                        .then(|| self.shared.parsely_ratings.tables_of(session, summary).boss)
+                        .flatten(),
                 ))
             })
             .await
@@ -76,7 +78,7 @@ impl ServiceHandle {
                 .finished_fight(encounter_idx.into())
                 .ok_or("Encounter not found")?;
             let player = summary
-                .player_metrics
+                .players
                 .iter()
                 .find(|p| p.name == source_name)
                 .ok_or("Player not in encounter")?;
@@ -85,7 +87,7 @@ impl ServiceHandle {
                 .dummy_hp
                 .filter(|hp| *hp > 0)
                 .map(|hp| format!("{} Dummy", baras_types::formatting::format_compact(hp, european)));
-            let date = summary.start_time.as_deref().and_then(super::summary_card::card_date);
+            let date = Some(super::summary_card::card_date(summary.started_at.naive()));
             let subtitle = [player.discipline_name.clone(), dummy, date]
                 .into_iter()
                 .flatten()
@@ -97,7 +99,7 @@ impl ServiceHandle {
                 player.class_icon.clone(),
                 item_rating,
                 subtitle,
-                summary.parsely_link.clone(),
+                self.shared.parsely_link(&session, summary),
             )
         };
         let (european, rated, show_rating) = {

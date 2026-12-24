@@ -14,6 +14,7 @@ mod directory;
 mod dummy_parse;
 mod effect_data;
 mod effects_loop;
+mod fight_record;
 mod handler;
 mod history;
 mod info;
@@ -42,6 +43,7 @@ pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
 use combat_data::calculate_combat_data;
 pub(crate) use definitions::load_bundled_effects;
+pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 pub use live_session::LiveSession;
@@ -365,7 +367,7 @@ impl CombatService {
             let paths = bosses
                 .iter()
                 .filter_map(|b| b.parsely_slug.as_deref())
-                .map(|slug| difficulty.parsely_rating_path(slug))
+                .map(|slug| parsely_ratings::boss_table(slug, difficulty))
                 .collect();
             let shared = Arc::clone(&self.shared);
             tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });

@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::effects::NewTargetInfo;
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::engine::{Checkpoint, Cue, Effects, Encounters, Engine, Step};
 use crate::log::{Log, LogDate, LogError};
 
@@ -47,7 +47,7 @@ pub struct Live {
 /// What the parse worker read of a log
 struct Resume {
     checkpoint: Checkpoint,
-    fights: Vec<EncounterSummary>,
+    fights: Vec<FinishedFight>,
 }
 
 enum Input {
@@ -85,7 +85,7 @@ impl Live {
     /// Goes on where the parse worker stopped if the first log opened is the one it read, else from its first line.
     /// `fights` are all that ended before the checkpoint. A replay ignores it
     #[doc(hidden)]
-    pub fn resume_from(self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) -> Self {
+    pub fn resume_from(self, checkpoint: Checkpoint, fights: Vec<FinishedFight>) -> Self {
         Self {
             resume: Some(Resume { checkpoint, fights }),
             ..self

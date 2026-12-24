@@ -7,7 +7,7 @@ use chrono::NaiveDateTime;
 use clap::Args;
 use serde::Serialize;
 
-use baras_core::EncounterSummary;
+use baras_core::FinishedFight;
 use baras_core::engine::AreaLoader;
 use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
 use baras_types::{ReplayTimers, TimerDisplay};
@@ -40,7 +40,7 @@ struct Pull<'a> {
     encounter_id: u64,
     name: &'a str,
     area_id: i64,
-    start_time: Option<&'a str>,
+    start_time: String,
     lines: (Option<u64>, Option<u64>, Option<u64>),
     #[serde(skip_serializing_if = "Option::is_none")]
     not_replayed: Option<&'static str>,
@@ -75,9 +75,9 @@ pub fn run(args: ReplayArgs) -> Result<(), Error> {
             };
         let pull = Pull {
             encounter_id: summary.encounter_id,
-            name: &summary.display_name,
+            name: &summary.name,
             area_id: summary.area_id,
-            start_time: summary.start_time.as_deref(),
+            start_time: summary.started_at.iso(),
             lines: (
                 summary.area_entered_line,
                 summary.event_start_line,
@@ -98,7 +98,7 @@ pub fn run(args: ReplayArgs) -> Result<(), Error> {
 fn query_replay_timers(
     log: &Path,
     session_date: NaiveDateTime,
-    summary: &EncounterSummary,
+    summary: &FinishedFight,
     loader: &AreaLoader,
     local_player_id: Option<i64>,
 ) -> Result<Result<ReplayTimers, &'static str>, Error> {
@@ -120,7 +120,7 @@ fn query_replay_timers(
         area_entered: summary.area_entered_line,
         start,
         end,
-        fight_start: summary.start_time.as_deref().and_then(|t| t.parse().ok()),
+        fight_start: Some(summary.started_at.whole_second().naive()),
         warm_from: None,
     };
     let display = TimerDisplay {

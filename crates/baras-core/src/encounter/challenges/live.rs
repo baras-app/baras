@@ -13,15 +13,16 @@ pub struct LiveChallenge<'a> {
 }
 
 /// Those with a value, in the order of the definitions
-pub(crate) fn live_challenges(enc: &CombatEncounter, difficulty_id: i64, now: NaiveDateTime) -> Vec<LiveChallenge<'_>> {
+pub(crate) fn live_challenges(enc: &CombatEncounter, now: NaiveDateTime) -> Vec<LiveChallenge<'_>> {
     let definitions = enc.challenges.definitions();
     enc.challenges
         .snapshot_live(now)
         .into_iter()
         .filter_map(|value| {
+            let definition = definitions.iter().find(|d| d.id == value.id)?;
             Some(LiveChallenge {
-                definition: definitions.iter().find(|d| d.id == value.id)?,
-                so_far: ChallengeSummary::of(enc, value, difficulty_id, Some(now)),
+                definition,
+                so_far: ChallengeSummary::of(enc, definition, value, Some(now)),
             })
         })
         .collect()
