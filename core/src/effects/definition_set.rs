@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use baras_types::{AbilitySelector, EffectSelector};
 
-use super::{DefId, DefinitionConfig, EffectDefinition};
+use super::{DefId, EffectDefinition, parse_effect_definitions};
 use crate::dsl::Trigger;
 
 #[derive(Debug, Clone, Default)]
@@ -83,12 +83,16 @@ impl DefinitionSet {
         files.sort();
 
         for path in files {
-            if let Ok(contents) = std::fs::read_to_string(&path)
-                && let Ok(config) = toml::from_str::<DefinitionConfig>(&contents)
-            {
-                let count = config.effects.len();
-                self.add_definitions(config.effects, false);
-                tracing::debug!(file = ?path.file_name().unwrap_or_default(), count, "Loaded effect definitions");
+            let Ok(contents) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            match parse_effect_definitions(&contents) {
+                Ok(config) => {
+                    let count = config.effects.len();
+                    self.add_definitions(config.effects, false);
+                    tracing::debug!(file = ?path.file_name().unwrap_or_default(), count, "Loaded effect definitions");
+                }
+                Err(e) => tracing::warn!(path = %path.display(), error = %e, "Skipping an effect file"),
             }
         }
     }

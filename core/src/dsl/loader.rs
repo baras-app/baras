@@ -4,8 +4,13 @@ use std::path::{Path, PathBuf};
 
 use tracing;
 
+use super::check::{Level, Problem};
 use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
-use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, LoadedBoss};
+use super::version::refuse_newer;
+use super::{
+    AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, LoadedBoss,
+    parse_boss_config,
+};
 
 #[derive(Debug, Clone)]
 pub struct BossWithPath {
@@ -52,11 +57,16 @@ pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>
     Ok(bosses)
 }
 
-pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+pub(super) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
     let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
+    parse_boss_config(&content).map_err(|e| match e {
+        DslError::Newer { .. } => format!("{}: {e}", path.display()),
+        e => format!("Failed to parse {}: {e}", path.display()),
+    })
+}
 
-    let config: BossConfig =
-        toml::from_str(&content).map_err(|e| format!("Failed to parse {}: {}", path.display(), e))?;
+pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+    let config = read_boss_config(path)?;
 
     let mut bosses = config.bosses;
     if let Some(ref area) = config.area {
@@ -75,33 +85,33 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
 }
 
 pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
-    let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
-
-    let config: BossConfig =
-        toml::from_str(&content).map_err(|e| format!("Failed to parse {}: {}", path.display(), e))?;
-
-    Ok(config.area)
+    Ok(read_boss_config(path)?.area)
 }
 
 pub fn build_area_index(dir: &Path) -> Result<AreaIndex, String> {
-    let mut index = HashMap::new();
-
-    if !dir.exists() {
-        return Ok(index);
-    }
-
-    build_area_index_recursive(dir, &mut index)?;
+    let (index, problems) = index_areas(dir)?;
+    problems.iter().for_each(Problem::log);
     Ok(index)
 }
 
-fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), String> {
+/// As [`build_area_index`], with what went wrong instead of log lines
+pub fn index_areas(dir: &Path) -> Result<(AreaIndex, Vec<Problem>), String> {
+    let mut index = HashMap::new();
+    let mut problems = Vec::new();
+    if dir.exists() {
+        index_areas_recursive(dir, &mut index, &mut problems)?;
+    }
+    Ok((index, problems))
+}
+
+fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<Problem>) -> Result<(), String> {
     let entries = fs::read_dir(dir).map_err(|e| format!("Failed to read directory {}: {}", dir.display(), e))?;
 
     for entry in entries.flatten() {
         let path = entry.path();
 
         if path.is_dir() {
-            build_area_index_recursive(&path, index)?;
+            index_areas_recursive(&path, index, problems)?;
         } else if path.extension().is_some_and(|ext| ext == "toml")
             && !path
                 .file_stem()
@@ -111,14 +121,12 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
             match load_area_config(&path) {
                 Ok(Some(area)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
                     if let Some(existing) = index.get(&area.area_id) {
-                        tracing::warn!(
-                            area_id = area.area_id,
-                            existing_name = %existing.name,
-                            existing_file = %existing.file_path.display(),
-                            new_name = %area.name,
-                            new_file = %path.display(),
-                            "Duplicate area_id detected - new file will overwrite existing"
+                        let message = format!(
+                            "area_id {} is also in {}, which this file replaces",
+                            area.area_id,
+                            existing.file_path.display()
                         );
+                        problems.push(Problem::of_file(&path, Level::Error, "duplicate-area", message));
                     }
                     index.insert(
                         area.area_id,
@@ -130,9 +138,7 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
                     );
                 }
                 Ok(_) => {} // No [area] section, or no area_id outside the area-less dummy file
-                Err(e) => {
-                    tracing::warn!(path = %path.display(), error = %e, "Failed to parse definition file");
-                }
+                Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
             }
         }
     }
@@ -141,16 +147,20 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
 }
 
 pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-
     let mut results = Vec::new();
-    load_bosses_with_paths_recursive(dir, &mut results)?;
+    let mut problems = Vec::new();
+    if dir.exists() {
+        load_bosses_with_paths_recursive(dir, &mut results, &mut problems)?;
+    }
+    problems.iter().for_each(Problem::log);
     Ok(results)
 }
 
-fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWithPath>) -> Result<(), String> {
+fn load_bosses_with_paths_recursive(
+    current_dir: &Path,
+    results: &mut Vec<BossWithPath>,
+    problems: &mut Vec<Problem>,
+) -> Result<(), String> {
     let entries =
         fs::read_dir(current_dir).map_err(|e| format!("Failed to read directory {}: {}", current_dir.display(), e))?;
 
@@ -158,7 +168,7 @@ fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWi
         let path = entry.path();
 
         if path.is_dir() {
-            load_bosses_with_paths_recursive(&path, results)?;
+            load_bosses_with_paths_recursive(&path, results, problems)?;
         } else if path.extension().is_some_and(|ext| ext == "toml") {
             match load_bosses_from_file(&path) {
                 Ok(file_bosses) => {
@@ -177,9 +187,7 @@ fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWi
                         });
                     }
                 }
-                Err(e) => {
-                    tracing::warn!(error = %e, "Failed to load boss file with paths");
-                }
+                Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
             }
         }
     }
@@ -202,18 +210,14 @@ pub fn save_bosses_to_file_with_area(
     path: &Path,
     area: Option<AreaConfig>,
 ) -> Result<(), String> {
-    let resolved_area = area.or_else(|| {
-        if path.exists() {
-            fs::read_to_string(path)
-                .ok()
-                .and_then(|content| toml::from_str::<BossConfig>(&content).ok())
-                .and_then(|config| config.area)
-        } else {
-            None
-        }
-    });
+    let on_disk = fs::read_to_string(path).ok();
+    if let Some(content) = &on_disk {
+        refuse_newer(content).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    let resolved_area = area.or_else(|| parse_boss_config(on_disk.as_deref()?).ok()?.area);
 
     let config = BossConfig {
+        version: ENCOUNTER_DSL_VERSION,
         area: resolved_area,
         bosses: bosses.to_vec(),
     };
@@ -262,9 +266,21 @@ pub fn load_bosses_with_custom_legacy(
     user_dir: Option<&Path>,
     legacy: bool,
 ) -> Result<Vec<BossEncounterDefinition>, String> {
+    let (bosses, problems) = load_merged(file_path, user_dir, legacy)?;
+    problems.iter().for_each(Problem::log);
+    Ok(bosses)
+}
+
+/// As [`load_bosses_with_custom_legacy`], with the overlays that were skipped instead of log lines
+pub fn load_merged(
+    file_path: &Path,
+    user_dir: Option<&Path>,
+    legacy: bool,
+) -> Result<(Vec<BossEncounterDefinition>, Vec<Problem>), String> {
+    let mut problems = Vec::new();
     let mut bosses = load_bosses_from_file(file_path)?;
     let replaced = match legacy {
-        true => replace_with_legacy(&mut bosses, file_path),
+        true => replace_with_legacy(&mut bosses, file_path, &mut problems),
         false => Vec::new(),
     };
 
@@ -277,10 +293,12 @@ pub fn load_bosses_with_custom_legacy(
     });
 
     if !is_user_file && let Some(user_dir) = user_dir {
-        let custom = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p));
+        let custom = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p, &mut problems));
         let legacy_custom = match replaced.is_empty() {
             true => None,
-            false => find_user_file(file_path, user_dir, LEGACY_CUSTOM_SUFFIX).and_then(|p| load_custom(&p)),
+            false => {
+                find_user_file(file_path, user_dir, LEGACY_CUSTOM_SUFFIX).and_then(|p| load_custom(&p, &mut problems))
+            }
         };
         let edits: Vec<_> = custom
             .into_iter()
@@ -293,13 +311,13 @@ pub fn load_bosses_with_custom_legacy(
         }
     }
 
-    Ok(bosses)
+    Ok((bosses, problems))
 }
 
-fn load_custom(path: &Path) -> Option<Vec<BossEncounterDefinition>> {
+fn load_custom(path: &Path, problems: &mut Vec<Problem>) -> Option<Vec<BossEncounterDefinition>> {
     load_bosses_from_file(path)
         .inspect(|b| tracing::info!(count = b.len(), path = %path.display(), "Merging custom boss definitions"))
-        .inspect_err(|e| tracing::warn!(path = %path.display(), error = %e, "Failed to load custom boss file"))
+        .map_err(|e| problems.push(Problem::of_file(path, Level::Error, "unreadable", e)))
         .ok()
 }
 

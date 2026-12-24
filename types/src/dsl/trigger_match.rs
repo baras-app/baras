@@ -355,55 +355,6 @@ impl Trigger {
         }
     }
 
-    /// Shield triggers run on the emitted `GameSignal`s; time-based CombatStart/TimeElapsed emit none and would never
-    /// fire
-    pub fn contains_unsupported_for_shields(&self) -> Option<&'static str> {
-        match self {
-            Self::CombatStart => Some("combat_start"),
-            Self::TimeElapsed { .. } => Some("time_elapsed"),
-            Self::ChargesChanged { .. } => Some("charges_changed"),
-            Self::SelfChargesChanged { .. } => Some("self_charges_changed"),
-            Self::ResourceSpent { .. } => Some("resource_spent"),
-            Self::KillingBlow => Some("killing_blow"),
-            Self::HealingDealt { .. } => Some("healing_dealt"),
-            Self::AnyOf { conditions } => conditions.iter().find_map(|c| c.contains_unsupported_for_shields()),
-            _ => None,
-        }
-    }
-
-    /// `TargetSet`, `TimeElapsed` and charge triggers only work for timers/modifiers
-    pub fn contains_unsupported_for_counters_phases(&self) -> Option<&'static str> {
-        match self {
-            Self::TargetSet { .. } => Some("target_set"),
-            Self::TimeElapsed { .. } => Some("time_elapsed"),
-            Self::ChargesChanged { .. } => Some("charges_changed"),
-            Self::SelfChargesChanged { .. } => Some("self_charges_changed"),
-            Self::ResourceSpent { .. } => Some("resource_spent"),
-            Self::KillingBlow => Some("killing_blow"),
-            Self::HealingDealt { .. } => Some("healing_dealt"),
-            Self::AnyOf { conditions } => conditions
-                .iter()
-                .find_map(|c| c.contains_unsupported_for_counters_phases()),
-            _ => None,
-        }
-    }
-
-    pub fn contains_unsupported_for_victory(&self) -> Option<&'static str> {
-        match self {
-            Self::TimeElapsed { .. } => Some("time_elapsed"),
-            Self::TimerExpires { .. } => Some("timer_expires"),
-            Self::TimerStarted { .. } => Some("timer_started"),
-            Self::TimerCanceled { .. } => Some("timer_canceled"),
-            Self::ChargesChanged { .. } => Some("charges_changed"),
-            Self::SelfChargesChanged { .. } => Some("self_charges_changed"),
-            Self::ResourceSpent { .. } => Some("resource_spent"),
-            Self::KillingBlow => Some("killing_blow"),
-            Self::HealingDealt { .. } => Some("healing_dealt"),
-            Self::AnyOf { conditions } => conditions.iter().find_map(|c| c.contains_unsupported_for_victory()),
-            _ => None,
-        }
-    }
-
     pub fn contains_combat_end(&self) -> bool {
         match self {
             Self::CombatEnd => true,

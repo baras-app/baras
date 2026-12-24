@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct MapRect {
     pub min_x: f32,
     pub max_x: f32,
@@ -11,6 +12,7 @@ pub struct MapRect {
 /// Overlapping entries: the replay shows the one holding most of the raid, earliest on a tie. Stacked floors differ by
 /// `min_z`/`max_z`
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct MapDefinition {
     /// File name under a `maps/` definitions directory
     pub image: String,

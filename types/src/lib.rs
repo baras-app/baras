@@ -4,12 +4,15 @@ pub mod frame_style;
 pub mod history;
 pub mod metric_template;
 pub mod preview;
+#[cfg(feature = "schema")]
+pub mod schema;
 pub mod serde_defaults;
 
 mod appearance;
 mod audio;
 mod commands;
 mod config;
+mod discipline;
 mod display;
 mod dsl;
 mod overlay;
@@ -23,6 +26,7 @@ pub use appearance::*;
 pub use audio::*;
 pub use commands::*;
 pub use config::*;
+pub use discipline::{Class, Discipline, DisciplineFilter};
 pub use display::*;
 pub use dsl::*;
 pub use frame_style::{BarTrack, FrameStyle, FrameStyleOverride};

@@ -7,7 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::BossEncounterDefinition;
+use super::check::{Level, Problem};
 use super::loader::{find_custom_file, load_bosses_from_file};
+use super::version::refuse_newer;
 
 pub(super) const LEGACY_SUFFIX: &str = ".legacy.toml";
 pub(super) const LEGACY_CUSTOM_SUFFIX: &str = ".legacy_custom.toml";
@@ -19,14 +21,18 @@ pub(super) fn legacy_path(file_path: &Path) -> Option<PathBuf> {
     Some(file_path.with_file_name(format!("{stem}{LEGACY_SUFFIX}"))).filter(|p| p.exists())
 }
 
-pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_path: &Path) -> Vec<String> {
+pub(super) fn replace_with_legacy(
+    bosses: &mut [BossEncounterDefinition],
+    file_path: &Path,
+    problems: &mut Vec<Problem>,
+) -> Vec<String> {
     let Some(legacy_path) = legacy_path(file_path) else {
         return Vec::new();
     };
     let legacy = match load_bosses_from_file(&legacy_path) {
         Ok(legacy) => legacy,
         Err(e) => {
-            tracing::warn!(path = %legacy_path.display(), error = %e, "Failed to load legacy boss file");
+            problems.push(Problem::of_file(&legacy_path, Level::Error, "unreadable", e));
             return Vec::new();
         }
     };
@@ -128,6 +134,7 @@ fn collect_legacy_files(dir: &Path, out: &mut Vec<PathBuf>) {
 fn move_legacy_edits(custom: &Path, ids: &[String]) -> Result<bool, String> {
     let io = |e: std::io::Error| format!("{}: {e}", custom.display());
     let content = fs::read_to_string(custom).map_err(io)?;
+    refuse_newer(&content).map_err(|e| format!("{}: {e}", custom.display()))?;
     let mut table: toml::Table = toml::from_str(&content).map_err(|e| format!("{}: {e}", custom.display()))?;
     let Some(toml::Value::Array(bosses)) = table.remove("boss") else {
         return Ok(false);
@@ -149,8 +156,15 @@ fn move_legacy_edits(custom: &Path, ids: &[String]) -> Result<bool, String> {
     }
     let legacy_custom = custom.with_file_name(file_name.replace("_custom.toml", LEGACY_CUSTOM_SUFFIX));
     let mut old: toml::Table = match fs::read_to_string(&legacy_custom) {
-        Ok(content) => toml::from_str(&content).map_err(|e| format!("{}: {e}", legacy_custom.display()))?,
-        Err(_) => toml::Table::new(),
+        Ok(content) => {
+            refuse_newer(&content).map_err(|e| format!("{}: {e}", legacy_custom.display()))?;
+            toml::from_str(&content).map_err(|e| format!("{}: {e}", legacy_custom.display()))?
+        }
+        Err(_) => table
+            .get("version")
+            .map(|v| ("version".to_string(), v.clone()))
+            .into_iter()
+            .collect(),
     };
     let mut merged = match old.remove("boss") {
         Some(toml::Value::Array(bosses)) => bosses,

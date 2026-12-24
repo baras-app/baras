@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Condition, CounterCondition, Trigger};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct PhaseDefinition {
     /// Auto-generated from name if empty
     pub id: String,
@@ -42,5 +43,6 @@ pub struct PhaseDefinition {
 
     /// Empty = all. Skipped elsewhere, so timers conditioned on this phase don't fire there either
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
 }

@@ -30,6 +30,21 @@ fn an_unreadable_file_refuses_the_edit() {
 }
 
 #[test]
+fn a_file_from_a_newer_version_is_never_written() {
+    let dir = temp("newer");
+    let path = dir.join("op_custom.toml");
+    let content = format!(
+        "version = {}\n\n[boss]\nrev = {{ name = \"Rev\" }}\n",
+        crate::dsl::ENCOUNTER_DSL_VERSION + 1
+    );
+    fs::write(&path, &content).unwrap();
+    assert!(load_bosses_for_edit(&path).unwrap_err().contains("newer version"));
+    assert!(crate::dsl::save_bosses_to_file(&[], &path).is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), content);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_file_with_a_dynamic_timer_conflict_still_opens_for_editing() {
     let dir = temp("conflict");
     let path = dir.join("op_custom.toml");

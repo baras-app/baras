@@ -6,6 +6,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum AreaType {
     #[default]
@@ -36,6 +37,7 @@ impl AreaType {
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossEncounterDefinition {
     pub id: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -62,6 +64,7 @@ pub struct BossEncounterDefinition {
 
     /// Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     #[serde(default, alias = "entity", skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<EntityDefinition>,
@@ -113,6 +116,7 @@ pub struct BossEncounterDefinition {
 
     /// Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub victory_trigger_difficulties: Vec<String>,
 
     /// Nobody standing is a wipe whatever fired (Ultimate Hunter casts a raid kill at his floor). Off where a raid may

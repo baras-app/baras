@@ -15,6 +15,7 @@ use serde::Serialize;
 use super::BossTimerDefinition;
 use super::legacy::{LEGACY_CUSTOM_SUFFIX, LEGACY_SUFFIX, legacy_path};
 use super::loader::{find_custom_file, find_user_file, load_bosses_from_file};
+use super::version::refuse_newer;
 use crate::timers::history::{TimerHistory, preference_values, structural_hash};
 use crate::timers::{TimerPreference, TimerPreferences, boss_timer_key};
 
@@ -224,6 +225,7 @@ fn split_file(
     history: &TimerHistory,
 ) -> Result<(String, FileSplit), String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    refuse_newer(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut table: toml::Table = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut split = FileSplit::default();
     let Some(toml::Value::Array(entries)) = table.get_mut("boss") else {

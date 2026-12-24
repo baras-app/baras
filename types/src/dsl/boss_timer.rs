@@ -4,6 +4,7 @@ use crate::{AlertTrigger, AudioConfig, Condition, CounterCondition, TimerDisplay
 
 /// Core fills in the area and boss from the parent encounter for its runtime `TimerDefinition`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossTimerDefinition {
     /// Auto-generated from name if empty
     pub id: String,
@@ -59,10 +60,12 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counter_condition: Option<CounterCondition>,
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_empty_vec")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
 
     /// None = all sizes
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(with = "Option<crate::schema::GroupSize>"))]
     pub group_size: Option<u8>,
     #[serde(
         default = "crate::serde_defaults::default_true",
@@ -99,6 +102,10 @@ pub struct BossTimerDefinition {
         alias = "display_target",
         deserialize_with = "crate::deserialize_display_targets"
     )]
+    #[cfg_attr(
+        feature = "schema",
+        schemars(with = "crate::schema::OneOrMany<crate::TimerDisplayTarget>")
+    )]
     pub display_targets: Vec<TimerDisplayTarget>,
 
     // ─── Audio ───────────────────────────────────────────────────────────────
@@ -116,6 +123,7 @@ pub struct BossTimerDefinition {
 
     /// Populated from preferences, not saved to TOML
     #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::RoleName>"))]
     pub roles: Vec<String>,
 
     /// Display only: a model-driven timer may not drive phases, counters or conditions

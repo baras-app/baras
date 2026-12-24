@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 /// Matching lives in core since it needs runtime types
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum EntityFilter {
     LocalPlayer,

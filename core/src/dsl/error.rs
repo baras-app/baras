@@ -1,7 +1,13 @@
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-pub(crate) enum DslError {
+pub enum DslError {
+    #[error("made for a newer version of BARAS (format {version}, this one reads up to {supported}); update to use it")]
+    Newer { version: u32, supported: u32 },
+
+    #[error(transparent)]
+    Parse(#[from] toml::de::Error),
+
     #[error(
         "timer '{timer}' of boss '{boss}' uses wait_for_ability: it may not drive phases, counters, conditions or other timers, nor start or end on other timers"
     )]

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{PhaseDefinition, PhaseDefinitionExt};
+use super::{ENCOUNTER_DSL_VERSION, PhaseDefinition, PhaseDefinitionExt, first_version};
 use crate::combat_log::Position;
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
 use crate::game_data::{Difficulty, Role};
@@ -15,6 +15,7 @@ pub use baras_types::{
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct AreaConfig {
     pub name: String,
 
@@ -43,8 +44,10 @@ pub struct AreaConfig {
 /// Fires once per area visit when any player's position satisfies every constraint, regardless of
 /// each constraint's `entity` field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OperationTimerStart {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<baras_types::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     pub position: Vec<PositionConstraint>,
 }
@@ -60,8 +63,10 @@ impl OperationTimerStart {
 /// Trash combat ends when one of `final_kills` dies and the only live NPCs left
 /// are `lingering` ones (NPCs the raid leaves alive that hold it in combat).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct TrashCombatEnd {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<baras_types::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     pub final_kills: Vec<i64>,
     pub lingering: Vec<i64>,
@@ -74,13 +79,27 @@ impl TrashCombatEnd {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossConfig {
+    #[serde(default = "first_version")]
+    pub version: u32,
+
     #[serde(default)]
     pub area: Option<AreaConfig>,
 
     #[serde(default, rename = "boss")]
     pub bosses: Vec<BossEncounterDefinition>,
+}
+
+impl Default for BossConfig {
+    fn default() -> Self {
+        Self {
+            version: ENCOUNTER_DSL_VERSION,
+            area: None,
+            bosses: Vec::new(),
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -187,7 +206,7 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
     }
 }
 
-fn strip_group_size_suffix(key: &str) -> &str {
+pub(super) fn strip_group_size_suffix(key: &str) -> &str {
     for suffix in ["_8", "_16", "_4"] {
         if let Some(base) = key.strip_suffix(suffix)
             && matches!(base, "story" | "veteran" | "master")
@@ -198,7 +217,7 @@ fn strip_group_size_suffix(key: &str) -> &str {
     key
 }
 
-fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
+pub(super) fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
     let mut found: Option<u8> = None;
     for d in difficulties {
         for (suffix, size) in [("_8", 8u8), ("_16", 16), ("_4", 4)] {
