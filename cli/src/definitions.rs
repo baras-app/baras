@@ -1,6 +1,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use baras_core::engine::DefinitionsError;
+use baras_core::{Effects, Encounters};
 use sha2::{Digest, Sha256};
 
 use crate::LogArgs;
@@ -8,9 +10,7 @@ use crate::check;
 use crate::error::CliError;
 
 pub struct Definitions {
-    #[allow(dead_code)] // read by parse_log
     pub folder: PathBuf,
-    #[allow(dead_code)]
     pub user_folder: Option<PathBuf>,
     /// Over the paths and contents of every definition file
     pub hash: String,
@@ -39,6 +39,28 @@ impl Definitions {
             user_folder,
             hash,
         })
+    }
+
+    pub fn encounters(&self) -> Result<Encounters, DefinitionsError> {
+        let encounters = Encounters::folder(self.folder.join("encounters"))?;
+        match self.user("encounters") {
+            Some(user) => encounters.and_folder(user),
+            None => Ok(encounters),
+        }
+    }
+
+    pub fn effects(&self) -> Result<Effects, DefinitionsError> {
+        let effects = Effects::folder(self.folder.join("effects"))?;
+        match self.user("effects") {
+            Some(user) => effects.and_folder(user),
+            None => Ok(effects),
+        }
+    }
+
+    /// One's own can be of one kind only
+    fn user(&self, kind: &str) -> Option<PathBuf> {
+        let folder = self.user_folder.as_ref()?.join(kind);
+        folder.is_dir().then_some(folder)
     }
 }
 

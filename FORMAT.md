@@ -4,7 +4,7 @@ BARAS reads the combat logs of Star Wars: The Old Republic. `baras-cli` runs its
 language can read: Parquet for the events, JSON for the fights. You need no Rust and no parser of your own.
 
 > **Status:** `check` and `schema` work. `parse` and `cut` accept their options but stop with "not available yet" until
-> the engine's event loop is split out. `live` is not there yet either. `killing_blow` is always `null` for now.
+> the engine's event loop is split out. `live` works, except for `--serve`. `killing_blow` is always `null` for now.
 
 ## Quick start
 
@@ -38,10 +38,11 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 | --- | --- |
 | `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log |
 | `cut <log> --pull <n> --out <file or folder>` | Writes one pull as a log of its own |
+| `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
 | `check <file or folder>` | Reports mistakes in definition files |
 | `schema encounter` or `schema effect` | Prints the JSON Schema of a definition file, for editor completion |
 
-Options of `parse` and `cut`:
+Options of `parse`, `cut` and `live` (`--date` and `--names` there only with `--replay`):
 
 | Option | Meaning |
 | --- | --- |
@@ -57,6 +58,15 @@ Options of `parse` only:
 | `--with events,fights,signals` | What to write. Default: `events,fights` |
 | `--threads <n>` | Default: one per core |
 | `--max-bytes <n>` | Refuses larger logs. For servers that take uploads |
+
+Options of `live` only:
+
+| Option | Meaning |
+| --- | --- |
+| `--log-dir <folder>` | Where the game writes its logs. Default: the game's own folder |
+| `--replay <log>` | Plays an old log as if the game were writing it now, with its pauses, and stops at its end |
+| `--speed <n>` | How much faster than the game to replay. Default: 1 |
+| `--with fights,encounters,effects,signals,cues` | What to send. Default: all of it |
 
 The program never reads the BARAS app's settings. It exits with 0 when everything worked, 1 when something failed and
 2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
@@ -187,6 +197,54 @@ left out when there is none. A death on the run back or in the seconds after a f
 - `percent` is rounded up and sent once per whole percent: 50 is the moment "below 50%" becomes true, 0 is dead.
 - `kind` is `player`, `npc`, `companion` or `unknown`.
 - `combat_ended` has the time the fight ended, which can be earlier than lines before it. Sort by `t` if you need order.
+
+## Live
+
+`baras-cli live` prints one JSON object per line, in UTF-8, until you stop it. It follows the newest log in the folder
+and goes over to a newer one when the game starts it. The folder may still be empty. Notes and errors go to standard
+error. When your program closes the pipe, `live` ends by itself, with exit code 0, at its next message.
+
+```python
+import json, subprocess
+
+live = subprocess.Popen(["baras-cli", "live", "--with", "encounters"], stdout=subprocess.PIPE, encoding="utf-8")
+for line in live.stdout:
+    message = json.loads(line)
+    if message["type"] == "timers":
+        print([(bar["name"], bar["remaining_secs"]) for bar in message["timers"]])
+```
+
+| `type` | Field | Sent |
+| --- | --- | --- |
+| `fight` | `fight`: the fight going on, or `null` | When it starts, ends or changes boss or phase, else at most twice a second |
+| `timers` | `timers`: every bar on screen, soonest first | When a bar comes, goes, moves or changes state |
+| `effects` | `effects`: every buff, debuff and cooldown shown | When one comes, goes, is refreshed or changes stacks |
+| `signal` | `signal`: an object as in [signals.ndjson](#signalsndjson), never with a `pull` | When it happens |
+| `cue` | `cue`: something to say, play or show | When it is due |
+
+`fight`, `timers` and `effects` are always the whole state: replace what you had. The first messages give the state as it
+is, also in the middle of a fight, starting with the signals `local_player`, `area_entered` and `discipline_changed` for
+what is known by then. The same three state messages come again when a new log starts.
+
+```json
+{"type":"timers","timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}]}
+{"type":"cue","cue":{"source":"timer","id":"bestia_swelling_despair","action":{"type":"countdown","seconds":3},"text":"3"}}
+{"type":"fight","fight":null}
+```
+
+- **Seconds left** are those at the moment of the message. Count down yourself: no message comes only because time
+  passed. With `--speed 2` a bar with 10 seconds left ends in 5.
+- **Timers**: `id` and `target` together identify a bar. `state` is `running`, `held` (at zero, waiting for the boss) or
+  `canceled`.
+- **Effects**: `id`, `source` and `target` together identify one. `remaining_secs` is `null` when only the log can end
+  it. `ready` is a cooldown that is up again.
+- **Cues**: `action` is `countdown` with `seconds`, `sound` with a `file` (`null`: speak the text) or `show_text` with a
+  `color`. `text` is always there, for text to speech. A text that counts down is sent once.
+- **Fight**: `encounter_id`, `elapsed_secs`, `boss_id`, `boss_name`, `phase`, `phase_name`, `bosses` with `hp` and
+  `max_hp`, and `players` with the fields of `summary.json`, up to now. Ids start again with each log.
+- Bosses, phases and timers need `encounters` in `--with`, buffs need `effects`. Without them the program starts faster
+  and uses less memory.
+- Colors are red, green, blue and opacity, 0-255.
 
 ## Parquet columns
 
