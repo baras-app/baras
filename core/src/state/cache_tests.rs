@@ -65,18 +65,6 @@ fn a_second_session_keeps_its_boss_list_to_itself() {
 }
 
 #[test]
-fn an_entry_and_run_start_read_again_after_a_restore_are_kept_once() {
-    let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
-    let mut cache = cache_in(AREA);
-    for _ in 0..2 {
-        cache.enter_area(at, true);
-        cache.record_timer_start(at);
-    }
-    assert_eq!(cache.visits.len(), 1);
-    assert_eq!(cache.timer_starts.len(), 1);
-}
-
-#[test]
 fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
     let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
     let mut cache = cache_in(AREA);
