@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::{NaiveDateTime, TimeDelta};
 
 use super::{AreaLoader, Encounters, TimerScope};
-use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger};
+use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::Lifecycle;
 use crate::state::SessionCache;
@@ -163,7 +163,8 @@ fn reads_timers(boss: &BossEncounterDefinition) -> bool {
 fn combat_times(bosses: &[LoadedBoss]) -> Vec<f32> {
     fn collect(trigger: &Trigger, times: &mut Vec<f32>) {
         match trigger {
-            Trigger::TimeElapsed { secs } => times.push(*secs),
+            // One that never comes would hide every later one
+            Trigger::TimeElapsed { secs } if secs.is_finite() => times.push(seconds::bounded(*secs)),
             Trigger::AnyOf { conditions } => conditions.iter().for_each(|branch| collect(branch, times)),
             _ => {}
         }

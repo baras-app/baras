@@ -13,6 +13,14 @@ pub enum DslError {
     )]
     DynamicTimerFeedsState { boss: String, timer: String },
 
+    #[error("{item}: {field} = {value} {reason}")]
+    BadNumber {
+        item: String,
+        field: String,
+        value: f32,
+        reason: &'static str,
+    },
+
     #[error("failed to serialize configuration")]
     Serialize(#[from] toml::ser::Error),
 }

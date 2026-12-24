@@ -15,6 +15,7 @@ mod loaded_boss;
 mod loader;
 mod phase;
 mod placeholders;
+pub(crate) mod seconds;
 mod timer_prefs_migration;
 pub mod triggers;
 mod version;

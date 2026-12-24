@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use super::check::refuse_bad_bosses;
 use super::{BossConfig, DslError};
 
 /// Raised for renames, removals, new trigger types and any new field that narrows when something fires
@@ -34,6 +35,13 @@ pub(crate) fn refuse_newer(content: &str) -> Result<(), DslError> {
 }
 
 pub fn parse_boss_config(content: &str) -> Result<BossConfig, DslError> {
+    let config = parse_unchecked(content)?;
+    refuse_bad_bosses(&config.bosses)?;
+    Ok(config)
+}
+
+/// With whatever numbers it holds
+pub(crate) fn parse_unchecked(content: &str) -> Result<BossConfig, DslError> {
     match toml::from_str::<BossConfig>(content) {
         Ok(config) if config.version > ENCOUNTER_DSL_VERSION => Err(DslError::Newer {
             version: config.version,
