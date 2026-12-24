@@ -219,7 +219,7 @@ pub fn run() {
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
 
-    baras_core::context::environment::init(std::env::args().skip(1));
+    baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     // Guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();

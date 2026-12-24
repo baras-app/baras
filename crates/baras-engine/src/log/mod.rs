@@ -1,27 +1,32 @@
-mod date;
+mod combat_event;
+pub(crate) mod date;
+mod dropped;
 mod error;
 mod events;
 mod folder;
 mod follower;
 mod live_clock;
 mod newest;
+mod parser;
 mod source;
 
 use std::io;
 use std::path::PathBuf;
 
-use crate::combat_log::{HiddenNames, HideNames, LogParser};
-
+pub use combat_event::*;
 pub use date::{LogDate, log_started_at};
+pub use dropped::DroppedLines;
 pub use error::LogError;
 pub use events::Events;
 pub use folder::default_folder;
 pub use follower::{Follower, LogLine, Position, Read};
 pub use live_clock::LiveClock;
+pub use parser::{HiddenNames, HideNames, LogParser, line_time, player_ids};
 pub use source::{Lines, lines, without_ending};
 
 pub(crate) use date::from_game_name;
 pub(crate) use newest::{game_log_started, newest_log};
+pub(crate) use parser::MAX_LINE_BYTES;
 pub(crate) use source::map;
 use source::{Held, Source};
 

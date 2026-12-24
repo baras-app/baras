@@ -1,4 +1,4 @@
-use baras_core::game_data::MIRROR_ABILITIES;
+use baras_engine::game_data::MIRROR_ABILITIES;
 use baras_types::MirrorAbility;
 
 /// A list because integer map keys don't survive the JSON → JS object round trip.

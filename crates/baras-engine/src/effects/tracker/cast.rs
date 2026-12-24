@@ -16,7 +16,7 @@ impl EffectTracker {
         timestamp: NaiveDateTime,
         encounter: &crate::encounter::CombatEncounter,
     ) {
-        let ability_name_str = crate::context::resolve(ability_name);
+        let ability_name_str = crate::intern::resolve(ability_name);
 
         let matching_defs: Vec<_> = self
             .definitions
@@ -145,7 +145,7 @@ impl EffectTracker {
         encounter: &crate::encounter::CombatEncounter,
         trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {
-        let ability_name_str = crate::context::resolve(ability_name);
+        let ability_name_str = crate::intern::resolve(ability_name);
 
         let matching_defs: Vec<_> = self
             .definitions

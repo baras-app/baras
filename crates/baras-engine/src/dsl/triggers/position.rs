@@ -6,7 +6,7 @@ pub use baras_types::{PositionAxis, PositionConstraint, PositionEntity, Position
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat_log::Position;
+    use baras_types::Position;
 
     fn pos(x: f32, y: f32, z: f32) -> Option<Position> {
         Some(Position { x, y, z, facing: 0.0 })

@@ -10,7 +10,7 @@ description = "Shared configuration types for BARAS"
 schema = ["dep:schemars"]
 
 [dependencies]
-schemars = { version = "1", optional = true }
+schemars = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::{ENCOUNTER_DSL_VERSION, PhaseDefinition, PhaseDefinitionExt, first_version};
-use crate::combat_log::Position;
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
 use crate::game_data::Difficulty;
+use baras_types::Position;
 
 pub use baras_types::{
     AreaType, BossEncounterDefinition, BossTimerDefinition, EncounterItem, EncounterItemKind, EntityDefinition,

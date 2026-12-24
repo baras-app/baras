@@ -1,9 +1,9 @@
-use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::resolve;
 use crate::encounter::{lifecycle, pvp, revives};
 use crate::game_data::effect_id;
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::intern::resolve;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 use super::{check_all_players_dead, set_entity_death, track_event_entities};
 

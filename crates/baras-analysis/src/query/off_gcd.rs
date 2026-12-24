@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::game_data::{is_conditional_off_gcd, is_off_gcd};
+use baras_engine::game_data::{is_conditional_off_gcd, is_off_gcd};
 
 /// Pressed this soon after the previous GCD press, it was woven, not a GCD
 const WEAVE_SECS: f32 = 1.0;

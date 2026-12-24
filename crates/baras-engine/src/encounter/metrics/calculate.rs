@@ -1,9 +1,9 @@
 use chrono::NaiveDateTime;
 
-use crate::context::resolve;
 use crate::encounter::CombatEncounter;
 use crate::encounter::roster::PlayerInfo;
 use crate::game_data::Discipline;
+use crate::intern::resolve;
 
 use super::EntityMetrics;
 

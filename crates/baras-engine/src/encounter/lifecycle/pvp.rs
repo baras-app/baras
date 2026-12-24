@@ -1,11 +1,11 @@
 use chrono::NaiveDateTime;
 
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::encounter::{PvpFaction, metrics, roster};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
 
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 use super::{EndReason, end_combat};
 

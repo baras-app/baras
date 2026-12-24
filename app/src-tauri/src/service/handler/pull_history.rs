@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use baras_core::context::AppConfigExt;
+use baras_core::config::AppConfigExt;
 use baras_core::history::now_iso;
 use baras_types::history::{
     HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,

@@ -6,14 +6,13 @@
 
 mod backfill;
 
-use baras_core::combat_log::{CombatEvent, LogParser};
-use baras_core::context::parse_log_filename;
-use baras_core::dsl::{AreaIndex, build_area_index, load_area_definitions};
-use baras_core::engine::{Checkpoint, Encounters, Engine, Opening, TimerScope};
+use baras_analysis::storage::{FinishedPull, PullRecorder};
 use baras_core::history::entry_before;
-use baras_core::log::{LogDate, Position};
-use baras_core::storage::{FinishedPull, PullRecorder};
+use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
+use baras_engine::dsl::{AreaIndex, build_area_index, load_area_definitions};
+use baras_engine::log::{LogDate, LogParser, Position};
+use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope};
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
 use memmap2::Mmap;
@@ -199,7 +198,7 @@ fn parse_file(
 
     // Rejected lines are rare: find them in a second pass only when some were dropped
     if events.len() < line_ranges.len() {
-        let mut dropped = baras_core::DroppedLines::default();
+        let mut dropped = baras_engine::log::DroppedLines::default();
         for (idx, &(start, end)) in line_ranges.iter().enumerate() {
             let (line, _, _) = WINDOWS_1252.decode(&bytes[start..end]);
             if parser.parse_line(idx as u64 + 1, &line).is_none() {

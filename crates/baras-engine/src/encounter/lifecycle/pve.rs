@@ -1,11 +1,11 @@
 use chrono::NaiveDateTime;
 
-use crate::combat_log::CombatEvent;
 use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
-use crate::state::SessionCache;
+use crate::log::CombatEvent;
+use crate::session::SessionCache;
 
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 use super::{
     EncounterState, EndReason, due_timeout, end_combat, forget_corrected_exit, open_grace_window, open_with, pvp,
@@ -293,7 +293,7 @@ fn exit_or_open_grace(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, t
 
 /// `[area.combat_end]`: the final kill died and only lingering NPCs are left alive.
 fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
-    use crate::combat_log::EntityType;
+    use crate::log::EntityType;
 
     if event.effect.effect_id != effect_id::DEATH {
         return false;

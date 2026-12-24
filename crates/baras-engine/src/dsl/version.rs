@@ -24,7 +24,7 @@ pub(crate) fn newer_version(content: &str, supported: u32) -> Option<u32> {
         .filter(|v| *v > supported)
 }
 
-pub(crate) fn refuse_newer(content: &str) -> Result<(), DslError> {
+pub fn refuse_newer(content: &str) -> Result<(), DslError> {
     match newer_version(content, ENCOUNTER_DSL_VERSION) {
         Some(version) => Err(DslError::Newer {
             version,

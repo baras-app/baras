@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::{BestOccurrence, PullChallenge, challenge_is_neutral};
 
-use crate::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
-use crate::encounter::summary::ChallengeSummary;
+use baras_engine::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
+use baras_engine::encounter::summary::ChallengeSummary;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeLine {
@@ -23,8 +23,8 @@ pub struct ChallengeLine {
     pub occurrences: Vec<OccurrenceLine>,
     /// Off for call-out challenges, kept out of the personal bests
     #[serde(
-        default = "crate::serde_defaults::default_true",
-        skip_serializing_if = "crate::serde_defaults::is_true"
+        default = "baras_types::serde_defaults::default_true",
+        skip_serializing_if = "baras_types::serde_defaults::is_true"
     )]
     pub personal_best: bool,
 }

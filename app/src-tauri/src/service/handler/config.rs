@@ -1,4 +1,5 @@
-use baras_core::context::{AppConfig, AppConfigExt};
+use baras_core::config::AppConfigExt;
+use baras_types::AppConfig;
 use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;

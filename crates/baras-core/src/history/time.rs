@@ -3,7 +3,7 @@
 
 use chrono::NaiveDateTime;
 
-use crate::encounter::summary::FinishedFight;
+use baras_engine::encounter::summary::FinishedFight;
 
 pub(crate) const ISO: &str = "%Y-%m-%dT%H:%M:%S";
 

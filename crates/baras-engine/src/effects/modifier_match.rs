@@ -4,7 +4,7 @@
 use baras_types::{ChargeDirection, Trigger};
 use chrono::NaiveDateTime;
 
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 /// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
 pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
@@ -78,7 +78,7 @@ pub(super) fn collect_hits(
                             if *source_id != eid {
                                 return false;
                             }
-                            let name = crate::context::resolve(*ability_name);
+                            let name = crate::intern::resolve(*ability_name);
                             abilities.is_empty() || abilities.iter().any(|a| a.matches(*ability_id as u64, Some(name)))
                         } else {
                             false
@@ -115,7 +115,7 @@ pub(super) fn collect_hits(
                             if holder != eid {
                                 return false;
                             }
-                            let name = crate::context::resolve(*ability_name);
+                            let name = crate::intern::resolve(*ability_name);
                             let ability_ok = abilities.is_empty()
                                 || abilities.iter().any(|a| a.matches(*ability_id as u64, Some(name)));
                             let mitigation_ok = mitigation.is_empty()
@@ -150,7 +150,7 @@ pub(super) fn collect_hits(
                             if holder != eid {
                                 return false;
                             }
-                            let name = crate::context::resolve(*ability_name);
+                            let name = crate::intern::resolve(*ability_name);
                             let ability_ok = abilities.is_empty()
                                 || abilities.iter().any(|a| a.matches(*ability_id as u64, Some(name)));
                             ability_ok && (!requires_crit || *is_crit)
@@ -180,7 +180,7 @@ pub(super) fn collect_hits(
                                 && !effects.is_empty()
                                 && effects
                                     .iter()
-                                    .any(|e| e.matches(*effect_id as u64, Some(crate::context::resolve(*effect_name))))
+                                    .any(|e| e.matches(*effect_id as u64, Some(crate::intern::resolve(*effect_name))))
                         } else {
                             false
                         }
@@ -207,7 +207,7 @@ pub(super) fn collect_hits(
                                 && !effects.is_empty()
                                 && effects
                                     .iter()
-                                    .any(|e| e.matches(*effect_id as u64, Some(crate::context::resolve(*effect_name))))
+                                    .any(|e| e.matches(*effect_id as u64, Some(crate::intern::resolve(*effect_name))))
                         } else {
                             false
                         }
@@ -233,7 +233,7 @@ pub(super) fn collect_hits(
                             if *target_id != eid {
                                 return false;
                             }
-                            let name = crate::context::resolve(*effect_name);
+                            let name = crate::intern::resolve(*effect_name);
                             let effect_ok =
                                 effects.is_empty() || effects.iter().any(|e| e.matches(*effect_id as u64, Some(name)));
                             let dir_ok = match direction {

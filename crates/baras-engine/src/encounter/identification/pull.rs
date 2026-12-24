@@ -1,6 +1,6 @@
-use crate::combat_log::{CombatEvent, EntityType};
-use crate::effect_type_id;
 use crate::encounter::CombatEncounter;
+use crate::game_data::effect_type_id;
+use crate::log::{CombatEvent, EntityType};
 
 /// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
 const TRASH_PULL_MIN_MS: i64 = 2000;

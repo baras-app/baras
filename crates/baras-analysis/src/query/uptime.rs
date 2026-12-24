@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, REMOVE_EFFECT};
 use super::windows::{WindowBuilder, merge};
 use super::*;
-use crate::game_data::is_defensive_effect;
+use baras_engine::game_data::is_defensive_effect;
 
 struct Acc {
     target_type: String,

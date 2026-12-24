@@ -1,10 +1,10 @@
-use baras_types::PvpFaction;
+use baras_types::{Position, PvpFaction};
 use hashbrown::HashMap;
 
-use crate::combat_log::Position;
-use crate::context::{GameTime, resolve};
 use crate::encounter::CombatEncounter;
 use crate::game_data::Discipline;
+use crate::game_time::GameTime;
+use crate::intern::resolve;
 
 use super::npc_state::target;
 use super::{PlayerGear, PlayerInfo, Target};

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::FightReport;
-use crate::engine::{AreaView, PlayerView};
+use baras_engine::{AreaView, PlayerView};
 
 /// summary.json
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

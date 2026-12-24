@@ -1,8 +1,8 @@
 use baras_types::PvpFaction;
 
-use crate::combat_log::EntityType;
 use crate::encounter::PlayerGear;
 use crate::game_data::Discipline;
+use crate::log::EntityType;
 
 use super::PlayerMetrics;
 

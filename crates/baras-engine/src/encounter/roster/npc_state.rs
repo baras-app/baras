@@ -1,10 +1,12 @@
 use hashbrown::HashMap;
 
-use crate::combat_log::{EntityType, Position};
-use crate::context::{GameTime, resolve};
 use crate::dsl::HpMarker;
 use crate::encounter::{CombatEncounter, mechanics};
 use crate::game_data::Discipline;
+use crate::game_time::GameTime;
+use crate::intern::resolve;
+use crate::log::EntityType;
+use baras_types::Position;
 
 use super::{ActiveShield, NpcInfo, PlayerInfo};
 

@@ -1,5 +1,5 @@
-use crate::combat_log::EntityType;
-use crate::context::{IStr, empty_istr};
+use crate::intern::{IStr, empty_istr};
+use crate::log::EntityType;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
@@ -7,7 +7,7 @@ use super::PlayerGear;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayerInfo {
-    #[serde(with = "crate::context::istr_text")]
+    #[serde(with = "crate::intern::istr_text")]
     pub name: IStr,
     pub id: i64,
     pub class_id: i64,

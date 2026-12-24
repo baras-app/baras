@@ -55,7 +55,7 @@ impl LibraryMeta {
         self.pulls.retain(|_, m| !m.is_empty());
         self.runs.retain(|_, m| !m.is_empty());
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
-        crate::atomic_write::write_atomic(&meta_path(), &bytes)
+        baras_engine::atomic_write::write_atomic(&meta_path(), &bytes)
     }
 
     pub fn log(&self, filename: &str) -> Option<&LogMeta> {

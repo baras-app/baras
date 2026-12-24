@@ -1,8 +1,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use baras_core::engine::DefinitionsError;
-use baras_core::log::LogError;
+use baras_engine::DefinitionsError;
+use baras_engine::log::LogError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {

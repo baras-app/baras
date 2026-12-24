@@ -1,9 +1,9 @@
 use baras_types::history::PullDeath;
 use chrono::NaiveDateTime;
 
-use crate::combat_log::EntityType;
-use crate::context::resolve;
 use crate::encounter::{CombatEncounter, EncounterState};
+use crate::intern::resolve;
+use crate::log::EntityType;
 
 use super::Roster;
 

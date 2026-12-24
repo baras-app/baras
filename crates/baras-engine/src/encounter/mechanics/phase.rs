@@ -2,15 +2,15 @@ use std::sync::Arc;
 
 use chrono::NaiveDateTime;
 
-use crate::combat_log::CombatEvent;
 use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
-use crate::state::SessionCache;
+use crate::log::CombatEvent;
+use crate::session::SessionCache;
 
 use super::evaluate_merged_conditions;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 #[derive(Clone, Copy)]
 enum PhaseGate {

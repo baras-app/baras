@@ -64,7 +64,7 @@ pub fn write(config_path: &Path, parsely: &ParselySettings) -> Result<(), Config
         Err(_) if creds.username.is_empty() && creds.password.is_empty() => return Ok(()),
         _ => {}
     }
-    crate::atomic_write::write_atomic(&file, text.as_bytes()).map_err(ConfigError::Write)?;
+    baras_engine::atomic_write::write_atomic(&file, text.as_bytes()).map_err(ConfigError::Write)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -76,7 +76,7 @@ pub fn write(config_path: &Path, parsely: &ParselySettings) -> Result<(), Config
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context::config::write_config;
+    use crate::config::app_config::write_config;
     use baras_types::AppConfig;
 
     fn raw(path: &Path) -> toml::Table {

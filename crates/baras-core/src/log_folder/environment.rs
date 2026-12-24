@@ -2,7 +2,7 @@
 //! in its own folder (`paths::data_dir`) and its log directory in `environment.toml`
 //! there; `config.toml` keeps Live's log directory. Every other setting is shared.
 
-use super::error::ConfigError;
+use crate::config::ConfigError;
 use baras_types::AppConfig;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -103,7 +103,7 @@ fn write_to(path: &Path, table: &mut toml::Table, cfg: &AppConfig, config_path: 
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let text = toml::to_string_pretty(&env).map_err(to_io)?;
     if std::fs::read(path).ok().as_deref() != Some(text.as_bytes()) {
-        crate::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)?;
+        baras_engine::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)?;
     }
     let live = std::fs::read_to_string(config_path)
         .ok()

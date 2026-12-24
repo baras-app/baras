@@ -1,7 +1,7 @@
 mod data;
 mod samples;
 
-use baras_core::context::AlertsOverlayConfig;
+use baras_types::AlertsOverlayConfig;
 
 pub use data::{AlertEntry, AlertsData};
 use samples::sample_alerts;

@@ -1,7 +1,7 @@
 mod data;
 mod values;
 
-use baras_core::context::{PersonalOverlayConfig, PersonalStat};
+use baras_types::{PersonalOverlayConfig, PersonalStat};
 
 pub use data::PersonalStats;
 

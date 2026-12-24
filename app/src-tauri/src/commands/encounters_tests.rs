@@ -90,8 +90,8 @@ fn own_timer_sets_no_cosmetic_preference() {
 // ─── Export / import ───────────────────────────────────────────────────────
 
 use crate::commands::timer_prefs_edit::{backup_before_import, fold_prefs_for_export, split_import};
-use baras_core::timers::history::TimerHistory;
-use baras_core::timers::{TimerPreference, boss_timer_key};
+use baras_engine::timers::history::TimerHistory;
+use baras_engine::timers::{TimerPreference, boss_timer_key};
 
 fn bundled_bosses(name: &str) -> Vec<BossEncounterDefinition> {
     load_bosses_from_file(&setup(name).0).unwrap()

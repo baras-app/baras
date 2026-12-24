@@ -1,12 +1,12 @@
 use chrono::NaiveDateTime;
 
-use crate::combat_log::EntityType;
-use crate::context::{IStr, resolve};
 use crate::dsl::triggers::matches_position_constraints;
 use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
 use crate::encounter::matching::trigger_eval::Party;
 use crate::encounter::{CombatEncounter, EncounterState};
-use crate::signal_processor::GameSignal;
+use crate::intern::{IStr, resolve};
+use crate::log::EntityType;
+use crate::signal::GameSignal;
 
 use crate::encounter::matching::matches_source_target_filters;
 use crate::timers::{TimerManager, TimerTrigger, TriggerContext};

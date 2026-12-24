@@ -1,10 +1,10 @@
 use chrono::NaiveDateTime;
 
-use crate::combat_log::CombatEvent;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::log::CombatEvent;
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 /// `event` is None for what a timer or combat time caused between two lines
 pub fn check_victory_trigger(

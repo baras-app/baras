@@ -4,9 +4,13 @@
 /// Paths from the workspace root
 const DEV_BUILD_INPUTS: &[&str] = &[
     "Cargo.lock",
-    "crates/baras-core/Cargo.toml",
-    "crates/baras-core/build.rs",
     "assets/game-data",
+    "crates/baras-engine/Cargo.toml",
+    "crates/baras-engine/build.rs",
+    "crates/baras-engine/src",
+    "crates/baras-analysis/Cargo.toml",
+    "crates/baras-analysis/src",
+    "crates/baras-core/Cargo.toml",
     "crates/baras-core/src",
     "crates/baras-types/Cargo.toml",
     "crates/baras-types/src",

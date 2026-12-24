@@ -59,7 +59,7 @@ pub(super) fn summarize(
         operation: def.map_or_else(|| first.operation.clone(), |a| a.name.clone()),
         area_id: first.area_id,
         is_flashpoint: first.is_flashpoint,
-        is_uprising: def.is_some_and(|a| a.area_type == crate::dsl::AreaType::Uprising),
+        is_uprising: def.is_some_and(|a| a.area_type == baras_types::AreaType::Uprising),
         difficulty: first.difficulty.clone(),
         tier: tier.to_string(),
         group_size: size,

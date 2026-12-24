@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::dsl::ChallengeMetric;
-use crate::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
+use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
+use baras_types::ChallengeMetric;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeReport {

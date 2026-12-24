@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 
 use super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
-use crate::context::CueState;
+use crate::cue::CueState;
 
 impl ActiveTimer {
     /// Shown through a `ShownBar` when smoothing is on (window 1 GCD unless set), else the raw forecast

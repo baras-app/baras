@@ -3,7 +3,7 @@ use baras_types::{ChannelOutcome, GcdSlot, GcdSummary, is_long_gap, quantile};
 use super::enemies::FROM_GROUP;
 use super::press_times::PressTimes;
 use super::*;
-use crate::game_data::effect_id;
+use baras_engine::game_data::effect_id;
 /// The rest of the raid dealing no damage this long is downtime (transition,
 /// untargetable boss), not the player's delay
 const RAID_QUIET_SECS: f32 = 7.0;

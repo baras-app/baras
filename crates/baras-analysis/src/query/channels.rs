@@ -10,7 +10,9 @@ use baras_types::{ChannelOutcome, ChannelPress};
 
 use super::press_times::BASE_GCD_SECS;
 use super::*;
-use crate::game_data::{channel_proc, channel_proc_effects, channel_secs, channel_ticks, effect_id, effect_type_id};
+use baras_engine::game_data::{
+    channel_proc, channel_proc_effects, channel_secs, channel_ticks, effect_id, effect_type_id,
+};
 
 /// Hits on one target this close together are one tick (both weapons); a
 /// press ending this close to its full length is full (pressed on the last tick)

@@ -155,7 +155,9 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "ashpd",
+ "baras-analysis",
  "baras-core",
+ "baras-engine",
  "baras-overlay",
  "baras-raid-ocr",
  "baras-types",
@@ -790,11 +792,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "baras-analysis"
+version = "0.1.0"
+dependencies = [
+ "arrow",
+ "baras-engine",
+ "baras-types",
+ "chrono",
+ "datafusion",
+ "hashbrown 0.17.2",
+ "parquet",
+ "phf 0.14.0",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "baras-cli"
 version = "0.1.0"
 dependencies = [
  "arrow",
- "baras-core",
+ "baras-analysis",
+ "baras-engine",
+ "baras-types",
  "chrono",
  "clap",
  "rayon",
@@ -809,22 +830,15 @@ dependencies = [
 name = "baras-core"
 version = "0.1.0"
 dependencies = [
- "arrow",
+ "baras-engine",
  "baras-types",
  "chrono",
  "confy",
- "datafusion",
  "dirs",
  "encoding_rs",
  "hashbrown 0.17.2",
- "lasso",
  "memchr",
- "memmap2",
  "notify",
- "parquet",
- "phf 0.14.0",
- "phf_codegen",
- "schemars 1.2.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -836,11 +850,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "baras-engine"
+version = "0.1.0"
+dependencies = [
+ "baras-types",
+ "chrono",
+ "dirs",
+ "encoding_rs",
+ "hashbrown 0.17.2",
+ "lasso",
+ "memchr",
+ "memmap2",
+ "phf 0.14.0",
+ "phf_codegen",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 1.2.3+spec-1.1.0",
+ "tracing",
+]
+
+[[package]]
 name = "baras-overlay"
 version = "0.1.0"
 dependencies = [
  "ashpd",
- "baras-core",
+ "baras-engine",
  "baras-types",
  "core-graphics",
  "cosmic-text",
@@ -870,7 +907,9 @@ dependencies = [
 name = "baras-parse-worker"
 version = "0.1.0"
 dependencies = [
+ "baras-analysis",
  "baras-core",
+ "baras-engine",
  "baras-types",
  "encoding_rs",
  "memchr",
@@ -885,7 +924,6 @@ dependencies = [
 name = "baras-raid-ocr"
 version = "0.1.0"
 dependencies = [
- "baras-core",
  "baras-overlay",
  "chrono",
  "fast_image_resize",
@@ -915,7 +953,9 @@ name = "baras-validate"
 version = "0.1.0"
 dependencies = [
  "arrow",
+ "baras-analysis",
  "baras-core",
+ "baras-engine",
  "baras-types",
  "chrono",
  "clap",

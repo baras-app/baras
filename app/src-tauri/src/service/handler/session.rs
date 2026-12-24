@@ -1,9 +1,9 @@
 use std::sync::atomic::Ordering;
 
-use baras_core::FinishedFight;
-use baras_core::context::GameTime;
-use baras_core::game_data::Discipline;
 use baras_core::history::{now_iso, start_ms};
+use baras_engine::GameTime;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_types::Discipline;
 use baras_types::history::ParselyUpload;
 
 use crate::service::{CombatData, FightRecord, SessionInfo};

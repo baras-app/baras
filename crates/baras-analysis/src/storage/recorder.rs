@@ -9,7 +9,7 @@ use parquet::file::properties::WriterProperties;
 use super::columns::encounter_schema;
 use super::pull_rows::{LiveRows, PullRows};
 use super::{StorageError, encounter_filename};
-use crate::engine::{Engine, Step};
+use baras_engine::{Engine, Step};
 
 /// Turns what the engine did into one table per pull
 pub struct PullRecorder {

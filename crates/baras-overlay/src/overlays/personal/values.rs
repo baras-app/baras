@@ -1,5 +1,4 @@
-use baras_core::context::{PersonalStat, PersonalStatCategory};
-use baras_types::formatting;
+use baras_types::{PersonalStat, PersonalStatCategory, formatting};
 use tiny_skia::Color;
 
 use super::PersonalStats;
@@ -46,7 +45,7 @@ impl StatRow {
 
 impl PersonalStats {
     pub(super) fn row(&self, stat: PersonalStat, operation_time_secs: u64, european: bool) -> StatRow {
-        use PersonalStat::*;
+        use baras_types::PersonalStat::*;
 
         let compact = |n: i64| StatValue::new(formatting::format_compact(n, european), n == 0);
         let rate = |n: i32| compact(n.into());

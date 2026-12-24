@@ -2,10 +2,9 @@ use chrono::{NaiveDateTime, NaiveTime};
 use hashbrown::{HashMap, HashSet};
 use memchr::memmem;
 
-use crate::combat_log::{line_time, player_ids};
-use crate::encounter::summary::FinishedFight;
-use crate::game_data::effect_type_id;
-use crate::log::lines;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::game_data::effect_type_id;
+use baras_engine::log::{line_time, lines, player_ids};
 
 /// Damage and deaths are logged late
 const TRAILING_MS: i64 = 5_000;

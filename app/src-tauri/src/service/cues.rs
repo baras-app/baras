@@ -1,7 +1,7 @@
 use super::OverlayUpdate;
 use crate::audio::{AudioEvent, AudioSender};
 use crate::mailbox;
-use baras_core::timers::{Cue, CueKind};
+use baras_engine::{Cue, CueKind};
 
 pub(super) fn show_texts(cues: &[Cue], overlay_tx: &mailbox::Sender<OverlayUpdate>) {
     let is_text = |cue: &&Cue| matches!(cue.kind, CueKind::Text(_));

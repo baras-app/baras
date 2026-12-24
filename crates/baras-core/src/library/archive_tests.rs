@@ -1,6 +1,6 @@
 use super::*;
-use crate::context::{DirectoryIndex, LogAreaCache};
 use crate::history::{HISTORY_VERSION, LibraryMeta};
+use crate::log_folder::{DirectoryIndex, LogAreaCache};
 use std::time::{Duration, SystemTime};
 
 const LOG: &str = "combat_2026-11-01_10_00_00_000001.txt";

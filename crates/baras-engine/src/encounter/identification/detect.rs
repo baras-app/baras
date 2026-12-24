@@ -1,9 +1,9 @@
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::dsl::BossEncounterDefinitionExt;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, mechanics};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 /// Entity-based detection runs first; encounter_trigger is a fallback.
 pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {

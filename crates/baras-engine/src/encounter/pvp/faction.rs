@@ -10,8 +10,8 @@ pub use baras_types::PvpFaction;
 
 use serde::{Deserialize, Serialize};
 
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::game_data::effect_id;
+use crate::log::{CombatEvent, EntityType};
 
 /// Decided the moment one team is fully dead (no battle rezzes in PvP, so a full team wipe is final).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

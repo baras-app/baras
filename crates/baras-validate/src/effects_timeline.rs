@@ -9,12 +9,11 @@ use std::path::Path;
 use chrono::NaiveDateTime;
 use encoding_rs::WINDOWS_1252;
 
-use baras_core::combat_log::LogParser;
-use baras_core::context::{GameTime, parse_log_filename, resolve};
-use baras_core::effects::{DefinitionSet, EffectDefinition};
-use baras_core::engine::TimerScope;
-use baras_core::timers::CueKind;
-use baras_core::{Effects, Encounters, Engine};
+use baras_core::log_folder::parse_log_filename;
+use baras_engine::effects::DefinitionSet;
+use baras_engine::log::LogParser;
+use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope, resolve};
+use baras_types::EffectDefinition;
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
@@ -212,14 +211,12 @@ fn print_coverage(defs: &DefinitionSet, counts: &BTreeMap<String, Counts>) {
         ("refresh_by_name", |d| {
             d.refresh_abilities
                 .iter()
-                .any(|r| matches!(r.ability(), baras_core::AbilitySelector::Name(_)))
+                .any(|r| matches!(r.ability(), baras_types::AbilitySelector::Name(_)))
         }),
-        ("dot_tracker", |d| d.displays_on(baras_core::DisplayTarget::DotTracker)),
+        ("dot_tracker", |d| d.displays_on(baras_types::DisplayTarget::DotTracker)),
         ("modifiers", |d| !d.modifiers.is_empty()),
         ("refreshed_on_modify", |d| d.is_refreshed_on_modify),
-        ("alert_on_apply", |d| {
-            d.alert_on == baras_core::effects::AlertTrigger::OnApply
-        }),
+        ("alert_on_apply", |d| d.alert_on == baras_types::AlertTrigger::OnApply),
     ];
 
     eprintln!(

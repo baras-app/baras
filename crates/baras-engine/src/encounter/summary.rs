@@ -14,13 +14,14 @@ use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_s
 use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
-use crate::combat_log::EntityType;
-use crate::context::{GameTime, resolve};
 use crate::dsl::{ChallengeDefinition, ChallengeMetric};
 use crate::game_data::{
     BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind, pvp_match_label,
 };
-use crate::state::info::AreaInfo;
+use crate::game_time::GameTime;
+use crate::intern::resolve;
+use crate::log::EntityType;
+use crate::session::AreaInfo;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeSummary {
@@ -181,7 +182,7 @@ mod iso_seconds {
     use chrono::NaiveDateTime;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    use crate::context::GameTime;
+    use crate::game_time::GameTime;
 
     pub fn serialize<S: Serializer>(at: &GameTime, to: S) -> Result<S::Ok, S::Error> {
         to.serialize_str(&at.iso())

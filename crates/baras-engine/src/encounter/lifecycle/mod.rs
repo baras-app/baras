@@ -7,10 +7,10 @@ mod tick_tests;
 
 use chrono::{NaiveDateTime, TimeDelta};
 
-use crate::combat_log::CombatEvent;
 use crate::encounter::{CombatEncounter, identification, metrics, roster};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::log::CombatEvent;
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 pub(crate) use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_trigger_armed};
 pub(crate) use pve::advance_combat_state;

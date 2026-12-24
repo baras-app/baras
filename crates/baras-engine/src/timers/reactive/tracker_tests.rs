@@ -6,11 +6,11 @@ use chrono::{Duration, NaiveDate, NaiveDateTime};
 use serde_json::json;
 
 use super::{AreaModels, Forecast, ReactiveTracker};
-use crate::combat_log::EntityType;
-use crate::context::empty_istr;
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
 use crate::encounter::{CombatEncounter, EncounterState};
-use crate::signal_processor::GameSignal;
+use crate::intern::empty_istr;
+use crate::log::EntityType;
+use crate::signal::GameSignal;
 use crate::timers::{TimerDefinition, TimerManager};
 
 const NPC: i64 = 500;

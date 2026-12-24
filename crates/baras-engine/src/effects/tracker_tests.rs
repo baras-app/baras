@@ -2,10 +2,12 @@ use chrono::Local;
 
 use super::definition::EffectDefinition;
 use super::{DefinitionSet, EffectTracker};
-use crate::combat_log::EntityType;
-use crate::context::{Cue, CueKind, GameTime, empty_istr};
+use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
-use crate::signal_processor::GameSignal;
+use crate::game_time::GameTime;
+use crate::intern::empty_istr;
+use crate::log::EntityType;
+use crate::signal::GameSignal;
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
 
 impl EffectTracker {
@@ -1951,8 +1953,8 @@ fn test_view_tells_the_holder_from_the_cast_target() {
         ..
     } = &mut cast
     {
-        *source_name = crate::context::intern("Healer");
-        *target_name = crate::context::intern("Tank");
+        *source_name = crate::intern::intern("Healer");
+        *target_name = crate::intern::intern("Tank");
     }
     tracker.handle_signal(&cast, &idle());
 

@@ -1,10 +1,9 @@
-use crate::combat_log::CombatEvent;
 use crate::encounter::mechanics::{self, counter, phase};
 use crate::encounter::{EncounterState, challenges, identification, lifecycle, pvp, revives, roster, shielding};
 use crate::game_data::effect_type_id;
-use crate::signal_processor::signal::GameSignal;
-use crate::signal_processor::{area, emit, players};
-use crate::state::cache::SessionCache;
+use crate::log::CombatEvent;
+use crate::session::{SessionCache, area, emit, players};
+use crate::signal::GameSignal;
 
 pub struct EventProcessor;
 

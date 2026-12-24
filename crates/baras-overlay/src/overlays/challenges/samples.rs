@@ -1,4 +1,4 @@
-use baras_core::context::ChallengeColumns;
+use baras_types::ChallengeColumns;
 
 use super::{ChallengeEntry, PlayerContribution};
 use crate::overlays::samples::SAMPLE_PLAYERS;

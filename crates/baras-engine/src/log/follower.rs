@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use super::live_clock::later;
 use super::source::KEPT_BYTES;
 use super::{LiveClock, LogDate, LogError, map, without_ending};
-use crate::combat_log::{CombatEvent, DroppedLines, LogParser};
-use crate::context::GameTime;
+use crate::game_time::GameTime;
+use crate::log::{CombatEvent, DroppedLines, LogParser};
 
 /// The first line to read and its number, from 1
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -219,8 +219,7 @@ mod tests {
     use std::io::Write;
 
     use super::*;
-    use crate::combat_log::MAX_LINE_BYTES;
-    use crate::log::Log;
+    use crate::log::{Log, MAX_LINE_BYTES};
 
     fn read_all(log: &mut Follower) -> (Vec<(Position, String)>, Read) {
         let (mut found, mut lines) = (Vec::new(), Vec::new());

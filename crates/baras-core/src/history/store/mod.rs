@@ -21,10 +21,10 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::{history_dir, is_recordable};
-use crate::context::{GameTime, parse_log_filename};
-use crate::encounter::summary::FinishedFight;
-use crate::engine::Engine;
+use crate::log_folder::parse_log_filename;
 use crate::worker::WorkerPlayerDiscipline;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::{Engine, GameTime};
 use legacy::LegacyLogHistory;
 use trash::trash_records;
 
@@ -262,7 +262,7 @@ impl LogHistory {
 
     fn save_to(&self, path: &Path) -> std::io::Result<()> {
         let bytes = serde_json::to_vec(self).map_err(std::io::Error::other)?;
-        crate::atomic_write::write_atomic(path, &bytes)
+        baras_engine::atomic_write::write_atomic(path, &bytes)
     }
 }
 

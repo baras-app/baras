@@ -1,6 +1,6 @@
-use crate::combat_log::CombatEvent;
 use crate::encounter::CombatEncounter;
 use crate::game_data::{defense_type, effect_id};
+use crate::log::CombatEvent;
 
 pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id: i64) {
     enc.metrics.track_event_line(event.line_number);

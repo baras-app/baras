@@ -3,12 +3,12 @@ use std::sync::Arc;
 
 use super::player_icons::{PlayerIcons, icons_by_id};
 use crate::state::SharedState;
-use baras_core::context::GameTime;
-use baras_core::encounter::PvpScore;
-use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
-use baras_core::engine::{FightView, PvpView};
-use baras_core::game_data::{Difficulty, PvpAreaKind, is_pvp_area, pvp_area_kind};
-use baras_core::{Engine, EntityType, FinishedFight, IncomingDamageRow, PlayerMetrics};
+use baras_engine::encounter::PvpScore;
+use baras_engine::encounter::metrics::{IncomingDamageRow, PlayerMetrics};
+use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_engine::game_data::{Difficulty, PvpAreaKind, is_pvp_area, pvp_area_kind};
+use baras_engine::log::EntityType;
+use baras_engine::{Engine, FightView, GameTime, PvpView};
 use baras_overlay::{
     ChallengeData, ChallengeEntry, Color, EnemyFrame, PersonalStats, PlayerContribution, PvpScorecardData,
 };

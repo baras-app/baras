@@ -1,8 +1,8 @@
 use chrono::{NaiveDateTime, TimeDelta};
 
-use super::{Checkpoint, Encounters, Engine, GameTime, Opening, Status};
-use crate::combat_log::{CombatEvent, LogParser};
-use crate::log::Position;
+use super::{Checkpoint, Encounters, Engine, Opening, Status};
+use crate::game_time::GameTime;
+use crate::log::{CombatEvent, LogParser, Position};
 
 fn events() -> Vec<CombatEvent> {
     let started = NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();

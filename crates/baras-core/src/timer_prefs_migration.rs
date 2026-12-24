@@ -12,11 +12,11 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use super::BossTimerDefinition;
-use super::loader::{find_custom_file, load_bosses_from_file};
-use super::version::refuse_newer;
-use crate::timers::history::{TimerHistory, preference_values, structural_hash};
-use crate::timers::{TimerPreference, TimerPreferences, boss_timer_key};
+use baras_engine::internals::refuse_newer;
+use baras_engine::timers::history::{TimerHistory, preference_values, structural_hash};
+use baras_engine::dsl::{find_custom_file, load_bosses_from_file};
+use baras_engine::timers::{TimerPreference, TimerPreferences, boss_timer_key};
+use baras_types::BossTimerDefinition;
 
 pub const MARKER: &str = ".timer-prefs-migrated";
 const BACKUP_SUFFIX: &str = ".pre-timer-prefs.bak";
@@ -169,10 +169,10 @@ pub fn migrate_timer_preferences(
     }
     for (path, _, table) in &edits {
         let content = toml::to_string(table).map_err(|e| format!("{}: {e}", path.display()))?;
-        crate::atomic_write::write_atomic(path, content.as_bytes())
+        baras_engine::atomic_write::write_atomic(path, content.as_bytes())
             .map_err(|e| format!("Failed to write {}: {e}", path.display()))?;
     }
-    crate::atomic_write::write_atomic(&marker, b"")
+    baras_engine::atomic_write::write_atomic(&marker, b"")
         .map_err(|e| format!("Failed to write {}: {e}", marker.display()))?;
     Ok(report)
 }
@@ -189,7 +189,8 @@ fn backup(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if backup.exists() {
         return Ok(());
     }
-    crate::atomic_write::write_atomic(&backup, bytes).map_err(|e| format!("Failed to write {}: {e}", backup.display()))
+    baras_engine::atomic_write::write_atomic(&backup, bytes)
+        .map_err(|e| format!("Failed to write {}: {e}", backup.display()))
 }
 
 fn collect_bundled(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -207,7 +208,7 @@ fn collect_bundled(dir: &Path, out: &mut Vec<PathBuf>) {
 
 fn split_file(
     path: &Path,
-    bosses: &[super::BossEncounterDefinition],
+    bosses: &[baras_types::BossEncounterDefinition],
     history: &TimerHistory,
 ) -> Result<(String, FileSplit), String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;

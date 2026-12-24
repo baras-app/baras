@@ -1,8 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use baras_core::engine::DefinitionsError;
-use baras_core::{Effects, Encounters};
+use baras_engine::{DefinitionsError, Effects, Encounters};
 use sha2::{Digest, Sha256};
 
 use crate::LogArgs;

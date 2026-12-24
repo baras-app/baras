@@ -1,8 +1,8 @@
 use chrono::{NaiveDateTime, TimeDelta};
 
-use crate::combat_log::CombatEvent;
-use crate::context::GameTime;
 use crate::engine::{Engine, Step};
+use crate::game_time::GameTime;
+use crate::log::CombatEvent;
 
 const TICK: TimeDelta = TimeDelta::milliseconds(100);
 

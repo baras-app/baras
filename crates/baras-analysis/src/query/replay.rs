@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
 
 use super::*;
-use crate::game_data::{effect_id, npc_radius};
+use baras_engine::game_data::{effect_id, npc_radius};
 
 const SAMPLE_SECS: f32 = 0.25;
 

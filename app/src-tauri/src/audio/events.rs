@@ -18,8 +18,8 @@ pub enum AudioEvent {
 }
 
 impl AudioEvent {
-    pub fn of(cue: &baras_core::timers::Cue) -> Option<Self> {
-        use baras_core::timers::CueKind;
+    pub fn of(cue: &baras_engine::Cue) -> Option<Self> {
+        use baras_engine::CueKind;
         match &cue.kind {
             CueKind::Countdown { seconds, voice } => Some(Self::Countdown {
                 timer_name: cue.id.clone(),

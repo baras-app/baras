@@ -1,5 +1,5 @@
-use baras_core::boss::{
-    BossTimerDefinition, ChallengeDefinition, CounterDefinition, EntityDefinition, PhaseDefinition,
+use baras_types::{
+    BossTimerDefinition, ChallengeDefinition, CounterDefinition, EncounterItem, EntityDefinition, PhaseDefinition,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
@@ -7,7 +7,6 @@ use tauri::{AppHandle, State};
 use super::clipboard::copy_text;
 use super::encounters::{create_encounter_item, load_all_bosses};
 use crate::service::ServiceHandle;
-use baras_core::boss::EncounterItem;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

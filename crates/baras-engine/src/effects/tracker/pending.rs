@@ -1,6 +1,6 @@
 use chrono::NaiveDateTime;
 
-use crate::context::IStr;
+use crate::intern::IStr;
 
 #[derive(Debug, Clone)]
 pub(super) struct PendingAoeRefresh {

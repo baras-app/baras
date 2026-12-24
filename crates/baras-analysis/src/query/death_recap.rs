@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::game_data::{defense_type, effect_id, effect_type_id, is_defensive_effect};
+use baras_engine::game_data::{defense_type, effect_id, effect_type_id, is_defensive_effect};
 
 const WINDOW_SECS: f32 = 15.0;
 /// Killing damage is often logged after the death event.

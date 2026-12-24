@@ -1,6 +1,6 @@
 use super::operation_timer::{Now, OperationTimerState};
-use baras_core::boss::LoadedBoss;
-use baras_core::{Engine, GameSignal};
+use baras_engine::dsl::LoadedBoss;
+use baras_engine::{Engine, GameSignal};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 
@@ -130,7 +130,7 @@ pub(super) fn detected_in(signals: &[GameSignal], current: u64) -> u64 {
 /// From the loaded definitions (the parser loads them before dispatching AreaEntered), else as
 /// logged. PvP areas all show as "PvP".
 fn area_display_name(bosses: &[LoadedBoss], area_id: i64, logged: &str) -> String {
-    if baras_core::game_data::is_pvp_area(area_id) {
+    if baras_engine::game_data::is_pvp_area(area_id) {
         return "PvP".to_string();
     }
     bosses

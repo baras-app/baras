@@ -4,7 +4,7 @@ use encoding_rs::WINDOWS_1252;
 
 use super::LogError;
 use super::source::Source;
-use crate::combat_log::{CombatEvent, DroppedLines, LogParser};
+use crate::log::{CombatEvent, DroppedLines, LogParser};
 
 /// A log's events in order. Ends after a read error.
 pub struct Events {

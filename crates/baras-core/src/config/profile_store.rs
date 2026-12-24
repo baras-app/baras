@@ -122,7 +122,7 @@ pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<
         }
     }
     std::fs::create_dir_all(dir)?;
-    crate::atomic_write::write_atomic(&path, text.as_bytes())
+    baras_engine::atomic_write::write_atomic(&path, text.as_bytes())
 }
 
 pub fn remove(dir: &Path, name: &str) -> io::Result<()> {

@@ -58,11 +58,13 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
 use watcher::LOG_RESCAN_INTERVAL;
 
-use baras_core::DefinitionSet;
-pub use baras_core::IncomingDamageRow;
-use baras_core::context::{AppConfig, AppConfigExt, DirectoryIndex};
-use baras_core::timers::Cue;
+use baras_core::config::AppConfigExt;
+use baras_core::log_folder::DirectoryIndex;
+use baras_engine::Cue;
+use baras_engine::effects::DefinitionSet;
+pub use baras_engine::encounter::metrics::IncomingDamageRow;
 use baras_overlay::{NotesData, OverlayData};
+use baras_types::AppConfig;
 
 use crate::audio::{AudioEvent, AudioSender, AudioService};
 use crate::state::MutexExt;
@@ -159,7 +161,7 @@ pub struct CombatService {
     metrics_handle: Option<tokio::task::JoinHandle<()>>,
     effects_handle: Option<tokio::task::JoinHandle<()>>,
     definitions: DefinitionSet,
-    area_index: Arc<baras_core::boss::AreaIndex>,
+    area_index: Arc<baras_engine::dsl::AreaIndex>,
     icon_cache: Option<Arc<baras_overlay::icons::IconCache>>,
     pending_file: Option<PathBuf>,
     /// Active only while `pending_file` is `Some`: works around OS event coalescing (Windows may merge
@@ -393,7 +395,7 @@ impl CombatService {
         let target = service_handle
             .edit_config(|config| {
                 config.last_profile_context = Some(context.clone());
-                Ok(baras_core::context::resolve_profile(&config.profiles, &context)
+                Ok(baras_core::config::resolve_profile(&config.profiles, &context)
                     .filter(|name| config.active_profile_name.as_deref() != Some(*name))
                     .map(str::to_string))
             })

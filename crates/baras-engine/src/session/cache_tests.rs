@@ -3,11 +3,11 @@
 use baras_types::history::{InstanceVisit, TimerStart};
 
 use super::{LiveInstance, SessionCache};
-use crate::context::GameTime;
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::FinishedFight;
-use crate::state::InstanceLineage;
+use crate::game_time::GameTime;
+use crate::internals::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
 

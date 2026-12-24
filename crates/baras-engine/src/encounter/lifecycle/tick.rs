@@ -3,8 +3,8 @@
 
 use chrono::NaiveDateTime;
 
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 use super::{
     EncounterState, EndReason, due_timeout, end_combat, forget_corrected_exit, open_grace_window, within_grace_window,

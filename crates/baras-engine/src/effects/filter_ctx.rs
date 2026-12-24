@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use crate::combat_log::EntityType;
-use crate::context::IStr;
 use crate::dsl::triggers::matches_position_constraints;
 use crate::dsl::{EntityDefinition, EntityFilter, Trigger};
 use crate::encounter::matching::EntityFilterMatching;
 use crate::encounter::{CombatEncounter, PvpFactionMap};
+use crate::intern::IStr;
+use crate::log::EntityType;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct EntityInfo {

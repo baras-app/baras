@@ -1,4 +1,4 @@
-use baras_core::query::{
+use baras_types::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
     CombatLogSortColumn, DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow,
     EncounterTimeline, EntityBreakdown, EntityTimeSeries, GroupMetric, GroupTimeSeries, NpcHealthRow, PlayerDeath,

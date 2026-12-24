@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use encoding_rs::WINDOWS_1252;
 use serde::{Deserialize, Serialize};
 
-use crate::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
+use baras_engine::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileAreaEntry {
@@ -124,7 +124,7 @@ impl LogAreaCache {
 
     pub fn save_to_disk(&self, cache_path: &Path) -> IoResult<()> {
         let content = serde_json::to_vec(self)?;
-        crate::atomic_write::write_atomic(cache_path, &content)
+        baras_engine::atomic_write::write_atomic(cache_path, &content)
     }
 
     pub fn get(&self, path: &Path) -> Option<&FileAreaIndex> {
@@ -314,15 +314,15 @@ mod tests {
         let mut entry = FileAreaEntry {
             area_id: 1,
             area_name: "Dxun".to_string(),
-            difficulty_id: crate::game_data::difficulty_id::VETERAN_16,
+            difficulty_id: baras_engine::game_data::difficulty_id::VETERAN_16,
             difficulty_name: String::new(),
         };
         assert_eq!(entry.difficulty_tier(), Some("hm"));
 
-        entry.difficulty_id = crate::game_data::difficulty_id::STORY_8;
+        entry.difficulty_id = baras_engine::game_data::difficulty_id::STORY_8;
         assert_eq!(entry.difficulty_tier(), Some("sm"));
 
-        entry.difficulty_id = crate::game_data::difficulty_id::MASTER_4;
+        entry.difficulty_id = baras_engine::game_data::difficulty_id::MASTER_4;
         assert_eq!(entry.difficulty_tier(), Some("fp"));
 
         entry.difficulty_id = 0;
@@ -383,7 +383,7 @@ mod scan_tests {
         let Ok(path) = std::env::var("AREA_SCAN_FILE") else {
             return;
         };
-        let known: HashSet<i64> = crate::game_data::pvp_area_ids().collect();
+        let known: HashSet<i64> = baras_engine::game_data::pvp_area_ids().collect();
         let t = std::time::Instant::now();
         let areas = extract_areas_from_file(Path::new(&path), &known).unwrap();
         println!(

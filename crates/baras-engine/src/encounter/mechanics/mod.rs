@@ -9,9 +9,9 @@ mod victory;
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
 
-use crate::context::IStr;
 use crate::dsl::{CounterCondition, CounterDefinition};
 use crate::game_data::Difficulty;
+use crate::intern::IStr;
 
 pub use boss_shields::{activate_shield, check_shield_triggers};
 pub use conditions::{

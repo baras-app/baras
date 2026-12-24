@@ -1,6 +1,6 @@
 use super::Engine;
-use crate::combat_log::CombatEvent;
 use crate::encounter::ShieldCredit;
+use crate::log::CombatEvent;
 
 /// What is known of the fight around one event
 #[derive(Debug, Clone)]

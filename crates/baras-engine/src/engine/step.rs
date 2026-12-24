@@ -1,5 +1,5 @@
-use crate::combat_log::CombatEvent;
-use crate::signal_processor::GameSignal;
+use crate::log::CombatEvent;
+use crate::signal::GameSignal;
 
 /// What one event, tick or `finish` did
 #[derive(Debug, Clone, Default)]

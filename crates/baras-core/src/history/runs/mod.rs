@@ -7,7 +7,7 @@ mod summary;
 #[cfg(test)]
 mod tests;
 
-use crate::state::InstanceLineage;
+use baras_engine::internals::InstanceLineage;
 use hashbrown::HashMap;
 
 use baras_types::history::{InstanceVisit, PullRow, RunMeta, RunSummary, TimerStart};

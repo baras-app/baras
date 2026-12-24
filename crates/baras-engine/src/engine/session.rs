@@ -1,12 +1,13 @@
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::Engine;
-use crate::context::{GameTime, resolve};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::{AbsorbShield, PlayerGear};
 use crate::game_data::{Difficulty, Discipline};
-use crate::state::info::AreaInfo;
+use crate::game_time::GameTime;
+use crate::intern::resolve;
+use crate::session::AreaInfo;
 
 /// A player as the whole log knows them. A fight has more: `FightView::player_states`
 #[derive(Debug, Clone, PartialEq)]

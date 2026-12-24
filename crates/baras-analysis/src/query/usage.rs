@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::game_data::{effect_id, is_defensive_ability};
+use baras_engine::game_data::{effect_id, is_defensive_ability};
 
 impl EncounterQuery<'_> {
     pub async fn query_ability_usage(

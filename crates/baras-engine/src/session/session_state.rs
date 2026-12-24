@@ -9,7 +9,7 @@ use super::{LiveInstance, SessionCache};
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, FinishedFight, PullCounts};
 use crate::encounter::{CombatEncounter, ShieldTracker};
-use crate::state::AreaInfo;
+use crate::session::AreaInfo;
 
 /// What a session knows between two pulls. The finished ones are kept apart: the parse worker sends them anyway.
 #[derive(Debug, Clone, Serialize, Deserialize)]

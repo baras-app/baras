@@ -3,8 +3,6 @@ use std::collections::BTreeMap;
 use baras_types::history::PullDeath;
 
 use super::{AreaView, PvpView};
-use crate::combat_log::EntityType;
-use crate::context::{GameTime, resolve};
 use crate::dsl::{BossEncounterDefinition, PhaseDefinition};
 use crate::encounter::challenges::live_challenges;
 use crate::encounter::metrics::{EntityMetrics, IncomingDamageRow, PlayerMetrics, calculate_entity_metrics};
@@ -14,7 +12,10 @@ use crate::encounter::{
     CombatEncounter, EncounterState, LiveChallenge, NpcState, OverlayHealthEntry, PhaseType, PlayerState,
 };
 use crate::game_data::{BossInfo, Difficulty};
-use crate::state::SessionCache;
+use crate::game_time::GameTime;
+use crate::intern::resolve;
+use crate::log::EntityType;
+use crate::session::SessionCache;
 
 /// A fight as it stands now, or as it ended
 #[derive(Clone, Copy)]

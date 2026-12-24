@@ -1,9 +1,6 @@
 mod data;
 mod samples;
 
-use baras_core::context::{
-    ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig, OverlayAppearanceConfig, OverlaySettings,
-};
 use tiny_skia::Color;
 
 pub use data::{ChallengeData, ChallengeEntry, PlayerContribution};
@@ -15,7 +12,8 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, lighten_color, stacked_height};
 use baras_types::{
-    CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes, ClassColorConfig, MAX_BAR_GAP, MetricOptions,
+    CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes, ChallengeColumns, ChallengeLayout,
+    ChallengeOverlayConfig, ClassColorConfig, MAX_BAR_GAP, MetricOptions, OverlayAppearanceConfig, OverlaySettings,
     formatting,
 };
 

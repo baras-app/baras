@@ -2,7 +2,7 @@ mod blocks;
 mod data;
 mod samples;
 
-use baras_core::context::TimerOverlayConfig;
+use baras_types::TimerOverlayConfig;
 
 use blocks::{block_of, draw_tab, find_blocks, level_blocks, sort_entries, split_row, tab_width, unblock};
 pub use data::{TimerData, TimerEntry};

@@ -2,17 +2,17 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 
-use baras_core::boss::{
-    AreaType, BossEncounterDefinition, BossTimerDefinition, BossWithPath, ChallengeDefinition, CounterDefinition,
-    EncounterItem, EncounterItemKind, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config,
-    load_bosses_for_edit, load_bosses_from_file, load_bosses_with_custom, load_bosses_with_paths,
-    merge_boss_definition, save_bosses_to_file, save_bosses_to_file_with_area,
+use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
+use baras_engine::dsl::{
+    BossConfig, BossWithPath, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
+    load_bosses_from_file, load_bosses_with_custom, load_bosses_with_paths, merge_boss_definition, save_bosses_to_file,
+    save_bosses_to_file_with_area,
 };
-use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
-use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
+use baras_engine::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 use baras_types::{
-    AreaListItem, BossEditItem, BossWithPathResponse, ExportResult, ImportBossPreview, ImportItemDiff, ImportPreview,
-    NewAreaRequest,
+    AreaListItem, AreaType, BossEditItem, BossEncounterDefinition, BossTimerDefinition, BossWithPathResponse,
+    ChallengeDefinition, CounterDefinition, EncounterItem, EncounterItemKind, ExportResult, ImportBossPreview,
+    ImportItemDiff, ImportPreview, NewAreaRequest, PhaseDefinition,
 };
 
 use crate::paths::bundled_encounters_dir;
@@ -129,13 +129,13 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
 }
 
 /// All 3 roles → None (no preference override)
-fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_core::game_data::Role>> {
+fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_types::Role>> {
     let parsed: Vec<_> = roles.iter().filter_map(|s| s.parse().ok()).collect();
     (parsed.len() < 3).then_some(parsed)
 }
 
 fn generate_dsl_id(boss_id: &str, name: &str) -> String {
-    format!("{}_{}", boss_id, baras_core::dsl::slugify(name))
+    format!("{}_{}", boss_id, baras_engine::dsl::slugify(name))
 }
 
 /// Refuse a timer edit that would let a dynamic timer (one with a Follow ability) feed other timers:
@@ -254,7 +254,7 @@ fn save_item_to_custom_file(
             .and_then(|b| b.timers.iter().find(|x| x.id == t.id))
         {
             // cosmetic fields, enabled, audio on/off and roles are preferences
-            Some(b) => baras_core::timers::reset_cosmetic(t, b),
+            Some(b) => baras_engine::timers::reset_cosmetic(t, b),
             // Custom-only timer — roles still belong in prefs.
             None => t.roles = vec![],
         },
@@ -325,7 +325,7 @@ pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), Str
 /// Prefs live in `timer_preferences.toml`, so they don't mark a timer modified
 fn timer_eq_ignoring_prefs(a: &BossTimerDefinition, b: &BossTimerDefinition) -> bool {
     let mut a_norm = a.clone();
-    baras_core::timers::reset_cosmetic(&mut a_norm, b);
+    baras_engine::timers::reset_cosmetic(&mut a_norm, b);
     a_norm == *b
 }
 
@@ -614,7 +614,7 @@ pub async fn update_encounter_item(
                 .iter()
                 .any(|x| x.id == item_id && !x.roles.is_empty());
             let roles_option = roles_from_strings(&t.roles).or_else(|| {
-                use baras_core::game_data::Role;
+                use baras_types::Role;
                 has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
             });
             prefs.update_roles(&key, roles_option);
@@ -743,8 +743,7 @@ pub async fn get_timer_overlay_counts(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
 ) -> Result<baras_types::TimerOverlayCounts, String> {
-    use baras_core::timers::TimerDisplayTarget;
-    use baras_types::TimerTargetCount;
+    use baras_types::{TimerDisplayTarget, TimerTargetCount};
 
     if let Some(counts) = service
         .shared
@@ -962,7 +961,7 @@ area_type = "{}"
             .replace("s", "")
     );
 
-    baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
+    baras_engine::atomic_write::write_atomic(&file_path, content.as_bytes())
         .map_err(|e| format!("Failed to write area file: {}", e))?;
 
     let _ = service.reload_timer_definitions().await;
@@ -1218,8 +1217,6 @@ pub async fn select_boss_notes(service: State<'_, ServiceHandle>, boss_id: Strin
 // Export / Import Commands
 // ═══════════════════════════════════════════════════════════════════════════════
 
-use baras_core::boss::BossConfig;
-
 /// Timer preferences are folded in. Bundled areas: `_custom.toml` plus bundled timers with prefs;
 /// user areas: the file.
 #[tauri::command]
@@ -1264,7 +1261,7 @@ pub async fn export_encounter_toml(
 
     let area = load_area_config(&path).ok().flatten();
     let config = BossConfig {
-        version: baras_core::boss::ENCOUNTER_DSL_VERSION,
+        version: baras_engine::dsl::ENCOUNTER_DSL_VERSION,
         area,
         bosses,
     };
@@ -1302,7 +1299,7 @@ pub async fn save_export_file(app: AppHandle, default_name: String, content: Str
             return Ok(false);
         };
         let path = path.into_path().map_err(|e| e.to_string())?;
-        baras_core::atomic_write::write_atomic(&path, content.as_bytes())
+        baras_engine::atomic_write::write_atomic(&path, content.as_bytes())
             .map(|()| true)
             .map_err(|e| format!("Failed to write file: {e}"))
     })
@@ -1315,7 +1312,7 @@ pub async fn preview_import_encounter(
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<ImportPreview, String> {
-    let config = baras_core::boss::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
+    let config = baras_engine::dsl::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
 
     let source_area_name = config.area.as_ref().map(|a| a.name.clone());
 
@@ -1537,7 +1534,7 @@ pub async fn import_encounter_toml(
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<(), String> {
-    let config = baras_core::boss::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
+    let config = baras_engine::dsl::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
 
     if config.bosses.is_empty() {
         return Err("No boss definitions found".to_string());
@@ -1568,7 +1565,7 @@ pub async fn import_encounter_toml(
             }
 
             let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
-            baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
+            baras_engine::atomic_write::write_atomic(&file_path, content.as_bytes())
                 .map_err(|e| format!("Failed to write file: {}", e))?;
         }
         Some(ref tp) => {

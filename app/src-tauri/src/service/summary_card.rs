@@ -14,7 +14,7 @@ pub(super) fn card_date(at: NaiveDateTime) -> String {
     at.format("%b %-d, %Y").to_string()
 }
 
-fn item_ratings(players: &[baras_core::PlayerMetrics]) -> HashMap<String, u16> {
+fn item_ratings(players: &[baras_engine::encounter::metrics::PlayerMetrics]) -> HashMap<String, u16> {
     players
         .iter()
         .filter_map(|p| Some((p.name.clone(), p.item_rating?)))

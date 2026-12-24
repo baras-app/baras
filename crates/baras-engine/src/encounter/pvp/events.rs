@@ -1,7 +1,7 @@
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
 
 use super::PvpFaction;
 

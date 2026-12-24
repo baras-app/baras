@@ -2,7 +2,7 @@ use chrono::NaiveDateTime;
 
 use super::log_names::LogNames;
 use super::{AlertTrigger, EffectDefinition};
-use crate::timers::FiredAlert;
+use crate::cue::FiredAlert;
 
 pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: NaiveDateTime) -> FiredAlert {
     FiredAlert {

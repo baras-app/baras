@@ -4,8 +4,8 @@ use chrono::NaiveDateTime;
 
 use super::{EncounterState, EndReason, end_open_combat, open_grace_window, tick_combat_state};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 /// The Civil War (Alderaan)
 const WARZONE_AREA_ID: i64 = 137438956902;

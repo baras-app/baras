@@ -9,9 +9,8 @@ use arrow::error::ArrowError;
 use arrow::record_batch::RecordBatch;
 
 use super::shield_column::ShieldColumn;
-use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::resolve;
-use crate::engine::EventContext;
+use baras_engine::log::EntityType;
+use baras_engine::{CombatEvent, EventContext, resolve};
 
 static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
     Arc::new(Schema::new(vec![

@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use hashbrown::{HashMap, HashSet};
 
-use crate::combat_log::Position;
+use baras_types::Position;
 
 pub(crate) use boss_health::boss_health;
 pub use boss_health::{ActiveShield, OverlayHealthEntry};

@@ -1,8 +1,8 @@
 use chrono::NaiveDateTime;
 
 use crate::encounter::challenges::update_windows;
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
 use super::phase::{check_entity_phase_transitions, check_time_phase_transitions, check_timer_phase_transitions};

@@ -4,9 +4,9 @@ use baras_types::history::PullEnd;
 use serde::{Deserialize, Serialize};
 
 use super::{ChallengeReport, DeathReport, PlayerReport};
-use crate::context::GameTime;
-use crate::encounter::summary::FinishedFight;
-use crate::encounter::{PhaseType, PvpOutcome};
+use baras_engine::GameTime;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::encounter::{PhaseType, PvpOutcome};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

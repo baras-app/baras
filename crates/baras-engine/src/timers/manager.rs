@@ -5,11 +5,11 @@ use std::sync::Arc;
 
 use chrono::NaiveDateTime;
 
-use crate::context::{CueQueue, CueSource, FiredAlert};
+use crate::cue::{CueQueue, CueSource, FiredAlert};
 use crate::dsl::LoadedBoss;
 use crate::dsl::seconds;
 use crate::game_data::{Difficulty, Discipline, Role};
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 use crate::timers::definition::BossTimerDefinitionExt;
 
 use super::active::secs_until;
@@ -56,7 +56,7 @@ pub struct TimerManager {
     last_fired: HashMap<TimerKey, NaiveDateTime>,
 
     /// In first-cast order (numbers them for `{n}`)
-    pub(super) casters: Vec<(crate::context::IStr, i64)>,
+    pub(super) casters: Vec<(crate::intern::IStr, i64)>,
 
     /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
     model_removals: Option<Vec<String>>,
@@ -707,7 +707,7 @@ impl TimerManager {
     }
 
     /// 1-based, among same-named casters
-    fn caster_number(&mut self, name: crate::context::IStr, id: i64) -> usize {
+    fn caster_number(&mut self, name: crate::intern::IStr, id: i64) -> usize {
         if !self.casters.contains(&(name, id)) {
             self.casters.push((name, id));
         }

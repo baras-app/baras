@@ -4,7 +4,7 @@ use std::time::Instant;
 use chrono::{NaiveDateTime, TimeDelta};
 
 use super::runner::{OnStep, Runner};
-use crate::context::GameTime;
+use crate::game_time::GameTime;
 use crate::log::{Events, LogError};
 
 /// A finished log whose lines come when they are due

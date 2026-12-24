@@ -1,7 +1,7 @@
 use super::Engine;
-use crate::context::GameTime;
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DisplayTarget, EffectDefinition, EffectTracker};
+use crate::game_time::GameTime;
 use crate::timers::BossBoard;
 
 /// For a UI that also shows what is not running, and what its settings work on
@@ -22,7 +22,7 @@ impl Engine {
     }
 
     /// For a check that has to see every change, also of effects that are not shown
-    #[doc(hidden)]
+    #[cfg(feature = "internals")]
     pub fn effect_tracker(&self) -> Option<&EffectTracker> {
         self.effects.as_ref()
     }

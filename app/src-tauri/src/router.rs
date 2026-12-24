@@ -148,16 +148,16 @@ async fn request_capture_permission(service_handle: &ServiceHandle, overlay_stat
 }
 
 struct RaidOcrResult {
-    observations: Vec<baras_core::raid_detect::RowObservation>,
-    assignments: Vec<baras_core::raid_detect::RowAssignment>,
-    decisions: Vec<baras_core::raid_detect::RowDecision>,
+    observations: Vec<baras_raid_ocr::raid_detect::RowObservation>,
+    assignments: Vec<baras_raid_ocr::raid_detect::RowAssignment>,
+    decisions: Vec<baras_raid_ocr::raid_detect::RowDecision>,
 }
 
 fn raid_row_lines(
-    observations: &[baras_core::raid_detect::RowObservation],
-    decisions: &[baras_core::raid_detect::RowDecision],
+    observations: &[baras_raid_ocr::raid_detect::RowObservation],
+    decisions: &[baras_raid_ocr::raid_detect::RowDecision],
 ) -> Vec<String> {
-    use baras_core::raid_detect::{CandidateScore, Contribution};
+    use baras_raid_ocr::raid_detect::{CandidateScore, Contribution};
 
     let health = |row: usize| {
         observations
@@ -365,7 +365,7 @@ async fn detect_raid_names(
     // exempt from eviction below.
     let ambiguous: Vec<u8> = decisions
         .iter()
-        .filter(|d| d.rejected == Some(baras_core::raid_detect::Rejection::Ambiguous))
+        .filter(|d| d.rejected == Some(baras_raid_ocr::raid_detect::Rejection::Ambiguous))
         .filter_map(|d| u8::try_from(d.row).ok())
         .collect();
 
@@ -455,7 +455,7 @@ async fn process_overlay_update(
             let entries: Vec<AlertEntry> = cues
                 .into_iter()
                 .filter_map(|cue| {
-                    let baras_core::timers::CueKind::Text(a) = cue.kind else {
+                    let baras_engine::CueKind::Text(a) = cue.kind else {
                         return None;
                     };
                     let icon = a

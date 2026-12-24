@@ -3,8 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use arrow::record_batch::RecordBatch;
 
 use super::columns::Columns;
-use crate::combat_log::CombatEvent;
-use crate::engine::EventContext;
+use baras_engine::{CombatEvent, EventContext};
 
 /// Arrow counts the bytes of a text column in an i32, and every row repeats names from the log. A multiple of Parquet's
 /// write batch (1,024), so where a long pull is split does not show in its file.
@@ -88,9 +87,10 @@ mod tests {
     use arrow::array::{Array, Float32Array};
 
     use super::*;
-    use crate::combat_log::{Entity, Position};
-    use crate::encounter::ShieldCredit;
     use crate::storage::columns::encounter_schema;
+    use baras_engine::encounter::ShieldCredit;
+    use baras_engine::log::Entity;
+    use baras_types::Position;
 
     #[test]
     fn rows_fit_the_schema_and_a_live_copy_equals_the_sealed_chunk() {

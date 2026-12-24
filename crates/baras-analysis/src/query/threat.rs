@@ -12,7 +12,8 @@ use baras_types::{
 
 use super::effects::{APPLY_EFFECT, REMOVE_EFFECT};
 use super::*;
-use crate::game_data::{TAUNT_EFFECTS, effect_id};
+use baras_engine::game_data::TAUNT_EFFECTS;
+use baras_engine::game_data::effect_id;
 
 const PRESS_SECS: f32 = 0.5;
 /// The log's `Taunt` line follows the taunt's effect by up to this long

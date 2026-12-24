@@ -5,11 +5,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
-use baras_core::effects::{
-    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects, eq_ignoring_toggles,
-    parse_effect_definitions,
+use baras_engine::effects::{
+    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
 };
-use baras_types::{EffectImportDiff, EffectImportPreview, EffectListItem};
+use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
 use crate::service::{ServiceHandle, load_bundled_effects};
 
@@ -115,7 +114,7 @@ pub async fn create_effect_definition(
     }
 
     if effect.id.is_empty() {
-        effect.id = baras_core::dsl::slugify(&effect.name);
+        effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;

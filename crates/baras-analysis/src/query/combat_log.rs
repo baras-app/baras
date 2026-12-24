@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::game_data::{effect_id, effect_type_id};
+use baras_engine::game_data::{effect_id, effect_type_id};
 use baras_types::{CombatLogSortColumn, LogEventCategory, NpcSpawn, SortDirection};
 
 use super::search_parser::build_search_clause;

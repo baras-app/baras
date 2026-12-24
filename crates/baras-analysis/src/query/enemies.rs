@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::effects::REMOVE_EFFECT;
 use super::*;
-use crate::game_data::effect_id;
+use baras_engine::game_data::effect_id;
 
 pub(super) const FROM_GROUP: &str = "source_entity_type IN ('Player', 'Companion') AND target_entity_type = 'Npc'";
 

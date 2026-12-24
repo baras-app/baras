@@ -3,7 +3,7 @@ use baras_types::PvpFaction;
 use crate::encounter::roster::player_states;
 use crate::encounter::{CombatEncounter, EncounterState, PlayerState, PvpOutcome, PvpScore};
 use crate::game_data::PvpAreaKind;
-use crate::state::SessionCache;
+use crate::session::SessionCache;
 
 /// What only a PvP fight has
 #[derive(Clone, Copy)]

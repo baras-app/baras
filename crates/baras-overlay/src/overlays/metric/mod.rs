@@ -2,9 +2,8 @@ mod data;
 mod samples;
 mod values;
 
-use baras_core::context::OverlayAppearanceConfig;
 use baras_types::metric_template::{self, MetricTemplate, Segment};
-use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MetricSizes};
+use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MetricSizes, OverlayAppearanceConfig};
 use std::borrow::Cow;
 use tiny_skia::Color;
 

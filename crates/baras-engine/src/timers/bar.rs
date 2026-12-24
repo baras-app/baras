@@ -3,7 +3,8 @@
 use chrono::NaiveDateTime;
 
 use super::{ActiveTimer, TimerDisplayTarget, TimerManager};
-use crate::context::{GameTime, resolve};
+use crate::game_time::GameTime;
+use crate::intern::resolve;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {

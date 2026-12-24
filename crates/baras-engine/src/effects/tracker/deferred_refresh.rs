@@ -11,7 +11,7 @@ impl EffectTracker {
     ) {
         if self
             .definitions
-            .is_aoe_refresh(ability_id as u64, crate::context::resolve(ability_name))
+            .is_aoe_refresh(ability_id as u64, crate::intern::resolve(ability_name))
         {
             self.pending_aoe_refresh = Some(PendingAoeRefresh {
                 ability_id,
@@ -91,7 +91,7 @@ impl EffectTracker {
     ) {
         let refreshable: Vec<_> = self
             .definitions
-            .find_refreshable_by(ability_id as u64, Some(crate::context::resolve(ability_name)))
+            .find_refreshable_by(ability_id as u64, Some(crate::intern::resolve(ability_name)))
             .into_iter()
             .filter(|(_, def)| def.aoe_refresh_immediate)
             .map(|(id, def)| (id, def.refresh_scope, self.effective_duration(def, timestamp)))
@@ -116,7 +116,7 @@ impl EffectTracker {
             .definitions
             .find_refreshable_by(
                 collecting.ability_id as u64,
-                Some(crate::context::resolve(collecting.ability_name)),
+                Some(crate::intern::resolve(collecting.ability_name)),
             )
             .into_iter()
             .filter(|(_, def)| !def.aoe_refresh_immediate)
@@ -178,7 +178,7 @@ impl EffectTracker {
         self.pending_dot_refresh = None;
 
         // `on_first_damage` defaults to DotTracker effects, but any display target can opt in.
-        let name = Some(crate::context::resolve(ability_name));
+        let name = Some(crate::intern::resolve(ability_name));
         let refreshable_def_ids: Vec<_> = self
             .definitions
             .find_refreshable_by(ability_id as u64, name)

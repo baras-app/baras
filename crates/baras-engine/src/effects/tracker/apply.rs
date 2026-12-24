@@ -39,7 +39,7 @@ impl EffectTracker {
         };
         let ctx = self.filter_ctx(encounter);
 
-        let effect_name_str = crate::context::resolve(effect_name);
+        let effect_name_str = crate::intern::resolve(effect_name);
 
         let all_matches = self.definitions.find_matching(effect_id as u64, Some(effect_name_str));
 
@@ -208,7 +208,7 @@ impl EffectTracker {
         };
         let ctx = self.filter_ctx(encounter);
 
-        let effect_name_str = crate::context::resolve(effect_name);
+        let effect_name_str = crate::intern::resolve(effect_name);
 
         let matching_defs: Vec<_> = self
             .definitions

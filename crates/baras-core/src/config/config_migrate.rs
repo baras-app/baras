@@ -1,6 +1,6 @@
-use super::config::{AppConfigExt, write_config};
 use super::error::ConfigError;
-use super::profile_store;
+use super::{AppConfigExt, profile_store};
+use crate::config::app_config::write_config;
 use baras_types::{AppConfig, MAX_PROFILES, OverlayBehavior, OverlayProfile, OverlaySettings, Role};
 use std::path::Path;
 
@@ -206,7 +206,7 @@ mod tests {
     // Migration of profiles out of config.toml
     // ─────────────────────────────────────────────────────────────────────────
 
-    use crate::context::profile_store;
+    use crate::config::profile_store;
     use baras_types::{AppConfig, OverlayProfile, OverlaySettings, Role};
     use std::path::{Path, PathBuf};
 

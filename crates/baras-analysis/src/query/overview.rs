@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::encounter::{PvpFaction, PvpFactionTracker};
-use crate::game_data::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES, defense_type, effect_id, effect_type_id};
+use baras_engine::game_data::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
+use baras_engine::encounter::PvpFactionTracker;
+use baras_engine::game_data::{defense_type, effect_id, effect_type_id};
+use baras_types::PvpFaction;
 
 fn id_list(ids: &phf::Set<i64>) -> String {
     ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")

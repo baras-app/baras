@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use baras_types::ChannelPress;
 
-use crate::game_data::{cast_secs, channel_secs};
+use baras_engine::game_data::{cast_secs, channel_secs};
 
 pub(super) const BASE_GCD_SECS: f32 = 1.5;
 const SPIKE_WIDTH_SECS: f32 = 0.03;

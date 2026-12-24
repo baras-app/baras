@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::game_data::is_defensive_effect;
+use baras_engine::game_data::is_defensive_effect;
 
 pub(super) const APPLY_EFFECT: i64 = 836045448945477;
 pub(super) const REMOVE_EFFECT: i64 = 836045448945478;

@@ -20,8 +20,8 @@ impl RegisteredPlayer {
 }
 
 fn name_match(read: &str, log_name: &str) -> Option<f32> {
-    baras_core::raid_detect::name_similarity(read, log_name)
-        .filter(|score| *score >= baras_core::raid_detect::MIN_NAME_CONFIDENCE)
+    baras_raid_ocr::raid_detect::name_similarity(read, log_name)
+        .filter(|score| *score >= baras_raid_ocr::raid_detect::MIN_NAME_CONFIDENCE)
 }
 
 #[derive(Debug, Clone)]
@@ -65,11 +65,11 @@ impl RaidSlotRegistry {
             return None;
         }
 
-        let normalized = baras_core::raid_detect::normalize(&name);
+        let normalized = baras_raid_ocr::raid_detect::edit_distance(&name);
         let provisional_slot = self
             .provisionals()
             .filter_map(|(slot, provisional)| {
-                let read = baras_core::raid_detect::normalize_ocr(provisional);
+                let read = baras_raid_ocr::raid_detect::normalize_ocr(provisional);
                 Some((slot, name_match(&read, &normalized)?))
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
@@ -113,15 +113,16 @@ impl RaidSlotRegistry {
         let mut seen_names = HashSet::new();
         let registered: Vec<_> = self
             .players()
-            .map(|(_, player)| baras_core::raid_detect::normalize(&player.name))
+            .map(|(_, player)| baras_raid_ocr::raid_detect::edit_distance(&player.name))
             .collect();
 
         for (slot, name) in assignments {
             let name = name.trim();
-            let normalized = baras_core::raid_detect::normalize_ocr(name);
+            let normalized = baras_raid_ocr::raid_detect::normalize_ocr(name);
             if slot as usize >= self.slots.len()
                 || matches!(self.slots[slot as usize].occupant, Some(SlotOccupant::Player(_)))
-                || baras_core::raid_detect::identified_len(&normalized) < baras_core::raid_detect::MIN_OCR_NAME_CHARS
+                || baras_raid_ocr::raid_detect::identified_len(&normalized)
+                    < baras_raid_ocr::raid_detect::MIN_OCR_NAME_CHARS
                 || registered.iter().any(|log| name_match(&normalized, log).is_some())
                 || !seen_slots.insert(slot)
                 || !seen_names.insert(normalized)

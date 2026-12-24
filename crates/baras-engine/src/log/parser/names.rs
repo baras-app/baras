@@ -1,8 +1,8 @@
 use hashbrown::{HashMap, HashSet};
 use memchr::{memchr, memmem, memrchr};
 
-use crate::context::{IStr, intern};
 use crate::game_data::{effect_id, effect_type_id};
+use crate::intern::{IStr, intern};
 
 const PLAYER: &[u8] = b"[@";
 /// `[HH:MM:SS.mmm] `
@@ -85,7 +85,7 @@ impl HiddenNames {
                 continue;
             };
             out.extend_from_slice(&lines[copied..player.start]);
-            out.extend_from_slice(format!("{}#{}", crate::context::resolve(alias.name), alias.id).as_bytes());
+            out.extend_from_slice(format!("{}#{}", crate::intern::resolve(alias.name), alias.id).as_bytes());
             copied = player.end;
         }
         out.extend_from_slice(&lines[copied..]);
@@ -94,7 +94,7 @@ impl HiddenNames {
 }
 
 /// Every mention of a player in raw log lines, companion owners included
-pub(crate) fn player_ids(lines: &[u8]) -> impl Iterator<Item = i64> {
+pub fn player_ids(lines: &[u8]) -> impl Iterator<Item = i64> {
     players(lines).filter_map(|player| player.id)
 }
 
@@ -161,8 +161,8 @@ fn local_players(log: &[u8]) -> HashSet<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat_log::{EntityType, LogParser};
-    use crate::context::resolve;
+    use crate::intern::resolve;
+    use crate::log::{EntityType, LogParser};
 
     const LOG: &str = "\
 [20:00:00.000] [@Vexa Tor#690129185314118|(1.00,2.00,3.00,4.00)|(100/100)] [] [] [AreaEntered {836045448953664}: Dxun {833571547775792}] (he3000) <v7.0.0b>

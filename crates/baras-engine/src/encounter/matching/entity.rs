@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use crate::combat_log::EntityType;
-use crate::context::IStr;
 use crate::dsl::{EntityDefinition, EntityFilter, EntitySelectorExt};
 use crate::encounter::{PvpFaction, PvpFactionMap};
+use crate::intern::IStr;
+use crate::log::EntityType;
 
 pub(crate) trait EntityFilterMatching {
     /// `pvp_factions` is None in PvE, where friendly-player filters match any player and enemy filters never match.
@@ -80,7 +80,7 @@ impl EntityFilterMatching for EntityFilter {
             EntityFilter::NpcExceptBoss => is_npc && !boss_entity_ids.contains(&entity_id),
 
             EntityFilter::Selector(selectors) => {
-                let resolved_name = crate::context::resolve(entity_name);
+                let resolved_name = crate::intern::resolve(entity_name);
                 selectors.matches_with_roster(entities, npc_id, Some(resolved_name))
             }
 

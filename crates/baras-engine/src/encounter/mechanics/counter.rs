@@ -1,14 +1,14 @@
 use baras_types::{EffectStackConfig, StackAggregation};
 use chrono::NaiveDateTime;
 
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::dsl::{CounterDefinition, Trigger};
 use crate::encounter::CombatEncounter;
 use crate::encounter::matching::EntityFilterMatching;
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 #[derive(Clone, Copy)]
 enum CounterOp {
@@ -189,7 +189,7 @@ pub fn check_effect_stack_counters(
             } => (*effect_id, *effect_name, *target_id, None),
             _ => continue,
         };
-        let name = crate::context::resolve(effect_name);
+        let name = crate::intern::resolve(effect_name);
         let tracked = stack_counters
             .iter()
             .any(|(_, config)| config.effects.iter().any(|s| s.matches(effect_id as u64, Some(name))));
@@ -233,7 +233,7 @@ fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ct
         .effect_stacks
         .iter()
         .filter(|(effect_id, (name, _))| {
-            let name = crate::context::resolve(*name);
+            let name = crate::intern::resolve(*name);
             config.effects.iter().any(|s| s.matches(**effect_id as u64, Some(name)))
         })
         .flat_map(|(_, (_, entity_stacks))| entity_stacks.iter())
@@ -269,7 +269,7 @@ fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ct
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context::intern;
+    use crate::intern::intern;
 
     #[test]
     fn effect_stacks_are_found_by_name() {

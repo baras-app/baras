@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use super::*;
-use crate::game_data::{ATTACK_TYPES, defense_type, effect_id, effect_type_id};
+use baras_engine::game_data::ATTACK_TYPES;
+use baras_engine::game_data::{defense_type, effect_id, effect_type_id};
 
 const MISS_IDS: &[i64] = &[
     defense_type::MISS,

@@ -1,9 +1,9 @@
 use chrono::NaiveDateTime;
 
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::{BATTLE_REZ_ABILITY_IDS, SCRIPTED_REVIVE_EFFECT_IDS, effect_id, effect_type_id};
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
 
 /// `local_player_revived` reads the pending casters to tell a battle rez (combat continues) from an OOC revive
 /// (combat ends).

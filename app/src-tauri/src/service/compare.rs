@@ -7,19 +7,16 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_core::FinishedFight;
-use baras_core::encounter::summary::ChallengePlayerSummary;
+use baras_analysis::query::{QueryContext, QueryContextGuard, RecapPull};
+use baras_analysis::storage::FinishedPull;
 use baras_core::history::{DUMMY_GROUP, start_ms};
-use baras_core::query::{
-    DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, RecapPull, TimeRange,
-    TimeSeriesPoint,
-};
-use baras_core::storage::FinishedPull;
+use baras_engine::encounter::summary::{ChallengePlayerSummary, FinishedFight};
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
 use baras_types::{
     ChallengeShows, ChallengeValue, CompareCandidates, CompareChallenge, CompareCut, CompareData, CompareLines,
-    ComparePlayerSide, ComparePlayers, ComparePull, CompareReplay, CompareSide, CompareSideData, PlayerDeath,
-    ReplayEntityKind, compare_windows, number_pulls,
+    ComparePlayerSide, ComparePlayers, ComparePull, CompareReplay, CompareSide, CompareSideData, DataTab,
+    EncounterTimeline, GroupMetric, GroupTimeSeries, PlayerDeath, ReplayEntityKind, TimeRange, TimeSeriesPoint,
+    compare_windows, number_pulls,
 };
 use tracing::warn;
 
@@ -40,7 +37,7 @@ impl CompareLog {
         let summary = find_pull(&self.encounters, start_ms)?;
         let parquet = self
             .dir
-            .join(baras_core::storage::encounter_filename(summary.encounter_id as u32));
+            .join(baras_analysis::storage::encounter_filename(summary.encounter_id as u32));
         parquet.exists().then_some((summary, parquet))
     }
 }
@@ -151,7 +148,7 @@ impl ServiceHandle {
         if let Some(open) = open {
             let encounters = open.encounters;
             let summary = find_pull(&encounters, start_ms).ok_or("Pull not found in its log")?;
-            let name = baras_core::storage::encounter_filename(summary.encounter_id as u32);
+            let name = baras_analysis::storage::encounter_filename(summary.encounter_id as u32);
             // Pulls of the same open log gather in one dir; another log starts a fresh one
             let dir = match held_log {
                 Some(dir) => dir,
@@ -492,7 +489,7 @@ impl ServiceHandle {
 }
 
 async fn running_lines(
-    q: &baras_core::query::EncounterQuery<'_>,
+    q: &baras_analysis::query::EncounterQuery<'_>,
     w: &TimeRange,
     player: Option<&str>,
 ) -> Result<CompareLines, String> {
@@ -735,7 +732,7 @@ mod tests {
     #[test]
     fn damage_taken_has_no_better_direction() {
         let summary = FinishedFight {
-            challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+            challenges: vec![baras_engine::encounter::summary::ChallengeSummary {
                 id: "expulsion".into(),
                 name: "Expulsion".into(),
                 metric: ChallengeMetric::DamageTaken,
@@ -757,7 +754,7 @@ mod tests {
     #[test]
     fn a_total_and_rate_challenge_keeps_both() {
         let summary = FinishedFight {
-            challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+            challenges: vec![baras_engine::encounter::summary::ChallengeSummary {
                 id: "burn".into(),
                 name: "Burn".into(),
                 metric: ChallengeMetric::Damage,

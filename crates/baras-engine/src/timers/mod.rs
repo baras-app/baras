@@ -10,7 +10,7 @@
 //! | Dynamic (boss model) forecasts, the Boss Priority board | `reactive/` |
 //! | Player overrides and what counts as an edit | `preferences/` |
 //! | What a timer definition can hold | `definition.rs` |
-//! | The Replay tab | `replay.rs` |
+//! | The Replay tab | `../timer_replay.rs` |
 
 mod active;
 mod audio;
@@ -20,14 +20,11 @@ mod error;
 mod manager;
 mod preferences;
 pub mod reactive;
-mod replay;
 mod signals;
 
 #[cfg(test)]
 mod manager_tests;
 
-pub(crate) use crate::context::FiredAlert;
-pub use crate::context::{AlertText, Cue, CueKind, CueSource};
 pub use active::{ActiveTimer, BarChange, ShownBar, TimerKey, TriggerContext};
 pub use bar::{BarForecast, BarState, TimerBar};
 pub use definition::{TimerDefinition, TimerDisplayTarget, TimerTrigger};
@@ -39,4 +36,3 @@ pub use preferences::{
     TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key, reset_cosmetic, standalone_timer_key,
 };
 pub use reactive::{BossBoard, BossBoardRow};
-pub use replay::{ReplayLines, replay_timers};

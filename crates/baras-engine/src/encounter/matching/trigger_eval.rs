@@ -1,11 +1,12 @@
 use std::collections::HashSet;
 
-use crate::combat_log::{CombatEvent, EntityType, Position};
-use crate::context::IStr;
 use crate::dsl::{EntityDefinition, EntitySelectorExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::game_data::effect_type_id;
-use crate::signal_processor::GameSignal;
+use crate::intern::IStr;
+use crate::log::{CombatEvent, EntityType};
+use crate::signal::GameSignal;
+use baras_types::Position;
 
 use super::matches_source_target_filters;
 
@@ -19,7 +20,7 @@ pub struct FilterContext<'a> {
     pub local_player_id: Option<i64>,
     pub current_target_id: Option<i64>,
     pub boss_entity_ids: &'a HashSet<i64>,
-    pub entity_positions: std::sync::Arc<hashbrown::HashMap<i64, crate::combat_log::Position>>,
+    pub entity_positions: std::sync::Arc<hashbrown::HashMap<i64, baras_types::Position>>,
     pub pvp_factions: Option<std::sync::Arc<crate::encounter::PvpFactionMap>>,
 }
 
@@ -208,7 +209,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                let ability_name_str = crate::context::resolve(*ability_name);
+                let ability_name_str = crate::intern::resolve(*ability_name);
 
                 if !trigger.matches_damage_taken(*ability_id as u64, Some(ability_name_str), *defense_type_id) {
                     return false;
@@ -252,7 +253,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                let ability_name_str = crate::context::resolve(*ability_name);
+                let ability_name_str = crate::intern::resolve(*ability_name);
 
                 if !trigger.matches_healing_taken(*ability_id as u64, Some(ability_name_str)) {
                     return false;
@@ -297,7 +298,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                let ability_name_str = crate::context::resolve(*ability_name);
+                let ability_name_str = crate::intern::resolve(*ability_name);
 
                 if !trigger.matches_ability(*ability_id as u64, Some(ability_name_str)) {
                     return false;
@@ -343,7 +344,7 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 ..
             } = s
             {
-                let ability_name_str = crate::context::resolve(*ability_name);
+                let ability_name_str = crate::intern::resolve(*ability_name);
                 if !trigger.matches_threat_modified(*ability_id as u64, Some(ability_name_str), *threat) {
                     return false;
                 }
@@ -407,7 +408,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
     // SWTOR logs self as target for most ability activations, so target filtering is unreliable here
     if event.effect.effect_id == crate::game_data::effect_id::ABILITYACTIVATE {
         let action_id = event.action.action_id as u64;
-        let action_name = crate::context::resolve(event.action.name);
+        let action_name = crate::intern::resolve(event.action.name);
         if trigger.matches_ability(action_id, Some(action_name)) && check_event_filters(trigger, event, filter_ctx) {
             return true;
         }
@@ -417,7 +418,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
         && event.effect.effect_id == crate::game_data::effect_id::DAMAGE
     {
         let action_id = event.action.action_id as u64;
-        let action_name = crate::context::resolve(event.action.name);
+        let action_name = crate::intern::resolve(event.action.name);
         if trigger.matches_damage_taken(action_id, Some(action_name), event.details.trigger_defense_type())
             && check_event_filters(trigger, event, filter_ctx)
         {
@@ -427,7 +428,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
 
     if event.effect.type_id == effect_type_id::APPLYEFFECT {
         let eff_id = event.effect.effect_id as u64;
-        let eff_name = crate::context::resolve(event.effect.effect_name);
+        let eff_name = crate::intern::resolve(event.effect.effect_name);
         if trigger.matches_effect_applied(eff_id, Some(eff_name)) && check_event_filters(trigger, event, filter_ctx) {
             return true;
         }
@@ -438,7 +439,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
             || event.effect.effect_id == crate::game_data::effect_id::TAUNT)
     {
         let action_id = event.action.action_id as u64;
-        let action_name = crate::context::resolve(event.action.name);
+        let action_name = crate::intern::resolve(event.action.name);
         if trigger.matches_threat_modified(action_id, Some(action_name), event.details.threat)
             && check_event_filters(trigger, event, filter_ctx)
         {
@@ -453,7 +454,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
             || selector.matches_with_roster(
                 filter_ctx.map_or(&[], |ctx| ctx.entities),
                 event.source_entity.class_id,
-                Some(crate::context::resolve(event.source_entity.name)),
+                Some(crate::intern::resolve(event.source_entity.name)),
             ))
         && check_event_filters(trigger, event, filter_ctx)
     {
@@ -462,7 +463,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
 
     if event.effect.type_id == effect_type_id::REMOVEEFFECT {
         let eff_id = event.effect.effect_id as u64;
-        let eff_name = crate::context::resolve(event.effect.effect_name);
+        let eff_name = crate::intern::resolve(event.effect.effect_name);
         if trigger.matches_effect_removed(eff_id, Some(eff_name)) && check_event_filters(trigger, event, filter_ctx) {
             return true;
         }
@@ -530,7 +531,7 @@ pub(crate) fn check_timer_trigger(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat_log::LogParser;
+    use crate::log::LogParser;
 
     // Real Dxun line: the "Dying Light" action removes the "Surging Flame" effect.
     const REMOVE_LINE: &str = "[00:00:20.292] [The Ultimate Hunter {4381150109761536}:25340001190499|(56.40,227.46,35.07,-185.82)|(105540/10553973)] [=] [Dying Light {4381085685252096}] [RemoveEffect {836045448945478}: Surging Flame {4381085685252434}]";

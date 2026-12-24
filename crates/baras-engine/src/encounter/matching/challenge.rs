@@ -239,9 +239,9 @@ mod tests {
         assert!(!toml::to_string(&without).unwrap().contains("parsely"));
     }
 
-    fn entity_to_info(entity: &crate::combat_log::Entity, local_player_id: i64) -> EntityInfo {
-        use crate::combat_log::EntityType;
-        use crate::context::resolve;
+    fn entity_to_info(entity: &crate::log::Entity, local_player_id: i64) -> EntityInfo {
+        use crate::intern::resolve;
+        use crate::log::EntityType;
 
         match entity.entity_type {
             EntityType::Player => EntityInfo {
@@ -465,8 +465,8 @@ mod tests {
 
     #[test]
     fn test_real_log_challenge_matching() {
-        use crate::combat_log::LogParser;
         use crate::game_data::effect_id;
+        use crate::log::LogParser;
         use std::fs;
 
         let fixture_path = "../../test-log-files/fixtures/bestia_pull.txt";
@@ -622,8 +622,8 @@ mod tests {
 
     #[test]
     fn test_phase_transition_and_counters() {
-        use crate::combat_log::LogParser;
         use crate::game_data::effect_id;
+        use crate::log::LogParser;
         use std::fs;
 
         let fixture_path = "../../test-log-files/fixtures/bestia_phase_transition.txt";
@@ -682,7 +682,7 @@ mod tests {
                 continue;
             };
 
-            let target_npc_id = if event.target_entity.entity_type == crate::combat_log::EntityType::Npc {
+            let target_npc_id = if event.target_entity.entity_type == crate::log::EntityType::Npc {
                 Some(event.target_entity.class_id)
             } else {
                 None

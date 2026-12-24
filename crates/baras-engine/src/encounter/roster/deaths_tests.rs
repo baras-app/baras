@@ -5,8 +5,8 @@ use chrono::NaiveDateTime;
 
 use super::deaths::pull_deaths;
 use super::{PlayerInfo, set_entity_death, update_entity_hp};
-use crate::combat_log::EntityType;
 use crate::encounter::{CombatEncounter, EncounterState};
+use crate::log::EntityType;
 
 fn t(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(&format!("2026-11-27T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()

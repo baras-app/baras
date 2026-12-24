@@ -1,7 +1,8 @@
 //! An effect as the player sees it: all a UI needs to draw one
 
 use super::*;
-use crate::context::{GameTime, resolve};
+use crate::game_time::GameTime;
+use crate::intern::resolve;
 
 /// The name is looked up only when asked for: some overlays never need it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

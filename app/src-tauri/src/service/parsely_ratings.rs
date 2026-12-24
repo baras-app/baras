@@ -12,9 +12,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
-use baras_core::encounter::metrics::PlayerMetrics;
-use baras_core::game_data::{Discipline, Role};
-use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
+use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_types::{
+    Discipline, DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, Role, TtkRating,
+};
 
 use super::ServiceHandle;
 
@@ -144,7 +145,7 @@ fn rating_key<'a>(thresholds: &'a Thresholds, slug: &str) -> Option<&'a str> {
         .find(|key| key.split(',').any(|s| s == slug))
 }
 
-fn disc_slug(discipline: baras_core::game_data::Discipline) -> String {
+fn disc_slug(discipline: baras_types::Discipline) -> String {
     discipline.name().to_ascii_lowercase().replace(' ', "-")
 }
 
@@ -238,7 +239,7 @@ fn write_cache_file(path: &str, table: &RatingTable) {
     // Whole file or nothing, so a crash can't leave half a table behind
     let written = serde_json::to_vec(table)
         .map_err(std::io::Error::other)
-        .and_then(|json| baras_core::atomic_write::write_atomic(&file, &json));
+        .and_then(|json| baras_engine::atomic_write::write_atomic(&file, &json));
     // The table still serves from memory; it is fetched again next launch
     if let Err(e) = written {
         warn!("Could not cache Parsely ratings at {}: {e}", file.display());
@@ -432,7 +433,7 @@ impl ServiceHandle {
             row.dps_pct = row
                 .discipline
                 .as_deref()
-                .and_then(baras_core::game_data::Discipline::from_name)
+                .and_then(baras_types::Discipline::from_name)
                 .map(|d| percentile(&table.dps, &disc_slug(d), row.dps as f32))
                 .filter(|pct| *pct > 0);
         }
@@ -441,7 +442,7 @@ impl ServiceHandle {
     pub(super) async fn dummy_percentiles(
         &self,
         path: &str,
-        discipline: baras_core::game_data::Discipline,
+        discipline: baras_types::Discipline,
         parse: &DummyParse,
     ) -> Option<DummyPercentiles> {
         let table = self.shared.parsely_ratings.get(path).await?;
@@ -450,7 +451,7 @@ impl ServiceHandle {
         // TEMPORARY: Parsely's crit % counts off-hand misses/dodges as hits, ours
         // counts landed hits only, so dual-wield crit percentiles would be inflated.
         // 0 = not shown.
-        use baras_core::game_data::Class;
+        use baras_types::Class;
         let dual_wield = matches!(
             discipline.class(),
             Class::Mercenary | Class::Gunslinger | Class::Marauder | Class::Sentinel

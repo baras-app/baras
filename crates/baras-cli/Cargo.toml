@@ -12,14 +12,16 @@ path = "src/main.rs"
 [dependencies]
 arrow = { workspace = true }
 # Without `query`: no DataFusion
-baras-core = { path = "../baras-core", default-features = false, features = ["schema"] }
+baras-analysis = { workspace = true }
+baras-engine = { workspace = true, features = ["schema"] }
+baras-types = { workspace = true }
 chrono = { workspace = true }
-clap = { version = "4", features = ["derive"] }
-rayon = "1.11"
+clap = { workspace = true }
+rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = { workspace = true }
-thiserror = "2"
+thiserror = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [lints]

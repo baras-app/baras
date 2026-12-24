@@ -32,7 +32,7 @@ impl EffectTracker {
 
         let is_player = target_entity_type == EntityType::Player;
 
-        let action_name_str = crate::context::resolve(action_name);
+        let action_name_str = crate::intern::resolve(action_name);
         let candidates = self
             .definitions
             .find_refreshable_by(action_id as u64, Some(action_name_str));

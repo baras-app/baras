@@ -1,9 +1,9 @@
-use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::resolve;
 use crate::encounter::PlayerGear;
 use crate::game_data::{Discipline, effect_id, effect_type_id, narrow_disciplines, resolved_discipline};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::intern::resolve;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut SessionCache) {
     let identifies_local_player =

@@ -1,7 +1,7 @@
 //! Follows the log the game is writing, or plays an old one as if it were written now. Synchronous, no threads.
 //!
 //! ```no_run
-//! use baras_core::{Encounters, Live};
+//! use baras_engine::{Encounters, Live};
 //!
 //! let encounters = Encounters::folder("definitions/encounters")?;
 //! let mut live = Live::follow("CombatLogs").with_encounters(encounters).start()?;
@@ -28,9 +28,10 @@ mod ticks;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use crate::cue::Cue;
 use crate::effects::NewTargetInfo;
 use crate::encounter::summary::FinishedFight;
-use crate::engine::{Checkpoint, Cue, Effects, Encounters, Engine, Settings, Step};
+use crate::engine::{Checkpoint, Effects, Encounters, Engine, Settings, Step};
 use crate::log::{Log, LogDate, LogError};
 
 use follow::Follow;

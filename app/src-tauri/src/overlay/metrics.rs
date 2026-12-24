@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use baras_core::PlayerMetrics;
+use baras_engine::encounter::metrics::PlayerMetrics;
 use baras_overlay::{Color, CombatTimeData, EnemyFramesData, MetricData, MetricEntry, OverlayData};
 use baras_types::{MetricType, OverlayType};
 
@@ -140,7 +140,7 @@ pub fn create_entries_for_type(
             let class_name = m.class_name.clone();
             let role = m.discipline.map(|d| d.role().into());
             let is_local = m.entity_id == local_player_id;
-            let is_enemy = m.pvp_faction == Some(baras_core::encounter::PvpFaction::Enemy);
+            let is_enemy = m.pvp_faction == Some(baras_types::PvpFaction::Enemy);
             (
                 m.name.clone(),
                 v,
@@ -198,7 +198,7 @@ pub fn create_entries_for_type(
 
 /// `metrics` provides class/discipline icons for attackers that are players.
 pub fn create_incoming_damage_entries(
-    rows: &[crate::service::IncomingDamageRow],
+    rows: &[baras_engine::encounter::metrics::IncomingDamageRow],
     metrics: &[PlayerMetrics],
 ) -> Vec<MetricEntry> {
     let max_value = rows.iter().map(|r| r.rate).max().unwrap_or(1);

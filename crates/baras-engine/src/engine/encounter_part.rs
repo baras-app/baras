@@ -6,7 +6,7 @@ use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::Lifecycle;
-use crate::state::SessionCache;
+use crate::session::SessionCache;
 use crate::timers::TimerManager;
 
 pub(super) struct EncounterPart {

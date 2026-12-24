@@ -1,5 +1,5 @@
-use crate::context::{IStr, resolve};
 use crate::dsl::Placeholders;
+use crate::intern::{IStr, resolve};
 
 /// `{effect}` falls back to the ability's name when no effect was logged
 #[derive(Debug, Clone, Copy)]

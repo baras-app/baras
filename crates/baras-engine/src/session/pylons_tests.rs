@@ -2,11 +2,12 @@
 
 use std::path::Path;
 
-use crate::combat_log::LogParser;
 use crate::dsl::{LoadedBoss, load_bosses_from_file};
-use crate::state::SessionCache;
+use crate::log::LogParser;
+use crate::session::SessionCache;
 
-use super::{EventProcessor, GameSignal};
+use super::EventProcessor;
+use crate::signal::GameSignal;
 
 fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));

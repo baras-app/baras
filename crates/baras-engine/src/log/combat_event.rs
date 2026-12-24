@@ -1,4 +1,4 @@
-use crate::context::{IStr, empty_istr};
+use crate::intern::{IStr, empty_istr};
 use chrono::NaiveDateTime;
 
 #[derive(Debug, Clone)]

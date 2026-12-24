@@ -8,7 +8,7 @@ use baras_types::history::InstanceVisit;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub(crate) struct InstanceLineage {
+pub struct InstanceLineage {
     pub prefix: i64,
     pub max_ctr: i64,
     pub trash: BTreeSet<i64>,
@@ -17,7 +17,7 @@ pub(crate) struct InstanceLineage {
 }
 
 impl InstanceLineage {
-    pub(crate) fn continues(&self, v: &InstanceVisit, same_character: bool) -> bool {
+    pub fn continues(&self, v: &InstanceVisit, same_character: bool) -> bool {
         if v.prefix != self.prefix {
             return self.locked && same_character;
         }
@@ -32,11 +32,11 @@ impl InstanceLineage {
 
     /// Operations: a kill ties every later visit to the run. A 4-player run again is a new instance, told
     /// apart like any reset.
-    pub(crate) fn record_kill(&mut self, is_flashpoint: bool) {
+    pub fn record_kill(&mut self, is_flashpoint: bool) {
         self.locked |= !is_flashpoint;
     }
 
-    pub(crate) fn absorb(&mut self, v: &InstanceVisit) {
+    pub fn absorb(&mut self, v: &InstanceVisit) {
         if v.prefix != 0 {
             self.max_ctr = if self.prefix == v.prefix {
                 self.max_ctr.max(v.max_ctr)

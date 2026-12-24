@@ -1,6 +1,7 @@
 use super::error::ConfigError;
-use super::{environment, parsely_credentials, profile_store};
-use crate::log::default_folder;
+use super::{parsely_credentials, profile_store};
+use crate::log_folder::environment;
+use baras_engine::log::default_folder;
 use baras_types::ProfileMatch;
 use std::path::Path;
 
@@ -34,7 +35,7 @@ pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
     if std::fs::read(path).is_ok_and(|old| old == text.as_bytes()) {
         return Ok(());
     }
-    crate::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)
+    baras_engine::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

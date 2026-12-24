@@ -1,7 +1,7 @@
 use chrono::NaiveDateTime;
 
 use super::{SignalConverter, SignalMessage};
-use crate::signal_processor::GameSignal;
+use baras_engine::GameSignal;
 
 /// Gives signals the fight they belong to. That is known only once the fight has ended: its end is often dated back,
 /// and by then the run back and the seconds after it have been read too.
@@ -77,8 +77,8 @@ impl OpenPull {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat_log::EntityType;
     use crate::output::Signal;
+    use baras_engine::log::EntityType;
 
     fn at(sec: u32) -> NaiveDateTime {
         chrono::NaiveDate::from_ymd_opt(2026, 1, 26)

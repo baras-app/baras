@@ -7,7 +7,7 @@ use memchr::memchr;
 use memmap2::Mmap;
 
 use super::LogError;
-use crate::combat_log::MAX_LINE_BYTES;
+use crate::log::MAX_LINE_BYTES;
 
 const READ_BUFFER: usize = 64 * 1024;
 /// Of a line over the limit: still over it when `without_ending` takes a CR off

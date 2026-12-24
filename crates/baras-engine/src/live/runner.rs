@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use super::ticks::LiveTicks;
-use crate::combat_log::CombatEvent;
-use crate::context::GameTime;
 use crate::engine::{AreaResume, Effects, Encounters, Engine, Settings, Step};
+use crate::game_time::GameTime;
+use crate::log::CombatEvent;
 
 /// Called with the engine as the step left it
 pub(super) type OnStep<'a> = &'a mut dyn FnMut(&Engine, Step);

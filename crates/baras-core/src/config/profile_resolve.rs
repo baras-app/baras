@@ -14,8 +14,7 @@ pub fn resolve_profile<'a>(profiles: &'a [OverlayProfile], ctx: &ProfileContext)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game_data::Role;
-    use baras_types::{InstanceKind, OverlaySettings, ProfileMatch};
+    use baras_types::{InstanceKind, OverlaySettings, ProfileMatch, Role};
 
     fn profile(name: &str, rule: ProfileMatch) -> OverlayProfile {
         let mut p = OverlayProfile::new(name.to_string(), OverlaySettings::default());

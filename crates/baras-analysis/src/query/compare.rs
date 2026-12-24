@@ -3,7 +3,7 @@
 
 use super::off_gcd::player_off_gcd;
 use super::*;
-use crate::game_data::{effect_id, is_long_cooldown, is_off_gcd};
+use baras_engine::game_data::{effect_id, is_long_cooldown, is_off_gcd};
 
 /// A boss ability whose casts are usually closer than this is left off the timeline
 const SPAM_GAP_SECS: f32 = 10.0;

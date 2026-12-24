@@ -1,7 +1,7 @@
-use crate::combat_log::{CombatEvent, EntityType};
 use crate::game_data::{correct_apply_charges, effect_id, effect_type_id};
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     match event.effect.type_id {

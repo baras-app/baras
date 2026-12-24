@@ -1,4 +1,4 @@
-use baras_core::game_data::Role;
+use baras_types::Role;
 
 use super::entry::{BossEntry, EntryIcons, Shield};
 

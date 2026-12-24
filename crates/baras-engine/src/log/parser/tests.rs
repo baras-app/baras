@@ -1,5 +1,5 @@
 use super::*;
-use crate::context::resolve;
+use crate::intern::resolve;
 use chrono::NaiveDateTime;
 
 fn test_parser() -> LogParser {

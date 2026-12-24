@@ -3,11 +3,12 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use crate::combat_log::LogParser;
 use crate::dsl::{BossConfig, BossEncounterDefinition, LoadedBoss, load_bosses_from_file};
-use crate::state::SessionCache;
+use crate::log::LogParser;
+use crate::session::SessionCache;
 
-use super::{EventProcessor, GameSignal};
+use super::EventProcessor;
+use crate::signal::GameSignal;
 
 fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -54,7 +55,7 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
                 eprintln!("Line {}: EnterCombat event parsed", line_num);
                 eprintln!("  effect_id: {}", event.effect.effect_id);
                 eprintln!("  type_id: {}", event.effect.type_id);
-                eprintln!("  source: {:?}", crate::context::resolve(event.source_entity.name));
+                eprintln!("  source: {:?}", crate::intern::resolve(event.source_entity.name));
             }
             let (signals, _event, _) = processor.process_event(event, &mut cache);
             if debug && !signals.is_empty() {
@@ -226,14 +227,14 @@ fn test_effect_applied_has_source_info() {
     {
         assert!(*source_id != 0, "source_id should not be 0");
         assert!(
-            !crate::context::resolve(*source_name).is_empty(),
+            !crate::intern::resolve(*source_name).is_empty(),
             "source_name should not be empty"
         );
         eprintln!(
             "EffectApplied: source={} ({:?}), target={} ({:?})",
-            crate::context::resolve(*source_name),
+            crate::intern::resolve(*source_name),
             source_entity_type,
-            crate::context::resolve(*target_name),
+            crate::intern::resolve(*target_name),
             target_id
         );
     } else {
@@ -270,7 +271,7 @@ fn test_target_changed_signals() {
 
     let npc_targets: Vec<_> = target_signals
         .iter()
-        .filter(|(_, _, _, entity_type)| matches!(entity_type, crate::combat_log::EntityType::Npc))
+        .filter(|(_, _, _, entity_type)| matches!(entity_type, crate::log::EntityType::Npc))
         .collect();
     assert!(!npc_targets.is_empty(), "Expected at least one target to be an NPC");
     eprintln!("  - {} targets are NPCs", npc_targets.len());
@@ -393,12 +394,12 @@ fn test_boss_signals_with_definitions() {
 /// PhaseEntered/PhaseEnded/AnyPhaseChange triggers see the new phases.
 #[test]
 fn test_counter_phase_entered_trigger() {
-    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
-    use crate::context::intern;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
     use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
+    use crate::intern::intern;
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -631,12 +632,12 @@ fn test_counter_phase_entered_trigger() {
 /// Phase cascade A → B → C in a single process_event call.
 #[test]
 fn test_phase_cascade_in_single_event() {
-    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
-    use crate::context::intern;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
     use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
+    use crate::intern::intern;
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -864,13 +865,13 @@ fn test_phase_cascade_in_single_event() {
 
 #[test]
 fn test_counter_reaches_enables_phase() {
-    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
-    use crate::context::intern;
     use crate::dsl::CounterCondition;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
     use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
+    use crate::intern::intern;
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -1072,13 +1073,13 @@ fn test_counter_reaches_enables_phase() {
 /// starts on `phase_ended("X")` (both `PhaseEndTriggered` and `PhaseChanged { old_phase }` matched before).
 #[test]
 fn test_phase_ended_counter_no_double_increment() {
-    use crate::combat_log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
-    use crate::context::intern;
     use crate::dsl::triggers::EffectSelector;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
     use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_type_id;
+    use crate::intern::intern;
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -1317,7 +1318,7 @@ fn test_damage_signal_emitted_for_empty_source() {
     });
     assert_eq!(
         damage,
-        Some((crate::combat_log::EntityType::Empty, 0, 0, 4311124962967854)),
+        Some((crate::log::EntityType::Empty, 0, 0, 4311124962967854)),
         "DamageTaken should be emitted with an Empty source"
     );
 }

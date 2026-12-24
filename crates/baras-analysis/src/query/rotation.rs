@@ -5,7 +5,7 @@ use super::gcd_summary::gcd_summary;
 use super::off_gcd::player_off_gcd;
 use super::press_times::PressTimes;
 use super::*;
-use crate::game_data::{effect_id, is_off_gcd};
+use baras_engine::game_data::{effect_id, is_off_gcd};
 
 const CHANNEL_TAIL_SECS: f32 = 5.0;
 

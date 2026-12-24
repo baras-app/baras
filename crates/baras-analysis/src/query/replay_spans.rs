@@ -7,7 +7,7 @@ use baras_types::{ReplayActivation, ReplayCast, ReplayEffect};
 
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, REMOVE_EFFECT};
 use super::*;
-use crate::game_data::{cast_secs, channel_secs, correct_apply_charges, effect_id, effect_type_id, is_off_gcd};
+use baras_engine::game_data::{cast_secs, channel_secs, correct_apply_charges, effect_id, effect_type_id, is_off_gcd};
 
 const MIN_EFFECT_SECS: f32 = 0.1;
 /// A cancel with more than this share of the cast left counts as an interruption

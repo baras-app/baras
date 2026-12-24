@@ -12,8 +12,8 @@ workspace = true
 default = []
 
 [dependencies]
-baras-core = { path = "../baras-core", default-features = false }
-baras-types = { path = "../baras-types" }
+baras-engine = { workspace = true }
+baras-types = { workspace = true }
 
 # Rendering (cross-platform)
 tiny-skia = "0.12"

@@ -1,4 +1,4 @@
-use crate::game_data::instance_context;
+use baras_engine::game_data::instance_context;
 use baras_types::{InstanceKind, ProfileContext, Role};
 
 /// Hands out a context only once character, role and area are known and it changed, so a zone-in asks for
@@ -63,7 +63,7 @@ impl ProfileContextTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game_data::{difficulty_id, pvp_area_ids};
+    use baras_engine::game_data::{difficulty_id, pvp_area_ids};
 
     #[test]
     fn nothing_until_character_and_role() {

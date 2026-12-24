@@ -1,10 +1,9 @@
-use baras_types::OverlayStatus;
+use baras_types::{OverlaySettings, OverlayStatus};
 use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
-use baras_core::context::OverlaySettings;
 use baras_overlay::RaidGridLayout;
 
 // ─────────────────────────────────────────────────────────────────────────────

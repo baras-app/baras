@@ -12,16 +12,16 @@ use hashbrown::HashMap;
 
 use baras_types::{
     BoardRow, ReplayAlert, ReplayBoard, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers,
-    TimerDisplay,
+    TimerDisplay, TimerDisplayTarget,
 };
 
-use super::{CueKind, TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
-use crate::combat_log::LogParser;
+use super::CueKind;
 use crate::dsl::LoadedBoss;
 use crate::encounter::EncounterState;
 use crate::engine::{Engine, Step};
-use crate::log::{LogDate, LogError, without_ending};
-use crate::signal_processor::GameSignal;
+use crate::log::{LogDate, LogError, LogParser, without_ending};
+use crate::signal::GameSignal;
+use crate::timers::{TimerKey, TimerManager, TimerPreferences};
 
 /// How far the replayed start of the fight may be from the one first parsed
 const START_SLACK_MS: i64 = 1000;

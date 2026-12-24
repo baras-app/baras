@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use baras_core::boss::migrate_timer_preferences;
-use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
+use baras_core::timer_prefs_migration::migrate_timer_preferences;
+use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

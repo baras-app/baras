@@ -12,7 +12,8 @@ use baras_types::{DefenseCounts, DefensiveAbilityRow, DefensiveBucket, Defensive
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, REMOVE_EFFECT};
 use super::windows::{WindowBuilder, merge};
 use super::*;
-use crate::game_data::{ATTACK_TYPES, defense_type, is_defensive_effect};
+use baras_engine::game_data::ATTACK_TYPES;
+use baras_engine::game_data::{defense_type, is_defensive_effect};
 
 const MAX_DEFENSIVES: usize = 32;
 

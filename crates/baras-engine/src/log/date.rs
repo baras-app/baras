@@ -4,7 +4,7 @@ use std::str::FromStr;
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 
 use super::{LogError, lines, map};
-use crate::combat_log::line_time;
+use crate::log::line_time;
 
 /// A first line this far from the time in the file name is across midnight from it (the name's clock has been seen an
 /// hour behind the lines).
@@ -108,7 +108,7 @@ impl FromStr for LogDate {
 }
 
 /// The date in a name exactly as the game writes it
-pub(crate) fn from_game_name(name: &str) -> Option<NaiveDateTime> {
+pub fn from_game_name(name: &str) -> Option<NaiveDateTime> {
     let text = name.strip_suffix(".txt").unwrap_or(name).strip_prefix(GAME_PREFIX)?;
     let (at, rest) = stamp(text)?;
     (rest.is_empty() && text.len() > STAMP_LEN).then_some(at)

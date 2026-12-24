@@ -10,11 +10,13 @@ name = "baras-parse-worker"
 path = "src/main.rs"
 
 [dependencies]
-# default-features = false drops the `query` feature → no DataFusion in the sidecar
-baras-core = { path = "../baras-core", default-features = false }
-baras-types = { path = "../baras-types" }
+# Without `query`: no DataFusion in the sidecar
+baras-analysis = { workspace = true }
+baras-core = { workspace = true }
+baras-engine = { workspace = true }
+baras-types = { workspace = true }
 serde_json = { workspace = true }
-rayon = "1.11"
+rayon = { workspace = true }
 encoding_rs = { workspace = true }
 memchr = { workspace = true }
 memmap2 = { workspace = true }

@@ -1,8 +1,8 @@
-use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::resolve;
 use crate::encounter::roster;
-use crate::signal_processor::GameSignal;
-use crate::state::SessionCache;
+use crate::intern::resolve;
+use crate::log::{CombatEvent, EntityType};
+use crate::session::SessionCache;
+use crate::signal::GameSignal;
 
 use super::phase;
 

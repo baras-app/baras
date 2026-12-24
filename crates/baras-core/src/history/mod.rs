@@ -16,8 +16,8 @@ mod time;
 
 use std::path::PathBuf;
 
-use crate::encounter::PhaseType;
-use crate::encounter::summary::FinishedFight;
+use baras_engine::encounter::PhaseType;
+use baras_engine::encounter::summary::FinishedFight;
 
 pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;

@@ -8,51 +8,23 @@ publish.workspace = true
 [lints]
 workspace = true
 
-[features]
-# `query` pulls in the DataFusion stack (used only by `core::query`). Default-on
-# so the app/validate get the Data Explorer; the parse-worker opts out via
-# `default-features = false` to keep the sidecar binary DataFusion-free.
-default = ["query"]
-query = ["dep:datafusion"]
-# The definitions of this repo inside the program: `Encounters::bundled()`, `Effects::bundled()`
-bundled = []
-# JSON Schema of the definition files
-schema = ["dep:schemars", "baras-types/schema"]
-
 [dependencies]
-baras-types = { path = "../baras-types" }
+baras-engine = { workspace = true, features = ["internals"] }
+baras-types = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }
 confy = { version = "2.0.0", features = ["toml_conf"] }
+dirs = { workspace = true }
+encoding_rs = { workspace = true }
 hashbrown = { workspace = true }
 memchr = { workspace = true }
 notify = "8.2"
-memmap2 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-thiserror = "2"
+thiserror = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
-lasso = { version = "0.7.3", features = ["multi-threaded"] }
-chrono = { workspace = true, features = ["serde"] }
-phf = { version = "0.14", features = ["macros"] }
-schemars = { version = "1", optional = true }
-dirs = { workspace = true }
-zstd = "0.14"  # Same major as parquet, so only one copy is built
-encoding_rs = { workspace = true }
 toml = { workspace = true, features = ["preserve_order"] }
-arrow = { workspace = true, features = ["ipc"] }
-parquet = { workspace = true }
-datafusion = { version = "56", default-features = false, optional = true, features = [
-  "parquet",
-  "sql",
-  "nested_expressions",
-] }
 tracing = { workspace = true }
-
-[build-dependencies]
-phf_codegen = "0.14"
+zstd = "0.14"  # Same major as parquet, so only one copy is built
 
 [dev-dependencies]
-tempfile = "3"
-
-[[example]]
-name = "fights"
-required-features = ["bundled"]
+tempfile = { workspace = true }

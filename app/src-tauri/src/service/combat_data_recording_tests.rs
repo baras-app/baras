@@ -7,9 +7,8 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use baras_core::context::GameTime;
-use baras_core::log::{Log, Position};
-use baras_core::{Encounters, Engine, GameSignal, Step};
+use baras_engine::log::Position;
+use baras_engine::{Encounters, Engine, GameSignal, GameTime, Log, Step};
 use chrono::{NaiveDateTime, TimeDelta};
 
 use super::{ChallengeEntry, CombatData, combat_data};
@@ -147,8 +146,8 @@ fn record_combat_data() {
     let log = PathBuf::from(std::env::var("BARAS_COMBAT_DATA_LOG").expect("BARAS_COMBAT_DATA_LOG"));
     let out = std::env::var("BARAS_COMBAT_DATA_OUT").expect("BARAS_COMBAT_DATA_OUT");
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
-    let index = baras_core::boss::build_area_index(&encounters).expect("bundled definitions");
-    let loader = move |area_id| baras_core::boss::load_area_definitions(&index, area_id, None);
+    let index = baras_engine::dsl::build_area_index(&encounters).expect("bundled definitions");
+    let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id, None);
     let engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine);
     let mut recording = Recording {

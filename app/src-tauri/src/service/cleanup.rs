@@ -5,9 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_core::context::{DirectoryIndex, LogAreaCache};
 use baras_core::history::{AreaCatalog, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
+use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 
@@ -83,7 +83,7 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
     // The area indexer may still be running at startup; the on-disk copy is
     // enough to classify logs for the retention list.
     let disk_areas = areas.is_empty().then(|| {
-        baras_core::context::default_cache_path()
+        baras_core::log_folder::default_cache_path()
             .map(|p| LogAreaCache::load_from_disk(&p))
             .unwrap_or_default()
     });
@@ -205,7 +205,7 @@ pub fn save_log_caches(app: &AppHandle, directory: &DirectoryIndex, areas: &LogA
     if let Some(path) = DirectoryIndex::default_cache_path() {
         directory.save_cache(&path);
     }
-    if let Some(path) = baras_core::context::default_cache_path()
+    if let Some(path) = baras_core::log_folder::default_cache_path()
         && let Err(e) = areas.save_to_disk(&path)
     {
         tracing::warn!(error = %e, "Failed to save area cache");

@@ -6,7 +6,7 @@ use super::channels::{ChannelEvents, channel_ids, classify_channels};
 use super::off_gcd::player_off_gcd;
 use super::press_times::PressTimes;
 use super::*;
-use crate::game_data::is_off_gcd;
+use baras_engine::game_data::is_off_gcd;
 
 /// Events logged before combat started carry no combat time (or a negative
 /// one); buffs and pre-casts there are not part of the parse

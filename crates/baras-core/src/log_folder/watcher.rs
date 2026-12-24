@@ -1,4 +1,4 @@
-use crate::context::DirectoryIndex;
+use crate::log_folder::DirectoryIndex;
 use notify::event::{ModifyKind, RenameMode};
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::{Path, PathBuf};

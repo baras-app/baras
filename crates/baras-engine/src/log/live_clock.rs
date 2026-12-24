@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{NaiveDateTime, TimeDelta};
 
-use crate::context::GameTime;
+use crate::game_time::GameTime;
 
 /// The game's time between two lines: the last one known, carried on by the monotonic clock. The system's time of day
 /// can differ from the game's and never comes in.

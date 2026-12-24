@@ -9,10 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# `query` pulls the DataFusion stack, which recognition has no use for. The app
-# still enables it through its own dependency on baras-core.
-baras-core = { path = "../baras-core", default-features = false }
-baras-overlay = { path = "../baras-overlay" }
+baras-overlay = { workspace = true }
 
 ocrs = "0.14"
 # Pinned to the rten major ocrs 0.14 links against — mixing majors gives two

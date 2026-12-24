@@ -3,9 +3,11 @@
 
 use std::path::Path;
 
-use baras_core::boss::{BossEncounterDefinition, BossTimerDefinition, load_bosses_from_file, split_timer};
-use baras_core::timers::history::TimerHistory;
-use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
+use baras_core::timer_prefs_migration::split_timer;
+use baras_engine::timers::history::TimerHistory;
+use baras_engine::dsl::load_bosses_from_file;
+use baras_engine::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
+use baras_types::{BossEncounterDefinition, BossTimerDefinition};
 use tauri::State;
 
 use super::encounters::{load_file_with_custom, load_timer_preferences, save_timer_preferences};
@@ -195,7 +197,7 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
         })
         .find(|p| !p.exists())
         .expect("unbounded");
-    baras_core::atomic_write::write_atomic(&backup, &bytes)
+    baras_engine::atomic_write::write_atomic(&backup, &bytes)
         .map_err(|e| format!("Failed to back up {}: {e}", path.display()))?;
     Ok(Some(backup))
 }

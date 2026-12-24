@@ -8,9 +8,9 @@ use chrono::{Duration, NaiveDateTime};
 
 use super::countdown_turn::CountdownOwner;
 use super::cues::SpokenNumber;
-use crate::context::CueState;
+use crate::cue::{CueState, FiredAlert};
 use crate::timers::active::secs_until;
-use crate::timers::{ActiveTimer, FiredAlert, TimerKey, TimerManager};
+use crate::timers::{ActiveTimer, TimerKey, TimerManager};
 
 const SLIP_MS: i64 = (2.0 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
 const NEW_TURN_MS: i64 = (0.5 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;

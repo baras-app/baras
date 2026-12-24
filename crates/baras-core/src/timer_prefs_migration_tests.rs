@@ -2,8 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::*;
-use crate::timers::history::TimerHistory;
-use crate::timers::{TimerPreferences, boss_timer_key};
+use baras_engine::timers::history::TimerHistory;
+use baras_engine::timers::{TimerPreferences, boss_timer_key};
 
 const HEADER: &str = "[area]\nname = \"Op\"\narea_id = 7\n\n";
 
@@ -61,7 +61,7 @@ impl Fixture {
         let mut history = TimerHistory::default();
         let text = fs::read_to_string(self.bundled.join("operations/op.toml")).unwrap();
         let mut add = |text: &str| {
-            let config: crate::dsl::BossConfig = toml::from_str(text).unwrap();
+            let config: baras_engine::dsl::BossConfig = toml::from_str(text).unwrap();
             for b in &config.bosses {
                 for t in &b.timers {
                     history.add(&b.id, t);
@@ -79,7 +79,7 @@ impl Fixture {
         migrate_timer_preferences(&self.bundled, &self.user, &self.prefs, history, dry_run).unwrap()
     }
 
-    fn pref(&self) -> Option<crate::timers::TimerPreference> {
+    fn pref(&self) -> Option<baras_engine::timers::TimerPreference> {
         let prefs = TimerPreferences::load(&self.prefs).ok()?;
         prefs.get(&boss_timer_key("Op", "B", "t")).cloned()
     }

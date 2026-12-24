@@ -1,6 +1,6 @@
 use super::*;
-use crate::context::{IStr, empty_istr, intern};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
+use crate::intern::{IStr, empty_istr, intern};
 use crate::log::LogDate;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
@@ -13,8 +13,7 @@ mod names;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use names::player_ids;
-pub use names::{HiddenNames, HideNames};
+pub use names::{HiddenNames, HideNames, player_ids};
 
 /// The longest seen in 13.5 million lines, German and French ones among them, has 453
 pub(crate) const MAX_LINE_BYTES: usize = 4096;
@@ -46,7 +45,7 @@ fn intern_name(name: &str) -> Option<IStr> {
 }
 
 /// The time of day a raw line starts with
-pub(crate) fn line_time(line: &[u8]) -> Option<NaiveTime> {
+pub fn line_time(line: &[u8]) -> Option<NaiveTime> {
     let line = &line[..line.len().min(MAX_LINE_BYTES)];
     let start = memchr(b'[', line)? + 1;
     let end = start + 12;

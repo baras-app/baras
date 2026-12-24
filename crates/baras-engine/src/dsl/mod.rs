@@ -16,9 +16,8 @@ mod placeholders;
 pub(crate) mod rules;
 pub(crate) mod seconds;
 mod skipped;
-mod timer_prefs_migration;
 pub mod triggers;
-mod version;
+pub(crate) mod version;
 
 pub use area_bosses::AreaBosses;
 pub use area_definitions::{AreaDefinitions, load_area_definitions};
@@ -35,9 +34,6 @@ pub use phase::*;
 pub use placeholders::Placeholders;
 pub use rules::{Level, Problem};
 pub(crate) use skipped::skipped_overlays;
-pub use timer_prefs_migration::{
-    MARKER as TIMER_PREFS_MARKER, Split, TimerMigrationReport, migrate_timer_preferences, split_timer,
-};
 pub use triggers::*;
 pub use version::{ENCOUNTER_DSL_VERSION, parse_boss_config};
 pub(crate) use version::{first_version, newer_version};

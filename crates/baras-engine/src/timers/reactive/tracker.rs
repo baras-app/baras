@@ -7,7 +7,7 @@ use hashbrown::{HashMap, HashSet};
 use super::data::AreaModels;
 use super::npc::{Board, NpcModel};
 use crate::game_data::Difficulty;
-use crate::signal_processor::GameSignal;
+use crate::signal::GameSignal;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Forecast {
