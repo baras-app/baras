@@ -127,7 +127,7 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
             let worker = worker_binary(args.worker)?;
             Box::new(SessionPath::new(copy, out.clone(), worker, definitions)?)
         }
-        Via::Live => Box::new(GamePath::new(copy, definitions)),
+        Via::Live => Box::new(GamePath::new(copy, &out, definitions)),
     };
     path.open(opened_at)?;
     play(path.as_mut(), &mut growing, &lines, opened_at, &mut random)?;
