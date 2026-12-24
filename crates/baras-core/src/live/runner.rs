@@ -1,7 +1,10 @@
+use std::path::Path;
+
 use super::ticks::LiveTicks;
 use crate::combat_log::CombatEvent;
 use crate::context::GameTime;
-use crate::engine::{Effects, Encounters, Engine, Step};
+use crate::engine::{Effects, Encounters, Engine, Settings, Step};
+use crate::history::AreaResume;
 
 /// Called with the engine as the step left it
 pub(super) type OnStep<'a> = &'a mut dyn FnMut(&Engine, Step);
@@ -11,15 +14,16 @@ pub(super) struct Runner {
     pub engine: Engine,
     /// Logs opened so far; a replay has none
     pub logs: u32,
+    /// For the next log's engine. It takes the settings from the one before
     encounters: Option<Encounters>,
     effects: Option<Effects>,
     ticks: LiveTicks,
 }
 
 impl Runner {
-    pub fn new(encounters: Option<Encounters>, effects: Option<Effects>) -> Self {
+    pub fn new(encounters: Option<Encounters>, effects: Option<Effects>, settings: Settings) -> Self {
         Self {
-            engine: engine(&encounters, &effects),
+            engine: engine(&encounters, &effects, settings),
             logs: 0,
             encounters,
             effects,
@@ -27,10 +31,26 @@ impl Runner {
         }
     }
 
-    pub fn restart(&mut self) {
-        self.engine = engine(&self.encounters, &self.effects);
+    /// `previous`: the log read until now, if the next one goes on right after it
+    pub fn restart(&mut self, previous: Option<&Path>) {
+        let resume = previous.and_then(|log| AreaResume::after(&self.engine, log));
+        let engine = engine(&self.encounters, &self.effects, self.engine.settings().clone());
+        self.engine = match resume {
+            Some(resume) => engine.with_area_resume(resume),
+            None => engine,
+        };
         self.ticks = LiveTicks::default();
         self.logs += 1;
+    }
+
+    pub fn set_encounters(&mut self, encounters: Encounters) {
+        self.engine.set_encounters(encounters.clone());
+        self.encounters = Some(encounters);
+    }
+
+    pub fn set_effects(&mut self, effects: Effects) {
+        self.engine.set_effects(effects.clone());
+        self.effects = Some(effects);
     }
 
     pub fn line(&mut self, event: CombatEvent, on_step: OnStep<'_>) {
@@ -49,8 +69,8 @@ impl Runner {
     }
 }
 
-fn engine(encounters: &Option<Encounters>, effects: &Option<Effects>) -> Engine {
-    let mut engine = Engine::new();
+fn engine(encounters: &Option<Encounters>, effects: &Option<Effects>, settings: Settings) -> Engine {
+    let mut engine = Engine::new().with_settings(settings);
     if let Some(encounters) = encounters {
         engine = engine.with_encounters(encounters.clone());
     }
