@@ -1,72 +1,36 @@
-use super::effect_data::{base_total_secs, calculate_base_remaining_secs, calculate_remaining_secs};
-use crate::state::MutexExt;
-use crate::state::SharedState;
+use super::live_session::Views;
+use baras_core::DisplayTarget;
 use baras_core::context::GameTime;
+use baras_core::effects::tracker::EffectView;
+use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossEffectIcon, BossHealthData};
+use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
-pub(super) async fn build_boss_health_data(
-    shared: &Arc<SharedState>,
-    icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
-) -> Option<BossHealthData> {
-    use std::collections::HashMap;
-
-    let session_guard = shared.session.read().await;
-    let session = session_guard.as_ref()?;
-    let session = session.read().await;
-    let cache = session.session_cache.as_ref()?;
-
-    // Not in combat: empty data clears the overlay (if auto_hide enabled)
-    let in_combat = shared.in_combat.load(Ordering::SeqCst);
+/// Out of combat empty data clears the overlay (if auto_hide enabled)
+pub(super) fn boss_health_data(
+    views: &Views,
+    now: Option<GameTime>,
+    icon_cache: Option<&Arc<IconCache>>,
+    in_combat: bool,
+) -> BossHealthData {
     if !in_combat {
-        return Some(BossHealthData::default());
+        return BossHealthData::default();
     }
 
-    let entries = cache.get_boss_health();
+    let entries = views.cache().get_boss_health();
 
     // By target entity id, so two NPCs sharing a display name don't share icons
-    let boss_icons: HashMap<i64, Vec<BossEffectIcon>> = if let Some(effect_tracker) = session.effect_tracker() {
-        let tracker = effect_tracker.locked();
-        let interp_time = session.effects_now().map(GameTime::naive);
-        tracker
-            .boss_health_effects_by_target_id()
-            .into_iter()
-            .filter_map(|(entity_id, effects)| {
-                let icons: Vec<BossEffectIcon> = effects
-                    .into_iter()
-                    .filter_map(|effect| {
-                        let remaining_total = calculate_remaining_secs(effect, interp_time)?;
-                        if !effect.is_visible(remaining_total) {
-                            return None;
-                        }
-                        let remaining_secs = calculate_base_remaining_secs(effect, interp_time)?;
-                        let total_secs = base_total_secs(effect)?;
-                        let icon = icon_cache.and_then(|cache| cache.get_icon(effect.icon_ability_id));
-                        Some(BossEffectIcon {
-                            effect_id: effect.game_effect_id,
-                            icon_ability_id: effect.icon_ability_id,
-                            name: effect.name.clone(),
-                            remaining_secs,
-                            total_secs,
-                            color: effect.color,
-                            show_icon: effect.show_icon,
-                            icon,
-                        })
-                    })
-                    .collect();
-                if icons.is_empty() {
-                    None
-                } else {
-                    Some((entity_id, icons))
-                }
-            })
-            .collect()
-    } else {
-        HashMap::new()
-    };
+    let mut boss_icons: HashMap<i64, Vec<BossEffectIcon>> = HashMap::new();
+    if let Some(now) = now {
+        for effect in views.effects_on(DisplayTarget::BossHealth) {
+            if let Some(icon) = boss_effect_icon(&effect, now, icon_cache) {
+                boss_icons.entry(effect.holder.id).or_default().push(icon);
+            }
+        }
+    }
 
-    let mut shield_icons: HashMap<u64, baras_overlay::icons::IconData> = HashMap::new();
+    let mut shield_icons: HashMap<u64, IconData> = HashMap::new();
     if let Some(cache) = icon_cache {
         for id in entries
             .iter()
@@ -81,10 +45,27 @@ pub(super) async fn build_boss_health_data(
         }
     }
 
-    Some(BossHealthData {
+    BossHealthData {
         entries,
         boss_icons,
         shield_icons,
         force_clear: false,
+    }
+}
+
+/// Without the ready state, so an effect also on the cooldowns overlay disappears when its base duration ends
+fn boss_effect_icon(effect: &EffectView, now: GameTime, icon_cache: Option<&Arc<IconCache>>) -> Option<BossEffectIcon> {
+    if !effect.is_visible(now) {
+        return None;
+    }
+    Some(BossEffectIcon {
+        effect_id: effect.game_id,
+        icon_ability_id: effect.icon_ability_id,
+        name: effect.name.to_string(),
+        remaining_secs: effect.remaining(now).filter(|left| *left > 0.0)?,
+        total_secs: effect.total_secs?,
+        color: effect.color,
+        show_icon: effect.show_icon,
+        icon: icon_cache.and_then(|cache| cache.get_icon(effect.icon_ability_id)),
     })
 }

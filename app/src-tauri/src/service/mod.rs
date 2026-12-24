@@ -20,6 +20,7 @@ mod live_session;
 pub mod map_store;
 mod operation_timer;
 mod operation_timer_driver;
+mod overlay_frame;
 pub mod parsely_ratings;
 mod player_icons;
 pub(crate) mod process_monitor;
