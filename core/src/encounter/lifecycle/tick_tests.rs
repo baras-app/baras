@@ -99,6 +99,19 @@ fn a_minute_without_damage_ends_the_pull_at_the_last_damage() {
 }
 
 #[test]
+fn a_timed_out_pull_drops_the_deaths_after_its_end() {
+    let mut cache = in_combat();
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.last_damage_time = Some(t("20:03:00"));
+    // The last hit's late Death line, and a jump off the ledge half a minute later
+    enc.roster.deaths = vec![(7, 182.0, 0), (8, 210.0, 0)];
+
+    assert!(ended(&tick_combat_state(&mut cache, t("20:04:00"))).is_some());
+    let pull = cache.encounters().next().unwrap();
+    assert_eq!(pull.roster.deaths, vec![(7, 182.0, 0)]);
+}
+
+#[test]
 fn hold_until_victory_boss_never_times_out_on_quiet() {
     let mut cache = in_combat_on_hold_boss();
     cache.current_encounter_mut().lifecycle.last_damage_time = Some(t("20:03:00"));

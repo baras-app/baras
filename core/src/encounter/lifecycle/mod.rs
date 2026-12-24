@@ -145,6 +145,10 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_co
         enc.lifecycle.state = EncounterState::InCombat;
         enc.lifecycle.enter_combat_time = Some(event.timestamp);
         roster::track_event_entities(enc, event);
+        // A rez cast before the pull is only still coming if the local player is down
+        if !enc.roster.players.get(&local_player_id).is_some_and(|p| p.is_dead) {
+            enc.revives.battle_rez_casters.clear();
+        }
     }
     metrics::accumulate_data(enc, event, local_player_id);
     starts_combat.then_some(GameSignal::CombatStarted {
@@ -155,7 +159,7 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_co
 
 // ─── Time rules, shared by the event path and the wall-clock tick ───────────
 
-fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> bool {
+pub(crate) fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> bool {
     let Some(exit_time) = enc.lifecycle.grace_exit else {
         return false;
     };
@@ -224,6 +228,10 @@ fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time
         identification::demote_to_trash(enc);
     }
     if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+        // A match quit in the middle keeps the deaths up to the zone-out
+        if !matches!(reason, EndReason::Pvp { .. }) {
+            roster::drop_deaths_after(enc, exit_time);
+        }
         exit_combat(enc, exit_time);
     }
 
@@ -255,6 +263,14 @@ pub fn end_open_combat(cache: &mut SessionCache, exit_time: NaiveDateTime) -> Op
 fn open_grace_window(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     enc.lifecycle.grace_exit = Some(exit_time);
     exit_combat(enc, exit_time);
+}
+
+/// Combat went on past the window, so the exit was a fake one. After a victory only the chest is left to fight.
+fn forget_corrected_exit(enc: &mut CombatEncounter) {
+    enc.lifecycle.grace_exit = None;
+    if !enc.lifecycle.victory_triggered {
+        enc.challenges.resume();
+    }
 }
 
 fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {

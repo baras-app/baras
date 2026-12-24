@@ -117,11 +117,12 @@ many bosses. The rules are in `core/src/encounter/lifecycle/` (`pve.rs`, `tick.r
 What breaks it, and what the engine does:
 
 - **Combat drops for a moment and comes back.** One kill would become two fights. The engine waits 3 seconds on a boss
-  and 1 second on trash. An `EnterCombat` in that window continues the fight.
+  and 1 second on trash. An `EnterCombat` in that window continues the fight, and once the window has passed its
+  challenges carry on too.
 - **Deaths and damage land just after `ExitCombat`.** The last death would be missing. Events in the window still count,
   but they don't make the fight longer.
 - **`ExitCombat` never comes.** The fight would run for minutes. 60 seconds without damage ends it, and the end is set
-  back to the last damage.
+  back to the last damage. Deaths after that end are dropped.
 - **The raid dies and runs back while someone is still in combat.** Two pulls would become one. The fight ends when
   every player is dead, and in most cases when the local player revives at the medcenter.
 - **A battle rez writes an `EnterCombat`.** It would start a new fight. The engine continues the running one, because the
@@ -142,8 +143,12 @@ A boss can have a `victory_trigger` instead, and then only that decides. A few b
 middle of the fight. `hold_combat_until_victory` keeps those as one pull. File:
 `core/src/encounter/lifecycle/outcome.rs`.
 
+A trigger can first fire in the seconds after `ExitCombat`. That is still a kill, timed at the exit. If it had already
+fired, what comes after the exit does not move the kill time. File: `core/src/encounter/mechanics/victory.rs`.
+
 The game also does not always log a death, mostly in 16-player raids. Health reaching zero counts as a death too, and the
-real line corrects the time and killer if it comes later. File: `core/src/encounter/roster/deaths.rs`.
+real line corrects the time and killer if it comes within 3 seconds. After that it is a new death.
+File: `core/src/encounter/roster/deaths.rs`.
 
 ## Time between pulls
 
@@ -158,8 +163,12 @@ ledge to reset, a lowest boss health from the last try, and healing done in the 
 - Deaths are recorded only in combat, or up to the end time of the fight that just ended. Run-back and reset deaths belong
   to no pull. File: `core/src/encounter/roster/deaths.rs`.
 - Damage and healing before the start time are dropped. File: `core/src/encounter/metrics/events.rs`.
-- NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies.
+- NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies. A corpse doesn't fire
+  `npc_appears` either.
   File: `core/src/encounter/roster/tracking.rs`.
+
+Stacks of an effect are the exception. They are a state, not a total, so a counter that follows them starts the pull at
+the stacks already on the player. File: `core/src/encounter/mechanics/counter.rs`.
 
 If you add a new total, test it with a log where the raid wipes and jumps to its death before the next pull.
 

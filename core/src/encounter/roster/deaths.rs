@@ -5,6 +5,9 @@ use crate::encounter::{CombatEncounter, EncounterState};
 
 use super::Roster;
 
+/// The Death line follows the 0 HP already taken as the death by up to 3 s
+const DEATH_LINE_DELAY_SECS: i64 = 3;
+
 impl Roster {
     pub fn set_entity_alive(&mut self, entity_id: i64, entity_type: &EntityType) {
         match entity_type {
@@ -46,9 +49,14 @@ pub(crate) fn set_entity_death(
                 EncounterState::NotStarted => false,
             };
             if let Some(player) = enc.roster.players.get_mut(&entity_id) {
-                // A synthetic death (0 HP observed) precedes the real Death event by a fraction of a second; keep one
-                // record and let the authoritative timestamp and killer win
-                if player.is_dead {
+                // A synthetic death (0 HP observed) precedes the real Death event; keep one record and let the
+                // authoritative timestamp and killer win. Later than that it is a new death: a player back from the
+                // medcenter stays marked dead.
+                let same_death = player.is_dead
+                    && player
+                        .death_time
+                        .is_none_or(|t| (timestamp - t).num_seconds() <= DEATH_LINE_DELAY_SECS);
+                if same_death {
                     // Not an earlier death of the same player: this one may have been left out as downtime
                     let recorded = player.death_time.map(|t| enc.lifecycle.combat_secs_at(t));
                     if let Some(last) = enc
@@ -78,6 +86,12 @@ pub(crate) fn set_entity_death(
         }
         _ => {}
     }
+}
+
+/// For a pull that ended before the line that showed it was over. A Death line late for the last hits stays.
+pub(crate) fn drop_deaths_after(enc: &mut CombatEncounter, end: NaiveDateTime) {
+    let last = enc.lifecycle.combat_secs_at(end) + DEATH_LINE_DELAY_SECS as f32;
+    enc.roster.deaths.retain(|(_, secs, _)| *secs <= last);
 }
 
 /// Without those after the kill, when the game can keep the raid in combat for over a minute. Only final once the

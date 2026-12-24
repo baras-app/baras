@@ -605,10 +605,20 @@ pub(crate) fn create_encounter_summary(
                 dead: n.is_dead || n.current_hp <= 0,
             })
             .collect();
-        // Furthest phase by definition order (phases can regress on a reset)
-        let phase_reached = encounter
+        // Without those entered in the grace window
+        let exit_secs = encounter
+            .lifecycle
+            .exit_combat_time
+            .map(|t| encounter.lifecycle.combat_secs_at(t));
+        let phases_seen: Vec<(String, f32)> = encounter
             .mechanics
             .phases_seen
+            .iter()
+            .filter(|(_, secs)| exit_secs.is_none_or(|exit| *secs <= exit))
+            .cloned()
+            .collect();
+        // Furthest phase by definition order (phases can regress on a reset)
+        let phase_reached = phases_seen
             .iter()
             .filter_map(|(id, _)| def.phases.iter().position(|p| &p.id == id))
             .max()
@@ -620,7 +630,7 @@ pub(crate) fn create_encounter_summary(
         PullProgress {
             bosses,
             phase_reached,
-            phases_seen: encounter.mechanics.phases_seen.clone(),
+            phases_seen,
         }
     });
     let deaths: Vec<PullDeath> = super::roster::pull_deaths(encounter)

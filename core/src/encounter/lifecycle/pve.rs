@@ -8,7 +8,8 @@ use crate::state::SessionCache;
 use crate::signal_processor::GameSignal;
 
 use super::{
-    EncounterState, EndReason, due_timeout, end_combat, open_grace_window, open_with, pvp, within_grace_window,
+    EncounterState, EndReason, due_timeout, end_combat, forget_corrected_exit, open_grace_window, open_with, pvp,
+    within_grace_window,
 };
 
 /// `was_accumulated`: whether the event was added to accumulated_data (for parquet write filtering).
@@ -87,6 +88,9 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameS
     }
 
     let enc = cache.current_encounter_mut();
+    if enc.lifecycle.grace_exit.is_some() && !within_grace_window(enc, timestamp) {
+        forget_corrected_exit(enc);
+    }
     if !enc.ident.boss_engaged && identification::detect_boss_pull(enc, event) {
         enc.ident.boss_engaged = true;
     }
@@ -109,10 +113,9 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameS
     }
 
     let enc = cache.current_encounter_mut();
-    let holding_for_victory = enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered;
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
-    if event.effect.effect_id == effect_id::DAMAGE && !holding_for_victory {
+    if event.effect.effect_id == effect_id::DAMAGE {
         enc.lifecycle.last_damage_time = Some(timestamp);
     }
     (signals, true)

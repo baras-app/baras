@@ -217,6 +217,36 @@ impl ChallengeTracker {
         self.finalized_at = Some((timestamp, phase));
     }
 
+    /// The fight went on after `finalize`: what it closed carries on as if there had been no exit.
+    pub(crate) fn resume(&mut self) {
+        let Some((end, phase)) = self.finalized_at.take() else {
+            return;
+        };
+        if let Some(phase) = phase {
+            if let Some((_, next)) = &self.current_phase_start {
+                *self.phase_durations.entry(phase).or_insert(0.0) += secs_between(end, *next);
+            } else {
+                self.current_phase_start = Some((phase, end));
+            }
+        }
+        let current = self.current_phase_start.as_ref().map(|(id, _)| id);
+        for def in &self.definitions {
+            let Some(val) = self.values.get_mut(&def.id) else {
+                continue;
+            };
+            let still_open = match def.phase_ids() {
+                Some(ids) => current.is_some_and(|id| ids.contains(id)),
+                None => val.condition_active_start.is_some(),
+            };
+            if still_open
+                && let Some(o) = val.occurrences.last_mut()
+                && o.end == Some(end)
+            {
+                o.end = None;
+            }
+        }
+    }
+
     pub(crate) fn is_boss_death_logged(&self) -> bool {
         self.boss_death_logged
     }
