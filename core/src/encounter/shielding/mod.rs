@@ -4,8 +4,10 @@ mod events;
 
 pub(crate) use events::track_shields;
 
+use std::collections::BTreeMap;
+
 use chrono::NaiveDateTime;
-use hashbrown::HashMap;
+use serde::{Deserialize, Serialize};
 
 use crate::game_data::{base_ability_id, get_shield_info};
 
@@ -18,14 +20,14 @@ const UNREMOVED_TIMEOUT_MS: i64 = 30_000;
 /// Window for a shield cast's ApplyEffect after its AbilityActivate
 const RECAST_APPLY_MS: i64 = 50;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShieldCredit {
     pub effect_id: i64,
     pub source_id: i64,
     pub amount: i64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct ShieldInstance {
     effect_id: i64,
     source_id: i64,
@@ -50,10 +52,10 @@ impl ShieldInstance {
 }
 
 /// Session-scoped, so shields cast before a pull still count in it
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ShieldTracker {
     /// Target log id → its shields in cast order
-    targets: HashMap<i64, Vec<ShieldInstance>>,
+    targets: BTreeMap<i64, Vec<ShieldInstance>>,
     /// Of the current event (cleared on every damage line)
     credits: Vec<ShieldCredit>,
     /// (caster, ability id, time) still waiting for its ApplyEffect

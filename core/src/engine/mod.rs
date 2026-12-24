@@ -1,11 +1,11 @@
 //! Turns a log's events into fights, signals, timers and effects. One owner, no clock and no lock of its own:
 //! whoever drives it says what time it is.
 
+mod checkpoint;
 mod clock;
 mod definitions;
 mod encounter_part;
 mod fight;
-mod resume;
 mod step;
 mod views;
 
@@ -20,7 +20,7 @@ use chrono::NaiveDateTime;
 use crate::combat_log::CombatEvent;
 use crate::effects::tracker::EffectView;
 use crate::effects::{DefinitionSet, DisplayTarget, EffectTracker, NewTargetInfo};
-use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, tick_combat_state};
+use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::encounter::mechanics::{react_to_time, react_to_timer_events};
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
@@ -35,6 +35,8 @@ use clock::EngineClock;
 use encounter_part::EncounterPart;
 
 pub use crate::context::{AlertText, Cue, CueKind, CueSource, GameTime};
+#[doc(hidden)]
+pub use checkpoint::Checkpoint;
 pub use definitions::{AreaLoader, DefinitionsError, Effects, Encounters, TimerScope};
 pub use fight::FightView;
 pub use step::{ClosedPull, Opening, Step};
@@ -53,6 +55,9 @@ pub struct Engine {
     encounters: Option<EncounterPart>,
     effects: Option<EffectTracker>,
     resume: Option<AreaResume>,
+    /// The next line ended a pull before the checkpoint this engine goes on from, and is the first of the next one:
+    /// whether it starts its combat
+    reopens: Option<bool>,
 }
 
 const _: fn() = || {
@@ -200,6 +205,9 @@ impl Engine {
 
     /// `now`: only for a log being written
     fn step(&mut self, event: CombatEvent, now: Option<GameTime>) -> Step {
+        if let Some(starts_combat) = self.reopens.take() {
+            return self.reopen(event, now, starts_combat);
+        }
         let before = match self.resumed_entry(&event) {
             Some((previous, entry)) => {
                 let before = entry.into_iter().map(|line| self.run_line(line, now)).collect();
@@ -259,6 +267,25 @@ impl Engine {
         self.dispatch(signals, at, &mut step);
         step.event = Some(event);
         step.recorded = recorded;
+        self.finished(step)
+    }
+
+    /// Only what the line does to the pull it opens: the session has the rest from before the checkpoint
+    fn reopen(&mut self, event: CombatEvent, now: Option<GameTime>, starts_combat: bool) -> Step {
+        let at = event.timestamp;
+        self.clock.line(at);
+        if let Some(now) = now {
+            self.clock.advance(now.naive());
+        }
+        let started = open_with(&event, &mut self.cache, starts_combat);
+        let credits = self.cache.shields.credits().to_vec();
+        if !credits.is_empty() {
+            self.cache.current_encounter_mut().metrics.credit_shielding(&credits);
+        }
+        let mut step = Step::default();
+        self.dispatch(started.into_iter().collect(), at, &mut step);
+        step.event = Some(event);
+        step.recorded = true;
         self.finished(step)
     }
 

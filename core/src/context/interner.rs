@@ -53,3 +53,18 @@ pub fn resolve(key: IStr) -> &'static str {
         s
     })
 }
+
+/// For serde: a key only holds within its process, so the text is written
+pub(crate) mod istr_text {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use super::{IStr, intern, resolve};
+
+    pub fn serialize<S: Serializer>(key: &IStr, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(resolve(*key))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<IStr, D::Error> {
+        String::deserialize(deserializer).map(|text| intern(&text))
+    }
+}

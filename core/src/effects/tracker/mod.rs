@@ -131,6 +131,13 @@ impl EffectTracker {
         self.local_player_id = Some(player_id);
         self.local_player_discipline = Discipline::from_guid(discipline_id);
     }
+    /// For a log read from the middle on: what its lines before that said
+    pub(crate) fn resume_in(&mut self, area_id: i64, disciplines: impl Iterator<Item = (i64, i64)>) {
+        self.last_area_id = (area_id != 0).then_some(area_id);
+        self.player_disciplines = disciplines
+            .filter_map(|(player_id, discipline_id)| Some((player_id, Discipline::from_guid(discipline_id)?)))
+            .collect();
+    }
     pub(crate) fn set_alacrity(&mut self, alacrity_percent: f32) {
         self.alacrity_percent = alacrity_percent;
     }

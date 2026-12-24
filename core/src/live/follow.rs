@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use super::Resume;
 use super::runner::{OnStep, Runner};
-use crate::log::{Follower, LogDate, LogError, LogLine, Read, game_log_started, newest_log};
+use crate::log::{Follower, LogDate, LogError, LogLine, Read, game_log_started, map, newest_log};
 
 const PIECE: usize = 64 * 1024;
 /// In one update, so the caller gets to draw in between
@@ -16,6 +17,8 @@ pub(super) struct Follow {
     log: Option<OpenLog>,
     /// Opened by the next update: the steps of this one still belong to the engine of the old log
     next: Option<PathBuf>,
+    /// For the first log opened
+    pub resume: Option<Resume>,
     lines: Vec<LogLine>,
 }
 
@@ -40,6 +43,7 @@ impl Follow {
             date: None,
             log: None,
             next: None,
+            resume: None,
             lines: Vec::new(),
         }
     }
@@ -50,6 +54,7 @@ impl Follow {
             date,
             log: None,
             next: Some(path),
+            resume: None,
             lines: Vec::new(),
         }
     }
@@ -70,12 +75,20 @@ impl Follow {
     pub fn update(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
         // One that cannot be opened yet is found again by the next look
         if let Some(path) = self.next.take() {
+            let resume = match self.resume.take() {
+                Some(resume) if resume.is_of(&path, self.date)? => Some(resume),
+                _ => None,
+            };
+            let from = resume.as_ref().map(|resume| resume.checkpoint.position);
             self.log = Some(OpenLog {
-                follower: Follower::open(path, self.date, None)?,
+                follower: Follower::open(path, self.date, from)?,
                 opened: at,
                 catching_up: true,
             });
             runner.restart();
+            if let Some(Resume { checkpoint, fights }) = resume {
+                runner.engine.resume(checkpoint, fights);
+            }
             return Ok(());
         }
         let Some(log) = &mut self.log else {
@@ -114,6 +127,14 @@ impl Follow {
         let current = self.log.as_ref().and_then(|log| game_log_started(log.follower.path()));
         self.next = newest_log(&folder.path, current).map_err(|e| LogError::Open(folder.path.clone(), e))?;
         Ok(())
+    }
+}
+
+impl Resume {
+    fn is_of(&self, path: &Path, date: Option<LogDate>) -> Result<bool, LogError> {
+        let name = path.file_name().map(|name| name.to_string_lossy());
+        let started = LogDate::find(date, name.as_deref())?.started_at(&map(path)?);
+        Ok(started.is_some() && started == self.checkpoint.log_started)
     }
 }
 

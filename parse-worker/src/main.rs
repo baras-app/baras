@@ -9,8 +9,9 @@ mod backfill;
 use baras_core::combat_log::{CombatEvent, LogParser};
 use baras_core::context::parse_log_filename;
 use baras_core::dsl::{AreaIndex, build_area_index, load_area_definitions};
-use baras_core::engine::{AreaLoader, Encounters, Engine, TimerScope};
+use baras_core::engine::{AreaLoader, Checkpoint, Encounters, Engine, Opening, TimerScope};
 use baras_core::history::AreaResume;
+use baras_core::log::{LogDate, Position};
 use baras_core::state::ParseWorkerOutput;
 use baras_core::storage::{FinishedPull, PullRecorder};
 use encoding_rs::WINDOWS_1252;
@@ -182,14 +183,9 @@ fn parse_file(
         }
         start = end + 1;
     }
-    // An unterminated last line may still be being written: left to the live parser, which starts there
-    let mut end_pos = bytes.len() as u64;
-    if start < bytes.len() {
-        if summary_only {
-            line_ranges.push((start, bytes.len()));
-        } else {
-            end_pos = start as u64;
-        }
+    // An unterminated last line may still be being written: left to whoever goes on from the checkpoint
+    if summary_only && start < bytes.len() {
+        line_ranges.push((start, bytes.len()));
     }
 
     let parser = LogParser::for_file(file_path, date_stamp);
@@ -226,33 +222,29 @@ fn parse_file(
     }
     let event_count = events.len();
 
-    let incomplete_line = run(&mut engine, events, (!summary_only).then_some(output_dir));
+    let log_started = LogDate::Started(date_stamp).started_at(bytes);
+    let position = |line: u64| {
+        let after_last = line_ranges.last().map_or(0, |(_, end)| end + 1);
+        let byte = line_ranges
+            .get((line as usize).saturating_sub(1))
+            .map_or(after_last, |(start, _)| *start);
+        Position {
+            byte: byte as u64,
+            line,
+        }
+    };
+    let output_dir = (!summary_only).then_some(output_dir);
+    let checkpoint = run(&mut engine, events, output_dir, |engine, opening, line| {
+        engine.checkpoint(opening, position(line), log_started)
+    });
     // Summary-only has no live parser to hand an open fight to: close it at the last event so a log
     // cut off mid-fight still records it. Not for a log the game may still be writing.
     if summary_only && !is_being_written(file_path) {
         engine.finish();
     }
 
-    // An open encounter resumes tailing from its first line
-    let (final_end_pos, next_line) = if let Some(line_num) = incomplete_line {
-        let line_idx = (line_num - 1) as usize;
-        let byte_pos = if line_idx < line_ranges.len() {
-            line_ranges[line_idx].0 as u64
-        } else {
-            end_pos
-        };
-        tracing::debug!(
-            incomplete_line = line_num,
-            byte_pos,
-            "Handing off to live parser at incomplete encounter start"
-        );
-        (byte_pos, line_num)
-    } else {
-        (end_pos, line_ranges.len() as u64 + 1)
-    };
-
-    let mut output = engine.cache().to_worker_output(final_end_pos, next_line, event_count);
-    output.elapsed_ms = 0; // Filled in by caller
+    let mut output = engine.cache().to_worker_output(event_count);
+    output.checkpoint = checkpoint;
     Ok(output)
 }
 
@@ -262,9 +254,14 @@ fn encounters(index: AreaIndex, user_dir: Option<PathBuf>) -> Encounters {
     Encounters::loader(loader).scope(TimerScope::ForPhases)
 }
 
-/// Writes a Parquet file per pull into `output_dir`, if there is one. Returns the first line after the last pull, for
-/// the live parser to go on from; None when no line since then belongs to a fight.
-fn run(engine: &mut Engine, events: Vec<CombatEvent>, output_dir: Option<&Path>) -> Option<u64> {
+/// Writes a Parquet file per pull that ended into `output_dir`, if there is one. Returns the checkpoint after the last of
+/// them; `checkpoint` makes one from the number of the line to go on from.
+fn run(
+    engine: &mut Engine,
+    events: Vec<CombatEvent>,
+    output_dir: Option<&Path>,
+    checkpoint: impl Fn(&Engine, Opening, u64) -> Checkpoint,
+) -> Option<Checkpoint> {
     let Some(output_dir) = output_dir else {
         for event in events {
             engine.push(event);
@@ -274,8 +271,7 @@ fn run(engine: &mut Engine, events: Vec<CombatEvent>, output_dir: Option<&Path>)
 
     // One batch per pull
     let mut recorder = PullRecorder::new(0, usize::MAX);
-    let mut first_line = None;
-    let mut rows_since_last_pull = false;
+    let mut last_pull = None;
     // The files are independent: each is encoded on the rayon pool, idle now, while the engine goes on
     rayon::in_place_scope(|scope| {
         let write = |pull: FinishedPull| {
@@ -288,21 +284,17 @@ fn run(engine: &mut Engine, events: Vec<CombatEvent>, output_dir: Option<&Path>)
         for event in events {
             let line_number = event.line_number;
             let step = engine.push(event);
-            if step.closed.is_some() {
-                first_line = None;
-                rows_since_last_pull = false;
-            } else {
-                first_line = first_line.or(Some(line_number));
-                rows_since_last_pull |= step.recorded;
+            if let Some(closed) = step.closed {
+                let line = match closed.opening {
+                    Opening::NextLine => line_number + 1,
+                    Opening::ThisLine { .. } => line_number,
+                };
+                last_pull = Some(checkpoint(engine, closed.opening, line));
             }
             if let Some(pull) = recorder.record(engine, &step) {
                 write(pull);
             }
         }
-        // The app continues it under the same number
-        if let Some(pull) = recorder.finish() {
-            write(pull);
-        }
     });
-    first_line.filter(|_| rows_since_last_pull)
+    last_pull
 }

@@ -13,7 +13,7 @@ use baras_core::combat_log::LogParser;
 use baras_core::state::ParseWorkerOutput;
 
 use crate::game_path::GamePath;
-use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, started_at};
+use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, run_worker, started_at, worker_binary};
 use crate::{row_diff, sim_clock};
 
 const TICK_MS: i64 = 100;
@@ -40,6 +40,10 @@ pub struct LiveArgs {
     /// Each line arrives up to this many ms after its own time
     #[arg(long, default_value_t = 0)]
     lag: u64,
+
+    /// Parse worker for the lines that exist when the log is opened; without it, they are read live too
+    #[arg(long)]
+    worker: Option<PathBuf>,
 
     /// Folder holding `effects/` and `encounters/` (defaults to bundled)
     #[arg(short, long)]
@@ -93,13 +97,17 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
     };
     growing.write_to(opened_with)?;
 
-    let mut game = GamePath::open(copy, &out, &definitions, opened_at)?;
+    let parsed = match args.worker {
+        Some(worker) => {
+            let worker = worker_binary(Some(worker))?;
+            Some(run_worker(&worker, &copy, &out, &definitions, &[])?)
+        }
+        None => None,
+    };
+    let mut game = GamePath::open(copy, parsed, &out, &definitions, opened_at)?;
     play(&mut game, &mut growing, &lines, opened_at, &mut random)?;
 
-    let mut output = game.output()?;
-    output.summary.end_pos = lines.last().map_or(0, |line| line.end as u64);
-    output.summary.next_line = lines.len() as u64 + 1;
-    output.summary.event_count = lines.iter().filter(|line| line.parsed).count();
+    let output = game.output(lines.iter().filter(|line| line.parsed).count())?;
     std::fs::write(out.join("out.json"), serde_json::to_string(&output.summary)?)?;
     let mut cues = output.cues.join("\n");
     cues.push('\n');

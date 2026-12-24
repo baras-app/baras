@@ -1,11 +1,13 @@
 use crate::combat_log::EntityType;
 use crate::context::{IStr, empty_istr};
 use chrono::NaiveDateTime;
+use serde::{Deserialize, Serialize};
 
 use super::PlayerGear;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayerInfo {
+    #[serde(with = "crate::context::istr_text")]
     pub name: IStr,
     pub id: i64,
     pub class_id: i64,

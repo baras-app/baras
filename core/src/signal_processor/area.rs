@@ -81,7 +81,6 @@ pub fn update_area_from_event(event: &CombatEvent, cache: &mut SessionCache) {
         cache.current_area.difficulty_name.clear();
     }
     if area_changed {
-        cache.current_area.generation += 1;
         // Deferred to the next encounter boundary so the outgoing summary (often finalized by combat timeout well
         // after this AreaEntered) snapshots them first
         cache.inferred_discipline_eviction_pending = true;

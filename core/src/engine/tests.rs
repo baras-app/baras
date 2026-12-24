@@ -1,7 +1,8 @@
 use chrono::{NaiveDateTime, TimeDelta};
 
-use super::{Encounters, Engine, GameTime, Opening, Status};
+use super::{Checkpoint, Encounters, Engine, GameTime, Opening, Status};
 use crate::combat_log::{CombatEvent, LogParser};
+use crate::log::Position;
 
 fn events() -> Vec<CombatEvent> {
     let started = NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
@@ -41,6 +42,51 @@ fn without_definitions_it_still_finds_fights_and_finish_closes_one_in_its_grace_
     assert!(engine.boss_timers().is_empty());
     assert_eq!(engine.effects().count(), 0);
     assert!(engine.take_cues().is_empty());
+}
+
+#[test]
+fn a_resumed_engine_finds_the_same_fights_as_one_that_read_the_whole_log() {
+    // The second EnterCombat ends the first fight and starts the next
+    let lines: Vec<CombatEvent> = (0..3)
+        .flat_map(|fight| {
+            events().into_iter().map(move |mut event| {
+                event.timestamp += TimeDelta::minutes(fight);
+                event.line_number += 3 * fight as u64;
+                event
+            })
+        })
+        .collect();
+    let mut whole = Engine::new();
+    let mut checkpoints = Vec::new();
+    for line in &lines {
+        if let Some(closed) = whole.push(line.clone()).closed {
+            assert_eq!(closed.opening, Opening::ThisLine { starts_combat: true });
+            let position = Position {
+                byte: 0,
+                line: line.line_number,
+            };
+            let checkpoint = whole.checkpoint(closed.opening, position, None);
+            checkpoints.push((serde_json::to_string(&checkpoint).unwrap(), whole.fights().to_vec()));
+        }
+    }
+    whole.finish();
+    assert_eq!(checkpoints.len(), 2);
+
+    for (nth, (saved, fights)) in (1..).zip(checkpoints) {
+        let checkpoint: Checkpoint = serde_json::from_str(&saved).unwrap();
+        assert_eq!(checkpoint.pulls(), nth);
+        let from = checkpoint.position.line;
+        let mut resumed = Engine::new();
+        resumed.resume(checkpoint, fights);
+        for line in lines.iter().filter(|line| line.line_number >= from) {
+            resumed.push(line.clone());
+        }
+        resumed.finish();
+        assert_eq!(
+            serde_json::to_value(resumed.fights()).unwrap(),
+            serde_json::to_value(whole.fights()).unwrap()
+        );
+    }
 }
 
 const CHAIN: &str = r#"

@@ -4,7 +4,7 @@ use crate::state::MutexExt;
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -29,6 +29,16 @@ impl Now {
         Self {
             instant: Instant::now(),
             wall: chrono::Local::now().naive_local(),
+        }
+    }
+
+    /// When a line already in the log was written
+    pub(super) fn at(line: NaiveDateTime) -> Self {
+        let now = Self::current();
+        let past = Duration::from_secs(now.run_secs_since(line));
+        Self {
+            instant: now.instant.checked_sub(past).unwrap_or(now.instant),
+            wall: line,
         }
     }
 
@@ -92,9 +102,12 @@ impl OperationTimerState {
         self.exited_at = None;
     }
 
+    /// Started in the past where the system's clock reaches back that far, so what older lines still say about the run
+    /// is measured from there
     fn start_with_offset(&mut self, pre_secs: u64, now: Now) {
-        self.accumulated_secs = pre_secs;
-        self.started_at = Some(now.instant);
+        let started = now.instant.checked_sub(Duration::from_secs(pre_secs));
+        self.accumulated_secs = if started.is_some() { 0 } else { pre_secs };
+        self.started_at = Some(started.unwrap_or(now.instant));
         self.exited_at = None;
     }
 
@@ -229,11 +242,12 @@ impl OperationTimerState {
     }
 
     /// After a restart mid-run: put the run so far on a stopped clock, unless paused by hand
-    pub(super) fn backfill(&mut self, run_started: NaiveDateTime, now: Now) -> bool {
+    pub(super) fn backfill(&mut self, run_started: NaiveDateTime, instance: (i64, i64), now: Now) -> bool {
         if self.is_running() || self.manually_stopped {
             return false;
         }
         self.start_with_offset(now.run_secs_since(run_started), now);
+        self.instance = Some(instance);
         true
     }
 

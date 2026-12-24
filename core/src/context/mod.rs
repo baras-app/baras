@@ -31,6 +31,7 @@ pub use config::{
     OverlayPositionConfig, OverlayProfile, OverlaySettings, PersonalOverlayConfig, PersonalStat, PersonalStatCategory,
     RaidOverlaySettings, TimerOverlayConfig, overlay_colors,
 };
+pub(crate) use interner::istr_text;
 pub use interner::{IStr, empty_istr, intern, resolve};
 pub use log_files::{DirectoryIndex, LogFileMetaData, extract_last_event_time, parse_log_filename};
 pub use profile_context::ProfileContextTracker;

@@ -168,10 +168,14 @@ pub fn open_world_name(area_name: &str, count: u32) -> String {
 #[derive(Debug, Clone, Default)]
 pub struct EncounterHistory {
     summaries: Vec<EncounterSummary>,
-    boss_pull_counts: HashMap<String, u32>,
-    trash_pull_count: u32,
-    /// From AreaInfo; detects phase boundaries, including re-entering the same area.
-    current_generation: Option<u64>,
+    counts: PullCounts,
+}
+
+/// Of the instance being played, for the names
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) struct PullCounts {
+    bosses: BTreeMap<String, u32>,
+    trash: u32,
 }
 
 impl EncounterHistory {
@@ -210,52 +214,15 @@ impl EncounterHistory {
 
     pub fn clear(&mut self) {
         self.summaries.clear();
-        self.boss_pull_counts.clear();
-        self.trash_pull_count = 0;
-        self.current_generation = None;
+        self.counts = PullCounts::default();
     }
 
-    /// Without resetting pull counts: imported subprocess encounter names already reflect them.
-    pub(crate) fn restore_generation(&mut self, generation: u64) {
-        self.current_generation = Some(generation);
+    pub(crate) fn pull_counts(&self) -> &PullCounts {
+        &self.counts
     }
 
-    /// From names like "Boss - 3" or "Raid Trash 5", so live encounters continue the numbering. Only the current
-    /// phase counts (pull counts reset on area change).
-    pub(crate) fn rebuild_pull_counts(&mut self) {
-        self.trash_pull_count = 0;
-        self.boss_pull_counts.clear();
-
-        let last_phase_start_idx = self
-            .summaries
-            .iter()
-            .enumerate()
-            .rev()
-            .find(|(_, s)| s.is_phase_start)
-            .map(|(idx, _)| idx);
-
-        let encounters_to_count = if let Some(start_idx) = last_phase_start_idx {
-            &self.summaries[start_idx..]
-        } else {
-            &self.summaries[..]
-        };
-
-        for summary in encounters_to_count {
-            if let Some(ref boss_name) = summary.boss_name {
-                if let Some(count_str) = summary.display_name.rsplit(" - ").next()
-                    && let Ok(count) = count_str.parse::<u32>()
-                {
-                    let current = self.boss_pull_counts.get(boss_name).copied().unwrap_or(0);
-                    self.boss_pull_counts.insert(boss_name.clone(), current.max(count));
-                }
-            } else {
-                if let Some(count_str) = summary.display_name.rsplit(' ').next()
-                    && let Ok(count) = count_str.parse::<u32>()
-                {
-                    self.trash_pull_count = self.trash_pull_count.max(count);
-                }
-            }
-        }
+    pub(crate) fn restored(summaries: Vec<EncounterSummary>, counts: PullCounts) -> Self {
+        Self { summaries, counts }
     }
 
     pub(crate) fn generate_name(
@@ -267,40 +234,40 @@ impl EncounterHistory {
     ) -> String {
         match (encounter_type, boss_name) {
             (_, Some(name)) => {
-                let count = self.boss_pull_counts.entry(name.to_string()).or_insert(0);
+                let count = self.counts.bosses.entry(name.to_string()).or_insert(0);
                 *count += 1;
                 format!("{} - {}", name, count)
             }
             (PhaseType::Raid, None) => {
-                self.trash_pull_count += 1;
-                format!("Raid Trash {}", self.trash_pull_count)
+                self.counts.trash += 1;
+                format!("Raid Trash {}", self.counts.trash)
             }
             (PhaseType::Flashpoint, None) => {
-                self.trash_pull_count += 1;
-                format!("Flashpoint Trash {}", self.trash_pull_count)
+                self.counts.trash += 1;
+                format!("Flashpoint Trash {}", self.counts.trash)
             }
             (PhaseType::DummyParse, None) => {
-                self.trash_pull_count += 1;
-                format!("Dummy Parse {}", self.trash_pull_count)
+                self.counts.trash += 1;
+                format!("Dummy Parse {}", self.counts.trash)
             }
             (PhaseType::PvP, None) => {
-                self.trash_pull_count += 1;
-                format!("{} - {}", pvp_match_label(area_id), self.trash_pull_count)
+                self.counts.trash += 1;
+                format!("{} - {}", pvp_match_label(area_id), self.counts.trash)
             }
             (PhaseType::OpenWorld, None) => {
-                self.trash_pull_count += 1;
-                open_world_name(area_name, self.trash_pull_count)
+                self.counts.trash += 1;
+                open_world_name(area_name, self.counts.trash)
             }
         }
     }
 
     /// For live overlay display before the encounter is finalized.
     pub fn peek_pull_count(&self, boss_name: &str) -> u32 {
-        self.boss_pull_counts.get(boss_name).copied().unwrap_or(0) + 1
+        self.counts.bosses.get(boss_name).copied().unwrap_or(0) + 1
     }
 
     pub fn peek_trash_count(&self) -> u32 {
-        self.trash_pull_count + 1
+        self.counts.trash + 1
     }
 }
 
@@ -413,8 +380,7 @@ pub(crate) fn create_encounter_summary(
         .unwrap_or(true);
 
     if is_phase_start {
-        history.boss_pull_counts.clear();
-        history.trash_pull_count = 0;
+        history.counts = PullCounts::default();
     }
 
     let (encounter_type, boss_info) =

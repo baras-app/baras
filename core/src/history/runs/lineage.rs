@@ -2,16 +2,17 @@
 //! Shared by Raid Summaries (runs stitched across logs) and the live session
 //! (encounter sections), so both draw the line in the same place.
 
-use hashbrown::HashSet;
+use std::collections::BTreeSet;
 
 use baras_types::history::InstanceVisit;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct InstanceLineage {
     pub prefix: i64,
     pub max_ctr: i64,
-    pub trash: HashSet<i64>,
-    pub bosses: HashSet<i64>,
+    pub trash: BTreeSet<i64>,
+    pub bosses: BTreeSet<i64>,
     pub locked: bool,
 }
 

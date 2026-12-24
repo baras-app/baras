@@ -23,6 +23,10 @@ impl Roster {
         self.prior_dead_npc_log_ids = ids;
     }
 
+    pub(crate) fn prior_dead_npcs(&self) -> &HashSet<i64> {
+        &self.prior_dead_npc_log_ids
+    }
+
     /// Source-entity HP snapshots are accepted only as a first-sighting fallback when no prior HP exists.
     pub(crate) fn npc_has_hp(&self, log_id: i64) -> bool {
         self.npcs.get(&log_id).is_some_and(|n| n.max_hp > 0)

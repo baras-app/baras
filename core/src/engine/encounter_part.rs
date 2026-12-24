@@ -16,6 +16,8 @@ pub(super) struct EncounterPart {
     /// The last one asked for, also when it had no definitions: the ones before it then stay loaded
     installed_area: i64,
     found: bool,
+    /// The last one that had definitions
+    loaded_area: i64,
     /// The loaded definitions have conditions on a timer's time left
     reads_timers: bool,
     /// Seconds into the fight that phases and timers wait for, in order
@@ -37,6 +39,7 @@ impl EncounterPart {
             scope: encounters.scope,
             installed_area: 0,
             found: false,
+            loaded_area: 0,
             reads_timers: false,
             combat_times: Vec::new(),
         }
@@ -49,6 +52,7 @@ impl EncounterPart {
             scope: TimerScope::All,
             installed_area: 0,
             found: false,
+            loaded_area: 0,
             reads_timers: false,
             combat_times: Vec::new(),
         };
@@ -62,6 +66,10 @@ impl EncounterPart {
 
     pub fn is_loaded(&self, area_id: i64) -> bool {
         self.found && self.installed_area == area_id
+    }
+
+    pub fn loaded_area(&self) -> i64 {
+        self.loaded_area
     }
 
     pub fn definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
@@ -91,6 +99,7 @@ impl EncounterPart {
         let loaded = (self.loader)(area_id);
         self.found = loaded.is_some();
         if let Some(mut definitions) = loaded {
+            self.loaded_area = area_id;
             self.timers.preferences().apply_switches(&mut definitions.bosses);
             self.install(area_id, definitions, edited, cache);
         }
