@@ -30,8 +30,10 @@ mod queries;
 mod refresh;
 mod signal;
 mod tick;
+mod view;
 
 use pending::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
+pub use view::{EffectState, EffectView, ViewEntity};
 
 /// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
 /// timer is a heuristic and the in-game buff may outlast it. `EffectRemoved` removes immediately.

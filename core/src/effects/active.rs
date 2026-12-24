@@ -24,6 +24,8 @@ pub struct ActiveEffect {
     pub source_name: IStr,
     pub target_entity_id: i64,
     pub target_name: IStr,
+    /// Set when a cast is held by its caster: the id behind `target_name`
+    pub(super) cast_target_id: Option<i64>,
     pub ability_name: IStr,
     pub effect_name: IStr,
 
@@ -85,6 +87,7 @@ impl ActiveEffect {
             source_name: names.source,
             target_entity_id,
             target_name: names.target,
+            cast_target_id: None,
             ability_name: names.ability,
             effect_name: names.effect,
             applied_at: event_timestamp,

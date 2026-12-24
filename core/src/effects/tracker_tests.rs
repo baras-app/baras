@@ -1901,6 +1901,39 @@ fn test_logged_apply_clears_deferred_refresh() {
     assert_eq!(expires_at(&tracker, a), s(305) + chrono::Duration::seconds(30));
 }
 
+#[test]
+fn test_view_tells_the_holder_from_the_cast_target() {
+    let mut def = make_effect(
+        "resurgence",
+        "Resurgence",
+        Trigger::AbilityCast {
+            abilities: vec![crate::dsl::AbilitySelector::Id(99999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(15.0),
+    );
+    def.display_targets = vec![super::definition::DisplayTarget::EffectsA];
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);
+    if let GameSignal::AbilityActivated {
+        source_name,
+        target_name,
+        ..
+    } = &mut cast
+    {
+        *source_name = crate::context::intern("Healer");
+        *target_name = crate::context::intern("Tank");
+    }
+    tracker.handle_signal(&cast, &idle());
+
+    let view = tracker.views(ts).next().expect("the effect is shown");
+    assert_eq!((view.holder.id, view.holder.name()), (1, "Healer"));
+    assert_eq!((view.target.id, view.target.name()), (20, "Tank"));
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }
