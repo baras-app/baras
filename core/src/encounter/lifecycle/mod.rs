@@ -12,9 +12,7 @@ use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-pub(crate) use outcome::{
-    determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed,
-};
+pub(crate) use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_trigger_armed};
 pub(crate) use pve::advance_combat_state;
 pub(crate) use tick::tick_combat_state;
 
@@ -278,6 +276,9 @@ fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time
     // The demoted trash fight keeps its own verdict in the summary, but the signal must not report a kill: handlers
     // saw a boss detected in this pull.
     let success = reason != EndReason::PulledDuringTrash && determine_success(enc);
+    if !success {
+        enc.challenges.drop_after_exit();
+    }
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
         end_time: enc.lifecycle.effective_end_time().unwrap_or(exit_time),

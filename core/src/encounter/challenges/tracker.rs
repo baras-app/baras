@@ -75,6 +75,9 @@ pub struct ChallengeTracker {
     /// And the phase running then; trailing hits on the dead boss extend both durations from here.
     finalized_at: Option<(chrono::NaiveDateTime, Option<String>)>,
 
+    /// Values and phase durations as of `finalize`, for a pull whose verdict turns out to be a wipe
+    at_exit: Option<(HashMap<String, ChallengeValue>, HashMap<String, f32>)>,
+
     /// Combat already ended at 0 HP; this is the Death line
     boss_death_logged: bool,
 
@@ -111,6 +114,7 @@ impl ChallengeTracker {
         self.current_phase_start = None;
         self.total_duration_secs = 0.0;
         self.finalized_at = None;
+        self.at_exit = None;
         self.boss_death_logged = false;
         self.pending_stacks.clear();
         self.active = true;
@@ -215,6 +219,15 @@ impl ChallengeTracker {
         }
         self.total_duration_secs = duration_secs;
         self.finalized_at = Some((timestamp, phase));
+        self.at_exit = Some((self.values.clone(), self.phase_durations.clone()));
+    }
+
+    /// Nothing after the end of a wipe counts
+    pub(crate) fn drop_after_exit(&mut self) {
+        if let Some((values, phase_durations)) = self.at_exit.take() {
+            self.values = values;
+            self.phase_durations = phase_durations;
+        }
     }
 
     /// The fight went on after `finalize`: what it closed carries on as if there had been no exit.
@@ -222,6 +235,7 @@ impl ChallengeTracker {
         let Some((end, phase)) = self.finalized_at.take() else {
             return;
         };
+        self.at_exit = None;
         if let Some(phase) = phase {
             if let Some((_, next)) = &self.current_phase_start {
                 *self.phase_durations.entry(phase).or_insert(0.0) += secs_between(end, *next);

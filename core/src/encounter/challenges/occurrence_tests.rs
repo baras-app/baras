@@ -197,6 +197,22 @@ fn no_window_opens_after_finalize() {
 }
 
 #[test]
+fn a_wipe_keeps_nothing_from_after_its_end() {
+    let mut t = tracker(def(vec![counter_on()], true));
+    let mut s = State::default();
+    s.counters.insert("w".into(), 1);
+    t.update_condition_tracking(&s.ctx(), at(1));
+    hit(&mut t, &s, 1, 10, 2);
+    t.finalize(at(5), 5.0);
+    t.extend_finalized(at(8));
+    hit(&mut t, &s, 1, 5, 8);
+    t.drop_after_exit();
+
+    let v = t.snapshot().remove(0);
+    assert_eq!((v.value, v.duration_secs), (10, 4.0));
+}
+
+#[test]
 fn a_fight_that_goes_on_after_an_exit_keeps_its_window_and_clock() {
     let mut t = tracker(def(vec![phase(&["A"])], true));
     let mut s = State::default();
