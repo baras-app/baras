@@ -1,9 +1,9 @@
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::context::GameTime;
 use baras_core::effects::tracker::{EffectState, EffectView};
 use baras_core::{ActiveEffect, DisplayTarget};
 use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectEntry, EffectsData};
-use chrono::NaiveDateTime;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -44,7 +44,7 @@ fn load_ab_icon(
 /// indefinite durations (rendered without a countdown).
 fn active_to_ab_entry(
     effect: &EffectView,
-    now: NaiveDateTime,
+    now: GameTime,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     pinned: bool,
 ) -> Option<EffectEntry> {
@@ -56,7 +56,6 @@ fn active_to_ab_entry(
     } else {
         return None;
     };
-    let secs = |from: NaiveDateTime, to: NaiveDateTime| (to - from).num_milliseconds() as f32 / 1000.0;
 
     Some(EffectEntry {
         effect_id: effect.game_id,
@@ -74,8 +73,8 @@ fn active_to_ab_entry(
         show_icon: effect.show_icon,
         display_source: effect.show_source,
         show_target: effect.show_target,
-        max_total_secs: effect.max_ends_at.map(|end| secs(effect.started_at, end)),
-        max_remaining_secs: effect.max_ends_at.map(|end| secs(now, end)),
+        max_total_secs: effect.max_ends_at.map(|end| end.secs_since(effect.started_at)),
+        max_remaining_secs: effect.max_ends_at.map(|end| end.secs_since(now)),
         inactive: false,
         stack_priority: effect.stack_priority,
         show_countdown: effect.show_countdown,
@@ -115,7 +114,7 @@ pub(super) async fn build_effects_data(
         return None;
     }
 
-    let now = tracker.interpolated_game_time();
+    let now = session.effects_now();
 
     let mut effects: Vec<EffectView> = now
         .map(|now| tracker.views_on(target, now).collect())
@@ -184,11 +183,14 @@ pub(super) async fn build_cooldowns_data(
         return None;
     }
 
-    let now = tracker.interpolated_game_time()?;
+    let now = session.effects_now()?;
 
     let mut effects: Vec<EffectView> = tracker.views_on(target, now).collect();
     // Ready ones first; one at its very end goes last
-    effects.sort_by_key(|e| e.ready_until.filter(|at| *at > now).unwrap_or(NaiveDateTime::MAX));
+    effects.sort_by_key(|e| {
+        let ready_until = e.ready_until.filter(|at| *at > now);
+        (ready_until.is_none(), ready_until)
+    });
 
     let entries: Vec<CooldownEntry> = effects
         .into_iter()
@@ -234,7 +236,7 @@ pub(super) async fn build_dot_tracker_data(
         return None;
     }
 
-    let now = tracker.interpolated_game_time()?;
+    let now = session.effects_now()?;
 
     let mut by_target: BTreeMap<i64, Vec<EffectView>> = BTreeMap::new();
     for effect in tracker.views_on(DisplayTarget::DotTracker, now) {
@@ -258,7 +260,7 @@ pub(super) async fn build_dot_tracker_data(
 
 fn dot_entry(
     effect: &EffectView,
-    now: NaiveDateTime,
+    now: GameTime,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<DotEntry> {
     if !effect.is_visible(now) {

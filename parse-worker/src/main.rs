@@ -17,7 +17,7 @@ use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::{parse_log_filename, resolve};
 use baras_core::dsl::{build_area_index, load_area_definitions};
 use baras_core::encounter::mechanics::react_to_timer_events;
-use baras_core::signal_processor::{EventProcessor, GameSignal, SignalHandler};
+use baras_core::signal_processor::{EventProcessor, GameSignal};
 use baras_core::state::{ParseWorkerOutput, SessionCache};
 use baras_core::storage::encounter_filename;
 use baras_core::timers::TimerManager;
@@ -744,7 +744,9 @@ fn process_and_write_encounters(
 
     let mut cache = SessionCache::new();
     let mut processor = EventProcessor::new();
-    let mut timer_manager = TimerManager::new().without_game_time_interpolation();
+    let mut timer_manager = TimerManager::new();
+    // Time of the latest line
+    let mut now = events.first().map(|e| e.timestamp).unwrap_or_default();
     let mut writer = FastEncounterWriter::with_capacity(50_000);
     let mut current_encounter_idx: u32 = 0;
     let mut pending_write = false;
@@ -804,6 +806,8 @@ fn process_and_write_encounters(
 
         let (signals, event, was_accumulated) = processor.process_event(event, &mut cache);
 
+        now = now.max(event.timestamp);
+
         // ─── Timer manager integration (for timer-based phase/counter triggers) ───
 
         if !local_player_set {
@@ -824,14 +828,14 @@ fn process_and_write_encounters(
         }
 
         // Timer events can change counters and phases, producing new signals, until it settles.
-        timer_manager.handle_signals(&signals, cache.current_encounter());
+        timer_manager.handle_signals(&signals, cache.current_encounter(), now, now);
         for _ in 0..10 {
             let events = timer_manager.take_batch_events();
             if events.is_empty() {
                 break;
             }
             let new_signals = react_to_timer_events(&mut cache, &events, event.timestamp);
-            timer_manager.handle_signals(&new_signals, cache.current_encounter());
+            timer_manager.handle_signals(&new_signals, cache.current_encounter(), now, now);
         }
 
         // ─── End timer manager integration ───

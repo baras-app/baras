@@ -33,14 +33,6 @@ impl GameClock {
         }
     }
 
-    pub(crate) fn is_interpolated(&self) -> bool {
-        self.interpolate
-    }
-
-    pub(crate) fn anchor(&self) -> Option<NaiveDateTime> {
-        self.anchor
-    }
-
     pub(crate) fn now(&self) -> Option<NaiveDateTime> {
         let game_time = self.anchor?;
         if !self.interpolate {

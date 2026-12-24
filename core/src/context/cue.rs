@@ -4,6 +4,8 @@
 
 use chrono::NaiveDateTime;
 
+use super::GameTime;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CueSource {
     Timer,
@@ -16,7 +18,7 @@ pub struct Cue {
     pub source: CueSource,
     /// Definition id
     pub id: String,
-    pub time: NaiveDateTime,
+    pub time: GameTime,
     pub kind: CueKind,
     /// Never blank, whatever the kind
     pub speech: String,
@@ -84,7 +86,7 @@ impl CueQueue {
         let cue = |kind| Cue {
             source,
             id: alert.id.clone(),
-            time: alert.timestamp,
+            time: GameTime::from_log(alert.timestamp),
             kind,
             speech: speech.clone(),
         };
@@ -117,7 +119,7 @@ impl CueQueue {
         self.cues.push(Cue {
             source: self.source,
             id,
-            time,
+            time: GameTime::from_log(time),
             kind: CueKind::Countdown { seconds, voice },
             speech: seconds.to_string(),
         });

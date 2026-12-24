@@ -1,6 +1,7 @@
 use super::effect_data::{base_total_secs, calculate_base_remaining_secs, calculate_remaining_secs};
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::context::GameTime;
 use baras_overlay::{BossEffectIcon, BossHealthData};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -27,7 +28,7 @@ pub(super) async fn build_boss_health_data(
     // By target entity id, so two NPCs sharing a display name don't share icons
     let boss_icons: HashMap<i64, Vec<BossEffectIcon>> = if let Some(effect_tracker) = session.effect_tracker() {
         let tracker = effect_tracker.locked();
-        let interp_time = tracker.interpolated_game_time();
+        let interp_time = session.effects_now().map(GameTime::naive);
         tracker
             .boss_health_effects_by_target_id()
             .into_iter()

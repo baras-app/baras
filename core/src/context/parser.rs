@@ -5,7 +5,7 @@ use chrono::NaiveDateTime;
 use tracing;
 
 use crate::combat_log::CombatEvent;
-use crate::context::parse_log_filename;
+use crate::context::{GameClock, GameTime, parse_log_filename};
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DefinitionSet, EffectTracker};
 use crate::encounter::mechanics::react_to_timer_events;
@@ -40,6 +40,12 @@ pub struct ParsingSession {
     pub last_event_time: Option<NaiveDateTime>,
 
     pub last_event_instant: Option<std::time::Instant>,
+
+    timer_clock: GameClock,
+    /// Ahead of `timer_clock` by the age of a log opened late
+    effect_clock: GameClock,
+    /// Time of the latest log line
+    known: Option<NaiveDateTime>,
 }
 
 impl ParsingSession {
@@ -96,6 +102,9 @@ impl ParsingSession {
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
+            timer_clock: GameClock::default(),
+            effect_clock: GameClock::default(),
+            known: None,
         }
     }
 
@@ -118,6 +127,9 @@ impl ParsingSession {
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
+            timer_clock: GameClock::on_event_time(),
+            effect_clock: GameClock::on_event_time(),
+            known: None,
         }
     }
 
@@ -135,13 +147,31 @@ impl ParsingSession {
                 lifecycle.update_combat_time(game_time);
             }
         }
-        if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &self.session_cache) {
-            timer_mgr
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .tick_at(game_time, cache.current_encounter());
-        }
+        self.timer_clock.advance(game_time);
+        self.tick_timers();
         self.process_timer_feedback_loop(game_time);
+    }
+
+    fn tick_timers(&self) {
+        if let (Some(timer_mgr), Some(cache), Some(now)) =
+            (&self.timer_manager, &self.session_cache, self.timer_clock.now())
+        {
+            timer_mgr.lock().unwrap_or_else(|p| p.into_inner()).tick_at(
+                now,
+                self.known.unwrap_or(now),
+                cache.current_encounter(),
+            );
+        }
+    }
+
+    /// The timers' clock, for `TimerManager::bars`. `None` before the first line
+    pub fn timers_now(&self) -> Option<GameTime> {
+        self.timer_clock.now().map(GameTime::from_log)
+    }
+
+    /// The effects' clock, for `EffectTracker::views`. `None` before the first line
+    pub fn effects_now(&self) -> Option<GameTime> {
+        self.effect_clock.now().map(GameTime::from_log)
     }
 
     pub fn new(path: PathBuf, definitions: DefinitionSet) -> Self {
@@ -169,6 +199,9 @@ impl ParsingSession {
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
+            timer_clock: GameClock::default(),
+            effect_clock: GameClock::default(),
+            known: None,
         }
     }
 
@@ -267,6 +300,7 @@ impl ParsingSession {
 
     pub fn process_event(&mut self, event: CombatEvent) {
         self.advance_game_time_anchor(event.timestamp);
+        self.known = self.known.max(Some(event.timestamp));
 
         if let Some((previous, entry)) = self.resumed_entry_events(&event) {
             for replayed in entry {
@@ -382,10 +416,21 @@ impl ParsingSession {
         // so that timer_time_remaining conditions see current timer state.
         if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &mut self.session_cache) {
             let timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
-            let snapshot = timer_mgr.timer_remaining_snapshot();
+            let snapshot = self
+                .timer_clock
+                .now()
+                .map(|now| timer_mgr.timer_remaining_snapshot_at(now))
+                .unwrap_or_default();
             drop(timer_mgr);
             let enc = cache.current_encounter_mut();
             enc.mechanics.update_timer_snapshot(snapshot);
+        }
+
+        if let Some(known) = self.known
+            && !signals.is_empty()
+        {
+            self.timer_clock.advance(known);
+            self.effect_clock.advance(known);
         }
 
         let Some(cache) = &self.session_cache else {
@@ -403,15 +448,15 @@ impl ParsingSession {
             handler.handle_signals(signals, encounter);
         }
 
-        if let Some(tracker) = &self.effect_tracker {
+        if let (Some(tracker), Some(now)) = (&self.effect_tracker, self.effect_clock.now()) {
             let mut tracker = tracker.lock().unwrap_or_else(|poisoned| {
                 tracing::warn!("Effect tracker mutex was poisoned during signal dispatch, recovering");
                 poisoned.into_inner()
             });
-            tracker.handle_signals_with_player(signals, encounter, local_player_id);
+            tracker.handle_signals(signals, encounter, local_player_id, now);
         }
 
-        if let Some(timer_mgr) = &self.timer_manager {
+        if let (Some(timer_mgr), Some(now)) = (&self.timer_manager, self.timer_clock.now()) {
             let mut timer_mgr = timer_mgr.lock().unwrap_or_else(|poisoned| {
                 tracing::warn!("Timer manager mutex was poisoned during signal dispatch, recovering");
                 poisoned.into_inner()
@@ -421,7 +466,7 @@ impl ParsingSession {
             if let Some(pid) = local_player_id {
                 timer_mgr.set_local_player_id(pid);
             }
-            timer_mgr.handle_signals(signals, encounter);
+            timer_mgr.handle_signals(signals, encounter, now, self.known.unwrap_or(now));
         }
     }
 
@@ -484,8 +529,8 @@ impl ParsingSession {
             }
         }
 
-        if let Some(tracker) = &self.effect_tracker {
-            tracker.lock().unwrap_or_else(|p| p.into_inner()).tick();
+        if let (Some(tracker), Some(now)) = (&self.effect_tracker, self.effect_clock.now()) {
+            tracker.lock().unwrap_or_else(|p| p.into_inner()).tick_at(now);
         }
 
         if let Some(interp_time) = self.interpolated_game_time()
@@ -497,10 +542,7 @@ impl ParsingSession {
             }
         }
 
-        if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &self.session_cache) {
-            let mut timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
-            timer_mgr.tick(cache.current_encounter());
-        }
+        self.tick_timers();
 
         let feedback_time = self
             .interpolated_game_time()
@@ -548,7 +590,8 @@ impl ParsingSession {
         }
     }
 
-    pub fn set_effects_opened_at(&self, last_line: NaiveDateTime, age: chrono::Duration) {
+    pub fn set_effects_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
+        self.effect_clock.advance(last_line + age);
         if let Some(tracker) = &self.effect_tracker
             && let Ok(mut tracker) = tracker.lock()
         {

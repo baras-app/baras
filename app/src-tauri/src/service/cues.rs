@@ -22,7 +22,7 @@ pub(super) async fn take_cues(shared: &Arc<SharedState>) -> (Vec<Cue>, bool) {
     if let Some(effects) = session.effect_tracker() {
         let mut tracker = effects.locked();
         cues.extend(tracker.take_cues());
-        effect_audio_pending = tracker.has_pending_audio();
+        effect_audio_pending = session.effects_now().is_some_and(|now| tracker.has_pending_audio(now));
     }
     (cues, effect_audio_pending)
 }
@@ -36,7 +36,7 @@ pub(super) fn dispatch(
 ) {
     let (numbers, others): (Vec<Cue>, Vec<Cue>) = cues
         .into_iter()
-        .filter(|cue| cue.time > stale_cutoff)
+        .filter(|cue| cue.time.naive() > stale_cutoff)
         .partition(|cue| matches!(cue.kind, CueKind::Countdown { .. }));
     let mut texts = Vec::new();
     for cue in numbers.into_iter().chain(others) {

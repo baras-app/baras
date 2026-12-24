@@ -100,7 +100,7 @@ impl LivePath for SessionPath {
         let parsed = run_worker(&self.worker, &self.log, &self.encounters_dir, &self.definitions, &[])?;
         import_worker_result(&mut session, &parsed, &self.encounters_dir);
         apply_session_settings(&session);
-        self.cues.stale_cutoff = stale_alert_cutoff(&session, &self.log);
+        self.cues.stale_cutoff = stale_alert_cutoff(&mut session, &self.log);
 
         let session = Arc::new(RwLock::new(session));
         let reader = Reader::from(self.log.clone(), session.clone());
@@ -230,7 +230,7 @@ fn apply_session_settings(session: &ParsingSession) {
 }
 
 /// The app takes the file's age from its modified time; here the last line was written just now
-fn stale_alert_cutoff(session: &ParsingSession, path: &Path) -> NaiveDateTime {
+fn stale_alert_cutoff(session: &mut ParsingSession, path: &Path) -> NaiveDateTime {
     let cutoff = session
         .last_event_time
         .or_else(|| {
@@ -273,7 +273,7 @@ impl CueLog {
         }
 
         let mut counting = HashSet::new();
-        for cue in cues.into_iter().filter(|cue| cue.time > self.stale_cutoff) {
+        for cue in cues.into_iter().filter(|cue| cue.time.naive() > self.stale_cutoff) {
             let what = match &cue.kind {
                 CueKind::Countdown { seconds, .. } => format!("count {seconds}"),
                 CueKind::Sound { file } => format!("sound {file:?} {:?}", cue.speech),
@@ -287,7 +287,7 @@ impl CueLog {
                     format!("text {:?}", alert.text)
                 }
             };
-            let time = cue.time.format("%H:%M:%S%.3f");
+            let time = cue.time.naive().format("%H:%M:%S%.3f");
             heard.push(format!("{:?} {} due {time} {what}", cue.source, cue.id));
         }
         self.counting = counting;

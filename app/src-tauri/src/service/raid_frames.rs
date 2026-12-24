@@ -2,7 +2,7 @@ use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::DisplayTarget;
-use baras_core::context::resolve;
+use baras_core::context::{GameTime, resolve};
 use baras_core::effects::tracker::EffectView;
 use baras_core::game_data::{Discipline, Role};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
@@ -151,7 +151,7 @@ pub(crate) async fn build_raid_frame_data(
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
-    if let Some(now) = tracker.interpolated_game_time() {
+    if let Some(now) = session.effects_now() {
         for effect in tracker.views_on(DisplayTarget::RaidFrames, now) {
             if registry.is_registered(effect.holder.id) {
                 effects_by_target
@@ -208,7 +208,7 @@ pub(crate) async fn build_raid_frame_data(
 fn convert_to_raid_effect(
     effect: &EffectView,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
-    now: chrono::NaiveDateTime,
+    now: GameTime,
 ) -> RaidEffect {
     let charges = if effect.show_single_stack {
         effect.stacks.max(1)

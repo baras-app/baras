@@ -6,6 +6,7 @@ pub mod environment;
 mod error;
 mod failed_scans;
 mod game_clock;
+mod game_time;
 mod interner;
 mod log_files;
 mod onedrive;
@@ -21,6 +22,7 @@ pub(crate) use cue::{CueQueue, FiredAlert};
 pub use error::ConfigError;
 pub use failed_scans::FailedScans;
 pub(crate) use game_clock::GameClock;
+pub use game_time::GameTime;
 pub use onedrive::{is_under_onedrive, onedrive_roots};
 
 pub use area_index::{

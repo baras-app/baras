@@ -1,5 +1,6 @@
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::context::GameTime;
 use baras_core::timers::{BarState, BossBoard, TimerBar, TimerDisplayTarget};
 use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, TimerData, TimerEntry};
@@ -44,14 +45,14 @@ pub(super) async fn build_timer_data(
     let timer_mgr = session.timer_manager()?;
     let timer_mgr = timer_mgr.locked();
 
-    let interp_time = timer_mgr.interpolated_game_time();
+    let interp_time = session.timers_now();
 
     // an empty board when the model has none (boss dead, wipe), so the overlay never keeps a stale one
     let boss_priority = board_active.then(|| {
         timer_mgr
             .boss_board()
             .zip(interp_time)
-            .map(|(board, now)| board_data(board, now, icon_cache))
+            .map(|(board, now)| board_data(board, now.naive(), icon_cache))
             .unwrap_or_default()
     });
 
@@ -83,7 +84,7 @@ pub(super) async fn build_timer_data(
     })
 }
 
-fn timer_entry(bar: &TimerBar, now: NaiveDateTime, key: u64, icon: Option<IconData>) -> TimerEntry {
+fn timer_entry(bar: &TimerBar, now: GameTime, key: u64, icon: Option<IconData>) -> TimerEntry {
     TimerEntry {
         key,
         name: bar.name.clone(),

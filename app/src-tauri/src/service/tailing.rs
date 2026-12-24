@@ -502,7 +502,7 @@ async fn stale_alert_cutoff(session: &Arc<RwLock<ParsingSession>>, path: &Path) 
             .map(|t| t.elapsed().unwrap_or_default())
         && let Ok(age) = chrono::Duration::from_std(age)
     {
-        session.read().await.set_effects_opened_at(cutoff, age);
+        session.write().await.set_effects_opened_at(cutoff, age);
     }
     cutoff
 }
