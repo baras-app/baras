@@ -15,7 +15,6 @@ use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
 use crate::combat_log::EntityType;
 use crate::context::{ChallengeColumns, resolve};
-use crate::debug_log;
 use crate::game_data::{
     BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind, pvp_match_label,
 };
@@ -383,21 +382,6 @@ pub(crate) fn create_encounter_summary(
         .effective_end_time()
         .or(encounter.lifecycle.last_damage_time)
         .unwrap_or(combat_start?);
-    let player_states: Vec<String> = encounter
-        .roster
-        .players
-        .values()
-        .map(|p| {
-            let in_combat = combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start));
-            format!("{}:dead={},in_combat={}", resolve(p.name), p.is_dead, in_combat)
-        })
-        .collect();
-    debug_log!(
-        "create_encounter_summary: all_dead={}, players={}, states=[{}]",
-        encounter.roster.all_players_dead,
-        encounter.roster.players.len(),
-        player_states.join(", ")
-    );
 
     // The area where the fight took place, not where the player ended up
     let area_id_for_classification = encounter.ident.area_id.unwrap_or(area.area_id);

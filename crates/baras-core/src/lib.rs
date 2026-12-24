@@ -2,7 +2,6 @@ pub mod atomic_write;
 pub mod characters;
 pub mod combat_log;
 pub mod context;
-pub mod debug_log;
 pub mod dsl;
 pub mod effects;
 pub mod encounter;
