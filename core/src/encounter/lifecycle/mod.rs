@@ -5,7 +5,7 @@ mod tick;
 #[cfg(test)]
 mod tick_tests;
 
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, TimeDelta};
 
 use crate::combat_log::CombatEvent;
 use crate::encounter::{CombatEncounter, identification, metrics, roster};
@@ -95,13 +95,11 @@ impl Lifecycle {
         })
     }
 
-    /// Returns (old_time, new_time) for threshold checking
+    /// Returns (old_time, new_time) for threshold checking. Never goes back: a line written late would cross a
+    /// threshold twice
     pub(crate) fn update_combat_time(&mut self, current_timestamp: NaiveDateTime) -> (f32, f32) {
         let old_time = self.combat_time_secs;
-        if let Some(start) = self.enter_combat_time {
-            let duration = current_timestamp - start;
-            self.combat_time_secs = duration.num_milliseconds() as f32 / 1000.0;
-        }
+        self.combat_time_secs = old_time.max(self.combat_secs_at(current_timestamp));
         (old_time, self.combat_time_secs)
     }
 
@@ -118,8 +116,6 @@ impl Lifecycle {
 
     /// `now` is game time, used while the fight is in progress. `None` before EnterCombat
     pub(crate) fn duration_ms(&self, now: NaiveDateTime) -> Option<i64> {
-        use chrono::TimeDelta;
-
         let enter = self.enter_combat_time?;
         let mut duration = self.effective_end_time().unwrap_or(now).signed_duration_since(enter);
 
@@ -163,38 +159,77 @@ pub(crate) fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> 
     let Some(exit_time) = enc.lifecycle.grace_exit else {
         return false;
     };
+    now < grace_over_at(enc, exit_time)
+}
+
+/// The window counts whole seconds, so its last one is included
+fn grace_over_at(enc: &CombatEncounter, exit_time: NaiveDateTime) -> NaiveDateTime {
     let grace_secs = if enc.active_boss_idx().is_some() {
         BOSS_COMBAT_EXIT_GRACE_SECS
     } else {
         TRASH_COMBAT_EXIT_GRACE_SECS
     };
-    now.signed_duration_since(exit_time).num_seconds() <= grace_secs
+    exit_time + TimeDelta::seconds(grace_secs + 1)
+}
+
+struct Timeout {
+    due: NaiveDateTime,
+    exit_time: NaiveDateTime,
+    reason: EndReason,
+}
+
+/// The first one decides when both are due
+fn timeouts(enc: &CombatEncounter) -> impl Iterator<Item = Timeout> {
+    // No damage for a minute. Bosses that hold combat until victory have long quiet phases (e.g. Coratanni) and never
+    // time out.
+    let quiet = enc
+        .lifecycle
+        .last_damage_time
+        .filter(|_| !enc.ident.holds_until_victory())
+        .map(|last_activity| Timeout {
+            due: last_activity + TimeDelta::seconds(COMBAT_TIMEOUT_SECONDS),
+            exit_time: last_activity,
+            reason: EndReason::Timeout,
+        });
+    // Medcenter revive: trash always ends. A boss pull ends if kill targets are alive, or if it holds combat until a
+    // victory that has not come.
+    let revived = enc
+        .revives
+        .immunity_time
+        .filter(|_| {
+            enc.active_boss_idx().is_none()
+                || is_likely_wipe(enc)
+                || (enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered)
+        })
+        .map(|revive_time| Timeout {
+            due: revive_time + TimeDelta::seconds(REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS),
+            exit_time: revive_time,
+            reason: EndReason::ReviveTimeout,
+        });
+    quiet.into_iter().chain(revived)
 }
 
 fn due_timeout(enc: &CombatEncounter, now: NaiveDateTime) -> Option<(NaiveDateTime, EndReason)> {
-    let secs_since = |t: NaiveDateTime| now.signed_duration_since(t).num_seconds();
+    timeouts(enc)
+        .find(|timeout| now >= timeout.due)
+        .map(|timeout| (timeout.exit_time, timeout.reason))
+}
 
-    // No damage for a minute. Bosses that hold combat until victory have long quiet phases (e.g. Coratanni) and never
-    // time out.
-    if let Some(last_activity) = enc.lifecycle.last_damage_time
-        && !enc.ident.holds_until_victory()
-        && secs_since(last_activity) >= COMBAT_TIMEOUT_SECONDS
-    {
-        return Some((last_activity, EndReason::Timeout));
+/// When the fight ends if no more lines come
+pub(crate) fn ends_quietly_at(enc: &CombatEncounter) -> Option<NaiveDateTime> {
+    match enc.lifecycle.state {
+        EncounterState::NotStarted => None,
+        EncounterState::InCombat if enc.is_pvp() => None,
+        EncounterState::InCombat => {
+            // An out-of-combat revive opens the grace window at the next line or tick
+            let revived = enc.revives.ooc_revive_time.filter(|_| enc.lifecycle.grace_exit.is_none());
+            timeouts(enc)
+                .map(|timeout| timeout.due)
+                .chain(revived.map(|exit_time| grace_over_at(enc, exit_time)))
+                .min()
+        }
+        EncounterState::PostCombat { .. } => enc.lifecycle.grace_exit.map(|exit_time| grace_over_at(enc, exit_time)),
     }
-
-    // Medcenter revive: trash always ends. A boss pull ends if kill targets are alive, or if it holds combat until a
-    // victory that has not come.
-    if let Some(revive_time) = enc.revives.immunity_time
-        && secs_since(revive_time) >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS
-        && (enc.active_boss_idx().is_none()
-            || is_likely_wipe(enc)
-            || (enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered))
-    {
-        return Some((revive_time, EndReason::ReviveTimeout));
-    }
-
-    None
 }
 
 /// `determine_success` reads it for the kill or wipe verdict.

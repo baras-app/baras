@@ -19,8 +19,8 @@ use chrono::NaiveDateTime;
 use crate::combat_log::CombatEvent;
 use crate::effects::tracker::EffectView;
 use crate::effects::{DefinitionSet, DisplayTarget, EffectTracker, NewTargetInfo};
-use crate::encounter::lifecycle::{end_open_combat, tick_combat_state};
-use crate::encounter::mechanics::react_to_timer_events;
+use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, tick_combat_state};
+use crate::encounter::mechanics::{react_to_time, react_to_timer_events};
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{CombatEncounter, EncounterState};
@@ -40,6 +40,9 @@ pub use step::{ClosedPull, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
 const MAX_FEEDBACK_ROUNDS: usize = 10;
+
+/// Timer ends run between two lines or ticks
+const MAX_MOMENTS: usize = 500;
 
 #[derive(Default)]
 pub struct Engine {
@@ -121,15 +124,12 @@ impl Engine {
 
     /// For finished logs: the line's own time is the only clock.
     pub fn push(&mut self, event: CombatEvent) -> Step {
-        self.clock.line(event.timestamp);
-        self.step(event, false)
+        self.step(event, None)
     }
 
     /// For a log being written. `now` is the game's time by the caller's clock, never before the line.
     pub fn push_live(&mut self, event: CombatEvent, now: GameTime) -> Step {
-        self.clock.line(event.timestamp);
-        self.clock.advance(now.naive());
-        self.step(event, true)
+        self.step(event, Some(now))
     }
 
     /// Lets time pass: at least every 100 ms, also between the lines of a burst. Does nothing before the first line.
@@ -138,6 +138,7 @@ impl Engine {
         if self.clock.known().is_none() {
             return step;
         }
+        self.run_due(now.naive(), &mut step);
         let now = self.clock.advance(now.naive());
         self.time_out_combat(now, &mut step);
         self.run_parts(now, &mut step);
@@ -147,6 +148,7 @@ impl Engine {
     /// The timer replay's tick: a finished log's fights end at its lines, never in between
     pub(crate) fn tick_parts(&mut self, now: NaiveDateTime) -> Step {
         let mut step = Step::default();
+        self.run_due(now, &mut step);
         let now = self.clock.advance(now);
         self.run_parts(now, &mut step);
         self.finished(step)
@@ -195,10 +197,11 @@ impl Engine {
         self.take_cues();
     }
 
-    fn step(&mut self, event: CombatEvent, live: bool) -> Step {
+    /// `now`: only for a log being written
+    fn step(&mut self, event: CombatEvent, now: Option<GameTime>) -> Step {
         let before = match self.resumed_entry(&event) {
             Some((previous, entry)) => {
-                let before = entry.into_iter().map(|line| self.run_line(line, live)).collect();
+                let before = entry.into_iter().map(|line| self.run_line(line, now)).collect();
                 self.cache.missing_area = false;
                 self.cache.resumed_from = Some(previous);
                 before
@@ -207,7 +210,7 @@ impl Engine {
         };
         Step {
             before,
-            ..self.run_line(event, live)
+            ..self.run_line(event, now)
         }
     }
 
@@ -236,16 +239,19 @@ impl Engine {
         Some((previous, entry))
     }
 
-    fn run_line(&mut self, event: CombatEvent, live: bool) -> Step {
+    fn run_line(&mut self, event: CombatEvent, now: Option<GameTime>) -> Step {
         let mut step = Step::default();
         let at = event.timestamp;
+        self.run_due(at, &mut step);
+        self.clock.line(at);
         // Before the line itself, so it is read with the new area's bosses and rules
         if event.effect.type_id == effect_type_id::AREAENTERED
             && let Some(part) = &mut self.encounters
         {
             part.enter_area(event.effect.effect_id, &mut self.cache);
         }
-        if live && let Some(now) = self.clock.now() {
+        if let Some(now) = now {
+            let now = self.clock.advance(now.naive());
             self.time_out_combat(now, &mut step);
         }
         let (signals, event, recorded) = self.processor.process_event(event, &mut self.cache);
@@ -253,6 +259,50 @@ impl Engine {
         step.event = Some(event);
         step.recorded = recorded;
         self.finished(step)
+    }
+
+    /// Everything due by `until` in order of time, each at its own time: a finished log and a live one, whose ticks come
+    /// in between, get the same fight
+    fn run_due(&mut self, until: NaiveDateTime, step: &mut Step) {
+        let mut last = None;
+        let mut rounds = 0;
+        for _ in 0..MAX_MOMENTS {
+            let Some(at) = self.next_moment(until) else { return };
+            rounds = if last == Some(at) { rounds + 1 } else { 0 };
+            if rounds > MAX_FEEDBACK_ROUNDS {
+                break;
+            }
+            last = Some(at);
+            self.run_moment(at, step);
+        }
+        tracing::warn!("Too many timer ends at once. Possible circular timer definition.");
+    }
+
+    /// The next end of a fixed timer, or the next combat time something waits for
+    fn next_moment(&self, until: NaiveDateTime) -> Option<NaiveDateTime> {
+        let part = self.encounters.as_ref()?;
+        let encounter = self.cache.current_encounter();
+        let next = part.timers.next_end().into_iter();
+        let at = next.chain(part.next_combat_time(&encounter.lifecycle)).min()?;
+        // A timer set back to combat start can end before the line that started it
+        let at = at.max(self.clock.known()?);
+        // A fight that ends for lack of lines is over by then: its last timers wait for the line or tick that ends it
+        (at <= until && ends_quietly_at(encounter).is_none_or(|end| at < end)).then_some(at)
+    }
+
+    fn run_moment(&mut self, at: NaiveDateTime, step: &mut Step) {
+        let now = self.clock.advance(at);
+        if let Some(part) = &self.encounters {
+            part.update_timer_snapshot(&mut self.cache, at);
+        }
+        let signals = react_to_time(&mut self.cache, at);
+        if !signals.is_empty() {
+            self.dispatch(signals, at, step);
+        }
+        if let Some(part) = &mut self.encounters {
+            part.timers.run_out(at, now, self.cache.current_encounter());
+        }
+        self.feed_back(at, step);
     }
 
     fn time_out_combat(&mut self, now: NaiveDateTime, step: &mut Step) {

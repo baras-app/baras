@@ -1,7 +1,10 @@
+use chrono::NaiveDateTime;
+
 use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
 use crate::encounter::EncounterState;
+use crate::encounter::lifecycle::within_grace_window;
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -21,6 +24,10 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // it only trailing player hits on a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't stretch
     // the window). Grace events after a wipe are downtime.
     if matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+        // The line that ends the window comes here before it closes the fight
+        if !within_grace_window(enc, event.timestamp) {
+            return;
+        }
         let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
         let is_dead = |e: &Entity| enc.roster.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
@@ -147,6 +154,22 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     }
 
     tracker.update_condition_tracking(&ctx, timestamp);
+}
+
+/// For counters that moved between two lines
+pub(crate) fn update_windows(cache: &mut SessionCache, at: NaiveDateTime) {
+    let enc = cache.current_encounter_mut();
+    if !enc.challenges.is_active() || enc.lifecycle.state != EncounterState::InCombat {
+        return;
+    }
+    let boss_npc_ids = enc.challenges.boss_npc_ids();
+    let ctx = ChallengeContext {
+        current_phase: enc.mechanics.current_phase.as_deref(),
+        counters: &enc.mechanics.counters,
+        npcs: &enc.roster.npcs,
+        boss_npc_ids: &boss_npc_ids,
+    };
+    enc.challenges.update_condition_tracking(&ctx, at);
 }
 
 pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {

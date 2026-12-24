@@ -124,8 +124,14 @@ impl Roster {
 }
 
 /// Returns `Some((old_hp, new_hp))` if HP changed significantly
-pub fn update_entity_hp(enc: &mut CombatEncounter, npc_id: i64, current: i32, max: i32) -> Option<(f32, f32)> {
-    let combat_secs = enc.lifecycle.combat_time_secs;
+pub fn update_entity_hp(
+    enc: &mut CombatEncounter,
+    npc_id: i64,
+    current: i32,
+    max: i32,
+    at: NaiveDateTime,
+) -> Option<(f32, f32)> {
+    let combat_secs = enc.lifecycle.combat_secs_at(at);
     let in_combat = matches!(enc.lifecycle.state, EncounterState::InCombat);
     let npc = enc.roster.npcs.get_mut(&npc_id)?;
 

@@ -44,7 +44,7 @@ pub struct TimerManager {
     pub(super) cues: CueQueue,
     pub(super) speaks_numbers: bool,
 
-    /// `expired` is cleared by `process_expirations`, the rest per signal, so chain triggers within a signal see only
+    /// `expired` is cleared by `expire`, the rest per signal, so chain triggers within a signal see only
     /// that signal's events.
     signal_events: TimerEvents,
 
@@ -441,15 +441,42 @@ impl TimerManager {
         // So combat-time triggers fire even when no events arrive
         signal_handlers::handle_combat_time_triggers(self, encounter, now);
 
-        self.process_expirations(now, known, encounter);
+        self.process_expirations(now, now, known, encounter);
 
         self.process_countdown_alerts(now);
 
-        self.follow_chains(now, encounter);
+        self.follow_chains(now, now, encounter);
 
         self.batch_events.drain_from(&mut self.signal_events);
 
         self.cue_running_bars(now, encounter);
+    }
+
+    /// When the next fixed timer runs out. Dynamic ones end with their shown bar and nothing depends on them
+    pub(crate) fn next_end(&self) -> Option<NaiveDateTime> {
+        self.active_timers
+            .values()
+            .filter(|t| !t.model && !t.is_dropped())
+            .map(|t| t.expires_at)
+            .min()
+    }
+
+    /// A moment between two lines or ticks: what ends or starts at `at` carries that time
+    pub(crate) fn run_out(
+        &mut self,
+        at: NaiveDateTime,
+        now: NaiveDateTime,
+        encounter: &crate::encounter::CombatEncounter,
+    ) {
+        self.signal_events.clear();
+        self.batch_events.clear();
+        if self.active_encounter_id.is_none() {
+            return;
+        }
+        signal_handlers::handle_combat_time_triggers(self, encounter, now);
+        self.expire(at, now, false, encounter);
+        self.follow_chains(at, now, encounter);
+        self.batch_events.drain_from(&mut self.signal_events);
     }
 
     pub fn active_timers(&self) -> Vec<&ActiveTimer> {
@@ -640,6 +667,7 @@ impl TimerManager {
     fn start_timers_on_start(
         &mut self,
         from: usize,
+        at: NaiveDateTime,
         now: NaiveDateTime,
         encounter: &crate::encounter::CombatEncounter,
     ) -> usize {
@@ -650,12 +678,12 @@ impl TimerManager {
             if self.signal_events.started[..i - 1].contains(&started_id) {
                 continue;
             }
-            let matching: Vec<_> = self.active_definitions(TriggerKind::TimerStarted, encounter, now, |t| {
+            let matching: Vec<_> = self.active_definitions(TriggerKind::TimerStarted, encounter, at, |t| {
                 t.matches_timer_started(&started_id)
             });
 
             for def in matching {
-                self.start_timer(&def, now, None, None, now);
+                self.start_timer(&def, at, None, None, now);
             }
         }
         i
@@ -663,13 +691,13 @@ impl TimerManager {
 
     /// Timers that start on another starting, then those that start or cancel on one being canceled, and what those
     /// start
-    fn follow_chains(&mut self, now: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
-        let started_done = self.start_timers_on_start(0, now, encounter);
+    fn follow_chains(&mut self, at: NaiveDateTime, now: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
+        let started_done = self.start_timers_on_start(0, at, now, encounter);
         for timer_id in self.signal_events.canceled.clone() {
-            self.start_timers_on_cancel(&timer_id, now, encounter);
+            self.start_timers_on_cancel(&timer_id, at, now, encounter);
             self.cancel_timers_matching(now, |t| t.matches_timer_canceled(&timer_id));
         }
-        self.start_timers_on_start(started_done, now, encounter);
+        self.start_timers_on_start(started_done, at, now, encounter);
     }
 
     pub(super) fn start_event_timer(
@@ -757,11 +785,11 @@ impl TimerManager {
 
     fn process_expirations(
         &mut self,
+        at: NaiveDateTime,
         now: NaiveDateTime,
         known: NaiveDateTime,
         encounter: &crate::encounter::CombatEncounter,
     ) {
-        self.signal_events.expired.clear();
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.active_timers.retain(|_, t| !t.drop_done(now));
         for timer in self.active_timers.values_mut().filter(|t| !t.is_dropped()) {
@@ -770,11 +798,26 @@ impl TimerManager {
         self.latch_blocks(now);
         self.sync_block_cues(now);
         self.cue_shown_bars(now);
+        self.expire(at, now, true, encounter);
+    }
 
+    /// Fixed timers that ended by `at`, which is also when they repeat and what they start begins. Dynamic ones end by
+    /// `now`, what the player sees
+    fn expire(
+        &mut self,
+        at: NaiveDateTime,
+        now: NaiveDateTime,
+        with_dynamic: bool,
+        encounter: &crate::encounter::CombatEncounter,
+    ) {
+        self.signal_events.expired.clear();
         let expired_keys: Vec<_> = self
             .active_timers
             .iter()
-            .filter(|(_, timer)| timer.has_expired(now))
+            .filter(|(_, timer)| match timer.model {
+                true => with_dynamic && timer.has_expired(now),
+                false => timer.has_expired(at),
+            })
             .map(|(key, _)| key.clone())
             .collect();
 
@@ -784,7 +827,7 @@ impl TimerManager {
             if let Some(timer) = self.active_timers.get_mut(&key)
                 && timer.can_repeat()
             {
-                timer.repeat(now);
+                timer.repeat(if timer.model { now } else { at });
                 self.signal_events.expired.push(key.definition_id);
                 continue;
             }
@@ -827,20 +870,20 @@ impl TimerManager {
 
         for (next_timer_id, target_id) in chains_to_start {
             if let Some(next_def) = self.definitions.get(&next_timer_id).cloned()
-                && self.is_definition_active(&next_def, encounter, now)
+                && self.is_definition_active(&next_def, encounter, at)
             {
-                self.start_timer(&next_def, now, target_id, None, now);
+                self.start_timer(&next_def, at, target_id, None, now);
             }
         }
 
         let expired_ids = self.signal_events.expired.clone();
         for expired_id in &expired_ids {
-            let matching: Vec<_> = self.active_definitions(TriggerKind::TimerExpires, encounter, now, |t| {
+            let matching: Vec<_> = self.active_definitions(TriggerKind::TimerExpires, encounter, at, |t| {
                 t.matches_timer_expires(expired_id)
             });
 
             for def in matching {
-                self.start_timer(&def, now, None, None, now);
+                self.start_timer(&def, at, None, None, now);
             }
         }
 
@@ -1090,15 +1133,16 @@ impl TimerManager {
     pub(crate) fn start_timers_on_cancel(
         &mut self,
         canceled_timer_id: &str,
+        at: NaiveDateTime,
         now: NaiveDateTime,
         encounter: &crate::encounter::CombatEncounter,
     ) {
-        let keys_to_start: Vec<_> = self.active_definitions(TriggerKind::TimerCanceled, encounter, now, |t| {
+        let keys_to_start: Vec<_> = self.active_definitions(TriggerKind::TimerCanceled, encounter, at, |t| {
             t.matches_timer_canceled(canceled_timer_id)
         });
 
         for key in keys_to_start {
-            self.start_timer(&key, now, None, None, now);
+            self.start_timer(&key, at, None, None, now);
         }
     }
 
@@ -1186,8 +1230,10 @@ impl TimerManager {
 
         self.apply_forecasts(signal, encounter, now);
 
-        self.process_expirations(now, known, encounter);
+        // Live, `now` can be past the line: what ends in between waits for its turn
+        let at = signal.timestamp();
+        self.process_expirations(at, now, known, encounter);
 
-        self.follow_chains(now, encounter);
+        self.follow_chains(at, now, encounter);
     }
 }
