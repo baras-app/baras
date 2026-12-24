@@ -753,7 +753,6 @@ fn process_and_write_encounters(
     let output_dir = output_dir.to_path_buf();
 
     let mut incomplete_encounter_first_line: Option<u64> = None;
-    let mut local_player_set = false;
     let mut needs_timer_snapshot = false;
     let mut installed_area = 0;
 
@@ -811,14 +810,8 @@ fn process_and_write_encounters(
 
         // ─── Timer manager integration (for timer-based phase/counter triggers) ───
 
-        if !local_player_set {
-            if event.source_entity.entity_type == EntityType::Player {
-                timer_manager.set_local_player_id(event.source_entity.log_id);
-                local_player_set = true;
-            } else if event.target_entity.entity_type == EntityType::Player {
-                timer_manager.set_local_player_id(event.target_entity.log_id);
-                local_player_set = true;
-            }
+        if cache.player_initialized {
+            timer_manager.set_local_player_id(cache.player.id);
         }
 
         // Only computed when definitions use TimerTimeRemaining conditions
