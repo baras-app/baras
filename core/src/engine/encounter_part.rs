@@ -54,6 +54,14 @@ impl EncounterPart {
         self.found
     }
 
+    pub fn is_loaded(&self, area_id: i64) -> bool {
+        self.found && self.installed_area == area_id
+    }
+
+    pub fn definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
+        (self.loader)(area_id)
+    }
+
     pub fn enter_area(&mut self, area_id: i64, cache: &mut SessionCache) {
         if area_id != 0 && area_id != self.installed_area {
             self.load(area_id, false, cache);
