@@ -2,7 +2,7 @@
 
 use chrono::NaiveDateTime;
 
-use super::{EncounterState, EndReason, open_grace_window, tick_combat_state};
+use super::{EncounterState, EndReason, end_open_combat, open_grace_window, tick_combat_state};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
@@ -61,6 +61,16 @@ fn grace_window_running_out_ends_the_pull_at_its_exit() {
     assert_eq!(cache.current_encounter().lifecycle.state, EncounterState::NotStarted);
     // The next pull does not inherit the window
     assert_eq!(cache.current_encounter().lifecycle.grace_exit, None);
+}
+
+#[test]
+fn a_log_that_stops_inside_the_grace_window_keeps_its_last_pull() {
+    let mut cache = in_combat();
+    open_grace_window(cache.current_encounter_mut(), t("20:05:00"));
+
+    let signal = end_open_combat(&mut cache, t("20:05:01"));
+    assert_eq!(ended(signal.as_slice()).map(|e| e.0), Some(t("20:05:00")));
+    assert_eq!(cache.current_encounter().lifecycle.state, EncounterState::NotStarted);
 }
 
 #[test]

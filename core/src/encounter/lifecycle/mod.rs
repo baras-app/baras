@@ -242,11 +242,13 @@ fn end_combat(
 
 /// Once no more events can arrive. Returns its `CombatEnded` for the caller to dispatch.
 pub fn end_open_combat(cache: &mut SessionCache, exit_time: NaiveDateTime) -> Option<GameSignal> {
-    if cache.current_encounter().lifecycle.state != EncounterState::InCombat {
-        return None;
-    }
+    let (exit_time, reason) = match cache.current_encounter().lifecycle.state {
+        EncounterState::NotStarted => return None,
+        EncounterState::InCombat => (exit_time, EndReason::LogEnd),
+        EncounterState::PostCombat { exit_time } => (exit_time, EndReason::Exit),
+    };
     let mut signals = Vec::new();
-    end_combat(cache, &mut signals, exit_time, EndReason::LogEnd);
+    end_combat(cache, &mut signals, exit_time, reason);
     signals.pop()
 }
 
