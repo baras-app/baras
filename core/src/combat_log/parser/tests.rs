@@ -383,3 +383,18 @@ fn test_parse_bracketed_effect_name() {
     assert_eq!(resolve(event.effect.effect_name), "Asleep [Any]");
     assert_eq!(event.action.action_id, 3497868610502656);
 }
+
+#[test]
+fn a_damaged_first_line_does_not_move_the_last_one_to_another_day() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("combat_2026-12-24_10_59_58_000000.txt");
+    let last = "[23:30:00.000] [] [] [] []";
+    std::fs::write(
+        &path,
+        format!("5.000] [] [] [] []\r\n[11:00:00.000] [] [] [] []\r\n{last}\r\n"),
+    )
+    .unwrap();
+    let started = LogDate::from_name("combat_2026-12-24_10_59_58_000000.txt").unwrap();
+    let event = LogParser::for_file(&path, started).parse_line(3, last).unwrap();
+    assert_eq!(event.timestamp.to_string(), "2026-12-24 23:30:00");
+}

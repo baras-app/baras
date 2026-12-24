@@ -6,7 +6,6 @@ use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
 use memchr::{memchr, memmem};
 use memchr::{memchr_iter, memchr2_iter};
-use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -97,16 +96,11 @@ impl LogParser {
         }
     }
 
-    /// Anchored on the file's actual first line, for parsing out of order or from the middle.
+    /// Anchored on the file's first line with a time, for parsing out of order or from the middle.
     pub fn for_file(path: &Path, date: impl Into<LogDate>) -> Self {
-        let parser = Self::new(date);
-        let mut head = [0u8; 14];
-        if let Ok(mut file) = std::fs::File::open(path)
-            && file.read_exact(&mut head).is_ok()
-        {
-            parser.anchor_on(&head);
-        }
-        parser
+        let date = date.into();
+        let first_line_at = crate::log::map(path).ok().and_then(|log| date.started_at(&log));
+        first_line_at.map_or_else(|| Self::new(date), Self::resumed)
     }
 
     /// The first line with a time counts, even when the rest of it cannot be read
