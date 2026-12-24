@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, TimeDelta};
 
 use super::{AreaLoader, Encounters, TimerScope};
-use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss};
+use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger};
+use crate::encounter::EncounterState;
+use crate::encounter::lifecycle::Lifecycle;
 use crate::state::SessionCache;
 use crate::timers::TimerManager;
 
@@ -16,6 +18,8 @@ pub(super) struct EncounterPart {
     found: bool,
     /// The loaded definitions have conditions on a timer's time left
     reads_timers: bool,
+    /// Seconds into the fight that phases and timers wait for, in order
+    combat_times: Vec<f32>,
 }
 
 impl EncounterPart {
@@ -34,6 +38,7 @@ impl EncounterPart {
             installed_area: 0,
             found: false,
             reads_timers: false,
+            combat_times: Vec::new(),
         }
     }
 
@@ -45,6 +50,7 @@ impl EncounterPart {
             installed_area: 0,
             found: false,
             reads_timers: false,
+            combat_times: Vec::new(),
         };
         part.install(0, bosses.into(), false, cache);
         part
@@ -93,6 +99,7 @@ impl EncounterPart {
     fn install(&mut self, area_id: i64, definitions: AreaDefinitions, edited: bool, cache: &mut SessionCache) {
         let bosses = &definitions.bosses;
         self.reads_timers = bosses.iter().any(|boss| reads_timers(boss));
+        self.combat_times = combat_times(bosses);
         let bosses = match self.scope {
             TimerScope::All => bosses.clone(),
             TimerScope::ForPhases => bosses.iter().map(with_phase_timers_only).collect(),
@@ -102,6 +109,24 @@ impl EncounterPart {
         }
         self.timers.load_boss_definitions(bosses);
         cache.install_area_definitions(area_id, definitions, edited);
+    }
+
+    pub fn next_combat_time(&self, lifecycle: &Lifecycle) -> Option<NaiveDateTime> {
+        if self.combat_times.is_empty() || lifecycle.state != EncounterState::InCombat {
+            return None;
+        }
+        let passed = self
+            .combat_times
+            .partition_point(|secs| *secs <= lifecycle.combat_time_secs);
+        let secs = *self.combat_times.get(passed)?;
+        let mut ms = (secs * 1000.0).round() as i64;
+        // Combat time counts whole milliseconds and has to reach `secs`
+        if (ms as f32 / 1000.0) < secs {
+            ms += 1;
+        }
+        lifecycle
+            .enter_combat_time?
+            .checked_add_signed(TimeDelta::try_milliseconds(ms)?)
     }
 
     pub fn update_timer_snapshot(&self, cache: &mut SessionCache, at: NaiveDateTime) {
@@ -124,6 +149,33 @@ fn reads_timers(boss: &BossEncounterDefinition) -> bool {
         || markers
             .flat_map(|marker| &marker.conditions)
             .any(|condition| condition.uses_timer_time_remaining())
+}
+
+fn combat_times(bosses: &[LoadedBoss]) -> Vec<f32> {
+    fn collect(trigger: &Trigger, times: &mut Vec<f32>) {
+        match trigger {
+            Trigger::TimeElapsed { secs } => times.push(*secs),
+            Trigger::AnyOf { conditions } => conditions.iter().for_each(|branch| collect(branch, times)),
+            _ => {}
+        }
+    }
+
+    let mut times = Vec::new();
+    for boss in bosses {
+        for phase in &boss.phases {
+            collect(&phase.start_trigger, &mut times);
+        }
+        for timer in &boss.timers {
+            collect(&timer.trigger, &mut times);
+            timer
+                .cancel_trigger
+                .iter()
+                .for_each(|trigger| collect(trigger, &mut times));
+        }
+    }
+    times.sort_by(f32::total_cmp);
+    times.dedup();
+    times
 }
 
 fn with_phase_timers_only(boss: &LoadedBoss) -> LoadedBoss {

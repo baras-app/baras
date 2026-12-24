@@ -306,6 +306,18 @@ one line late, or never happens.
 
 A circular definition stops at the limit and does not hang the program.
 
+### A timer ends at its own time
+
+**The simple way:** look for finished timers whenever a line arrives. But a timer rarely ends exactly on a line. A phase
+that follows it then starts late, and by a different amount live, where the engine is also ticked between lines. Two
+timers that end between the same two lines count once instead of twice. A cast that comes just after a timer's end is
+handled before it, so a counter is reset first and raised after, instead of the other way round.
+
+**What the engine does:** before every line and every tick it runs what was due until then, one end at a time, in order of
+time. An end carries its own time, and so does everything that follows from it: a phase, a counter, the next timer in a
+chain. That timer can end before the line too. Triggers on combat time (`time_elapsed`) work the same way. A fight that ends
+because no lines come is over at that moment, so later ends don't count for it. File: `core/src/engine/mod.rs`.
+
 If you add a system, decide which side it is on. Things that feed the fight (timers, counters, phases) must behave the same
 live and in a finished log. Things that are only shown (colors, sounds, which overlay) must never feed back into it.
 
@@ -338,6 +350,9 @@ the timers through the engine. Don't build a tool that reads the model files.
 The app follows a live log one line at a time. A finished log is parsed on all cores at once, then processed in order,
 because the state of a fight depends on every line before it. Both use the same parser, processor and definitions, and both
 should give the same fights. When they differ, that is a bug.
+
+So nothing may depend on how often the engine is called. A value takes its time from the line or the timer it comes from,
+never from the last tick.
 
 If you copy one path and simplify the other, they drift apart, and users see different numbers for the same pull depending
 on when they opened it.

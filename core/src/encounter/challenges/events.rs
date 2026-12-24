@@ -1,3 +1,5 @@
+use chrono::NaiveDateTime;
+
 use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
@@ -152,6 +154,22 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     }
 
     tracker.update_condition_tracking(&ctx, timestamp);
+}
+
+/// For counters that moved between two lines
+pub(crate) fn update_windows(cache: &mut SessionCache, at: NaiveDateTime) {
+    let enc = cache.current_encounter_mut();
+    if !enc.challenges.is_active() || enc.lifecycle.state != EncounterState::InCombat {
+        return;
+    }
+    let boss_npc_ids = enc.challenges.boss_npc_ids();
+    let ctx = ChallengeContext {
+        current_phase: enc.mechanics.current_phase.as_deref(),
+        counters: &enc.mechanics.counters,
+        npcs: &enc.roster.npcs,
+        boss_npc_ids: &boss_npc_ids,
+    };
+    enc.challenges.update_condition_tracking(&ctx, at);
 }
 
 pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
