@@ -19,7 +19,7 @@ use baras_core::dsl::{build_area_index, load_area_definitions};
 use baras_core::encounter::mechanics::react_to_timer_events;
 use baras_core::signal_processor::{EventProcessor, GameSignal, SignalHandler};
 use baras_core::state::{ParseWorkerOutput, SessionCache};
-use baras_core::storage::{encounter_filename, target_is_boss};
+use baras_core::storage::encounter_filename;
 use baras_core::timers::TimerManager;
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
@@ -179,7 +179,8 @@ impl FastEncounterWriter {
         self.target_class_id.append_value(event.target_entity.class_id);
         self.target_entity_type
             .append_value(entity_type_str(&event.target_entity.entity_type));
-        self.target_is_boss.append_value(target_is_boss(event));
+        self.target_is_boss
+            .append_value(cache.current_encounter().is_boss_npc(event.target_entity.class_id));
         self.target_hp.append_value(event.target_entity.health.0);
         self.target_max_hp.append_value(event.target_entity.health.1);
         let tgt_pos = event.target_entity.position;

@@ -1,6 +1,6 @@
 mod writer;
 
-pub use writer::{EncounterWriter, EventMetadata, EventRow, target_is_boss};
+pub use writer::{EncounterWriter, EventMetadata, EventRow};
 
 use std::path::{Path, PathBuf};
 

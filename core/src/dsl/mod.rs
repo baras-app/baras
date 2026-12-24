@@ -1,3 +1,4 @@
+mod area_bosses;
 mod area_definitions;
 mod audio;
 mod challenge;
@@ -15,6 +16,7 @@ mod placeholders;
 mod timer_prefs_migration;
 pub mod triggers;
 
+pub use area_bosses::AreaBosses;
 pub use area_definitions::{AreaDefinitions, load_area_definitions};
 pub use audio::*;
 pub use challenge::*;

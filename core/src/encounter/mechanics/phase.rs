@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
-use crate::dsl::{LoadedBoss, PhaseDefinitionExt, Trigger, TriggerExt};
+use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::state::SessionCache;
 
@@ -23,7 +23,7 @@ enum PhaseGate {
 
 /// Found under an immutable borrow and applied after
 struct Transition {
-    definitions: Arc<Vec<LoadedBoss>>,
+    definitions: Arc<AreaBosses>,
     def_idx: usize,
     phase_idx: usize,
     old_phase: Option<String>,

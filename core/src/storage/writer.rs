@@ -103,7 +103,7 @@ impl EventRow {
             target_name: resolve(event.target_entity.name).to_string(),
             target_class_id: event.target_entity.class_id,
             target_entity_type: entity_type_str(&event.target_entity.entity_type),
-            target_is_boss: target_is_boss(event),
+            target_is_boss: metadata.target_is_boss,
             target_hp: event.target_entity.health.0,
             target_max_hp: event.target_entity.health.1,
             target_pos: event.target_entity.position,
@@ -145,12 +145,6 @@ impl EventRow {
     }
 }
 
-/// Taken while the event is processed: the loaded definitions belong to its own area, which a later
-/// query can't know (the boss registry follows the live session's area).
-pub fn target_is_boss(event: &CombatEvent) -> bool {
-    event.target_entity.class_id != 0 && crate::game_data::is_boss(event.target_entity.class_id)
-}
-
 fn entity_type_str(entity_type: &crate::combat_log::EntityType) -> &'static str {
     use crate::combat_log::EntityType;
     match entity_type {
@@ -172,20 +166,18 @@ pub struct EventMetadata {
     pub boss_name: Option<String>,
     pub difficulty: Option<String>,
     pub shield_credits: Option<Vec<ShieldCredit>>,
+    /// By the definitions of the fight the event belongs to
+    pub target_is_boss: bool,
 }
 
 impl EventMetadata {
-    pub(crate) fn from_cache(
-        cache: &crate::state::SessionCache,
-        encounter_idx: u32,
-        event_timestamp: chrono::NaiveDateTime,
-    ) -> Self {
+    pub(crate) fn from_cache(cache: &crate::state::SessionCache, encounter_idx: u32, event: &CombatEvent) -> Self {
         let enc = cache.current_encounter();
         let boss_def = enc.active_boss_definition();
         let current_phase = enc.mechanics.current_phase.clone();
 
         // Capped at victory_triggered_at so grace-period events don't inflate MAX(combat_time_secs).
-        let combat_time_secs = enc.lifecycle.compute_combat_time_secs(event_timestamp);
+        let combat_time_secs = enc.lifecycle.compute_combat_time_secs(event.timestamp);
 
         Self {
             encounter_idx,
@@ -203,6 +195,7 @@ impl EventMetadata {
             },
             // Populated by the parser for damage events with absorption
             shield_credits: None,
+            target_is_boss: enc.is_boss_npc(event.target_entity.class_id),
         }
     }
 }

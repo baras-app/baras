@@ -11,7 +11,7 @@ pub mod summary;
 
 use std::sync::Arc;
 
-use crate::dsl::LoadedBoss;
+use crate::dsl::{AreaBosses, LoadedBoss};
 use crate::game_data::PvpAreaKind;
 
 pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue};
@@ -73,8 +73,12 @@ impl CombatEncounter {
         self.ident.boss_definitions()
     }
 
-    pub fn boss_definitions_arc(&self) -> Arc<Vec<LoadedBoss>> {
+    pub fn boss_definitions_arc(&self) -> Arc<AreaBosses> {
         self.ident.boss_definitions_arc()
+    }
+
+    pub fn is_boss_npc(&self, npc_id: i64) -> bool {
+        self.ident.is_boss_npc(npc_id)
     }
 
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {

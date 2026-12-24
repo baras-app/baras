@@ -157,25 +157,6 @@ pub fn lookup_boss(entity_id: i64) -> Option<&'static BossInfo> {
     BOSS_LOOKUP.get(&entity_id)
 }
 
-/// Whether damage to an NPC counts as boss damage. With definitions loaded
-/// only their `is_boss` counts (an NPC they don't list is no boss); the
-/// hardcoded table is the fallback for areas without definitions only.
-pub fn is_boss(entity_id: i64) -> bool {
-    boss_by_precedence(
-        super::boss_registry::defined_is_boss(entity_id),
-        super::boss_registry::definitions_loaded(),
-        BOSS_LOOKUP.contains_key(&entity_id),
-    )
-}
-
-fn boss_by_precedence(defined: Option<bool>, definitions_loaded: bool, hardcoded: bool) -> bool {
-    if definitions_loaded {
-        defined.unwrap_or(false)
-    } else {
-        hardcoded
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,18 +175,6 @@ mod tests {
         // No list means every tier: master is the top
         assert!(Difficulty::Master8.is_top_tier_of(&[]));
         assert!(!Difficulty::Veteran8.is_top_tier_of(&[]));
-    }
-
-    #[test]
-    fn a_defined_entity_decides_boss_damage_over_the_hardcoded_table() {
-        // Definitions loaded: their flag decides, and an NPC they don't list
-        // is no boss, whatever the old table says
-        assert!(!boss_by_precedence(Some(false), true, true));
-        assert!(boss_by_precedence(Some(true), true, false));
-        assert!(!boss_by_precedence(None, true, true));
-        // No definitions loaded: the old table is the fallback
-        assert!(boss_by_precedence(None, false, true));
-        assert!(!boss_by_precedence(None, false, false));
     }
 
     #[test]

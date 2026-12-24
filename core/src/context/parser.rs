@@ -315,7 +315,7 @@ impl ParsingSession {
 
             // After processing so metadata has the updated phase; only accumulated events (no pre-combat/grace)
             if was_accumulated && let Some(writer) = &mut self.encounter_writer {
-                let mut metadata = EventMetadata::from_cache(cache, self.encounter_idx, event.timestamp);
+                let mut metadata = EventMetadata::from_cache(cache, self.encounter_idx, &event);
 
                 let credits = cache.shields.credits();
                 if !credits.is_empty() {

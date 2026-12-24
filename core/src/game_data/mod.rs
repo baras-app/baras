@@ -1,7 +1,6 @@
 mod alacrity_buffs;
 #[cfg(feature = "query")]
 mod attack_types;
-mod boss_registry;
 mod bosses;
 #[cfg(feature = "query")]
 mod channel_abilities;
@@ -32,8 +31,7 @@ mod world_bosses;
 pub(crate) use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 #[cfg(feature = "query")]
 pub(crate) use attack_types::ATTACK_TYPES;
-pub(crate) use boss_registry::set_defined_entities;
-pub use bosses::{BossInfo, ContentType, Difficulty, difficulty_id, is_boss, lookup_boss};
+pub use bosses::{BossInfo, ContentType, Difficulty, difficulty_id, lookup_boss};
 #[cfg(feature = "query")]
 pub(crate) use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
 #[cfg(feature = "query")]

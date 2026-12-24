@@ -4,12 +4,12 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
 use crate::context::instance_context;
-use crate::dsl::{AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, PhaseType};
-use crate::game_data::{Difficulty, set_defined_entities};
+use crate::game_data::Difficulty;
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
@@ -29,7 +29,7 @@ pub struct SessionCache {
 
     pub encounter_history: EncounterHistory,
 
-    boss_definitions: Arc<Vec<LoadedBoss>>,
+    boss_definitions: Arc<AreaBosses>,
 
     /// `area_id` guards against stale definitions when an area without definitions is entered.
     timer_start: Option<(i64, OperationTimerStart)>,
@@ -82,7 +82,7 @@ impl SessionCache {
             previous: None,
             next_encounter_id: 0,
             encounter_history: EncounterHistory::new(),
-            boss_definitions: Arc::new(Vec::new()),
+            boss_definitions: Arc::default(),
             timer_start: None,
             combat_end: None,
             timer_start_fired: false,
@@ -562,13 +562,7 @@ impl SessionCache {
     /// Without `force`, the current encounter is only updated before combat or when it has none, so a
     /// mid-fight death and revive in another area doesn't clobber the fight; `force` is hot-reload.
     pub fn load_boss_definitions(&mut self, definitions: Vec<LoadedBoss>, force: bool) {
-        set_defined_entities(
-            definitions
-                .iter()
-                .flat_map(|def| &def.entities)
-                .flat_map(|entity| entity.ids.iter().map(|&id| (id, entity.is_boss))),
-        );
-        let definitions = Arc::new(definitions);
+        let definitions = Arc::new(AreaBosses::from(definitions));
         self.boss_definitions = Arc::clone(&definitions);
 
         let enc = &mut self.current;

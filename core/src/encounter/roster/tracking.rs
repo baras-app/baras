@@ -8,7 +8,6 @@ use crate::combat_log::{CombatEvent, Entity, EntityType, Position};
 use crate::context::IStr;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::{ContentType, effect_id, effect_type_id, lookup_boss};
-use crate::is_boss;
 
 use super::{NpcInfo, PlayerInfo, Roster};
 
@@ -226,7 +225,7 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
                 first_seen_at: Some(timestamp),
                 current_hp: entity.health.0,
                 max_hp: entity.health.1,
-                is_boss: is_boss(entity.class_id),
+                is_boss: enc.ident.is_boss_npc(entity.class_id),
                 current_target_id: pending_target,
                 ..Default::default()
             });

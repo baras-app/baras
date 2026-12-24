@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use hashbrown::HashSet;
 
-use crate::dsl::LoadedBoss;
+use crate::dsl::{AreaBosses, LoadedBoss};
 use crate::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
 
 pub(crate) use detect::detect_boss;
@@ -21,7 +21,7 @@ pub struct Identification {
     pub difficulty_name: Option<String>,
     /// Used for per-encounter Parsely uploads to include server info.
     pub area_entered_line: Option<u64>,
-    pub(in crate::encounter) boss_definitions: Arc<Vec<LoadedBoss>>,
+    pub(in crate::encounter) boss_definitions: Arc<AreaBosses>,
     pub(in crate::encounter) active_boss_idx: Option<usize>,
     /// Boss def indices whose encounter_trigger fired, deferred to the fallback timeout.
     pub boss_encounter_triggers_pending: HashSet<usize>,
@@ -69,7 +69,7 @@ impl Identification {
 
     // ─── Boss definitions ───────────────────────────────────────────────────
 
-    pub fn load_boss_definitions(&mut self, definitions: Arc<Vec<LoadedBoss>>) {
+    pub fn load_boss_definitions(&mut self, definitions: Arc<AreaBosses>) {
         self.boss_definitions = definitions;
         self.active_boss_idx = None;
     }
@@ -78,8 +78,12 @@ impl Identification {
         &self.boss_definitions
     }
 
-    pub fn boss_definitions_arc(&self) -> Arc<Vec<LoadedBoss>> {
+    pub fn boss_definitions_arc(&self) -> Arc<AreaBosses> {
         Arc::clone(&self.boss_definitions)
+    }
+
+    pub(crate) fn is_boss_npc(&self, npc_id: i64) -> bool {
+        self.boss_definitions.is_boss_npc(npc_id)
     }
 
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {

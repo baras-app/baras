@@ -10,8 +10,6 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
         return;
     }
 
-    use crate::is_boss;
-
     let defense_type = event.details.defense_type_id;
     // Dummy parses end on the local player's last damage, even after ExitCombat (Parsely's window). Grace activations
     // before that damage count as actions.
@@ -50,7 +48,7 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
                 source.damage_crit_count += 1;
                 source.damage_crit_total += event.details.dmg_amount as i64;
             }
-            if is_boss(event.target_entity.class_id) {
+            if enc.ident.is_boss_npc(event.target_entity.class_id) {
                 source.damge_dealt_boss += event.details.dmg_amount as i64;
             }
         }

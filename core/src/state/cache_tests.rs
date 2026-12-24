@@ -49,6 +49,21 @@ fn install_sets_bosses_and_both_rules() {
 }
 
 #[test]
+fn a_second_session_keeps_its_boss_list_to_itself() {
+    let boss = |id: i64| {
+        let toml = format!("id = 'b'\nname = 'B'\n[[entities]]\nname = 'B'\nids = [{id}]\nis_boss = true");
+        LoadedBoss::new(toml::from_str(&toml).unwrap())
+    };
+    let mut live = cache_in(AREA);
+    live.load_boss_definitions(vec![boss(1)], false);
+    let mut replay = cache_in(AREA);
+    replay.load_boss_definitions(vec![boss(2)], false);
+
+    assert!(live.current_encounter().is_boss_npc(1));
+    assert!(!live.current_encounter().is_boss_npc(2));
+}
+
+#[test]
 fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
     let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
     let mut cache = cache_in(AREA);
