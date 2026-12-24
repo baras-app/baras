@@ -15,6 +15,7 @@ pub use baras_types::{
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct AreaConfig {
     pub name: String,
 
@@ -43,8 +44,10 @@ pub struct AreaConfig {
 /// Fires once per area visit when any player's position satisfies every constraint, regardless of
 /// each constraint's `entity` field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OperationTimerStart {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<baras_types::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     pub position: Vec<PositionConstraint>,
 }
@@ -60,8 +63,10 @@ impl OperationTimerStart {
 /// Trash combat ends when one of `final_kills` dies and the only live NPCs left
 /// are `lingering` ones (NPCs the raid leaves alive that hold it in combat).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct TrashCombatEnd {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<baras_types::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     pub final_kills: Vec<i64>,
     pub lingering: Vec<i64>,
@@ -75,6 +80,7 @@ impl TrashCombatEnd {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossConfig {
     #[serde(default = "first_version")]
     pub version: u32,

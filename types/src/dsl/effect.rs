@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ChargeDirection {
     Increased,
@@ -20,6 +21,7 @@ pub enum ChargeDirection {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EffectModifier {
     pub trigger: Trigger,
 
@@ -57,6 +59,7 @@ pub struct EffectModifier {
 /// `Countdown` fires during the last `alert_countdown_secs` with live text; the alerts overlay dedupes by id and drops
 /// it at zero
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum AlertTrigger {
     #[default]
@@ -74,6 +77,7 @@ impl AlertTrigger {
 
 /// Untagged: numbers are IDs, strings a roster alias or name. Match priority: alias, NPC ID, name
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum EntitySelector {
     Id(i64),
@@ -119,6 +123,7 @@ impl EntityMatcher {
 
 /// Bypasses the counter's increment/decrement triggers; follows ApplyEffect, ModifyCharges, RemoveEffect instead
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EffectStackConfig {
     pub effects: Vec<EffectSelector>,
     #[serde(default = "EntityFilter::default_any")]
@@ -128,6 +133,7 @@ pub struct EffectStackConfig {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum StackAggregation {
     #[default]
@@ -143,6 +149,7 @@ pub enum StackAggregation {
 
 /// Maps to the log's `defense_type_id`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum MitigationType {
     /// No defense result on the damage line

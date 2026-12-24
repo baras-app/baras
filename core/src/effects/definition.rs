@@ -23,6 +23,7 @@ pub fn parse_effect_definitions(content: &str) -> Result<DefinitionConfig, DslEr
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct DefinitionConfig {
     #[serde(default = "first_version")]
     pub version: u32,

@@ -4,6 +4,8 @@ pub mod frame_style;
 pub mod history;
 pub mod metric_template;
 pub mod preview;
+#[cfg(feature = "schema")]
+pub mod schema;
 pub mod serde_defaults;
 
 mod appearance;

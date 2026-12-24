@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct AudioConfig {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub enabled: bool,

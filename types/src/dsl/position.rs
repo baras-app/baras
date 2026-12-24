@@ -14,6 +14,7 @@ pub struct Position {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum PositionEntity {
     Source,
@@ -22,6 +23,7 @@ pub enum PositionEntity {
 
 /// Diagonals describe a 45° line in the XY plane (`x - y > -490`) that a box can only approximate
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum PositionAxis {
     X,
@@ -34,6 +36,7 @@ pub enum PositionAxis {
 
 /// No exact float equality: use a tight `Between`
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case", tag = "op")]
 pub enum PositionOp {
     Gt {
@@ -56,6 +59,7 @@ pub enum PositionOp {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct PositionConstraint {
     pub entity: PositionEntity,
     pub axis: PositionAxis,

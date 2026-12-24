@@ -91,6 +91,7 @@ impl Class {
 
 /// Character discipline with associated role and class
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum Discipline {
     // Sorcerer
     Lightning,
@@ -528,9 +529,10 @@ const GUIDS: [(i64, Discipline); 48] = {
 /// Serializes untagged, so TOML accepts plain strings for both forms:
 /// `source_disciplines = ["Tank", "Medicine"]`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum DisciplineFilter {
-    Role(Role),
+    Role(#[cfg_attr(feature = "schema", schemars(with = "crate::schema::RoleName"))] Role),
     Discipline(Discipline),
 }
 

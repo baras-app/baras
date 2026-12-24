@@ -20,6 +20,19 @@ fn shipped_definitions_have_no_errors() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
+#[cfg(feature = "schema")]
+#[test]
+fn schemas_know_the_other_names_of_a_field() {
+    let schema = encounter_schema();
+    let phase = &schema["$defs"]["PhaseDefinition"];
+    assert_eq!(phase["properties"]["trigger"]["deprecated"], true);
+    assert_eq!(phase["additionalProperties"], false);
+    assert_eq!(
+        effect_schema()["$defs"]["EffectDefinition"]["additionalProperties"],
+        false
+    );
+}
+
 #[test]
 fn an_overlay_is_checked_against_its_bundled_file() {
     let dir = tempfile::tempdir().unwrap();

@@ -10,6 +10,8 @@ mod overlay;
 mod place;
 mod problem;
 mod reference;
+#[cfg(feature = "schema")]
+mod schema;
 mod shape;
 mod source;
 mod suggest;
@@ -20,6 +22,8 @@ use std::path::Path;
 
 pub(crate) use boss::validate_boss;
 pub use problem::{Level, Problem};
+#[cfg(feature = "schema")]
+pub use schema::{effect_schema, encounter_schema};
 
 use files::Files;
 

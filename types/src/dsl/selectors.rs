@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 /// Untagged: numbers are IDs, strings names
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum EffectSelector {
     Id(u64),
@@ -37,6 +38,7 @@ impl EffectSelector {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum AbilitySelector {
     Id(u64),
@@ -68,6 +70,7 @@ impl AbilitySelector {
 
 /// Which (source, target) axis identifies "the same effect instance" for refresh and `ignore_refreshes`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum RefreshScope {
     #[default]
@@ -85,6 +88,7 @@ impl RefreshScope {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum RefreshTrigger {
     #[default]
@@ -95,6 +99,7 @@ pub enum RefreshTrigger {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum RefreshAbility {
     Simple(AbilitySelector),

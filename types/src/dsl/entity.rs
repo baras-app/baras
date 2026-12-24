@@ -7,15 +7,18 @@ use crate::{Condition, EffectSelector, Trigger};
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct HpMarker {
     /// 0.0-100.0
     pub hp_percent: f32,
     pub label: String,
     /// Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
     /// None = all sizes
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(with = "Option<crate::schema::GroupSize>"))]
     pub group_size: Option<u8>,
     /// All must hold; empty = always shown
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -24,18 +27,22 @@ pub struct HpMarker {
 
 /// First match wins; an omitted field means "any"
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ShieldHpEntry {
     /// Supports compound keys like "veteran_8". Empty = all
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
 
     /// None = all sizes
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(with = "Option<crate::schema::GroupSize>"))]
     pub group_size: Option<u8>,
     pub total: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ShieldDefinition {
     pub label: String,
     pub start_trigger: Trigger,
@@ -69,6 +76,7 @@ impl ShieldDefinition {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EntityDefinition {
     pub name: String,
 

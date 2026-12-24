@@ -8,6 +8,7 @@ use crate::{
 const DEFAULT_EFFECT_COLOR: [u8; 4] = [128, 128, 128, 255];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EffectDefinition {
     pub id: String,
 
@@ -85,6 +86,10 @@ pub struct EffectDefinition {
         alias = "display_target",
         deserialize_with = "crate::deserialize_display_targets",
         skip_serializing_if = "Vec::is_empty"
+    )]
+    #[cfg_attr(
+        feature = "schema",
+        schemars(with = "crate::schema::OneOrMany<crate::DisplayTarget>")
     )]
     pub display_targets: Vec<DisplayTarget>,
 

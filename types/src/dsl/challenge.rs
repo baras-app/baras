@@ -7,6 +7,7 @@ use crate::{ChallengeColumns, ComparisonOp, EntityFilter};
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ChallengeDefinition {
     /// Auto-generated from name if empty
     pub id: String,
@@ -33,10 +34,12 @@ pub struct ChallengeDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<[u8; 4]>,
     #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "crate::schema::Columns"))]
     pub columns: ChallengeColumns,
 
     /// Empty = all. Non-matching challenges are dropped at combat start
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<crate::schema::Difficulty>"))]
     pub difficulties: Vec<String>,
 
     /// A window starts on phase entry, counter or HP range becoming active
@@ -61,6 +64,7 @@ pub struct ChallengeDefinition {
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ChallengeMetric {
     Damage,
@@ -82,6 +86,7 @@ pub enum ChallengeMetric {
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case", tag = "type")]
 pub enum ChallengeCondition {
     Phase {

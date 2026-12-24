@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::{EffectStackConfig, Trigger};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct CounterDefinition {
     /// Auto-generated from name if empty
     pub id: String,
@@ -49,6 +50,7 @@ fn default_reset_trigger() -> Trigger {
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct CounterCondition {
     pub counter_id: String,
     #[serde(default)]
@@ -57,6 +59,7 @@ pub struct CounterCondition {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ComparisonOp {
     #[default]
