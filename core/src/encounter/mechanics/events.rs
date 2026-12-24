@@ -34,7 +34,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
         }
 
         let enc = cache.current_encounter_mut();
-        if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp) {
+        if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp, event.timestamp) {
             out.push(GameSignal::BossHpChanged {
                 entity_id: entity.log_id,
                 npc_id: entity.class_id,

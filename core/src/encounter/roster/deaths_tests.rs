@@ -112,18 +112,19 @@ fn lowest_hp_counts_only_in_combat() {
         },
     );
     // A trailing line from the last pull reaches the waiting encounter
-    update_entity_hp(&mut enc, 50, 9, 100);
+    update_entity_hp(&mut enc, 50, 9, 100, t("19:59:50"));
     assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 100.0);
 
     enc.lifecycle.state = EncounterState::InCombat;
     enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
-    update_entity_hp(&mut enc, 50, 100, 100);
-    update_entity_hp(&mut enc, 50, 40, 100);
+    update_entity_hp(&mut enc, 50, 100, 100, t("20:00:01"));
+    update_entity_hp(&mut enc, 50, 40, 100, t("20:01:30"));
     assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 40.0);
+    assert_eq!(enc.roster.npcs[&50].lowest_hp_at_secs, 90.0);
 
     enc.lifecycle.state = EncounterState::PostCombat {
         exit_time: t("20:02:00"),
     };
-    update_entity_hp(&mut enc, 50, 5, 100);
+    update_entity_hp(&mut enc, 50, 5, 100, t("20:02:01"));
     assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 40.0);
 }
