@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 
 use hashbrown::HashSet;
 
-use super::{BossEncounterDefinition, Condition};
+use super::BossEncounterDefinition;
+use super::check::{Level, Problem, validate_boss};
 use crate::timers::reactive::model_path_for;
 
 #[derive(Debug, Clone)]
@@ -16,7 +17,14 @@ pub struct LoadedBoss {
 
 impl LoadedBoss {
     pub fn new(def: BossEncounterDefinition) -> Self {
-        validate_triggers(&def);
+        Self::from_file(def, Path::new(""))
+    }
+
+    fn from_file(def: BossEncounterDefinition, file: &Path) -> Self {
+        validate_boss(&def, file)
+            .iter()
+            .filter(|p| p.level == Level::Error || p.code == "never-fires")
+            .for_each(Problem::log);
         Self {
             all_npc_ids: def.all_entity_ids().collect(),
             def,
@@ -33,7 +41,7 @@ impl LoadedBoss {
         let model_path = Some(model_path_for(file_path)).filter(|p| p.exists());
         bosses
             .into_iter()
-            .map(|def| Self::new(def).with_model_path(model_path.clone()))
+            .map(|def| Self::from_file(def, file_path).with_model_path(model_path.clone()))
             .collect()
     }
 
@@ -53,107 +61,5 @@ impl Deref for LoadedBoss {
 impl From<BossEncounterDefinition> for LoadedBoss {
     fn from(def: BossEncounterDefinition) -> Self {
         Self::new(def)
-    }
-}
-
-/// Warns about trigger/system combinations that will silently never fire.
-fn validate_triggers(def: &BossEncounterDefinition) {
-    for counter in &def.counters {
-        let triggers: &[(&str, &crate::dsl::Trigger)] =
-            &[("increment_on", &counter.increment_on), ("reset_on", &counter.reset_on)];
-        for (field, trigger) in triggers {
-            if let Some(kind) = trigger.contains_unsupported_for_counters_phases() {
-                tracing::warn!(
-                    boss = %def.id,
-                    counter = %counter.id,
-                    field = %field,
-                    trigger_type = %kind,
-                    "Counter trigger type is not supported (only works for timers) and will never fire"
-                );
-            }
-        }
-        if let Some(ref dec_trigger) = counter.decrement_on
-            && let Some(kind) = dec_trigger.contains_unsupported_for_counters_phases()
-        {
-            tracing::warn!(
-                boss = %def.id,
-                counter = %counter.id,
-                field = "decrement_on",
-                trigger_type = %kind,
-                "Counter trigger type is not supported (only works for timers) and will never fire"
-            );
-        }
-    }
-
-    for phase in &def.phases {
-        if let Some(kind) = phase.start_trigger.contains_unsupported_for_counters_phases() {
-            tracing::warn!(
-                boss = %def.id,
-                phase = %phase.id,
-                field = "start_trigger",
-                trigger_type = %kind,
-                "Phase trigger type is not supported (only works for timers) and will never fire"
-            );
-        }
-        if let Some(ref end_trigger) = phase.end_trigger
-            && let Some(kind) = end_trigger.contains_unsupported_for_counters_phases()
-        {
-            tracing::warn!(
-                boss = %def.id,
-                phase = %phase.id,
-                field = "end_trigger",
-                trigger_type = %kind,
-                "Phase trigger type is not supported (only works for timers) and will never fire"
-            );
-        }
-    }
-
-    if let Some(ref trigger) = def.victory_trigger
-        && let Some(kind) = trigger.contains_unsupported_for_victory()
-    {
-        tracing::warn!(
-            boss = %def.id,
-            field = "victory_trigger",
-            trigger_type = %kind,
-            "Victory trigger type is not supported and will never fire"
-        );
-    }
-
-    if def.hold_combat_until_victory && def.victory_trigger.is_none() {
-        tracing::warn!(
-            boss = %def.id,
-            "hold_combat_until_victory without a victory_trigger never releases the pull"
-        );
-    }
-
-    for name in def.victory_conditions.iter().flat_map(Condition::entity_names) {
-        if !def.entities.iter().any(|e| e.name == name) {
-            tracing::warn!(
-                boss = %def.id,
-                field = "victory_conditions",
-                entity = %name,
-                "names no entity of this boss"
-            );
-        }
-    }
-
-    for entity in &def.entities {
-        for shield in &entity.shields {
-            for (field, trigger) in [
-                ("start_trigger", &shield.start_trigger),
-                ("end_trigger", &shield.end_trigger),
-            ] {
-                if let Some(kind) = trigger.contains_unsupported_for_shields() {
-                    tracing::warn!(
-                        boss = %def.id,
-                        entity = %entity.name,
-                        shield = %shield.label,
-                        field = %field,
-                        trigger_type = %kind,
-                        "Shield trigger type will never fire (CombatStart/TimeElapsed are not evaluated for shields)"
-                    );
-                }
-            }
-        }
     }
 }

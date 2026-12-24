@@ -47,17 +47,51 @@ struct FileVersions {
     dsl_version: u32,
 }
 
-/// Read on its own: a newer file may not parse as this version's shape
+/// The version that is too new and the one supported. Read on its own: a newer file may not parse as this
+/// version's shape
+pub(crate) fn newer(content: &str) -> Option<(u32, u32)> {
+    let file = toml::from_str::<FileVersions>(content).ok()?;
+    [(file.version, FILE_VERSION), (file.dsl_version, EFFECTS_DSL_VERSION)]
+        .into_iter()
+        .find(|(version, supported)| version > supported)
+}
+
 fn refuse_newer(path: &Path, content: &str) -> Result<(), UserEffectsError> {
-    let Ok(file) = toml::from_str::<FileVersions>(content) else {
-        return Ok(());
-    };
-    let newer = |version| Err(UserEffectsError::Newer(path.to_path_buf(), version));
-    match file {
-        FileVersions { version, .. } if version > FILE_VERSION => newer(version),
-        FileVersions { dsl_version, .. } if dsl_version > EFFECTS_DSL_VERSION => newer(dsl_version),
-        _ => Ok(()),
+    match newer(content) {
+        Some((version, _)) => Err(UserEffectsError::Newer(path.to_path_buf(), version)),
+        None => Ok(()),
     }
+}
+
+/// An entry as it would load
+pub(crate) struct Preview {
+    pub id: String,
+    /// Fields of the bundled effect it changes or clears
+    pub changes: Vec<String>,
+    pub effect: Result<EffectDefinition, toml::de::Error>,
+}
+
+/// Reads the file without migrating or writing it
+pub(crate) fn preview(content: &str, bundled: &DefinitionSet) -> Result<Vec<Preview>, toml::de::Error> {
+    let file: UserEffectsFile = toml::from_str(content)?;
+    let preview = |entry: &Table| {
+        let id = entry_id(entry).unwrap_or_default().to_string();
+        let base = bundled.get(&id);
+        let changed = entry.keys().filter(|k| *k != "id" && *k != RESET_KEY).cloned();
+        let cleared = entry.get(RESET_KEY).and_then(Value::as_array).into_iter().flatten();
+        let changes = match base {
+            Some(_) => changed
+                .chain(cleared.filter_map(|k| Some(format!("no {}", k.as_str()?))))
+                .collect(),
+            None => Vec::new(),
+        };
+        Preview {
+            effect: merge(entry, base),
+            id,
+            changes,
+        }
+    };
+    Ok(file.entries.iter().map(preview).collect())
 }
 
 #[derive(Debug, Clone, Default)]

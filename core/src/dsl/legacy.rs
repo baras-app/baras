@@ -7,6 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::BossEncounterDefinition;
+use super::check::{Level, Problem};
 use super::loader::{find_custom_file, load_bosses_from_file};
 use super::version::refuse_newer;
 
@@ -20,14 +21,18 @@ pub(super) fn legacy_path(file_path: &Path) -> Option<PathBuf> {
     Some(file_path.with_file_name(format!("{stem}{LEGACY_SUFFIX}"))).filter(|p| p.exists())
 }
 
-pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_path: &Path) -> Vec<String> {
+pub(super) fn replace_with_legacy(
+    bosses: &mut [BossEncounterDefinition],
+    file_path: &Path,
+    problems: &mut Vec<Problem>,
+) -> Vec<String> {
     let Some(legacy_path) = legacy_path(file_path) else {
         return Vec::new();
     };
     let legacy = match load_bosses_from_file(&legacy_path) {
         Ok(legacy) => legacy,
         Err(e) => {
-            tracing::warn!(path = %legacy_path.display(), error = %e, "Failed to load legacy boss file");
+            problems.push(Problem::of_file(&legacy_path, Level::Error, "unreadable", e));
             return Vec::new();
         }
     };

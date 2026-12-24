@@ -200,7 +200,7 @@ impl BossTimerDefinitionExt for BossTimerDefinition {
     }
 }
 
-fn strip_group_size_suffix(key: &str) -> &str {
+pub(super) fn strip_group_size_suffix(key: &str) -> &str {
     for suffix in ["_8", "_16", "_4"] {
         if let Some(base) = key.strip_suffix(suffix)
             && matches!(base, "story" | "veteran" | "master")
@@ -211,7 +211,7 @@ fn strip_group_size_suffix(key: &str) -> &str {
     key
 }
 
-fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
+pub(super) fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
     let mut found: Option<u8> = None;
     for d in difficulties {
         for (suffix, size) in [("_8", 8u8), ("_16", 16), ("_4", 4)] {

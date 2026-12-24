@@ -2,6 +2,7 @@ mod area_bosses;
 mod area_definitions;
 mod audio;
 mod challenge;
+pub mod check;
 pub mod condition;
 mod counter;
 mod definition;
