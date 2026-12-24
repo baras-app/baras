@@ -5,9 +5,9 @@ use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 use crate::timers::TimerEvents;
 
-use super::check_shield_triggers;
 use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
 use super::phase::{check_entity_phase_transitions, check_time_phase_transitions, check_timer_phase_transitions};
+use super::{check_shield_triggers, check_victory_trigger};
 
 /// Lets counters and phases settle on each other. Returns the timer signals and everything they caused for the caller
 /// to dispatch; sent back to the timers, they may produce the next round.
@@ -38,7 +38,6 @@ pub fn react_to_timer_events(
             timestamp,
         });
     }
-    check_shield_triggers(&new_signals, cache);
 
     new_signals.extend(check_counter_timer_triggers(
         expired_ids,
@@ -64,12 +63,11 @@ pub(crate) fn react_to_time(cache: &mut SessionCache, at: NaiveDateTime) -> Vec<
     let mut signals = check_time_phase_transitions(cache, at);
     if !signals.is_empty() {
         settle(cache, &mut signals, at);
-        check_shield_triggers(&signals, cache);
     }
     signals
 }
 
-/// Counter/phase fixed point, mirroring the loop in processor.rs
+/// Counter/phase fixed point, mirroring the loop in processor.rs, then what waits for all of its signals
 fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
     let mut watermark = 0;
     for _ in 0..10 {
@@ -90,4 +88,6 @@ fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, timestamp
         new_signals.extend(counter_signals);
     }
     update_windows(cache, timestamp);
+    check_shield_triggers(new_signals, cache);
+    check_victory_trigger(None, new_signals, timestamp, cache);
 }
