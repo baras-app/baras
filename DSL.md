@@ -510,8 +510,7 @@ difficulties = ["veteran"]
 
 Text can contain `{source}`, `{target}` and `{n}`, the number of the caster for `per_source`.
 
-Timers run only in combat and all of them stop when the fight ends. A `cancel_trigger` on `target_set` ignores the
-`target` field.
+Timers run only in combat and all of them stop when the fight ends.
 
 ### Dynamic timers
 

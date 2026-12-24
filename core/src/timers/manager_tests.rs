@@ -1524,6 +1524,37 @@ fn boss_hp_above_starts_and_cancels() {
     assert_eq!(running_after(70.0, 85.0), 0);
 }
 
+#[test]
+fn a_target_set_cancel_checks_the_target() {
+    let mut timer = make_timer("sphere", "Sphere", TimerTrigger::CombatStart, 30.0);
+    timer.cancel_trigger = Some(TimerTrigger::TargetSet {
+        selector: vec![EntitySelector::Id(77)],
+        target: EntityFilter::LocalPlayer,
+    });
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    manager.set_local_player_id(5);
+    let start = now();
+    let enc = make_encounter(start, 1.0);
+    let mut running_after = |target_id| {
+        let signal = GameSignal::TargetChanged {
+            source_id: 1,
+            source_entity_type: crate::combat_log::EntityType::Npc,
+            source_npc_id: 77,
+            source_name: crate::context::empty_istr(),
+            target_id,
+            target_entity_type: crate::combat_log::EntityType::Player,
+            target_name: crate::context::empty_istr(),
+            target_npc_id: 0,
+            timestamp: start,
+        };
+        manager.handle_signal(&signal, &enc);
+        manager.active_timers().iter().filter(|t| !t.is_dropped()).count()
+    };
+    assert_eq!(running_after(6), 1);
+    assert_eq!(running_after(5), 0);
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

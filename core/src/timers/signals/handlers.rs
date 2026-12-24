@@ -166,7 +166,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                     && matches_position_constraints(t.position_constraints(), pos, pos)
             });
         }
-        // An NPC set its target (a sphere picking a player): the cancel side has no filters
+        // An NPC set its target (a sphere picking a player)
         GameSignal::TargetChanged {
             source_id,
             source_npc_id,
@@ -178,7 +178,6 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let name = resolve(*source_name);
-            let matches = |t: &TimerTrigger| t.matches_target_set(entities, *source_npc_id, Some(name));
             let ctx = manager.filter_context(encounter);
             let source = Party {
                 id: *source_id,
@@ -194,11 +193,12 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                 npc_id: 0,
                 pos: ctx.position_of(*target_id),
             };
-            let starts = manager.active_definitions(K::TargetSet, encounter, |t| {
-                matches(t) && matches_source_target_filters(t, &ctx, source, target)
-            });
+            let matches = |t: &TimerTrigger| {
+                t.matches_target_set(entities, *source_npc_id, Some(name))
+                    && matches_source_target_filters(t, &ctx, source, target)
+            };
             let names = make_context(*source_name, *target_name);
-            for def in starts {
+            for def in manager.active_definitions(K::TargetSet, encounter, matches) {
                 manager.start_timer(&def, *timestamp, None, names);
             }
             manager.cancel_timers_matching(matches);

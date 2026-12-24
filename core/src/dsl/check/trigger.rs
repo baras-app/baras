@@ -132,7 +132,6 @@ impl<'a> TriggerCheck<'a> {
         let source = trigger.source_filter().is_some_and(|f| !f.is_any());
         let target = trigger.target_filter().is_some_and(|f| !f.is_any());
         let position = !trigger.position_constraints().is_empty();
-        let is_target_set = matches!(trigger, Trigger::TargetSet { .. });
 
         let mut ignore = |field: &'static str, why: &str| {
             let message = format!("ignored {}{why}", self.place);
@@ -140,7 +139,6 @@ impl<'a> TriggerCheck<'a> {
         };
         let (skips_source, skips_target, skips_position, why) = match self.place {
             Place::TimerStart | Place::TimerCancel if in_any_of => (true, true, true, " inside an `any_of`"),
-            Place::TimerCancel => (false, is_target_set, false, ""),
             Place::Shield => (true, true, true, ""),
             Place::Effect => (false, false, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
