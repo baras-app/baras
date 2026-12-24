@@ -1,6 +1,6 @@
 use super::operation_timer::Now;
 use super::operation_timer_driver::{OperationTimerDriver, detected_in};
-use super::outgoing::{Outbox, Outgoing};
+use super::outgoing::Outgoing;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
@@ -8,7 +8,7 @@ use baras_core::context::IStr;
 use baras_core::context::{ProfileContextTracker, resolve};
 use baras_core::game_data::effect_id::CONVERSATION;
 use baras_core::game_data::{Discipline, is_pvp_area};
-use baras_core::{CombatEncounter, GameSignal, SignalHandler, Step};
+use baras_core::{CombatEncounter, GameSignal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{InstanceKind, OverlayType, ProfileContext};
 use chrono::NaiveDateTime;
@@ -24,21 +24,24 @@ pub(super) struct AppSignals {
     profile_context: ProfileContextTracker,
     /// Sent when combat ends
     deferred_profile_context: Option<ProfileContext>,
-    profile_context_seeded: bool,
     monitor_requested: bool,
     timer: OperationTimerDriver,
 }
 
 impl AppSignals {
+    /// Starts from the last player and context known (previous log file, parse worker, or the last run)
     pub(super) fn new(shared: Arc<SharedState>) -> Self {
         let last_id = shared.last_player_id.load(Ordering::SeqCst);
         let local_player_id = if last_id != 0 { Some(last_id) } else { None };
+        let mut profile_context = ProfileContextTracker::default();
+        if let Some(last) = shared.profile_context.locked().clone() {
+            profile_context.seed(last);
+        }
         Self {
             shared,
             local_player_id,
-            profile_context: ProfileContextTracker::default(),
+            profile_context,
             deferred_profile_context: None,
-            profile_context_seeded: false,
             monitor_requested: false,
             timer: OperationTimerDriver::default(),
         }
@@ -53,18 +56,6 @@ impl AppSignals {
             let fight = detected_in(&step.signals[i..], encounter);
             self.on_signal(signal, encounter, fight, out);
         }
-    }
-
-    /// On first use it starts from the last context sent (previous log file, parse-worker restore, or
-    /// the last run): the handler is built before the restore, and its first signals come from live lines.
-    fn tracker(&mut self) -> &mut ProfileContextTracker {
-        if !self.profile_context_seeded {
-            self.profile_context_seeded = true;
-            if let Some(last) = self.shared.profile_context.locked().clone() {
-                self.profile_context.seed(last);
-            }
-        }
-        &mut self.profile_context
     }
 
     /// Mid-fight the switch waits for combat to end, since loading a profile respawns the overlays.
@@ -82,8 +73,8 @@ impl AppSignals {
 
     /// From the profile context: it is also seeded from the parse-worker restore, so it stays right
     /// when the app attached mid-instance
-    fn current_area_kind(&mut self) -> InstanceKind {
-        self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
+    fn current_area_kind(&self) -> InstanceKind {
+        self.profile_context.instance().unwrap_or(InstanceKind::OpenWorld)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -115,7 +106,7 @@ impl AppSignals {
     }
 
     fn on_player_initialized(&mut self, entity_id: i64, name: IStr, out: &mut Vec<Outgoing>) {
-        self.tracker().set_character(resolve(name));
+        self.profile_context.set_character(resolve(name));
         // Emitted only for the local player, before the paired DisciplineChanged. Adopting the ID here
         // corrects the stale seed restored from SharedState when a new log file belongs to another character.
         if self.local_player_id != Some(entity_id) {
@@ -151,7 +142,7 @@ impl AppSignals {
             self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
             out.push(Outgoing::Command(ServiceCommand::ApplyAlacrityPreset));
             // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
-            if let Some(context) = self.tracker().set_role(new_role) {
+            if let Some(context) = self.profile_context.set_role(new_role) {
                 self.send_profile_context(context, out);
             }
         }
@@ -163,7 +154,7 @@ impl AppSignals {
     }
 
     fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: NaiveDateTime, out: &mut Vec<Outgoing>) {
-        self.tracker().set_area(area_id, difficulty_id);
+        self.profile_context.set_area(area_id, difficulty_id);
         let current = self.shared.current_area_id.load(Ordering::SeqCst);
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
         if raid_detection::should_reset_on_area_entry(current, area_id, is_live) {
@@ -198,16 +189,6 @@ impl AppSignals {
         if !self.monitor_requested {
             self.monitor_requested = true;
             out.push(Outgoing::Command(ServiceCommand::StartProcessMonitor));
-        }
-
-        // This handler is built before the subprocess import stores the restored player id/role, so a
-        // restart mid-session would leave it blind (conversation auto-hide, role changes) until the next
-        // DisciplineChanged.
-        if self.local_player_id.is_none() {
-            let id = self.shared.last_player_id.load(Ordering::SeqCst);
-            if id != 0 {
-                self.local_player_id = Some(id);
-            }
         }
 
         let timer_prev_kind = OperationTimerDriver::wants(signal).then(|| self.current_area_kind());
@@ -285,29 +266,4 @@ impl AppSignals {
 
 fn overlay_data(data: OverlayData) -> Outgoing {
     Outgoing::Overlay(OverlayUpdate::Data(data))
-}
-
-/// Until the app gets its steps from the `Engine`: each batch of signals as a step of its own
-pub(super) struct SessionSignals {
-    pub signals: AppSignals,
-    pub outbox: Outbox,
-}
-
-impl SignalHandler for SessionSignals {
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
-        self.handle_signals(std::slice::from_ref(signal), encounter);
-    }
-
-    fn handle_signals(&mut self, signals: &[GameSignal], encounter: &CombatEncounter) {
-        if signals.is_empty() {
-            return;
-        }
-        let step = Step {
-            signals: signals.to_vec(),
-            ..Default::default()
-        };
-        let mut out = Vec::new();
-        self.signals.on_step(&step, encounter, &mut out);
-        self.outbox.send(out);
-    }
 }

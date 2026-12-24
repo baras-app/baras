@@ -1,7 +1,6 @@
-use super::live_session::Views;
-use baras_core::DisplayTarget;
 use baras_core::context::GameTime;
 use baras_core::effects::tracker::{EffectState, EffectView};
+use baras_core::{DisplayTarget, Engine};
 use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectEntry, EffectsData};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -56,17 +55,17 @@ fn active_to_ab_entry(
 
 /// Uptime entries pinned first (gray placeholders while inactive), then active effects by apply time.
 pub(super) fn effects_data(
-    views: &Views,
+    engine: &Engine,
     now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     target: DisplayTarget,
 ) -> Option<EffectsData> {
-    let uptime_defs = views.uptime_effects(target);
-    if !views.has_active_effects() && uptime_defs.is_empty() {
+    let uptime_defs = engine.uptime_effects(target);
+    if !engine.has_active_effects() && uptime_defs.is_empty() {
         return None;
     }
 
-    let mut effects: Vec<EffectView> = views.effects_on(target).collect();
+    let mut effects: Vec<EffectView> = engine.effects_on(target).collect();
     effects.sort_by_key(|e| e.started_at);
 
     let mut entries: Vec<EffectEntry> = Vec::with_capacity(uptime_defs.len() + effects.len());
@@ -113,18 +112,18 @@ pub(super) fn effects_data(
 }
 
 pub(super) fn cooldowns_data(
-    views: &Views,
+    engine: &Engine,
     now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     target: DisplayTarget,
 ) -> Option<CooldownData> {
-    if !views.has_active_effects() {
+    if !engine.has_active_effects() {
         return None;
     }
 
     let now = now?;
 
-    let mut effects: Vec<EffectView> = views.effects_on(target).collect();
+    let mut effects: Vec<EffectView> = engine.effects_on(target).collect();
     // Ready ones first; one at its very end goes last
     effects.sort_by_key(|e| {
         let ready_until = e.ready_until.filter(|at| *at > now);
@@ -161,18 +160,18 @@ pub(super) fn cooldowns_data(
 }
 
 pub(super) fn dot_tracker_data(
-    views: &Views,
+    engine: &Engine,
     now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<DotTrackerData> {
-    if !views.has_active_effects() {
+    if !engine.has_active_effects() {
         return None;
     }
 
     let now = now?;
 
     let mut by_target: BTreeMap<i64, Vec<EffectView>> = BTreeMap::new();
-    for effect in views.effects_on(DisplayTarget::DotTracker) {
+    for effect in engine.effects_on(DisplayTarget::DotTracker) {
         by_target.entry(effect.holder.id).or_default().push(effect);
     }
     if by_target.is_empty() {

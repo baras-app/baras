@@ -18,6 +18,7 @@ mod handler;
 mod history;
 mod info;
 mod live_session;
+mod log_loop;
 pub mod map_store;
 mod operation_timer;
 mod operation_timer_driver;
@@ -26,6 +27,7 @@ mod overlay_frame;
 pub mod parsely_ratings;
 mod player_icons;
 pub(crate) mod process_monitor;
+mod pull_files;
 mod query;
 mod raid_detection;
 mod raid_frames;
@@ -42,7 +44,7 @@ use combat_data::calculate_combat_data;
 pub(crate) use definitions::load_bundled_effects;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
-pub use live_session::{LiveSession, LiveView, Views};
+pub use live_session::LiveSession;
 use operation_timer::Now;
 pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
@@ -73,6 +75,8 @@ pub enum ServiceCommand {
     FileDetected(PathBuf),
     FileModified(PathBuf),
     FileRemoved(PathBuf),
+    /// The open log got shorter, or another file took its place
+    LogReplaced(PathBuf),
     DirectoryChanged,
     ReloadTimerDefinitions,
     ReloadEffectDefinitions,
@@ -147,6 +151,7 @@ pub struct CombatService {
     cmd_rx: mpsc::UnboundedReceiver<ServiceCommand>,
     cmd_tx: mpsc::UnboundedSender<ServiceCommand>,
     tail_handle: Option<tokio::task::JoinHandle<()>>,
+    writer_handle: Option<tokio::task::JoinHandle<()>>,
     directory_handle: Option<tokio::task::JoinHandle<()>>,
     metrics_handle: Option<tokio::task::JoinHandle<()>>,
     effects_handle: Option<tokio::task::JoinHandle<()>>,
@@ -197,6 +202,7 @@ impl CombatService {
             cmd_rx,
             cmd_tx: cmd_tx.clone(),
             tail_handle: None,
+            writer_handle: None,
             directory_handle: None,
             metrics_handle: None,
             effects_handle: None,
@@ -278,6 +284,7 @@ impl CombatService {
             ServiceCommand::FileDetected(path) => self.file_detected(path).await,
             ServiceCommand::FileModified(path) => self.file_modified(path).await,
             ServiceCommand::FileRemoved(path) => self.file_removed(path).await,
+            ServiceCommand::LogReplaced(path) => self.log_replaced(path).await,
             ServiceCommand::DirectoryChanged => self.on_directory_changed().await,
             ServiceCommand::ReloadTimerDefinitions => self.reload_timer_definitions().await,
             ServiceCommand::ReloadEffectDefinitions => self.reload_effect_definitions().await,

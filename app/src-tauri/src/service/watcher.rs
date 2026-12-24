@@ -1,4 +1,4 @@
-use super::{CombatService, LiveView, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
+use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
 use baras_core::context::DirectoryIndex;
 use baras_core::directory_watcher;
 use baras_core::directory_watcher::DirectoryWatcher;
@@ -125,7 +125,9 @@ impl CombatService {
             interval.tick().await;
             self.pending_file_interval = Some(interval);
             // The old character logged out: drop its "show when absent" placeholders
-            self.shared.with_session(LiveView::clear_uptime_tracking).await;
+            self.shared
+                .with_session(|session| session.clear_uptime_tracking())
+                .await;
             let _ = self.app_handle.emit("session-ended", ());
             self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             return;
@@ -212,6 +214,12 @@ impl CombatService {
             if let Some(next_path) = next {
                 self.start_tailing(next_path).await;
             }
+        }
+    }
+
+    pub(super) async fn log_replaced(&mut self, path: PathBuf) {
+        if cleanup::live_path(&self.shared).await.as_ref() == Some(&path) {
+            self.start_tailing(path).await;
         }
     }
 
@@ -347,6 +355,15 @@ impl CombatService {
             let _ = handle.await;
         }
 
+        // The log loop is gone, so it ends once every fight is written: a late one must not land in the emptied folder
+        if let Some(handle) = self.writer_handle.take()
+            && tokio::time::timeout(std::time::Duration::from_secs(5), handle)
+                .await
+                .is_err()
+        {
+            warn!("Fights are still being written, going on without them");
+        }
+
         let ended = self.shared.session.write().await.take();
         if let Some(session) = &ended {
             let path = session.read().await.path().to_path_buf();
@@ -377,7 +394,7 @@ impl CombatService {
 
                         if was_running && !is_running {
                             info!("Game process no longer detected");
-                            shared.with_session(LiveView::clear_uptime_tracking).await;
+                            shared.with_session(|session| session.clear_uptime_tracking()).await;
                         } else if !was_running && is_running {
                             // Stale-recovery stays blocked until a fresh session confirms a new character.
                             info!("Game process detected; waiting for fresh log session before restoring overlays");

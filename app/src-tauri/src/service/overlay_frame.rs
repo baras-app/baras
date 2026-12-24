@@ -1,10 +1,9 @@
 use super::boss_health::boss_health_data;
 use super::effect_data::{cooldowns_data, dot_tracker_data, effects_data};
-use super::live_session::{LiveView, Views};
 use super::raid_frames::{provisional_raid_frame_data, raid_frame_data};
 use super::timer_data::{LeadIns, TimerDataBundle, timer_data};
 use crate::state::SharedState;
-use baras_core::DisplayTarget;
+use baras_core::{DisplayTarget, Engine};
 use baras_overlay::icons::IconCache;
 use baras_overlay::{BossHealthData, CooldownData, DotTrackerData, EffectsData, RaidFrameData};
 use baras_types::OverlayType;
@@ -89,9 +88,7 @@ impl OverlayFrame {
             LeadIns::default()
         };
         shared
-            .read_session(|session| {
-                session.views(|views| Self::build(shared, views, wanted, rearranging, lead_ins, icon_cache))
-            })
+            .read_session(|session| Self::build(shared, session, wanted, rearranging, lead_ins, icon_cache))
             .await
             .unwrap_or_else(|| Self {
                 raid: wanted.raid.then(|| provisional_raid_frame_data(shared)).flatten(),
@@ -101,19 +98,23 @@ impl OverlayFrame {
 
     fn build(
         shared: &SharedState,
-        views: &Views,
+        engine: &Engine,
         wanted: Wanted,
         rearranging: bool,
         lead_ins: LeadIns,
         icon_cache: Option<&Arc<IconCache>>,
     ) -> Self {
-        let now = views.effects_now();
-        let effects = |wanted: bool, target| wanted.then(|| effects_data(views, now, icon_cache, target)).flatten();
-        let cooldowns = |wanted: bool, target| wanted.then(|| cooldowns_data(views, now, icon_cache, target)).flatten();
+        let now = engine.now();
+        let effects = |wanted: bool, target| wanted.then(|| effects_data(engine, now, icon_cache, target)).flatten();
+        let cooldowns = |wanted: bool, target| {
+            wanted
+                .then(|| cooldowns_data(engine, now, icon_cache, target))
+                .flatten()
+        };
         Self {
             raid: wanted
                 .raid
-                .then(|| raid_frame_data(shared, views, rearranging, icon_cache))
+                .then(|| raid_frame_data(shared, engine, rearranging, icon_cache))
                 .flatten(),
             effects_a: effects(wanted.effects_a, DisplayTarget::EffectsA),
             effects_b: effects(wanted.effects_b, DisplayTarget::EffectsB),
@@ -122,15 +123,15 @@ impl OverlayFrame {
             cooldowns_b: cooldowns(wanted.cooldowns_b, DisplayTarget::CooldownsB),
             dot_tracker: wanted
                 .dot_tracker
-                .then(|| dot_tracker_data(views, now, icon_cache))
+                .then(|| dot_tracker_data(engine, now, icon_cache))
                 .flatten(),
             boss_health: wanted.boss_health.then(|| {
                 // Again: the fight may have ended since the round started
                 let in_combat = shared.in_combat.load(Ordering::SeqCst);
-                boss_health_data(views, now, icon_cache, in_combat)
+                boss_health_data(engine, now, icon_cache, in_combat)
             }),
             timers: (wanted.timers || wanted.boss_priority)
-                .then(|| timer_data(views, views.timers_now(), icon_cache, lead_ins, wanted.boss_priority)),
+                .then(|| timer_data(engine, engine.now(), icon_cache, lead_ins, wanted.boss_priority)),
         }
     }
 }

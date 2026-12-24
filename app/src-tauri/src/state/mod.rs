@@ -14,7 +14,7 @@ use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::query::QueryContext;
 use baras_types::OverlayType;
 
-use crate::service::{LiveSession, LiveView};
+use crate::service::LiveSession;
 
 // ─── Auto-Hide State ─────────────────────────────────────────────────────────
 

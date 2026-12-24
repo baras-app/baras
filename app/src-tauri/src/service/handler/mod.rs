@@ -14,7 +14,7 @@ use baras_types::OverlayType;
 use baras_types::history::OpenOutcome;
 use tauri::{AppHandle, Emitter};
 
-use crate::service::{LiveView, ServiceCommand};
+use crate::service::ServiceCommand;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 

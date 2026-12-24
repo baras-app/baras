@@ -17,7 +17,7 @@ use baras_core::encounter::summary::ChallengeSummary;
 use baras_core::game_data::{Discipline, Role};
 use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
 
-use super::{LiveView, ServiceHandle};
+use super::ServiceHandle;
 
 mod challenges;
 use crate::commands::USER_AGENT;

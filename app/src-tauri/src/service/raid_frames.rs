@@ -1,11 +1,10 @@
-use super::live_session::{LiveView, Views};
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_core::DisplayTarget;
 use baras_core::context::{GameTime, resolve};
 use baras_core::effects::tracker::EffectView;
 use baras_core::game_data::{Discipline, Role};
+use baras_core::{DisplayTarget, Engine, NewTargetInfo};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -99,16 +98,10 @@ pub(super) fn provisional_raid_frame_data(shared: &SharedState) -> Option<RaidFr
 }
 
 /// Players who just received an effect from the local player. try_register rejects duplicates
-pub(super) async fn register_new_targets(shared: &SharedState) {
-    let Some((targets, Some(at))) = shared
-        .read_session(|session| (session.take_new_targets(), session.last_line_at()))
-        .await
-    else {
+pub(super) fn register_targets(shared: &SharedState, targets: Vec<NewTargetInfo>, last_line: Option<GameTime>) {
+    let Some(at) = last_line.filter(|_| !targets.is_empty()) else {
         return;
     };
-    if targets.is_empty() {
-        return;
-    }
     let mut registry = shared.raid_registry.locked();
     // Remember these players past a frame clear: a re-run OCR pass can only rebind names it still has
     // candidates for, and out-of-combat targets never reach the discipline roster.
@@ -131,33 +124,33 @@ pub(crate) async fn build_raid_frame_data(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<RaidFrameData> {
     shared
-        .read_session(|session| session.views(|views| raid_frame_data(shared, views, rearranging, icon_cache)))
+        .read_session(|session| raid_frame_data(shared, session, rearranging, icon_cache))
         .await
         .unwrap_or_else(|| provisional_raid_frame_data(shared))
 }
 
 pub(super) fn raid_frame_data(
     shared: &SharedState,
-    views: &Views,
+    engine: &Engine,
     rearranging: bool,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<RaidFrameData> {
-    if !views.tracks_effects() {
+    if !engine.tracks_effects() {
         return provisional_raid_frame_data(shared);
     }
     let registry = shared.raid_registry.locked();
 
     // Keep sending while effects exist OR players are registered so removals/clears are reflected
-    if !rearranging && !views.has_active_effects() && registry.is_empty() {
+    if !rearranging && !engine.has_active_effects() && registry.is_empty() {
         return None;
     }
 
-    let local_player_id = views.cache().player.id;
+    let local_player_id = engine.cache().player.id;
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
-    if let Some(now) = views.effects_now() {
-        for effect in views.effects_on(DisplayTarget::RaidFrames) {
+    if let Some(now) = engine.now() {
+        for effect in engine.effects_on(DisplayTarget::RaidFrames) {
             if registry.is_registered(effect.holder.id) {
                 effects_by_target
                     .entry(effect.holder.id)

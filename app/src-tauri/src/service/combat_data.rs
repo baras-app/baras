@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use super::LiveSession;
 use super::player_icons::{PlayerIcons, icons_by_id};
-use super::{LiveSession, LiveView};
 use crate::state::SharedState;
 use baras_core::context::{GameTime, resolve};
 use baras_core::encounter::summary::{ChallengePlayerSummary, classify_encounter, open_world_name};

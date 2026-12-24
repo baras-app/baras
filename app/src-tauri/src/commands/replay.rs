@@ -7,7 +7,7 @@ use baras_core::timers::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
 use crate::paths::bundled_encounters_dir;
-use crate::service::{LiveView, ServiceHandle, map_store};
+use crate::service::{ServiceHandle, map_store};
 use baras_core::paths::user_encounters_dir;
 
 /// Replayed with the definitions and timer preferences in use now. Empty for non-boss fights.

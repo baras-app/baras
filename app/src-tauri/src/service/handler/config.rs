@@ -1,7 +1,7 @@
 use baras_core::context::{AppConfig, AppConfigExt};
 use tauri::{Emitter, Manager};
 
-use crate::service::{LiveView, ServiceCommand};
+use crate::service::ServiceCommand;
 use crate::state::MutexExt;
 
 use super::ServiceHandle;

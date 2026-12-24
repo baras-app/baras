@@ -9,7 +9,7 @@ use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, bos
 use tauri::State;
 
 use super::encounters::{load_file_with_custom, load_timer_preferences, save_timer_preferences};
-use crate::service::{LiveView, ServiceHandle};
+use crate::service::ServiceHandle;
 
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
 /// fields on its own definition

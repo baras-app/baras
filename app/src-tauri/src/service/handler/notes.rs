@@ -1,4 +1,4 @@
-use crate::service::{LiveView, ServiceCommand};
+use crate::service::ServiceCommand;
 
 use super::ServiceHandle;
 

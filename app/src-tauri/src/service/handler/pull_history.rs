@@ -7,7 +7,7 @@ use baras_types::history::{
     HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 
-use crate::service::{LiveView, cleanup};
+use crate::service::cleanup;
 use crate::state::MutexExt;
 
 use super::ServiceHandle;

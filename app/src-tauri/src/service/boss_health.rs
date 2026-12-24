@@ -1,7 +1,6 @@
-use super::live_session::Views;
-use baras_core::DisplayTarget;
 use baras_core::context::GameTime;
 use baras_core::effects::tracker::EffectView;
+use baras_core::{DisplayTarget, Engine};
 use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossEffectIcon, BossHealthData};
 use std::collections::HashMap;
@@ -9,7 +8,7 @@ use std::sync::Arc;
 
 /// Out of combat empty data clears the overlay (if auto_hide enabled)
 pub(super) fn boss_health_data(
-    views: &Views,
+    engine: &Engine,
     now: Option<GameTime>,
     icon_cache: Option<&Arc<IconCache>>,
     in_combat: bool,
@@ -18,12 +17,12 @@ pub(super) fn boss_health_data(
         return BossHealthData::default();
     }
 
-    let entries = views.cache().get_boss_health();
+    let entries = engine.cache().get_boss_health();
 
     // By target entity id, so two NPCs sharing a display name don't share icons
     let mut boss_icons: HashMap<i64, Vec<BossEffectIcon>> = HashMap::new();
     if let Some(now) = now {
-        for effect in views.effects_on(DisplayTarget::BossHealth) {
+        for effect in engine.effects_on(DisplayTarget::BossHealth) {
             if let Some(icon) = boss_effect_icon(&effect, now, icon_cache) {
                 boss_icons.entry(effect.holder.id).or_default().push(icon);
             }

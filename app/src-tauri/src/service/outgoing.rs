@@ -2,6 +2,8 @@ use super::operation_timer::emit_tick;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent};
 use crate::mailbox;
 use crate::state::SharedState;
+use baras_overlay::OverlayData;
+use std::mem::discriminant;
 use std::sync::Arc;
 use tauri::AppHandle;
 use tokio::sync::mpsc;
@@ -13,6 +15,26 @@ pub(super) enum Outgoing {
     Overlay(OverlayUpdate),
     Command(ServiceCommand),
     OperationTimerTick,
+}
+
+/// For lines from before the log was opened: leaves the last of each command, the last notes and one timer tick
+pub(super) fn keep_lasting(messages: &mut Vec<Outgoing>) {
+    let mut seen = Vec::new();
+    messages.reverse();
+    messages.retain(|message| {
+        let command = match message {
+            Outgoing::Command(command) => Some(discriminant(command)),
+            Outgoing::Overlay(OverlayUpdate::Data(OverlayData::Notes(_))) | Outgoing::OperationTimerTick => None,
+            Outgoing::Metrics(_) | Outgoing::Session(_) | Outgoing::Overlay(_) => return false,
+        };
+        let kind = (discriminant(message), command);
+        let first = !seen.contains(&kind);
+        if first {
+            seen.push(kind);
+        }
+        first
+    });
+    messages.reverse();
 }
 
 pub(super) struct Outbox {

@@ -1,10 +1,34 @@
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Discipline, is_pvp_area};
-use baras_core::query::{PlayerDeath, QueryContextGuard, RaidOverviewRow, RecapPull, ReplayData, TimeRange};
+use baras_core::query::{
+    LiveSnapshot, PlayerDeath, QueryContextGuard, RaidOverviewRow, RecapPull, ReplayData, TimeRange,
+};
+use baras_core::storage::{FinishedPull, encounter_filename};
 use baras_core::{EncounterSummary, SessionCache};
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::player_icons::{enrich_overview, icons_by_name, live_icons_by_name};
-use super::{LiveSession, LiveView, ServiceHandle};
+use super::{LiveSession, ServiceHandle};
+
+enum Rows {
+    Live(LiveSnapshot),
+    /// Its file may be there already, but half written
+    Unwritten(Arc<FinishedPull>),
+    File(PathBuf),
+}
+
+impl Rows {
+    fn of(session: &LiveSession, encounter_idx: Option<u32>) -> Self {
+        let Some(idx) = encounter_idx else {
+            return Self::Live(session.live_rows());
+        };
+        match session.unwritten_pull(idx) {
+            Some(pull) => Self::Unwritten(pull),
+            None => Self::File(session.encounters_dir().join(encounter_filename(idx))),
+        }
+    }
+}
 
 impl ServiceHandle {
     /// The live buffer when `encounter_idx` is None; held for the query run on the guard.
@@ -17,20 +41,18 @@ impl ServiceHandle {
         encounter_idx: Option<u32>,
         pick: impl FnOnce(&LiveSession) -> T,
     ) -> Result<(QueryContextGuard<'_>, T), String> {
-        let session_guard = self.shared.session.read().await;
-        let session = session_guard.as_ref().ok_or("No active session")?;
-        let session = session.read().await;
-        let picked = pick(&session);
-        let ctx = if let Some(idx) = encounter_idx {
-            let dir = session.encounters_dir().ok_or("No encounters directory")?;
-            let path = dir.join(baras_core::storage::encounter_filename(idx));
-            if !path.exists() {
-                return Err(format!("Encounter file not found: {:?}", path));
-            }
-            self.shared.query_context.register_parquet(&path).await?
-        } else {
-            let writer = session.encounter_writer().ok_or("No live encounter buffer")?;
-            self.shared.query_context.register_live_rows(writer.live()).await?
+        // The session is free again before the wait for another query: the log loop needs it every round
+        let (picked, rows) = self
+            .shared
+            .read_session(|session| (pick(session), Rows::of(session, encounter_idx)))
+            .await
+            .ok_or("No active session")?;
+        let context = &self.shared.query_context;
+        let ctx = match rows {
+            Rows::Live(rows) => context.register_live_rows(rows).await?,
+            Rows::Unwritten(pull) => context.register_pull(&pull).await?,
+            Rows::File(path) if path.exists() => context.register_parquet(&path).await?,
+            Rows::File(path) => return Err(format!("Encounter file not found: {path:?}")),
         };
         Ok((ctx, picked))
     }
