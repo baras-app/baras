@@ -143,7 +143,8 @@ middle of the fight. `hold_combat_until_victory` keeps those as one pull. File:
 `core/src/encounter/lifecycle/outcome.rs`.
 
 The game also does not always log a death, mostly in 16-player raids. Health reaching zero counts as a death too, and the
-real line corrects the time and killer if it comes later. File: `core/src/encounter/roster/deaths.rs`.
+real line corrects the time and killer if it comes within 3 seconds. After that it is a new death.
+File: `core/src/encounter/roster/deaths.rs`.
 
 ## Time between pulls
 

@@ -87,6 +87,18 @@ fn a_death_out_of_combat_does_not_overwrite_an_earlier_one() {
 }
 
 #[test]
+fn dying_again_after_a_medcenter_revive_is_a_second_death() {
+    let mut enc = encounter();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
+    set_entity_death(&mut enc, 8, &EntityType::Player, t("20:01:00"), 0);
+    enc.roster.players.get_mut(&8).unwrap().received_revive_immunity = true;
+    enc.roster.set_entity_alive(8, &EntityType::Player);
+    set_entity_death(&mut enc, 8, &EntityType::Player, t("20:02:00"), 9);
+    assert_eq!(enc.roster.deaths, vec![(8, 60.0, 0), (8, 120.0, 9)]);
+}
+
+#[test]
 fn lowest_hp_counts_only_in_combat() {
     use super::NpcInfo;
     let mut enc = encounter();
