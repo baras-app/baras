@@ -2,8 +2,9 @@ use baras_types::{EffectStackConfig, StackAggregation};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::dsl::{CounterDefinition, EntityFilterMatching, Trigger};
+use crate::dsl::{CounterDefinition, Trigger};
 use crate::encounter::CombatEncounter;
+use crate::encounter::matching::EntityFilterMatching;
 use crate::state::SessionCache;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};

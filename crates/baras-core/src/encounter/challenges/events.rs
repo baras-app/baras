@@ -2,9 +2,9 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
-use crate::dsl::{ChallengeContext, EntityInfo};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::within_grace_window;
+use crate::encounter::matching::{ChallengeContext, EntityInfo};
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 

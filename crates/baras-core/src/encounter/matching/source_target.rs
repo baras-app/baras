@@ -1,6 +1,7 @@
 use super::trigger_eval::{FilterContext, Party};
 use crate::dsl::triggers::matches_position_constraints;
-use crate::dsl::{EntityFilter, EntityFilterMatching, Trigger};
+use crate::dsl::{EntityFilter, Trigger};
+use crate::encounter::matching::EntityFilterMatching;
 
 pub fn matches_source_target_filters(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
     let passes = |filter: Option<&EntityFilter>, party: Party| {

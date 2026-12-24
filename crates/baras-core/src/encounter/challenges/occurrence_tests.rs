@@ -3,9 +3,8 @@ use std::collections::HashMap;
 use chrono::{NaiveDate, NaiveDateTime};
 
 use super::ChallengeTracker;
-use crate::dsl::{
-    ChallengeCondition, ChallengeContext, ChallengeDefinition, ChallengeMetric, ComparisonOp, EntityInfo,
-};
+use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp};
+use crate::encounter::matching::{ChallengeContext, EntityInfo};
 
 fn at(secs: i64) -> NaiveDateTime {
     NaiveDate::from_ymd_opt(2026, 12, 2)

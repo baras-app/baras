@@ -2,10 +2,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::EntityFilter;
-use crate::dsl::{
-    ChallengeCondition, ChallengeContext, ChallengeDefinition, ChallengeMetric, EntityDefinition, EntityInfo,
-};
-use crate::dsl::{ChallengeConditionExt, ChallengeDefinitionExt};
+use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, EntityDefinition};
+use crate::encounter::matching::{ChallengeConditionExt, ChallengeContext, ChallengeDefinitionExt, EntityInfo};
 use crate::game_data::Difficulty;
 
 use super::ChallengeOccurrence;

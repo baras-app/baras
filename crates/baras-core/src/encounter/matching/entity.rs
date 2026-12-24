@@ -2,11 +2,8 @@ use std::collections::HashSet;
 
 use crate::combat_log::EntityType;
 use crate::context::IStr;
-use crate::dsl::EntityDefinition;
-use crate::dsl::EntitySelectorExt;
+use crate::dsl::{EntityDefinition, EntityFilter, EntitySelectorExt};
 use crate::encounter::{PvpFaction, PvpFactionMap};
-
-pub use baras_types::{EntityFilter, EntitySelector};
 
 pub(crate) trait EntityFilterMatching {
     /// `pvp_factions` is None in PvE, where friendly-player filters match any player and enemy filters never match.
