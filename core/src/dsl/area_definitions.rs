@@ -38,13 +38,8 @@ impl From<Vec<LoadedBoss>> for AreaDefinitions {
 }
 
 /// The rules come only from the area's own file, never the training dummy fallback.
-pub fn load_area_definitions(
-    index: &AreaIndex,
-    area_id: i64,
-    user_dir: Option<&Path>,
-    legacy: bool,
-) -> Option<AreaDefinitions> {
-    let bosses = load_area_bosses(index, area_id, user_dir, legacy)?;
+pub fn load_area_definitions(index: &AreaIndex, area_id: i64, user_dir: Option<&Path>) -> Option<AreaDefinitions> {
+    let bosses = load_area_bosses(index, area_id, user_dir)?;
     let area = index
         .get(&area_id)
         .and_then(|entry| load_area_config(&entry.file_path).ok().flatten())

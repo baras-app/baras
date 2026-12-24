@@ -4,9 +4,6 @@ use crate::serde_defaults::default_true;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TimerDisplay {
-    /// Off is the opt-out: no model, fixed bars, the timers as they were before the rework
-    #[serde(default = "default_true")]
-    pub dynamic_timers: bool,
     /// Shaded window, hold at zero and slot freeze in the last 10s. Off shows the raw forecast.
     /// Not a user setting: tests and tools turn it off
     #[serde(skip, default = "default_true")]
@@ -32,7 +29,6 @@ fn default_block_sound() -> String {
 impl Default for TimerDisplay {
     fn default() -> Self {
         Self {
-            dynamic_timers: true,
             smooth_model_bars: true,
             show_cancelled: true,
             block_sound: default_block_sound(),

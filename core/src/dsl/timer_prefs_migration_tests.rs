@@ -57,10 +57,6 @@ impl Fixture {
         self.user.join("operations/op_custom.toml")
     }
 
-    fn legacy_custom(&self) -> PathBuf {
-        self.user.join("operations/op.legacy_custom.toml")
-    }
-
     fn history(&self, older: &[&str]) -> TimerHistory {
         let mut history = TimerHistory::default();
         let text = fs::read_to_string(self.bundled.join("operations/op.toml")).unwrap();
@@ -224,40 +220,6 @@ fn disabled_copy_becomes_preference() {
 }
 
 #[test]
-fn custom_beats_legacy_custom_for_same_key() {
-    let f = Fixture::new(
-        "both",
-        &boss(&timer("t", "show_at_secs = 20.0\ncolor = [0, 0, 255, 255]")),
-    );
-    fs::write(
-        f.legacy_custom(),
-        boss(&timer(
-            "t",
-            "show_at_secs = 20.0\ncolor = [9, 9, 9, 255]\naudio = { file = \"old.mp3\" }",
-        )),
-    )
-    .unwrap();
-    f.run(&f.history(&[]), false);
-    let pref = f.pref().unwrap();
-    assert_eq!(pref.color, Some([0, 0, 255, 255]));
-    assert_eq!(
-        pref.audio_file.as_deref(),
-        Some("old.mp3"),
-        "fields only the legacy copy set still carry"
-    );
-}
-
-#[test]
-fn legacy_custom_file_never_written() {
-    let f = Fixture::new("legacy_ro", "");
-    let legacy = boss(&timer("t", "show_at_secs = 20.0\ncolor = [9, 9, 9, 255]"));
-    fs::write(f.legacy_custom(), &legacy).unwrap();
-    f.run(&f.history(&[]), false);
-    assert_eq!(fs::read_to_string(f.legacy_custom()).unwrap(), legacy);
-    assert_eq!(f.pref().unwrap().color, Some([9, 9, 9, 255]));
-}
-
-#[test]
 fn omitted_fields_and_unknown_keys_kept() {
     // `t` omits show_at_secs (the player sees 0 today); `x` is structural and carries an unknown key
     let custom = format!(
@@ -345,17 +307,4 @@ fn unreadable_custom_file_left_alone() {
         .filter(|(p, _)| !p.ends_with(MARKER))
         .collect();
     assert_eq!(after, before);
-}
-
-#[test]
-fn legacy_custom_copies_not_reported_pinned() {
-    // a structural edit in the legacy file applies only with dynamic timers off: not pinned here
-    let f = Fixture::new("legacy_pin", "");
-    let legacy = boss(&timer(
-        "t",
-        "color = [255, 0, 0, 255]\nshow_at_secs = 20.0\nwindow_gcds = 2.0",
-    ));
-    fs::write(f.legacy_custom(), &legacy).unwrap();
-    let report = f.run(&f.history(&[]), false);
-    assert!(report.pinned.is_empty());
 }

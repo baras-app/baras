@@ -67,7 +67,7 @@ fn collect_definitions(root: &Path, folder: &str, names: &mut Vec<String>) {
             collect_definitions(root, &below, names);
         } else if name.ends_with(".model.json")
             // Neither the pre-rework copies nor the template players fill in
-            || (name.ends_with(".toml") && !name.ends_with(".legacy.toml") && name != "custom.toml")
+            || (name.ends_with(".toml") && name != "custom.toml")
         {
             names.push(below);
         }

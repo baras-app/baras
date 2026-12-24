@@ -13,8 +13,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use super::BossTimerDefinition;
-use super::legacy::{LEGACY_CUSTOM_SUFFIX, LEGACY_SUFFIX, legacy_path};
-use super::loader::{find_custom_file, find_user_file, load_bosses_from_file};
+use super::loader::{find_custom_file, load_bosses_from_file};
 use super::version::refuse_newer;
 use crate::timers::history::{TimerHistory, preference_values, structural_hash};
 use crate::timers::{TimerPreference, TimerPreferences, boss_timer_key};
@@ -106,7 +105,7 @@ pub fn migrate_timer_preferences(
 
     let mut bundled_files = Vec::new();
     collect_bundled(bundled_dir, &mut bundled_files);
-    let (mut from_custom, mut from_legacy, mut edits) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut from_custom, mut edits) = (Vec::new(), Vec::new());
     for bundled in &bundled_files {
         let bosses = match load_bosses_from_file(bundled) {
             Ok(bosses) => bosses,
@@ -115,51 +114,37 @@ pub fn migrate_timer_preferences(
                 continue;
             }
         };
-        let legacy = legacy_path(bundled)
-            .and_then(|p| load_bosses_from_file(&p).ok())
-            .unwrap_or_default();
-        let files = [
-            (find_custom_file(bundled, user_dir), false),
-            (find_user_file(bundled, user_dir, LEGACY_CUSTOM_SUFFIX), true),
-        ];
-        for (path, is_legacy) in files {
-            let Some(path) = path else { continue };
-            let name = file_name(&path);
-            let base_bosses = if is_legacy { &legacy } else { &bosses };
-            match split_file(&path, &bosses, base_bosses, history) {
-                Ok((text, split)) => {
-                    // legacy copies apply only with dynamic timers off: never removed, never pinned here
-                    if is_legacy {
-                        from_legacy.extend(split.prefs);
-                    } else {
-                        report.copies_removed += split.removed;
-                        report
-                            .pinned
-                            .extend(split.pinned.into_iter().map(|(_, b, t)| (name.clone(), b, t)));
-                        from_custom.extend(split.prefs);
-                        if let Some(table) = split.rewritten {
-                            edits.push((path, text, table));
-                        }
-                    }
+        let Some(path) = find_custom_file(bundled, user_dir) else {
+            continue;
+        };
+        let name = file_name(&path);
+        match split_file(&path, &bosses, history) {
+            Ok((text, split)) => {
+                report.copies_removed += split.removed;
+                report
+                    .pinned
+                    .extend(split.pinned.into_iter().map(|(_, b, t)| (name.clone(), b, t)));
+                from_custom.extend(split.prefs);
+                if let Some(table) = split.rewritten {
+                    edits.push((path, text, table));
                 }
-                Err(e) => {
-                    tracing::warn!(error = %e, "Timer preference migration left a custom file as it is");
-                    report.skipped_files.push(name);
-                }
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "Timer preference migration left a custom file as it is");
+                report.skipped_files.push(name);
             }
         }
     }
 
-    // a preference already set wins, then `_custom.toml`, then `.legacy_custom.toml`
+    // a preference already set wins
     let mut prefs = original.clone();
-    for (key, found) in from_custom.iter().chain(&from_legacy) {
+    for (key, found) in &from_custom {
         let mut pref = prefs.get(key).cloned().unwrap_or_default();
         pref.fill_unset(found);
         prefs.set(key.clone(), pref);
     }
     let mut changed_keys: Vec<&String> = from_custom
         .iter()
-        .chain(&from_legacy)
         .map(|(k, _)| k)
         .filter(|k| prefs.get(k) != original.get(k))
         .collect();
@@ -211,17 +196,18 @@ fn collect_bundled(dir: &Path, out: &mut Vec<PathBuf>) {
     for path in fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
         if path.is_dir() {
             collect_bundled(&path, out);
-        } else if path.extension().is_some_and(|e| e == "toml") && !file_name(&path).ends_with(LEGACY_SUFFIX) {
+        } else if path.extension().is_some_and(|e| e == "toml")
+            // An update can leave these behind from versions that shipped them
+            && !file_name(&path).ends_with(".legacy.toml")
+        {
             out.push(path);
         }
     }
 }
 
-/// `bosses` gives the preference keys (area and boss names), `base_bosses` the timers compared with.
 fn split_file(
     path: &Path,
     bosses: &[super::BossEncounterDefinition],
-    base_bosses: &[super::BossEncounterDefinition],
     history: &TimerHistory,
 ) -> Result<(String, FileSplit), String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -238,7 +224,7 @@ fn split_file(
         let Some(boss) = bosses.iter().find(|b| b.id == boss_id) else {
             continue;
         };
-        let base = base_bosses.iter().find(|b| b.id == boss_id).unwrap_or(boss);
+        let base = bosses.iter().find(|b| b.id == boss_id).unwrap_or(boss);
         let Some(toml::Value::Array(timers)) = entry.get_mut("timer") else {
             continue;
         };

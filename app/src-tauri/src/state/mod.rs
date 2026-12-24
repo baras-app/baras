@@ -66,8 +66,6 @@ pub struct SharedState {
     pub in_combat: AtomicBool,
     pub watching: AtomicBool,
     pub is_live_tailing: AtomicBool,
-    /// Mirrors the config for the sync definition loaders: off loads the legacy bosses
-    pub dynamic_timers: AtomicBool,
     pub raid_registry: Mutex<RaidSlotRegistry>,
     pub pull_index: Mutex<PullIndex>,
     pub library_meta: Mutex<LibraryMeta>,
@@ -136,7 +134,6 @@ impl SharedState {
 
     pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
-        let dynamic_timers = config.timer_display.dynamic_timers;
         let profile_context = config.last_profile_context.clone();
         Self {
             config: RwLock::new(config),
@@ -145,7 +142,6 @@ impl SharedState {
             in_combat: AtomicBool::new(false),
             watching: AtomicBool::new(false),
             is_live_tailing: AtomicBool::new(true),
-            dynamic_timers: AtomicBool::new(dynamic_timers),
             raid_registry: Mutex::new(RaidSlotRegistry::new(raid_slots)),
             pull_index: Mutex::new(PullIndex::default()),
             library_meta: Mutex::new(LibraryMeta::load()),

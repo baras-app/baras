@@ -1,5 +1,3 @@
-use std::sync::atomic::Ordering;
-
 use baras_core::context::{AppConfig, AppConfigExt};
 use tauri::{Emitter, Manager};
 
@@ -78,12 +76,6 @@ impl ServiceHandle {
                     }
                 })
                 .await;
-        }
-
-        // Turning dynamic timers on or off swaps the reworked bosses' definitions
-        let dynamic = new.timer_display.dynamic_timers;
-        if display_changed && self.shared.dynamic_timers.swap(dynamic, Ordering::Relaxed) != dynamic {
-            self.send(ServiceCommand::ReloadTimerDefinitions)?;
         }
 
         let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);

@@ -216,8 +216,7 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
     for path in paths {
         if path.is_dir() {
             collect(&path, out)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") && !path.to_string_lossy().ends_with(".legacy.toml")
-        {
+        } else if path.extension().is_some_and(|ext| ext == "toml") {
             out.push(path);
         }
     }

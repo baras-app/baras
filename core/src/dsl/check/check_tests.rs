@@ -6,7 +6,6 @@ fn codes(report: &CheckReport) -> Vec<(Option<usize>, &'static str)> {
     report.problems.iter().map(|p| (p.line, p.code)).collect()
 }
 
-/// The legacy copies are frozen with the mistakes they had
 #[test]
 fn shipped_definitions_have_no_errors() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions");
@@ -14,7 +13,7 @@ fn shipped_definitions_have_no_errors() {
     let errors: Vec<String> = report
         .problems
         .iter()
-        .filter(|p| p.level == Level::Error && !p.file.to_string_lossy().contains(".legacy."))
+        .filter(|p| p.level == Level::Error)
         .map(Problem::to_string)
         .collect();
     assert!(errors.is_empty(), "{}", errors.join("\n"));

@@ -84,7 +84,7 @@ pub fn definition_loader(definitions: &Path) -> Result<DefinitionLoader, Error> 
     let area_index = build_area_index(&definitions.join("encounters"))?;
     let user_dir = baras_core::paths::user_encounters_dir();
     let loader: DefinitionLoader = Box::new(move |area_id| {
-        let mut defs = load_area_definitions(&area_index, area_id, user_dir.as_deref(), false)?;
+        let mut defs = load_area_definitions(&area_index, area_id, user_dir.as_deref())?;
         if let Some(path) = baras_core::paths::timer_preferences_file()
             && let Ok(prefs) = TimerPreferences::load(&path)
         {

@@ -14,7 +14,6 @@ use super::shape::check_shape;
 use super::source::Source;
 use super::suggest::hint;
 use super::{Level, Problem};
-use crate::dsl::legacy::LEGACY_SUFFIX;
 use crate::dsl::loader::{ANY_AREA_ID, read_boss_config};
 use crate::dsl::{
     AreaConfig, AreaType, BossConfig, DslError, ENCOUNTER_DSL_VERSION, ShieldDefinition, newer_version,
@@ -102,7 +101,7 @@ impl Files {
     }
 
     fn area(&mut self, path: &Path, config: &BossConfig, source: &Source) {
-        if path.to_str().is_some_and(|p| p.ends_with(LEGACY_SUFFIX)) || config.bosses.is_empty() {
+        if config.bosses.is_empty() {
             return;
         }
         let mut report = |level, code, message| {

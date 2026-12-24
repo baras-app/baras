@@ -75,7 +75,7 @@ fn replay_clock(log: &Path) -> Option<u64> {
         .and_then(parse_log_filename)
         .map(|(_, at)| at)?;
 
-    let loader = Arc::new(move |area_id: i64| baras_core::boss::load_area_definitions(&index, area_id, None, false));
+    let loader = Arc::new(move |area_id: i64| baras_core::boss::load_area_definitions(&index, area_id, None));
     let mut engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut replay = Replay::default();
     let parser = LogParser::new(session_date);

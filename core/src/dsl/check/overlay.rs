@@ -10,9 +10,7 @@ use crate::dsl::{BossConfig, BossEncounterDefinition, merge_boss_definition};
 /// The bundled file name an overlay is merged into, `None` for any other file
 pub(super) fn base_name(path: &Path) -> Option<String> {
     let name = path.file_name()?.to_str()?;
-    [(".legacy_custom.toml", ".legacy.toml"), ("_custom.toml", ".toml")]
-        .iter()
-        .find_map(|(suffix, base)| Some(format!("{}{base}", name.strip_suffix(suffix)?)))
+    Some(format!("{}.toml", name.strip_suffix("_custom.toml")?))
 }
 
 /// As `find_user_file` pairs them: the folder of the same name first

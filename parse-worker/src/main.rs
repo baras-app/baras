@@ -258,7 +258,7 @@ fn parse_file(
 
 fn encounters(index: AreaIndex, user_dir: Option<PathBuf>) -> Encounters {
     let loader: Arc<AreaLoader> =
-        Arc::new(move |area_id: i64| load_area_definitions(&index, area_id, user_dir.as_deref(), false));
+        Arc::new(move |area_id: i64| load_area_definitions(&index, area_id, user_dir.as_deref()));
     Encounters::loader(loader).scope(TimerScope::ForPhases)
 }
 

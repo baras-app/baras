@@ -151,7 +151,7 @@ impl EncounterFiles {
                 return found;
             }
         }
-        load_area_definitions(&self.index, area_id, self.user_dir.as_deref(), false)
+        load_area_definitions(&self.index, area_id, self.user_dir.as_deref())
     }
 }
 

@@ -186,9 +186,8 @@ impl TimerManager {
         &self.display
     }
 
-    /// One is loaded and the user has not opted out
     fn model_on(&self) -> bool {
-        self.reactive.is_some() && self.display.dynamic_timers
+        self.reactive.is_some()
     }
 
     pub fn preferences(&self) -> &TimerPreferences {
@@ -865,7 +864,7 @@ impl TimerManager {
         encounter: &crate::encounter::CombatEncounter,
         clock_now: NaiveDateTime,
     ) {
-        if self.reactive.is_none() || !(self.display.dynamic_timers || self.board_enabled) {
+        if self.reactive.is_none() {
             return;
         }
         let combat_start = self.model_combat_start(encounter);
@@ -889,10 +888,6 @@ impl TimerManager {
                 board.keep_next(self.board.as_ref(), now);
             }
             self.board = board;
-        }
-        // the board follows the model either way; timers only when the user kept dynamic timers on
-        if !self.display.dynamic_timers {
-            return;
         }
         if !changed && !self.active_timers.values().any(|t| t.forecast_pending) {
             return;

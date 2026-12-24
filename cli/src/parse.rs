@@ -156,7 +156,7 @@ fn area_loader(definitions: &Definitions) -> Result<Arc<AreaLoader>, CliError> {
         index.extend(areas_in(folder)?);
     }
     Ok(Arc::new(move |area_id: i64| {
-        load_area_definitions(&index, area_id, user_folder.as_deref(), false)
+        load_area_definitions(&index, area_id, user_folder.as_deref())
     }))
 }
 

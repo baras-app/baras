@@ -308,41 +308,6 @@ fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
 }
 
 #[test]
-fn dynamic_timers_off_runs_model_timers_fixed() {
-    // the opt-out: no model, no smoothing, the authored duration
-    let mut m = manager(models(json!({}), json!([])));
-    m.set_display(baras_types::TimerDisplay {
-        dynamic_timers: false,
-        smooth_model_bars: false,
-        ..Default::default()
-    });
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), &enc);
-    m.handle_signal(&cast(A, 7, 0.0), &enc);
-    assert_eq!(end_of(&m), Some(at(30.0)));
-    m.handle_signal(&cast(H, 7, 29.0), &enc); // would push the model's answer
-    assert_eq!(end_of(&m), Some(at(30.0)));
-    assert!(m.active_timers().first().is_some_and(|t| t.shown.is_none()));
-}
-
-#[test]
-fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
-    let mut m = manager(models(json!({}), json!([])));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), &enc);
-    m.handle_signal(&cast(A, 7, 0.0), &enc);
-    assert_eq!(end_of(&m), Some(at(33.0))); // the model moved the 30s bar to 33s
-    // without the model the restart is a plain refresh: the authored 30s
-    m.set_display(baras_types::TimerDisplay {
-        dynamic_timers: false,
-        smooth_model_bars: false,
-        ..Default::default()
-    });
-    m.handle_signal(&cast(A, 7, 31.0), &enc);
-    assert_eq!(end_of(&m), Some(at(61.0)));
-}
-
-#[test]
 fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_timer() {
     let mut m = manager(models(json!({}), json!([])));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));

@@ -37,18 +37,6 @@ impl CombatService {
 
         let custom_dir = baras_core::paths::user_encounters_dir();
 
-        // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
-        if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
-            match baras_core::boss::migrate_legacy_customs(bundled, user) {
-                Ok(0) => {}
-                Ok(n) => tracing::info!(
-                    files = n,
-                    "Moved custom edits of reworked bosses to legacy custom files"
-                ),
-                Err(e) => warn!(error = %e, "Failed to move custom edits of reworked bosses"),
-            }
-        }
-
         // Once: cosmetic edits in custom timer copies become preferences, so timer fixes reach them
         if let (Some(bundled), Some(user), Some(prefs)) =
             (&bundled_dir, &custom_dir, baras_core::paths::timer_preferences_file())
@@ -115,10 +103,8 @@ impl CombatService {
     pub(super) fn definition_loader(&self) -> Arc<AreaLoader> {
         let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
-        let shared = Arc::clone(&self.shared);
         Arc::new(move |area_id: i64| {
-            let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
-            let mut defs = baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref(), legacy)?;
+            let mut defs = baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref())?;
             if let Some(path) = baras_core::paths::timer_preferences_file() {
                 match TimerPreferences::load(&path) {
                     Ok(prefs) => prefs.apply_switches(&mut defs.bosses),

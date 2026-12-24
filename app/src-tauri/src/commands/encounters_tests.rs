@@ -34,7 +34,7 @@ fn cosmetic_only_edit_writes_no_custom_copy() {
     let mut t = bundled_timer(&bundled);
     t.color = [0, 0, 255, 255];
     t.audio.file = Some("mine.mp3".into());
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t), false).unwrap();
+    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
     assert!(custom_timer(&custom, "t").is_none());
 }
 
@@ -44,7 +44,7 @@ fn structural_edit_writes_copy_without_cosmetic_fields() {
     let mut t = bundled_timer(&bundled);
     t.duration_secs = 99.0;
     t.color = [0, 0, 255, 255];
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t), false).unwrap();
+    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
     let saved = custom_timer(&custom, "t").unwrap();
     assert_eq!(saved.duration_secs, 99.0);
     assert_eq!(
@@ -60,7 +60,7 @@ fn custom_only_timer_keeps_cosmetic_fields() {
     let mut t = bundled_timer(&bundled);
     t.id = "mine".into();
     t.color = [0, 0, 255, 255];
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t), false).unwrap();
+    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
     assert_eq!(custom_timer(&custom, "mine").unwrap().color, [0, 0, 255, 255]);
 }
 

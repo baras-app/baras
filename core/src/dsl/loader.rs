@@ -6,7 +6,6 @@ use std::{fs, io};
 use tracing;
 
 use super::check::{Level, Problem};
-use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
 use super::version::refuse_newer;
 use super::{
     AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, LoadedBoss,
@@ -33,14 +32,9 @@ pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
 /// (fleet, strongholds, open world)
 pub(crate) const ANY_AREA_ID: i64 = 0;
 
-pub(crate) fn load_area_bosses(
-    index: &AreaIndex,
-    area_id: i64,
-    user_dir: Option<&Path>,
-    legacy: bool,
-) -> Option<Vec<LoadedBoss>> {
+pub(crate) fn load_area_bosses(index: &AreaIndex, area_id: i64, user_dir: Option<&Path>) -> Option<Vec<LoadedBoss>> {
     let entry = index.get(&area_id).or_else(|| index.get(&ANY_AREA_ID))?;
-    load_bosses_with_custom_legacy(&entry.file_path, user_dir, legacy)
+    load_bosses_with_custom(&entry.file_path, user_dir)
         .map(|bosses| LoadedBoss::for_file(bosses, &entry.file_path))
         .map_err(|e| tracing::warn!(area_id, path = %entry.file_path.display(), error = %e, "Failed to load boss definitions"))
         .ok()
@@ -288,33 +282,18 @@ pub fn load_bosses_with_custom(
     file_path: &Path,
     user_dir: Option<&Path>,
 ) -> Result<Vec<BossEncounterDefinition>, String> {
-    load_bosses_with_custom_legacy(file_path, user_dir, false)
-}
-
-/// As [`load_bosses_with_custom`]; with `legacy` (dynamic boss timers off) the bosses in the bundled
-/// `<stem>.legacy.toml` beside the file replace theirs by id before custom edits apply
-pub fn load_bosses_with_custom_legacy(
-    file_path: &Path,
-    user_dir: Option<&Path>,
-    legacy: bool,
-) -> Result<Vec<BossEncounterDefinition>, String> {
-    let (bosses, problems) = load_merged(file_path, user_dir, legacy)?;
+    let (bosses, problems) = load_merged(file_path, user_dir)?;
     problems.iter().for_each(Problem::log);
     Ok(bosses)
 }
 
-/// As [`load_bosses_with_custom_legacy`], with the overlays that were skipped instead of log lines
+/// As [`load_bosses_with_custom`], with the overlays that were skipped instead of log lines
 pub fn load_merged(
     file_path: &Path,
     user_dir: Option<&Path>,
-    legacy: bool,
 ) -> Result<(Vec<BossEncounterDefinition>, Vec<Problem>), String> {
     let mut problems = Vec::new();
     let mut bosses = load_bosses_from_file(file_path)?;
-    let replaced = match legacy {
-        true => replace_with_legacy(&mut bosses, file_path, &mut problems),
-        false => Vec::new(),
-    };
 
     let is_user_file = user_dir.is_some_and(|ud| {
         file_path
@@ -324,23 +303,11 @@ pub fn load_merged(
             .is_some_and(|(fp, ud)| fp.starts_with(ud))
     });
 
-    if !is_user_file && let Some(user_dir) = user_dir {
-        let custom = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p, &mut problems));
-        let legacy_custom = match replaced.is_empty() {
-            true => None,
-            false => {
-                find_user_file(file_path, user_dir, LEGACY_CUSTOM_SUFFIX).and_then(|p| load_custom(&p, &mut problems))
-            }
-        };
-        let edits: Vec<_> = custom
-            .into_iter()
-            .flatten()
-            .filter(|b| !replaced.contains(&b.id))
-            .chain(legacy_custom.into_iter().flatten().filter(|b| replaced.contains(&b.id)))
-            .collect();
-        if !edits.is_empty() {
-            bosses = merge_boss_lists(bosses, edits);
-        }
+    if !is_user_file
+        && let Some(user_dir) = user_dir
+        && let Some(custom) = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p, &mut problems))
+    {
+        bosses = merge_boss_lists(bosses, custom);
     }
 
     Ok((bosses, problems))
@@ -726,51 +693,6 @@ area_type = "operation"
 
         assert_eq!(entry.file_path, bundled);
 
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn legacy_bosses_replace_bundled_ones_when_asked() {
-        let dir = std::env::temp_dir().join(format!("baras_test_legacy_{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let boss = |id: &str, timer: &str| {
-            format!(
-                "[[boss]]\nid = \"{id}\"\nname = \"{id}\"\n\n[[boss.timer]]\nid = \"{timer}\"\nname = \"T\"\ntrigger = {{ type = \"combat_start\" }}\nduration_secs = 10.0\n"
-            )
-        };
-        let bundled = dir.join("op.toml");
-        fs::write(
-            &bundled,
-            format!(
-                "[area]\nname = \"Op\"\narea_id = 7\n\n{}\n{}",
-                boss("rev", "new"),
-                boss("other", "kept")
-            ),
-        )
-        .unwrap();
-        fs::write(dir.join("op.legacy.toml"), boss("rev", "old")).unwrap();
-        let timers = |legacy: bool| -> Vec<(String, String)> {
-            load_bosses_with_custom_legacy(&bundled, None, legacy)
-                .unwrap()
-                .iter()
-                .flat_map(|b| b.timers.iter().map(|t| (b.id.clone(), t.id.clone())))
-                .collect()
-        };
-        let pair = |b: &str, t: &str| (b.to_string(), t.to_string());
-        assert_eq!(timers(false), vec![pair("rev", "new"), pair("other", "kept")]);
-        assert_eq!(timers(true), vec![pair("rev", "old"), pair("other", "kept")]);
-        let rev = load_bosses_with_custom_legacy(&bundled, None, true).unwrap().remove(0);
-        assert_eq!(
-            (rev.area_name.as_str(), rev.area_id),
-            ("Op", 7),
-            "keeps the bundled area"
-        );
-        assert_eq!(
-            build_area_index(&dir).unwrap().len(),
-            1,
-            "the legacy file is no area of its own"
-        );
         let _ = fs::remove_dir_all(&dir);
     }
 

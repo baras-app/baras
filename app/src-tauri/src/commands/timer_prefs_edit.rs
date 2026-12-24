@@ -8,7 +8,7 @@ use baras_core::timers::history::TimerHistory;
 use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
 use tauri::State;
 
-use super::encounters::{load_file_with_custom, load_timer_preferences, opted_out, save_timer_preferences};
+use super::encounters::{load_file_with_custom, load_timer_preferences, save_timer_preferences};
 use crate::service::{LiveView, ServiceHandle};
 
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
@@ -71,7 +71,7 @@ pub async fn set_timer_sounds(
     boss_id: Option<String>,
     on: bool,
 ) -> Result<usize, String> {
-    let bosses = load_file_with_custom(Path::new(&file_path), opted_out(&service))?;
+    let bosses = load_file_with_custom(Path::new(&file_path))?;
     let mut prefs = load_timer_preferences();
     let mut changed = 0;
     for boss in bosses
