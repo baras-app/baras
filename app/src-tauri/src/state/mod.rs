@@ -132,6 +132,7 @@ impl SharedState {
     pub fn clear_definition_caches(&self) {
         *self.area_list.lock().unwrap_or_else(|p| p.into_inner()) = None;
         *self.timer_overlay_counts.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        self.parsely_ratings.forget_areas();
     }
 
     pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {

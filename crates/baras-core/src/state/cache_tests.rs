@@ -3,9 +3,10 @@
 use baras_types::history::{InstanceVisit, TimerStart};
 
 use super::{LiveInstance, SessionCache};
+use crate::context::GameTime;
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::state::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
@@ -100,12 +101,12 @@ fn visit(area_id: i64, entered: &str) -> InstanceVisit {
     }
 }
 
-fn pull(area_id: i64, instance_entered: &str, start: &str) -> EncounterSummary {
-    EncounterSummary {
-        encounter_type: PhaseType::Raid,
+fn pull(area_id: i64, instance_entered: &str, start: &str) -> FinishedFight {
+    FinishedFight {
+        kind: PhaseType::Raid,
         area_id,
-        instance_entered: Some(instance_entered.to_string()),
-        start_time: Some(start.to_string()),
+        instance_entered: Some(GameTime::from_log(time(instance_entered))),
+        started_at: GameTime::from_log(time(start)),
         ..Default::default()
     }
 }
@@ -115,7 +116,7 @@ fn in_op(
     entered: &str,
     visits: Vec<InstanceVisit>,
     judged: Option<usize>,
-    pulls: Vec<EncounterSummary>,
+    pulls: Vec<FinishedFight>,
     starts: Vec<TimerStart>,
 ) -> SessionCache {
     let mut cache = cache_in(AREA);

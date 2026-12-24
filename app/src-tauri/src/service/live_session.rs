@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use baras_core::context::{GameTime, parse_log_filename};
-use baras_core::encounter::summary::EncounterSummary;
+use baras_core::encounter::summary::FinishedFight;
 use baras_core::engine::Checkpoint;
 use baras_core::live::LiveTicks;
 use baras_core::query::LiveSnapshot;
@@ -76,7 +76,7 @@ impl LiveSession {
     // Running
     // ─────────────────────────────────────────────────────────────────────────
 
-    pub(super) fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) {
+    pub(super) fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<FinishedFight>) {
         self.pulls = Pulls::from_file(checkpoint.pulls());
         self.engine.resume(checkpoint, fights);
     }

@@ -73,7 +73,7 @@ impl<'a> FightView<'a> {
         if self.is_over()
             && let Some(summary) = summaries.rfind(|summary| summary.encounter_id == self.encounter.id)
         {
-            return summary.display_name.clone();
+            return summary.name.clone();
         }
         let area = self.area();
         let (kind, boss) = self.classify();
@@ -251,7 +251,7 @@ impl<'a> FightView<'a> {
         // Not `now`: durations stand still while nothing is logged
         let until = self.encounter.lifecycle.exit_combat_time;
         let until = until.unwrap_or(self.last_line_at.naive());
-        live_challenges(self.encounter, self.area().difficulty_id, until)
+        live_challenges(self.encounter, until)
     }
 
     // ═══════════════════════════════════════════════════════════════════════

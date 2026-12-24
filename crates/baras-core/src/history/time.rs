@@ -3,12 +3,20 @@
 
 use chrono::NaiveDateTime;
 
+use crate::encounter::summary::FinishedFight;
+
 pub(crate) const ISO: &str = "%Y-%m-%dT%H:%M:%S";
 
 pub fn start_ms_of(iso: &str) -> Option<i64> {
     NaiveDateTime::parse_from_str(iso, ISO)
         .ok()
         .map(|t| t.and_utc().timestamp_millis())
+}
+
+/// What the history and the user's notes, tags and links know a fight of a log by
+pub fn start_ms(fight: &FinishedFight) -> i64 {
+    let start = fight.started_at.whole_second().naive();
+    start.and_utc().timestamp_millis()
 }
 
 /// Inverse of `start_ms_of`; empty for an out-of-range value

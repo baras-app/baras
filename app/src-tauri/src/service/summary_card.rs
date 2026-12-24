@@ -5,14 +5,13 @@ use baras_overlay::summary_card::{
     BossResult, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, RunCard, RunCardBoss, RunCardPlayer, SummaryCard,
 };
 
+use chrono::NaiveDateTime;
+
 use super::ServiceHandle;
 use crate::state::MutexExt;
 
-/// `%Y-%m-%dT%H:%M:%S`, already local
-pub(super) fn card_date(iso: &str) -> Option<String> {
-    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
-        .ok()
-        .map(|t| t.format("%b %-d, %Y").to_string())
+pub(super) fn card_date(at: NaiveDateTime) -> String {
+    at.format("%b %-d, %Y").to_string()
 }
 
 fn item_ratings(players: &[baras_core::PlayerMetrics]) -> HashMap<String, u16> {
@@ -37,7 +36,7 @@ impl ServiceHandle {
             .locked()
             .parsely_link_for(&run.filename, run.start_ms)
             .map(str::to_string);
-        let date = card_date(&run.started);
+        let date = run.started.parse::<NaiveDateTime>().ok().map(card_date);
         let subtitle = [Some(run.difficulty.clone()), date]
             .into_iter()
             .flatten()
@@ -110,8 +109,8 @@ impl ServiceHandle {
                 if summary.partial {
                     return Err("Encounter still in progress".to_string());
                 }
-                let date = summary.start_time.as_deref().and_then(card_date);
-                let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
+                let date = Some(card_date(summary.started_at.naive()));
+                let subtitle = [Some(summary.area_name.clone()), summary.difficulty_name.clone(), date]
                     .into_iter()
                     .flatten()
                     .filter(|part| !part.is_empty())
@@ -130,8 +129,8 @@ impl ServiceHandle {
                     summary.success,
                     summary.duration_seconds,
                     alive,
-                    summary.parsely_link.clone(),
-                    item_ratings(&summary.player_metrics),
+                    self.shared.parsely_link(session, summary),
+                    item_ratings(&summary.players),
                 ))
             })
             .await
@@ -235,7 +234,7 @@ impl ServiceHandle {
                     ),
                 };
                 let time = baras_types::formatting::format_duration(summary.duration_seconds);
-                let date = summary.start_time.as_deref().and_then(card_date);
+                let date = Some(card_date(summary.started_at.naive()));
                 let ended = if summary.success {
                     format!("Kill {time}")
                 } else {
@@ -249,21 +248,20 @@ impl ServiceHandle {
                         .collect::<Vec<_>>()
                         .join(" · ")
                 };
-                let columns = c.columns.as_str();
                 let card = ChallengeCard {
                     name,
                     context: join([
-                        summary.boss_name.clone().or_else(|| Some(summary.display_name.clone())),
-                        summary.difficulty.clone(),
+                        summary.boss_name.clone().or_else(|| Some(summary.name.clone())),
+                        summary.difficulty_name.clone(),
                     ]),
                     footer: join([date, Some(ended)]),
-                    parsely_link: summary.parsely_link.clone(),
+                    parsely_link: self.shared.parsely_link(session, summary),
                     total,
                     per_second,
                     duration_secs: window_secs,
-                    show_total: matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly"),
-                    show_per_second: matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly"),
-                    show_percent: matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly"),
+                    show_total: c.columns.shows_total(),
+                    show_per_second: c.columns.shows_per_second(),
+                    show_percent: c.columns.shows_percent(),
                     color: c.color.map(|[r, g, b, _]| [r, g, b]),
                     players: by_player
                         .iter()
@@ -279,7 +277,7 @@ impl ServiceHandle {
                         .collect(),
                     european: false,
                 };
-                let ratings = item_ratings(&summary.player_metrics);
+                let ratings = item_ratings(&summary.players);
                 Ok((card, summary.duration_seconds, c.name.clone(), ratings))
             })
             .await

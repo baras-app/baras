@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::Totals;
 
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::encounter::{PhaseType, metrics::PlayerMetrics};
 use crate::history::is_recordable;
-use crate::history::time::start_ms_of;
+use crate::history::time::start_ms;
 
 /// Safety valve on one log's trash records; the first ones are kept
 pub(super) const MAX_TRASH: usize = 2000;
@@ -46,32 +46,26 @@ pub(super) fn totals_of(m: &PlayerMetrics) -> Totals {
 }
 
 /// Instanced non-boss fights with any damage, capped at `MAX_TRASH`; open world, PvP and dummies never kept.
-pub(super) fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> {
-    summaries
+pub(super) fn trash_records(fights: &[FinishedFight]) -> Vec<TrashRecord> {
+    fights
         .iter()
         .filter(|s| !is_recordable(s) && s.instance_entered.is_some())
-        .filter(|s| !matches!(s.encounter_type, PhaseType::PvP | PhaseType::DummyParse))
-        .filter(|s| {
-            s.player_metrics
+        .filter(|s| !matches!(s.kind, PhaseType::PvP | PhaseType::DummyParse))
+        .filter(|s| s.players.iter().any(|m| m.total_damage > 0 || m.total_damage_taken > 0))
+        .map(|s| TrashRecord {
+            start_ms: start_ms(s),
+            duration_secs: s.duration_seconds,
+            area_id: s.area_id,
+            difficulty: s.difficulty_name.clone().unwrap_or_default(),
+            roster: s
+                .players
                 .iter()
-                .any(|m| m.total_damage > 0 || m.total_damage_taken > 0)
-        })
-        .filter_map(|s| {
-            Some(TrashRecord {
-                start_ms: start_ms_of(s.start_time.as_deref()?)?,
-                duration_secs: s.duration_seconds,
-                area_id: s.area_id,
-                difficulty: s.difficulty.clone().unwrap_or_default(),
-                roster: s
-                    .player_metrics
-                    .iter()
-                    .map(|m| TrashLine {
-                        name: m.name.clone(),
-                        totals: totals_of(m),
-                    })
-                    .collect(),
-                deaths: s.deaths.iter().map(|d| d.name.clone()).collect(),
-            })
+                .map(|m| TrashLine {
+                    name: m.name.clone(),
+                    totals: totals_of(m),
+                })
+                .collect(),
+            deaths: s.deaths.iter().map(|d| d.name.clone()).collect(),
         })
         .take(MAX_TRASH)
         .collect()
@@ -80,13 +74,19 @@ pub(super) fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::context::GameTime;
+    use crate::history::start_ms_of;
 
-    fn fight(start: &str, damage: i64) -> EncounterSummary {
-        EncounterSummary {
-            start_time: Some(start.to_string()),
-            instance_entered: Some("2026-11-27T20:00:00".into()),
-            encounter_type: PhaseType::Raid,
-            player_metrics: vec![PlayerMetrics {
+    fn at(iso: &str) -> GameTime {
+        GameTime::from_log(iso.parse().unwrap())
+    }
+
+    fn fight(start: &str, damage: i64) -> FinishedFight {
+        FinishedFight {
+            started_at: at(start),
+            instance_entered: Some(at("2026-11-27T20:00:00")),
+            kind: PhaseType::Raid,
+            players: vec![PlayerMetrics {
                 total_damage: damage,
                 ..Default::default()
             }],
@@ -96,17 +96,17 @@ mod tests {
 
     #[test]
     fn keeps_only_instanced_trash() {
-        let boss = EncounterSummary {
+        let boss = FinishedFight {
             boss_name: Some("Boss".into()),
             ..fight("2026-11-27T20:01:00", 10)
         };
-        let open_world = EncounterSummary {
+        let open_world = FinishedFight {
             instance_entered: None,
             ..fight("2026-11-27T20:02:00", 10)
         };
         let idle = fight("2026-11-27T20:03:00", 0);
-        let pvp = EncounterSummary {
-            encounter_type: PhaseType::PvP,
+        let pvp = FinishedFight {
+            kind: PhaseType::PvP,
             ..fight("2026-11-27T20:04:00", 10)
         };
         let trash = fight("2026-11-27T20:05:00", 100);

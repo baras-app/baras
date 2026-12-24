@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use baras_core::engine::TimerScope;
 use baras_core::log::{Log, log_started_at};
 use baras_core::output::{PullLines, cut_pull, log_file_name};
-use baras_core::{EncounterSummary, Engine, HiddenNames};
-use chrono::NaiveDateTime;
+use baras_core::{Engine, HiddenNames};
 use clap::Args;
 
 use crate::LogArgs;
@@ -29,7 +28,8 @@ pub struct CutArgs {
 
 pub fn run(args: &CutArgs) -> Result<(), CliError> {
     let log = std::fs::read(&args.path).map_err(CliError::read(&args.path))?;
-    let started_at = log_started_at(&args.path, args.log.date)?;
+    // A log without a date is refused before it is read
+    log_started_at(&args.path, args.log.date)?;
     let definitions = Definitions::load(&args.log)?;
     let mut source = Log::open(&args.path)?;
     if let Some(date) = args.log.date {
@@ -41,9 +41,9 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
     let found = engine
         .fights()
         .iter()
-        .find(|summary| summary.encounter_id == args.pull)
-        .and_then(|summary| Some((summary, PullLines::of(summary)?)));
-    let Some((summary, lines)) = found else {
+        .find(|fight| fight.encounter_id == args.pull)
+        .and_then(|fight| Some((fight, PullLines::of(fight)?)));
+    let Some((fight, lines)) = found else {
         let known: Vec<_> = engine
             .fights()
             .iter()
@@ -62,14 +62,10 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
         cut = HiddenNames::scan(&log, hide).rewrite(&cut);
     }
     let out = match args.out.is_dir() {
-        true => args.out.join(log_file_name(pull_start(summary).unwrap_or(started_at))),
+        true => args.out.join(log_file_name(fight.started_at.whole_second().naive())),
         false => args.out.clone(),
     };
     write_new(&out, &cut).map_err(CliError::write(&out))
-}
-
-fn pull_start(summary: &EncounterSummary) -> Option<NaiveDateTime> {
-    summary.start_time.as_deref()?.parse().ok()
 }
 
 /// Never over an existing file: the folder can be the one the game logs to

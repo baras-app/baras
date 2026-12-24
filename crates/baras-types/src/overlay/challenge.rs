@@ -25,6 +25,23 @@ pub enum ChallengeColumns {
     PercentOnly,
 }
 
+impl ChallengeColumns {
+    pub fn shows_total(self) -> bool {
+        matches!(self, Self::TotalPercent | Self::TotalPerSecond | Self::TotalOnly)
+    }
+
+    pub fn shows_per_second(self) -> bool {
+        matches!(
+            self,
+            Self::PerSecondPercent | Self::TotalPerSecond | Self::PerSecondOnly
+        )
+    }
+
+    pub fn shows_percent(self) -> bool {
+        matches!(self, Self::TotalPercent | Self::PerSecondPercent | Self::PercentOnly)
+    }
+}
+
 /// Bar style is shared with the metric overlays: the `"challenges"` appearance over the global `metric_*` options
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeOverlayConfig {

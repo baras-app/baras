@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use baras_core::engine::Checkpoint;
 use baras_core::log::{Log, default_folder};
 use baras_core::output::LiveMessage;
-use baras_core::{EncounterSummary, Live};
+use baras_core::{FinishedFight, Live};
 use clap::{Args, ValueEnum};
 use serde::Deserialize;
 
@@ -65,7 +65,7 @@ pub enum Part {
 #[derive(Deserialize)]
 struct WorkerOutput {
     checkpoint: Option<Checkpoint>,
-    encounters: Vec<EncounterSummary>,
+    encounters: Vec<FinishedFight>,
 }
 
 fn parse_speed(text: &str) -> Result<f64, String> {

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::clock::EngineClock;
 use super::{Engine, Opening};
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::log::Position;
 use crate::state::SessionCache;
 use crate::state::cache::SessionState;
@@ -49,7 +49,7 @@ impl Engine {
 
     /// For a new engine, with its encounters and effects already set. The next line to push is the one at the
     /// checkpoint's position. `fights`: all that ended before it
-    pub fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) {
+    pub fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<FinishedFight>) {
         let Checkpoint {
             position: _,
             log_started: _,

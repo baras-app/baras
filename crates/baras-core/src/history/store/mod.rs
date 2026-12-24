@@ -1,11 +1,14 @@
 //! One JSON file per combat log under `~/.config/baras/history/`.
 //! Every file is a pure function of (log bytes, `HISTORY_VERSION`,
 //! definitions): live tailing and backfill both rewrite it in full through
-//! `LogHistory::from_summaries`, so re-running either is harmless.
+//! `LogHistory::from_fights`, so re-running either is harmless.
 
 mod challenge;
 #[cfg(test)]
 mod challenge_tests;
+#[cfg(test)]
+mod disk_tests;
+mod legacy;
 mod record;
 mod trash;
 
@@ -18,10 +21,11 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::{history_dir, is_recordable};
-use crate::context::parse_log_filename;
-use crate::encounter::summary::EncounterSummary;
+use crate::context::{GameTime, parse_log_filename};
+use crate::encounter::summary::FinishedFight;
 use crate::engine::Engine;
 use crate::worker::WorkerPlayerDiscipline;
+use legacy::LegacyLogHistory;
 use trash::trash_records;
 
 pub use challenge::ChallengeLine;
@@ -65,18 +69,18 @@ pub struct LogHistory {
 
 /// A still-open last visit is closed at the last combat end (a log ending inside the instance logs no
 /// exit), or at its own entry when no fight came after it.
-fn close_open_visit(visits: &[InstanceVisit], summaries: &[EncounterSummary]) -> Vec<InstanceVisit> {
+fn close_open_visit(visits: &[InstanceVisit], fights: &[FinishedFight]) -> Vec<InstanceVisit> {
     let mut out = visits.to_vec();
     if let Some(last) = out.last_mut()
         && last.left.is_empty()
     {
-        last.left = summaries
+        last.left = fights
             .iter()
-            .filter_map(|s| s.end_time.as_deref())
+            .filter_map(|fight| fight.ended_at)
             .max()
-            .filter(|end| *end >= last.entered.as_str())
-            .unwrap_or(&last.entered)
-            .to_string();
+            .map(GameTime::iso)
+            .filter(|end| *end >= last.entered)
+            .unwrap_or_else(|| last.entered.clone());
     }
     out
 }
@@ -164,16 +168,6 @@ pub fn history_file_for(log_filename: &str) -> std::io::Result<PathBuf> {
     Ok(history_dir()?.join(history_file_name(log_filename)))
 }
 
-#[derive(Deserialize)]
-pub(crate) struct LegacyLogHistory {
-    pub filename: String,
-    #[serde(default)]
-    pub path: Option<PathBuf>,
-    pub character_name: Option<String>,
-    pub started_at: Option<NaiveDateTime>,
-    pub pulls: Vec<EncounterSummary>,
-}
-
 pub struct Loaded {
     pub history: LogHistory,
     pub legacy_parsely: Vec<(i64, String)>,
@@ -185,7 +179,7 @@ impl LogHistory {
         let player = engine.player();
         let confirmed = player.as_ref().filter(|_| engine.player_confirmed());
         let character = confirmed.map(|player| player.name.to_string());
-        Self::from_summaries(
+        Self::from_fights(
             path,
             character.filter(|name| !name.is_empty()),
             player.and_then(|player| engine.player_info(player.id)).map(Into::into),
@@ -198,11 +192,11 @@ impl LogHistory {
     }
 
     /// Header taken from the log on disk now; a log still being written reads as stale until its next save.
-    pub fn from_summaries(
+    pub fn from_fights(
         path: &Path,
         character_name: Option<String>,
         player: Option<WorkerPlayerDiscipline>,
-        summaries: &[EncounterSummary],
+        fights: &[FinishedFight],
         timer_starts: &[TimerStart],
         visits: &[InstanceVisit],
         continuity: LogContinuity,
@@ -221,14 +215,14 @@ impl LogHistory {
             started_at: parse_log_filename(filename).map(|(_, dt)| dt),
             source_len,
             source_mtime,
-            pulls: summaries
+            pulls: fights
                 .iter()
                 .filter(|s| is_recordable(s))
                 .map(PullRecord::from)
                 .collect(),
-            trash: trash_records(summaries),
+            trash: trash_records(fights),
             timer_starts: timer_starts.to_vec(),
-            visits: close_open_visit(visits, summaries),
+            visits: close_open_visit(visits, fights),
             continuity,
             areas: areas.to_vec(),
         })
@@ -246,30 +240,9 @@ impl LogHistory {
             });
         }
         let legacy: LegacyLogHistory = serde_json::from_slice(&bytes).map_err(std::io::Error::other)?;
-        let pulls: Vec<PullRecord> = legacy.pulls.iter().map(PullRecord::from).collect();
-        let legacy_parsely = legacy
-            .pulls
-            .iter()
-            .zip(&pulls)
-            .filter_map(|(s, r)| s.parsely_link.clone().map(|l| (r.start_ms, l)))
-            .collect();
+        let (history, legacy_parsely) = legacy.convert();
         Ok(Loaded {
-            history: LogHistory {
-                version: 0,
-                filename: legacy.filename,
-                path: legacy.path,
-                character_name: legacy.character_name,
-                player: None,
-                started_at: legacy.started_at,
-                source_len: 0,
-                source_mtime: 0,
-                pulls,
-                trash: Vec::new(),
-                timer_starts: Vec::new(),
-                visits: Vec::new(),
-                continuity: LogContinuity::default(),
-                areas: Vec::new(),
-            },
+            history,
             legacy_parsely,
         })
     }
@@ -329,21 +302,21 @@ mod tests {
             left: left.into(),
             ..Default::default()
         };
-        let fight = |end: &str| EncounterSummary {
-            end_time: Some(end.into()),
+        let fight = |end: &str| FinishedFight {
+            ended_at: Some(GameTime::from_log(end.parse().unwrap())),
             ..Default::default()
         };
-        let summaries = [fight("2026-11-27T20:30:00"), fight("2026-11-27T21:10:00")];
+        let fights = [fight("2026-11-27T20:30:00"), fight("2026-11-27T21:10:00")];
         let out = close_open_visit(
             &[
                 visit("2026-11-27T19:00:00", "2026-11-27T19:50:00"),
                 visit("2026-11-27T20:00:00", ""),
             ],
-            &summaries,
+            &fights,
         );
         assert_eq!(out[0].left, "2026-11-27T19:50:00");
         assert_eq!(out[1].left, "2026-11-27T21:10:00");
-        let out = close_open_visit(&[visit("2026-11-27T22:00:00", "")], &summaries);
+        let out = close_open_visit(&[visit("2026-11-27T22:00:00", "")], &fights);
         assert_eq!(out[0].left, "2026-11-27T22:00:00");
     }
 }

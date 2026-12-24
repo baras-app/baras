@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::context::intern;
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::engine::{AreaView, Checkpoint, Engine, GameTime, PlayerView};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -125,7 +125,7 @@ pub struct ParseWorkerOutput {
     pub checkpoint: Option<Checkpoint>,
     pub event_count: usize,
     pub encounter_count: usize,
-    pub encounters: Vec<EncounterSummary>,
+    pub encounters: Vec<FinishedFight>,
     pub player: WorkerPlayerInfo,
     pub area: WorkerAreaInfo,
     /// Player disciplines for all players in session (for Data Explorer enrichment).
