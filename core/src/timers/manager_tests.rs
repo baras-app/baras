@@ -5,7 +5,7 @@ use crate::dsl::AudioConfig;
 use crate::dsl::EntityFilter;
 use crate::dsl::{AbilitySelector, EffectSelector, EntitySelector};
 use crate::encounter::CombatEncounter;
-use crate::signal_processor::{GameSignal, SignalHandler};
+use crate::signal_processor::GameSignal;
 
 fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> TimerDefinition {
     TimerDefinition {
@@ -47,6 +47,14 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         moves_timer: Vec::new(),
         default_roles: Vec::new(),
         retrigger_lockout_secs: None,
+    }
+}
+
+impl TimerManager {
+    /// A log line read the moment it was written
+    pub(super) fn handle_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
+        let now = signal.timestamp();
+        self.on_signal(signal, encounter, now, now);
     }
 }
 
@@ -321,7 +329,7 @@ fn test_ability_cast_position_constraint_live_path() {
     };
 
     let (signals, _, _) = processor.process_event(event, &mut cache);
-    manager.handle_signals(&signals, cache.current_encounter());
+    manager.handle_signals(&signals, cache.current_encounter(), now(), now());
     assert_eq!(
         manager.active_timers().len(),
         1,
@@ -691,7 +699,7 @@ fn test_timer_expires_triggers_chain() {
         },
         &enc2,
     );
-    manager.tick(&enc2);
+    manager.tick_at(after_expiry, after_expiry, &enc2);
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected Timer B to be active after Timer A expires");
@@ -735,7 +743,7 @@ fn test_timer_expires_without_chain() {
         },
         &idle(),
     );
-    manager.tick(&idle());
+    manager.tick_at(after_expiry, after_expiry, &idle());
 
     assert!(manager.active_timers().is_empty(), "Expired timer should be removed");
 }
@@ -966,7 +974,8 @@ fn test_any_phase_change_cancel_trigger() {
         manager.signal_events().canceled.is_empty(),
         "an X is not canceled again"
     );
-    manager.tick_at(now() + chrono::Duration::milliseconds(1600), &idle());
+    let later = now() + chrono::Duration::milliseconds(1600);
+    manager.tick_at(later, later, &idle());
     assert!(
         manager.active_timers().is_empty(),
         "Timer with AnyPhaseChange cancel_trigger should be gone after its X"
@@ -1112,7 +1121,7 @@ fn test_multi_timer_chain_a_b_c() {
         },
         &enc,
     );
-    manager.tick(&enc);
+    manager.tick_at(t1, t1, &enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer B should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer B");
@@ -1134,7 +1143,7 @@ fn test_multi_timer_chain_a_b_c() {
         },
         &enc,
     );
-    manager.tick(&enc);
+    manager.tick_at(t2, t2, &enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer C should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer C");
@@ -1156,7 +1165,7 @@ fn test_multi_timer_chain_a_b_c() {
         },
         &enc,
     );
-    manager.tick(&enc);
+    manager.tick_at(t3, t3, &enc);
 
     assert!(manager.active_timers().is_empty(), "All timers should have expired");
 }
@@ -1221,7 +1230,7 @@ fn test_cancel_on_timer_with_chain() {
         },
         &enc,
     );
-    manager.tick(&enc);
+    manager.tick_at(after_expiry, after_expiry, &enc);
 
     let active = manager.active_timers();
     let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();

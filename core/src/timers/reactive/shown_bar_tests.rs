@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::tracker_tests::{A, H, at, cast, encounter, manager, models, t0};
 use crate::encounter::EncounterState;
-use crate::signal_processor::{GameSignal, SignalHandler};
+use crate::signal_processor::GameSignal;
 use crate::timers::{Cue, CueKind, TimerManager};
 
 fn smooth(m: &mut TimerManager) {
@@ -40,7 +40,7 @@ fn cues(m: &mut TimerManager, times: &[f64]) -> usize {
         .iter()
         .map(|&t| {
             line(m, t, &enc);
-            m.tick_at(at(t), &enc);
+            m.tick_at(at(t), at(t), &enc);
             m.take_cues()
                 .iter()
                 .filter(|cue| matches!(cue.kind, CueKind::Sound { .. }))
@@ -212,7 +212,7 @@ fn countdown_alert_stops_while_due() {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     let mut countdowns = |t: f64| {
         line(&mut m, t, &enc);
-        m.tick_at(at(t), &enc);
+        m.tick_at(at(t), at(t), &enc);
         let counting = |cue: &&Cue| matches!(&cue.kind, CueKind::Text(alert) if alert.remaining_secs.is_some());
         m.take_cues().iter().filter(counting).count()
     };
@@ -228,7 +228,7 @@ fn a_spoken_number_locks_the_bar_before_anyone_asks_for_cues() {
     m.load_definitions(vec![def]);
     let mut m = started(&mut m, true);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.tick_at(at(29.9), &enc);
+    m.tick_at(at(29.9), at(0.0), &enc);
     bar(&mut m).move_end(at(40.0), at(29.95));
     assert_eq!(bar(&mut m).shown_end(), at(33.0), "\"3\" was said for this zero");
     let said = m.take_cues();
@@ -283,7 +283,7 @@ fn hold_ends_on_log_time_not_a_clock_ahead_of_it() {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     line(&mut m, 34.0, &enc);
     // the live clock is past the hold limit (37.5); the game has not written those lines yet
-    m.tick_at(at(38.5), &enc);
+    m.tick_at(at(38.5), at(34.0), &enc);
     assert!(
         !m.active_timers().is_empty(),
         "the bar holds until the log reaches its limit"

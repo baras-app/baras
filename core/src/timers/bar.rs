@@ -2,9 +2,8 @@
 
 use chrono::NaiveDateTime;
 
-use super::active::secs_until;
 use super::{ActiveTimer, TimerDisplayTarget, TimerManager};
-use crate::context::resolve;
+use crate::context::{GameTime, resolve};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {
@@ -13,7 +12,7 @@ pub enum BarState {
     Held,
     /// Shows an X and stands still
     Canceled {
-        at: NaiveDateTime,
+        at: GameTime,
     },
 }
 
@@ -38,9 +37,9 @@ pub struct TimerBar {
     pub target_name: Option<&'static str>,
     pub color: [u8; 4],
     pub icon_ability_id: Option<u64>,
-    pub started_at: NaiveDateTime,
+    pub started_at: GameTime,
     /// The zero on screen
-    pub ends_at: NaiveDateTime,
+    pub ends_at: GameTime,
     pub state: BarState,
     /// Empty = alerts only
     pub display_targets: Vec<TimerDisplayTarget>,
@@ -52,12 +51,12 @@ pub struct TimerBar {
 }
 
 impl TimerBar {
-    pub fn remaining(&self, now: NaiveDateTime) -> f32 {
+    pub fn remaining(&self, now: GameTime) -> f32 {
         let at = match self.state {
             BarState::Canceled { at } => now.min(at),
             _ => now,
         };
-        secs_until(self.ends_at, at)
+        self.ends_at.secs_since(at).max(0.0)
     }
 
     /// What the bar fills over: its lead-in, else its whole run
@@ -65,12 +64,12 @@ impl TimerBar {
         if self.show_at_secs > 0.0 {
             self.show_at_secs
         } else {
-            secs_until(self.ends_at, self.started_at)
+            self.ends_at.secs_since(self.started_at).max(0.0)
         }
     }
 
     /// 1 = full, 0 = at zero
-    pub fn fraction(&self, now: NaiveDateTime) -> f32 {
+    pub fn fraction(&self, now: GameTime) -> f32 {
         let total = self.total_secs();
         if total > 0.0 {
             (self.remaining(now) / total).min(1.0)
@@ -79,7 +78,7 @@ impl TimerBar {
         }
     }
 
-    pub fn is_visible(&self, now: NaiveDateTime) -> bool {
+    pub fn is_visible(&self, now: GameTime) -> bool {
         self.show_at_secs <= 0.0 || self.remaining(now) <= self.show_at_secs
     }
 }
@@ -87,7 +86,9 @@ impl TimerBar {
 impl ActiveTimer {
     fn bar(&self, now: NaiveDateTime) -> TimerBar {
         let state = match self.dropped_at {
-            Some(at) => BarState::Canceled { at },
+            Some(at) => BarState::Canceled {
+                at: GameTime::from_log(at),
+            },
             None if self.is_held(now) => BarState::Held,
             None => BarState::Running,
         };
@@ -102,8 +103,8 @@ impl ActiveTimer {
             target_name: self.trigger_context.and_then(|c| named(c.target_name)),
             color: self.color,
             icon_ability_id: self.icon_ability_id,
-            started_at: self.started_at,
-            ends_at: self.shown_end(),
+            started_at: GameTime::from_log(self.started_at),
+            ends_at: GameTime::from_log(self.shown_end()),
             state,
             display_targets: self.display_targets.clone(),
             show_at_secs: self.show_at_secs,
@@ -119,11 +120,11 @@ impl ActiveTimer {
 
 impl TimerManager {
     /// In no particular order; timers hidden for the player's role are left out
-    pub fn bars(&self, now: NaiveDateTime) -> Vec<TimerBar> {
+    pub fn bars(&self, now: GameTime) -> Vec<TimerBar> {
         self.active_timers
             .values()
             .filter(|timer| !timer.role_hidden)
-            .map(|timer| timer.bar(now))
+            .map(|timer| timer.bar(now.naive()))
             .filter(|bar| bar.state != BarState::Running || bar.remaining(now) > 0.0)
             .collect()
     }

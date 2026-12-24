@@ -8,17 +8,14 @@ impl EffectTracker {
 
     /// Countdown, offset warning or expiration sound within the next slow poll: the service polls fast while
     /// true so countdown windows aren't skipped.
-    pub fn has_pending_audio(&self) -> bool {
+    pub fn has_pending_audio(&self, now: GameTime) -> bool {
         // Covers the 500ms idle poll with margin
         const LEAD_SECS: f32 = 1.0;
-        let Some(now) = self.interpolated_game_time() else {
-            return false;
-        };
         self.active_effects().any(|e| {
             if !e.audio_enabled || e.is_removed() {
                 return false;
             }
-            let Some(total) = e.remaining_secs(now) else {
+            let Some(total) = e.remaining_secs(now.naive()) else {
                 return false;
             };
             let remaining = e.remaining_base_secs(total);

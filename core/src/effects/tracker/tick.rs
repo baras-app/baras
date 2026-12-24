@@ -1,18 +1,7 @@
 use super::*;
 
 impl EffectTracker {
-    /// Interpolated game time: never compares SWTOR's clock to the system clock.
-    pub(crate) fn tick(&mut self) {
-        if let Some(now) = self.interpolated_game_time() {
-            self.tick_at(now);
-        }
-    }
-
-    pub fn tick_at(&mut self, interp_time: NaiveDateTime) {
-        let Some(current_time) = self.clock.anchor() else {
-            return;
-        };
-
+    pub fn tick_at(&mut self, now: NaiveDateTime) {
         let (opened_at, session_ended_at) = (self.opened_at, self.session_ended_at);
         for (key, effect) in self.active_effects.iter_mut() {
             let stale = match effect.expires_at {
@@ -25,11 +14,11 @@ impl EffectTracker {
             }
             // Timer expiry is a heuristic: mark timer_expired so refresh_abilities can still revive it,
             // then hard-remove after the grace period.
-            if !effect.is_removed() && effect.has_duration_expired(interp_time) {
+            if !effect.is_removed() && effect.has_duration_expired(now) {
                 effect.mark_timer_expired();
 
                 if let Some(expires_at) = effect.expires_at {
-                    let since_expiry_ms = interp_time.signed_duration_since(expires_at).num_milliseconds();
+                    let since_expiry_ms = now.signed_duration_since(expires_at).num_milliseconds();
                     if since_expiry_ms > TIMER_EXPIRY_GRACE_MS {
                         effect.mark_removed();
                     }
@@ -39,7 +28,7 @@ impl EffectTracker {
             // The single owner of expiration audio (any end but a silent discard): the effect may be dropped
             // below before any audio poll sees it. A no-duration effect only ends when removed.
             let base_ended = effect
-                .remaining_secs(interp_time)
+                .remaining_secs(now)
                 .is_some_and(|remaining| effect.has_base_duration_ended(remaining));
             if effect.on_end_alert_fired || !(base_ended || effect.is_removed()) {
                 continue;
@@ -51,11 +40,11 @@ impl EffectTracker {
             let alert = match &def.alert_text {
                 Some(text) if def.alert_on == AlertTrigger::OnExpire => {
                     let text = effect.log_names().format(text, effect.stacks);
-                    alerts::text_alert(def, text, current_time)
+                    alerts::text_alert(def, text, now)
                 }
                 _ if play_audio => FiredAlert {
                     alert_text_enabled: false,
-                    ..alerts::text_alert(def, effect.display_text.clone(), current_time)
+                    ..alerts::text_alert(def, effect.display_text.clone(), now)
                 },
                 _ => continue,
             };
@@ -82,7 +71,7 @@ impl EffectTracker {
             if window <= 0.0 {
                 continue;
             }
-            let Some(remaining_total) = effect.remaining_secs(interp_time) else {
+            let Some(remaining_total) = effect.remaining_secs(now) else {
                 continue;
             };
             let remaining_base = effect.remaining_base_secs(remaining_total);
@@ -94,12 +83,12 @@ impl EffectTracker {
             let text = effect.log_names().format(raw_name, effect.stacks);
             self.cues.push(FiredAlert {
                 remaining_secs: Some(remaining_base),
-                ..alerts::text_alert(def, text, current_time)
+                ..alerts::text_alert(def, text, now)
             });
         }
 
         self.active_effects.retain(|_, effect| !effect.is_removed());
 
-        self.cue_running_effects(interp_time);
+        self.cue_running_effects(now);
     }
 }

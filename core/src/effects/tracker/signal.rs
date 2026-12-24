@@ -1,9 +1,16 @@
 use super::*;
 
-impl SignalHandler for EffectTracker {
-    fn handle_signals(&mut self, signals: &[GameSignal], encounter: &crate::encounter::CombatEncounter) {
+impl EffectTracker {
+    pub fn handle_signals(
+        &mut self,
+        signals: &[GameSignal],
+        encounter: &crate::encounter::CombatEncounter,
+        local_player_id: Option<i64>,
+        now: NaiveDateTime,
+    ) {
+        self.local_player_id = local_player_id;
         for signal in signals {
-            self.handle_signal(signal, encounter);
+            self.on_signal(signal, encounter);
         }
         // Drop alacrity buffs that outlived their duration (missed removes); log time, see `effective_duration`.
         if let Some(last) = signals.last() {
@@ -12,17 +19,13 @@ impl SignalHandler for EffectTracker {
         self.evaluate_modifiers(signals);
         // Past the 10ms window only, so secondary targets arriving across batches are still collected.
         if let Some(ref collecting) = self.aoe_collecting
-            && let Some(current_time) = self.clock.anchor()
+            && (now - collecting.anchor_timestamp).num_milliseconds() > 10
         {
-            let elapsed_ms = (current_time - collecting.anchor_timestamp).num_milliseconds();
-            if elapsed_ms > 10 {
-                self.finalize_aoe_refresh();
-            }
+            self.finalize_aoe_refresh();
         }
     }
 
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
-        self.clock.advance(signal.timestamp());
+    pub(in crate::effects) fn on_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
         match signal {
             GameSignal::EffectApplied {
                 effect_id,

@@ -1,7 +1,7 @@
 //! An effect as the player sees it: all a UI needs to draw one
 
 use super::*;
-use crate::context::resolve;
+use crate::context::{GameTime, resolve};
 
 /// The name is looked up only when asked for: some overlays never need it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,14 +42,14 @@ pub struct EffectView<'a> {
     pub icon_ability_id: u64,
     pub stacks: u8,
     pub state: EffectState,
-    pub started_at: NaiveDateTime,
+    pub started_at: GameTime,
     /// `None` = until the game removes it
-    pub ends_at: Option<NaiveDateTime>,
+    pub ends_at: Option<GameTime>,
     /// `ends_at` plus the ready state
-    pub ready_until: Option<NaiveDateTime>,
+    pub ready_until: Option<GameTime>,
     pub total_secs: Option<f32>,
     /// The furthest refills can move the end
-    pub max_ends_at: Option<NaiveDateTime>,
+    pub max_ends_at: Option<GameTime>,
     pub display_targets: &'a [DisplayTarget],
     /// 0 = from the start
     pub show_at_secs: f32,
@@ -65,12 +65,7 @@ pub struct EffectView<'a> {
 }
 
 impl<'a> EffectView<'a> {
-    fn new(
-        effect: &'a ActiveEffect,
-        def: &'a EffectDefinition,
-        local_player_id: Option<i64>,
-        now: NaiveDateTime,
-    ) -> Self {
+    fn new(effect: &'a ActiveEffect, def: &'a EffectDefinition, local_player_id: Option<i64>, now: GameTime) -> Self {
         let source = ViewEntity {
             id: effect.source_entity_id,
             name: effect.source_name,
@@ -80,7 +75,7 @@ impl<'a> EffectView<'a> {
             name: effect.target_name,
         };
         let ready = chrono::Duration::milliseconds((effect.cooldown_ready_secs * 1000.0).round() as i64);
-        let ends_at = effect.expires_at.map(|at| at - ready);
+        let ends_at = effect.expires_at.map(|at| GameTime::from_log(at - ready));
         Self {
             id: &effect.definition_id,
             game_id: effect.game_effect_id,
@@ -102,13 +97,13 @@ impl<'a> EffectView<'a> {
             } else {
                 EffectState::Active
             },
-            started_at: effect.applied_at,
+            started_at: GameTime::from_log(effect.applied_at),
             ends_at,
-            ready_until: effect.expires_at,
+            ready_until: effect.expires_at.map(GameTime::from_log),
             total_secs: effect
                 .duration
                 .map(|d| (d.as_secs_f32() - effect.cooldown_ready_secs).max(0.0)),
-            max_ends_at: effect.max_expires_at,
+            max_ends_at: effect.max_expires_at.map(GameTime::from_log),
             display_targets: &effect.display_targets,
             show_at_secs: effect.show_at_secs,
             show_icon: effect.show_icon,
@@ -122,12 +117,11 @@ impl<'a> EffectView<'a> {
     }
 
     /// 0 in the ready state, `None` without an end
-    pub fn remaining(&self, now: NaiveDateTime) -> Option<f32> {
-        self.ends_at
-            .map(|at| (at - now).num_milliseconds().max(0) as f32 / 1000.0)
+    pub fn remaining(&self, now: GameTime) -> Option<f32> {
+        self.ends_at.map(|at| at.secs_since(now).max(0.0))
     }
 
-    pub fn is_visible(&self, now: NaiveDateTime) -> bool {
+    pub fn is_visible(&self, now: GameTime) -> bool {
         self.show_at_secs <= 0.0 || self.remaining(now).is_none_or(|left| left <= self.show_at_secs)
     }
 
@@ -143,14 +137,14 @@ impl<'a> EffectView<'a> {
 
 impl EffectTracker {
     /// In no particular order; effects past their duration estimate are left out
-    pub fn views(&self, now: NaiveDateTime) -> impl Iterator<Item = EffectView<'_>> {
+    pub fn views(&self, now: GameTime) -> impl Iterator<Item = EffectView<'_>> {
         self.active_effects
             .iter()
             .filter(|(_, effect)| effect.is_displayed())
             .map(move |(key, effect)| EffectView::new(effect, self.definitions.def(key.def), self.local_player_id, now))
     }
 
-    pub fn views_on(&self, target: DisplayTarget, now: NaiveDateTime) -> impl Iterator<Item = EffectView<'_>> {
+    pub fn views_on(&self, target: DisplayTarget, now: GameTime) -> impl Iterator<Item = EffectView<'_>> {
         self.views(now)
             .filter(move |view| view.display_targets.contains(&target))
     }

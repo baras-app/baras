@@ -4,10 +4,10 @@ use std::time::Duration;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::{Cue, CueQueue, CueSource, GameClock, IStr};
+use crate::context::{Cue, CueQueue, CueSource, GameTime, IStr};
 use crate::encounter::{CombatEncounter, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
-use crate::signal_processor::{GameSignal, SignalHandler};
+use crate::signal_processor::GameSignal;
 
 use crate::timers::FiredAlert;
 
@@ -55,15 +55,13 @@ pub struct EffectTracker {
 
     active_effects: HashMap<EffectKey, ActiveEffect>,
 
-    clock: GameClock,
-
     /// When a log already on disk was opened; effects that ended by then drop without an end alert
     opened_at: Option<NaiveDateTime>,
 
     /// Opened after its session timed out: no-duration effects last seen by then drop with it
     session_ended_at: Option<NaiveDateTime>,
 
-    local_player_id: Option<i64>,
+    pub(super) local_player_id: Option<i64>,
 
     local_player_discipline: Option<Discipline>,
 
@@ -110,7 +108,6 @@ impl EffectTracker {
         Self {
             definitions,
             active_effects: HashMap::new(),
-            clock: GameClock::default(),
             opened_at: None,
             session_ended_at: None,
             local_player_id: None,
@@ -142,7 +139,6 @@ impl EffectTracker {
     }
     pub(crate) fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
         let now = last_line + age;
-        self.clock.advance(now);
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
     }
@@ -163,7 +159,7 @@ impl EffectTracker {
         })
     }
     /// (base_duration / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
-    /// time; temporary alacrity buffs are evaluated against it, never the interpolated anchor.
+    /// time; temporary alacrity buffs are evaluated against it, never `now`.
     fn effective_duration(&self, def: &EffectDefinition, at: NaiveDateTime) -> Option<Duration> {
         def.duration_secs.map(|base_secs| {
             let total_alacrity = self.total_alacrity(at);
@@ -193,15 +189,6 @@ impl EffectTracker {
             .find(|(k, e)| e.target_entity_id == target_id && group.contains(&k.def))
             .map(|(_, e)| e)
     }
-    pub(crate) fn handle_signals_with_player(
-        &mut self,
-        signals: &[GameSignal],
-        encounter: &crate::encounter::CombatEncounter,
-        local_player_id: Option<i64>,
-    ) {
-        self.local_player_id = local_player_id;
-        self.handle_signals(signals, encounter);
-    }
     pub fn set_definitions(&mut self, definitions: DefinitionSet) {
         let old = std::mem::take(&mut self.active_effects);
         self.active_effects = old
@@ -224,9 +211,6 @@ impl EffectTracker {
             .collect();
 
         self.definitions = definitions;
-    }
-    pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
-        self.clock.now()
     }
 
     pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
