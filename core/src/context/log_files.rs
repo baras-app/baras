@@ -1,6 +1,7 @@
 use crate::LogParser;
 use crate::context::resolve;
 use crate::game_data::effect_type_id;
+use crate::log::from_game_name;
 use chrono::{NaiveDate, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
 use hashbrown::{HashMap, HashSet};
@@ -154,24 +155,16 @@ impl DirectoryIndex {
             return Ok((index, None));
         }
 
-        let mut files: Vec<_> = fs::read_dir(dir)?
+        let newest = fs::read_dir(dir)?
             .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path()
-                    .file_name()
-                    .and_then(|f| f.to_str())
-                    .map(|f| f.starts_with("combat_"))
-                    .unwrap_or(false)
+            .filter_map(|e| {
+                let (_, started) = parse_log_filename(e.file_name().to_str()?)?;
+                Some((started, e.path()))
             })
-            .collect();
-
-        if files.is_empty() {
+            .max();
+        let Some((_, path)) = newest else {
             return Ok((index, None));
-        }
-
-        files.sort_by_key(|e| e.file_name());
-        let newest = files.last().unwrap();
-        let path = newest.path();
+        };
 
         if let Some(log_file) = index.create_entry(&path) {
             index.add_entry(log_file);
@@ -371,13 +364,10 @@ impl DirectoryIndex {
     }
 }
 
+/// Only names exactly as the game writes them: cleanup rules archive and delete what is listed, so a log the player
+/// renamed to keep must not be. `LogDate::from_name` reads those too.
 pub fn parse_log_filename(filename: &str) -> Option<(NaiveDate, NaiveDateTime)> {
-    let stem = filename.strip_suffix(".txt").unwrap_or(filename);
-    let filedate = stem.strip_prefix("combat_");
-
-    let date_stamp = NaiveDateTime::parse_from_str(filedate?, "%Y-%m-%d_%H_%M_%S_%f").ok()?;
-
-    Some((date_stamp.date(), date_stamp))
+    from_game_name(filename).map(|started| (started.date(), started))
 }
 
 const CHECK_N_LINES: usize = 25;

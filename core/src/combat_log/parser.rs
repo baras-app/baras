@@ -1,6 +1,7 @@
 use super::*;
 use crate::context::{empty_istr, intern};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
+use crate::log::LogDate;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
 use memchr::{memchr, memmem};
@@ -16,10 +17,6 @@ mod tests;
 pub(crate) use names::player_ids;
 pub use names::{HiddenNames, HideNames};
 
-/// A first line this far from the filename time is across midnight from it (the filename clock has been seen an hour
-/// behind the lines).
-const OTHER_DAY_LEAD_HOURS: i64 = 12;
-
 macro_rules! parse_i64 {
     ($s:expr) => {
         $s.parse::<i64>().unwrap_or_default()
@@ -31,8 +28,6 @@ macro_rules! parse_i32 {
     };
 }
 
-// Lines carry a time of day only. The log's first line is the midnight reference (a line earlier than it is next
-// day), not the filename time: the game stamps the first lines before creating the file.
 /// The log's name for an ability or effect, or the game data's internal name when the log has none
 fn named(name: &str, id: i64) -> &str {
     match name.is_empty() {
@@ -41,32 +36,56 @@ fn named(name: &str, id: i64) -> &str {
     }
 }
 
-fn parse_time(segment: &str) -> Option<NaiveTime> {
-    let b = segment.as_bytes();
+/// The time of day a raw line starts with
+pub(crate) fn line_time(line: &[u8]) -> Option<NaiveTime> {
+    let start = memchr(b'[', line)? + 1;
+    let end = start + 12;
+    parse_time(line.get(start..end)?).filter(|_| line.get(end) == Some(&b']'))
+}
+
+fn parse_time(b: &[u8]) -> Option<NaiveTime> {
     if b.len() != 12 || b[2] != b':' || b[5] != b':' || b[8] != b'.' {
         return None;
     }
-    let hour = (b[0] - b'0') * 10 + (b[1] - b'0');
-    let minute = (b[3] - b'0') * 10 + (b[4] - b'0');
-    let second = (b[6] - b'0') * 10 + (b[7] - b'0');
-    let millis = (b[9] - b'0') as u16 * 100 + (b[10] - b'0') as u16 * 10 + (b[11] - b'0') as u16;
-    NaiveTime::from_hms_milli_opt(hour as u32, minute as u32, second as u32, millis as u32)
+    let mut all_digits = true;
+    let mut digit = |at: usize| {
+        let digit = b[at].wrapping_sub(b'0');
+        all_digits &= digit <= 9;
+        u32::from(digit)
+    };
+    let hour = digit(0) * 10 + digit(1);
+    let minute = digit(3) * 10 + digit(4);
+    let second = digit(6) * 10 + digit(7);
+    let millis = digit(9) * 100 + digit(10) * 10 + digit(11);
+    if !all_digits {
+        return None;
+    }
+    NaiveTime::from_hms_milli_opt(hour, minute, second, millis)
 }
 
 pub struct LogParser {
-    /// Date and time in the filename
-    file_time: NaiveDateTime,
-    /// The log's first line, dated
+    date: LogDate,
+    /// The log's first line, dated. The midnight reference (a line earlier than it is next day), not the filename time:
+    /// the game stamps the first lines before creating the file.
     anchor: OnceLock<NaiveDateTime>,
     hidden_names: Option<HiddenNames>,
 }
 
 impl LogParser {
     /// The first line parsed is taken as the log's first line: for parsing in order from the start.
-    pub fn new(session_date: NaiveDateTime) -> Self {
+    pub fn new(date: impl Into<LogDate>) -> Self {
         Self {
-            file_time: session_date,
+            date: date.into(),
             anchor: OnceLock::new(),
+            hidden_names: None,
+        }
+    }
+
+    /// For parsing out of order or from the middle: `LogDate::started_at` finds the time.
+    pub fn resumed(first_line_at: NaiveDateTime) -> Self {
+        Self {
+            date: LogDate::Started(first_line_at),
+            anchor: OnceLock::from(first_line_at),
             hidden_names: None,
         }
     }
@@ -79,30 +98,24 @@ impl LogParser {
     }
 
     /// Anchored on the file's actual first line, for parsing out of order or from the middle.
-    pub fn for_file(path: &Path, session_date: NaiveDateTime) -> Self {
-        let parser = Self::new(session_date);
-        let mut head = [0u8; 13];
+    pub fn for_file(path: &Path, date: impl Into<LogDate>) -> Self {
+        let parser = Self::new(date);
+        let mut head = [0u8; 14];
         if let Ok(mut file) = std::fs::File::open(path)
             && file.read_exact(&mut head).is_ok()
-            && head[0] == b'['
-            && let Some(first) = std::str::from_utf8(&head[1..]).ok().and_then(parse_time)
         {
-            let _ = parser.anchor.set(parser.anchor_at(first));
+            parser.anchor_on(&head);
         }
         parser
     }
 
-    fn anchor_at(&self, first: NaiveTime) -> NaiveDateTime {
-        let date = self.file_time.date();
-        let lead = first.signed_duration_since(self.file_time.time()).num_hours();
-        let date = if lead >= OTHER_DAY_LEAD_HOURS {
-            date.pred_opt().unwrap_or(date)
-        } else if lead <= -OTHER_DAY_LEAD_HOURS {
-            date.succ_opt().unwrap_or(date)
-        } else {
-            date
-        };
-        date.and_time(first)
+    /// The first line with a time counts, even when the rest of it cannot be read
+    pub(crate) fn anchor_on(&self, line: &[u8]) {
+        if self.anchor.get().is_none()
+            && let Some(first) = line_time(line)
+        {
+            let _ = self.anchor.set(self.date.first_line_at(first));
+        }
     }
 
     pub fn parse_line(&self, line_number: u64, _line: &str) -> Option<CombatEvent> {
@@ -178,8 +191,8 @@ impl LogParser {
     }
 
     fn parse_timestamp(&self, segment: &str) -> Option<NaiveDateTime> {
-        let time = parse_time(segment)?;
-        let anchor = *self.anchor.get_or_init(|| self.anchor_at(time));
+        let time = parse_time(segment.as_bytes())?;
+        let anchor = *self.anchor.get_or_init(|| self.date.first_line_at(time));
         let date = anchor.date().and_time(time);
         if time < anchor.time() {
             date.checked_add_days(Days::new(1))
