@@ -390,6 +390,9 @@ impl CombatService {
         {
             tracker.set_player_context(player_id, discipline_id);
         }
+        if let Some(timers) = session.timer_manager() {
+            timers.locked().set_player_context(player_id, discipline_id);
+        }
         self.shared.last_player_id.store(player_id, Ordering::SeqCst);
         let Some(discipline) = Discipline::from_guid(discipline_id) else {
             return;

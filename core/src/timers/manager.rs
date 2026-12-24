@@ -371,6 +371,11 @@ impl TimerManager {
         self.local_player_id = Some(entity_id);
     }
 
+    pub fn set_player_context(&mut self, player_id: i64, discipline_id: i64) {
+        self.local_player_id = Some(player_id);
+        self.current_role = Discipline::from_guid(discipline_id).map(|d| d.role());
+    }
+
     fn validate_timer_chains(&self) {
         let mut broken_chains = Vec::new();
 
