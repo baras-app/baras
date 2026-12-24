@@ -1,37 +1,10 @@
-use crate::state::MutexExt;
-use crate::state::SharedState;
+use super::live_session::Views;
+use baras_core::DisplayTarget;
 use baras_core::context::GameTime;
 use baras_core::effects::tracker::{EffectState, EffectView};
-use baras_core::{ActiveEffect, DisplayTarget};
 use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectEntry, EffectsData};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-/// Interpolated game time avoids clock skew
-pub(super) fn calculate_remaining_secs(
-    effect: &ActiveEffect,
-    interp_time: Option<chrono::NaiveDateTime>,
-) -> Option<f32> {
-    let remaining = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
-    if remaining <= 0.0 { None } else { Some(remaining) }
-}
-
-/// Excludes the cooldown ready-state tail, so an effect also on the cooldowns overlay disappears
-/// when its base duration ends instead of lingering through the ready state.
-pub(super) fn calculate_base_remaining_secs(
-    effect: &ActiveEffect,
-    interp_time: Option<chrono::NaiveDateTime>,
-) -> Option<f32> {
-    let remaining = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
-    let base = effect.remaining_base_secs(remaining);
-    if base <= 0.0 { None } else { Some(base) }
-}
-
-pub(super) fn base_total_secs(effect: &ActiveEffect) -> Option<f32> {
-    effect
-        .duration
-        .map(|d| (d.as_secs_f32() - effect.cooldown_ready_secs).max(0.0))
-}
 
 fn load_ab_icon(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
@@ -81,82 +54,54 @@ fn active_to_ab_entry(
     })
 }
 
-/// Blank new log file or game process exit; the overlay loop picks it up next tick.
-pub(super) async fn clear_uptime_tracking(shared: &Arc<SharedState>) {
-    let session_guard = shared.session.read().await;
-    let Some(session) = session_guard.as_ref() else {
-        return;
-    };
-    let session = session.read().await;
-    if let Some(effect_tracker) = session.effect_tracker() {
-        let mut tracker = effect_tracker.locked();
-        tracker.clear_uptime_tracking();
-    }
-}
-
 /// Uptime entries pinned first (gray placeholders while inactive), then active effects by apply time.
-pub(super) async fn build_effects_data(
-    shared: &Arc<SharedState>,
+pub(super) fn effects_data(
+    views: &Views,
+    now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     target: DisplayTarget,
 ) -> Option<EffectsData> {
-    let session_guard = shared.session.read().await;
-    let session = session_guard.as_ref()?;
-    let session = session.read().await;
-
-    let effect_tracker = session.effect_tracker()?;
-    let mut tracker = effect_tracker.locked();
-
-    tracker.remember_uptime_icons();
-    let tracker = &*tracker;
-    let uptime_defs = tracker.uptime_definitions(target);
-    if !tracker.has_active_effects() && uptime_defs.is_empty() {
+    let uptime_defs = views.uptime_effects(target);
+    if !views.has_active_effects() && uptime_defs.is_empty() {
         return None;
     }
 
-    let now = session.effects_now();
-
-    let mut effects: Vec<EffectView> = now
-        .map(|now| tracker.views_on(target, now).collect())
-        .unwrap_or_default();
+    let mut effects: Vec<EffectView> = views.effects_on(target).collect();
     effects.sort_by_key(|e| e.started_at);
 
     let mut entries: Vec<EffectEntry> = Vec::with_capacity(uptime_defs.len() + effects.len());
 
-    for def in &uptime_defs {
+    for &(def, icon_id) in &uptime_defs {
         let entry = effects
             .iter()
             .find(|e| e.id == def.id)
             .and_then(|e| active_to_ab_entry(e, now?, icon_cache, true))
-            .unwrap_or_else(|| {
-                let icon_id = tracker.uptime_placeholder_icon(def);
-                EffectEntry {
-                    effect_id: icon_id,
-                    icon_ability_id: icon_id,
-                    name: def.name.clone(),
-                    display_text: def.display_text().to_string(),
-                    remaining_secs: 0.0,
-                    total_secs: 0.0,
-                    color: def.effective_color(),
-                    stacks: 0,
-                    stack_in_text: false,
-                    source_name: String::new(),
-                    target_name: String::new(),
-                    icon: load_ab_icon(icon_cache, icon_id),
-                    show_icon: def.show_icon,
-                    display_source: false,
-                    show_target: false,
-                    max_total_secs: None,
-                    max_remaining_secs: None,
-                    inactive: true,
-                    stack_priority: def.stack_priority,
-                    show_countdown: def.show_countdown,
-                }
+            .unwrap_or_else(|| EffectEntry {
+                effect_id: icon_id,
+                icon_ability_id: icon_id,
+                name: def.name.clone(),
+                display_text: def.display_text().to_string(),
+                remaining_secs: 0.0,
+                total_secs: 0.0,
+                color: def.effective_color(),
+                stacks: 0,
+                stack_in_text: false,
+                source_name: String::new(),
+                target_name: String::new(),
+                icon: load_ab_icon(icon_cache, icon_id),
+                show_icon: def.show_icon,
+                display_source: false,
+                show_target: false,
+                max_total_secs: None,
+                max_remaining_secs: None,
+                inactive: true,
+                stack_priority: def.stack_priority,
+                show_countdown: def.show_countdown,
             });
         entries.push(entry);
     }
 
-    let uptime_ids: std::collections::HashSet<&str> = uptime_defs.iter().map(|d| d.id.as_str()).collect();
+    let uptime_ids: std::collections::HashSet<&str> = uptime_defs.iter().map(|(def, _)| def.id.as_str()).collect();
     entries.extend(
         effects
             .iter()
@@ -167,25 +112,19 @@ pub(super) async fn build_effects_data(
     Some(EffectsData { effects: entries })
 }
 
-pub(super) async fn build_cooldowns_data(
-    shared: &Arc<SharedState>,
+pub(super) fn cooldowns_data(
+    views: &Views,
+    now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     target: DisplayTarget,
 ) -> Option<CooldownData> {
-    let session_guard = shared.session.read().await;
-    let session = session_guard.as_ref()?;
-    let session = session.read().await;
-
-    let effect_tracker = session.effect_tracker()?;
-    let tracker = effect_tracker.locked();
-
-    if !tracker.has_active_effects() {
+    if !views.has_active_effects() {
         return None;
     }
 
-    let now = session.effects_now()?;
+    let now = now?;
 
-    let mut effects: Vec<EffectView> = tracker.views_on(target, now).collect();
+    let mut effects: Vec<EffectView> = views.effects_on(target).collect();
     // Ready ones first; one at its very end goes last
     effects.sort_by_key(|e| {
         let ready_until = e.ready_until.filter(|at| *at > now);
@@ -221,25 +160,19 @@ pub(super) async fn build_cooldowns_data(
     Some(CooldownData { entries })
 }
 
-pub(super) async fn build_dot_tracker_data(
-    shared: &Arc<SharedState>,
+pub(super) fn dot_tracker_data(
+    views: &Views,
+    now: Option<GameTime>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<DotTrackerData> {
-    let session_guard = shared.session.read().await;
-    let session = session_guard.as_ref()?;
-    let session = session.read().await;
-
-    let effect_tracker = session.effect_tracker()?;
-    let tracker = effect_tracker.locked();
-
-    if !tracker.has_active_effects() {
+    if !views.has_active_effects() {
         return None;
     }
 
-    let now = session.effects_now()?;
+    let now = now?;
 
     let mut by_target: BTreeMap<i64, Vec<EffectView>> = BTreeMap::new();
-    for effect in tracker.views_on(DisplayTarget::DotTracker, now) {
+    for effect in views.effects_on(DisplayTarget::DotTracker) {
         by_target.entry(effect.holder.id).or_default().push(effect);
     }
     if by_target.is_empty() {

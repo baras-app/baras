@@ -1,11 +1,10 @@
-use baras_core::context::ParsingSession;
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Discipline, is_pvp_area};
 use baras_core::query::{PlayerDeath, QueryContextGuard, RaidOverviewRow, RecapPull, ReplayData, TimeRange};
 use baras_core::{EncounterSummary, SessionCache};
 
-use super::ServiceHandle;
 use super::player_icons::{enrich_overview, icons_by_name, live_icons_by_name};
+use super::{LiveSession, LiveView, ServiceHandle};
 
 impl ServiceHandle {
     /// The live buffer when `encounter_idx` is None; held for the query run on the guard.
@@ -16,7 +15,7 @@ impl ServiceHandle {
     async fn register_encounter_with<T>(
         &self,
         encounter_idx: Option<u32>,
-        pick: impl FnOnce(&ParsingSession) -> T,
+        pick: impl FnOnce(&LiveSession) -> T,
     ) -> Result<(QueryContextGuard<'_>, T), String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
@@ -46,14 +45,10 @@ impl ServiceHandle {
         let (ctx, (is_pvp, icons)) = self
             .register_encounter_with(encounter_idx, |session| match encounter_idx {
                 Some(idx) => session
-                    .summary(idx)
+                    .finished_fight(idx.into())
                     .map(|s| (s.encounter_type == PhaseType::PvP, icons_by_name(s)))
                     .unwrap_or_default(),
-                None => session
-                    .session_cache
-                    .as_ref()
-                    .map(|cache| (live_is_pvp(cache), live_icons_by_name(cache)))
-                    .unwrap_or_default(),
+                None => (live_is_pvp(session.cache()), live_icons_by_name(session.cache())),
             })
             .await?;
 
@@ -70,10 +65,10 @@ impl ServiceHandle {
         let (ctx, (is_pvp, pull)) = self
             .register_encounter_with(encounter_idx, |session| match encounter_idx {
                 Some(idx) => session
-                    .summary(idx)
+                    .finished_fight(idx.into())
                     .map(|s| (s.encounter_type == PhaseType::PvP, Some(recap_pull(s))))
                     .unwrap_or_default(),
-                None => (session.session_cache.as_ref().is_some_and(live_is_pvp), None),
+                None => (live_is_pvp(session.cache()), None),
             })
             .await?;
 
@@ -98,7 +93,7 @@ impl ServiceHandle {
         let pull = match encounter_idx {
             Some(idx) => self
                 .shared
-                .read_session(|s| s.summary(idx).map(recap_pull))
+                .read_session(|s| s.finished_fight(idx.into()).map(recap_pull))
                 .await
                 .flatten()
                 .unwrap_or_default(),
@@ -116,7 +111,7 @@ impl ServiceHandle {
         let mut data = self.register_encounter(encounter_idx).await?.query().replay().await?;
         self.shared
             .read_session(|session| {
-                if let Some(summary) = encounter_idx.and_then(|idx| session.summary(idx)) {
+                if let Some(summary) = encounter_idx.and_then(|idx| session.finished_fight(idx.into())) {
                     apply_replay_icons(&mut data, summary);
                 }
             })

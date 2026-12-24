@@ -1,9 +1,10 @@
-use super::{CombatService, OverlayUpdate, ServiceHandle};
+use super::{CombatService, LiveView, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
-use baras_core::context::{DefinitionLoader, resolve};
+use baras_core::context::resolve;
 use baras_core::effects::UserEffects;
+use baras_core::engine::AreaLoader;
 use baras_core::timers::TimerPreferences;
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
@@ -111,11 +112,11 @@ impl CombatService {
         });
     }
 
-    pub(super) fn definition_loader(&self) -> Arc<DefinitionLoader> {
+    pub(super) fn definition_loader(&self) -> Arc<AreaLoader> {
         let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
         let shared = Arc::clone(&self.shared);
-        Arc::new(Box::new(move |area_id| {
+        Arc::new(move |area_id: i64| {
             let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
             let mut defs = baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref(), legacy)?;
             if let Some(path) = baras_core::paths::timer_preferences_file() {
@@ -125,7 +126,7 @@ impl CombatService {
                 }
             }
             Some(defs)
-        }))
+        })
     }
 
     /// Live only: opening an old log must not change the user's settings.
@@ -133,15 +134,18 @@ impl CombatService {
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;
         }
-        let Some(session) = self.shared.session.read().await.clone() else {
-            return;
-        };
-        let Some((discipline, player)) = session.read().await.session_cache.as_ref().and_then(|cache| {
-            let player = &cache.player;
-            cache
-                .player_initialized
-                .then(|| (player.discipline_name.clone(), resolve(player.name).to_string()))
-        }) else {
+        let player = self
+            .shared
+            .read_session(|session| {
+                let cache = session.cache();
+                let player = &cache.player;
+                cache
+                    .player_initialized
+                    .then(|| (player.discipline_name.clone(), resolve(player.name).to_string()))
+            })
+            .await
+            .flatten();
+        let Some((discipline, player)) = player else {
             return;
         };
         // The config change sets the effect tracker's alacrity
@@ -269,13 +273,12 @@ impl CombatService {
     pub(super) async fn reload_effect_definitions(&mut self) {
         self.definitions = Self::load_effect_definitions(&self.app_handle);
 
-        if let Some(session) = self.shared.session.read().await.as_ref() {
-            let session = session.read().await;
-            session.set_definitions(self.definitions.clone());
-        }
+        let definitions = self.definitions.clone();
+        self.shared
+            .with_session(|session| session.set_effect_definitions(definitions))
+            .await;
     }
 
-    /// Invalidates the timer cache first so definitions actually reload.
     pub(super) async fn reload_timer_definitions(&mut self) {
         self.shared.clear_definition_caches();
         self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
@@ -285,27 +288,15 @@ impl CombatService {
             return;
         };
         let mut session = session.write().await;
-        // The new index, so a file created in the editor loads on its area's next entry
-        session.set_definition_loader(self.definition_loader());
-
-        let current_area = self.shared.current_area_id.load(Ordering::SeqCst);
-        if current_area == 0 {
-            return;
-        }
-        let Some(defs) = session.load_area_definitions(current_area) else {
-            return;
-        };
-
-        self.send_notes_from_bosses(&defs.bosses);
-
+        // Before the reload, which reads the board's models
         session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
-        // Bypasses the fingerprint optimization for user-triggered reloads
-        if let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-        {
-            mgr.invalidate_definitions_cache();
+        // The new index, so a file created in the editor loads on its area's next entry
+        session.reload_encounters(Some(self.definition_loader()));
+
+        let current_area = session.cache().current_area.area_id;
+        if let Some(bosses) = session.area_bosses(current_area) {
+            self.send_notes_from_bosses(bosses);
         }
-        session.install_area_definitions(current_area, defs, true);
     }
 
     pub(super) fn send_notes_from_bosses(&self, bosses: &[LoadedBoss]) {

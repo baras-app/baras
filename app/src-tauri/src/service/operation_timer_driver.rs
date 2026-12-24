@@ -62,11 +62,12 @@ impl OperationTimerDriver {
         )
     }
 
-    /// `prev` and `kind` are the area kinds before and after it. Historical sessions never drive the clock.
+    /// `fight` is the one going on at the signal, `prev` and `kind` are the area kinds before and after it. Historical sessions never drive the clock.
     pub(super) fn forward(
         &mut self,
         signal: &GameSignal,
         encounter: &CombatEncounter,
+        fight: u64,
         prev: InstanceKind,
         kind: InstanceKind,
         live: bool,
@@ -89,7 +90,7 @@ impl OperationTimerDriver {
                     .boss_definitions()
                     .get(*definition_idx)
                     .is_some_and(|d| d.is_final_boss)
-                    .then_some((encounter.id, kind));
+                    .then_some((fight, kind));
                 // Operations without a start region (or one never logged) start on the first pull
                 (kind == InstanceKind::Operation).then_some(Transition::AutoStart)
             }
@@ -115,6 +116,17 @@ impl OperationTimerDriver {
         };
         transition.filter(|_| live)
     }
+}
+
+/// The fight at the first of `signals`: the one they end, else `current`, the encounter after them
+pub(super) fn detected_in(signals: &[GameSignal], current: &CombatEncounter) -> u64 {
+    signals
+        .iter()
+        .find_map(|signal| match signal {
+            GameSignal::CombatEnded { encounter_id, .. } => Some(*encounter_id),
+            _ => None,
+        })
+        .unwrap_or(current.id)
 }
 
 /// From the loaded definitions (the parser loads them before dispatching AreaEntered), else as

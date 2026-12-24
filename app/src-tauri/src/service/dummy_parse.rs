@@ -1,6 +1,6 @@
 use baras_types::{DummyParse, TimeRange};
 
-use super::ServiceHandle;
+use super::{LiveView, ServiceHandle};
 
 impl ServiceHandle {
     /// Percentiles for a whole-fight kill only; `range` narrows every stat to that window.
@@ -14,8 +14,9 @@ impl ServiceHandle {
         let (mut parse, discipline, rating_path) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                session.session_cache.as_ref().ok_or("No session cache")?;
-                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let summary = session
+                    .finished_fight(encounter_idx.into())
+                    .ok_or("Encounter not found")?;
                 let player = summary
                     .player_metrics
                     .iter()
@@ -71,7 +72,9 @@ impl ServiceHandle {
         let (icon, item_rating, subtitle, parsely_link) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-            let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+            let summary = session
+                .finished_fight(encounter_idx.into())
+                .ok_or("Encounter not found")?;
             let player = summary
                 .player_metrics
                 .iter()

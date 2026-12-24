@@ -14,7 +14,7 @@ use baras_types::OverlayType;
 use baras_types::history::OpenOutcome;
 use tauri::{AppHandle, Emitter};
 
-use crate::service::ServiceCommand;
+use crate::service::{LiveView, ServiceCommand};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
@@ -35,16 +35,12 @@ impl ServiceHandle {
     }
 
     async fn active_file_path(&self) -> Option<PathBuf> {
-        let guard = self.shared.session.read().await;
-        let session = guard.as_ref()?;
-        session.read().await.active_file.clone()
+        self.shared.read_session(|session| session.path().to_path_buf()).await
     }
 
     pub async fn active_file(&self) -> Option<String> {
-        self.shared
-            .with_session(|session| session.active_file.as_ref().map(|p| p.to_string_lossy().to_string()))
-            .await
-            .unwrap_or(Some("None".to_string()))
+        let path = self.active_file_path().await;
+        Some(path.map_or_else(|| "None".to_string(), |p| p.to_string_lossy().into_owned()))
     }
 
     // ─────────────────────────────────────────────────────────────────────────

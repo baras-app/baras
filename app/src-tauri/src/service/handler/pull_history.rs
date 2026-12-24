@@ -7,7 +7,7 @@ use baras_types::history::{
     HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 
-use crate::service::cleanup;
+use crate::service::{LiveView, cleanup};
 use crate::state::MutexExt;
 
 use super::ServiceHandle;
@@ -88,12 +88,7 @@ impl ServiceHandle {
     pub async fn session_run_links(&self) -> Vec<baras_types::history::RunLink> {
         let Some(filename) = self
             .shared
-            .with_session(|s| {
-                s.active_file
-                    .as_ref()?
-                    .file_name()
-                    .map(|f| f.to_string_lossy().into_owned())
-            })
+            .read_session(|s| s.path().file_name().map(|f| f.to_string_lossy().into_owned()))
             .await
             .flatten()
         else {

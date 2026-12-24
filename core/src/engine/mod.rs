@@ -6,6 +6,7 @@ mod definitions;
 mod encounter_part;
 mod fight;
 mod step;
+mod views;
 
 #[cfg(test)]
 mod tests;
@@ -264,6 +265,7 @@ impl Engine {
     fn run_parts(&mut self, now: NaiveDateTime, step: &mut Step) {
         if let Some(effects) = &mut self.effects {
             effects.tick_at(now);
+            effects.remember_uptime_icons();
         }
         // Before the timers: those that start on combat time read it
         let lifecycle = &mut self.cache.current_encounter_mut().lifecycle;

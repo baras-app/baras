@@ -1,3 +1,4 @@
+mod app_signals;
 mod archive_move;
 mod boss_health;
 mod characters;
@@ -16,16 +17,18 @@ mod effects_loop;
 mod handler;
 mod history;
 mod info;
+mod live_session;
 pub mod map_store;
 mod operation_timer;
 mod operation_timer_driver;
+mod outgoing;
+mod overlay_frame;
 pub mod parsely_ratings;
 mod player_icons;
 pub(crate) mod process_monitor;
 mod query;
 mod raid_detection;
 mod raid_frames;
-mod signal_handler;
 mod summary_card;
 mod tailing;
 mod timer_data;
@@ -39,6 +42,7 @@ use combat_data::calculate_combat_data;
 pub(crate) use definitions::load_bundled_effects;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
+pub use live_session::{LiveSession, LiveView, Views};
 use operation_timer::Now;
 pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
@@ -349,10 +353,9 @@ impl CombatService {
         // Live only: a replayed log enters areas nobody may look at
         if self.shared.is_live_tailing.load(Ordering::SeqCst)
             && self.shared.config.read().await.parsely_percentiles
-            && let Some(difficulty) = session
-                .as_ref()
-                .and_then(|s| s.session_cache.as_ref())
-                .and_then(|c| baras_core::game_data::Difficulty::from_difficulty_id(c.current_area.difficulty_id))
+            && let Some(difficulty) = session.as_ref().and_then(|s| {
+                baras_core::game_data::Difficulty::from_difficulty_id(s.cache().current_area.difficulty_id)
+            })
         {
             let paths = bosses
                 .iter()

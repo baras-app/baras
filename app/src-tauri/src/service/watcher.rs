@@ -1,5 +1,4 @@
-use super::effect_data::clear_uptime_tracking;
-use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
+use super::{CombatService, LiveView, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
 use baras_core::context::DirectoryIndex;
 use baras_core::directory_watcher;
 use baras_core::directory_watcher::DirectoryWatcher;
@@ -76,10 +75,7 @@ impl CombatService {
             (added, index.newest_file().map(|f| f.path.clone()))
         };
         if !added {
-            let active = match self.shared.session.read().await.as_ref() {
-                Some(session) => session.read().await.active_file.clone(),
-                None => None,
-            };
+            let active = cleanup::live_path(&self.shared).await;
             if !needs_rotation_check(
                 &path,
                 newest.as_deref(),
@@ -111,15 +107,11 @@ impl CombatService {
             return;
         }
 
-        let has_player = {
-            let session_guard = self.shared.session.read().await;
-            if let Some(session) = session_guard.as_ref() {
-                let s = session.read().await;
-                s.session_cache.as_ref().map(|c| c.player_initialized).unwrap_or(false)
-            } else {
-                false
-            }
-        };
+        let has_player = self
+            .shared
+            .read_session(|session| session.cache().player_initialized)
+            .await
+            .unwrap_or(false);
 
         // Preserves the current session for viewing/uploading until new data arrives
         if is_empty && has_player {
@@ -133,7 +125,7 @@ impl CombatService {
             interval.tick().await;
             self.pending_file_interval = Some(interval);
             // The old character logged out: drop its "show when absent" placeholders
-            clear_uptime_tracking(&self.shared).await;
+            self.shared.with_session(LiveView::clear_uptime_tracking).await;
             let _ = self.app_handle.emit("session-ended", ());
             self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             return;
@@ -203,15 +195,7 @@ impl CombatService {
     }
 
     pub(super) async fn file_removed(&mut self, path: PathBuf) {
-        let was_active = {
-            let session_guard = self.shared.session.read().await;
-            if let Some(session) = session_guard.as_ref() {
-                let s = session.read().await;
-                s.active_file.as_ref().map(|p| p == &path).unwrap_or(false)
-            } else {
-                false
-            }
-        };
+        let was_active = cleanup::live_path(&self.shared).await.as_ref() == Some(&path);
         {
             let mut index = self.shared.directory_index.write().await;
             index.remove_file(&path);
@@ -364,9 +348,8 @@ impl CombatService {
         }
 
         let ended = self.shared.session.write().await.take();
-        if let Some(session) = &ended
-            && let Some(path) = session.read().await.active_file.clone()
-        {
+        if let Some(session) = &ended {
+            let path = session.read().await.path().to_path_buf();
             self.shared.directory_index.write().await.refresh_file_size(&path);
         }
         if let Some(session) = ended
@@ -394,7 +377,7 @@ impl CombatService {
 
                         if was_running && !is_running {
                             info!("Game process no longer detected");
-                            clear_uptime_tracking(&shared).await;
+                            shared.with_session(LiveView::clear_uptime_tracking).await;
                         } else if !was_running && is_running {
                             // Stale-recovery stays blocked until a fresh session confirms a new character.
                             info!("Game process detected; waiting for fresh log session before restoring overlays");

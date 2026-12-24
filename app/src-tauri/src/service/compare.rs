@@ -21,10 +21,10 @@ use baras_types::{
 };
 use tracing::warn;
 
-use super::ServiceHandle;
 use super::history;
 use super::player_icons::{enrich_overview, icons_by_name};
 use super::query::apply_replay_icons;
+use super::{LiveView, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 
 pub struct CompareLog {
@@ -217,10 +217,10 @@ impl ServiceHandle {
     async fn open_pull_key(&self, encounter_idx: u32) -> Option<(String, String, i64)> {
         self.shared
             .read_session(|session| {
-                let path = session.active_file.as_ref()?;
+                let path = session.path();
                 let filename = path.file_name()?.to_str()?.to_string();
                 let start_ms = session
-                    .summary(encounter_idx)?
+                    .finished_fight(encounter_idx.into())?
                     .start_time
                     .as_deref()
                     .and_then(start_ms_of)?;
@@ -353,13 +353,9 @@ impl ServiceHandle {
             match session_guard.as_ref() {
                 Some(session) => {
                     let session = session.read().await;
-                    if session.active_file.as_deref() == Some(log) {
+                    if session.path() == log {
                         let dir = session.encounters_dir().ok_or("No encounters directory")?.clone();
-                        let summaries = session
-                            .session_cache
-                            .as_ref()
-                            .map(|c| c.encounter_history.summaries().to_vec())
-                            .unwrap_or_default();
+                        let summaries = session.cache().encounter_history.summaries().to_vec();
                         Some((dir, summaries))
                     } else {
                         None

@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use baras_core::context::GameTime;
 use baras_core::raid_detect::{CandidateSet, PlayerCandidate};
 use chrono::NaiveDateTime;
 
+use super::LiveView;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
@@ -18,10 +20,8 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
         return Vec::new();
     };
     let session = session.read().await;
-    let Some(cache) = session.session_cache.as_ref() else {
-        return Vec::new();
-    };
-    let Some(last_event) = session.last_event_time else {
+    let cache = session.cache();
+    let Some(last_event) = session.last_line_at().map(GameTime::naive) else {
         return Vec::new();
     };
 

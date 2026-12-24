@@ -1,3 +1,4 @@
+use super::live_session::{LiveView, Views};
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
@@ -85,7 +86,7 @@ fn provisional_raid_frame(slot: u8, name: &str, ambiguous: bool) -> RaidFrame {
     }
 }
 
-fn provisional_raid_frame_data(shared: &Arc<SharedState>) -> Option<RaidFrameData> {
+pub(super) fn provisional_raid_frame_data(shared: &SharedState) -> Option<RaidFrameData> {
     let registry = shared.raid_registry.locked();
     let frames: Vec<_> = (0..registry.max_slots())
         .filter_map(|slot| {
@@ -97,62 +98,66 @@ fn provisional_raid_frame_data(shared: &Arc<SharedState>) -> Option<RaidFrameDat
     (!frames.is_empty()).then_some(RaidFrameData { frames })
 }
 
+/// Players who just received an effect from the local player. try_register rejects duplicates
+pub(super) async fn register_new_targets(shared: &SharedState) {
+    let Some((targets, Some(at))) = shared
+        .read_session(|session| (session.take_new_targets(), session.last_line_at()))
+        .await
+    else {
+        return;
+    };
+    if targets.is_empty() {
+        return;
+    }
+    let mut registry = shared.raid_registry.locked();
+    // Remember these players past a frame clear: a re-run OCR pass can only rebind names it still has
+    // candidates for, and out-of-combat targets never reach the discipline roster.
+    let mut roster = shared.ability_roster.locked();
+    for target in targets {
+        let name = resolve(target.name).to_string();
+        roster.observe_raw(target.entity_id, &name, (0, 0), at.naive());
+        // A new player is the only thing that can settle a provisional slot, so
+        // it is what schedules the match rather than a timer.
+        if registry.try_register(target.entity_id, name).is_some() {
+            shared.roster_changed.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// `rearranging` always shows frames
 pub(crate) async fn build_raid_frame_data(
-    shared: &Arc<SharedState>,
+    shared: &SharedState,
     rearranging: bool,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<RaidFrameData> {
-    let session_guard = shared.session.read().await;
-    let Some(session) = session_guard.as_ref() else {
+    shared
+        .read_session(|session| session.views(|views| raid_frame_data(shared, views, rearranging, icon_cache)))
+        .await
+        .unwrap_or_else(|| provisional_raid_frame_data(shared))
+}
+
+pub(super) fn raid_frame_data(
+    shared: &SharedState,
+    views: &Views,
+    rearranging: bool,
+    icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
+) -> Option<RaidFrameData> {
+    if !views.tracks_effects() {
         return provisional_raid_frame_data(shared);
-    };
-    let session = session.read().await;
+    }
+    let registry = shared.raid_registry.locked();
 
-    let Some(effect_tracker) = session.effect_tracker() else {
-        return provisional_raid_frame_data(shared);
-    };
-    let mut tracker = effect_tracker.lock().unwrap_or_else(|poisoned| {
-        tracing::warn!("Effect tracker mutex was poisoned, recovering");
-        poisoned.into_inner()
-    });
-
-    let mut registry = shared.raid_registry.lock().unwrap_or_else(|poisoned| {
-        tracing::warn!("Raid registry mutex was poisoned, recovering");
-        poisoned.into_inner()
-    });
-
-    // Keep sending while effects exist OR players are registered so removals/clears are reflected;
-    // rearrange mode always shows frames.
-    if !rearranging && !tracker.has_active_effects() && registry.is_empty() {
+    // Keep sending while effects exist OR players are registered so removals/clears are reflected
+    if !rearranging && !views.has_active_effects() && registry.is_empty() {
         return None;
     }
 
-    let local_player_id = session.session_cache.as_ref().map(|c| c.player.id).unwrap_or(0);
-
-    // These just received an effect from the local player; try_register rejects duplicates
-    let new_targets = tracker.take_new_targets();
-    if !new_targets.is_empty() {
-        // Remember these players past a frame clear: a re-run OCR pass can
-        // only rebind names it still has candidates for, and out-of-combat
-        // targets never reach the discipline roster.
-        let mut roster = shared.ability_roster.locked();
-        for target in new_targets {
-            let name = resolve(target.name).to_string();
-            if let Some(at) = session.last_event_time {
-                roster.observe_raw(target.entity_id, &name, (0, 0), at);
-            }
-            // A new player is the only thing that can settle a provisional slot, so
-            // it is what schedules the match rather than a timer.
-            if registry.try_register(target.entity_id, name).is_some() {
-                shared.roster_changed.store(true, Ordering::Relaxed);
-            }
-        }
-    }
+    let local_player_id = views.cache().player.id;
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
-    if let Some(now) = session.effects_now() {
-        for effect in tracker.views_on(DisplayTarget::RaidFrames, now) {
+    if let Some(now) = views.effects_now() {
+        for effect in views.effects_on(DisplayTarget::RaidFrames) {
             if registry.is_registered(effect.holder.id) {
                 effects_by_target
                     .entry(effect.holder.id)
