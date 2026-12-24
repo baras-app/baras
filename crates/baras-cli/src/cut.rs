@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use baras_core::engine::TimerScope;
-use baras_core::log::Log;
-use baras_core::output::{PullLines, cut_pull, log_file_name, log_started_at};
+use baras_core::log::{Log, log_started_at};
+use baras_core::output::{PullLines, cut_pull, log_file_name};
 use baras_core::{EncounterSummary, Engine, HiddenNames};
 use chrono::NaiveDateTime;
 use clap::Args;

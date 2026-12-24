@@ -9,7 +9,6 @@ mod fight;
 mod live;
 mod live_fight;
 mod log;
-mod log_date;
 mod player;
 mod signal;
 
@@ -24,7 +23,6 @@ pub use live_fight::{
     LivePlayerState, LivePvp, LiveShield, LiveTarget, PvpKind,
 };
 pub use log::{LogArea, LogPlayer, LogReport};
-pub use log_date::{LogDate, LogDateError, log_started_at};
 pub use player::{PlayerReport, Team};
 pub use signal::{EntityKind, Signal, SignalConverter, SignalMessage};
 

@@ -1,6 +1,7 @@
 mod date;
 mod error;
 mod events;
+mod folder;
 mod follower;
 mod live_clock;
 mod newest;
@@ -11,9 +12,10 @@ use std::path::PathBuf;
 
 use crate::combat_log::{HiddenNames, HideNames, LogParser};
 
-pub use date::LogDate;
+pub use date::{LogDate, log_started_at};
 pub use error::LogError;
 pub use events::Events;
+pub use folder::default_folder;
 pub use follower::{Follower, LogLine, Position, Read};
 pub use live_clock::LiveClock;
 pub use source::{Lines, lines, without_ending};

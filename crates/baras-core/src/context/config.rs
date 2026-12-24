@@ -1,5 +1,6 @@
 use super::error::ConfigError;
 use super::{environment, parsely_credentials, profile_store};
+use crate::log::default_folder;
 use baras_types::ProfileMatch;
 use std::path::Path;
 
@@ -10,39 +11,10 @@ pub use baras_types::{
     TimerOverlayConfig, overlay_colors,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Platform-Specific Defaults
-// ─────────────────────────────────────────────────────────────────────────────
-
 fn default_log_directory() -> String {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    {
-        dirs::document_dir()
-            .map(|p| p.join("Star Wars - The Old Republic/CombatLogs"))
-            .and_then(|p| p.to_str().map(String::from))
-            .unwrap_or_default()
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        const STEAM_ROOTS: [&str; 3] = [
-            ".local/share/Steam",
-            ".steam/steam",
-            ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-        ];
-        const PREFIX_LOGS: &str = "steamapps/compatdata/1286830/pfx/drive_c/users/steamuser/Documents/Star Wars - The Old Republic/CombatLogs";
-
-        let Some(home) = dirs::home_dir() else {
-            return String::new();
-        };
-        let candidates = STEAM_ROOTS.map(|root| home.join(root).join(PREFIX_LOGS));
-        candidates
-            .iter()
-            .find(|p| p.is_dir())
-            .unwrap_or(&candidates[0])
-            .to_str()
-            .map(String::from)
-            .unwrap_or_default()
-    }
+    default_folder()
+        .and_then(|folder| folder.to_str().map(String::from))
+        .unwrap_or_default()
 }
 
 /// Atomic: a crash mid-save keeps the old file. Profiles and live overlay settings live in profile files

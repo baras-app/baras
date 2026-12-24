@@ -1,8 +1,9 @@
+use std::path::Path;
 use std::str::FromStr;
 
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 
-use super::{LogError, lines};
+use super::{LogError, lines, map};
 use crate::combat_log::line_time;
 
 /// A first line this far from the time in the file name is across midnight from it (the name's clock has been seen an
@@ -59,6 +60,17 @@ impl LogDate {
             }
         };
         day.and_time(first)
+    }
+}
+
+/// When the log was started, by `LogDate::find`. Only a day without a time reads the file.
+pub fn log_started_at(path: &Path, given: Option<LogDate>) -> Result<NaiveDateTime, LogError> {
+    let name = path.file_name().map(|name| name.to_string_lossy());
+    match LogDate::find(given, name.as_deref())? {
+        LogDate::Started(at) => Ok(at),
+        day => day
+            .started_at(&map(path)?)
+            .ok_or_else(|| LogError::NotALog(path.to_path_buf())),
     }
 }
 

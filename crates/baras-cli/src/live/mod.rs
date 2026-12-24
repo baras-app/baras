@@ -5,12 +5,12 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use baras_core::Live;
-use baras_core::context::{AppConfig, AppConfigExt};
-use baras_core::log::Log;
+use baras_core::engine::Checkpoint;
+use baras_core::log::{Log, default_folder};
 use baras_core::output::LiveMessage;
-use baras_core::worker::ParseWorkerOutput;
+use baras_core::{EncounterSummary, Live};
 use clap::{Args, ValueEnum};
+use serde::Deserialize;
 
 use crate::LogArgs;
 use crate::definitions::Definitions;
@@ -61,6 +61,13 @@ pub enum Part {
     Cues,
 }
 
+/// The part of the parse worker's output that says where to go on
+#[derive(Deserialize)]
+struct WorkerOutput {
+    checkpoint: Option<Checkpoint>,
+    encounters: Vec<EncounterSummary>,
+}
+
 fn parse_speed(text: &str) -> Result<f64, String> {
     match text.parse::<f64>() {
         Ok(speed) if speed.is_finite() && speed > 0.0 => Ok(speed),
@@ -96,13 +103,13 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             Live::replay(log, args.speed.unwrap_or(1.0))
         }
         None => {
-            let game_folder = || AppConfig::load_with_defaults().log_directory.into();
+            let game_folder = || default_folder().unwrap_or_default();
             Live::follow(folder.insert(args.log_dir.unwrap_or_else(game_folder)).clone())
         }
     };
     if let Some(path) = args.resume {
         let text = std::fs::read(&path).map_err(CliError::read(&path))?;
-        let parsed: ParseWorkerOutput =
+        let parsed: WorkerOutput =
             serde_json::from_slice(&text).map_err(|source| CliError::NotFromWorker { path, source })?;
         // Without one no pull has ended yet
         if let Some(checkpoint) = parsed.checkpoint {

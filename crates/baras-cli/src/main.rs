@@ -52,7 +52,7 @@ struct LogArgs {
     user_definitions: Option<std::path::PathBuf>,
     /// The day a renamed log was started, e.g. 2026-01-26 or 2026-01-26T20:15:00
     #[arg(long)]
-    date: Option<baras_core::output::LogDate>,
+    date: Option<baras_core::log::LogDate>,
     /// Replace player names and ids with Player 1, Player 2, …
     #[arg(long, value_name = "WHO")]
     names: Option<NamesArg>,
