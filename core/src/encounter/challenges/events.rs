@@ -2,6 +2,7 @@ use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
 use crate::encounter::EncounterState;
+use crate::encounter::lifecycle::within_grace_window;
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -21,6 +22,10 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // it only trailing player hits on a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't stretch
     // the window). Grace events after a wipe are downtime.
     if matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+        // The line that ends the window comes here before it closes the fight
+        if !within_grace_window(enc, event.timestamp) {
+            return;
+        }
         let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
         let is_dead = |e: &Entity| enc.roster.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
