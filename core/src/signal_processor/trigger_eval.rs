@@ -2,8 +2,7 @@ use std::collections::HashSet;
 
 use crate::combat_log::{CombatEvent, EntityType, Position};
 use crate::context::IStr;
-use crate::dsl::EntityDefinition;
-use crate::dsl::{Trigger, TriggerExt};
+use crate::dsl::{EntityDefinition, EntitySelectorExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::game_data::effect_type_id;
 use crate::timers::matches_source_target_filters;
@@ -448,7 +447,14 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
     }
 
     if event.effect.effect_id == crate::game_data::effect_id::TARGETSET
-        && matches!(trigger, Trigger::TargetSet { .. })
+        && let Trigger::TargetSet { selector, .. } = trigger
+        // Unlike in timers, an empty selector means any source
+        && (selector.is_empty()
+            || selector.matches_with_roster(
+                filter_ctx.map_or(&[], |ctx| ctx.entities),
+                event.source_entity.class_id,
+                Some(crate::context::resolve(event.source_entity.name)),
+            ))
         && check_event_filters(trigger, event, filter_ctx)
     {
         return true;
@@ -553,5 +559,20 @@ mod tests {
             !check_event_trigger(&effect_removed(DYING_LIGHT_ACTION), &event, None),
             "must not match the action doing the removing"
         );
+    }
+
+    #[test]
+    fn target_set_checks_the_selector() {
+        let event = parse(
+            "[00:00:20.292] [The Ultimate Hunter {4381150109761536}:25340001190499|(56.40,227.46,35.07,-185.82)|(105540/10553973)] [@Test#689000000000001|(1.00,2.00,3.00,4.00)|(100/100)] [] [Event {836045448945472}: TargetSet {836045448953668}]",
+        );
+        let fires = |selector: &str| {
+            let trigger: Trigger = toml::from_str(&format!("type = \"target_set\"\nselector = {selector}")).unwrap();
+            check_event_trigger(&trigger, &event, None)
+        };
+
+        assert!(fires("[4381150109761536]"));
+        assert!(!fires("[1]"));
+        assert!(fires("[]"));
     }
 }

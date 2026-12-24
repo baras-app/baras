@@ -6,16 +6,15 @@ use crate::game_data::Discipline;
 
 use super::EntityMetrics;
 
-/// `current_time` is the duration fallback while combat is active: pass `interpolated_game_time()` live so the
-/// denominator matches the overlay timer, `None` at finalization (`effective_end_time()` is set by then).
+/// `now` is game time, the end of the fight while it is in progress: live, pass the time the overlay timer shows.
 pub fn calculate_entity_metrics(
     enc: &CombatEncounter,
     player_disciplines: &hashbrown::HashMap<i64, PlayerInfo>,
-    current_time: Option<NaiveDateTime>,
+    now: NaiveDateTime,
 ) -> Option<Vec<EntityMetrics>> {
     use EntityMetrics;
 
-    let duration_ms = enc.lifecycle.duration_ms(current_time)?;
+    let duration_ms = enc.lifecycle.duration_ms(now)?;
     if duration_ms <= 0 {
         return None;
     }

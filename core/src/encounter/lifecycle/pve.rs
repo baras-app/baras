@@ -8,16 +8,15 @@ use crate::state::SessionCache;
 use crate::signal_processor::GameSignal;
 
 use super::{
-    EncounterState, EndReason, due_timeout, end_combat, open_grace_window, pvp, start_combat, within_grace_window,
+    EncounterState, EndReason, due_timeout, end_combat, open_grace_window, open_with, pvp, within_grace_window,
 };
 
 /// `was_accumulated`: whether the event was added to accumulated_data (for parquet write filtering).
 pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
     let effect_id = event.effect.effect_id;
-    let timestamp = event.timestamp;
 
     match cache.current_encounter().lifecycle.state.clone() {
-        EncounterState::NotStarted => handle_not_started(event, cache, effect_id, timestamp),
+        EncounterState::NotStarted => handle_not_started(event, cache, effect_id),
         EncounterState::InCombat => {
             // PvP instances replace all PvE boundary logic (timeouts, revive splits, wipe detection, ExitCombat ends)
             // with their own rules.
@@ -31,15 +30,7 @@ pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (V
     }
 }
 
-fn handle_not_started(
-    event: &CombatEvent,
-    cache: &mut SessionCache,
-    effect_id: i64,
-    timestamp: NaiveDateTime,
-) -> (Vec<GameSignal>, bool) {
-    let mut signals = Vec::new();
-    let mut was_accumulated = false;
-    let local_player_id = cache.player.id;
+fn handle_not_started(event: &CombatEvent, cache: &mut SessionCache, effect_id: i64) -> (Vec<GameSignal>, bool) {
     let enc = cache.current_encounter();
 
     // PvP round start: "Deserter Detection" lands on players in the spawn area at the barrier drop, before any
@@ -58,23 +49,13 @@ fn handle_not_started(
     let after_pvp_match = cache.pvp_match_over && enc.is_pvp();
 
     if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
-        let enc = cache.current_encounter_mut();
-        enc.ident.boss_engaged = boss_pulled;
-        start_combat(enc, event, local_player_id);
-        was_accumulated = true;
-
-        signals.push(GameSignal::CombatStarted {
-            timestamp,
-            encounter_id: enc.id,
-        });
+        (Vec::from_iter(open_with(event, cache, true)), true)
     } else if effect_id != effect_id::DAMAGE {
         // Buffer non-damage events for the upcoming encounter (skip pre-combat damage)
-        let enc = cache.current_encounter_mut();
-        metrics::accumulate_data(enc, event, local_player_id);
-        was_accumulated = true;
+        (Vec::from_iter(open_with(event, cache, false)), true)
+    } else {
+        (Vec::new(), false)
     }
-
-    (signals, was_accumulated)
 }
 
 /// The rules run in this order; the first that applies decides what the event does.
@@ -153,7 +134,6 @@ fn boss_split_reason(enc: &CombatEncounter, event: &CombatEvent) -> Option<EndRe
 /// The re-pull's EnterCombat was already swallowed as a rejoin, so the new encounter may have to start on this event.
 fn split_on_boss_pull(event: &CombatEvent, cache: &mut SessionCache, reason: EndReason) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
-    let local_player_id = cache.player.id;
     let timestamp = event.timestamp;
     let enc = cache.current_encounter();
     let exit_time = enc.lifecycle.last_damage_time.unwrap_or(timestamp);
@@ -166,25 +146,14 @@ fn split_on_boss_pull(event: &CombatEvent, cache: &mut SessionCache, reason: End
         exit_time
     );
 
-    let new_encounter_id = end_combat(cache, &mut signals, exit_time, reason);
-    let enc = cache.current_encounter_mut();
-    let is_pull = identification::detect_boss_pull(enc, event);
-    if is_pull || event.effect.effect_id == effect_id::DAMAGE {
-        // Reset first noticed mid-combat: the re-pull's EnterCombat was already swallowed, so start immediately
-        enc.ident.boss_engaged = is_pull;
-        start_combat(enc, event, local_player_id);
-        signals.push(GameSignal::CombatStarted {
-            timestamp,
-            encounter_id: new_encounter_id,
-        });
-        (signals, true)
-    } else {
-        // Detected pre-pull (usually a TargetSet on the fresh instance): buffer and let the upcoming EnterCombat
-        // start combat with an accurate timestamp
-        let (new_signals, new_accumulated) = advance_combat_state(event, cache);
-        signals.extend(new_signals);
-        (signals, new_accumulated)
-    }
+    end_combat(cache, &mut signals, exit_time, reason);
+    // Reset first noticed mid-combat: the re-pull's EnterCombat was already swallowed, so start immediately. Otherwise
+    // detected pre-pull (usually a TargetSet on the fresh instance): the upcoming EnterCombat starts combat with an
+    // accurate timestamp.
+    let starts_combat = matches!(event.effect.effect_id, effect_id::DAMAGE | effect_id::ENTERCOMBAT)
+        || identification::detect_boss_pull(cache.current_encounter(), event);
+    signals.extend(open_with(event, cache, starts_combat));
+    (signals, true)
 }
 
 /// It only fires for the local player, so it is a rejoin after a battle rez unless the pull is over in one of two
@@ -236,12 +205,8 @@ fn enter_combat_during_combat(event: &CombatEvent, cache: &mut SessionCache) -> 
         EndReason::Repull
     };
 
-    let new_encounter_id = end_combat(cache, &mut signals, timestamp, ended);
-    start_combat(cache.current_encounter_mut(), event, local_player_id);
-    signals.push(GameSignal::CombatStarted {
-        timestamp,
-        encounter_id: new_encounter_id,
-    });
+    end_combat(cache, &mut signals, timestamp, ended);
+    signals.extend(open_with(event, cache, true));
     (signals, true)
 }
 
@@ -371,14 +336,9 @@ fn handle_post_combat(
             enc.metrics.track_event_line(event.line_number);
             // grace_exit stays set for a quick second exit; grace window events are not accumulated
         } else {
-            let new_encounter_id = end_combat(cache, &mut signals, exit_time, EndReason::Exit);
-            start_combat(cache.current_encounter_mut(), event, local_player_id);
+            end_combat(cache, &mut signals, exit_time, EndReason::Exit);
+            signals.extend(open_with(event, cache, true));
             was_accumulated = true;
-
-            signals.push(GameSignal::CombatStarted {
-                timestamp,
-                encounter_id: new_encounter_id,
-            });
         }
     } else if in_grace_window {
         // Grace window events belong to this encounter: accumulate them so trailing deaths/damage reach parquet (NPC
@@ -390,8 +350,7 @@ fn handle_post_combat(
         end_combat(cache, &mut signals, exit_time, EndReason::Exit);
     } else {
         end_combat(cache, &mut signals, exit_time, EndReason::Exit);
-        let enc = cache.current_encounter_mut();
-        metrics::accumulate_data(enc, event, local_player_id);
+        signals.extend(open_with(event, cache, false));
         was_accumulated = true;
     }
 

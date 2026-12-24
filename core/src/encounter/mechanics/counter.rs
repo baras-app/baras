@@ -195,7 +195,7 @@ pub fn check_effect_stack_counters(
             continue;
         }
         match stacks {
-            Some(stacks) => mechanics.update_effect_stacks(effect_id, target_id, stacks),
+            Some(stacks) => mechanics.update_effect_stacks(effect_id, effect_name, target_id, stacks),
             None => mechanics.remove_effect_stacks(effect_id, target_id),
         }
         state_changed = true;
@@ -227,9 +227,11 @@ fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ct
         .mechanics
         .effect_stacks
         .iter()
-        // By ID only: the effect name is not stored with the stacks
-        .filter(|(effect_id, _)| config.effects.iter().any(|s| s.matches(**effect_id as u64, None)))
-        .flat_map(|(_, entity_stacks)| entity_stacks.iter())
+        .filter(|(effect_id, (name, _))| {
+            let name = crate::context::resolve(*name);
+            config.effects.iter().any(|s| s.matches(**effect_id as u64, Some(name)))
+        })
+        .flat_map(|(_, (_, entity_stacks))| entity_stacks.iter())
         .filter(|&(&entity_id, _)| {
             let (entity_type, entity_name, npc_id) = if let Some(p) = roster.players.get(&entity_id) {
                 (EntityType::Player, p.name, 0)
@@ -256,5 +258,24 @@ fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ct
         StackAggregation::Max => stacks.max().unwrap_or(0),
         StackAggregation::Sum => stacks.sum(),
         StackAggregation::Min => stacks.min().unwrap_or(0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context::intern;
+
+    #[test]
+    fn effect_stacks_are_found_by_name() {
+        let config: EffectStackConfig = toml::from_str("effects = [\"Test Stacks\"]").unwrap();
+        let mut enc = CombatEncounter::new(0);
+        enc.mechanics.update_effect_stacks(7, intern("Test Stacks"), 1, 3);
+        enc.mechanics.update_effect_stacks(8, intern("Other"), 1, 9);
+
+        assert_eq!(
+            aggregate_effect_stacks(&enc, &config, &FilterContext::of(&enc, None)),
+            3
+        );
     }
 }
