@@ -59,30 +59,27 @@ struct BlockAudio<'a> {
     turn: NaiveDateTime,
     key: &'a TimerKey,
     /// A block without one is silent
-    voice: Option<(NaiveDateTime, &'a str)>,
+    voice: Option<&'a str>,
 }
 
 fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockAudio<'_>> {
-    let mut audio: Option<BlockAudio> = None;
     // a bar hidden for the player's role never sets the turn or speaks for it
-    for (key, t) in timers
-        .iter()
-        .filter(|(_, t)| t.block == id && !t.is_dropped() && !t.role_hidden)
-    {
-        let a = audio.get_or_insert(BlockAudio {
-            turn: t.shown_end(),
-            key,
-            voice: None,
-        });
-        if t.shown_end() < a.turn {
-            a.turn = t.shown_end();
-            a.key = key;
-        }
-        if t.audio_enabled && a.voice.is_none_or(|(end, _)| t.shown_end() < end) {
-            a.voice = Some((t.shown_end(), &t.countdown_voice));
-        }
-    }
-    audio
+    let bars = || {
+        timers
+            .iter()
+            .filter(|(_, t)| t.block == id && !t.is_dropped() && !t.role_hidden)
+    };
+    // Equal ends go by id: the map's own order changes from run to run
+    let first = |a: &(&TimerKey, &ActiveTimer), b: &(&TimerKey, &ActiveTimer)| {
+        (a.1.shown_end(), &a.0.definition_id).cmp(&(b.1.shown_end(), &b.0.definition_id))
+    };
+    let (key, soonest) = bars().min_by(first)?;
+    let voice = bars().filter(|(_, t)| t.audio_enabled).min_by(first);
+    Some(BlockAudio {
+        turn: soonest.shown_end(),
+        key,
+        voice: voice.map(|(_, t)| t.countdown_voice.as_str()),
+    })
 }
 
 impl TimerManager {
@@ -152,7 +149,7 @@ impl TimerManager {
             let Some(audio) = block_audio(&self.active_timers, cue.id) else {
                 continue;
             };
-            let Some((_, voice)) = audio.voice else {
+            let Some(voice) = audio.voice else {
                 continue;
             };
             let remaining = secs_until(audio.turn, now);
