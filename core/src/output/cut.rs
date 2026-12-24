@@ -1,14 +1,15 @@
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, NaiveTime};
 use hashbrown::{HashMap, HashSet};
 use memchr::memmem;
 
-use crate::combat_log::player_ids;
+use crate::combat_log::{line_time, player_ids};
 use crate::encounter::summary::EncounterSummary;
 use crate::game_data::effect_type_id;
+use crate::log::lines;
 
 /// Damage and deaths are logged late
-const TRAILING_MS: u32 = 5_000;
-const DAY_MS: u32 = 24 * 60 * 60 * 1000;
+const TRAILING_MS: i64 = 5_000;
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 /// Line numbers of a pull, from 1
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,10 +38,10 @@ pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
     let mut area_entered = None;
     let mut disciplines: HashMap<i64, (u64, &[u8])> = HashMap::new();
     let mut players = HashSet::new();
-    let mut lines = Vec::new();
+    let mut inside = Vec::new();
     let mut ended_at = None;
     let mut number = 0;
-    for line in log.split_inclusive(|b| *b == b'\n').filter(|line| *line != b"\n") {
+    for line in lines(log) {
         number += 1;
         if number < pull.first {
             if Some(number) == pull.area_entered {
@@ -60,14 +61,14 @@ pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
                 disciplines.remove(&player);
             }
             players.extend(player_ids(line));
-            ended_at = time_of_day_ms(line);
+            ended_at = line_time(line);
         } else if !ended_at
-            .zip(time_of_day_ms(line))
-            .is_some_and(|(end, now)| (now + DAY_MS - end) % DAY_MS <= TRAILING_MS)
+            .zip(line_time(line))
+            .is_some_and(|(end, now)| ms_between(end, now) <= TRAILING_MS)
         {
             break;
         }
-        lines.push(line);
+        inside.push(line);
     }
 
     let mut before: Vec<_> = disciplines
@@ -77,7 +78,7 @@ pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
         .chain(area_entered)
         .collect();
     before.sort_unstable_by_key(|(number, _)| *number);
-    before.into_iter().map(|(_, line)| line).chain(lines).collect()
+    before.into_iter().map(|(_, line)| line).chain(inside).collect()
 }
 
 /// The name the game gives a log it starts at this moment
@@ -85,12 +86,7 @@ pub fn log_file_name(start: NaiveDateTime) -> String {
     start.format("combat_%Y-%m-%d_%H_%M_%S_%6f.txt").to_string()
 }
 
-/// `[HH:MM:SS.mmm]`
-fn time_of_day_ms(line: &[u8]) -> Option<u32> {
-    let number = |from: usize, to: usize| {
-        line.get(from..to)?
-            .iter()
-            .try_fold(0, |n, b| b.is_ascii_digit().then(|| n * 10 + u32::from(b - b'0')))
-    };
-    Some(((number(1, 3)? * 60 + number(4, 6)?) * 60 + number(7, 9)?) * 1000 + number(10, 13)?)
+/// Across midnight too
+fn ms_between(end: NaiveTime, now: NaiveTime) -> i64 {
+    now.signed_duration_since(end).num_milliseconds().rem_euclid(DAY_MS)
 }
