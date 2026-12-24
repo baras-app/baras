@@ -270,8 +270,7 @@ impl TimerManager {
             return false;
         }
 
-        self.definitions
-            .retain(|id, _| !id.contains('_') || id.starts_with("generic_"));
+        self.definitions.retain(|_, def| def.boss.is_none());
 
         let mut timer_count = 0;
         let mut duplicate_count = 0;
