@@ -59,14 +59,14 @@ impl EffectTracker {
                 },
                 _ => continue,
             };
-            self.fired_alerts.push(FiredAlert {
+            self.cues.push(FiredAlert {
                 audio_enabled: play_audio,
                 audio_file: effect.audio_file.clone(),
                 ..alert
             });
         }
 
-        // Each tick pushes a fresh countdown FiredAlert; the alerts overlay dedupes by id and suppresses at
+        // Each tick pushes a fresh countdown alert; the alerts overlay dedupes by id and suppresses at
         // zero. Cooldowns count down the BASE cooldown, not the ready-state tail.
         for (key, effect) in &self.active_effects {
             if !effect.is_displayed() {
@@ -91,14 +91,15 @@ impl EffectTracker {
             }
 
             let raw_name = def.alert_text.as_deref().unwrap_or(&def.name);
-            let formatted = effect.log_names().format(raw_name, effect.stacks);
-            let text = format!("{} ({:.1})", formatted, remaining_base);
-            self.fired_alerts.push(FiredAlert {
+            let text = effect.log_names().format(raw_name, effect.stacks);
+            self.cues.push(FiredAlert {
                 remaining_secs: Some(remaining_base),
                 ..alerts::text_alert(def, text, current_time)
             });
         }
 
         self.active_effects.retain(|_, effect| !effect.is_removed());
+
+        self.cue_running_effects(interp_time);
     }
 }

@@ -76,7 +76,7 @@ pub(super) async fn effects_loop(
             overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         }
 
-        if !any_overlay_active && !needs_audio {
+        if !any_overlay_active && !is_live {
             continue;
         }
 
@@ -180,7 +180,7 @@ pub(super) async fn effects_loop(
         effect_audio_pending = false;
         let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
         if is_live {
-            let (due, pending) = take_cues(&shared, in_combat).await;
+            let (due, pending) = take_cues(&shared).await;
             effect_audio_pending = pending;
             dispatch(due, stale_alert_cutoff, &audio_tx, &overlay_tx);
         }

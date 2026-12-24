@@ -297,7 +297,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
 
 pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.active_timers.clear();
-    manager.fired_alerts.clear();
+    manager.cues.clear();
     manager.combat_time_started.clear();
     manager.casters.clear();
     if let Some(reactive) = &mut manager.reactive {

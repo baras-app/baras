@@ -61,7 +61,7 @@ impl EffectTracker {
             }
 
             if def.is_alert {
-                self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
+                self.cues.push(alerts::instant(def, timestamp, names, 1));
                 continue;
             }
 
@@ -109,7 +109,7 @@ impl EffectTracker {
                 }
                 existing.cast_target_id = cast_target_id;
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 // Caster-held effects keep the cast target as their displayed name
                 let mut effect = ActiveEffect::from_definition(
@@ -123,7 +123,7 @@ impl EffectTracker {
                 effect.cast_target_id = cast_target_id;
                 self.active_effects.insert(key, effect);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             }
 
             // Same raid-frame registration rule as a logged application
@@ -192,7 +192,7 @@ impl EffectTracker {
             }
 
             if def.is_alert {
-                self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
+                self.cues.push(alerts::instant(def, timestamp, names, 1));
                 continue;
             }
 
@@ -207,7 +207,7 @@ impl EffectTracker {
 
                 existing.refresh(timestamp, duration);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 let effect = ActiveEffect::from_definition(
                     def,
@@ -219,7 +219,7 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             }
         }
     }

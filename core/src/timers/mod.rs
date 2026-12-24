@@ -26,7 +26,8 @@ mod signals;
 #[cfg(test)]
 mod manager_tests;
 
-pub use crate::context::{Cue, FiredAlert};
+pub(crate) use crate::context::FiredAlert;
+pub use crate::context::{AlertText, Cue, CueKind, CueSource};
 pub use active::{ActiveTimer, BarChange, ShownBar, TimerKey, TriggerContext};
 pub use bar::{BarForecast, BarState, TimerBar};
 pub use definition::{TimerDefinition, TimerDisplayTarget, TimerTrigger};

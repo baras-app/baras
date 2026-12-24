@@ -18,7 +18,7 @@ use baras_types::{
     TimerDisplay,
 };
 
-use super::{Cue, TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
+use super::{CueKind, TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
 use crate::context::ParsingSession;
 use crate::dsl::LoadedBoss;
@@ -145,7 +145,7 @@ impl Recorder {
             }
             // Downtime before the pull is not part of the fight
             (None, _) => {
-                timers.take_fired_alerts();
+                timers.take_cues();
                 return true;
             }
             _ => {}
@@ -162,30 +162,26 @@ impl Recorder {
             }
         }
 
-        // Cues are polled as the live service does, off the bar as shown
-        for cue in timers.take_cues(false) {
-            let Cue::Alert(alert) = cue else {
-                continue;
-            };
+        for cue in timers.take_cues() {
             if over {
                 continue;
             }
-            if alert.audio_enabled {
-                let t = self.secs(now).max(0.0);
-                self.out.cues.push(ReplayCue {
-                    t,
-                    id: alert.id.clone(),
-                });
-            }
-            // A countdown alert repeats every tick: its timer's bar shows the same
-            if alert.alert_text_enabled && alert.remaining_secs.is_none() {
-                let t = self.secs(alert.timestamp).max(0.0);
-                self.out.alerts.push(ReplayAlert {
-                    t,
-                    id: alert.id,
-                    text: alert.text,
-                    color: alert.color,
-                });
+            match cue.kind {
+                CueKind::Sound { .. } => {
+                    let t = self.secs(now).max(0.0);
+                    self.out.cues.push(ReplayCue { t, id: cue.id });
+                }
+                // A countdown alert repeats every tick: its timer's bar shows the same
+                CueKind::Text(alert) if alert.remaining_secs.is_none() => {
+                    let t = self.secs(cue.time).max(0.0);
+                    self.out.alerts.push(ReplayAlert {
+                        t,
+                        id: cue.id,
+                        text: alert.text,
+                        color: alert.color,
+                    });
+                }
+                CueKind::Text(_) | CueKind::Countdown { .. } => {}
             }
         }
 
@@ -334,7 +330,7 @@ impl Recorder {
         if let Some(timers) = session.timer_manager() {
             let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
             timers.take_model_removals();
-            timers.take_fired_alerts();
+            timers.take_cues();
         }
     }
 
@@ -369,6 +365,7 @@ pub fn replay_timers(
     let mut manager = TimerManager::new()
         .without_game_time_interpolation()
         .without_role_filtering()
+        .without_spoken_numbers()
         .with_model_removals();
     manager.set_preferences(preferences);
     manager.set_display(display);
