@@ -835,6 +835,10 @@ fn process_and_write_encounters(
             if events.is_empty() {
                 break;
             }
+            if needs_timer_snapshot {
+                let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
+                cache.current_encounter_mut().mechanics.update_timer_snapshot(snapshot);
+            }
             let new_signals = react_to_timer_events(&mut cache, &events, event.timestamp);
             timer_manager.handle_signals(&new_signals, cache.current_encounter(), now, now);
         }
