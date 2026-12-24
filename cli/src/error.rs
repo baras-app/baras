@@ -12,6 +12,8 @@ pub enum CliError {
     Read { path: PathBuf, source: io::Error },
     #[error("could not write {}: {source}", .path.display())]
     Write { path: PathBuf, source: io::Error },
+    #[error("{} is not what this version's parse worker writes: {source}", .path.display())]
+    NotFromWorker { path: PathBuf, source: serde_json::Error },
     #[error("no definitions folder at {}. Pass one with --definitions", .0.display())]
     NoDefinitions(PathBuf),
     #[error("{0} errors in the definitions")]

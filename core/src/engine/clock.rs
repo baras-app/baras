@@ -1,7 +1,8 @@
 use chrono::NaiveDateTime;
+use serde::{Deserialize, Serialize};
 
 /// Both only move forward
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(super) struct EngineClock {
     /// What bars, effects, combat time and timeouts go by
     now: Option<NaiveDateTime>,

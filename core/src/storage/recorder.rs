@@ -16,8 +16,6 @@ use crate::engine::{Engine, Step};
 pub struct PullRecorder {
     rows: PullRows,
     next_file: u32,
-    /// The rows are of a fight, not only of the way to one
-    in_fight: bool,
 }
 
 /// The rows of a pull that is over
@@ -34,7 +32,6 @@ impl PullRecorder {
         Self {
             rows: PullRows::new(chunk_rows),
             next_file,
-            in_fight: false,
         }
     }
 
@@ -46,15 +43,9 @@ impl PullRecorder {
             && let Some(event) = &step.event
         {
             let row = RowContext::of(event, engine.cache(), self.next_file);
-            self.in_fight = row.combat_time_secs.is_some();
             self.rows.append(event, &row);
         }
         finished
-    }
-
-    /// The fight still going on where the log stops, unless `Engine::finish` ended it
-    pub fn finish(&mut self) -> Option<FinishedPull> {
-        if self.in_fight { self.cut() } else { None }
     }
 
     pub fn live(&self) -> LiveRows<'_> {
@@ -64,7 +55,6 @@ impl PullRecorder {
     fn cut(&mut self) -> Option<FinishedPull> {
         let file = self.next_file;
         self.next_file += 1;
-        self.in_fight = false;
         let batches = self.rows.take();
         (!batches.is_empty()).then_some(FinishedPull { file, batches })
     }
@@ -76,10 +66,7 @@ impl FinishedPull {
     }
 }
 
-pub(super) fn write_parquet<'a>(
-    path: &Path,
-    batches: impl IntoIterator<Item = &'a RecordBatch>,
-) -> Result<(), StorageError> {
+fn write_parquet<'a>(path: &Path, batches: impl IntoIterator<Item = &'a RecordBatch>) -> Result<(), StorageError> {
     let file = File::create(path).map_err(|source| StorageError::Create {
         path: path.to_path_buf(),
         source,

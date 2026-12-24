@@ -8,7 +8,7 @@ use clap::Args;
 use serde::Serialize;
 
 use baras_core::EncounterSummary;
-use baras_core::context::DefinitionLoader;
+use baras_core::engine::AreaLoader;
 use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
 use baras_types::{ReplayTimers, TimerDisplay};
 
@@ -69,7 +69,7 @@ pub fn run(args: ReplayArgs) -> Result<(), Error> {
     let mut pulls = Vec::with_capacity(parsed.encounters.len());
     for summary in &parsed.encounters {
         let (not_replayed, replay) =
-            match query_replay_timers(&args.log, session_date, summary, &loader, local_player_id)? {
+            match query_replay_timers(&args.log, session_date, summary, loader.as_ref(), local_player_id)? {
                 Ok(replay) => (None, Some(replay)),
                 Err(reason) => (Some(reason), None),
             };
@@ -99,7 +99,7 @@ fn query_replay_timers(
     log: &Path,
     session_date: NaiveDateTime,
     summary: &EncounterSummary,
-    loader: &DefinitionLoader,
+    loader: &AreaLoader,
     local_player_id: Option<i64>,
 ) -> Result<Result<ReplayTimers, &'static str>, Error> {
     let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)

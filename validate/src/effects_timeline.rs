@@ -1,20 +1,20 @@
-//! Replays a log through a live-mode `ParsingSession` and writes one line per observable tracker change.
+//! Replays a log through the `Engine` as if it were live and writes one line per observable tracker change.
 //! Only public outputs are read, so an unchanged timeline means unchanged behavior across refactors.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use chrono::NaiveDateTime;
 use encoding_rs::WINDOWS_1252;
 
-use baras_core::boss::{LoadedBoss, build_area_index, load_bosses_from_file};
 use baras_core::combat_log::LogParser;
-use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename, resolve};
+use baras_core::context::{GameTime, parse_log_filename, resolve};
 use baras_core::effects::{DefinitionSet, EffectDefinition};
+use baras_core::engine::TimerScope;
 use baras_core::timers::CueKind;
+use baras_core::{Effects, Encounters, Engine};
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
@@ -60,17 +60,11 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         .unwrap_or_else(|| chrono::Local::now().naive_local());
     let parser = LogParser::new(session_date);
 
-    let mut session = ParsingSession::new(log.to_path_buf(), defs.clone());
-    let area_index = build_area_index(&root.join("encounters"))?;
-    let loader: DefinitionLoader = Box::new(move |area_id| {
-        area_index.get(&area_id).and_then(|entry| {
-            load_bosses_from_file(&entry.file_path)
-                .ok()
-                .map(|b| LoadedBoss::for_file(b, &entry.file_path).into())
-        })
-    });
-    session.set_definition_loader(Arc::new(loader));
-    let tracker = session.effect_tracker().ok_or("live session has no effect tracker")?;
+    // This scope drops the timers' cues: only those of effects are left
+    let encounters = Encounters::folder(root.join("encounters"))?.scope(TimerScope::ForPhases);
+    let mut engine = Engine::new()
+        .with_encounters(encounters)
+        .with_effects(Effects::definitions(defs.clone()));
 
     let mut w = BufWriter::new(File::create(out)?);
     let mut prev: BTreeMap<Key, Snap> = BTreeMap::new();
@@ -85,19 +79,19 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         .peekable();
     while let Some(event) = events.next() {
         let ts = event.timestamp;
-        session.process_event(event);
+        let now = GameTime::from_log(ts);
+        engine.push_live(event, now);
         // The game flushes a timestamp's lines together: tick once per timestamp, not per line.
         if events.peek().is_some_and(|next| next.timestamp == ts) {
             continue;
         }
 
-        let mut t = tracker.lock().unwrap_or_else(|p| p.into_inner());
-        t.tick_at(ts);
+        engine.tick(now);
 
         // ─── Cues ───────────────────────────────────────────────────────────
         // Countdown alerts re-fire every tick; record only when one starts.
         let mut countdowns: Vec<String> = Vec::new();
-        let cues = t.take_cues();
+        let cues = engine.take_cues();
         let sounding: HashSet<String> = cues
             .iter()
             .filter(|cue| matches!(cue.kind, CueKind::Sound { .. }))
@@ -126,13 +120,13 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         }
         countdowns_prev = countdowns;
 
-        for target in t.take_new_targets() {
+        for target in engine.take_new_targets() {
             lines_out.push(format!("REGISTER {} {}", resolve(target.name), target.entity_id));
         }
 
         // ─── Effect state diff ──────────────────────────────────────────────
         let mut next: BTreeMap<Key, Snap> = BTreeMap::new();
-        for e in t.active_effects() {
+        for e in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
             let key = (e.definition_id.clone(), e.source_entity_id, e.target_entity_id);
             let snap = Snap {
                 expires_at: e.expires_at,
@@ -192,7 +186,6 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
             lines_out.push(format!("END {} {}>{}", key.0, key.1, key.2));
         }
         prev = next;
-        drop(t);
 
         if !lines_out.is_empty() {
             // HashMap iteration order inside the tracker is arbitrary

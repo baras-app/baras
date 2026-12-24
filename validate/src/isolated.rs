@@ -6,7 +6,8 @@ use std::process::{Command, Stdio};
 use chrono::NaiveDateTime;
 
 use baras_core::boss::{build_area_index, load_area_definitions};
-use baras_core::context::{DefinitionLoader, parse_log_filename};
+use baras_core::context::parse_log_filename;
+use baras_core::engine::AreaLoader;
 use baras_core::state::ParseWorkerOutput;
 use baras_core::timers::TimerPreferences;
 
@@ -79,11 +80,11 @@ pub fn new_output_dir(out: &Path) -> Result<(), Error> {
     }
 }
 
-/// `CombatService::definition_loader`, with dynamic timers on
-pub fn definition_loader(definitions: &Path) -> Result<DefinitionLoader, Error> {
+/// As the app's, with dynamic timers on
+pub fn definition_loader(definitions: &Path) -> Result<Box<AreaLoader>, Error> {
     let area_index = build_area_index(&definitions.join("encounters"))?;
     let user_dir = baras_core::paths::user_encounters_dir();
-    let loader: DefinitionLoader = Box::new(move |area_id| {
+    Ok(Box::new(move |area_id: i64| {
         let mut defs = load_area_definitions(&area_index, area_id, user_dir.as_deref())?;
         if let Some(path) = baras_core::paths::timer_preferences_file()
             && let Ok(prefs) = TimerPreferences::load(&path)
@@ -91,8 +92,7 @@ pub fn definition_loader(definitions: &Path) -> Result<DefinitionLoader, Error> 
             prefs.apply_switches(&mut defs.bosses);
         }
         Some(defs)
-    });
-    Ok(loader)
+    }))
 }
 
 /// Beside this program unless given

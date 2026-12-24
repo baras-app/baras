@@ -7,16 +7,15 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use encoding_rs::WINDOWS_1252;
 use serde::Deserialize;
 
-use baras_core::boss::{LoadedBoss, build_area_index, load_bosses_from_file};
 use baras_core::combat_log::{EntityType, LogParser};
-use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename};
-use baras_core::effects::DefinitionSet;
+use baras_core::context::parse_log_filename;
 use baras_core::encounter::EncounterState;
+use baras_core::engine::TimerScope;
+use baras_core::{Encounters, Engine};
 use baras_types::{MapDefinition, is_floor_known};
 
 use crate::page_alpha::PageImages;
@@ -66,16 +65,8 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         .unwrap_or_else(|| chrono::Local::now().naive_local());
     let parser = LogParser::new(session_date);
 
-    let mut session = ParsingSession::new(log.to_path_buf(), DefinitionSet::new());
-    let area_index = build_area_index(&root.join("encounters"))?;
-    let loader: DefinitionLoader = Box::new(move |area_id| {
-        area_index.get(&area_id).and_then(|entry| {
-            load_bosses_from_file(&entry.file_path)
-                .ok()
-                .map(|b| LoadedBoss::for_file(b, &entry.file_path).into())
-        })
-    });
-    session.set_definition_loader(Arc::new(loader));
+    let encounters = Encounters::folder(root.join("encounters"))?.scope(TimerScope::ForPhases);
+    let mut engine = Engine::new().with_encounters(encounters);
 
     let mut fights: BTreeMap<(u64, String), Fight> = BTreeMap::new();
     for event in content
@@ -88,10 +79,8 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
                 .filter(|_| e.entity_type == EntityType::Player)
                 .map(|at| (e.log_id, at))
         });
-        session.process_event(event);
-        let Some(enc) = session.session_cache.as_ref().map(|c| c.current_encounter()) else {
-            continue;
-        };
+        engine.push(event);
+        let enc = engine.cache().current_encounter();
         if enc.lifecycle.state != EncounterState::InCombat {
             continue;
         }

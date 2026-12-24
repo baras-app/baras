@@ -2,7 +2,7 @@ use super::combat_data::calculate_combat_data;
 use super::effects_loop::effects_loop;
 use super::log_loop::LogLoop;
 use super::operation_timer::Now;
-use super::outgoing::Outbox;
+use super::outgoing::{Outbox, Outgoing};
 use super::pull_files::write_pulls;
 use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
@@ -60,14 +60,9 @@ impl CombatService {
         let timer = Instant::now();
         let definitions_dir = crate::paths::bundled_encounters_dir(&self.app_handle);
         let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
+        let mut to_send = Vec::new();
         let from = match parsed {
-            Ok(parsed) => {
-                self.import_worker_result(&session, &parsed, live).await;
-                Some(Position {
-                    byte: parsed.end_pos,
-                    line: parsed.next_line,
-                })
-            }
+            Ok(parsed) => self.import_worker_result(&session, parsed, live, &mut to_send).await,
             // Any failure, a dev worker failing its build check included: read here from the first line
             Err(e) => {
                 error!(error = %e, "Parse worker failed, falling back to in-process parse");
@@ -88,7 +83,11 @@ impl CombatService {
         let log = match open_log(path.clone(), from).await {
             Ok(follower) => {
                 let mut log = LogLoop::new(session.clone(), follower, outbox);
-                log.catch_up(opened, live).await;
+                log.catch_up(opened, live, to_send).await;
+                // Going on in the same kind of area as before starts no clock of its own
+                if live && from.is_none() {
+                    self.backfill_operation_timer(session.read().await.cache());
+                }
                 Some(log)
             }
             Err(e) => {
@@ -219,22 +218,15 @@ impl CombatService {
     // Worker Import
     // ─────────────────────────────────────────────────────────────────────────
 
-    async fn import_worker_result(&self, session: &Arc<RwLock<LiveSession>>, parsed: &ParseWorkerOutput, live: bool) {
-        let mut session = session.write().await;
-        session.resume_after(parsed);
-        let cache = session.cache();
-
-        // So timer definition reloads work
-        if parsed.area.area_id != 0 {
-            self.shared.current_area_id.store(parsed.area.area_id, Ordering::SeqCst);
-        }
-        if cache.player_initialized {
-            self.sync_player_context(cache);
-        }
-        if let Some(bosses) = session.area_bosses(parsed.area.area_id) {
-            self.send_notes_from_bosses(bosses);
-        }
-
+    /// Returns where to read on, None for the first line. `to_send` waits for the lines after that: they can still change
+    /// it.
+    async fn import_worker_result(
+        &self,
+        session: &Arc<RwLock<LiveSession>>,
+        parsed: ParseWorkerOutput,
+        live: bool,
+        to_send: &mut Vec<Outgoing>,
+    ) -> Option<Position> {
         info!(
             event_count = parsed.event_count,
             encounter_count = parsed.encounter_count,
@@ -244,12 +236,40 @@ impl CombatService {
             difficulty_id = parsed.area.difficulty_id,
             "Subprocess parse completed"
         );
+        let checkpoint = parsed.checkpoint?;
+        let position = checkpoint.position;
+        let mut session = session.write().await;
+        session.resume(checkpoint, parsed.encounters);
+        let cache = session.cache();
+        let area = &cache.current_area;
 
-        // Resuming live mid-instance (app restart, reconnect): the clock picks up
-        // the run so far. Historical opens never drive it.
-        if live
-            && let Some(at) = cache.recorded_run_start()
-            && self.shared.operation_timer.locked().backfill(at, Now::current())
+        // So timer definition reloads work
+        if area.area_id != 0 {
+            self.shared.current_area_id.store(area.area_id, Ordering::SeqCst);
+        }
+        if cache.player_initialized {
+            self.sync_player_context(cache, to_send);
+        }
+        if let Some(bosses) = session.area_bosses(area.area_id) {
+            self.send_notes_from_bosses(bosses);
+        }
+
+        if live {
+            self.backfill_operation_timer(cache);
+        }
+        Some(position)
+    }
+
+    /// Resuming live mid-instance (app restart, reconnect): the clock picks up the run so far. Historical opens never
+    /// drive it.
+    fn backfill_operation_timer(&self, cache: &SessionCache) {
+        let area = &cache.current_area;
+        if let Some(at) = cache.recorded_run_start()
+            && self
+                .shared
+                .operation_timer
+                .locked()
+                .backfill(at, (area.area_id, area.difficulty_id), Now::current())
         {
             info!(run_started = %at, "Backfilled the operation timer");
             self.emit_operation_timer_tick();
@@ -257,10 +277,9 @@ impl CombatService {
     }
 
     /// `AppSignals` never sees the signals the subprocess consumed
-    fn sync_player_context(&self, cache: &SessionCache) {
+    fn sync_player_context(&self, cache: &SessionCache, to_send: &mut Vec<Outgoing>) {
         let player_id = cache.player.id;
         self.shared.last_player_id.store(player_id, Ordering::SeqCst);
-        // `cache.player` lacks the discipline id after the worker
         let discipline = cache.player_disciplines.get(&player_id).map(|p| p.discipline_id);
         let Some(discipline) = discipline.and_then(Discipline::from_guid) else {
             return;
@@ -281,7 +300,7 @@ impl CombatService {
             };
             // `AppSignals` starts from it, so the next pull doesn't re-decide
             *self.shared.profile_context.locked() = Some(context.clone());
-            let _ = self.cmd_tx.send(ServiceCommand::AutoSwitchProfile { context });
+            to_send.push(Outgoing::Command(ServiceCommand::AutoSwitchProfile { context }));
         }
     }
 }

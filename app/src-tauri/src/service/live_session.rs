@@ -3,9 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use baras_core::context::{GameTime, parse_log_filename};
+use baras_core::encounter::summary::EncounterSummary;
+use baras_core::engine::Checkpoint;
 use baras_core::live::LiveTicks;
 use baras_core::query::LiveSnapshot;
-use baras_core::state::ipc::ParseWorkerOutput;
 use baras_core::storage::{FinishedPull, PullRecorder};
 use baras_core::{CombatEvent, Engine, Step};
 use chrono::NaiveDateTime;
@@ -75,9 +76,9 @@ impl LiveSession {
     // Running
     // ─────────────────────────────────────────────────────────────────────────
 
-    pub(super) fn resume_after(&mut self, parsed: &ParseWorkerOutput) {
-        self.engine.resume_after(parsed);
-        self.pulls = Pulls::from_file(parsed.encounter_count as u32);
+    pub(super) fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<EncounterSummary>) {
+        self.pulls = Pulls::from_file(checkpoint.pulls());
+        self.engine.resume(checkpoint, fights);
     }
 
     /// Of a log being written

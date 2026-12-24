@@ -6,15 +6,14 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDateTime, TimeDelta};
-use clap::{Args, ValueEnum};
+use clap::Args;
 use encoding_rs::WINDOWS_1252;
 
 use baras_core::combat_log::LogParser;
 use baras_core::state::ParseWorkerOutput;
 
 use crate::game_path::GamePath;
-use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, started_at, worker_binary};
-use crate::session_path::SessionPath;
+use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, run_worker, started_at, worker_binary};
 use crate::{row_diff, sim_clock};
 
 const TICK_MS: i64 = 100;
@@ -30,10 +29,6 @@ pub struct LiveArgs {
     #[arg(long, required_unless_present = "diff")]
     out: Option<PathBuf>,
 
-    /// What follows the log
-    #[arg(long, value_enum, default_value_t = Via::Session)]
-    via: Via,
-
     /// Percent of the log's bytes that exist when it is opened; without it, the first piece
     #[arg(long)]
     open_at: Option<f64>,
@@ -46,7 +41,7 @@ pub struct LiveArgs {
     #[arg(long, default_value_t = 0)]
     lag: u64,
 
-    /// Defaults to baras-parse-worker beside this program. Only `--via session` uses it
+    /// Parse worker for the lines that exist when the log is opened; without it, they are read live too
     #[arg(long)]
     worker: Option<PathBuf>,
 
@@ -57,26 +52,6 @@ pub struct LiveArgs {
     /// Compare the Parquet rows of two output folders; exit code 1 when they differ
     #[arg(long, num_args = 2, value_names = ["A", "B"], conflicts_with_all = ["log", "out"])]
     diff: Vec<PathBuf>,
-}
-
-#[derive(Clone, Copy, Debug, ValueEnum)]
-enum Via {
-    /// The app's: the parse worker, then `ParsingSession`
-    Session,
-    /// The library's `Live`, on the `Engine`
-    Live,
-}
-
-/// A way to follow a growing log. `at` is the game time that has come; an implementation never sees a line early.
-pub trait LivePath {
-    /// The log as it is now, whatever it holds
-    fn open(&mut self, at: NaiveDateTime) -> Result<(), Error>;
-    /// The log grew: read all complete lines, then tick
-    fn line(&mut self, at: NaiveDateTime) -> Result<(), Error>;
-    /// Nothing new, time went on
-    fn tick(&mut self, at: NaiveDateTime) -> Result<(), Error>;
-    /// Also leaves every Parquet file in the output folder. The caller fills in position and event count
-    fn output(&mut self) -> Result<LiveOutput, Error>;
 }
 
 pub struct LiveOutput {
@@ -122,20 +97,17 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
     };
     growing.write_to(opened_with)?;
 
-    let mut path: Box<dyn LivePath> = match args.via {
-        Via::Session => {
-            let worker = worker_binary(args.worker)?;
-            Box::new(SessionPath::new(copy, out.clone(), worker, definitions)?)
+    let parsed = match args.worker {
+        Some(worker) => {
+            let worker = worker_binary(Some(worker))?;
+            Some(run_worker(&worker, &copy, &out, &definitions, &[])?)
         }
-        Via::Live => Box::new(GamePath::new(copy, &out, definitions)),
+        None => None,
     };
-    path.open(opened_at)?;
-    play(path.as_mut(), &mut growing, &lines, opened_at, &mut random)?;
+    let mut game = GamePath::open(copy, parsed, &out, &definitions, opened_at)?;
+    play(&mut game, &mut growing, &lines, opened_at, &mut random)?;
 
-    let mut output = path.output()?;
-    output.summary.end_pos = lines.last().map_or(0, |line| line.end as u64);
-    output.summary.next_line = lines.len() as u64 + 1;
-    output.summary.event_count = lines.iter().filter(|line| line.parsed).count();
+    let output = game.output(lines.iter().filter(|line| line.parsed).count())?;
     std::fs::write(out.join("out.json"), serde_json::to_string(&output.summary)?)?;
     let mut cues = output.cues.join("\n");
     cues.push('\n');
@@ -144,7 +116,7 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
 }
 
 fn play(
-    path: &mut dyn LivePath,
+    game: &mut GamePath,
     growing: &mut GrowingLog,
     lines: &[Line],
     opened_at: NaiveDateTime,
@@ -156,7 +128,7 @@ fn play(
     while let Some(line) = lines.get(next) {
         let at = line.arrives;
         while next_tick < at {
-            path.tick(next_tick)?;
+            game.advance(next_tick)?;
             next_tick += step;
         }
         next += lines[next..].partition_point(|line| line.arrives <= at);
@@ -168,7 +140,7 @@ fn play(
         };
         while growing.written < reach {
             growing.write_to(reach.min(growing.written + random.piece()))?;
-            path.line(at)?;
+            game.advance(at)?;
         }
         while next_tick <= at {
             next_tick += step;

@@ -1,11 +1,12 @@
-//! Area definitions install in one step, and a restore keeps a start the worker already recorded
+//! Area definitions install in one step, and an operation runs from its start in the instance being played
 
 use baras_types::history::{InstanceVisit, TimerStart};
 
-use super::SessionCache;
+use super::{LiveInstance, SessionCache};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::EncounterSummary;
+use crate::history::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
 
@@ -64,19 +65,6 @@ fn a_second_session_keeps_its_boss_list_to_itself() {
 }
 
 #[test]
-fn an_entry_and_run_start_read_again_after_a_restore_are_kept_once() {
-    let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
-    let mut cache = cache_in(AREA);
-    for _ in 0..2 {
-        cache.enter_area(at, true);
-        cache.record_timer_start(at);
-    }
-    let output = cache.to_worker_output(0, 1, 0);
-    assert_eq!(output.visits.len(), 1);
-    assert_eq!(output.timer_starts.len(), 1);
-}
-
-#[test]
 fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
     let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
     let mut cache = cache_in(AREA);
@@ -94,7 +82,7 @@ fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Run clock start after a restore
+// Run clock start
 // ═══════════════════════════════════════════════════════════════════════════
 
 const HM: i64 = crate::game_data::difficulty_id::VETERAN_8;
@@ -122,31 +110,37 @@ fn pull(area_id: i64, instance_entered: &str, start: &str) -> EncounterSummary {
     }
 }
 
-fn restored_op(
+/// `judged`: index of the visit the instance being played was last seen in
+fn in_op(
     entered: &str,
     visits: Vec<InstanceVisit>,
+    judged: Option<usize>,
     pulls: Vec<EncounterSummary>,
     starts: Vec<TimerStart>,
 ) -> SessionCache {
     let mut cache = cache_in(AREA);
     cache.current_area.difficulty_id = HM;
     cache.current_area.entered_at = Some(time(entered));
+    cache.lineage = judged.map(|judged| LiveInstance {
+        judged,
+        facts: InstanceLineage::default(),
+        entered: visits[judged].entered.clone(),
+        opens_section: false,
+    });
     cache.visits = visits;
     for summary in pulls {
         cache.encounter_history.add(summary);
     }
     cache.timer_starts = starts;
-    cache.restore_lineage();
-    cache.install_area_definitions(AREA, defs(), false);
-    cache.restore_timer_start_fired();
     cache
 }
 
 #[test]
 fn operation_runs_from_its_crossing_in_this_instance() {
-    let cache = restored_op(
+    let cache = in_op(
         "2026-12-18T20:00:00",
         vec![visit(AREA, "2026-12-18T19:00:00"), visit(AREA, "2026-12-18T20:00:00")],
+        Some(1),
         vec![
             pull(AREA, "2026-12-18T19:00:00", "2026-12-18T19:10:00"),
             pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00"),
@@ -154,30 +148,29 @@ fn operation_runs_from_its_crossing_in_this_instance() {
         vec![start(AREA, "2026-12-18T19:01:00"), start(AREA, "2026-12-18T20:02:00")],
     );
     assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:02:00")));
-    assert!(cache.pending_timer_start().is_none());
 }
 
 #[test]
 fn operation_crossed_and_restarted_before_any_fight() {
-    let cache = restored_op(
+    let cache = in_op(
         "2026-12-18T21:00:00",
         vec![visit(AREA, "2026-12-18T21:00:00")],
+        None,
         Vec::new(),
         vec![start(AREA, "2026-12-18T21:02:00")],
     );
     assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T21:02:00")));
-    assert!(cache.pending_timer_start().is_none());
 }
 
 #[test]
 fn operation_return_before_any_fight_since() {
     // Nothing judged the return yet: same area and difficulty reads as a return
-    let cache = restored_op(
+    let cache = in_op(
         "2026-12-18T20:30:00",
         vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T20:30:00")],
+        Some(0),
         vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
         vec![start(AREA, "2026-12-18T20:01:00")],
     );
     assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
-    assert!(cache.pending_timer_start().is_none());
 }

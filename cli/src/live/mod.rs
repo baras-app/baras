@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use baras_core::context::{AppConfig, AppConfigExt};
 use baras_core::log::Log;
 use baras_core::output::LiveMessage;
+use baras_core::state::ParseWorkerOutput;
 use baras_core::{Game, Live};
 use clap::{Args, ValueEnum};
 
@@ -31,6 +32,9 @@ pub struct LiveArgs {
     /// How much faster than the game to play it
     #[arg(long, requires = "replay", value_parser = parse_speed)]
     speed: Option<f64>,
+    /// What the parse worker of this version wrote about the newest log: goes on from there
+    #[arg(long, value_name = "FILE", conflicts_with = "replay", hide = true)]
+    resume: Option<PathBuf>,
     #[command(flatten)]
     log: LogArgs,
     /// What to send
@@ -95,6 +99,15 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
                 .unwrap_or_else(|| AppConfig::load_with_defaults().log_directory.into()),
         ),
     };
+    if let Some(path) = args.resume {
+        let text = std::fs::read(&path).map_err(CliError::read(&path))?;
+        let parsed: ParseWorkerOutput =
+            serde_json::from_slice(&text).map_err(|source| CliError::NotFromWorker { path, source })?;
+        // Without one no pull has ended yet
+        if let Some(checkpoint) = parsed.checkpoint {
+            live = live.resume_from(checkpoint, parsed.encounters);
+        }
+    }
     let (encounters, effects) = (
         args.with.contains(&Part::Encounters),
         args.with.contains(&Part::Effects),

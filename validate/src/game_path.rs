@@ -1,29 +1,25 @@
-//! `Live`, as other programs use it. It reads what is there at open itself, without a parse worker.
+//! `Live`, as other programs use it. It reads what is there at open itself, or goes on from what the parse worker read.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use chrono::NaiveDateTime;
 
-use baras_core::storage::{FinishedPull, PullRecorder, StorageError};
+use baras_core::state::ParseWorkerOutput;
+use baras_core::storage::{PullRecorder, StorageError};
 use baras_core::{Effects, Encounters, Engine, Game, Live, Step};
 
 use crate::cue_log::CueLog;
 use crate::isolated::Error;
-use crate::live_path::{LiveOutput, LivePath};
+use crate::live_path::LiveOutput;
 
+/// Follows a growing log. `at` is the game time that has come; no line is seen early.
 pub struct GamePath {
-    log: PathBuf,
-    definitions: PathBuf,
-    rows: Rows,
-    open: Option<Open>,
-    cues: CueLog,
-}
-
-struct Open {
     game: Game,
-    game_time: NaiveDateTime,
+    opened_at: NaiveDateTime,
     instant: Instant,
+    rows: Rows,
+    cues: CueLog,
 }
 
 /// Writes a Parquet file per pull
@@ -36,76 +32,67 @@ struct Rows {
 impl Rows {
     fn add(&mut self, engine: &Engine, step: &Step) {
         for step in step.before.iter().chain([step]) {
-            if let Some(pull) = self.recorder.record(engine, step) {
-                self.write(&pull);
+            if let Some(pull) = self.recorder.record(engine, step)
+                && let Err(e) = pull.write(&self.dir)
+            {
+                self.failed.get_or_insert(e);
             }
-        }
-    }
-
-    fn write(&mut self, pull: &FinishedPull) {
-        if let Err(e) = pull.write(&self.dir) {
-            self.failed.get_or_insert(e);
         }
     }
 }
 
 impl GamePath {
-    pub fn new(log: PathBuf, rows_dir: &Path, definitions: PathBuf) -> Self {
-        Self {
-            log,
-            definitions,
-            rows: Rows {
-                recorder: PullRecorder::new(0, 4_096),
-                dir: rows_dir.to_path_buf(),
-                failed: None,
-            },
-            open: None,
-            cues: CueLog::default(),
-        }
-    }
-}
-
-impl LivePath for GamePath {
-    fn open(&mut self, at: NaiveDateTime) -> Result<(), Error> {
+    /// The log as it is now, whatever it holds. `parsed`: by the parse worker
+    pub fn open(
+        log: PathBuf,
+        parsed: Option<ParseWorkerOutput>,
+        rows_dir: &Path,
+        definitions: &Path,
+        at: NaiveDateTime,
+    ) -> Result<Self, Error> {
         let instant = Instant::now();
-        let game = Live::file(&self.log, None)
-            .with_encounters(Encounters::folder(self.definitions.join("encounters"))?)
-            .with_effects(Effects::folder(self.definitions.join("effects"))?)
-            .start_with(instant, |engine, step| self.rows.add(engine, &step))?;
-        self.open = Some(Open {
-            game,
-            game_time: at,
-            instant,
-        });
-        Ok(())
-    }
-
-    fn line(&mut self, at: NaiveDateTime) -> Result<(), Error> {
-        self.tick(at)
-    }
-
-    /// An update reads and ticks in one go
-    fn tick(&mut self, at: NaiveDateTime) -> Result<(), Error> {
-        let open = self.open.as_mut().ok_or("the log is not open")?;
-        let passed = (at - open.game_time).to_std().unwrap_or_default();
-        open.game
-            .update_with(open.instant + passed, |engine, step| self.rows.add(engine, &step))?;
-        self.cues.add(at, open.game.take_cues(), open.game.take_new_targets());
-        Ok(())
-    }
-
-    /// A fight still going stays open, as in the other path
-    fn output(&mut self) -> Result<LiveOutput, Error> {
-        let open = self.open.take().ok_or("the log is not open")?;
-        if let Some(pull) = self.rows.recorder.finish() {
-            self.rows.write(&pull);
+        let mut live = Live::file(log, None)
+            .with_encounters(Encounters::folder(definitions.join("encounters"))?)
+            .with_effects(Effects::folder(definitions.join("effects"))?);
+        let mut pulls = 0;
+        if let Some(parsed) = parsed
+            && let Some(checkpoint) = parsed.checkpoint
+        {
+            pulls = checkpoint.pulls();
+            live = live.resume_from(checkpoint, parsed.encounters);
         }
-        if let Some(e) = self.rows.failed.take() {
+        let mut rows = Rows {
+            recorder: PullRecorder::new(pulls, 4_096),
+            dir: rows_dir.to_path_buf(),
+            failed: None,
+        };
+        let game = live.start_with(instant, |engine, step| rows.add(engine, &step))?;
+        Ok(Self {
+            game,
+            opened_at: at,
+            instant,
+            rows,
+            cues: CueLog::default(),
+        })
+    }
+
+    /// Reads all complete lines, then ticks
+    pub fn advance(&mut self, at: NaiveDateTime) -> Result<(), Error> {
+        let passed = (at - self.opened_at).to_std().unwrap_or_default();
+        self.game
+            .update_with(self.instant + passed, |engine, step| self.rows.add(engine, &step))?;
+        self.cues.add(at, self.game.take_cues(), self.game.take_new_targets());
+        Ok(())
+    }
+
+    /// A fight still going stays open and gets no Parquet file, as in the worker
+    pub fn output(self, event_count: usize) -> Result<LiveOutput, Error> {
+        if let Some(e) = self.rows.failed {
             return Err(e.into());
         }
         Ok(LiveOutput {
-            summary: open.game.cache().to_worker_output(0, 0, 0),
-            cues: std::mem::take(&mut self.cues.lines),
+            summary: self.game.cache().to_worker_output(event_count),
+            cues: self.cues.lines,
         })
     }
 }

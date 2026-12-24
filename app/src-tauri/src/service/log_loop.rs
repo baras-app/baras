@@ -48,9 +48,10 @@ impl LogLoop {
     // Lines already there
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// They play no cue, and of their messages only what still holds goes out. A log that is not `live` ends here.
-    pub async fn catch_up(&mut self, opened: Instant, live: bool) {
-        let mut out = Vec::new();
+    /// They play no cue, and of their messages and those in `out` only what still holds goes out. A log that is not
+    /// `live` ends here.
+    pub async fn catch_up(&mut self, opened: Instant, live: bool, mut out: Vec<Outgoing>) {
+        self.signals.old_lines = true;
         let mut lines = Vec::new();
         let mut count = 0;
         loop {
@@ -87,6 +88,7 @@ impl LogLoop {
             keep_lasting(&mut out);
             self.write(ended).await;
         }
+        self.signals.old_lines = false;
         info!(lines = count, live, "Read the lines already in the log");
 
         self.outbox.send(out);

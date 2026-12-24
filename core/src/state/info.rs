@@ -13,6 +13,4 @@ pub struct AreaInfo {
     pub entered_at: Option<NaiveDateTime>,
     /// For per-encounter Parsely uploads
     pub entered_at_line: Option<u64>,
-    /// Incremented on every area transition (even re-entering the same area); marks encounter history phase boundaries.
-    pub generation: u64,
 }

@@ -26,6 +26,8 @@ pub(super) struct AppSignals {
     deferred_profile_context: Option<ProfileContext>,
     monitor_requested: bool,
     timer: OperationTimerDriver,
+    /// The lines were there before the log was opened: the operation timer goes by their own time
+    pub(super) old_lines: bool,
 }
 
 impl AppSignals {
@@ -44,6 +46,7 @@ impl AppSignals {
             deferred_profile_context: None,
             monitor_requested: false,
             timer: OperationTimerDriver::default(),
+            old_lines: false,
         }
     }
 
@@ -255,10 +258,19 @@ impl AppSignals {
         if let Some(prev) = timer_prev_kind {
             let kind = self.current_area_kind();
             let live = self.shared.is_live_tailing.load(Ordering::SeqCst);
-            if let Some(transition) = self.timer.forward(signal, encounter, fight, prev, kind, live)
-                && self.shared.operation_timer.locked().apply(transition, Now::current())
-            {
-                out.push(Outgoing::OperationTimerTick);
+            if let Some(transition) = self.timer.forward(signal, encounter, fight, prev, kind, live) {
+                let mut timer = self.shared.operation_timer.locked();
+                let now = if self.old_lines {
+                    let now = Now::at(signal.timestamp());
+                    // The exit timeout that ran out by then
+                    timer.tick(now);
+                    now
+                } else {
+                    Now::current()
+                };
+                if timer.apply(transition, now) {
+                    out.push(Outgoing::OperationTimerTick);
+                }
             }
         }
     }

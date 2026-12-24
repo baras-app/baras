@@ -24,6 +24,12 @@ impl Engine {
         self.effects.as_ref().is_some_and(EffectTracker::has_active_effects)
     }
 
+    /// For a check that has to see every change, also of effects that are not shown
+    #[doc(hidden)]
+    pub fn effect_tracker(&self) -> Option<&EffectTracker> {
+        self.effects.as_ref()
+    }
+
     /// Effects to show on `target` even while they are off, each with the icon it had last
     pub fn uptime_effects(&self, target: DisplayTarget) -> Vec<(&EffectDefinition, u64)> {
         let Some(effects) = &self.effects else {

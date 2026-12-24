@@ -9,7 +9,6 @@ mod map_pages;
 mod page_alpha;
 mod replay_dump;
 mod row_diff;
-mod session_path;
 mod sim_clock;
 
 use std::path::PathBuf;

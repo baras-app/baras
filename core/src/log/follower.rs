@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use encoding_rs::WINDOWS_1252;
 use memchr::memrchr;
+use serde::{Deserialize, Serialize};
 
 use super::live_clock::later;
 use super::{LiveClock, LogDate, LogError, map, without_ending};
@@ -12,7 +13,7 @@ use crate::combat_log::{CombatEvent, DroppedLines, LogParser};
 use crate::context::GameTime;
 
 /// The first line to read and its number, from 1
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Position {
     pub byte: u64,
     pub line: u64,

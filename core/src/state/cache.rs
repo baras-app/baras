@@ -14,7 +14,12 @@ use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
 use hashbrown::{HashMap, HashSet as HashbrownSet};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+#[path = "session_state.rs"]
+mod session_state;
+pub(crate) use session_state::SessionState;
 
 #[derive(Debug, Clone)]
 pub struct SessionCache {
@@ -34,7 +39,7 @@ pub struct SessionCache {
     /// `area_id` guards against stale definitions when an area without definitions is entered.
     timer_start: Option<(i64, OperationTimerStart)>,
     combat_end: Option<(i64, TrashCombatEnd)>,
-    timer_start_fired: bool,
+    pub(crate) timer_start_fired: bool,
     pub timer_starts: Vec<TimerStart>,
     pub visits: Vec<InstanceVisit>,
     pub roaming: Option<InstanceVisit>,
@@ -58,7 +63,7 @@ pub struct SessionCache {
     pub shields: crate::encounter::ShieldTracker,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct LiveInstance {
     judged: usize,
     facts: InstanceLineage,
@@ -255,41 +260,6 @@ impl SessionCache {
         )
     }
 
-    fn restore_lineage(&mut self) {
-        let summaries = self.encounter_history.summaries();
-        let Some(last) = summaries.last() else { return };
-        let (Some(entered), Some(last_start)) = (&last.instance_entered, &last.start_time) else {
-            return;
-        };
-        let Some(first) = self.visits.iter().position(|v| v.entered == *entered) else {
-            return;
-        };
-        let area_id = self.visits[first].area_id;
-        let mut live = LiveInstance {
-            judged: first,
-            facts: InstanceLineage::default(),
-            entered: entered.clone(),
-            opens_section: false,
-        };
-        for (idx, visit) in self.visits.iter().enumerate().skip(first) {
-            if visit.area_id == area_id && visit.entered <= *last_start {
-                live.facts.absorb(visit);
-                live.judged = idx;
-            }
-        }
-        if let Some(kill) = summaries
-            .iter()
-            .find(|s| s.instance_entered.as_ref() == Some(entered) && s.success && s.boss_name.is_some())
-        {
-            live.facts.record_kill(kill.encounter_type == PhaseType::Flashpoint);
-        }
-        self.lineage = Some(live);
-    }
-
-    pub fn set_next_encounter_id(&mut self, id: u64) {
-        self.next_encounter_id = id;
-    }
-
     /// Players can respec between PvP matches and enemies never emit a correcting DisciplineChanged.
     pub(crate) fn evict_inferred_disciplines(&mut self) {
         self.inferred_discipline_eviction_pending = false;
@@ -452,11 +422,6 @@ impl SessionCache {
             .filter(move |t| t.area_id == area_id && entered.as_deref().is_some_and(|e| t.time.as_str() >= e))
     }
 
-    pub(crate) fn restore_timer_start_fired(&mut self) {
-        let fired = self.instance_timer_starts().next().is_some();
-        self.timer_start_fired = fired;
-    }
-
     /// A flashpoint or warzone runs from its entry, an operation from its start-region crossing,
     /// else its first boss pull.
     pub fn recorded_run_start(&self) -> Option<NaiveDateTime> {
@@ -505,30 +470,16 @@ impl SessionCache {
     }
 
     pub(crate) fn record_timer_start(&mut self, at: chrono::NaiveDateTime) {
-        let start = TimerStart {
+        self.timer_starts.push(TimerStart {
             area_id: self.current_area.area_id,
             difficulty_id: self.current_area.difficulty_id,
             time: at.format("%Y-%m-%dT%H:%M:%S").to_string(),
-        };
-        if !self.timer_starts.contains(&start) {
-            self.timer_starts.push(start);
-        }
+        });
     }
 
     /// An instanced entry (carrying its difficulty) opens a visit, anything else is roaming.
     pub(crate) fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
         let at_iso = at.format("%Y-%m-%dT%H:%M:%S").to_string();
-        // The live parser re-reads an open fight from its first line, which can sit before an entry the worker
-        // already recorded
-        if instanced
-            && self
-                .visits
-                .iter()
-                .any(|v| v.area_id == self.current_area.area_id && v.entered == at_iso)
-        {
-            self.roaming = None;
-            return;
-        }
         if let Some(prev) = self.visits.last_mut()
             && prev.left.is_empty()
         {
@@ -592,12 +543,12 @@ impl SessionCache {
         self.current.active_boss_definition()
     }
 
-    pub fn to_worker_output(&self, end_pos: u64, next_line: u64, event_count: usize) -> ParseWorkerOutput {
+    /// Without a checkpoint
+    pub fn to_worker_output(&self, event_count: usize) -> ParseWorkerOutput {
         let mut players: Vec<_> = self.player_disciplines.values().collect();
         players.sort_by_key(|p| p.id);
         ParseWorkerOutput {
-            end_pos,
-            next_line,
+            checkpoint: None,
             event_count,
             encounter_count: self.encounter_history.summaries().len(),
             encounters: self.encounter_history.summaries().to_vec(),
@@ -612,49 +563,6 @@ impl SessionCache {
             areas_seen: self.areas_seen.clone(),
             elapsed_ms: 0,
         }
-    }
-
-    /// Returns the area generation count. Byte/line position, encounter creation and boss definitions are the caller's.
-    pub fn restore_from_worker_output(&mut self, output: &ParseWorkerOutput) -> u64 {
-        let has_player = output.player.apply_to(&mut self.player);
-        if has_player {
-            self.player_initialized = true;
-        }
-
-        output.area.apply_to(&mut self.current_area);
-
-        for disc in &output.player_disciplines {
-            self.player_disciplines.insert(disc.entity_id, disc.to_player_info());
-        }
-
-        let generation_count = output.encounters.iter().filter(|e| e.is_phase_start).count() as u64;
-
-        for summary in &output.encounters {
-            self.encounter_history.add(summary.clone());
-        }
-        self.timer_starts.extend(output.timer_starts.iter().cloned());
-        self.visits.extend(output.visits.iter().cloned());
-        self.roaming.clone_from(&output.continuity.roaming);
-        self.resumed_from.clone_from(&output.continuity.resumed_from);
-        self.areas_seen.clone_from(&output.areas_seen);
-        self.restore_lineage();
-
-        if generation_count > 0 {
-            self.encounter_history.restore_generation(generation_count);
-        }
-
-        self.encounter_history.rebuild_pull_counts();
-
-        self.current_area.generation = generation_count;
-
-        if output.character_mismatch {
-            self.character_mismatch = true;
-        }
-        if output.missing_area {
-            self.missing_area = true;
-        }
-
-        generation_count
     }
 }
 

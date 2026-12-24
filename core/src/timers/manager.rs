@@ -167,12 +167,6 @@ impl TimerManager {
         }
     }
 
-    pub fn load_preferences(&mut self, path: &std::path::Path) -> Result<(), super::PreferencesError> {
-        self.preferences = TimerPreferences::load(path)?;
-        tracing::debug!(count = self.preferences.timers.len(), "Loaded timer preferences");
-        Ok(())
-    }
-
     pub fn set_preferences(&mut self, preferences: TimerPreferences) {
         self.preferences = preferences;
     }

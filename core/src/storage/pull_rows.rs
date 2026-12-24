@@ -49,10 +49,6 @@ impl PullRows {
         }
     }
 
-    pub fn len(&self) -> usize {
-        self.sealed.iter().map(RecordBatch::num_rows).sum::<usize>() + self.open.len()
-    }
-
     /// Hands out all rows and starts over
     pub fn take(&mut self) -> Vec<RecordBatch> {
         self.seal();
@@ -133,11 +129,11 @@ mod tests {
         rows.append(&event(Some(position)), &row(&credits));
         rows.append(&event(None), &row(&[]));
         rows.append(&event(None), &row(&credits));
-        assert_eq!((rows.sealed.len(), rows.len()), (1, 3));
+        assert_eq!((rows.sealed.len(), rows.open.len()), (1, 1));
         let open = rows.live().open.expect("the third row");
         let batches = rows.take();
         assert_eq!(batches[1], open);
-        assert_eq!(rows.len(), 0);
+        assert!(rows.live().sealed.is_empty() && rows.live().open.is_none());
 
         let first = &batches[0];
         assert_eq!(first.schema(), encounter_schema());

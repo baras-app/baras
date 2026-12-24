@@ -4,12 +4,10 @@ mod pull_rows;
 mod recorder;
 mod row_context;
 mod shield_column;
-mod writer;
 
 pub use error::StorageError;
 pub use pull_rows::LiveRows;
 pub use recorder::{FinishedPull, PullRecorder};
-pub use writer::{EncounterWriter, EventMetadata};
 
 use std::path::{Path, PathBuf};
 

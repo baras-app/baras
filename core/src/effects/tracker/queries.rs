@@ -10,7 +10,8 @@ impl EffectTracker {
         self.active_effects.values()
     }
 
-    pub fn active_effects_mut(&mut self) -> impl Iterator<Item = &mut ActiveEffect> {
+    #[cfg(test)]
+    pub(crate) fn active_effects_mut(&mut self) -> impl Iterator<Item = &mut ActiveEffect> {
         self.active_effects.values_mut()
     }
 
@@ -63,16 +64,5 @@ impl EffectTracker {
             .get(&def.id)
             .copied()
             .unwrap_or_else(|| def.uptime_icon_id())
-    }
-
-    /// By id, not name, so two NPCs sharing a name don't share icons.
-    pub fn boss_health_effects_by_target_id(&self) -> std::collections::HashMap<i64, Vec<&ActiveEffect>> {
-        let mut by_target: std::collections::HashMap<i64, Vec<&ActiveEffect>> = std::collections::HashMap::new();
-        for effect in self.active_effects.values() {
-            if effect.is_displayed() && effect.display_targets.contains(&DisplayTarget::BossHealth) {
-                by_target.entry(effect.target_entity_id).or_default().push(effect);
-            }
-        }
-        by_target
     }
 }
