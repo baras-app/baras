@@ -80,6 +80,25 @@ impl AreaResume {
         })
     }
 
+    /// For a finished log, read whole: the previous log's name and the entry lines this one never got, dated like its
+    /// first line. None when it has its own entry, or nothing in it proves the player still was there.
+    pub fn entry_before(log_path: &Path, events: &[CombatEvent]) -> Option<(String, [CombatEvent; 2])> {
+        let enters_area = |e: &CombatEvent| e.effect.type_id == effect_type_id::AREAENTERED;
+        let first = events.first().filter(|e| !enters_area(e))?;
+        let mut resume = Self::for_log(log_path)?;
+        let entry = events
+            .iter()
+            .take_while(|e| !enters_area(e))
+            .find_map(|e| resume.entry_events(e))?
+            .ok()?;
+        let entry = entry.map(|line| CombatEvent {
+            line_number: first.line_number,
+            timestamp: first.timestamp,
+            ..line
+        });
+        Some((resume.previous, entry))
+    }
+
     pub fn previous_log(&self) -> &str {
         &self.previous
     }

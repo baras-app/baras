@@ -32,12 +32,11 @@ pub use death_verdict::RecapPull;
 use std::path::Path;
 use std::sync::Arc;
 
-use datafusion::arrow::compute::concat_batches;
 use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::datasource::MemTable;
 use datafusion::prelude::*;
 
-use crate::storage::EncounterWriter;
+use crate::storage::{EncounterWriter, LiveRows};
 use column_helpers::*;
 use pre_combat::*;
 
@@ -87,27 +86,16 @@ fn shield_credits_sql(cols: &str, filter: &str) -> String {
 enum RegisteredSource {
     None,
     Parquet(std::path::PathBuf),
-    Live,
+    Live { buffer_id: u64, rows: usize },
 }
-
-struct LiveSnapshot {
-    buffer_id: u64,
-    rows: usize,
-    batches: Vec<RecordBatch>,
-}
-
-/// Each live registration appends one small batch; past this many they are merged so long fights don't
-/// degrade scans.
-const MAX_LIVE_BATCHES: usize = 64;
 
 struct QueryContextState {
     ctx: SessionContext,
     current_source: RegisteredSource,
-    live: Option<LiveSnapshot>,
 }
 
-/// A different parquet file gets a fresh SessionContext (clears DataFusion caches); live data converts
-/// only rows added since the last query.
+/// A different parquet file gets a fresh SessionContext (clears DataFusion caches); live data shares the sealed
+/// chunks and copies only the open one.
 pub struct QueryContext {
     state: tokio::sync::RwLock<QueryContextState>,
 }
@@ -131,7 +119,6 @@ impl QueryContext {
             state: tokio::sync::RwLock::new(QueryContextState {
                 ctx: create_session_context(),
                 current_source: RegisteredSource::None,
-                live: None,
             }),
         }
     }
@@ -158,7 +145,6 @@ impl QueryContext {
 
         // Fresh context: cached plans and statistics would otherwise accumulate
         state.ctx = create_session_context();
-        state.live = None;
 
         state
             .ctx
@@ -173,51 +159,36 @@ impl QueryContext {
     }
 
     pub async fn register_live(&self, writer: &EncounterWriter) -> Result<QueryContextGuard<'_>, String> {
+        self.register_live_rows(writer.live()).await
+    }
+
+    pub async fn register_live_rows(&self, rows: LiveRows<'_>) -> Result<QueryContextGuard<'_>, String> {
         let mut state = self.state.write().await;
-        Self::refresh_live(&mut state, writer)?;
+        Self::refresh_live(&mut state, rows)?;
         Ok(QueryContextGuard {
             guard: state.downgrade(),
         })
     }
 
-    fn refresh_live(state: &mut QueryContextState, writer: &EncounterWriter) -> Result<(), String> {
-        if state
-            .live
-            .as_ref()
-            .is_some_and(|live| live.buffer_id != writer.buffer_id() || live.rows > writer.len())
-        {
-            state.live = None;
-        }
-        let live = state.live.get_or_insert_with(|| LiveSnapshot {
-            buffer_id: writer.buffer_id(),
-            rows: 0,
-            batches: Vec::new(),
-        });
-
-        match writer.batch_from(live.rows) {
-            Some(batch) => {
-                live.rows = writer.len();
-                live.batches.push(batch);
-            }
-            None if live.batches.is_empty() => return Err("Live buffer is empty".into()),
-            None if state.current_source == RegisteredSource::Live => return Ok(()),
-            None => {}
-        }
-
-        let schema = live.batches[0].schema();
-        if live.batches.len() > MAX_LIVE_BATCHES {
-            let merged = concat_batches(&schema, &live.batches).map_err(|e| e.to_string())?;
-            live.batches = vec![merged];
+    fn refresh_live(state: &mut QueryContextState, live: LiveRows<'_>) -> Result<(), String> {
+        let batches: Vec<RecordBatch> = live.sealed.iter().cloned().chain(live.open).collect();
+        let source = RegisteredSource::Live {
+            buffer_id: live.buffer_id,
+            rows: batches.iter().map(RecordBatch::num_rows).sum(),
+        };
+        let schema = batches.first().ok_or("Live buffer is empty")?.schema();
+        if state.current_source == source {
+            return Ok(());
         }
 
         let _ = state.ctx.deregister_table("events");
-        let mem_table = MemTable::try_new(schema, vec![live.batches.clone()]).map_err(|e| e.to_string())?;
+        let mem_table = MemTable::try_new(schema, vec![batches]).map_err(|e| e.to_string())?;
         state
             .ctx
             .register_table("events", Arc::new(mem_table))
             .map_err(|e| e.to_string())?;
 
-        state.current_source = RegisteredSource::Live;
+        state.current_source = source;
         Ok(())
     }
 
@@ -225,7 +196,6 @@ impl QueryContext {
         let mut state = self.state.write().await;
         state.ctx = create_session_context();
         state.current_source = RegisteredSource::None;
-        state.live = None;
     }
 }
 

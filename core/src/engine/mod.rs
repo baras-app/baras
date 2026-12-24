@@ -302,7 +302,10 @@ impl Engine {
             }
             part.timers.handle_signals(&signals, encounter, now, known);
         }
-        step.signals.extend(signals);
+        match step.signals.is_empty() {
+            true => step.signals = signals,
+            false => step.signals.extend(signals),
+        }
     }
 
     /// Timers that started, ended or were canceled move phases and counters, whose signals go to the timers again.
@@ -450,6 +453,11 @@ impl Engine {
         if let Some(effects) = &mut self.effects {
             effects.set_latency(ms);
         }
+    }
+
+    /// For a finished log whose caller ran `AreaResume::entry_before` ahead of its first line
+    pub fn set_resumed_from(&mut self, previous_log: String) {
+        self.cache.resumed_from = Some(previous_log);
     }
 
     /// The player who logs, when the log does not say it (yet)
