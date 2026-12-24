@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 
 use crate::dsl::BossConfig;
 use crate::effects::DefinitionConfig;
+use crate::effects::user_overrides::FILE_VERSION;
 
 pub fn encounter_schema() -> Value {
     build::<BossConfig>(&[
@@ -26,10 +27,18 @@ pub fn encounter_schema() -> Value {
 }
 
 pub fn effect_schema() -> Value {
-    build::<DefinitionConfig>(&[
+    let mut schema = build::<DefinitionConfig>(&[
         ("EffectDefinition", "display_targets", "display_target", true),
         ("EffectDefinition", "ignore_effect_removed", "fixed_duration", true),
-    ])
+    ]);
+    // The player's own file is version 2, and an entry there may hold only what it changes in a bundled effect
+    schema["properties"]["dsl_version"] = json!({ "type": "integer", "minimum": 1 });
+    let effect = &mut schema["$defs"]["EffectDefinition"];
+    effect["properties"]["reset"] = json!({ "type": "array", "items": { "type": "string" } });
+    effect["required"] = json!(["id"]);
+    schema["if"] = json!({ "required": ["version"], "properties": { "version": { "const": FILE_VERSION } } });
+    schema["else"] = json!({ "properties": { "effect": { "items": { "required": ["name", "trigger"] } } } });
+    schema
 }
 
 /// `aliases`: (type, field, other name, whether that is an old one). Schemars leaves serde's aliases out.

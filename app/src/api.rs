@@ -1082,9 +1082,9 @@ pub async fn update_boss_is_final_boss(boss_id: &str, file_path: &str, is_final_
 
 use crate::types::EffectListItem;
 
-pub async fn get_effect_definitions() -> Option<Vec<EffectListItem>> {
-    let result = invoke("get_effect_definitions", JsValue::NULL).await;
-    from_js(result)
+pub async fn get_effect_definitions() -> Result<Vec<EffectListItem>, String> {
+    let result = try_invoke("get_effect_definitions", JsValue::NULL).await?;
+    from_js(result).ok_or_else(|| "Failed to read the effects".to_string())
 }
 
 pub async fn update_effect_definition(effect: &EffectListItem) -> Result<(), String> {

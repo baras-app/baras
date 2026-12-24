@@ -20,6 +20,7 @@ mod bundled_tests;
 
 pub use active::{ActiveEffect, EffectKey};
 pub(crate) use def_id::DefId;
+pub(crate) use definition::parse_unchecked;
 pub use definition::{
     AbilitySelector, AlertTrigger, DefinitionConfig, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition,
     EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, parse_effect_definitions,

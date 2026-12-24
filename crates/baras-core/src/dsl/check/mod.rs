@@ -6,6 +6,7 @@ mod encounters;
 mod fields;
 mod files;
 mod finding;
+mod numbers;
 mod overlay;
 mod place;
 mod problem;
@@ -21,6 +22,8 @@ use std::io;
 use std::path::Path;
 
 pub(crate) use boss::validate_boss;
+pub(crate) use files::toml_files;
+pub(crate) use numbers::{refuse_bad_bosses, refuse_bad_effects};
 pub use problem::{Level, Problem};
 #[cfg(feature = "schema")]
 pub use schema::{effect_schema, encounter_schema};

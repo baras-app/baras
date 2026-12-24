@@ -51,9 +51,14 @@ impl Definitions {
 
     pub fn effects(&self) -> Result<Effects, DefinitionsError> {
         let effects = Effects::folder(self.folder.join("effects"))?;
-        match self.user("effects") {
-            Some(user) => effects.and_folder(user),
-            None => Ok(effects),
+        let effects = match self.user("effects") {
+            Some(user) => effects.and_folder(user)?,
+            None => effects,
+        };
+        // Where BARAS keeps the player's own
+        match &self.user_folder {
+            Some(folder) if folder.join("effects.toml").is_file() => effects.and_folder(folder),
+            _ => Ok(effects),
         }
     }
 

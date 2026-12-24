@@ -4,6 +4,7 @@ use baras_types::EffectModifier;
 use chrono::NaiveDateTime;
 
 use super::ActiveEffect;
+use crate::dsl::seconds::delta;
 
 pub(super) struct ModifierAdjustment {
     pub mod_idx: usize,
@@ -38,10 +39,6 @@ impl ModifierAdjustment {
     }
 }
 
-fn secs(s: f32) -> chrono::Duration {
-    chrono::Duration::milliseconds((s * 1000.0) as i64)
-}
-
 impl ActiveEffect {
     /// Refill goes to `refill` (the effective duration); capped at `max_duration_secs` from application and never
     /// before the proc. With `revive`, an extension the log places after the proc revives a timer-expired effect.
@@ -59,13 +56,16 @@ impl ActiveEffect {
             };
             adj.at + dur
         } else if adj.adjust_duration_secs != 0.0 {
-            expires + secs(adj.adjust_duration_secs)
+            // Can fire on every hit of a log
+            expires
+                .checked_add_signed(delta(adj.adjust_duration_secs))
+                .unwrap_or(expires)
         } else {
             return;
         };
         let clamped = match adj.max_duration_secs {
             Some(max) => {
-                let cap = self.applied_at + secs(max);
+                let cap = self.applied_at + delta(max);
                 self.max_expires_at.get_or_insert(cap);
                 new_expires.min(cap)
             }

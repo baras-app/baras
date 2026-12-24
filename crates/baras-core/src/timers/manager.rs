@@ -2,13 +2,13 @@ use tracing;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
 use crate::context::{CueQueue, CueSource, FiredAlert};
 use crate::dsl::BossTimerDefinitionExt;
 use crate::dsl::LoadedBoss;
+use crate::dsl::seconds;
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::GameSignal;
 
@@ -534,7 +534,7 @@ impl TimerManager {
 
         // A mover never shows a bar: it moves the end of the listed running timers, keeping their fill
         if !def.moves_timer.is_empty() {
-            let end = timestamp + chrono::Duration::milliseconds((def.duration_secs * 1000.0) as i64);
+            let end = timestamp + seconds::delta(def.duration_secs);
             for timer in self.active_timers.values_mut() {
                 if def.moves_timer.contains(&timer.definition_id) {
                     timer.move_end(end, timestamp);
@@ -617,7 +617,7 @@ impl TimerManager {
             format_alert_text(&look.name, trigger_context.as_ref()),
             target_id,
             timestamp,
-            Duration::from_secs_f32(def.duration_secs),
+            seconds::duration(def.duration_secs),
             def.repeats,
             color,
             look.icon_ability_id,
@@ -638,8 +638,7 @@ impl TimerManager {
             timer.forecast_pending = true;
             timer.model = true;
         } else if let Some(gcds) = def.window_gcds {
-            timer.fixed_window =
-                chrono::Duration::milliseconds((gcds.max(0.0) * baras_types::BOSS_GCD_SECS * 1000.0) as i64);
+            timer.fixed_window = seconds::delta(gcds.max(0.0) * baras_types::BOSS_GCD_SECS);
         }
         self.active_timers.insert(key, timer);
 

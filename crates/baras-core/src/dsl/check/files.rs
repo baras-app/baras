@@ -8,13 +8,14 @@ use super::boss::repeated;
 use super::effects::check_effect;
 use super::fields::EFFECT_FILE;
 use super::finding::{Finding, Spot};
+use super::numbers::in_effect;
 use super::overlay::base_name;
 use super::shape::check_shape;
 use super::source::{Source, line_of};
 use super::suggest::hint;
 use super::{CheckReport, Level, Problem};
 use crate::dsl::{AreaIndex, DslError, index_areas, newer_version};
-use crate::effects::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_effect_definitions, user_overrides};
+use crate::effects::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_unchecked, user_overrides};
 
 /// The files under check and what the ones before them defined
 pub(super) struct Files {
@@ -31,14 +32,14 @@ impl Files {
     pub(super) fn new(path: &Path, bundled: Option<&Path>) -> io::Result<Self> {
         let mut checked = Vec::new();
         match std::fs::metadata(path)?.is_dir() {
-            true => collect(path, &mut checked)?,
+            true => toml_files(path, &mut checked)?,
             false => checked.push(path.to_path_buf()),
         }
         let mut bundled_files = Vec::new();
         let mut bundled_areas = AreaIndex::new();
         let mut bundled_effects = None;
         if let Some(dir) = bundled {
-            collect(dir, &mut bundled_files)?;
+            toml_files(dir, &mut bundled_files)?;
             bundled_areas = index_areas(dir).map(|(index, _)| index).unwrap_or_default();
             let effects = Some(dir.join("effects")).filter(|d| d.is_dir());
             let mut set = DefinitionSet::new();
@@ -129,7 +130,7 @@ impl Files {
             return self.newer(path, version, EFFECTS_DSL_VERSION);
         }
         self.add(check_shape(source.root(), &EFFECT_FILE), path, source);
-        let effects = match parse_effect_definitions(content) {
+        let effects = match parse_unchecked(content) {
             Ok(config) => config.effects,
             Err(DslError::Parse(e)) => return self.parse_error(path, content, &e, "invalid"),
             Err(e) => return self.file_problem(path, None, "invalid", &e.to_string()),
@@ -138,6 +139,8 @@ impl Files {
         let mut findings = duplicate_effects(&effects);
         for (i, effect) in effects.iter().enumerate() {
             findings.extend(check_effect(effect, i));
+            let bad = in_effect(effect, i);
+            findings.extend(bad.iter().map(|bad| bad.finding("the whole file is refused")));
             if let Some(other) = self.effects.get(&effect.id).filter(|p| *p != path) {
                 let message = format!("already in {}, which is the one used", other.display());
                 let spot = Spot::new(&effect.id, "effect", i).key("id");
@@ -178,6 +181,8 @@ impl Files {
             match entry.effect {
                 Ok(effect) => {
                     findings.extend(check_effect(&effect, i));
+                    let bad = in_effect(&effect, i);
+                    findings.extend(bad.iter().map(|bad| bad.finding("the effect is skipped")));
                     effects.push(effect);
                 }
                 Err(_) if !has_bundled => {
@@ -208,14 +213,14 @@ fn duplicate_effects(effects: &[EffectDefinition]) -> Vec<Finding> {
         .collect()
 }
 
-fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+pub(crate) fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
     let mut paths = std::fs::read_dir(dir)?
         .map(|entry| entry.map(|e| e.path()))
         .collect::<io::Result<Vec<_>>>()?;
     paths.sort();
     for path in paths {
         if path.is_dir() {
-            collect(&path, out)?;
+            toml_files(&path, out)?;
         } else if path.extension().is_some_and(|ext| ext == "toml") {
             out.push(path);
         }

@@ -82,7 +82,11 @@ impl Spot {
         next
     }
 
-    fn field(&self) -> String {
+    pub(super) fn item_name(&self) -> &str {
+        &self.item
+    }
+
+    pub(super) fn field(&self) -> String {
         let mut out = String::new();
         for step in &self.steps[self.item_depth..] {
             match step {

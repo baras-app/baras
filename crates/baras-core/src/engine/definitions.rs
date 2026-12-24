@@ -1,9 +1,10 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::dsl::{AreaDefinitions, AreaIndex, DslError, build_area_index, load_area_definitions};
-use crate::effects::{DefinitionSet, parse_effect_definitions};
+use crate::dsl::check::{Level, Problem};
+use crate::dsl::{AreaDefinitions, AreaIndex, DslError, index_areas, load_area_definitions, skipped_overlays};
+use crate::effects::{DefinitionSet, UserEffects, parse_effect_definitions, user_overrides};
 
 /// An area's bosses and rules by its id; asked once per entry
 pub type AreaLoader = dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync;
@@ -38,11 +39,12 @@ pub enum TimerScope {
     ForPhases,
 }
 
-/// Where bosses, phases and boss timers come from. A file that cannot be read is logged and left out.
+/// Where bosses, phases and boss timers come from. A file that cannot be read is left out: see [`Self::problems`]
 #[derive(Clone)]
 pub struct Encounters {
     pub(super) files: EncounterFiles,
     pub(super) scope: TimerScope,
+    problems: Vec<Problem>,
 }
 
 impl Encounters {
@@ -80,6 +82,7 @@ impl Encounters {
         Self {
             files,
             scope: TimerScope::default(),
+            problems: Vec::new(),
         }
     }
 
@@ -90,12 +93,23 @@ impl Encounters {
 
     fn add_folder(mut self, path: PathBuf, edits: bool) -> Result<Self, DefinitionsError> {
         let path = existing_folder(path)?;
-        let index = build_area_index(&path).map_err(DefinitionsError::Unreadable)?;
+        let (index, mut problems) = index_areas(&path).map_err(DefinitionsError::Unreadable)?;
         self.files.index.extend(index);
-        if edits {
-            self.files.user_dir = Some(path);
+        problems.extend(skipped_overlays(&self.files.index, &path, edits));
+        if edits
+            && let Some(before) = self.files.user_dir.replace(path.clone())
+            && before != path
+        {
+            problems.extend(skipped_overlays(&self.files.index, &before, false));
         }
+        problems.iter().for_each(Problem::log);
+        self.problems.extend(problems);
         Ok(self)
+    }
+
+    /// The files in the folders that are not used, or that replace another one, and why
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
     }
 
     pub fn scope(self, scope: TimerScope) -> Self {
@@ -138,10 +152,11 @@ impl EncounterFiles {
 // Effects
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Where effects come from
+/// Where effects come from. A file that cannot be read is left out: see [`Self::problems`]
 #[derive(Clone, Default)]
 pub struct Effects {
     definitions: DefinitionSet,
+    problems: Vec<Problem>,
 }
 
 impl Effects {
@@ -172,18 +187,52 @@ impl Effects {
     }
 
     pub fn definitions(definitions: DefinitionSet) -> Self {
-        Self { definitions }
+        Self {
+            definitions,
+            ..Self::default()
+        }
     }
 
-    /// Your own on top: a definition replaces the one with its id
+    /// Your own on top: a definition replaces the one with its id. In `effects.toml`, the file BARAS keeps the player's
+    /// own in, an entry holds only what it changes. Writes nothing
     pub fn and_folder(mut self, path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
+        let folder = existing_folder(path.into())?;
         let mut added = DefinitionSet::new();
-        added.add_from_dir(&existing_folder(path.into())?);
+        self.problems.extend(added.add_from_dir(&folder));
         self.definitions.add_definitions(added.iter().cloned().collect(), true);
+        self.add_user_file(&folder.join(user_overrides::FILE_NAME));
         Ok(self)
+    }
+
+    fn add_user_file(&mut self, path: &Path) {
+        let problems: Vec<Problem> = match UserEffects::read(path, &self.definitions) {
+            Ok(user) => {
+                let (effects, skipped) = user.resolve_with_skipped(&self.definitions);
+                self.definitions.add_definitions(effects, true);
+                skipped
+                    .into_iter()
+                    .map(|(item, reason)| Problem {
+                        item,
+                        ..Problem::of_file(path, Level::Error, "invalid", format!("skipped, {reason}"))
+                    })
+                    .collect()
+            }
+            Err(e) => vec![Problem::of_file(path, Level::Error, "unreadable", e.to_string())],
+        };
+        problems.iter().for_each(Problem::log);
+        self.problems.extend(problems);
+    }
+
+    /// The files in the folders, and the entries of an `effects.toml`, that are not used and why
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
     }
 
     pub(super) fn into_definitions(self) -> DefinitionSet {
         self.definitions
     }
 }
+
+#[cfg(test)]
+#[path = "definitions_tests.rs"]
+mod tests;
