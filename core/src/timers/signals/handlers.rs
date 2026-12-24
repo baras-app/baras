@@ -174,6 +174,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             target_id,
             target_entity_type,
             target_name,
+            target_npc_id,
             timestamp,
             ..
         } => {
@@ -190,7 +191,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                 id: *target_id,
                 entity_type: *target_entity_type,
                 name: *target_name,
-                npc_id: 0,
+                npc_id: *target_npc_id,
                 pos: ctx.position_of(*target_id),
             };
             let matches = |t: &TimerTrigger| {
