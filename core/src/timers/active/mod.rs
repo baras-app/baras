@@ -219,11 +219,6 @@ impl ActiveTimer {
         self.display_targets.contains(&target)
     }
 
-    /// `show_at_secs` 0 = always
-    pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
-        show_at_secs <= 0.0 || remaining <= show_at_secs
-    }
-
     pub(crate) fn can_repeat(&self) -> bool {
         self.max_repeats > 0 && self.repeat_count < self.max_repeats
     }

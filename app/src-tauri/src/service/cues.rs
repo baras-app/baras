@@ -2,12 +2,12 @@ use super::OverlayUpdate;
 use crate::audio::{AudioEvent, AudioSender};
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
-use baras_core::timers::Cue;
+use baras_core::timers::{Cue, CueKind};
 use chrono::NaiveDateTime;
 use std::sync::Arc;
 
-/// Live mode only. Timer countdown numbers are only spoken in combat.
-pub(super) async fn take_cues(shared: &Arc<SharedState>, in_combat: bool) -> (Vec<Cue>, bool) {
+/// Live mode only
+pub(super) async fn take_cues(shared: &Arc<SharedState>) -> (Vec<Cue>, bool) {
     let session_guard = shared.session.read().await;
     let Some(session) = session_guard.as_ref() else {
         return (Vec::new(), false);
@@ -16,7 +16,7 @@ pub(super) async fn take_cues(shared: &Arc<SharedState>, in_combat: bool) -> (Ve
 
     let mut cues = Vec::new();
     if let Some(timers) = session.timer_manager() {
-        cues = timers.locked().take_cues(in_combat);
+        cues = timers.locked().take_cues();
     }
     let mut effect_audio_pending = false;
     if let Some(effects) = session.effect_tracker() {
@@ -27,27 +27,24 @@ pub(super) async fn take_cues(shared: &Arc<SharedState>, in_combat: bool) -> (Ve
     (cues, effect_audio_pending)
 }
 
-/// Alerts at or before `stale_cutoff` come from lines read before tailing began: they stay quiet.
+/// Cues at or before `stale_cutoff` come from lines read before tailing began: they stay quiet.
 pub(super) fn dispatch(
     cues: Vec<Cue>,
     stale_cutoff: NaiveDateTime,
     audio_tx: &AudioSender,
     overlay_tx: &mailbox::Sender<OverlayUpdate>,
 ) {
+    let (numbers, others): (Vec<Cue>, Vec<Cue>) = cues
+        .into_iter()
+        .filter(|cue| cue.time > stale_cutoff)
+        .partition(|cue| matches!(cue.kind, CueKind::Countdown { .. }));
     let mut texts = Vec::new();
-    for cue in cues {
-        if let Cue::Alert(alert) = &cue
-            && alert.timestamp <= stale_cutoff
-        {
-            continue;
-        }
+    for cue in numbers.into_iter().chain(others) {
         if let Some(event) = AudioEvent::of(&cue) {
             let _ = audio_tx.try_send(event);
         }
-        if let Cue::Alert(alert) = cue
-            && alert.alert_text_enabled
-        {
-            texts.push(alert);
+        if matches!(cue.kind, CueKind::Text(_)) {
+            texts.push(cue);
         }
     }
     if !texts.is_empty() {

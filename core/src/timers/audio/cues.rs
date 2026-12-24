@@ -3,7 +3,14 @@
 use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
+use crate::encounter::{CombatEncounter, EncounterState};
 use crate::timers::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager, TriggerContext};
+
+pub(in crate::timers) struct SpokenNumber {
+    pub id: String,
+    pub seconds: u8,
+    pub voice: String,
+}
 
 pub(in crate::timers) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> String {
     match ctx {
@@ -48,31 +55,39 @@ impl ActiveTimer {
 }
 
 impl TimerManager {
-    /// Each cue comes once.
-    pub fn take_cues(&mut self, countdowns: bool) -> Vec<Cue> {
-        let mut alerts = self.take_fired_alerts();
-        let Some(now) = self.interpolated_game_time() else {
-            return alerts.into_iter().map(Cue::Alert).collect();
-        };
-        alerts.extend(self.offset_sounds(now));
-        let numbers = if countdowns { self.countdowns(now) } else { Vec::new() };
-        numbers.into_iter().chain(alerts.into_iter().map(Cue::Alert)).collect()
+    /// Everything due since the last call. Asking changes no timer: cues are made on ticks and log lines
+    pub fn take_cues(&mut self) -> Vec<Cue> {
+        self.cues.take()
     }
 
-    fn countdowns(&mut self, interp_time: NaiveDateTime) -> Vec<Cue> {
+    /// Off the bars as shown at `now`. A number said here locks its bar (`follow_forecast`)
+    pub(in crate::timers) fn cue_running_bars(&mut self, now: NaiveDateTime, encounter: &CombatEncounter) {
+        if self.active_timers.is_empty() {
+            return;
+        }
+        let sounds = self.offset_sounds(now);
+        self.cues.extend(sounds);
+        if self.speaks_numbers && encounter.lifecycle.state == EncounterState::InCombat {
+            for number in self.countdowns(now) {
+                self.cues.count(number.id, number.seconds, number.voice, now);
+            }
+        }
+    }
+
+    fn countdowns(&mut self, interp_time: NaiveDateTime) -> Vec<SpokenNumber> {
         let mut due: Vec<_> = self
             .active_timers
             .iter_mut()
             .filter(|(_, timer)| timer.speaks())
             .filter_map(|(key, timer)| {
                 let remaining = timer.shown_remaining_secs(interp_time);
-                let secs = timer.cue.countdown_due(timer.countdown_start, remaining)?;
+                let seconds = timer.cue.countdown_due(timer.countdown_start, remaining)?;
                 Some((
                     CountdownOwner::Bar(key.clone()),
                     timer.shown_end(),
-                    Cue::Countdown {
-                        name: timer.name.clone(),
-                        seconds: secs,
+                    SpokenNumber {
+                        id: timer.definition_id.clone(),
+                        seconds,
                         voice: timer.countdown_voice.clone(),
                     },
                 ))
@@ -83,10 +98,7 @@ impl TimerManager {
         due.sort_by_key(|(owner, end, _)| (matches!(owner, CountdownOwner::Bar(_)), *end));
         let mut countdowns = Vec::new();
         for (owner, _, number) in due {
-            let Cue::Countdown { seconds, .. } = number else {
-                continue;
-            };
-            if self.countdown_turn.admit(&owner, seconds, interp_time) {
+            if self.countdown_turn.admit(&owner, number.seconds, interp_time) {
                 countdowns.push(number);
                 continue;
             }
@@ -139,10 +151,10 @@ impl TimerManager {
             if remaining > window {
                 continue;
             }
-            self.fired_alerts.push(FiredAlert {
+            self.cues.push(FiredAlert {
                 alert_text_enabled: true,
                 remaining_secs: Some(remaining),
-                ..timer.alert(format!("{} ({:.1})", timer.alert_line(), remaining), current_time)
+                ..timer.alert(timer.alert_line(), current_time)
             });
         }
     }
@@ -170,7 +182,7 @@ impl TimerManager {
                     audio_file: t.audio_file.clone(),
                     ..t.alert(t.alert_line(), now)
                 };
-                self.fired_alerts.push(alert);
+                self.cues.push(alert);
             }
         }
     }

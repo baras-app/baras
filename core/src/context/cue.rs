@@ -4,19 +4,50 @@
 
 use chrono::NaiveDateTime;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CueSource {
+    Timer,
+    Effect,
+}
+
+/// One thing to play or show, once
 #[derive(Debug, Clone)]
-pub enum Cue {
-    /// Voice-pack number for the seconds left
-    Countdown {
-        name: String,
-        seconds: u8,
-        voice: String,
-    },
-    Alert(FiredAlert),
+pub struct Cue {
+    pub source: CueSource,
+    /// Definition id
+    pub id: String,
+    pub time: NaiveDateTime,
+    pub kind: CueKind,
+    /// Never blank, whatever the kind
+    pub speech: String,
 }
 
 #[derive(Debug, Clone)]
-pub struct FiredAlert {
+pub enum CueKind {
+    /// Seconds left, said by a voice pack
+    Countdown {
+        seconds: u8,
+        voice: String,
+    },
+    /// Relative path; without one the speech is spoken
+    Sound {
+        file: Option<String>,
+    },
+    Text(AlertText),
+}
+
+#[derive(Debug, Clone)]
+pub struct AlertText {
+    pub text: String,
+    pub color: Option<[u8; 4]>,
+    pub icon_ability_id: Option<u64>,
+    /// Countdown alerts come again every tick under the same id; shown until this runs out
+    pub remaining_secs: Option<f32>,
+}
+
+/// An alert that may show, sound or both
+#[derive(Debug, Clone)]
+pub(crate) struct FiredAlert {
     pub id: String,
     pub name: String,
     pub text: String,
@@ -24,11 +55,81 @@ pub struct FiredAlert {
     pub timestamp: NaiveDateTime,
     pub alert_text_enabled: bool,
     pub audio_enabled: bool,
-    /// Relative path; without one the text is spoken
     pub audio_file: Option<String>,
     pub icon_ability_id: Option<u64>,
-    /// Countdown alerts: seconds until the overlay auto-suppresses it (no fade)
     pub remaining_secs: Option<f32>,
+}
+
+#[derive(Debug)]
+pub(crate) struct CueQueue {
+    source: CueSource,
+    cues: Vec<Cue>,
+}
+
+impl CueQueue {
+    pub fn new(source: CueSource) -> Self {
+        Self {
+            source,
+            cues: Vec::new(),
+        }
+    }
+
+    pub fn push(&mut self, alert: FiredAlert) {
+        let speech = [&alert.text, &alert.name, &alert.id]
+            .into_iter()
+            .find(|s| !s.trim().is_empty())
+            .cloned()
+            .unwrap_or_default();
+        let source = self.source;
+        let cue = |kind| Cue {
+            source,
+            id: alert.id.clone(),
+            time: alert.timestamp,
+            kind,
+            speech: speech.clone(),
+        };
+        if alert.audio_enabled {
+            self.cues.push(cue(CueKind::Sound {
+                file: alert.audio_file.clone(),
+            }));
+        }
+        if alert.alert_text_enabled {
+            let text = match alert.remaining_secs {
+                Some(left) => format!("{} ({left:.1})", alert.text),
+                None => alert.text.clone(),
+            };
+            self.cues.push(cue(CueKind::Text(AlertText {
+                text,
+                color: alert.color,
+                icon_ability_id: alert.icon_ability_id,
+                remaining_secs: alert.remaining_secs,
+            })));
+        }
+    }
+
+    pub fn extend(&mut self, alerts: impl IntoIterator<Item = FiredAlert>) {
+        for alert in alerts {
+            self.push(alert);
+        }
+    }
+
+    pub fn count(&mut self, id: String, seconds: u8, voice: String, time: NaiveDateTime) {
+        self.cues.push(Cue {
+            source: self.source,
+            id,
+            time,
+            kind: CueKind::Countdown { seconds, voice },
+            speech: seconds.to_string(),
+        });
+    }
+
+    pub fn take(&mut self) -> Vec<Cue> {
+        std::mem::take(&mut self.cues)
+    }
+
+    pub fn clear(&mut self) {
+        self.cues.clear();
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -61,7 +61,7 @@ impl EffectTracker {
             }
 
             if def.is_alert {
-                self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
+                self.cues.push(alerts::instant(def, timestamp, names, 1));
                 continue;
             }
 
@@ -84,6 +84,7 @@ impl EffectTracker {
             } else {
                 (source_id, if on_raid_frames { source_name } else { target_name })
             };
+            let cast_target_id = (!on_target && !on_raid_frames).then_some(target_id);
             let names = LogNames {
                 target: holder_name,
                 ..names
@@ -106,11 +107,12 @@ impl EffectTracker {
                     existing.target_name = holder_name;
                     existing.set_display_template(def.display_text());
                 }
+                existing.cast_target_id = cast_target_id;
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 // Caster-held effects keep the cast target as their displayed name
-                let effect = ActiveEffect::from_definition(
+                let mut effect = ActiveEffect::from_definition(
                     def,
                     ability_id as u64,
                     (source_id, holder_id),
@@ -118,9 +120,10 @@ impl EffectTracker {
                     timestamp,
                     duration,
                 );
+                effect.cast_target_id = cast_target_id;
                 self.active_effects.insert(key, effect);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             }
 
             // Same raid-frame registration rule as a logged application
@@ -189,7 +192,7 @@ impl EffectTracker {
             }
 
             if def.is_alert {
-                self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
+                self.cues.push(alerts::instant(def, timestamp, names, 1));
                 continue;
             }
 
@@ -204,7 +207,7 @@ impl EffectTracker {
 
                 existing.refresh(timestamp, duration);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
                 let effect = ActiveEffect::from_definition(
                     def,
@@ -216,7 +219,7 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             }
         }
     }

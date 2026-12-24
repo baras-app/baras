@@ -1,10 +1,10 @@
-use super::effect_data::calculate_base_remaining_secs;
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::DisplayTarget;
 use baras_core::context::resolve;
+use baras_core::effects::tracker::EffectView;
 use baras_core::game_data::{Discipline, Role};
-use baras_core::{ActiveEffect, DisplayTarget};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -127,8 +127,6 @@ pub(crate) async fn build_raid_frame_data(
         return None;
     }
 
-    let interp_time = tracker.interpolated_game_time();
-
     let local_player_id = session.session_cache.as_ref().map(|c| c.player.id).unwrap_or(0);
 
     // These just received an effect from the local player; try_register rejects duplicates
@@ -153,29 +151,14 @@ pub(crate) async fn build_raid_frame_data(
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
-    for effect in tracker.active_effects() {
-        if !effect.display_targets.contains(&DisplayTarget::RaidFrames)
-            || effect.is_removed()
-            || effect.is_timer_expired()
-        {
-            continue;
-        }
-
-        let target_id = effect.target_entity_id;
-
-        if registry.is_registered(target_id) {
-            let show_single_stack = tracker
-                .definition(&effect.definition_id)
-                .is_some_and(|d| d.show_single_stack);
-            effects_by_target
-                .entry(target_id)
-                .or_default()
-                .push(convert_to_raid_effect(
-                    effect,
-                    icon_cache,
-                    interp_time,
-                    show_single_stack,
-                ));
+    if let Some(now) = tracker.interpolated_game_time() {
+        for effect in tracker.views_on(DisplayTarget::RaidFrames, now) {
+            if registry.is_registered(effect.holder.id) {
+                effects_by_target
+                    .entry(effect.holder.id)
+                    .or_default()
+                    .push(convert_to_raid_effect(&effect, icon_cache, now));
+            }
         }
     }
 
@@ -223,31 +206,28 @@ pub(crate) async fn build_raid_frame_data(
 /// Remaining seconds from interpolated game time, then a monotonic `Instant` expiry for the
 /// overlay's own countdown rendering.
 fn convert_to_raid_effect(
-    effect: &ActiveEffect,
+    effect: &EffectView,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
-    interp_time: Option<chrono::NaiveDateTime>,
-    show_single_stack: bool,
+    now: chrono::NaiveDateTime,
 ) -> RaidEffect {
-    let charges = if show_single_stack {
+    let charges = if effect.show_single_stack {
         effect.stacks.max(1)
     } else {
         effect.stacks
     };
-    let mut raid_effect = RaidEffect::new(effect.game_effect_id, effect.name.clone())
+    let mut raid_effect = RaidEffect::new(effect.game_id, effect.name)
         .with_charges(charges)
-        .with_show_single_stack(show_single_stack)
+        .with_show_single_stack(effect.show_single_stack)
         .with_color_rgba(effect.color)
         .with_show_icon(effect.show_icon);
 
-    // Base duration only: the cooldown ready-state tail is a cooldowns-overlay concept
-    if let Some(dur) = effect.duration {
-        let remaining_secs = calculate_base_remaining_secs(effect, interp_time).unwrap_or(0.0);
-        if remaining_secs > 0.0 {
-            let base_dur = dur.saturating_sub(std::time::Duration::from_secs_f32(effect.cooldown_ready_secs));
-            let remaining_dur = std::time::Duration::from_secs_f32(remaining_secs);
-            let expires_at = std::time::Instant::now() + remaining_dur;
-            raid_effect = raid_effect.with_duration(base_dur).with_expiry(expires_at);
-        }
+    // Without the ready state, a cooldowns-overlay concept
+    if let (Some(total), Some(remaining)) = (effect.total_secs, effect.remaining(now))
+        && remaining > 0.0
+    {
+        raid_effect = raid_effect
+            .with_duration(std::time::Duration::from_secs_f32(total))
+            .with_expiry(std::time::Instant::now() + std::time::Duration::from_secs_f32(remaining));
     }
 
     if let Some(cache) = icon_cache

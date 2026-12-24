@@ -4,7 +4,7 @@ use std::time::Duration;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::{GameClock, IStr};
+use crate::context::{Cue, CueQueue, CueSource, GameClock, IStr};
 use crate::encounter::{CombatEncounter, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
 use crate::signal_processor::{GameSignal, SignalHandler};
@@ -22,6 +22,7 @@ use super::{
 
 mod apply;
 mod cast;
+mod cues;
 mod deferred_refresh;
 mod filters;
 mod modifiers;
@@ -30,8 +31,10 @@ mod queries;
 mod refresh;
 mod signal;
 mod tick;
+mod view;
 
 use pending::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
+pub use view::{EffectState, EffectView, ViewEntity};
 
 /// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
 /// timer is a heuristic and the in-game buff may outlast it. `EffectRemoved` removes immediately.
@@ -81,7 +84,7 @@ pub struct EffectTracker {
 
     pending_dot_refresh: Option<PendingDotRefresh>,
 
-    fired_alerts: Vec<FiredAlert>,
+    cues: CueQueue,
 
     current_targets: HashMap<i64, (i64, IStr, EntityType)>,
 
@@ -120,15 +123,12 @@ impl EffectTracker {
             pending_aoe_refresh: None,
             aoe_collecting: None,
             pending_dot_refresh: None,
-            fired_alerts: Vec::new(),
+            cues: CueQueue::new(CueSource::Effect),
             current_targets: HashMap::new(),
             last_seen_charges: HashMap::new(),
             uptime_last_icons: HashMap::new(),
             last_area_id: None,
         }
-    }
-    pub fn take_fired_alerts(&mut self) -> Vec<FiredAlert> {
-        std::mem::take(&mut self.fired_alerts)
     }
     pub fn set_player_context(&mut self, player_id: i64, discipline_id: i64) {
         self.local_player_id = Some(player_id);

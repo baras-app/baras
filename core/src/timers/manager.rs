@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
-use crate::context::{FiredAlert, GameClock};
+use crate::context::{CueQueue, CueSource, FiredAlert, GameClock};
 use crate::dsl::BossTimerDefinitionExt;
 use crate::dsl::LoadedBoss;
 use crate::game_data::{Difficulty, Discipline, Role};
@@ -41,7 +41,8 @@ pub struct TimerManager {
 
     /// Countdown timers with duration > 0
     pub(super) active_timers: HashMap<TimerKey, ActiveTimer>,
-    pub(super) fired_alerts: Vec<FiredAlert>,
+    pub(super) cues: CueQueue,
+    pub(super) speaks_numbers: bool,
 
     /// `expired` is cleared by `process_expirations`, the rest per signal, so chain triggers within a signal see only
     /// that signal's events.
@@ -114,6 +115,12 @@ impl TimerManager {
         self
     }
 
+    /// For the replay: a spoken number locks a dynamic bar, and a replay speaks none
+    pub(crate) fn without_spoken_numbers(mut self) -> Self {
+        self.speaks_numbers = false;
+        self
+    }
+
     /// For the replay to tell model removals from cancels
     pub(crate) fn with_model_removals(mut self) -> Self {
         self.model_removals = Some(Vec::new());
@@ -147,7 +154,8 @@ impl TimerManager {
             board: None,
             board_enabled: false,
             cast_unmodelled: false,
-            fired_alerts: Vec::new(),
+            cues: CueQueue::new(CueSource::Timer),
+            speaks_numbers: true,
             signal_events: TimerEvents::default(),
             batch_events: TimerEvents::default(),
             last_fired: HashMap::new(),
@@ -450,6 +458,8 @@ impl TimerManager {
             self.follow_chains(interp_time, ts, encounter);
 
             self.batch_events.drain_from(&mut self.signal_events);
+
+            self.cue_running_bars(interp_time, encounter);
         }
     }
 
@@ -481,10 +491,6 @@ impl TimerManager {
             }
         }
         snapshot
-    }
-
-    pub fn take_fired_alerts(&mut self) -> Vec<FiredAlert> {
-        std::mem::take(&mut self.fired_alerts)
     }
 
     pub fn signal_events(&self) -> &TimerEvents {
@@ -567,7 +573,7 @@ impl TimerManager {
             } else {
                 (false, None)
             };
-            self.fired_alerts.push(FiredAlert {
+            self.cues.push(FiredAlert {
                 id: def.id.clone(),
                 name: look.name.clone(),
                 text,
@@ -827,7 +833,7 @@ impl TimerManager {
                 let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
 
                 if should_fire_audio || should_fire_expire_alert {
-                    self.fired_alerts.push(FiredAlert {
+                    self.cues.push(FiredAlert {
                         alert_text_enabled: should_fire_expire_alert,
                         audio_enabled: should_fire_audio,
                         audio_file: if block_sound {
@@ -1000,7 +1006,7 @@ impl TimerManager {
             }
             if alert.audio_enabled || alert.alert_text_enabled {
                 alert.text = format_alert_text(&alert.text, context.as_ref());
-                self.fired_alerts.push(alert);
+                self.cues.push(alert);
             }
         }
         self.group_ties();
@@ -1129,6 +1135,9 @@ impl SignalHandler for TimerManager {
             self.handle_signal(signal, encounter);
             self.batch_events.drain_from(&mut self.signal_events);
         }
+        if let Some(now) = self.interpolated_game_time() {
+            self.cue_running_bars(now, encounter);
+        }
     }
 
     fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
@@ -1177,7 +1186,7 @@ impl SignalHandler for TimerManager {
         // ─── Encounter change detection ────────────────────────────────────────
         if self.active_encounter_id != Some(encounter.id) {
             self.active_timers.clear();
-            self.fired_alerts.clear();
+            self.cues.clear();
             self.last_fired.clear();
             self.combat_time_started.clear();
             self.active_encounter_id = Some(encounter.id);

@@ -14,16 +14,6 @@ impl EffectTracker {
         self.active_effects.values_mut()
     }
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // Categorized Output Methods (by DisplayTarget)
-    // ─────────────────────────────────────────────────────────────────────────────
-
-    pub fn effects_on(&self, target: DisplayTarget) -> impl Iterator<Item = &ActiveEffect> {
-        self.active_effects
-            .values()
-            .filter(move |e| e.is_displayed() && e.display_targets.contains(&target))
-    }
-
     /// Fail-closed: empty until the local discipline is known, so placeholders never show for the wrong class.
     pub fn uptime_definitions(&self, target: DisplayTarget) -> Vec<&EffectDefinition> {
         let Some(discipline) = self.local_player_discipline.as_ref() else {
@@ -67,26 +57,12 @@ impl EffectTracker {
         self.uptime_last_icons.clear();
     }
 
-    pub fn definition(&self, id: &str) -> Option<&EffectDefinition> {
-        self.definitions.get(id)
-    }
-
     /// Last-activated icon this session, else the definition's static fallback.
     pub fn uptime_placeholder_icon(&self, def: &EffectDefinition) -> u64 {
         self.uptime_last_icons
             .get(&def.id)
             .copied()
             .unwrap_or_else(|| def.uptime_icon_id())
-    }
-
-    pub fn dot_tracker_effects(&self) -> std::collections::HashMap<i64, Vec<&ActiveEffect>> {
-        let mut by_target: std::collections::HashMap<i64, Vec<&ActiveEffect>> = std::collections::HashMap::new();
-        for effect in self.active_effects.values() {
-            if effect.is_displayed() && effect.display_targets.contains(&DisplayTarget::DotTracker) {
-                by_target.entry(effect.target_entity_id).or_default().push(effect);
-            }
-        }
-        by_target
     }
 
     /// By id, not name, so two NPCs sharing a name don't share icons.

@@ -3,7 +3,7 @@ use chrono::Local;
 use super::definition::EffectDefinition;
 use super::{DefinitionSet, EffectTracker};
 use crate::combat_log::EntityType;
-use crate::context::empty_istr;
+use crate::context::{Cue, CueKind, empty_istr};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
 use crate::signal_processor::{GameSignal, SignalHandler};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
@@ -101,6 +101,25 @@ fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -
     }
 }
 
+fn shown(cues: &[Cue]) -> Vec<&str> {
+    cues.iter()
+        .filter_map(|cue| match &cue.kind {
+            CueKind::Text(alert) => Some(alert.text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// (speech, file) of each sound
+fn heard(cues: &[Cue]) -> Vec<(&str, Option<&str>)> {
+    cues.iter()
+        .filter_map(|cue| match &cue.kind {
+            CueKind::Sound { file } => Some((cue.speech.as_str(), file.as_deref())),
+            _ => None,
+        })
+        .collect()
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Instant Alert: EffectApplied trigger
 // ─────────────────────────────────────────────────────────────────────────────
@@ -126,10 +145,7 @@ fn test_instant_alert_effect_applied_fires_alert_no_active_effect() {
 
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1, "Expected 1 fired alert");
-    assert_eq!(alerts[0].text, "Danger!");
-    assert!(alerts[0].alert_text_enabled);
+    assert_eq!(shown(&tracker.take_cues()), ["Danger!"]);
 
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 0, "Instant alert should not create active effect");
@@ -156,12 +172,9 @@ fn test_instant_alert_no_text_when_alert_text_is_none() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
 
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1);
-    assert_eq!(alerts[0].text, "My Alert Name");
-    assert!(!alerts[0].alert_text_enabled, "No text overlay when alert_text is None");
-    assert!(alerts[0].audio_enabled);
-    assert_eq!(alerts[0].audio_file.as_deref(), Some("beep.mp3"));
+    let cues = tracker.take_cues();
+    assert!(shown(&cues).is_empty(), "No text overlay when alert_text is None");
+    assert_eq!(heard(&cues), [("My Alert Name", Some("beep.mp3"))]);
 }
 
 #[test]
@@ -185,10 +198,9 @@ fn test_instant_alert_carries_audio_config() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
 
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1);
-    assert!(alerts[0].audio_enabled);
-    assert_eq!(alerts[0].audio_file.as_deref(), Some("warning.mp3"));
+    let cues = tracker.take_cues();
+    assert_eq!(shown(&cues), ["Watch out!"]);
+    assert_eq!(heard(&cues), [("Watch out!", Some("warning.mp3"))]);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -214,9 +226,7 @@ fn test_instant_alert_ability_cast_fires_alert_no_active_effect() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
 
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1, "Expected 1 fired alert for ability cast");
-    assert_eq!(alerts[0].text, "Ability fired!");
+    assert_eq!(shown(&tracker.take_cues()), ["Ability fired!"]);
 
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 0, "Instant alert should not create active effect");
@@ -246,8 +256,7 @@ fn test_non_instant_effect_creates_active_effect() {
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 1, "Normal effect should create an active effect");
 
-    let alerts = tracker.take_fired_alerts();
-    assert!(alerts.is_empty(), "No alert expected for alert_on=None");
+    assert!(tracker.take_cues().is_empty(), "No alert expected for alert_on=None");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -276,9 +285,7 @@ fn test_on_apply_alert_fires_for_ability_cast_trigger() {
     let active_count = tracker.active_effects().count();
     assert_eq!(active_count, 1, "Should create active effect");
 
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1, "Expected OnApply alert for ability cast trigger");
-    assert_eq!(alerts[0].text, "Proc activated!");
+    assert_eq!(shown(&tracker.take_cues()), ["Proc activated!"]);
 }
 
 fn voiced_effect(name: &str, duration_secs: f32, offset: u8, file: Option<&str>) -> EffectDefinition {
@@ -306,21 +313,18 @@ fn test_effect_offset_without_file_speaks_the_name() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    let early = tracker.take_audio_at(ts + chrono::Duration::seconds(6));
-    assert!(early.is_empty(), "remaining 4s is still outside a 3s offset");
-
-    let due = tracker.take_audio_at(ts + chrono::Duration::milliseconds(7500));
-    let [crate::context::Cue::Alert(sound)] = &due[..] else {
-        panic!("one sound, got {due:?}");
-    };
-    assert!(sound.audio_enabled && !sound.alert_text_enabled);
-    assert_eq!((sound.text.as_str(), sound.audio_file.clone()), ("Kolto Residue", None));
+    tracker.tick_at(ts + chrono::Duration::seconds(6));
     assert!(
-        tracker
-            .take_audio_at(ts + chrono::Duration::milliseconds(7600))
-            .is_empty(),
-        "the offset cue plays once"
+        tracker.take_cues().is_empty(),
+        "remaining 4s is still outside a 3s offset"
     );
+
+    tracker.tick_at(ts + chrono::Duration::milliseconds(7500));
+    let due = tracker.take_cues();
+    assert!(shown(&due).is_empty());
+    assert_eq!(heard(&due), [("Kolto Residue", None)]);
+    tracker.tick_at(ts + chrono::Duration::milliseconds(7600));
+    assert!(tracker.take_cues().is_empty(), "the offset cue plays once");
 }
 
 #[test]
@@ -329,18 +333,15 @@ fn test_effect_expiration_without_file_speaks_the_name() {
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
-    assert!(tracker.take_fired_alerts().is_empty());
+    assert!(tracker.take_cues().is_empty());
 
     tracker.tick_at(ts + chrono::Duration::seconds(10));
-    let alerts = tracker.take_fired_alerts();
-    assert_eq!(alerts.len(), 1);
-    assert!(!alerts[0].alert_text_enabled);
-    assert!(alerts[0].audio_enabled);
-    assert_eq!(alerts[0].audio_file, None);
-    assert_eq!(alerts[0].text, "Static Barrier");
+    let cues = tracker.take_cues();
+    assert!(shown(&cues).is_empty());
+    assert_eq!(heard(&cues), [("Static Barrier", None)]);
 
     tracker.tick_at(ts + chrono::Duration::seconds(11));
-    assert!(tracker.take_fired_alerts().is_empty(), "expiration audio plays once");
+    assert!(tracker.take_cues().is_empty(), "expiration audio plays once");
 }
 
 #[test]
@@ -375,10 +376,7 @@ fn test_effects_from_an_old_log_are_dropped_quietly() {
     let now = tracker.interpolated_game_time().unwrap();
     let left = tracker.active_effects().find_map(|e| e.remaining_secs(now)).unwrap();
     assert!((359.0..=360.0).contains(&left), "4 of 10 minutes are gone, got {left}");
-    assert!(
-        tracker.take_fired_alerts().is_empty(),
-        "no expiration audio for a stale effect"
-    );
+    assert!(tracker.take_cues().is_empty(), "no expiration audio for a stale effect");
 
     // Session timed out: effects with no duration go too
     let tracker = open(21);
@@ -392,15 +390,10 @@ fn test_effect_offset_keeps_a_configured_file() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    let due = tracker.take_audio_at(ts + chrono::Duration::seconds(8));
-    let [crate::context::Cue::Alert(sound)] = &due[..] else {
-        panic!("one sound, got {due:?}");
-    };
-    assert!(sound.audio_enabled && !sound.alert_text_enabled);
-    assert_eq!(
-        (sound.text.as_str(), sound.audio_file.clone()),
-        ("Beep", Some("sounds/Alert.mp3".to_string()))
-    );
+    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    let due = tracker.take_cues();
+    assert!(shown(&due).is_empty());
+    assert_eq!(heard(&due), [("Beep", Some("sounds/Alert.mp3"))]);
 }
 
 #[test]
@@ -411,9 +404,10 @@ fn test_disabled_effect_audio_stays_silent() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    assert!(tracker.take_audio_at(ts + chrono::Duration::seconds(8)).is_empty());
+    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    assert!(tracker.take_cues().is_empty());
     tracker.tick_at(ts + chrono::Duration::seconds(10));
-    assert!(tracker.take_fired_alerts().is_empty());
+    assert!(tracker.take_cues().is_empty());
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1899,6 +1893,39 @@ fn test_logged_apply_clears_deferred_refresh() {
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(311)), &idle());
     assert_eq!(expires_at(&tracker, b), b_expiry, "B must not get a phantom refresh");
     assert_eq!(expires_at(&tracker, a), s(305) + chrono::Duration::seconds(30));
+}
+
+#[test]
+fn test_view_tells_the_holder_from_the_cast_target() {
+    let mut def = make_effect(
+        "resurgence",
+        "Resurgence",
+        Trigger::AbilityCast {
+            abilities: vec![crate::dsl::AbilitySelector::Id(99999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(15.0),
+    );
+    def.display_targets = vec![super::definition::DisplayTarget::EffectsA];
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);
+    if let GameSignal::AbilityActivated {
+        source_name,
+        target_name,
+        ..
+    } = &mut cast
+    {
+        *source_name = crate::context::intern("Healer");
+        *target_name = crate::context::intern("Tank");
+    }
+    tracker.handle_signal(&cast, &idle());
+
+    let view = tracker.views(ts).next().expect("the effect is shown");
+    assert_eq!((view.holder.id, view.holder.name()), (1, "Healer"));
+    assert_eq!((view.target.id, view.target.name()), (20, "Tank"));
 }
 
 fn idle() -> crate::encounter::CombatEncounter {

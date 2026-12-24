@@ -160,7 +160,7 @@ impl EffectTracker {
             }
         }
 
-        self.fired_alerts.extend(pending_alerts);
+        self.cues.extend(pending_alerts);
 
         // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
         // zone-in) must not claim a slot. Players only.
@@ -256,7 +256,7 @@ impl EffectTracker {
                 }
             } else if def.is_effect_removed_trigger() && self.matches_filters(&ctx, def, source_info, target_info) {
                 if def.is_alert {
-                    self.fired_alerts.push(alerts::instant(def, timestamp, names, 1));
+                    self.cues.push(alerts::instant(def, timestamp, names, 1));
                     continue;
                 }
 
@@ -271,7 +271,7 @@ impl EffectTracker {
                 );
                 self.active_effects.insert(key, effect);
 
-                self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
             }
         }
     }

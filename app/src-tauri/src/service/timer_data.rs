@@ -1,8 +1,9 @@
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_core::timers::BossBoard;
-use baras_overlay::icons::IconCache;
+use baras_core::timers::{BarState, BossBoard, TimerBar, TimerDisplayTarget};
+use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, TimerData, TimerEntry};
+use chrono::NaiveDateTime;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -25,8 +26,6 @@ pub(super) async fn build_timer_data(
     icon_cache: Option<&Arc<IconCache>>,
     board_active: bool,
 ) -> Option<TimerDataBundle> {
-    use baras_core::timers::TimerDisplayTarget;
-
     // each overlay's lead-in setting, read before the session locks
     let lead_ins = {
         let config = shared.config.read().await;
@@ -58,51 +57,22 @@ pub(super) async fn build_timer_data(
 
     let mut entries_a = Vec::new();
     let mut entries_b = Vec::new();
-    for timer in timer_mgr.active_timers() {
-        if timer.role_hidden {
-            continue;
-        }
-        let timer_key = bar_key(&timer.definition_id, timer.instance_id);
-
-        // what the player sees: a model-driven bar may hold at zero as "~0"
-        let remaining = interp_time.map(|t| timer.shown_remaining_secs(t)).unwrap_or(0.0);
-        let held = interp_time.is_some_and(|t| timer.is_held(t));
-        let dropped = timer.is_dropped();
-
-        let icon = timer
-            .icon_ability_id
-            .and_then(|ability_id| icon_cache.and_then(|cache| cache.get_icon(ability_id)));
-
-        if !(remaining > 0.0 || held || dropped) {
-            continue;
-        }
-        for (target, entries) in [
-            (TimerDisplayTarget::TimersA, &mut entries_a),
-            (TimerDisplayTarget::TimersB, &mut entries_b),
-        ] {
-            let show_at = lead_in(target).show_at(timer.show_at_secs, timer.show_at_from_pref);
-            if !timer.displays_on(target) || !baras_core::timers::ActiveTimer::is_visible_at(remaining, show_at) {
-                continue;
+    if let Some(now) = interp_time {
+        for mut bar in timer_mgr.bars(now) {
+            let key = bar_key(&bar.id, bar.instance);
+            let icon = bar
+                .icon_ability_id
+                .and_then(|ability_id| icon_cache.and_then(|cache| cache.get_icon(ability_id)));
+            let designed = bar.show_at_secs;
+            for (target, entries) in [
+                (TimerDisplayTarget::TimersA, &mut entries_a),
+                (TimerDisplayTarget::TimersB, &mut entries_b),
+            ] {
+                bar.show_at_secs = lead_in(target).show_at(designed, bar.show_at_from_pref);
+                if bar.display_targets.contains(&target) && bar.is_visible(now) {
+                    entries.push(timer_entry(&bar, now, key, icon.clone()));
+                }
             }
-            entries.push(TimerEntry {
-                key: timer_key,
-                name: timer.name.clone(),
-                remaining_secs: remaining,
-                // a bar with a lead-in fills over it; else the bar as shown (an absorbed
-                // forecast move must not rescale it)
-                total_secs: if show_at > 0.0 {
-                    show_at
-                } else {
-                    timer.shown_total_secs()
-                },
-                color: timer.color,
-                icon_ability_id: timer.icon_ability_id,
-                icon: icon.clone(),
-                upcoming: held,
-                window_secs: timer.window_secs(),
-                dropped,
-                tie: timer.block,
-            });
         }
     }
 
@@ -113,8 +83,24 @@ pub(super) async fn build_timer_data(
     })
 }
 
+fn timer_entry(bar: &TimerBar, now: NaiveDateTime, key: u64, icon: Option<IconData>) -> TimerEntry {
+    TimerEntry {
+        key,
+        name: bar.name.clone(),
+        remaining_secs: bar.remaining(now),
+        total_secs: bar.total_secs(),
+        color: bar.color,
+        icon_ability_id: bar.icon_ability_id,
+        icon,
+        upcoming: bar.state == BarState::Held,
+        window_secs: bar.forecast.map_or(0.0, |f| f.window_secs),
+        dropped: matches!(bar.state, BarState::Canceled { .. }),
+        tie: bar.forecast.and_then(|f| f.shared_turn).unwrap_or(0),
+    }
+}
+
 /// Seconds from `now`
-fn board_data(board: &BossBoard, now: chrono::NaiveDateTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
+fn board_data(board: &BossBoard, now: NaiveDateTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
     let t = now.signed_duration_since(board.start).num_milliseconds() as f64 / 1000.0;
     let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {
         name: a.name.clone(),
