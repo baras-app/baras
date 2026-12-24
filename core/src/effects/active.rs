@@ -301,7 +301,7 @@ impl ActiveEffect {
     }
 
     // ─── Audio/Display ──────────────────────────────────────────────────────
-    // `remaining_total` comes from the tracker's interpolated game time, never
+    // `remaining_total` comes from the caller's game time, never
     // the system clock, which drifts from SWTOR's.
 
     /// Excludes the ready state

@@ -10,7 +10,7 @@ use crate::signal_processor::GameSignal;
 pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
 
 pub(super) struct Hit {
-    /// Procs and ICDs are measured in log time, never the interpolated tracker anchor.
+    /// Procs and ICDs are measured in log time, never `now`.
     pub at: NaiveDateTime,
     /// Duration-adjust scale (1.0 unless `ResourceSpent` with `per_amount > 0`).
     pub scale: f32,

@@ -36,6 +36,7 @@ fn on_event(
     encounter: &CombatEncounter,
     kind: TriggerKind,
     signal: &GameSignal,
+    now: NaiveDateTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
     let Some((mut source, mut target)) = signal.parties() else {
@@ -47,10 +48,10 @@ fn on_event(
     let passes = |t: &TimerTrigger| matches(t) && matches_source_target_filters(t, &ctx, source, target);
 
     let names = make_context(source.name, target.name);
-    for def in manager.active_definitions(kind, encounter, passes) {
-        manager.start_event_timer(&def, signal.timestamp(), source.id, target.id, names);
+    for def in manager.active_definitions(kind, encounter, now, passes) {
+        manager.start_event_timer(&def, signal.timestamp(), source.id, target.id, names, now);
     }
-    manager.cancel_timers_matching(passes);
+    manager.cancel_timers_matching(now, passes);
 }
 
 /// A signal about the fight itself (a phase, a counter, an NPC): `matches` alone decides
@@ -59,17 +60,23 @@ fn on_trigger(
     encounter: &CombatEncounter,
     kind: TriggerKind,
     timestamp: NaiveDateTime,
+    now: NaiveDateTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
-    for def in manager.active_definitions(kind, encounter, &matches) {
-        manager.start_timer(&def, timestamp, None, None);
+    for def in manager.active_definitions(kind, encounter, now, &matches) {
+        manager.start_timer(&def, timestamp, None, None, now);
     }
-    manager.cancel_timers_matching(matches);
+    manager.cancel_timers_matching(now, matches);
 }
 
 // ─── Per signal ──────────────────────────────────────────────────────────────
 
-pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, signal: &GameSignal) {
+pub(in crate::timers) fn handle(
+    manager: &mut TimerManager,
+    encounter: &CombatEncounter,
+    signal: &GameSignal,
+    now: NaiveDateTime,
+) {
     use TriggerKind as K;
     let entities = get_entities(encounter);
     match signal {
@@ -79,7 +86,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let (id, name) = (*ability_id as u64, resolve(*ability_name));
-            on_event(manager, encounter, K::AbilityCast, signal, |t| {
+            on_event(manager, encounter, K::AbilityCast, signal, now, |t| {
                 t.matches_ability(id, Some(name))
             });
         }
@@ -87,7 +94,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             effect_id, effect_name, ..
         } => {
             let (id, name) = (*effect_id as u64, resolve(*effect_name));
-            on_event(manager, encounter, K::EffectApplied, signal, |t| {
+            on_event(manager, encounter, K::EffectApplied, signal, now, |t| {
                 t.matches_effect_applied(id, Some(name))
             });
         }
@@ -95,7 +102,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             effect_id, effect_name, ..
         } => {
             let (id, name) = (*effect_id as u64, resolve(*effect_name));
-            on_event(manager, encounter, K::EffectRemoved, signal, |t| {
+            on_event(manager, encounter, K::EffectRemoved, signal, now, |t| {
                 t.matches_effect_removed(id, Some(name))
             });
         }
@@ -106,7 +113,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let (id, name) = (*ability_id as u64, resolve(*ability_name));
-            on_event(manager, encounter, K::DamageTaken, signal, |t| {
+            on_event(manager, encounter, K::DamageTaken, signal, now, |t| {
                 t.matches_damage_taken(id, Some(name), *defense_type_id)
             });
         }
@@ -116,7 +123,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let (id, name) = (*ability_id as u64, resolve(*ability_name));
-            on_event(manager, encounter, K::HealingTaken, signal, |t| {
+            on_event(manager, encounter, K::HealingTaken, signal, now, |t| {
                 t.matches_healing_taken(id, Some(name))
             });
         }
@@ -127,7 +134,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             ..
         } => {
             let (id, name) = (*ability_id as u64, resolve(*ability_name));
-            on_event(manager, encounter, K::ThreatModified, signal, |t| {
+            on_event(manager, encounter, K::ThreatModified, signal, now, |t| {
                 t.matches_threat_modified(id, Some(name), *threat)
             });
         }
@@ -145,12 +152,12 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                 t.matches_entity_death(entities, *npc_id, entity_name)
                     && matches_position_constraints(t.position_constraints(), pos, pos)
             };
-            for def in manager.active_definitions(K::EntityDeath, encounter, matches) {
-                manager.start_timer(&def, *timestamp, None, None);
+            for def in manager.active_definitions(K::EntityDeath, encounter, now, matches) {
+                manager.start_timer(&def, *timestamp, None, None, now);
             }
             // A per-caster bar belongs to its caster
-            manager.cancel_caster_timers(*entity_id);
-            manager.cancel_timers_matching(matches);
+            manager.cancel_caster_timers(*entity_id, now);
+            manager.cancel_timers_matching(now, matches);
         }
         GameSignal::NpcFirstSeen {
             entity_id,
@@ -161,7 +168,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
         } => {
             // The appearing NPC's position answers both source and target constraints
             let pos = encounter.roster.entity_position(*entity_id);
-            on_trigger(manager, encounter, K::NpcAppears, *timestamp, |t| {
+            on_trigger(manager, encounter, K::NpcAppears, *timestamp, now, |t| {
                 t.matches_npc_appears(entities, *npc_id, entity_name)
                     && matches_position_constraints(t.position_constraints(), pos, pos)
             });
@@ -198,10 +205,10 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                     && matches_source_target_filters(t, &ctx, source, target)
             };
             let names = make_context(*source_name, *target_name);
-            for def in manager.active_definitions(K::TargetSet, encounter, matches) {
-                manager.start_timer(&def, *timestamp, None, names);
+            for def in manager.active_definitions(K::TargetSet, encounter, now, matches) {
+                manager.start_timer(&def, *timestamp, None, names, now);
             }
-            manager.cancel_timers_matching(matches);
+            manager.cancel_timers_matching(now, matches);
         }
 
         GameSignal::BossHpChanged {
@@ -214,13 +221,13 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
         } => {
             // A dead boss crosses no threshold
             if *new_hp_percent > 0.0 {
-                on_trigger(manager, encounter, K::BossHpBelow, *timestamp, |t| {
+                on_trigger(manager, encounter, K::BossHpBelow, *timestamp, now, |t| {
                     t.matches_boss_hp_below(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
                 });
             }
             // After a wipe the reset heals the boss
             if encounter.lifecycle.state == EncounterState::InCombat {
-                on_trigger(manager, encounter, K::BossHpAbove, *timestamp, |t| {
+                on_trigger(manager, encounter, K::BossHpAbove, *timestamp, now, |t| {
                     t.matches_boss_hp_above(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
                 });
             }
@@ -228,18 +235,18 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
         GameSignal::PhaseChanged {
             new_phase, timestamp, ..
         } => {
-            on_trigger(manager, encounter, K::PhaseEntered, *timestamp, |t| {
+            on_trigger(manager, encounter, K::PhaseEntered, *timestamp, now, |t| {
                 t.matches_phase_entered(new_phase)
             });
             // Every definition indexed under any-phase-change starts
-            for def in manager.active_definitions(K::AnyPhaseChange, encounter, |_| true) {
-                manager.start_timer(&def, *timestamp, None, None);
+            for def in manager.active_definitions(K::AnyPhaseChange, encounter, now, |_| true) {
+                manager.start_timer(&def, *timestamp, None, None, now);
             }
-            manager.cancel_timers_matching(|t| t.is_any_phase_change());
+            manager.cancel_timers_matching(now, |t| t.is_any_phase_change());
         }
         // A phase's end trigger fired (may be before the phase actually changes)
         GameSignal::PhaseEndTriggered { phase_id, timestamp } => {
-            on_trigger(manager, encounter, K::PhaseEnded, *timestamp, |t| {
+            on_trigger(manager, encounter, K::PhaseEnded, *timestamp, now, |t| {
                 t.matches_phase_ended(phase_id)
             });
         }
@@ -253,14 +260,14 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
             let reaches = |t: &TimerTrigger| t.matches_counter_reaches(counter_id, *old_value, *new_value);
             let changes = |t: &TimerTrigger| t.matches_counter_changes(counter_id);
             // Both kinds start before either cancels
-            for def in manager.active_definitions(K::CounterReaches, encounter, reaches) {
-                manager.start_timer(&def, *timestamp, None, None);
+            for def in manager.active_definitions(K::CounterReaches, encounter, now, reaches) {
+                manager.start_timer(&def, *timestamp, None, None, now);
             }
-            for def in manager.active_definitions(K::CounterChanges, encounter, changes) {
-                manager.start_timer(&def, *timestamp, None, None);
+            for def in manager.active_definitions(K::CounterChanges, encounter, now, changes) {
+                manager.start_timer(&def, *timestamp, None, None, now);
             }
-            manager.cancel_timers_matching(reaches);
-            manager.cancel_timers_matching(changes);
+            manager.cancel_timers_matching(now, reaches);
+            manager.cancel_timers_matching(now, changes);
         }
 
         _ => {}
@@ -277,7 +284,11 @@ fn earliest_combat_time(trigger: &TimerTrigger) -> Option<f32> {
 
 /// Called on every tick and signal; `start_timer` ignores already-active timers. Starts are backdated to
 /// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
-pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
+pub(in crate::timers) fn handle_combat_time_triggers(
+    manager: &mut TimerManager,
+    encounter: &CombatEncounter,
+    now: NaiveDateTime,
+) {
     let lifecycle = &encounter.lifecycle;
     if lifecycle.state != EncounterState::InCombat {
         return;
@@ -294,7 +305,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         .filter(|d| {
             d.trigger.is_combat_time_met(combat_secs)
                 && !manager.combat_time_started.contains(&d.id)
-                && manager.is_definition_active(d, encounter)
+                && manager.is_definition_active(d, encounter, now)
         })
         .cloned()
         .collect();
@@ -303,10 +314,10 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         let threshold = earliest_combat_time(&def.trigger).unwrap_or(0.0);
         let start_ts = combat_start + chrono::Duration::milliseconds((threshold * 1000.0) as i64);
         manager.combat_time_started.insert(def.id.clone());
-        manager.start_timer(&def, start_ts, None, None);
+        manager.start_timer(&def, start_ts, None, None, now);
     }
 
-    manager.cancel_timers_matching(|t| t.is_time_elapsed_met(combat_secs));
+    manager.cancel_timers_matching(now, |t| t.is_time_elapsed_met(combat_secs));
 }
 
 pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {

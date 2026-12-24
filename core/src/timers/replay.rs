@@ -173,7 +173,7 @@ impl Recorder {
                 }
                 // A countdown alert repeats every tick: its timer's bar shows the same
                 CueKind::Text(alert) if alert.remaining_secs.is_none() => {
-                    let t = self.secs(cue.time).max(0.0);
+                    let t = self.secs(cue.time.naive()).max(0.0);
                     self.out.alerts.push(ReplayAlert {
                         t,
                         id: cue.id,
@@ -363,7 +363,6 @@ pub fn replay_timers(
     let bytes = mmap.as_ref();
 
     let mut manager = TimerManager::new()
-        .without_game_time_interpolation()
         .without_role_filtering()
         .without_spoken_numbers()
         .with_model_removals();

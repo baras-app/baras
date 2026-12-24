@@ -10,7 +10,7 @@ use crate::combat_log::EntityType;
 use crate::context::empty_istr;
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
 use crate::encounter::{CombatEncounter, EncounterState};
-use crate::signal_processor::{GameSignal, SignalHandler};
+use crate::signal_processor::GameSignal;
 use crate::timers::{TimerDefinition, TimerManager};
 
 const NPC: i64 = 500;
@@ -52,7 +52,7 @@ wait_for_ability = [1]
 "#,
     )
     .unwrap();
-    let mut manager = TimerManager::new().without_game_time_interpolation();
+    let mut manager = TimerManager::new();
     manager.load_definitions(vec![timer]);
     manager.reactive = ReactiveTracker::new(models, [A].into_iter().collect(), false);
     manager
