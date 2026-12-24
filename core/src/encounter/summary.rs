@@ -365,12 +365,12 @@ pub(crate) fn create_encounter_summary(
     new_instance: bool,
     instance_entered: Option<&str>,
 ) -> Option<EncounterSummary> {
-    #[allow(clippy::question_mark)]
-    if encounter.lifecycle.enter_combat_time.is_none() {
-        return None;
-    }
-
     let combat_start = encounter.lifecycle.enter_combat_time;
+    let end_time = encounter
+        .lifecycle
+        .effective_end_time()
+        .or(encounter.lifecycle.last_damage_time)
+        .unwrap_or(combat_start?);
     let player_states: Vec<String> = encounter
         .roster
         .players
@@ -460,7 +460,7 @@ pub(crate) fn create_encounter_summary(
     let combat_start = encounter.lifecycle.enter_combat_time;
     let is_pvp = is_pvp_area(area_id_for_classification);
     let player_metrics: Vec<PlayerMetrics> =
-        super::metrics::calculate_entity_metrics(encounter, player_disciplines, None)
+        super::metrics::calculate_entity_metrics(encounter, player_disciplines, end_time)
             .unwrap_or_default()
             .into_iter()
             .filter(|m| {
@@ -484,7 +484,7 @@ pub(crate) fn create_encounter_summary(
             })
             .collect();
 
-    let duration_seconds = encounter.lifecycle.duration_seconds(None).unwrap_or(0);
+    let duration_seconds = encounter.lifecycle.duration_seconds(end_time).unwrap_or(0);
 
     // The live sliding window is meaningless once the fight is over: rate becomes encounter-wide DTPS per source
     let mut incoming_damage: Vec<super::metrics::IncomingDamageRow> = encounter
@@ -673,7 +673,7 @@ pub(crate) fn create_encounter_summary(
             .effective_end_time()
             .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string()),
         duration_seconds,
-        duration_ms: encounter.lifecycle.duration_ms(None).unwrap_or(0),
+        duration_ms: encounter.lifecycle.duration_ms(end_time).unwrap_or(0),
         success,
         // No team wipe = unknown
         pvp_outcome: (pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Arena))

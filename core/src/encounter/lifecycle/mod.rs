@@ -116,17 +116,12 @@ impl Lifecycle {
         })
     }
 
-    /// In progress: uses `current_time` (interpolated game time), never the system clock.
-    pub(crate) fn duration_ms(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
+    /// `now` is game time, used while the fight is in progress. `None` before EnterCombat
+    pub(crate) fn duration_ms(&self, now: NaiveDateTime) -> Option<i64> {
         use chrono::TimeDelta;
 
         let enter = self.enter_combat_time?;
-        let terminal = self
-            .effective_end_time()
-            .or(current_time)
-            .unwrap_or_else(|| chrono::offset::Local::now().naive_local());
-
-        let mut duration = terminal.signed_duration_since(enter);
+        let mut duration = self.effective_end_time().unwrap_or(now).signed_duration_since(enter);
 
         if duration.num_milliseconds().is_negative() {
             duration = duration.checked_add(&TimeDelta::days(1))?;
@@ -135,17 +130,27 @@ impl Lifecycle {
         Some(duration.num_milliseconds())
     }
 
-    pub fn duration_seconds(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
-        Some(self.duration_ms(current_time)? / 1000)
+    pub fn duration_seconds(&self, now: NaiveDateTime) -> Option<i64> {
+        Some(self.duration_ms(now)? / 1000)
     }
 }
 
-/// `event` becomes its first accumulated event
-fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id: i64) {
-    enc.lifecycle.state = EncounterState::InCombat;
-    enc.lifecycle.enter_combat_time = Some(event.timestamp);
-    roster::track_event_entities(enc, event);
+/// Gives `event` to the encounter still waiting for combat: as the event that starts it, or as one of the lines
+/// before it. Returns the `CombatStarted`.
+pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_combat: bool) -> Option<GameSignal> {
+    let local_player_id = cache.player.id;
+    let enc = cache.current_encounter_mut();
+    if starts_combat {
+        enc.ident.boss_engaged = identification::detect_boss_pull(enc, event);
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(event.timestamp);
+        roster::track_event_entities(enc, event);
+    }
     metrics::accumulate_data(enc, event, local_player_id);
+    starts_combat.then_some(GameSignal::CombatStarted {
+        timestamp: event.timestamp,
+        encounter_id: enc.id,
+    })
 }
 
 // ─── Time rules, shared by the event path and the wall-clock tick ───────────
@@ -211,14 +216,8 @@ pub enum EndReason {
     Pvp { success: bool },
 }
 
-/// Leaves combat unless a grace window already did, emits `CombatEnded` and makes a fresh encounter current. Returns
-/// the new encounter's id.
-fn end_combat(
-    cache: &mut SessionCache,
-    signals: &mut Vec<GameSignal>,
-    exit_time: NaiveDateTime,
-    reason: EndReason,
-) -> u64 {
+/// Leaves combat unless a grace window already did, emits `CombatEnded` and makes a fresh encounter current.
+fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time: NaiveDateTime, reason: EndReason) {
     let enc = cache.current_encounter_mut();
     enc.lifecycle.ended = Some(reason);
     if reason == EndReason::PulledDuringTrash {
@@ -237,7 +236,7 @@ fn end_combat(
         encounter_id: enc.id,
         success,
     });
-    cache.push_new_encounter()
+    cache.push_new_encounter();
 }
 
 /// Once no more events can arrive. Returns its `CombatEnded` for the caller to dispatch.
@@ -261,6 +260,6 @@ fn open_grace_window(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
 fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     enc.lifecycle.exit_combat_time = Some(exit_time);
     enc.lifecycle.state = EncounterState::PostCombat { exit_time };
-    let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
+    let duration = enc.lifecycle.duration_seconds(exit_time).unwrap_or(0) as f32;
     enc.challenges.finalize(exit_time, duration);
 }
