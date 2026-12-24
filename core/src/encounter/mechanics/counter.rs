@@ -143,16 +143,17 @@ pub fn check_effect_stack_counters(
 ) -> Vec<GameSignal> {
     let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
     let definitions = cache.current_encounter().boss_definitions_arc();
-    let Some(def) = cache
-        .current_encounter()
-        .active_boss_idx()
-        .and_then(|idx| definitions.get(idx))
-    else {
-        return Vec::new();
+    let active_idx = cache.current_encounter().active_boss_idx();
+    // Before the boss is known, the stacks any boss of the area counts are kept for it: they can go up ahead of the
+    // pull (Dash'Roode's sandstorm)
+    let bosses = match active_idx {
+        Some(idx) => definitions.get(idx..=idx),
+        None => definitions.get(..),
     };
-    let stack_counters: Vec<(&CounterDefinition, &EffectStackConfig)> = def
-        .counters
+    let stack_counters: Vec<(&CounterDefinition, &EffectStackConfig)> = bosses
+        .unwrap_or_default()
         .iter()
+        .flat_map(|boss| boss.counters.iter())
         .filter(|c| c.enabled)
         .filter_map(|c| Some((c, c.track_effect_stacks.as_ref()?)))
         .collect();
@@ -200,7 +201,10 @@ pub fn check_effect_stack_counters(
         }
         state_changed = true;
     }
-    if !state_changed {
+    let detected = signals
+        .iter()
+        .any(|s| matches!(s, GameSignal::BossEncounterDetected { .. }));
+    if active_idx.is_none() || !(state_changed || detected) {
         return Vec::new();
     }
 

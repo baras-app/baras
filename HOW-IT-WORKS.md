@@ -167,6 +167,9 @@ ledge to reset, a lowest boss health from the last try, and healing done in the 
   `npc_appears` either.
   File: `core/src/encounter/roster/tracking.rs`.
 
+Stacks of an effect are the exception. They are a state, not a total, so a counter that follows them starts the pull at
+the stacks already on the player. File: `core/src/encounter/mechanics/counter.rs`.
+
 If you add a new total, test it with a log where the raid wipes and jumps to its death before the next pull.
 
 ## Revives
