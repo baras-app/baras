@@ -144,20 +144,21 @@ impl LibraryMeta {
     }
 
     pub fn pull_parsely_count(&self, filename: &str) -> u32 {
-        self.pull_parsely_links(filename).count() as u32
+        self.pulls_of(filename).filter(|(_, m)| m.parsely.is_some()).count() as u32
     }
 
-    pub fn pull_parsely_links(&self, filename: &str) -> impl Iterator<Item = (i64, &str)> {
-        self.pulls_of(filename)
-            .filter_map(|(ms, m)| m.parsely.as_ref().map(|p| (ms, p.link.as_str())))
+    /// Of the pull's own upload
+    pub fn pull_parsely_link(&self, filename: &str, start_ms: i64) -> Option<&str> {
+        let upload = self.pull(filename, start_ms)?.parsely.as_ref()?;
+        Some(upload.link.as_str())
     }
 
     /// Its own upload first, else the whole-log upload
     pub fn parsely_link_for(&self, filename: &str, start_ms: i64) -> Option<&str> {
-        self.pull(filename, start_ms)
-            .and_then(|m| m.parsely.as_ref())
-            .or_else(|| self.log(filename).and_then(|m| m.parsely.as_ref()))
-            .map(|p| p.link.as_str())
+        self.pull_parsely_link(filename, start_ms).or_else(|| {
+            let upload = self.log(filename)?.parsely.as_ref()?;
+            Some(upload.link.as_str())
+        })
     }
 
     pub fn set_log_parsely(&mut self, filename: &str, upload: ParselyUpload) {

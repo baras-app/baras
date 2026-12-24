@@ -1,3 +1,4 @@
+use baras_types::ChallengeColumns;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,14 +95,12 @@ pub struct EncounterSummary {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeSummary {
     pub name: String,
-    pub metric: String,
     pub total_value: i64,
     pub event_count: u32,
     pub duration_secs: f32,
     pub per_second: Option<f32>,
     pub by_player: Vec<ChallengePlayerSummary>,
-    #[serde(default)]
-    pub columns: String,
+    pub columns: ChallengeColumns,
     #[serde(default)]
     pub color: Option<[u8; 4]>,
     #[serde(default)]

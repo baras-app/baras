@@ -99,7 +99,7 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
         };
 
         let character = (!parsed.player.name.is_empty()).then(|| parsed.player.name.clone());
-        let history = LogHistory::from_summaries(
+        let history = LogHistory::from_fights(
             path,
             character,
             parsed

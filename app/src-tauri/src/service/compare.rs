@@ -7,9 +7,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_core::EncounterSummary;
+use baras_core::FinishedFight;
 use baras_core::encounter::summary::ChallengePlayerSummary;
-use baras_core::history::{DUMMY_GROUP, start_ms_of};
+use baras_core::history::{DUMMY_GROUP, start_ms};
 use baras_core::query::{
     DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, RecapPull, TimeRange,
     TimeSeriesPoint,
@@ -32,11 +32,11 @@ use crate::state::{MutexExt, SharedState};
 pub struct CompareLog {
     pub log: PathBuf,
     pub dir: PathBuf,
-    pub encounters: Vec<EncounterSummary>,
+    pub encounters: Vec<FinishedFight>,
 }
 
 impl CompareLog {
-    fn pull(&self, start_ms: i64) -> Option<(&EncounterSummary, PathBuf)> {
+    fn pull(&self, start_ms: i64) -> Option<(&FinishedFight, PathBuf)> {
         let summary = find_pull(&self.encounters, start_ms)?;
         let parquet = self
             .dir
@@ -112,7 +112,7 @@ async fn clear_side(shared: &SharedState, side: Side) {
 
 struct OpenLog {
     dir: PathBuf,
-    encounters: Vec<EncounterSummary>,
+    encounters: Vec<FinishedFight>,
     /// The wanted pull, while its file is not written
     unwritten: Option<Arc<FinishedPull>>,
 }
@@ -215,13 +215,11 @@ const BUCKET_MS: i64 = 2000;
 struct Located<'a> {
     ctx: &'a QueryContext,
     parquet: PathBuf,
-    summary: EncounterSummary,
+    summary: FinishedFight,
 }
 
-fn find_pull(encounters: &[EncounterSummary], start_ms: i64) -> Option<&EncounterSummary> {
-    encounters
-        .iter()
-        .find(|s| s.start_time.as_deref().and_then(start_ms_of) == Some(start_ms))
+fn find_pull(encounters: &[FinishedFight], start: i64) -> Option<&FinishedFight> {
+    encounters.iter().find(|fight| start_ms(fight) == start)
 }
 
 impl ServiceHandle {
@@ -230,12 +228,8 @@ impl ServiceHandle {
             .read_session(|session| {
                 let path = session.path();
                 let filename = path.file_name()?.to_str()?.to_string();
-                let start_ms = session
-                    .finished_fight(encounter_idx.into())?
-                    .start_time
-                    .as_deref()
-                    .and_then(start_ms_of)?;
-                Some((path.to_string_lossy().into_owned(), filename, start_ms))
+                let start = start_ms(session.finished_fight(encounter_idx.into())?);
+                Some((path.to_string_lossy().into_owned(), filename, start))
             })
             .await?
     }
@@ -569,7 +563,7 @@ async fn side_data(
     guard: &QueryContextGuard<'_>,
     timeline: EncounterTimeline,
     window: Option<TimeRange>,
-    summary: &EncounterSummary,
+    summary: &FinishedFight,
 ) -> Result<CompareSideData, String> {
     let q = guard.query();
     // The whole pull's deaths: the strips draw the whole pull, dimmed outside the window
@@ -634,15 +628,15 @@ async fn side_data(
     })
 }
 
-fn item_ratings_of(summary: &EncounterSummary) -> HashMap<String, u16> {
+fn item_ratings_of(summary: &FinishedFight) -> HashMap<String, u16> {
     summary
-        .player_metrics
+        .players
         .iter()
         .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
         .collect()
 }
 
-fn challenges_of(summary: &EncounterSummary) -> Vec<CompareChallenge> {
+fn challenges_of(summary: &FinishedFight) -> Vec<CompareChallenge> {
     let values = |players: &[ChallengePlayerSummary]| {
         players
             .iter()
@@ -658,8 +652,8 @@ fn challenges_of(summary: &EncounterSummary) -> Vec<CompareChallenge> {
         .iter()
         .map(|c| CompareChallenge {
             name: c.name.clone(),
-            neutral: challenge_is_neutral(&c.metric),
-            shows: match (c.columns.contains("Total"), c.columns.contains("PerSecond")) {
+            neutral: challenge_is_neutral(&format!("{:?}", c.metric)),
+            shows: match (c.columns.shows_total(), c.columns.shows_per_second()) {
                 (true, true) => ChallengeShows::TotalAndPerSecond,
                 (false, true) => ChallengeShows::PerSecond,
                 _ => ChallengeShows::Total,
@@ -672,6 +666,8 @@ fn challenges_of(summary: &EncounterSummary) -> Vec<CompareChallenge> {
 
 #[cfg(test)]
 mod tests {
+    use baras_types::{ChallengeColumns, ChallengeMetric};
+
     use super::*;
 
     #[test]
@@ -738,20 +734,20 @@ mod tests {
 
     #[test]
     fn damage_taken_has_no_better_direction() {
-        let summary = EncounterSummary {
+        let summary = FinishedFight {
             challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+                id: "expulsion".into(),
                 name: "Expulsion".into(),
-                metric: "DamageTaken".into(),
+                metric: ChallengeMetric::DamageTaken,
                 total_value: 10,
                 event_count: 1,
                 duration_secs: 10.0,
                 per_second: None,
                 by_player: vec![],
-                columns: "TotalOnly".into(),
+                columns: ChallengeColumns::TotalOnly,
                 color: None,
                 occurrences: vec![],
                 personal_best: true,
-                parsely: None,
             }],
             ..Default::default()
         };
@@ -760,10 +756,11 @@ mod tests {
 
     #[test]
     fn a_total_and_rate_challenge_keeps_both() {
-        let summary = EncounterSummary {
+        let summary = FinishedFight {
             challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+                id: "burn".into(),
                 name: "Burn".into(),
-                metric: "Damage".into(),
+                metric: ChallengeMetric::Damage,
                 total_value: 1000,
                 event_count: 10,
                 duration_secs: 10.0,
@@ -775,11 +772,10 @@ mod tests {
                     percent: 100.0,
                     per_second: Some(100.0),
                 }],
-                columns: "TotalPerSecond".into(),
+                columns: ChallengeColumns::TotalPerSecond,
                 color: None,
                 occurrences: vec![],
                 personal_best: true,
-                parsely: None,
             }],
             ..Default::default()
         };

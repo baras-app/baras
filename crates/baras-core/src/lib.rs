@@ -39,7 +39,7 @@ pub use effects::{
     NewTargetInfo,
 };
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
-pub use encounter::summary::EncounterSummary;
+pub use encounter::summary::FinishedFight;
 pub use encounter::{OverlayHealthEntry, PhaseType};
 pub use engine::{Effects, Encounters, Engine, Settings, Step};
 pub use game_data::*;

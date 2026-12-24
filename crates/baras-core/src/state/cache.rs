@@ -3,11 +3,11 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::instance_context;
+use crate::context::{GameTime, instance_context};
 use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
+use crate::encounter::summary::{EncounterHistory, finished_fight};
 use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
 use crate::game_data::Difficulty;
 use crate::history::InstanceLineage;
@@ -158,22 +158,23 @@ impl SessionCache {
             }
         }
 
-        if let Some(summary) = create_encounter_summary(
+        let entered = visit_idx.and(self.lineage.as_ref()).map(|live| live.entered.as_str());
+        if let Some(fight) = finished_fight(
             encounter,
             &self.current_area,
             &mut self.encounter_history,
             &self.player_disciplines,
             self.player.id,
             new_instance,
-            visit_idx.and(self.lineage.as_ref()).map(|live| live.entered.as_str()),
+            entered.and_then(from_iso).map(GameTime::from_log),
         ) {
-            if summary.success
-                && summary.boss_name.is_some()
+            if fight.success
+                && fight.boss_name.is_some()
                 && let Some(live) = &mut self.lineage
             {
-                live.facts.record_kill(summary.encounter_type == PhaseType::Flashpoint);
+                live.facts.record_kill(fight.kind == PhaseType::Flashpoint);
             }
-            self.encounter_history.add(summary);
+            self.encounter_history.add(fight);
         }
     }
 
@@ -263,7 +264,7 @@ impl SessionCache {
             self.timer_starts
                 .iter()
                 .find(|t| t.area_id == area_id && t.time >= live.entered)
-                .and_then(|t| NaiveDateTime::parse_from_str(&t.time, "%Y-%m-%dT%H:%M:%S").ok()),
+                .and_then(|t| from_iso(&t.time)),
         )
     }
 
@@ -437,13 +438,12 @@ impl SessionCache {
                     .encounter_history
                     .summaries()
                     .iter()
-                    .filter(|s| s.encounter_type == PhaseType::Raid && s.area_id == area.area_id)
-                    .filter_map(|s| s.start_time.as_deref())
-                    .filter(|t| *t >= entered.as_str());
+                    .filter(|f| f.kind == PhaseType::Raid && f.area_id == area.area_id)
+                    .map(|f| f.started_at.whole_second().naive())
+                    .filter(|t| from_iso(&entered).is_some_and(|entered| *t >= entered));
                 self.instance_timer_starts()
-                    .map(|t| t.time.as_str())
+                    .filter_map(|t| from_iso(&t.time))
                     .chain(pulls)
-                    .filter_map(|t| NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
                     .min()
             }
             InstanceKind::OpenWorld => None,
@@ -567,6 +567,10 @@ impl SessionCache {
             elapsed_ms: 0,
         }
     }
+}
+
+fn from_iso(time: &str) -> Option<NaiveDateTime> {
+    NaiveDateTime::parse_from_str(time, "%Y-%m-%dT%H:%M:%S").ok()
 }
 
 #[cfg(test)]

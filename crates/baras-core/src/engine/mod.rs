@@ -23,7 +23,7 @@ use crate::effects::{DisplayTarget, EffectTracker, NewTargetInfo};
 use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::encounter::mechanics::{react_to_time, react_to_timer_events};
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::EncounterSummary;
+use crate::encounter::summary::FinishedFight;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
 use crate::history::AreaResume;
@@ -481,12 +481,12 @@ impl Engine {
     }
 
     /// The finished ones, in order
-    pub fn fights(&self) -> &[EncounterSummary] {
+    pub fn fights(&self) -> &[FinishedFight] {
         self.cache.encounter_history.summaries()
     }
 
     /// `None` for one that is still going, or that was no real fight
-    pub fn finished_fight(&self, encounter_id: u64) -> Option<&EncounterSummary> {
+    pub fn finished_fight(&self, encounter_id: u64) -> Option<&FinishedFight> {
         self.fights().iter().rfind(|fight| fight.encounter_id == encounter_id)
     }
 

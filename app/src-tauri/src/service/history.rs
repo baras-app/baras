@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -7,12 +6,11 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
-use baras_core::history::{LogHistory, start_ms_of};
+use baras_core::history::LogHistory;
 use baras_core::state::ipc::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
 use super::LiveSession;
-use crate::state::MutexExt;
 use crate::state::SharedState;
 
 pub const BACKFILL_EVENT: &str = "history-backfill";
@@ -57,35 +55,6 @@ pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     {
         warn!(error = %e, "Failed to persist pull history on session end");
     }
-}
-
-/// So the Data Explorer offers the link rather than another upload. Links key by the pull's start
-/// time, which survives a re-parse.
-pub async fn restore_parsely_links(session: &Arc<RwLock<LiveSession>>, shared: &SharedState) {
-    let mut session = session.write().await;
-    let Some(filename) = session.path().file_name().and_then(|f| f.to_str()) else {
-        return;
-    };
-    let links: HashMap<i64, String> = {
-        let meta = shared.library_meta.locked();
-        meta.pull_parsely_links(filename)
-            .map(|(ms, l)| (ms, l.to_string()))
-            .collect()
-    };
-    if links.is_empty() {
-        return;
-    }
-    let restored = session.restore_parsely_links(|s| {
-        s.start_time
-            .as_deref()
-            .and_then(start_ms_of)
-            .and_then(|ms| links.get(&ms).cloned())
-    });
-    info!(
-        restored,
-        known = links.len(),
-        "Restored Parsely links onto parsed encounters"
-    );
 }
 
 /// Tauri bundle name with target triple, plain name next to the exe, else PATH.

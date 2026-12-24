@@ -4,33 +4,24 @@
 
 use std::collections::HashMap;
 
-use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, EncounterSummary};
+use baras_core::dsl::ChallengeMetric;
+use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
 use baras_core::game_data::Discipline;
 use baras_types::{ChallengeRating, ChallengeRatings};
 
+use super::tables::is_live;
 use super::{RatingTable, Thresholds, disc_slug, percentile, rating_key};
 
 /// Only finished kills on the live patch are rated, like boss percentiles
-pub(super) fn is_rated(summary: &EncounterSummary) -> bool {
-    summary.success
-        && !summary.partial
-        && summary
-            .start_time
-            .as_deref()
-            .is_some_and(baras_core::game_data::is_live_patch)
-}
-
-pub(super) fn table_paths(c: &ChallengeSummary) -> Option<(String, Option<String>)> {
-    let key = c.parsely.as_deref()?;
-    let total = (!c.occurrences.is_empty()).then(|| format!("challenge/{key}-total"));
-    Some((format!("challenge/{key}"), total))
+pub(super) fn is_rated(fight: &FinishedFight) -> bool {
+    fight.success && !fight.partial && is_live(fight)
 }
 
 /// Damage on DPS, healing on effective HPS; None for metrics Parsely doesn't rate
-fn thresholds<'a>(table: &'a RatingTable, metric: &str) -> Option<&'a Thresholds> {
+fn thresholds(table: &RatingTable, metric: ChallengeMetric) -> Option<&Thresholds> {
     match metric {
-        "Damage" | "DamageAbsorbed" => Some(&table.dps),
-        "Healing" => Some(&table.ehps),
+        ChallengeMetric::Damage | ChallengeMetric::DamageAbsorbed => Some(&table.dps),
+        ChallengeMetric::Healing => Some(&table.ehps),
         _ => None,
     }
 }
@@ -62,7 +53,7 @@ pub(super) fn rate_challenge(
 ) -> ChallengeRatings {
     let rate = |table: Option<&RatingTable>, players: &[ChallengePlayerSummary]| {
         table
-            .and_then(|tb| Some((tb, thresholds(tb, &c.metric)?)))
+            .and_then(|tb| Some((tb, thresholds(tb, c.metric)?)))
             .map(|(tb, t)| rate_players(tb, t, players, disciplines))
             .unwrap_or_default()
     };
@@ -85,11 +76,14 @@ pub(super) fn rate_challenge(
 mod tests {
     use std::collections::HashMap;
 
+    use baras_core::context::GameTime;
+
     use baras_core::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
-    use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, EncounterSummary};
+    use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
     use baras_core::game_data::Discipline;
 
     use super::super::RatingTable;
+    use super::super::tables::rated_challenge;
     use super::*;
     use crate::state::MutexExt;
 
@@ -114,10 +108,11 @@ mod tests {
         }
     }
 
-    fn challenge(metric: &str, by_player: Vec<ChallengePlayerSummary>, windows: usize) -> ChallengeSummary {
+    fn challenge(metric: ChallengeMetric, by_player: Vec<ChallengePlayerSummary>, windows: usize) -> ChallengeSummary {
         ChallengeSummary {
+            id: "pursuit_droid".into(),
             name: "Pursuit Droid DPS".into(),
-            metric: metric.into(),
+            metric,
             total_value: 0,
             event_count: 0,
             duration_secs: 0.0,
@@ -131,10 +126,9 @@ mod tests {
                 })
                 .collect(),
             by_player,
-            columns: String::new(),
+            columns: Default::default(),
             color: None,
             personal_best: true,
-            parsely: Some("pursuit-droid".into()),
         }
     }
 
@@ -144,7 +138,7 @@ mod tests {
 
     #[test]
     fn rates_damage_per_second_by_discipline() {
-        let c = challenge("Damage", vec![player("Tank", Some(95.0))], 0);
+        let c = challenge(ChallengeMetric::Damage, vec![player("Tank", Some(95.0))], 0);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&table()), None);
         assert_eq!(r.total.get("Tank").map(|p| p.pct), Some(90));
         assert!(r.windows.is_empty());
@@ -156,7 +150,7 @@ mod tests {
         t.meta.updated_at = "2026-12-13T06:03:50+00:00".into();
         t.meta.counts.disciplines.insert("darkness".into(), 40);
         t.meta.counts.disciplines.insert("kinetic-combat".into(), 2);
-        let c = challenge("Damage", vec![player("Tank", Some(95.0))], 0);
+        let c = challenge(ChallengeMetric::Damage, vec![player("Tank", Some(95.0))], 0);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&t), None);
         assert_eq!(r.total.get("Tank").map(|p| p.count), Some(42));
         assert_eq!(r.source.updated, "2026-12-13");
@@ -166,7 +160,7 @@ mod tests {
     fn healing_uses_ehps() {
         let mut t = table();
         t.dps.clear();
-        let c = challenge("Healing", vec![player("Tank", Some(95.0))], 0);
+        let c = challenge(ChallengeMetric::Healing, vec![player("Tank", Some(95.0))], 0);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&t), None);
         assert_eq!(r.total.get("Tank").map(|p| p.pct), Some(90));
     }
@@ -174,7 +168,7 @@ mod tests {
     #[test]
     fn unknown_discipline_and_zero_value_are_unrated() {
         let c = challenge(
-            "Damage",
+            ChallengeMetric::Damage,
             vec![
                 player("Nobody", Some(95.0)),
                 player("Idle", Some(0.0)),
@@ -188,14 +182,14 @@ mod tests {
 
     #[test]
     fn other_metrics_are_unrated() {
-        let c = challenge("EffectCount", vec![player("Tank", Some(95.0))], 0);
+        let c = challenge(ChallengeMetric::EffectCount, vec![player("Tank", Some(95.0))], 0);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&table()), None);
         assert!(r.total.is_empty());
     }
 
     #[test]
     fn missing_total_table_rates_windows_only() {
-        let c = challenge("Damage", vec![player("Tank", Some(95.0))], 2);
+        let c = challenge(ChallengeMetric::Damage, vec![player("Tank", Some(95.0))], 2);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&table()), None);
         assert!(r.total.is_empty());
         assert_eq!(r.windows.len(), 2);
@@ -209,7 +203,7 @@ mod tests {
         for v in total.dps.values_mut() {
             v.iter_mut().for_each(|x| *x *= 5.0);
         }
-        let c = challenge("Damage", vec![player("Tank", Some(95.0))], 1);
+        let c = challenge(ChallengeMetric::Damage, vec![player("Tank", Some(95.0))], 1);
         let r = rate_challenge(&c, &darkness(&["Tank"]), Some(&table()), Some(&total));
         assert_eq!(r.total.get("Tank").map(|p| p.pct), Some(10));
         assert_eq!(r.windows[0].get("Tank").map(|p| p.pct), Some(90));
@@ -217,16 +211,12 @@ mod tests {
 
     #[test]
     fn paths_per_challenge() {
-        let c = challenge("Damage", vec![], 2);
-        assert_eq!(
-            table_paths(&c),
-            Some((
-                "challenge/pursuit-droid".into(),
-                Some("challenge/pursuit-droid-total".into())
-            ))
-        );
-        let single = challenge("Damage", vec![], 0);
-        assert_eq!(table_paths(&single), Some(("challenge/pursuit-droid".into(), None)));
+        let c = challenge(ChallengeMetric::Damage, vec![], 2);
+        let rated = rated_challenge(&c, "pursuit-droid");
+        assert_eq!(rated.single, "challenge/pursuit-droid");
+        assert_eq!(rated.total.as_deref(), Some("challenge/pursuit-droid-total"));
+        let single = challenge(ChallengeMetric::Damage, vec![], 0);
+        assert_eq!(rated_challenge(&single, "pursuit-droid").total, None);
     }
 
     #[test]
@@ -238,20 +228,24 @@ mod tests {
         assert!(!cache.needs_download(path));
     }
 
+    fn at(time: &str) -> GameTime {
+        GameTime::from_log(time.parse().unwrap())
+    }
+
     #[test]
     fn wipe_is_not_rated() {
-        let kill = EncounterSummary {
+        let kill = FinishedFight {
             success: true,
-            start_time: Some("9999-01-01T00:00:00".into()),
+            started_at: at("9999-01-01T00:00:00"),
             ..Default::default()
         };
         assert!(is_rated(&kill));
-        assert!(!is_rated(&EncounterSummary::default()));
-        let old_patch = EncounterSummary {
-            start_time: Some("2000-01-01T00:00:00".into()),
+        assert!(!is_rated(&FinishedFight::default()));
+        let old_patch = FinishedFight {
+            started_at: at("2000-01-01T00:00:00"),
             ..kill.clone()
         };
         assert!(!is_rated(&old_patch));
-        assert!(!is_rated(&EncounterSummary { partial: true, ..kill }));
+        assert!(!is_rated(&FinishedFight { partial: true, ..kill }));
     }
 }

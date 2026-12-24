@@ -6,7 +6,6 @@ use super::Engine;
 use crate::context::{GameTime, resolve};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{AbsorbShield, PlayerGear};
 use crate::game_data::{Difficulty, Discipline};
 use crate::history::LogHistory;
@@ -211,7 +210,7 @@ impl Engine {
     pub fn log_history(&self, path: &Path) -> Option<LogHistory> {
         let cache = &self.cache;
         let character = cache.player_initialized.then(|| resolve(cache.player.name).to_string());
-        LogHistory::from_summaries(
+        LogHistory::from_fights(
             path,
             character.filter(|name| !name.is_empty()),
             cache
@@ -224,16 +223,6 @@ impl Engine {
             cache.continuity(),
             &cache.areas_seen,
         )
-    }
-
-    /// Returns false for a fight that is not among `fights`
-    pub fn set_parsely_link(&mut self, encounter_id: u64, link: String) -> bool {
-        self.cache.encounter_history.set_parsely_link(encounter_id, link)
-    }
-
-    /// For the fights without one, after the log was read again. Returns how many were set
-    pub fn restore_parsely_links(&mut self, link_for: impl Fn(&EncounterSummary) -> Option<String>) -> usize {
-        self.cache.encounter_history.restore_parsely_links(link_for)
     }
 
     /// Without a checkpoint

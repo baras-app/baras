@@ -4,7 +4,8 @@ use baras_types::history::PullEnd;
 use serde::{Deserialize, Serialize};
 
 use super::{ChallengeReport, DeathReport, PlayerReport};
-use crate::encounter::summary::EncounterSummary;
+use crate::context::GameTime;
+use crate::encounter::summary::FinishedFight;
 use crate::encounter::{PhaseType, PvpOutcome};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,28 +101,28 @@ impl From<PhaseType> for FightKind {
 }
 
 impl FightReport {
-    pub fn new(summary: &EncounterSummary, parquet_file: Option<String>) -> Self {
-        let s = summary;
+    pub fn new(fight: &FinishedFight, parquet_file: Option<String>) -> Self {
+        let s = fight;
         let fight_secs = s.duration_ms as f32 / 1000.0;
         let progress = s.progress.clone().unwrap_or_default();
         Self {
             encounter_id: s.encounter_id,
             parquet_file,
-            name: s.display_name.clone(),
-            kind: s.encounter_type.into(),
+            name: s.name.clone(),
+            kind: s.kind.into(),
             boss_id: s.boss_id.clone(),
             boss_name: s.boss_name.clone(),
             difficulty_id: s.difficulty_id,
-            difficulty: s.difficulty.clone(),
+            difficulty: s.difficulty_name.clone(),
             area_id: s.area_id,
             area_name: s.area_name.clone(),
             server: Some(s.server.clone()).filter(|server| !server.is_empty()),
-            start: s.start_time.clone(),
-            end: s.end_time.clone(),
+            start: Some(s.started_at.iso()),
+            end: s.ended_at.map(GameTime::iso),
             duration_ms: s.duration_ms,
             result: result_of(s),
             partial: s.partial || s.end_reason == PullEnd::LogEnd,
-            players: s.player_metrics.iter().map(PlayerReport::from).collect(),
+            players: s.players.iter().map(PlayerReport::from).collect(),
             // The raid can stay in combat after the kill; dying then is not part of the fight
             deaths: s
                 .deaths
@@ -153,8 +154,8 @@ impl FightReport {
     }
 }
 
-fn result_of(s: &EncounterSummary) -> FightResult {
-    if s.encounter_type == PhaseType::PvP {
+fn result_of(s: &FinishedFight) -> FightResult {
+    if s.kind == PhaseType::PvP {
         // An arena round or warzone the log doesn't decide counts as a success internally
         return match s.pvp_outcome {
             Some(PvpOutcome::Win) => FightResult::Win,

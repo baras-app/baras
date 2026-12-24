@@ -1509,11 +1509,11 @@ fn item_rating_stays_with_its_pull() {
         .encounter_history
         .summaries()
         .iter()
-        .filter(|s| s.player_metrics.iter().any(|p| p.entity_id == ALPHA))
+        .filter(|s| s.players.iter().any(|p| p.entity_id == ALPHA))
         .collect();
     assert_eq!(pulls.len(), 2, "both pulls summarized");
     let gear = |pull: usize, id: i64| {
-        let p = pulls[pull].player_metrics.iter().find(|p| p.entity_id == id);
+        let p = pulls[pull].players.iter().find(|p| p.entity_id == id);
         p.map(|p| (p.item_rating, p.durability))
     };
     assert_eq!(gear(0, ALPHA), Some((Some(343), Some(0.79))));

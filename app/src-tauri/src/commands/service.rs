@@ -1,13 +1,12 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
-use baras_core::EncounterSummary;
 use baras_core::context::{AppConfig, AppConfigExt};
 use baras_types::SoundCategory;
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
-use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
+use crate::service::{FightRecord, LogFileInfo, ServiceHandle, SessionInfo};
 use baras_types::ChangelogResponse;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -412,7 +411,7 @@ pub async fn get_boss_pulls(
 }
 
 #[tauri::command]
-pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<Vec<EncounterSummary>, String> {
+pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<Vec<FightRecord>, String> {
     Ok(handle.encounter_history().await)
 }
 

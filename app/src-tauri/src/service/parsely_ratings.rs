@@ -13,15 +13,17 @@ use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
 use baras_core::encounter::metrics::PlayerMetrics;
-use baras_core::encounter::summary::ChallengeSummary;
 use baras_core::game_data::{Discipline, Role};
 use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
 
 use super::ServiceHandle;
 
 mod challenges;
+mod tables;
 use crate::commands::USER_AGENT;
 use crate::state::MutexExt;
+pub(super) use tables::boss_table;
+use tables::{AreaTables, DUMMY_TABLE, FightTables};
 
 const RATING_URL: &str = "https://parsely.io/api/rating";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
@@ -266,6 +268,7 @@ pub struct RatingsCache {
     /// One request at a time, so a view and a prefetch never download the
     /// same table twice and the site is never hit in parallel
     fetching: tokio::sync::Mutex<()>,
+    areas: Mutex<HashMap<i64, Arc<AreaTables>>>,
 }
 
 fn today() -> String {
@@ -368,7 +371,13 @@ impl ServiceHandle {
                 .fights()
                 .iter()
                 .filter(|s| s.success && !s.partial)
-                .filter_map(|s| Some((s.encounter_id, s.parsely_rating.clone()?, s.duration_seconds)))
+                .filter_map(|s| {
+                    Some((
+                        s.encounter_id,
+                        self.shared.parsely_ratings.tables_of(&session, s).boss?,
+                        s.duration_seconds,
+                    ))
+                })
                 .collect()
         };
 
@@ -388,7 +397,8 @@ impl ServiceHandle {
                 let summary = session
                     .finished_fight(encounter_idx.into())
                     .filter(|s| s.success && !s.partial)?;
-                Some((summary.parsely_rating.clone()?, summary.duration_seconds))
+                let tables = self.shared.parsely_ratings.tables_of(session, summary);
+                Some((tables.boss?, summary.duration_seconds))
             })
             .await??;
         self.ttk_rating(&path, duration).await
@@ -397,7 +407,7 @@ impl ServiceHandle {
     async fn ttk_rating(&self, path: &str, duration: i64) -> Option<TtkRating> {
         // TEMPORARY: dummy kill times are rated against every discipline at once
         // (see `dummy_percentiles`), so dummy kills get no kill time rating
-        if path == baras_core::encounter::summary::DUMMY_RATING_PATH {
+        if path == DUMMY_TABLE {
             return None;
         }
         let table = self.shared.parsely_ratings.get(path).await?;
@@ -411,11 +421,10 @@ impl ServiceHandle {
     }
 
     pub(super) async fn rate_dummy_rows(&self, rows: &mut [baras_types::history::DummyRow]) {
-        use baras_core::encounter::summary::DUMMY_RATING_PATH;
         if rows.is_empty() {
             return;
         }
-        let Some(table) = self.shared.parsely_ratings.get(DUMMY_RATING_PATH).await else {
+        let Some(table) = self.shared.parsely_ratings.get(DUMMY_TABLE).await else {
             return;
         };
         let live = baras_types::history::PATCHES.last().map(|(_, v)| *v);
@@ -469,52 +478,36 @@ impl ServiceHandle {
     /// means the boss table has to be downloaded first.
     pub async fn parsely_percentiles(&self, encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
-        let (path, area_paths, players, rated_challenges) = {
+        let (tables, area_paths, players) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
-            let summaries = session.fights();
-            let summary = session.finished_fight(encounter_idx.into())?;
-            if !challenges::is_rated(summary) {
+            let fight = session.finished_fight(encounter_idx.into())?;
+            if !challenges::is_rated(fight) {
                 return Some(EncounterRatings::default());
             }
+            let tables_of = |fight| self.shared.parsely_ratings.tables_of(&session, fight);
             // Every rated boss and challenge in this area, so tabbing between them stays in memory
-            let mut area_paths: Vec<String> = summaries
+            let mut area_paths: Vec<String> = session
+                .fights()
                 .iter()
-                .filter(|s| s.area_id == summary.area_id)
-                .flat_map(|s| {
-                    let challenge_paths = s
-                        .challenges
-                        .iter()
-                        .filter_map(challenges::table_paths)
-                        .flat_map(|(single, total)| std::iter::once(single).chain(total));
-                    s.parsely_rating.clone().into_iter().chain(challenge_paths)
-                })
+                .filter(|f| f.area_id == fight.area_id)
+                .flat_map(|f| tables_of(f).paths().cloned().collect::<Vec<_>>())
                 .collect();
             area_paths.sort_unstable();
             area_paths.dedup();
-            let rated_challenges: Vec<ChallengeSummary> = summary
-                .challenges
-                .iter()
-                .filter(|c| c.parsely.is_some())
-                .cloned()
-                .collect();
-            (
-                summary.parsely_rating.clone(),
-                area_paths,
-                summary.player_metrics.clone(),
-                rated_challenges,
-            )
+            (tables_of(fight), area_paths, fight.players.clone())
         };
+        let FightTables {
+            boss: path,
+            challenges: rated_challenges,
+        } = tables;
 
         let cache = &self.shared.parsely_ratings;
         if local_only {
             cache.keep_only(&area_paths);
             // A challenge table still to download makes the whole answer wait for it
-            let challenge_paths = rated_challenges
-                .iter()
-                .filter_map(challenges::table_paths)
-                .flat_map(|(single, total)| std::iter::once(single).chain(total));
-            if challenge_paths.into_iter().any(|p| cache.needs_download(&p)) {
+            let mut challenge_paths = rated_challenges.iter().flat_map(|c| c.paths());
+            if challenge_paths.any(|p| cache.needs_download(p)) {
                 return None;
             }
         } else {
@@ -534,18 +527,16 @@ impl ServiceHandle {
             .filter_map(|pm| Some((pm.name.clone(), pm.discipline?)))
             .collect();
         let mut challenge_ratings = HashMap::with_capacity(rated_challenges.len());
-        for c in &rated_challenges {
-            let Some((single, total)) = challenges::table_paths(c) else {
-                continue;
-            };
-            let single = table(single).await;
-            let total = match total {
+        for rated in rated_challenges {
+            let c = rated.challenge;
+            let single = table(rated.single).await;
+            let total = match rated.total {
                 Some(path) => table(path).await,
                 None => None,
             };
             challenge_ratings.insert(
                 c.name.clone(),
-                challenges::rate_challenge(c, &disciplines, single.as_deref(), total.as_deref()),
+                challenges::rate_challenge(&c, &disciplines, single.as_deref(), total.as_deref()),
             );
         }
 

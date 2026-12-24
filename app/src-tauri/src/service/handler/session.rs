@@ -1,12 +1,12 @@
 use std::sync::atomic::Ordering;
 
-use baras_core::EncounterSummary;
+use baras_core::FinishedFight;
 use baras_core::context::GameTime;
 use baras_core::game_data::Discipline;
-use baras_core::history::{now_iso, start_ms_of};
+use baras_core::history::{now_iso, start_ms};
 use baras_types::history::ParselyUpload;
 
-use crate::service::{CombatData, SessionInfo};
+use crate::service::{CombatData, FightRecord, SessionInfo};
 
 use super::ServiceHandle;
 
@@ -28,17 +28,8 @@ impl ServiceHandle {
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
 
         let end_naive = if !is_live {
-            let last_end_time = session
-                .fights()
-                .iter()
-                .rev()
-                .find_map(|s| s.end_time.as_ref())
-                .and_then(|iso| chrono::NaiveDateTime::parse_from_str(iso, "%+").ok());
-
-            last_end_time.or_else(|| {
-                let modified = session.path().metadata().ok()?.modified().ok()?;
-                Some(chrono::DateTime::<chrono::Local>::from(modified).naive_local())
-            })
+            let modified = session.path().metadata().ok().and_then(|m| m.modified().ok());
+            modified.map(|at| chrono::DateTime::<chrono::Local>::from(at).naive_local())
         } else {
             None
         };
@@ -112,36 +103,35 @@ impl ServiceHandle {
         crate::service::calculate_combat_data(&self.shared).await
     }
 
-    pub async fn encounter_history(&self) -> Vec<EncounterSummary> {
-        let session_guard = self.shared.session.read().await;
-        let Some(session) = session_guard.as_ref() else {
-            return Vec::new();
-        };
-        session.read().await.fights().to_vec()
+    pub async fn encounter_history(&self) -> Vec<FightRecord> {
+        self.shared
+            .read_session(|session| {
+                let record = |fight: &FinishedFight| FightRecord {
+                    parsely_link: self.shared.parsely_link(session, fight),
+                    fight: fight.clone(),
+                };
+                session.fights().iter().map(record).collect()
+            })
+            .await
+            .unwrap_or_default()
     }
 
-    /// Also stored in `library.json` keyed by the pull's stable start time, so a re-parse cannot lose it.
+    /// Stored in `library.json` by the fight's start, so a re-parse cannot lose it. False without such a fight
     pub async fn set_encounter_parsely_link(&self, encounter_id: u64, link: String, visibility: u8) -> bool {
-        let session_guard = self.shared.session.read().await;
-        let Some(session) = session_guard.as_ref() else {
+        let key = self.shared.read_session(|session| {
+            let filename = session.path().file_name()?.to_str()?.to_string();
+            Some((filename, start_ms(session.finished_fight(encounter_id)?)))
+        });
+        let Some((filename, start_ms)) = key.await.flatten() else {
             return false;
         };
-        let mut session = session.write().await;
-        let filename = session.path().file_name().and_then(|f| f.to_str()).map(str::to_string);
-        let start_ms = session
-            .finished_fight(encounter_id)
-            .and_then(|s| s.start_time.as_deref())
-            .and_then(start_ms_of);
-        let updated = session.set_parsely_link(encounter_id, link.clone());
-        if updated && let (Some(filename), Some(start_ms)) = (filename, start_ms) {
-            let upload = ParselyUpload {
-                link,
-                uploaded_at: now_iso(),
-                source_len: None,
-                visibility,
-            };
-            self.edit_library_meta(|m| m.set_pull_parsely(&filename, start_ms, upload));
-        }
-        updated
+        let upload = ParselyUpload {
+            link,
+            uploaded_at: now_iso(),
+            source_len: None,
+            visibility,
+        };
+        self.edit_library_meta(|m| m.set_pull_parsely(&filename, start_ms, upload));
+        true
     }
 }
