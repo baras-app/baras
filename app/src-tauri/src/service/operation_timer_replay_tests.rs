@@ -2,24 +2,26 @@
 //! history records (start region, else the first boss pull, to the final kill). The clock
 //! starts when the boss is detected, so it can trail the timed run by a second or two.
 
-use super::OperationTimerDriver;
+use super::{OperationTimerDriver, detected_in};
 use crate::service::operation_timer::{Now, OperationTimerState};
 use baras_core::combat_log::LogParser;
-use baras_core::context::{ParsingSession, ProfileContextTracker, parse_log_filename};
+use baras_core::context::{ProfileContextTracker, parse_log_filename};
 use baras_core::encounter::CombatEncounter;
-use baras_core::{DefinitionSet, GameSignal, SignalHandler};
+use baras_core::{Encounters, Engine, GameSignal, Step};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Drives a timer like `CombatSignalHandler`, with each signal's game time as now
+/// Drives a timer like `AppSignals`, with each signal's game time as now
+#[derive(Default)]
 struct Replay {
     driver: OperationTimerDriver,
     area: ProfileContextTracker,
     start: Option<(Instant, NaiveDateTime)>,
-    clock: Arc<Mutex<(OperationTimerState, Option<Now>)>>,
+    timer: OperationTimerState,
+    last: Option<Now>,
 }
 
 impl Replay {
@@ -37,8 +39,14 @@ impl Replay {
     }
 }
 
-impl SignalHandler for Replay {
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
+impl Replay {
+    fn on_step(&mut self, step: &Step, encounter: &CombatEncounter) {
+        for (i, signal) in step.signals.iter().enumerate() {
+            self.on_signal(signal, encounter, detected_in(&step.signals[i..], encounter));
+        }
+    }
+
+    fn on_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter, fight: u64) {
         let now = self.now(signal.timestamp());
         let prev = self.kind();
         if let GameSignal::AreaEntered {
@@ -48,12 +56,11 @@ impl SignalHandler for Replay {
             self.area.set_area(*area_id, *difficulty_id);
         }
         let kind = self.kind();
-        let mut clock = self.clock.lock().unwrap();
-        clock.0.tick(now);
-        if let Some(transition) = self.driver.forward(signal, encounter, prev, kind, true) {
-            clock.0.apply(transition, now);
+        self.timer.tick(now);
+        if let Some(transition) = self.driver.forward(signal, encounter, fight, prev, kind, true) {
+            self.timer.apply(transition, now);
         }
-        clock.1 = Some(now);
+        self.last = Some(now);
     }
 }
 
@@ -68,25 +75,17 @@ fn replay_clock(log: &Path) -> Option<u64> {
         .and_then(parse_log_filename)
         .map(|(_, at)| at)?;
 
-    let clock = Arc::new(Mutex::new((OperationTimerState::default(), None)));
-    let mut session = ParsingSession::new(log.to_path_buf(), DefinitionSet::new());
-    session.set_definition_loader(Arc::new(Box::new(move |area_id| {
-        baras_core::boss::load_area_definitions(&index, area_id, None, false)
-    })));
-    session.add_signal_handler(Box::new(Replay {
-        driver: OperationTimerDriver::default(),
-        area: ProfileContextTracker::default(),
-        start: None,
-        clock: Arc::clone(&clock),
-    }));
+    let loader = Arc::new(move |area_id: i64| baras_core::boss::load_area_definitions(&index, area_id, None, false));
+    let mut engine = Engine::new().with_encounters(Encounters::loader(loader));
+    let mut replay = Replay::default();
     let parser = LogParser::new(session_date);
     for (line, text) in String::from_utf8_lossy(&bytes).lines().enumerate() {
         if let Some(event) = parser.parse_line(line as u64, text) {
-            session.process_event(event);
+            let step = engine.push(event);
+            replay.on_step(&step, engine.cache().current_encounter());
         }
     }
-    let (timer, last) = &*clock.lock().unwrap();
-    Some(timer.elapsed_secs(last.expect("signals")))
+    Some(replay.timer.elapsed_secs(replay.last.expect("signals")))
 }
 
 fn check(log: &str, expected_secs: u64) {

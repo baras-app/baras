@@ -172,7 +172,7 @@ fn send_raid_frames(
     last_count: &mut usize,
     overlay_tx: &mailbox::Sender<OverlayUpdate>,
 ) {
-    let shown = data
+    let shown: usize = data
         .as_ref()
         .map_or(0, |data| data.frames.iter().map(|f| f.effects.len()).sum());
     if rearranging || shown > 0 || (*last_count > 0 && data.is_some()) {

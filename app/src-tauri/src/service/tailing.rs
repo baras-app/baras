@@ -1,7 +1,8 @@
+use super::app_signals::{AppSignals, SessionSignals};
 use super::combat_data::calculate_combat_data;
 use super::effects_loop::effects_loop;
 use super::operation_timer::Now;
-use super::signal_handler::CombatSignalHandler;
+use super::outgoing::Outbox;
 use super::{CombatService, LiveView, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
 use crate::state::SharedState;
@@ -222,15 +223,17 @@ impl CombatService {
 
         self.shared.current_area_id.store(0, Ordering::SeqCst);
 
-        let handler = CombatSignalHandler::new(
-            self.shared.clone(),
-            trigger_tx,
-            session_event_tx,
-            self.overlay_tx.clone(),
-            self.cmd_tx.clone(),
-            self.app_handle.clone(),
-        );
-        session.add_signal_handler(Box::new(handler));
+        session.add_signal_handler(Box::new(SessionSignals {
+            signals: AppSignals::new(self.shared.clone()),
+            outbox: Outbox {
+                shared: self.shared.clone(),
+                trigger_tx,
+                session_event_tx,
+                overlay_tx: self.overlay_tx.clone(),
+                cmd_tx: self.cmd_tx.clone(),
+                app_handle: self.app_handle.clone(),
+            },
+        }));
         session
     }
 
