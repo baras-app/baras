@@ -1,0 +1,698 @@
+# Definition files
+
+BARAS learns about bosses and effects from TOML files. This page is the reference for writing them.
+
+- **Encounter files** describe an area and its bosses: phases, counters, timers, challenges. They live in
+  `definitions/encounters/`.
+- **Effect files** describe buffs, debuffs, DoTs, HoTs and cooldowns. They live in `definitions/effects/`.
+
+The two are separate systems. An effect cannot use a phase, and a boss timer cannot use an effect's definition.
+
+The types behind this page are in `types/src/dsl/` and `core/src/effects/definition.rs`. If this page and the code
+disagree, the code is right; please report it. For how the engine uses all this, read [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
+
+Contents: [first example](#your-first-change) · [checking](#check-your-file) · [versions](#file-versions) ·
+[your own files](#your-own-files) · [areas](#areas) · [bosses](#bosses) · [entities](#entities) ·
+[shared pieces](#shared-pieces) · [triggers](#triggers) · [conditions](#conditions) · [phases](#phases) ·
+[counters](#counters) · [timers](#timers) · [challenges](#challenges) · [effects](#effects) ·
+[silent mistakes](#mistakes-that-fail-silently)
+
+## Your first change
+
+This adds a counter, two phases and an alert to Grob'thok in The Dread Fortress. BARAS ships that boss in
+`definitions/encounters/operations/the_dread_fortress.toml`. You don't edit that file. You write a small file of your own
+that is merged on top.
+
+**1. Create the file.** The name must be the bundled file's name plus `_custom`:
+
+```text
+bundled:  definitions/encounters/operations/the_dread_fortress.toml
+yours:    <user folder>/operations/the_dread_fortress_custom.toml
+```
+
+For the app, the user folder is `~/.config/baras/definitions/encounters/` on Linux and
+`%APPDATA%\baras\definitions\encounters\` on Windows. For `baras-cli` it is the folder you pass with
+`--user-definitions`. If you already have this file, the app's Encounter Builder wrote it: add to it.
+
+**2. Add this:**
+
+```toml
+version = 1
+
+[[boss]]
+id = "grobthok"
+
+[[boss.counters]]
+id = "my_pipe_smashes"
+name = "Pipe Smashes"
+increment_on = { type = "ability_cast", abilities = [3307601559289856] }
+
+[[boss.phases]]
+id = "my_first_half"
+name = "First Half"
+start_trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "my_second_half"
+name = "Second Half"
+start_trigger = { type = "boss_hp_below", hp_percent = 50.0, selector = [
+  "Grob'thok, Who Feeds The Forge",
+] }
+
+[[boss.timer]]
+id = "my_late_pipe_smash"
+name = "Late Pipe Smash"
+trigger = { type = "counter_changes", counter_id = "my_pipe_smashes" }
+conditions = [{ type = "phase_active", phase_ids = ["my_second_half"] }]
+is_alert = true
+alert_text = "Pipe Smash"
+```
+
+**3. What it does.**
+
+- `id = "grobthok"` says which bundled boss this belongs to. Everything in the bundled file stays.
+- The counter goes up by one each time the boss casts Pipe Smash. It starts at 0 on every pull.
+- The fight starts in First Half. When the boss drops to 50%, Second Half begins.
+- The alert fires when the counter changes, but only in Second Half.
+- The ability id comes from the bundled file. **Never guess an id.** Copy it from a bundled definition, from the app's
+  combat log view with ids turned on, or from a log line, where it is the number in `{ }` after the ability's name.
+- Start your own ids with something of yours, such as `my_`. An id that exists in the bundled file replaces that item.
+
+**4. Check it.** See the next section.
+
+## Check your file
+
+```text
+baras-cli check the_dread_fortress_custom.toml
+baras-cli check the_dread_fortress_custom.toml --log combat_2026-01-01_20_00_00_000000.txt
+```
+
+Many mistakes don't stop a file from loading. A misspelled field is skipped, and a trigger in the wrong place never fires.
+`check` finds them. It prints one line per problem, as `file:line: level[code] item: message`:
+
+- fields that don't exist, with a suggestion
+- references to a phase, counter or timer that doesn't exist, and ids used twice
+- triggers that do nothing where they are used, and empty lists
+- fields that are ignored in a `_custom` file
+
+For a `_custom` file it also says what was merged, for example `merged into grobthok: +1 counter`, and warns when the boss
+id is unknown. With `--log` it shows how often each item fired in that log. That is the best test there is: a phase that
+fired 0 times is wrong, whatever the file looks like.
+
+`baras-cli schema encounter` and `baras-cli schema effect` print a JSON Schema, which many editors use for completion.
+
+## File versions
+
+A file names the version of the format it was written for, above the first `[table]`. Without that line it is read as
+version 1.
+
+```toml
+version = 1
+```
+
+- A file with a newer version than the engine knows is refused with a clear message. It is never renamed or overwritten.
+- The version goes up when a field is renamed or removed, when a trigger type is added, and when a new field makes
+  something fire less often. An older engine would skip that field and fire too often.
+- Encounter files and effect files count their versions separately.
+
+## Your own files
+
+### Encounters
+
+A file named `<bundled name>_custom.toml` is merged into the bundled file. The engine looks in the user folder's
+subfolder of the same name as the bundled one (`operations/`, `flashpoints/`, `uprisings/`, `other/`), then in the user
+folder itself. It uses the first match. Code: `core/src/dsl/loader.rs`.
+
+| In your file | What happens |
+| --- | --- |
+| A boss id that exists | Merged into that boss |
+| A boss id that does not exist | Added as a new boss. A typo in the id does this too |
+| Timer, counter, phase or challenge with an id that exists | **Replaces it completely** |
+| The same with a new id | Added after the bundled ones |
+| Entity with a name that exists | Replaces that entity completely |
+| `maps` | Replaces the whole list |
+| `notes` | Replaces the notes |
+| `enabled = false` | Turns the boss off. `true` cannot turn a bundled boss back on |
+| `is_final_boss`, `is_optional_boss` | Only `true` has an effect |
+| Any other field of the boss, and `[area]` | Ignored, with no message |
+
+Replacing is not merging: a field you leave out goes back to its default, not to the bundled value. To change one number in
+a bundled timer, copy the whole timer. That also means later fixes to it don't reach you. For colors, sounds, text and
+which overlay a timer uses, set them in the app instead. It stores those apart from the definition.
+
+If your file cannot be read, all of it is skipped and the bundled definitions are used alone.
+
+A file for an area BARAS doesn't have needs no `_custom`. Give it an `[area]` with the `area_id`. Only one file per `area_id` is
+used. In the app that is yours, so a file with a bundled area's id and no `_custom` in its name replaces the whole area.
+
+### Effects
+
+In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with `version = 2` at the top. An entry whose
+`id` is a bundled effect changes only the fields it names. This is different from encounters. Two rules:
+
+- To clear a bundled field, list it: `reset = ["color", "audio.file"]`.
+- `audio` is merged field by field. Every other field is replaced whole, lists included.
+
+An entry with a new id is a complete effect of your own. Code: `core/src/effects/user_overrides.rs`.
+
+## Areas
+
+```toml
+[area]
+name = "The Dread Fortress"
+area_id = 137438993402
+area_type = "operation"
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Required. For display; matching uses the id |
+| `area_id` | The game's id for the area, from the line that logs entering it. `id` also works |
+| `area_type` | `operation` (default), `flashpoint`, `uprising`, `lair_boss`, `training_dummy`, `open_world` |
+| `timed_run_minutes`, `timed_run_title` | Time limit and title of a timed run |
+| `timer_start` | Starts the run timer when a position is reached: `position` (required), `difficulties` |
+| `combat_end` | Ends a trash fight that the game keeps open, see below |
+
+A file without `area_id` is not used, except the training dummy file, which applies where nothing else does.
+
+`[area.combat_end]` is for trash that never leaves combat because some NPCs are left alive. The fight ends when everything in
+`final_kills` is dead and only NPCs from `lingering` remain. Both are lists of NPC ids. `difficulties` limits it.
+
+## Bosses
+
+```toml
+[[boss]]
+id = "grobthok"
+name = "Grob'thok, Who Feeds The Forge"
+difficulties = ["story", "veteran", "master"]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Required. Must be unique; everything else refers to it |
+| `name` | Shown to the player |
+| `enabled` | Default `true`. When `false`, the boss is not detected and its timers don't load |
+| `difficulties` | Where this boss exists. Empty = everywhere |
+| `entities` | The NPCs of the fight, see [Entities](#entities) |
+| `phases`, `counters`, `timer`, `challenges` | See below. **The key is `timer`, not `timers`** |
+| `notes` | Text for the notes overlay |
+| `maps`, `map_pages` | Map images for the replay |
+| `parsely_slug` | The boss's name in Parsely links |
+| `is_final_boss` | Killing it stops the operation timer |
+| `is_optional_boss` | Not needed for a full clear |
+| `unexplained_deaths_are_stuck` | Deaths with no visible cause are counted as `/stuck` |
+
+**How a boss is found.** When an entity that triggers the encounter appears in combat, that boss becomes active. It does not
+change again during the fight. For a boss that can't be told apart by its NPCs, `encounter_trigger` names an event instead.
+It is only tried when no entity matched. With `encounter_trigger_fallback_secs`, the match waits that many seconds for a
+better one.
+
+**What counts as a kill.** By default, every entity with `is_kill_target = true` has to die. For other endings:
+
+| Field | Meaning |
+| --- | --- |
+| `victory_trigger` | The pull is a kill only if this fired. Kill targets no longer decide |
+| `victory_trigger_difficulties` | Where the trigger applies. Empty = everywhere |
+| `victory_conditions` | All must be true when the trigger is judged |
+| `wipe_revokes_victory` | If nobody is left standing it is a wipe, even if the trigger fired |
+| `hold_combat_until_victory` | Leaving combat does not end the pull. Needs a `victory_trigger` |
+
+## Entities
+
+```toml
+[[boss.entities]]
+name = "Grob'thok, Who Feeds The Forge"
+ids = [3302567857618944, 3302559267684352, 3273929015689216, 3302563562651648]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 97.0
+label = "Adds"
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `name` | required | Your name for it, used by selectors |
+| `ids` | empty | NPC ids. The same boss often has one per difficulty and group size: list them all |
+| `is_boss` | `false` | Damage to it is boss damage |
+| `triggers_encounter` | as `is_boss` | Its appearance activates the boss |
+| `is_kill_target` | `false` | Has to die for a kill |
+| `show_on_hp_overlay` | as `is_boss` | Shown on the boss health overlay |
+| `hp_markers` | empty | Marks on its health bar: `hp_percent`, `label`, and optional limits |
+| `shields` | empty | Shields it can have, see below |
+| `single_instance` | `false` | Only one can exist. A second one means the boss was reset |
+| `pushes_at` | none | Health percent at which it leaves the fight |
+| `can_return` | `true` | Whether it comes back after that |
+
+Limits on `hp_markers` are `difficulties`, `group_size` and `conditions`.
+
+A shield has `label`, `start_trigger`, `end_trigger`, `total` and optionally `icon_ability_id`. If its size depends on the
+difficulty, add `hp = [{ difficulties = [...], group_size = 16, total = ... }]`. The first entry that fits is used, then
+`total`. An entry with a mistake in it is skipped without a message.
+
+Shield triggers look only at *what* happened. Their `source`, `target` and `position` are not checked.
+
+## Shared pieces
+
+### Difficulties
+
+`story`, `veteran` and `master`, or with a group size: `veteran_8`, `veteran_16`, `veteran_4`. An empty list means all.
+
+In a timer, don't mix sizes in one list. `["veteran_8", "master_16"]` matches both difficulties in both sizes. Use the same
+size throughout, or `group_size`, or two timers.
+
+### Ids and names
+
+Lists of abilities, effects and entities take numbers and text: `abilities = [3307601559289856]` or
+`abilities = ["Pipe Smash"]`. A number is an id. Text is a name, and upper and lower case don't matter.
+
+**Use ids for abilities and effects.** A name only matches logs in your language. For entities, a name from this boss's
+`entities` is fine: it stands for the ids listed there, in every language.
+
+### Who: source and target
+
+| Value | Matches |
+| --- | --- |
+| `any` | Everyone (default) |
+| `local_player` | The player who wrote the log |
+| `other_players` | Every other player |
+| `any_player` | Every player. `group_members` is the old name |
+| `any_friendly_player`, `any_enemy_player` | By side in PvP. In PvE every player is friendly and no player is an enemy |
+| `any_companion`, `any_player_or_companion` | Companions |
+| `any_except_local` | Everyone except the local player, NPCs included |
+| `current_target` | What the local player has targeted |
+| `boss` | Entities with `is_boss` |
+| `npc_except_boss` | All other NPCs |
+| `any_npc` | Every NPC |
+| `{ selector = ["Name", 123] }` | These entities |
+
+### Position
+
+Some triggers take `position`, a list that must all be true:
+
+```toml
+position = [
+  { entity = "source", axis = "x", op = "gt", value = 120.0 },
+  { entity = "source", axis = "y", op = "between", min = -5.0, max = 5.0 },
+]
+```
+
+`entity` is `source` or `target`. `axis` is `x`, `y`, `z`, `facing`, `x_minus_y` or `x_plus_y`. `op` is `gt`, `gte`, `lt`, `lte`
+or `between`. If the position is not known, the trigger does not fire.
+
+## Triggers
+
+A trigger is something that happens at one moment. It is a table with a `type`:
+
+```toml
+trigger = { type = "effect_applied", effects = [3294703772500224], target = "local_player" }
+```
+
+### What each trigger does
+
+"Empty list" says what happens when the list is empty or left out.
+
+| Type | Fires when | Fields | Empty list |
+| --- | --- | --- | --- |
+| `combat_start` | The pull starts | | |
+| `combat_end` | The fight is over | | |
+| `time_elapsed` | This long into the pull | `secs` | |
+| `ability_cast` | Someone uses an ability | `abilities`, source, target, position | never fires |
+| `effect_applied` | An effect is applied | `effects`, source, target, position | never fires |
+| `effect_removed` | An effect ends | `effects`, source, target, position | never fires |
+| `damage_taken` | A hit lands | `abilities`, `mitigation`, source, target, position | **any ability** |
+| `damage_dealt` | The same as `damage_taken` | the same | **any ability** |
+| `healing_taken` | A heal lands | `abilities`, source, target, position | never fires |
+| `threat_modified` | Threat changes, taunts included | `abilities`, `threat_value`, source, target | **any ability** |
+| `boss_hp_below` | Health drops past a value | `hp_percent`, `selector` | **any entity of the boss** |
+| `boss_hp_above` | Health rises past a value | `hp_percent`, `selector` | **any entity of the boss** |
+| `npc_appears` | An NPC is first seen | `selector`, position | never fires |
+| `entity_death` | Something dies | `selector`, position | **any death, players too** |
+| `target_set` | An NPC picks a target | `selector` (the NPC), `target` | never fires |
+| `phase_entered`, `phase_ended` | A phase starts or ends | `phase_id` | |
+| `any_phase_change` | Any phase starts | | |
+| `counter_reaches` | A counter arrives at a value | `counter_id`, `value` | |
+| `counter_changes` | A counter changes | `counter_id` | |
+| `timer_started`, `timer_expires`, `timer_canceled` | Another timer does this | `timer_id` | |
+| `any_of` | Any of several triggers fires | `conditions`, a list of triggers | never fires |
+| `never`, `manual` | Never | | |
+
+Five more exist only for [effect modifiers](#modifiers): `healing_dealt`, `charges_changed`, `self_charges_changed`,
+`resource_spent` and `killing_blow`.
+
+Details that matter:
+
+- **Health triggers fire on crossing.** A boss first seen at 40% does not cross 50%.
+- **`npc_appears` fires for every copy.** Four adds with one id fire it four times.
+- **`counter_reaches` fires on arriving.** A counter that stays at the value does not fire again.
+- **`damage_taken` counts any hit,** also ones that were missed or absorbed. `mitigation` narrows it to a list of results:
+  `hit`, `miss`, `parry`, `dodge`, `immune`, `resist`, `deflect`, `shield`, `absorbed`, `cover`, `reflected`.
+- **`source` and `target` go on each trigger inside an `any_of`,** not on the `any_of`.
+- **A boss's casts are not in every log.** In a fight with several bosses, a player only logs the ones they attacked or
+  focused. For a phase, use health or an add appearing, or put one of those in an `any_of` beside the cast.
+
+### Where each trigger works
+
+A trigger in a place marked "no" loads without an error and never fires.
+
+| Type | Timer | Counter | Phase start | Phase end | Victory | Shield | Effect |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `combat_start` | yes | no (1) | first phase | no | no | no | no |
+| `combat_end` | no | no (1) | no | no | yes | no | no |
+| `time_elapsed` | yes | no | yes | no | no | no | no |
+| `ability_cast`, `effect_applied`, `effect_removed` | yes | yes | yes | yes | yes | yes | yes |
+| `damage_taken`, `healing_taken` | yes | yes | yes | yes | yes | yes | yes |
+| `damage_dealt` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `threat_modified` | yes | yes | yes | yes | yes | yes | no |
+| `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
+| `boss_hp_above` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
+| `target_set` | yes | avoid (3) | avoid (3) | avoid (3) | avoid (3) | yes | no |
+| `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
+| `timer_*` | yes | yes | yes | yes | no | yes | no |
+| `any_of` | yes | yes | yes | yes | yes | yes | no |
+
+1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
+   For a starting value, use `initial_value`.
+2. Use `damage_taken` with a `source` in place of `damage_dealt`. There is no replacement for `boss_hp_above` in a timer:
+   start a phase with it, and start the timer on the phase.
+3. The `selector` is not checked there, so it fires when *anyone* changes target.
+
+"Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`
+and `threat_modified`.
+
+## Conditions
+
+A condition is something that is true or false right now. It decides whether a trigger may fire. Timers, phases,
+`hp_markers` and `victory_conditions` take a list, and all of it must be true.
+
+| Type | True when | Fields |
+| --- | --- | --- |
+| `phase_active` | The fight is in one of these phases | `phase_ids` |
+| `counter_compare` | A counter compares to a number | `counter_id`, `operator`, `value` |
+| `counter_compare_counter` | Two counters compare | `counter_id`, `operator`, `other_counter_id` |
+| `timer_time_remaining` | A running timer's time left compares | `timer_id`, `operator`, `value` in seconds |
+| `all_of`, `any_of` | All, or any, of a list | `conditions` |
+| `not` | The one inside is false | `condition` |
+| `entities_seen`, `entities_dead` | Only for `victory_conditions` | `selector`, names from `entities` |
+
+Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining`.
+
+- An empty `phase_ids` is always true.
+- A counter that doesn't exist reads as 0, so a typo can make a condition true.
+- `timer_time_remaining` is false when the timer is not running. `value = 0.01` asks "is it running?".
+
+## Phases
+
+```toml
+[[boss.phases]]
+id = "wh_burn"
+name = "Burn"
+preceded_by = "wh_main"
+start_trigger = { type = "boss_hp_below", hp_percent = 15.0, selector = ["The Writhing Horror"] }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name`, `start_trigger` | Required. `trigger` is the old name of `start_trigger` |
+| `end_trigger` | Fires `phase_ended`. **Does not leave the phase**, see below |
+| `preceded_by` | Only starts directly after this phase |
+| `conditions` | Must be true to start |
+| `resets_counters` | Counters set back to their `initial_value` when it starts |
+| `difficulties` | Where it exists. Empty = everywhere |
+| `enabled`, `display_text`, `note` | On or off, shorter name for display, note for the editor |
+
+- A fight is in one phase at a time, and stays in it until another one starts. An `end_trigger` tells timers and counters
+  that the phase is over, but `phase_active` stays true. If there is a time between two phases, make it a phase too.
+- The first phase in the file with `combat_start` in its trigger is where the fight begins. Give every boss with phases one.
+- If two phases could start on the same event, the first in the file wins.
+- A phase never restarts itself. It can start again after another phase.
+- With `difficulties`, timers that need the phase don't fire on the others either.
+
+## Counters
+
+```toml
+[[boss.counters]]
+id = "draxus_adds_alive"
+name = "Adds Alive"
+increment_on = { type = "npc_appears", selector = ["Subteroth", "Dispatcher"] }
+decrement_on = { type = "entity_death", selector = ["Subteroth", "Dispatcher"] }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name`, `increment_on` | Required |
+| `decrement_on` | Takes one off. Never below 0 |
+| `reset_on` | Back to `initial_value` |
+| `initial_value` | Value at the start of the pull. Default 0 |
+| `set_value` | `increment_on` sets this value and does not add one |
+| `track_effect_stacks` | The counter follows an effect's stacks, see below |
+| `enabled`, `display_text`, `note` | As for phases |
+
+Counters only run while the boss is active, and every pull starts fresh.
+
+To follow stacks, use `track_effect_stacks = { effects = [...], target = "boss", aggregation = "max" }`. `aggregation` is
+`max` (default), `sum` or `min` over everyone who matches `target`. The counter then ignores all its triggers, though
+`increment_on` still has to be there. **List effects by id.** With a name, the counter stays at 0.
+
+## Timers
+
+```toml
+[[boss.timer]]
+id = "nefra_voice_vet"
+name = "Voice"
+trigger = { type = "ability_cast", abilities = [3270007710547968] }
+duration_secs = 33.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+```
+
+`id`, `name` and `trigger` are required.
+
+**When it runs**
+
+| Field | Meaning |
+| --- | --- |
+| `duration_secs` | Length of the bar |
+| `conditions`, `difficulties`, `group_size` | When it may start |
+| `cancel_trigger` | Removes the bar |
+| `can_be_refreshed` | The trigger restarts a running bar. Default `false`: it is ignored while the bar runs |
+| `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired |
+| `repeats` | Start again this many times after running out |
+| `chains_to` | Start this timer when the bar runs out |
+| `per_target` | One bar for each target. Default `false` |
+| `per_source` | One bar for each caster, removed when that caster dies. Wins over `per_target` |
+| `moves_timer` | Shows no bar. Moves the end of these running timers to now plus `duration_secs` |
+| `enabled` | When `false` it is not evaluated at all, so nothing that depends on it happens |
+
+**How it looks**
+
+| Field | Meaning |
+| --- | --- |
+| `display_text` | Text on the bar, in place of `name` |
+| `color`, `icon_ability_id` | `[red, green, blue, alpha]`, and the ability whose icon is shown |
+| `display_targets` | `timers_a` (default), `timers_b`. `[]` shows no bar but the timer still runs |
+| `show_at_secs` | Hide the bar until this many seconds are left. 0 = always shown |
+| `show_on_raid_frames` | Also show it on the raid frames |
+| `window_gcds` | Marks the end of the bar as "could happen from here", in steps of 1.5 s |
+| `roles` | Who sees it unless they choose otherwise: `Tank`, `Healer`, `Dps`. Empty = everyone |
+
+**Alerts and sound**
+
+| Field | Meaning |
+| --- | --- |
+| `is_alert` | No bar, only an alert when the trigger fires |
+| `alert_on` | For a bar, when to show text: `none`, `on_apply`, `on_expire`, `countdown` |
+| `alert_text` | The text. Default is the timer's name |
+| `alert_countdown_secs` | With `countdown`: how many seconds before the end |
+| `audio.enabled`, `audio.file` | Sound on, and which file |
+| `audio.offset` | Play it this many seconds before the end |
+| `audio.countdown_start`, `audio.countdown_voice` | Spoken countdown from this number, and the voice |
+
+Text can contain `{source}`, `{target}` and `{n}`, the number of the caster for `per_source`.
+
+Timers run only in combat and all of them stop when the fight ends. A `cancel_trigger` on `target_set` ignores the
+`target` field.
+
+### Dynamic timers
+
+`wait_for_ability` names the abilities whose next cast the bar should follow. The engine predicts that cast and moves the bar.
+It needs a boss model file (`*.model.json`) beside the encounter file. Without one, the timer runs for `duration_secs`.
+
+- The trigger is still needed. A prediction never starts a bar.
+- A dynamic timer cannot start, end or be read by a phase, counter, condition or other timer. A file that breaks this
+  rule is refused as a whole. If your `_custom` file links something to a bundled dynamic timer, that timer becomes a fixed one.
+- `hold_on_near_tie = true` never moves the bar earlier when another ability is about as likely to come first.
+
+Model files ship with BARAS and are open source, but their format is **not a public interface**. It can change in any
+release, so there is no reference for it here.
+
+## Challenges
+
+A challenge adds something up for each player during the fight.
+
+```toml
+[[boss.challenges]]
+id = "my_second_half_damage"
+name = "Second Half Damage"
+metric = "damage"
+conditions = [
+  { type = "phase", phase_ids = ["my_second_half"] },
+  { type = "target", match = "boss" },
+]
+```
+
+`id`, `name` and `metric` are required. Metrics: `damage`, `healing`, `effective_healing`, `damage_taken`,
+`healing_taken`, `damage_absorbed`, `ability_count`, `effect_count`, `effect_stacks`, `interrupt_count`.
+
+These conditions are not the ones timers use. All must be true:
+
+| Type | Fields | Note |
+| --- | --- | --- |
+| `phase` | `phase_ids` | |
+| `counter` | `counter_id`, `operator`, `value` | `operator` is required here |
+| `source`, `target` | `match`, a value from [Who](#who-source-and-target) | Companions never match |
+| `ability` | `ability_ids` | Ids only. Never true for `effect_count` and `effect_stacks` |
+| `effect` | `effect_ids` | Ids only. Never true for damage and healing |
+| `boss_hp_range` | `min_hp`, `max_hp` | Avoid it for now: with several NPCs it may read the wrong one. Use a phase |
+
+`target` never matches for `interrupt_count`.
+
+Other fields: `display_text`, `description`, `enabled`, `color`, `difficulties`, `per_occurrence` (a separate result each
+time the phase happens), `personal_best` (default `true`), `parsely`, and `columns`, which picks what the overlay shows:
+`total_percent`, `total_per_second`, `per_second_percent` (default), `total_only`, `per_second_only`, `percent_only`.
+
+## Effects
+
+```toml
+version = 1
+
+[[effect]]
+id = "kolto_probe"
+name = "Kolto Probe"
+trigger = { type = "effect_applied", effects = [814832605462528], source = "local_player", target = "any_player" }
+refresh_abilities = [
+  814832605462528,
+  { ability = 1014376786034688, min_stacks = 2, trigger = "heal" },
+]
+duration_secs = 21.0
+is_affected_by_alacrity = true
+display_targets = ["raid_frames"]
+color = [38, 181, 81, 255]
+```
+
+`id`, `name` and `trigger` are required.
+
+**Trigger.** One of `effect_applied`, `effect_removed`, `ability_cast`, `damage_taken` or `healing_taken`. Nothing else works
+here, `any_of` included. List several ids in one trigger instead. An empty list never fires, for `damage_taken` too.
+`mitigation` and `position` are not checked.
+
+**Who.** Besides `source` and `target`:
+
+| Field | Meaning |
+| --- | --- |
+| `disciplines` | Only when the local player has one of these. Empty = always |
+| `source_disciplines`, `target_disciplines` | Only for a source or target with one of these. Unknown never matches |
+
+**How long**
+
+| Field | Meaning |
+| --- | --- |
+| `duration_secs` | Leave it out if the effect has no fixed length |
+| `is_affected_by_alacrity` | Shorten the duration by the player's alacrity |
+| `ignore_effect_removed` | Run the full duration even if the game removes the effect |
+| `cooldown_ready_secs` | Stay visible as "ready" for this long after the end |
+| `persist_past_death` | Keep it when the target dies |
+| `track_outside_combat` | Default `true`. `false` clears it when combat ends |
+
+An effect on the `cooldowns` or `cooldowns_b` overlay always runs its full duration.
+
+**Refreshing**
+
+| Field | Meaning |
+| --- | --- |
+| `refresh_abilities` | Abilities that restart the duration, see below |
+| `is_refreshed_on_modify` | A change in stacks restarts it too |
+| `ignore_refreshes` | The trigger does not restart it while it runs. `refresh_abilities` still do |
+| `refresh_scope` | What is one effect: `both` (source and target, default), `source` or `target` |
+| `single_instance_per_target` | The game allows one per target, whoever cast it |
+| `is_aoe_refresh` | The ability hits several targets and refreshes the ones it hits |
+| `aoe_refresh_immediate` | Any damage from the ability counts, not only the first hit |
+| `default_charges` | Stacks to assume when the application was not seen |
+
+An entry of `refresh_abilities` is an ability, or a table: `ability`, `min_stacks`, `trigger` (`activation`, `heal` or
+`damage`), `ignore_immune_resist` for `damage`, and `on_first_damage` for `activation`. The last one waits for the first hit.
+It is on by default for the DoT tracker.
+
+**Where it shows.** `display_targets` takes `raid_frames`, `effects_a`, `effects_b`, `effects_c`, `cooldowns`, `cooldowns_b`,
+`dot_tracker` and `boss_health`. The default is nowhere. `display_target`, `personal_buffs` (now `effects_a`) and
+`personal_debuffs` (now `effects_b`) are old names that still work.
+
+**How it looks.** `display_text`, `color`, `icon_ability_id`, `show_icon`, `show_countdown`, `show_at_secs`, `display_source`,
+`show_target`, `show_single_stack`, `stack_priority`, `track_uptime` (keep a gray icon while it is missing) and
+`track_uptime_after_first` (only once it was seen).
+
+**Alerts and sound.** `is_alert` (no effect is tracked, only an alert), `alert_on`, `alert_text`, `alert_countdown_secs` and
+`audio`, as for timers. Differences: `on_apply` and `on_expire` show nothing without `alert_text`, and an alert on
+`ability_cast` does not check `target`. Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
+
+### Modifiers
+
+A modifier changes a running effect when something happens to the player or NPC who has it:
+
+```toml
+modifiers = [
+  { trigger = { type = "damage_taken" }, refill_duration = true, max_duration_secs = 30.0 },
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `adjust_duration_secs` | Add seconds, or take them away with a negative number |
+| `refill_duration` | Back to the full duration |
+| `max_duration_secs` | Never longer than this, counted from when it was applied |
+| `cancel` | End the effect |
+| `requires_crit` | Only critical hits or heals |
+| `icd_secs` | At most once in this many seconds |
+| `icd_from_application`, `icd_affected_by_alacrity` | Count that time from the start, and shorten it by alacrity |
+
+| Trigger | Fires when the holder |
+| --- | --- |
+| `ability_cast` | Uses an ability |
+| `damage_taken`, `damage_dealt` | Is hit, or hits |
+| `healing_taken`, `healing_dealt` | Is healed, or heals |
+| `effect_applied`, `effect_removed` | Gains or loses another effect |
+| `charges_changed` | Has stacks of another effect change. `direction`: `increased`, `decreased`, `neutral` |
+| `self_charges_changed` | Has stacks of this effect change |
+| `resource_spent` | Spends energy, force or the like. `per_amount` scales the seconds by what was spent |
+| `killing_blow` | Kills something |
+| `any_of` | Does any of these |
+
+Here an empty list of abilities means any ability, for casts and healing too. An empty list of effects never fires for
+`effect_applied` and `effect_removed`, and means any effect for `charges_changed`. `source` and `target` are not checked: it is
+always about the holder.
+
+## Mistakes that fail silently
+
+The file loads, no error is shown, and it doesn't work.
+
+1. **`[[boss.timers]]`.** The key is `timer`. Your timers are skipped.
+2. **A misspelled field.** Unknown fields are ignored. `duration = 30` gives a timer with no length.
+3. **A trigger where it does nothing.** Check [the table](#where-each-trigger-works).
+4. **An empty list.** In some triggers it means "anything", in others "never".
+5. **A typo in a boss id in a `_custom` file.** You added a new boss that no NPC belongs to.
+6. **Changing one field of a bundled timer in a `_custom` file.** The rest went back to defaults.
+7. **A `victory_trigger` in a `_custom` file.** Ignored, like most fields of the boss itself.
+8. **The wrong file name.** `dread_fortress_custom.toml` matches no bundled file.
+9. **A phase that starts on a cast.** It works in your log and not for the players who don't log that boss.
+10. **An `end_trigger` used to leave a phase.** The phase stays active until another starts.
+11. **Names in a counter's `track_effect_stacks`.** The counter stays at 0. Use ids.
+12. **Ability names in another language.** They match nothing.
+13. **Missing NPC ids.** The boss works in veteran and not in master, because master uses another id.
+14. **`enabled = false` to hide a bar.** It stops the timer, and everything waiting for it. To only hide it, use
+    `display_targets = []`.
+15. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
+    fields. Nothing reads them.
+
+`baras-cli check` finds most of these. For the rest, run it with `--log` and look at what fired.

@@ -16,7 +16,7 @@ Reading the log is the quick part, and you can have damage numbers on screen in 
 - **An AI will copy this repository without understanding it.** The system is complex, and much of it exists because
   something went wrong in a real raid: a kill counted as a wipe, a phase that never started, a log cut off by a
   crash. A copy carries over the code but not the reasons for it, so the first time you change something, you start
-  debugging the same kinds of bugs we spent a year working through.
+  debugging the same kinds of bugs we spent a year working through. [HOW-IT-WORKS.md](HOW-IT-WORKS.md) has the main ones.
 - **A rewrite in a slower language gains nothing.** The Rust engine reads a 50 MB raid log in under a second, and any
   language can use its output.
 - **Separate copies drift apart.** Two tools with two sets of timers means two sets of mistakes, and a fix made in
@@ -30,8 +30,8 @@ down every edge case in the game's logs, all before you get to your idea. Start 
 
 | You want to                        | Start here                                                                                          |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Fix or add a timer                 | The Encounter Builder in the app, or the TOML files in `definitions/encounters/`                    |
-| Fix or add a buff, DoT or cooldown | The effects editor in the app, or `definitions/effects/`                                            |
+| Fix or add a timer                 | The Encounter Builder in the app, or `definitions/encounters/` with [DSL.md](DSL.md)                |
+| Fix or add a buff, DoT or cooldown | The effects editor in the app, or `definitions/effects/` with [DSL.md](DSL.md)                      |
 | Report a bug                       | [Open an issue](https://github.com/baras-app/baras/issues), with the combat log if you can share it |
 | Add a feature or an overlay        | [Where things go](#where-things-go)                                                                 |
 | Build your own interface           | [Bring your own UI](#bring-your-own-ui)                                                             |
@@ -76,23 +76,30 @@ Your own builds are unsigned, so Windows and macOS may warn you the first time y
 
 ## Bring your own UI
 
-The engine is separate from the app. There are two ways to build on it.
+The engine is separate from the app. There are three ways to build on it.
 
-**From any language: the parse worker.** It is a command line program that reads a combat log and writes the results:
+**With a definition file.** New timers, phases, counters and effects need no code. [DSL.md](DSL.md) is the reference and
+starts with an example. Check your file with `baras-cli check`.
 
+**From any language: `baras-cli`.** It is in every release, together with the definitions:
+
+```text
+baras-cli parse <combat log> --out <folder>
+baras-cli live
 ```
-cargo build --release -p baras-parse-worker
-target/release/baras-parse-worker <combat_log.txt> <session_name> <output_folder> definitions/encounters
-```
 
-- A JSON summary goes to stdout: every pull, its boss, difficulty and result, and each player's totals.
-- Each pull's events go to `<output_folder>` as a Parquet file, which Python, DuckDB and most data tools can open.
+- `parse` reads finished logs. It writes `summary.json` with every pull, and a Parquet file per pull with its events, which
+  Python, DuckDB and most data tools can open.
+- `live` follows the game and prints one JSON message per line: the fight, timers, effects and sounds to play. With
+  `--serve <port>` a browser overlay can connect to it. `live --replay <combat log>` plays an old log as if it were live.
 - Keep the game's original file name (`combat_2026-…txt`), because the date is read from it.
+- [FORMAT.md](FORMAT.md) describes the output.
 
-**From Rust: the `baras-core` crate.** It has the parser, live log tailing, encounters, timers, effects and queries,
-with no user interface attached. `baras-overlay` draws the overlay windows. The app itself is built on both.
+**From Rust: the `baras-engine` crate.** It has the parser, live log following, encounters, timers, effects and analysis,
+with no user interface attached. Each part can be left out. Depend on a release tag.
 
-These interfaces serve the app first and can change between versions, so build against a specific release. If you need
+The definition format, the output of `baras-cli` and the documented part of the crate are meant to be built on. The parse
+worker, `baras-core` and the boss model files (`*.model.json`) serve the app and can change in any release. If you need
 something the engine doesn't expose, ask or send a pull request.
 
 ## How it fits together
@@ -109,8 +116,10 @@ combat log → parser → event processor → signals → timers, effects, chall
 | `overlay/`       | Overlay drawing and the windows on each platform      |
 | `app/src-tauri/` | Desktop backend                                       |
 | `app/src/`       | Frontend, in Dioxus                                   |
-| `parse-worker/`  | The command line parser described above               |
+| `parse-worker/`  | Reads finished logs for the app                       |
 | `raid-ocr/`      | Reads player names from the raid frames               |
+
+[HOW-IT-WORKS.md](HOW-IT-WORKS.md) explains each step and the reasons behind it. Read the part you are changing first.
 
 Behavior specific to one boss or ability belongs in the definitions, not in Rust code. If the definitions can't express
 what you need, extending them is a welcome change.
