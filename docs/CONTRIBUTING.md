@@ -95,11 +95,11 @@ baras-cli live
 - Keep the game's original file name (`combat_2026-…txt`), because the date is read from it.
 - [format.md](format.md) describes the output.
 
-**From Rust: the `baras-engine` crate.** It has the parser, live log following, encounters, timers, effects and analysis,
-with no user interface attached. Each part can be left out. Depend on a release tag.
+**From Rust: the `baras-engine` crate.** It has the parser, live log following, encounters, timers and effects,
+with no user interface attached. Each part can be left out. `baras-analysis` writes its fights to Parquet and queries them. Depend on a release tag.
 
 The definition format, the output of `baras-cli` and the documented part of the crate are meant to be built on. The parse
-worker, `baras-core` and the boss model files (`*.model.json`) serve the app and can change in any release. If you need
+worker, `baras-core`, the `internals` feature and the boss model files (`*.model.json`) serve the app and can change in any release. If you need
 something the engine doesn't expose, ask or send a pull request.
 
 ## How it fits together
@@ -108,16 +108,19 @@ something the engine doesn't expose, ask or send a pull request.
 combat log → parser → event processor → signals → timers, effects, challenges → overlays and app
 ```
 
-| Folder           | What it holds                                         |
-| ---------------- | ----------------------------------------------------- |
-| `definitions/`   | Boss encounters and effects, in TOML                  |
-| `types/`         | Types shared by the frontend and the native code      |
-| `core/`          | Parser, encounters, timers, effects, queries, history |
-| `overlay/`       | Overlay drawing and the windows on each platform      |
-| `app/src-tauri/` | Desktop backend                                       |
-| `app/src/`       | Frontend, in Dioxus                                   |
-| `parse-worker/`  | Reads finished logs for the app                       |
-| `raid-ocr/`      | Reads player names from the raid frames               |
+| Folder                       | What it holds                                              |
+| ---------------------------- | ---------------------------------------------------------- |
+| `definitions/`               | Boss encounters and effects, in TOML                       |
+| `crates/baras-types/`        | Types shared by the frontend and the native code           |
+| `crates/baras-engine/`       | Parser, encounters, timers, effects                        |
+| `crates/baras-analysis/`     | Fights as Parquet files, and queries on them               |
+| `crates/baras-core/`         | What the app keeps: settings, history, library, characters |
+| `crates/baras-cli/`          | The command line program                                   |
+| `crates/baras-overlay/`      | Overlay drawing and the windows on each platform           |
+| `app/src-tauri/`             | Desktop backend                                            |
+| `app/src/`                   | Frontend, in Dioxus                                        |
+| `crates/baras-parse-worker/` | Reads finished logs for the app                            |
+| `crates/baras-raid-ocr/`     | Reads player names from the raid frames                    |
 
 [how-it-works.md](how-it-works.md) explains each step and the reasons behind it. Read the part you are changing first.
 
@@ -129,7 +132,7 @@ what you need, extending them is a welcome change.
 **A data query**
 
 1. Result type in `crates/baras-types/src/query/`
-2. The query in `crates/baras-core/src/query/`
+2. The query in `crates/baras-analysis/src/query/`
 3. Backend: `app/src-tauri/src/service/query.rs` and `commands/query.rs`, registered in `lib.rs`
 4. Frontend: a call in `app/src/api.rs`, then your component
 

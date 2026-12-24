@@ -1,6 +1,6 @@
 //! Bundled encounter files must survive load -> save unchanged in shape.
 //!
-//! `BARAS_ROUNDTRIP_OUT=<file> cargo test -p baras-core --test bundled_roundtrip -- --ignored`
+//! `BARAS_ROUNDTRIP_OUT=<file> cargo test -p baras-engine --test bundled_roundtrip -- --ignored`
 //! writes one re-serialized dump of every bundled encounter file. Run it before and after a
 //! change to the definition types and diff the two files.
 

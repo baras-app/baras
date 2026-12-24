@@ -1,4 +1,4 @@
-//! Timers are checked in the app's Replay tab (`baras_core::timers::replay_timers`), not here.
+//! Timers are checked in the app's Replay tab (`baras_engine::timer_replay::replay_timers`), not here.
 
 mod cue_log;
 mod effects_timeline;

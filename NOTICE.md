@@ -25,7 +25,7 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 - Class, discipline, faction and role icons: `crates/baras-overlay/assets/class/`, `crates/baras-overlay/assets/discipline/`,
   `crates/baras-overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`
 - Datamined game data: `assets/game-data/` and the game data values embedded in
-  `crates/baras-core/src/game_data/` (the generating code is BARAS source)
+  `crates/baras-engine/src/game_data/` (the generating code is BARAS source)
 
 **Audio** in `assets/sounds/` and `assets/mechanic-sounds/`:
 

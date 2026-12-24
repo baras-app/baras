@@ -8,7 +8,7 @@ BARAS learns about bosses and effects from TOML files. This page is the referenc
 
 The two are separate systems. An effect cannot use a phase, and a boss timer cannot use an effect's definition.
 
-The types behind this page are in `crates/baras-types/src/dsl/` and `crates/baras-core/src/effects/definition.rs`. If this page and the code
+The types behind this page are in `crates/baras-types/src/dsl/` and `crates/baras-engine/src/effects/definition.rs`. If this page and the code
 disagree, the code is right; please report it. For how the engine uses all this, read [how-it-works.md](how-it-works.md).
 
 Contents: [first example](#your-first-change) · [checking](#check-your-file) · [versions](#file-versions) ·
@@ -123,7 +123,7 @@ version = 1
 
 A file named `<bundled name>_custom.toml` is merged into the bundled file. The engine looks in the user folder's
 subfolder of the same name as the bundled one (`operations/`, `flashpoints/`, `uprisings/`, `other/`), then in the user
-folder itself. It uses the first match. Code: `crates/baras-core/src/dsl/loader.rs`.
+folder itself. It uses the first match. Code: `crates/baras-engine/src/dsl/loader.rs`.
 
 | In your file | What happens |
 | --- | --- |
@@ -160,7 +160,7 @@ An entry with a new id is a complete effect of your own. If the file has a mista
 shows the error and does not change the file. An entry with a mistake in one of its fields is skipped alone.
 
 Other programs read `effects.toml` in the same way: `Effects::and_folder` in Rust, and `baras-cli --user-definitions` with the
-folder it is in. They never write to it. Code: `crates/baras-core/src/effects/user_overrides.rs`.
+folder it is in. They never write to it. Code: `crates/baras-engine/src/effects/user_overrides.rs`.
 
 ## Areas
 

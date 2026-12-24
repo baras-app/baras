@@ -20,25 +20,25 @@ file → reader → parser → event → processor → signals → effects, time
                                   fight  ←  counters, phases, shields
 ```
 
-1. **Reader** (`crates/baras-core/src/log/follower.rs`). Follows the file the game is writing and hands over whole lines.
-2. **Parser** (`crates/baras-core/src/combat_log/parser.rs`). Turns a line into a `CombatEvent`: time, source, target, ability,
+1. **Reader** (`crates/baras-engine/src/log/follower.rs`). Follows the file the game is writing and hands over whole lines.
+2. **Parser** (`crates/baras-engine/src/log/parser.rs`). Turns a line into a `CombatEvent`: time, source, target, ability,
    effect and details. An event is one line and knows nothing about the lines around it.
-3. **Processor** (`crates/baras-core/src/signal_processor/processor.rs`). The only place that changes the state of a fight. It works
+3. **Processor** (`crates/baras-engine/src/session/processor.rs`). The only place that changes the state of a fight. It works
    in three stages for each event:
    - *Learn from the line.* Who is the local player, health, deaths, the area, new NPCs, which boss this is, targets.
    - *Work out what it means.* Effects, casts and damage become signals. Counters and phases react to them, and to each
      other, until nothing changes. Then the victory trigger and the challenges are checked.
    - *Move the fight forward.* Does this line start or end combat?
-4. **Signals** (`crates/baras-core/src/signal_processor/signal.rs`). Short messages such as "boss detected", "phase changed" or
+4. **Signals** (`crates/baras-engine/src/signal.rs`). Short messages such as "boss detected", "phase changed" or
    "counter changed". Everything after this point listens to signals, not to log lines.
-5. **Effects** (`crates/baras-core/src/effects/`) track buffs, debuffs, DoTs, HoTs and cooldowns.
-   **Timers** (`crates/baras-core/src/timers/`) track boss mechanics. The two are separate systems with separate definitions. Effects
+5. **Effects** (`crates/baras-engine/src/effects/`) track buffs, debuffs, DoTs, HoTs and cooldowns.
+   **Timers** (`crates/baras-engine/src/timers/`) track boss mechanics. The two are separate systems with separate definitions. Effects
    work without any boss being known.
 
 The order inside step 3 matters. Triggers are checked before combat is ended by the same line, so a line that both kills
 the boss and ends the fight still counts as a kill.
 
-**What a fight is made of.** `crates/baras-core/src/encounter/mod.rs` builds a fight from small parts, each in its own folder:
+**What a fight is made of.** `crates/baras-engine/src/encounter/mod.rs` builds a fight from small parts, each in its own folder:
 `lifecycle/` (start and end), `identification/` (which boss), `roster/` (players, NPCs, deaths), `mechanics/` (phases,
 counters, shields, victory), `metrics/` (damage and healing), `challenges/`, `revives/`, `shielding/` and `pvp/`.
 
@@ -52,7 +52,7 @@ that a certain boss has three. If you find yourself writing `if boss == ...`, it
 **The simple way:** read the file as UTF-8. It works until a player or an NPC has an accent in the name. Then the read
 fails, or the name is damaged and no longer matches itself.
 
-**What the engine does:** decodes each line as Windows-1252. File: `crates/baras-core/src/log/events.rs`.
+**What the engine does:** decodes each line as Windows-1252. File: `crates/baras-engine/src/log/events.rs`.
 
 ### The last line is often half written
 
@@ -60,7 +60,7 @@ fails, or the name is damaged and no longer matches itself.
 parse the other half and drop that too.
 
 **What the engine does:** a line counts only once its line ending has arrived. The rest stays in the buffer until the next
-read. File: `crates/baras-core/src/log/follower.rs`.
+read. File: `crates/baras-engine/src/log/follower.rs`.
 
 ### Lines have a time but no date
 
@@ -74,7 +74,7 @@ between threads, never sees the moment the time went backward.
 **What the engine does:** compares every line with the time of the *first line of the file*. Earlier than that means the
 next day. This needs no memory of other lines, so any part of the file can be parsed alone. If the first line is twelve
 hours or more away from the time in the file name, the date itself is moved by a day. A log is assumed to cross midnight at
-most once. File: `crates/baras-core/src/combat_log/parser.rs`.
+most once. File: `crates/baras-engine/src/log/parser.rs`.
 
 This is why a log needs its original name. Rename it and the date is gone.
 
@@ -84,7 +84,7 @@ This is why a log needs its original name. Rename it and the date is gone.
 - A target of `=` means "same as the source".
 - A number after `~` is the amount that had an effect. The number before it is what the hit was worth.
 - Lines that cannot be parsed are counted and the first few are logged, never dropped without a trace.
-  File: `crates/baras-core/src/combat_log/dropped.rs`. If that count is not zero after a game patch, the format has changed.
+  File: `crates/baras-engine/src/log/dropped.rs`. If that count is not zero after a game patch, the format has changed.
 
 ### Use ids, not names
 
@@ -101,18 +101,18 @@ of seconds, and not by the same amount on every computer. Bars start too full or
 
 **What the engine does:** never compares them. Between lines, "now" is the last game time seen plus the time that has
 passed since, measured with a clock that only counts forward. Late lines never move it back.
-File: `crates/baras-core/src/log/live_clock.rs`. A replay uses the event times alone, so it gives the same answer on every run.
+File: `crates/baras-engine/src/log/live_clock.rs`. A replay uses the event times alone, so it gives the same answer on every run.
 
 ### A quiet log still needs a clock
 
 No lines arrive while a raid runs back, so nothing would end the fight or empty a bar. The caller has to tick the engine
-between lines. File: `crates/baras-core/src/encounter/lifecycle/tick.rs`.
+between lines. File: `crates/baras-engine/src/encounter/lifecycle/tick.rs`.
 
 ## Where a pull starts and ends
 
 The simple rule is "`EnterCombat` starts a fight and `ExitCombat` ends it". It is right for most trash and wrong for
-many bosses. The rules are in `crates/baras-core/src/encounter/lifecycle/` (`pve.rs`, `tick.rs`, `outcome.rs`) and
-`crates/baras-core/src/encounter/identification/`.
+many bosses. The rules are in `crates/baras-engine/src/encounter/lifecycle/` (`pve.rs`, `tick.rs`, `outcome.rs`) and
+`crates/baras-engine/src/encounter/identification/`.
 
 What breaks it, and what the engine does:
 
@@ -141,14 +141,14 @@ finish on a scripted event. Others have several bodies that all have to die.
 **What the engine does:** a definition says what winning means. By default every entity marked `is_kill_target` must die.
 A boss can have a `victory_trigger` instead, and then only that decides. A few bosses drop everyone out of combat in the
 middle of the fight. `hold_combat_until_victory` keeps those as one pull. File:
-`crates/baras-core/src/encounter/lifecycle/outcome.rs`.
+`crates/baras-engine/src/encounter/lifecycle/outcome.rs`.
 
 A trigger can first fire in the seconds after `ExitCombat`. That is still a kill, timed at the exit. If it had already
-fired, what comes after the exit does not move the kill time. File: `crates/baras-core/src/encounter/mechanics/victory.rs`.
+fired, what comes after the exit does not move the kill time. File: `crates/baras-engine/src/encounter/mechanics/victory.rs`.
 
 The game also does not always log a death, mostly in 16-player raids. Health reaching zero counts as a death too, and the
 real line corrects the time and killer if it comes within 3 seconds. After that it is a new death.
-File: `crates/baras-core/src/encounter/roster/deaths.rs`.
+File: `crates/baras-engine/src/encounter/roster/deaths.rs`.
 
 ## Time between pulls
 
@@ -161,14 +161,14 @@ ledge to reset, a lowest boss health from the last try, and healing done in the 
 **What the engine does:** anything counted per pull is limited to the time between entering and leaving combat.
 
 - Deaths are recorded only in combat, or up to the end time of the fight that just ended. Run-back and reset deaths belong
-  to no pull. File: `crates/baras-core/src/encounter/roster/deaths.rs`.
-- Damage and healing before the start time are dropped. File: `crates/baras-core/src/encounter/metrics/events.rs`.
+  to no pull. File: `crates/baras-engine/src/encounter/roster/deaths.rs`.
+- Damage and healing before the start time are dropped. File: `crates/baras-engine/src/encounter/metrics/events.rs`.
 - NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies. A corpse doesn't fire
   `npc_appears` either.
-  File: `crates/baras-core/src/encounter/roster/tracking.rs`.
+  File: `crates/baras-engine/src/encounter/roster/tracking.rs`.
 
 Stacks of an effect are the exception. They are a state, not a total, so a counter that follows them starts the pull at
-the stacks already on the player. File: `crates/baras-core/src/encounter/mechanics/counter.rs`.
+the stacks already on the player. File: `crates/baras-engine/src/encounter/mechanics/counter.rs`.
 
 If you add a new total, test it with a log where the raid wipes and jumps to its death before the next pull.
 
@@ -181,7 +181,7 @@ some fights as part of a mechanic. Treating all of them as a medcenter revive en
 
 **What the engine does:** it is a medcenter revive only if a player got the effect at full health while marked dead, outside
 PvP. A battle rez is recognized by its own cast: a player who comes back while someone's rez is pending keeps the fight
-going. File: `crates/baras-core/src/encounter/revives/events.rs`.
+going. File: `crates/baras-engine/src/encounter/revives/events.rs`.
 
 ## Logs that start in the middle
 
@@ -192,7 +192,7 @@ line. Without an area there are no definitions: no boss, no phases and no timers
 player still in the place where the previous log ended, it carries over the area and the discipline. `Live` knows that from
 the log it followed until then, the app from what it saved for the previous log. If anything doesn't fit, it leaves the area
 unknown, because a wrong area is worse than none. `Live` cannot help when it is started after the disconnect.
-Files: `crates/baras-core/src/engine/mod.rs`, `crates/baras-core/src/history/resume.rs`.
+Files: `crates/baras-engine/src/engine/area_resume.rs`, `crates/baras-core/src/history/resume.rs`.
 
 Two related details:
 
@@ -219,16 +219,16 @@ rough start time and characters, never on exact times.
 **The simple way:** the first player in the file is the one who wrote it. In a raid that is often someone else.
 
 **What the engine does:** uses only lines that the game writes for the local player: entering an area and entering combat.
-Until one of those arrives, the local player is unknown. File: `crates/baras-core/src/signal_processor/players.rs`.
+Until one of those arrives, the local player is unknown. File: `crates/baras-engine/src/session/players.rs`.
 
 ### Disciplines
 
 The game logs a line when a player's discipline changes, but enemies in PvP never get one. The engine narrows theirs down
 from the abilities they use, and only from casts, damage and healing. An effect line can name the affected player as its
-source, so it proves nothing. File: `crates/baras-core/src/signal_processor/players.rs`.
+source, so it proves nothing. File: `crates/baras-engine/src/session/players.rs`.
 
 An effect limited to certain disciplines never matches a player whose discipline is unknown. A missing icon is better than
-the wrong one. File: `crates/baras-core/src/effects/tracker/filters.rs`.
+the wrong one. File: `crates/baras-engine/src/effects/tracker/filters.rs`.
 
 ## What counts as boss damage
 
@@ -236,8 +236,8 @@ the wrong one. File: `crates/baras-core/src/effects/tracker/filters.rs`.
 pool or come in pairs.
 
 **What the engine does:** an NPC is a boss only if the area's definition marks it with `is_boss`. NPCs that are not listed
-are adds. A small table in the code covers only places that have no definition. Files: `crates/baras-core/src/dsl/area_bosses.rs`,
-`crates/baras-core/src/game_data/bosses.rs`.
+are adds. A small table in the code covers only places that have no definition. Files: `crates/baras-engine/src/dsl/area_bosses.rs`,
+`crates/baras-engine/src/game_data/bosses.rs`.
 
 ## Shields and absorbed damage
 
@@ -249,16 +249,16 @@ the time.
 **What the engine does:** keeps every live shield on a target in the order they were cast, with an estimate of how much each
 can hold, and spends them in that order. It allows for shields that break without a line, shields whose removal arrives
 late, recasts, and tank shield procs that are not cast shields at all. It keeps track between pulls too, because a shield
-cast before the pull absorbs damage in it. Files: `crates/baras-core/src/encounter/shielding/`.
+cast before the pull absorbs damage in it. Files: `crates/baras-engine/src/encounter/shielding/`.
 
 This is an estimate. Treat shares between healers as close, not exact.
 
 Boss shields are something else: a definition gives their size and what starts and ends them, and the engine subtracts the
-damage they absorb. File: `crates/baras-core/src/encounter/mechanics/boss_shields.rs`.
+damage they absorb. File: `crates/baras-engine/src/encounter/mechanics/boss_shields.rs`.
 
 ## Effects
 
-The rules are in `crates/baras-core/src/effects/tracker/`.
+The rules are in `crates/baras-engine/src/effects/tracker/`.
 
 ### The removal line decides, the duration is a guess
 
@@ -266,18 +266,18 @@ The rules are in `crates/baras-core/src/effects/tracker/`.
 by a second or more, and a refresh that arrives just after your zero creates a second copy.
 
 **What the engine does:** the game's removal line ends an effect. The duration only hides it when that line is late. For a
-few seconds after that, a refresh can still bring it back. File: `crates/baras-core/src/effects/tracker/tick.rs`.
+few seconds after that, a refresh can still bring it back. File: `crates/baras-engine/src/effects/tracker/tick.rs`.
 
 ### Removals can arrive late, or without a source
 
 - When a DoT is applied again, the removal of the *old* one can be logged up to a second *after* the new one. Obeying it
   deletes a DoT that is still running. The engine ignores a removal that comes right after a refresh.
-  File: `crates/baras-core/src/effects/tracker/apply.rs`.
+  File: `crates/baras-engine/src/effects/tracker/apply.rs`.
 - When an NPC disappears, its effects are removed by a line with an empty source `[]`. If you look effects up by source and
   target you will not find it. The engine clears what a target carried when that target dies, and lets the duration end the
   rest. Don't write a fallback that removes any effect with the same name. It would take other players' copies with it.
 - Entering an instance writes the area line twice, with the running effects listed in between. Clearing effects on both
-  throws away the list. The engine clears only when the area changes. File: `crates/baras-core/src/effects/tracker/signal.rs`.
+  throws away the list. The engine clears only when the area changes. File: `crates/baras-engine/src/effects/tracker/signal.rs`.
 
 ### Two casters, one target
 
@@ -289,7 +289,7 @@ opposite: only one can exist per target, whoever cast it. A definition says whic
 
 For most casts the game writes the caster as the target. The engine follows each player's target changes and uses that
 instead. A friendly ability cast with an enemy targeted lands on the caster.
-Files: `crates/baras-core/src/signal_processor/emit.rs`, `crates/baras-core/src/effects/tracker/signal.rs`.
+Files: `crates/baras-engine/src/session/emit.rs`, `crates/baras-engine/src/effects/tracker/signal.rs`.
 
 ## When one thing drives another
 
@@ -301,9 +301,9 @@ one line late, or never happens.
 **What the engine does:** two loops, both limited.
 
 - Counters and phases take turns on the same event until neither changes. Each signal is used once, so nothing is counted
-  twice. File: `crates/baras-core/src/signal_processor/processor.rs`.
+  twice. File: `crates/baras-engine/src/session/processor.rs`.
 - Timers that start, end or are canceled go back to shields, counters and phases, and the result goes back to the timers.
-  File: `crates/baras-core/src/encounter/mechanics/timer_events.rs`.
+  File: `crates/baras-engine/src/encounter/mechanics/timer_events.rs`.
 
 A circular definition stops at the limit and does not hang the program.
 
@@ -317,7 +317,7 @@ handled before it, so a counter is reset first and raised after, instead of the 
 **What the engine does:** before every line and every tick it runs what was due until then, one end at a time, in order of
 time. An end carries its own time, and so does everything that follows from it: a phase, a counter, the next timer in a
 chain. That timer can end before the line too. Triggers on combat time (`time_elapsed`) work the same way. A fight that ends
-because no lines come is over at that moment, so later ends don't count for it. File: `crates/baras-core/src/engine/mod.rs`.
+because no lines come is over at that moment, so later ends don't count for it. File: `crates/baras-engine/src/engine/mod.rs`.
 
 If you add a system, decide which side it is on. Things that feed the fight (timers, counters, phases) must behave the same
 live and in a finished log. Things that are only shown (colors, sounds, which overlay) must never feed back into it.
@@ -332,14 +332,14 @@ their next turn. A cast can slip because something more important was ready, bec
 A fixed bar then reaches zero with nothing happening.
 
 A **dynamic** timer names the ability it waits for. The engine keeps a model of what the boss can cast, updates it with
-every cast it sees, and moves the bar to the next likely cast. The code is in `crates/baras-core/src/timers/reactive/`. Its rules:
+every cast it sees, and moves the bar to the next likely cast. The code is in `crates/baras-engine/src/timers/reactive/`. Its rules:
 
 - **Only shown, never used.** A dynamic timer cannot drive a phase, a counter, a condition or another timer. A guess must
   not change what the log says happened. A definition that tries is refused.
 - **Bars don't jump around.** Small changes in the forecast are ignored, and a bar that runs out early waits at zero for a
-  moment. File: `crates/baras-core/src/timers/active/shown.rs`.
+  moment. File: `crates/baras-engine/src/timers/active/shown.rs`.
 - **Sounds follow the bar on screen,** never the forecast behind it. A countdown that disagrees with the bar is worse than
-  none. Files: `crates/baras-core/src/timers/audio/`.
+  none. Files: `crates/baras-engine/src/timers/audio/`.
 - **It falls back.** Without a model, the bar runs for its written length like a fixed timer.
 
 The code and the boss models are open source like the rest of the project. The format of the `*.model.json` files is **not a
