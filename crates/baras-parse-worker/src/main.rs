@@ -9,7 +9,7 @@ mod backfill;
 use baras_core::combat_log::{CombatEvent, LogParser};
 use baras_core::context::parse_log_filename;
 use baras_core::dsl::{AreaIndex, build_area_index, load_area_definitions};
-use baras_core::engine::{AreaLoader, Checkpoint, Encounters, Engine, Opening, TimerScope};
+use baras_core::engine::{Checkpoint, Encounters, Engine, Opening, TimerScope};
 use baras_core::history::AreaResume;
 use baras_core::log::{LogDate, Position};
 use baras_core::state::ParseWorkerOutput;
@@ -21,7 +21,6 @@ use rayon::prelude::*;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use tracing_subscriber::filter::EnvFilter;
 
 fn init_logging() {
@@ -249,9 +248,8 @@ fn parse_file(
 }
 
 fn encounters(index: AreaIndex, user_dir: Option<PathBuf>) -> Encounters {
-    let loader: Arc<AreaLoader> =
-        Arc::new(move |area_id: i64| load_area_definitions(&index, area_id, user_dir.as_deref()));
-    Encounters::loader(loader).scope(TimerScope::ForPhases)
+    Encounters::loader(move |area_id| load_area_definitions(&index, area_id, user_dir.as_deref()))
+        .scope(TimerScope::ForPhases)
 }
 
 /// Writes a Parquet file per pull that ended into `output_dir`, if there is one. Returns the checkpoint after the last of

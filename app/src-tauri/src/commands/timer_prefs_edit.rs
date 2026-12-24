@@ -25,13 +25,6 @@ pub(crate) fn apply_timer_edit_prefs(
     prefs.set(key.to_string(), pref);
 }
 
-pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPreferences) {
-    service
-        .shared
-        .with_session(|session| session.set_timer_preferences(prefs))
-        .await;
-}
-
 #[tauri::command]
 pub async fn reset_timer_preference_fields(
     service: State<'_, ServiceHandle>,
@@ -57,7 +50,6 @@ pub async fn reset_timer_preference_fields(
     }
     prefs.set(key, pref);
     save_timer_preferences(&prefs)?;
-    push_to_session(&service, prefs).await;
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
@@ -94,7 +86,6 @@ pub async fn set_timer_sounds(
     }
     if changed > 0 {
         save_timer_preferences(&prefs)?;
-        push_to_session(&service, prefs).await;
         let _ = service.reload_timer_definitions().await;
     }
     Ok(changed)

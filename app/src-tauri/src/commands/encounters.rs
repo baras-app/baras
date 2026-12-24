@@ -621,7 +621,6 @@ pub async fn update_encounter_item(
             let base = bundled_timer(&app_handle, &file_path_buf, &boss_id, &t.id);
             super::timer_prefs_edit::apply_timer_edit_prefs(&mut prefs, &key, base.as_ref(), t);
             save_timer_preferences(&prefs)?;
-            super::timer_prefs_edit::push_to_session(&service, prefs).await;
         }
         EncounterItem::Phase(p) => {
             let mut prefs = load_timer_preferences();
@@ -691,8 +690,6 @@ pub async fn set_all_timer_roles(
         prefs.update_roles(&key, roles_option.clone());
     }
     save_timer_preferences(&prefs)?;
-
-    super::timer_prefs_edit::push_to_session(&service, prefs).await;
 
     let _ = service.reload_timer_definitions().await;
     Ok(())
@@ -1590,7 +1587,6 @@ pub async fn import_encounter_toml(
                         super::timer_prefs_edit::backup_before_import(&prefs_path)?;
                     }
                     save_timer_preferences(&prefs)?;
-                    super::timer_prefs_edit::push_to_session(&service, prefs).await;
                 }
                 imported.retain(|b| !is_bare_boss_entry(b));
             }

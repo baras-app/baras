@@ -2,11 +2,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use baras_types::TimerDisplay;
-
 use crate::dsl::{AreaDefinitions, AreaIndex, DslError, build_area_index, load_area_definitions};
-use crate::effects::{DefinitionSet, EffectTracker, parse_effect_definitions};
-use crate::timers::TimerPreferences;
+use crate::effects::{DefinitionSet, parse_effect_definitions};
 
 /// An area's bosses and rules by its id; asked once per entry
 pub type AreaLoader = dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync;
@@ -45,9 +42,6 @@ pub enum TimerScope {
 #[derive(Clone)]
 pub struct Encounters {
     pub(super) files: EncounterFiles,
-    pub(super) preferences: TimerPreferences,
-    pub(super) display: TimerDisplay,
-    pub(super) board: bool,
     pub(super) scope: TimerScope,
 }
 
@@ -74,9 +68,10 @@ impl Encounters {
         }))
     }
 
-    pub fn loader(loader: Arc<AreaLoader>) -> Self {
+    /// `load` is asked once per entry into an area, by its id
+    pub fn loader(load: impl Fn(i64) -> Option<AreaDefinitions> + Send + Sync + 'static) -> Self {
         Self::from_files(EncounterFiles {
-            loader: Some(loader),
+            loader: Some(Arc::new(load)),
             ..Default::default()
         })
     }
@@ -84,9 +79,6 @@ impl Encounters {
     fn from_files(files: EncounterFiles) -> Self {
         Self {
             files,
-            preferences: TimerPreferences::new(),
-            display: TimerDisplay::default(),
-            board: false,
             scope: TimerScope::default(),
         }
     }
@@ -104,19 +96,6 @@ impl Encounters {
             self.files.user_dir = Some(path);
         }
         Ok(self)
-    }
-
-    pub fn with_preferences(self, preferences: TimerPreferences) -> Self {
-        Self { preferences, ..self }
-    }
-
-    pub fn with_display(self, display: TimerDisplay) -> Self {
-        Self { display, ..self }
-    }
-
-    /// Also run the models the Boss Priority board shows
-    pub fn with_boss_board(self, board: bool) -> Self {
-        Self { board, ..self }
     }
 
     pub fn scope(self, scope: TimerScope) -> Self {
@@ -159,12 +138,10 @@ impl EncounterFiles {
 // Effects
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Where effects come from, and how long the player's own ones last
+/// Where effects come from
 #[derive(Clone, Default)]
 pub struct Effects {
     definitions: DefinitionSet,
-    alacrity: f32,
-    latency_ms: i16,
 }
 
 impl Effects {
@@ -195,10 +172,7 @@ impl Effects {
     }
 
     pub fn definitions(definitions: DefinitionSet) -> Self {
-        Self {
-            definitions,
-            ..Self::default()
-        }
+        Self { definitions }
     }
 
     /// Your own on top: a definition replaces the one with its id
@@ -209,22 +183,7 @@ impl Effects {
         Ok(self)
     }
 
-    pub fn alacrity(self, percent: f32) -> Self {
-        Self {
-            alacrity: percent,
-            ..self
-        }
-    }
-
-    /// Added to durations that alacrity shortens. May be negative
-    pub fn latency_ms(self, latency_ms: i16) -> Self {
-        Self { latency_ms, ..self }
-    }
-
-    pub(super) fn into_tracker(self) -> EffectTracker {
-        let mut tracker = EffectTracker::new(self.definitions);
-        tracker.set_alacrity(self.alacrity);
-        tracker.set_latency(self.latency_ms);
-        tracker
+    pub(super) fn into_definitions(self) -> DefinitionSet {
+        self.definitions
     }
 }

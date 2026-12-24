@@ -1,10 +1,10 @@
 use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
-use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
 use baras_core::effects::UserEffects;
-use baras_core::engine::AreaLoader;
+use baras_core::engine::TimerScope;
 use baras_core::timers::TimerPreferences;
+use baras_core::{DefinitionSet, Effects, Encounters};
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -99,19 +99,21 @@ impl CombatService {
         });
     }
 
-    pub(super) fn definition_loader(&self) -> Arc<AreaLoader> {
+    pub(super) fn encounters(&self, live: bool) -> Encounters {
         let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
-        Arc::new(move |area_id: i64| {
-            let mut defs = baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref())?;
-            if let Some(path) = baras_core::paths::timer_preferences_file() {
-                match TimerPreferences::load(&path) {
-                    Ok(prefs) => prefs.apply_switches(&mut defs.bosses),
-                    Err(e) => warn!(error = %e, "Failed to load phase and counter preferences"),
-                }
-            }
-            Some(defs)
+        Encounters::loader(move |area_id| {
+            baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref())
         })
+        .scope(if live { TimerScope::All } else { TimerScope::ForPhases })
+    }
+
+    /// None when they cannot be read
+    pub(super) fn load_timer_preferences() -> Option<TimerPreferences> {
+        let path = baras_core::paths::timer_preferences_file()?;
+        TimerPreferences::load(&path)
+            .inspect_err(|e| warn!(error = %e, "Failed to load timer preferences"))
+            .ok()
     }
 
     /// Live only: opening an old log must not change the user's settings.
@@ -255,25 +257,31 @@ impl CombatService {
     pub(super) async fn reload_effect_definitions(&mut self) {
         self.definitions = Self::load_effect_definitions(&self.app_handle);
 
-        let definitions = self.definitions.clone();
+        let effects = Effects::definitions(self.definitions.clone());
         self.shared
-            .with_session(|session| session.set_effect_definitions(definitions))
+            .with_session(|session| {
+                // An old log has none
+                if session.tracks_effects() {
+                    session.set_effects(effects);
+                }
+            })
             .await;
     }
 
     pub(super) async fn reload_timer_definitions(&mut self) {
         self.shared.clear_definition_caches();
         self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
+        // Every edit of the preferences ends up here too
+        self.shared.apply_engine_settings(Self::load_timer_preferences()).await;
 
         let session_guard = self.shared.session.read().await;
         let Some(session) = session_guard.as_ref() else {
             return;
         };
         let mut session = session.write().await;
-        // Before the reload, which reads the board's models
-        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
-        // The new index, so a file created in the editor loads on its area's next entry
-        session.reload_encounters(Some(self.definition_loader()));
+        // The new index, so a file created in the editor loads on its area's next entry. Only a live log tracks effects
+        let encounters = self.encounters(session.tracks_effects());
+        session.set_encounters(encounters);
 
         let area_id = session.area().map_or(0, |area| area.id);
         if let Some(bosses) = session.area_bosses(area_id) {

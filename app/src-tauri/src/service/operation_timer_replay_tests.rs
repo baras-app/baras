@@ -10,7 +10,6 @@ use baras_core::{Encounters, Engine, GameSignal, Step};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 use std::path::Path;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Drives a timer like `AppSignals`, with each signal's game time as now
@@ -74,7 +73,7 @@ fn replay_clock(log: &Path) -> Option<u64> {
         .and_then(parse_log_filename)
         .map(|(_, at)| at)?;
 
-    let loader = Arc::new(move |area_id: i64| baras_core::boss::load_area_definitions(&index, area_id, None));
+    let loader = move |area_id| baras_core::boss::load_area_definitions(&index, area_id, None);
     let mut engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut replay = Replay::default();
     let parser = LogParser::new(session_date);

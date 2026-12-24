@@ -8,12 +8,10 @@ use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCo
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
 use baras_core::context::{GameTime, instance_context};
-use baras_core::engine::TimerScope;
 use baras_core::history::AreaResume;
 use baras_core::log::{Follower, LogError, Position};
 use baras_core::state::ipc::ParseWorkerOutput;
-use baras_core::timers::TimerPreferences;
-use baras_core::{Effects, Encounters, Engine};
+use baras_core::{Effects, Engine, Settings};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -68,7 +66,10 @@ impl CombatService {
                 None
             }
         };
-        self.apply_session_settings(&session).await;
+        // The parsed part of the log emitted no DisciplineChanged. Before the lines after it are read: the durations of the
+        // effects in them depend on the alacrity
+        self.apply_alacrity_preset().await;
+        self.shared.apply_engine_settings(None).await;
 
         let outbox = Outbox {
             shared: self.shared.clone(),
@@ -146,29 +147,17 @@ impl CombatService {
 
     /// After the previous log's history is saved: a log that goes on after a crash looks up where it ended.
     async fn new_session(&self, path: PathBuf, encounters_dir: PathBuf, live: bool) -> LiveSession {
-        let preferences = baras_core::paths::timer_preferences_file()
-            .and_then(|path| {
-                TimerPreferences::load(&path)
-                    .inspect_err(|e| warn!(error = %e, "Failed to load timer preferences"))
-                    .ok()
-            })
-            .unwrap_or_default();
-        let mut engine = {
-            let config = self.shared.config.read().await;
-            let encounters = Encounters::loader(self.definition_loader())
-                .with_preferences(preferences)
-                .with_display(config.timer_display.clone())
-                .with_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed))
-                .scope(if live { TimerScope::All } else { TimerScope::ForPhases });
-            let engine = Engine::new().with_encounters(encounters);
-            // Old logs never show effect overlays
-            if live {
-                let effects = Effects::definitions(self.definitions.clone());
-                engine.with_effects(effects.alacrity(config.alacrity_percent).latency_ms(config.latency_ms))
-            } else {
-                engine
-            }
+        let settings = Settings {
+            timers: Self::load_timer_preferences().unwrap_or_default(),
+            ..self.shared.engine_settings().await
         };
+        let mut engine = Engine::new()
+            .with_settings(settings)
+            .with_encounters(self.encounters(live));
+        // Old logs never show effect overlays
+        if live {
+            engine = engine.with_effects(Effects::definitions(self.definitions.clone()));
+        }
         let log = path.clone();
         let resume = tokio::task::spawn_blocking(move || AreaResume::for_log(&log)).await;
         if let Ok(Some(resume)) = resume {
@@ -196,21 +185,6 @@ impl CombatService {
                 let _ = app_handle.emit("session-updated", event);
             }
         });
-    }
-
-    /// The parsed part of the log emitted no DisciplineChanged. Before the lines after it are read: the durations of
-    /// the effects in them depend on the alacrity.
-    async fn apply_session_settings(&self, session: &Arc<RwLock<LiveSession>>) {
-        self.apply_alacrity_preset().await;
-        let (alacrity, latency, display) = {
-            let config = self.shared.config.read().await;
-            (config.alacrity_percent, config.latency_ms, config.timer_display.clone())
-        };
-        let mut session = session.write().await;
-        session.set_alacrity(alacrity);
-        session.set_latency(latency);
-        session.set_timer_display(display);
-        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

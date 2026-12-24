@@ -25,7 +25,7 @@ use crate::game_data::Role;
 // Preference Types
 // ═══════════════════════════════════════════════════════════════════════════
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct PhasePreference {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
@@ -37,7 +37,7 @@ impl PhasePreference {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CounterPreference {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
@@ -100,7 +100,7 @@ impl TimerPreference {
 
 /// Keys: `{area_name}.{boss_id}.{timer_id}` for boss timers (e.g. `dxun.red.packmaster_leap`), `{timer_id}` for
 /// standalone ones.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TimerPreferences {
     #[serde(default)]
     pub timers: BTreeMap<String, TimerPreference>,

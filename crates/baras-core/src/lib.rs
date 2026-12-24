@@ -42,7 +42,7 @@ pub use effects::{
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
 pub use encounter::summary::EncounterSummary;
 pub use encounter::{OverlayHealthEntry, PhaseType};
-pub use engine::{Effects, Encounters, Engine, Step};
+pub use engine::{Effects, Encounters, Engine, Settings, Step};
 pub use game_data::*;
 pub use live::{Game, Live};
 #[cfg(feature = "query")]
