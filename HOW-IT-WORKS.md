@@ -163,7 +163,8 @@ ledge to reset, a lowest boss health from the last try, and healing done in the 
 - Deaths are recorded only in combat, or up to the end time of the fight that just ended. Run-back and reset deaths belong
   to no pull. File: `core/src/encounter/roster/deaths.rs`.
 - Damage and healing before the start time are dropped. File: `core/src/encounter/metrics/events.rs`.
-- NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies.
+- NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies. A corpse doesn't fire
+  `npc_appears` either.
   File: `core/src/encounter/roster/tracking.rs`.
 
 If you add a new total, test it with a log where the raid wipes and jumps to its death before the next pull.

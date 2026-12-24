@@ -159,6 +159,15 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
             .insert(entity.log_id)
         {
             cache.observe_npc(entity.log_id);
+            // A corpse from the pull before
+            if cache
+                .current_encounter()
+                .roster
+                .prior_dead_npc_log_ids
+                .contains(&entity.log_id)
+            {
+                continue;
+            }
             out.push(GameSignal::NpcFirstSeen {
                 entity_id: entity.log_id,
                 npc_id: entity.class_id,
