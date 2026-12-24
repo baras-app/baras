@@ -2,10 +2,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use chrono::NaiveDateTime;
-use tokio::sync::RwLock;
 use tracing;
 
-use crate::combat_log::{CombatEvent, Reader};
+use crate::combat_log::CombatEvent;
 use crate::context::parse_log_filename;
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DefinitionSet, EffectTracker};
@@ -557,12 +556,6 @@ impl ParsingSession {
         }
     }
 
-    pub fn finalize_session(&mut self) {
-        if let Some(cache) = &mut self.session_cache {
-            cache.finalize_current_encounter();
-        }
-    }
-
     /// A log that stops mid-fight has no end event; ends the encounter at the last event so it reads as completed.
     pub fn finalize_open_encounter(&mut self) {
         let Some(exit_time) = self.last_event_time else {
@@ -598,49 +591,4 @@ impl ParsingSession {
             .iter()
             .find(|s| s.encounter_id == encounter_id as u64)
     }
-
-    pub fn sync_timer_context(&self) {}
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// File Parsing Helper
-// ─────────────────────────────────────────────────────────────────────────────
-
-pub struct ParseResult {
-    pub events_count: usize,
-    pub elapsed_ms: u128,
-    pub reader: Reader,
-    pub end_pos: u64,
-}
-
-pub async fn parse_file(state: Arc<RwLock<ParsingSession>>) -> Result<ParseResult, String> {
-    let timer = std::time::Instant::now();
-
-    let active_path = {
-        let s = state.read().await;
-        s.active_file.clone().ok_or("invalid file given")?
-    };
-
-    let reader = Reader::from(active_path, Arc::clone(&state));
-
-    let mut s = state.write().await;
-    let session_date = s.game_session_date.unwrap_or_default();
-    let (end_pos, events_count) = reader
-        .read_log_file_streaming(session_date, |event| {
-            s.process_event(event);
-        })
-        .map_err(|e| format!("failed to parse log file: {}", e))?;
-
-    s.current_byte = Some(end_pos);
-    s.sync_timer_context();
-    drop(s);
-
-    let elapsed_ms = timer.elapsed().as_millis();
-
-    Ok(ParseResult {
-        events_count,
-        elapsed_ms,
-        reader,
-        end_pos,
-    })
 }

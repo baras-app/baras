@@ -33,6 +33,6 @@ pub use config::{
 };
 pub use interner::{IStr, empty_istr, intern, resolve};
 pub use log_files::{DirectoryIndex, LogFileMetaData, extract_last_event_time, parse_log_filename};
-pub use parser::{DefinitionLoader, ParseResult, ParsingSession, parse_file};
+pub use parser::{DefinitionLoader, ParsingSession};
 pub use profile_context::ProfileContextTracker;
 pub use profile_resolve::{instance_context, resolve_profile};

@@ -505,16 +505,30 @@ impl SessionCache {
     }
 
     pub(crate) fn record_timer_start(&mut self, at: chrono::NaiveDateTime) {
-        self.timer_starts.push(TimerStart {
+        let start = TimerStart {
             area_id: self.current_area.area_id,
             difficulty_id: self.current_area.difficulty_id,
             time: at.format("%Y-%m-%dT%H:%M:%S").to_string(),
-        });
+        };
+        if !self.timer_starts.contains(&start) {
+            self.timer_starts.push(start);
+        }
     }
 
     /// An instanced entry (carrying its difficulty) opens a visit, anything else is roaming.
     pub(crate) fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
         let at_iso = at.format("%Y-%m-%dT%H:%M:%S").to_string();
+        // The live parser re-reads an open fight from its first line, which can sit before an entry the worker
+        // already recorded
+        if instanced
+            && self
+                .visits
+                .iter()
+                .any(|v| v.area_id == self.current_area.area_id && v.entered == at_iso)
+        {
+            self.roaming = None;
+            return;
+        }
         if let Some(prev) = self.visits.last_mut()
             && prev.left.is_empty()
         {
@@ -578,12 +592,12 @@ impl SessionCache {
         self.current.active_boss_definition()
     }
 
-    pub fn to_worker_output(&self, end_pos: u64, line_count: u64, event_count: usize) -> ParseWorkerOutput {
+    pub fn to_worker_output(&self, end_pos: u64, next_line: u64, event_count: usize) -> ParseWorkerOutput {
         let mut players: Vec<_> = self.player_disciplines.values().collect();
         players.sort_by_key(|p| p.id);
         ParseWorkerOutput {
             end_pos,
-            line_count,
+            next_line,
             event_count,
             encounter_count: self.encounter_history.summaries().len(),
             encounters: self.encounter_history.summaries().to_vec(),

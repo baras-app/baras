@@ -146,7 +146,8 @@ impl WorkerAreaInfo {
 pub struct ParseWorkerOutput {
     /// Start of an incomplete encounter if there is one, else end of file
     pub end_pos: u64,
-    pub line_count: u64,
+    /// Number of the line at `end_pos`, 1-based
+    pub next_line: u64,
     pub event_count: usize,
     pub encounter_count: usize,
     pub encounters: Vec<EncounterSummary>,

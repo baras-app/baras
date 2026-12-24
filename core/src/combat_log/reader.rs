@@ -34,16 +34,8 @@ impl Reader {
         Reader { path: file_path, state }
     }
 
-    /// `session_date` is passed in to avoid deadlock when the caller holds the session lock.
-    pub fn read_log_file_streaming<F>(&self, session_date: chrono::NaiveDateTime, on_event: F) -> Result<(u64, usize)>
-    where
-        F: FnMut(CombatEvent),
-    {
-        self.read_log_file_streaming_from(session_date, 0, 0, on_event)
-            .map(|(end_pos, _, event_count)| (end_pos, event_count))
-    }
-
-    /// `start_line` is the number given to the first line read (same resume contract as `tail_log_file`). Returns the
+    /// `session_date` is passed in to avoid deadlock when the caller holds the session lock. `start_line` is the number
+    /// given to the first line read (same resume contract as `tail_log_file`), 1 at the top of a file. Returns the
     /// final byte position, the next line number, and the event count.
     pub fn read_log_file_streaming_from<F>(
         &self,
@@ -107,7 +99,7 @@ impl Reader {
             source,
         })?;
         let mut reader = BufReader::new(file);
-        let mut line_number = self.state.read().await.current_line.unwrap_or(0);
+        let mut line_number = self.state.read().await.current_line.unwrap_or(1);
         let pos = self.state.read().await.current_byte.unwrap_or(0);
 
         let session_date = self

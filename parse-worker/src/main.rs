@@ -608,7 +608,6 @@ fn parse_file(
     let file = fs::File::open(file_path).map_err(|e| format!("Failed to open file: {}", e))?;
     let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("Failed to mmap: {}", e))? };
     let bytes = mmap.as_ref();
-    let end_pos = bytes.len() as u64;
 
     let mut line_ranges: Vec<(usize, usize)> = Vec::new();
     let mut start = 0;
@@ -618,8 +617,14 @@ fn parse_file(
         }
         start = end + 1;
     }
+    // An unterminated last line may still be being written: left to the live parser, which starts there
+    let mut end_pos = bytes.len() as u64;
     if start < bytes.len() {
-        line_ranges.push((start, bytes.len()));
+        if summary_only {
+            line_ranges.push((start, bytes.len()));
+        } else {
+            end_pos = start as u64;
+        }
     }
 
     let parser = LogParser::for_file(file_path, date_stamp);
@@ -686,14 +691,13 @@ fn parse_file(
     }
 
     // An open encounter resumes tailing from its first line
-    let (final_end_pos, final_line_count) = if let Some(line_num) = incomplete_line {
+    let (final_end_pos, next_line) = if let Some(line_num) = incomplete_line {
         let line_idx = (line_num - 1) as usize;
         let byte_pos = if line_idx < line_ranges.len() {
             line_ranges[line_idx].0 as u64
         } else {
             end_pos
         };
-        // The reader uses current_line as the number of the FIRST line it reads
         tracing::debug!(
             incomplete_line = line_num,
             byte_pos,
@@ -701,11 +705,10 @@ fn parse_file(
         );
         (byte_pos, line_num)
     } else {
-        // The reader increments after use, so pass the total line count
-        (end_pos, line_ranges.len() as u64)
+        (end_pos, line_ranges.len() as u64 + 1)
     };
 
-    let mut output = cache.to_worker_output(final_end_pos, final_line_count, event_count);
+    let mut output = cache.to_worker_output(final_end_pos, next_line, event_count);
     output.elapsed_ms = 0; // Filled in by caller
     Ok(output)
 }

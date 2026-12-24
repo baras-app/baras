@@ -36,18 +36,16 @@ async fn fallback_streaming_parse(
     let timer = std::time::Instant::now();
     let mut session_guard = session.write().await;
     let session_date = session_guard.game_session_date.unwrap_or_default();
-    let result = reader.read_log_file_streaming(session_date, |event| {
+    let result = reader.read_log_file_streaming_from(session_date, 0, 1, |event| {
         session_guard.process_event(event);
     });
 
-    if let Ok((end_pos, event_count)) = result {
+    if let Ok((end_pos, next_line, event_count)) = result {
         session_guard.current_byte = Some(end_pos);
+        session_guard.current_line = Some(next_line);
 
         // Start from encounter 0 since fallback doesn't write parquet files
         session_guard.enable_live_parquet(encounters_dir, 0);
-
-        session_guard.finalize_session();
-        session_guard.sync_timer_context();
 
         if !is_live {
             // Historical open: close an encounter left open at EOF so it doesn't tick as live combat
@@ -283,7 +281,7 @@ impl CombatService {
 
         // Required for live tailing to resume
         session_guard.current_byte = Some(parse_result.end_pos);
-        session_guard.current_line = Some(parse_result.line_count);
+        session_guard.current_line = Some(parse_result.next_line);
 
         let mut player_context = None;
         if let Some(cache) = &mut session_guard.session_cache {
@@ -328,9 +326,6 @@ impl CombatService {
         if let Some(bosses) = session_guard.area_bosses(parse_result.area.area_id) {
             self.send_notes_from_bosses(bosses);
         }
-
-        session_guard.finalize_session();
-        session_guard.sync_timer_context();
 
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
         if !is_live {
@@ -461,7 +456,7 @@ fn resume_encounter(cache: &mut SessionCache, parse_result: &ParseWorkerOutput, 
 /// here and close the encounter at its last event.
 fn consume_handoff_tail(session: &mut ParsingSession, reader: &Reader, parse_result: &ParseWorkerOutput) {
     let session_date = session.game_session_date.unwrap_or_default();
-    match reader.read_log_file_streaming_from(session_date, parse_result.end_pos, parse_result.line_count, |event| {
+    match reader.read_log_file_streaming_from(session_date, parse_result.end_pos, parse_result.next_line, |event| {
         session.process_event(event)
     }) {
         Ok((eof_pos, next_line, event_count)) => {
