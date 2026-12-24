@@ -1,6 +1,7 @@
 use crate::combat_log::CombatEvent;
+use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
-use crate::signal_processor::{GameSignal, trigger_eval};
+use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
 pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache: &mut SessionCache) {

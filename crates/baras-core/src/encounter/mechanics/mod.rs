@@ -20,7 +20,7 @@ pub use conditions::{
 pub use events::handle_boss_hp_and_phases;
 pub use phase::{refresh_eval_caches, set_phase};
 pub(crate) use timer_events::react_to_time;
-pub use timer_events::react_to_timer_events;
+pub use timer_events::{TimerEvents, react_to_timer_events};
 pub use victory::check_victory_trigger;
 
 #[derive(Debug, Clone, Default)]

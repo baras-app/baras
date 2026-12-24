@@ -1,6 +1,6 @@
-use super::trigger_eval::Party;
 use crate::combat_log::EntityType;
 use crate::context::IStr;
+use crate::encounter::matching::trigger_eval::Party;
 use chrono::NaiveDateTime;
 
 #[derive(Debug, Clone)]

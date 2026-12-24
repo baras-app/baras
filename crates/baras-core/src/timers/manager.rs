@@ -17,8 +17,9 @@ use super::audio::cues::format_alert_text;
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signals::handlers as signal_handlers;
 use super::signals::matching::{any_branch, is_definition_active};
-use super::{ActiveTimer, TimerDefinition, TimerEvents, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
-use crate::signal_processor::trigger_eval::FilterContext;
+use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
+use crate::encounter::matching::trigger_eval::FilterContext;
+use crate::encounter::mechanics::TimerEvents;
 
 use crate::dsl::{TriggerExt, TriggerKind};
 

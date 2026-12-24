@@ -2,10 +2,10 @@ use crate::combat_log::EntityType;
 use crate::context::resolve;
 use crate::dsl::{ShieldDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
+use crate::encounter::matching::matches_source_target_filters;
+use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::signal_processor::GameSignal;
-use crate::signal_processor::trigger_eval::{self, FilterContext};
 use crate::state::SessionCache;
-use crate::timers::matches_source_target_filters;
 
 /// Keyed by entity name too, so shields on different entity definitions with the same slot index stay independent.
 pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {

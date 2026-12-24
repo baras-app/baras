@@ -3,11 +3,36 @@ use chrono::NaiveDateTime;
 use crate::encounter::challenges::update_windows;
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
-use crate::timers::TimerEvents;
 
 use super::check_shield_triggers;
 use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
 use super::phase::{check_entity_phase_transitions, check_time_phase_transitions, check_timer_phase_transitions};
+
+/// Timer ids that started, expired or were canceled over a signal or a batch
+#[derive(Debug, Default, Clone)]
+pub struct TimerEvents {
+    pub expired: Vec<String>,
+    pub started: Vec<String>,
+    pub canceled: Vec<String>,
+}
+
+impl TimerEvents {
+    pub fn is_empty(&self) -> bool {
+        self.expired.is_empty() && self.started.is_empty() && self.canceled.is_empty()
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.expired.clear();
+        self.started.clear();
+        self.canceled.clear();
+    }
+
+    pub(crate) fn drain_from(&mut self, other: &mut Self) {
+        self.expired.append(&mut other.expired);
+        self.started.append(&mut other.started);
+        self.canceled.append(&mut other.canceled);
+    }
+}
 
 /// Lets counters and phases settle on each other. Returns the timer signals and everything they caused for the caller
 /// to dispatch; sent back to the timers, they may produce the next round.

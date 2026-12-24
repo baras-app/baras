@@ -1,7 +1,8 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::dsl::BossEncounterDefinitionExt;
+use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, mechanics};
-use crate::signal_processor::{GameSignal, trigger_eval};
+use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
 /// Entity-based detection runs first; encounter_trigger is a fallback.

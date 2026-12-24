@@ -5,9 +5,9 @@ use crate::context::IStr;
 use crate::dsl::{EntityDefinition, EntitySelectorExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::game_data::effect_type_id;
-use crate::timers::matches_source_target_filters;
+use crate::signal_processor::GameSignal;
 
-use super::GameSignal;
+use super::matches_source_target_filters;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Filter Context (shared by all systems)

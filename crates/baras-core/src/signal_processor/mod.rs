@@ -3,7 +3,6 @@ mod emit;
 mod players;
 pub mod processor;
 pub mod signal;
-pub mod trigger_eval;
 
 #[cfg(test)]
 mod processor_tests;

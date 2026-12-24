@@ -9,8 +9,8 @@ use crate::state::SessionCache;
 
 use super::evaluate_merged_conditions;
 
+use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::signal_processor::GameSignal;
-use crate::signal_processor::trigger_eval::{self, FilterContext};
 
 #[derive(Clone, Copy)]
 enum PhaseGate {

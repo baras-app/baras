@@ -6,8 +6,8 @@ use crate::dsl::{CounterDefinition, EntityFilterMatching, Trigger};
 use crate::encounter::CombatEncounter;
 use crate::state::SessionCache;
 
+use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::signal_processor::GameSignal;
-use crate::signal_processor::trigger_eval::{self, FilterContext};
 
 #[derive(Clone, Copy)]
 enum CounterOp {

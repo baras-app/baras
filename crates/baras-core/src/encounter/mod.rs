@@ -1,6 +1,7 @@
 pub mod challenges;
 pub mod identification;
 pub mod lifecycle;
+pub mod matching;
 pub mod mechanics;
 pub mod metrics;
 pub mod pvp;
