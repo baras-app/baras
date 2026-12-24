@@ -11,7 +11,10 @@ use thiserror::Error;
 use toml::{Table, Value};
 
 use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition};
+use crate::dsl::first_version;
 
+/// Layout of this file (sparse entries since 2), apart from the language its entries are written in
+const FILE_VERSION: u32 = 2;
 const RESET_KEY: &str = "reset";
 
 #[derive(Debug, Error)]
@@ -30,8 +33,31 @@ pub enum UserEffectsError {
 struct UserEffectsFile {
     #[serde(default)]
     version: u32,
+    #[serde(default = "first_version")]
+    dsl_version: u32,
     #[serde(default, rename = "effect")]
     entries: Vec<Table>,
+}
+
+#[derive(Deserialize)]
+struct FileVersions {
+    #[serde(default)]
+    version: u32,
+    #[serde(default = "first_version")]
+    dsl_version: u32,
+}
+
+/// Read on its own: a newer file may not parse as this version's shape
+fn refuse_newer(path: &Path, content: &str) -> Result<(), UserEffectsError> {
+    let Ok(file) = toml::from_str::<FileVersions>(content) else {
+        return Ok(());
+    };
+    let newer = |version| Err(UserEffectsError::Newer(path.to_path_buf(), version));
+    match file {
+        FileVersions { version, .. } if version > FILE_VERSION => newer(version),
+        FileVersions { dsl_version, .. } if dsl_version > EFFECTS_DSL_VERSION => newer(dsl_version),
+        _ => Ok(()),
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -49,6 +75,7 @@ impl UserEffects {
             return Ok(Self::default());
         }
         let content = std::fs::read_to_string(path).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
+        refuse_newer(path, &content)?;
         let file: UserEffectsFile = match toml::from_str(&content) {
             Ok(f) => f,
             Err(e) => {
@@ -58,7 +85,7 @@ impl UserEffects {
         };
 
         match file.version {
-            EFFECTS_DSL_VERSION => Ok(Self { entries: file.entries }),
+            FILE_VERSION => Ok(Self { entries: file.entries }),
             // A hand-written file without a version holds full or sparse entries; the migration takes both
             0 | 1 if bundled.is_empty() => {
                 tracing::warn!("Bundled effects missing, deferring the user effects migration");
@@ -80,6 +107,9 @@ impl UserEffects {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), UserEffectsError> {
+        if let Ok(content) = std::fs::read_to_string(path) {
+            refuse_newer(path, &content)?;
+        }
         if self.entries.is_empty() {
             if path.exists() {
                 std::fs::remove_file(path).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
@@ -90,7 +120,8 @@ impl UserEffects {
             std::fs::create_dir_all(parent).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
         }
         let file = UserEffectsFile {
-            version: EFFECTS_DSL_VERSION,
+            version: FILE_VERSION,
+            dsl_version: EFFECTS_DSL_VERSION,
             entries: self.entries.clone(),
         };
         let content = toml::to_string_pretty(&file)?;
@@ -316,14 +347,19 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("baras-newer-effects-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("effects.toml");
-        let content = format!("version = {}\n[[effect]]\nid = \"probe\"\n", EFFECTS_DSL_VERSION + 1);
-        std::fs::write(&path, &content).unwrap();
-
-        assert!(matches!(
-            UserEffects::load(&path, &bundled()),
-            Err(UserEffectsError::Newer(..))
-        ));
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+        for content in [
+            format!("version = {}\n[[effect]]\nid = \"probe\"\n", FILE_VERSION + 1),
+            format!("version = {}\n[effect]\nprobe = {{}}\n", FILE_VERSION + 1),
+            format!("version = {FILE_VERSION}\ndsl_version = {}\n", EFFECTS_DSL_VERSION + 1),
+        ] {
+            std::fs::write(&path, &content).unwrap();
+            assert!(matches!(
+                UserEffects::load(&path, &bundled()),
+                Err(UserEffectsError::Newer(..))
+            ));
+            assert!(UserEffects::default().save(&path).is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

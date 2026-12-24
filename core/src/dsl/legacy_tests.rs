@@ -184,6 +184,22 @@ fn an_unreadable_custom_file_is_left_alone_and_the_rest_still_migrates() {
 }
 
 #[test]
+fn a_custom_file_from_a_newer_version_is_left_alone() {
+    let (root, _, user) = setup("newer");
+    let content = format!(
+        "version = {}\n{HEADER}{}",
+        crate::dsl::ENCOUNTER_DSL_VERSION + 1,
+        boss("rev", "old", 99.0)
+    );
+    fs::write(custom(&user), &content).unwrap();
+
+    assert_eq!(migrate_legacy_customs(&root.join("bundled"), &user), Ok(0));
+    assert_eq!(fs::read_to_string(custom(&user)).unwrap(), content);
+    assert!(!user.join("operations/op.legacy_custom.toml").exists());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn opted_out_edits_to_a_reworked_boss_go_to_the_legacy_custom_file() {
     let (root, file, user) = setup("target");
     let custom_path = custom(&user);

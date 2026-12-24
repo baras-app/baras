@@ -23,7 +23,7 @@ pub use active::{ActiveEffect, EffectKey};
 pub(crate) use def_id::DefId;
 pub use definition::{
     AbilitySelector, AlertTrigger, DefinitionConfig, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition,
-    EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger,
+    EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, parse_effect_definitions,
 };
 pub use definition_set::DefinitionSet;
 pub use lifecycle::Lifecycle;

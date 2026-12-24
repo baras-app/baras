@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::dsl::AudioConfig;
-use crate::dsl::Trigger;
+use crate::dsl::{DslError, Trigger, first_version, newer_version};
 use crate::game_data::{Discipline, DisciplineFilter};
 
 pub use crate::dsl::EntityFilter;
@@ -287,13 +287,25 @@ impl EffectDefinition {
 // Config File Structure
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// v1: full definitions. v2: bundled ids store sparse overrides (see `user_overrides`);
-/// exports still hold full definitions, so v1 and v2 exports both import.
+/// Language of effect definitions. Version 2 reads the same as 1: exports have carried it since the user's
+/// override file moved to format 2.
 pub const EFFECTS_DSL_VERSION: u32 = 2;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub fn parse_effect_definitions(content: &str) -> Result<DefinitionConfig, DslError> {
+    let newer = |version| DslError::Newer {
+        version,
+        supported: EFFECTS_DSL_VERSION,
+    };
+    match toml::from_str::<DefinitionConfig>(content) {
+        Ok(config) if config.version > EFFECTS_DSL_VERSION => Err(newer(config.version)),
+        Ok(config) => Ok(config),
+        Err(e) => Err(newer_version(content, EFFECTS_DSL_VERSION).map_or(DslError::Parse(e), newer)),
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DefinitionConfig {
-    #[serde(default)]
+    #[serde(default = "first_version")]
     pub version: u32,
 
     #[serde(default, rename = "effect")]

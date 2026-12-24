@@ -5,7 +5,11 @@ use std::path::{Path, PathBuf};
 use tracing;
 
 use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
-use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, LoadedBoss};
+use super::version::refuse_newer;
+use super::{
+    AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, LoadedBoss,
+    parse_boss_config,
+};
 
 #[derive(Debug, Clone)]
 pub struct BossWithPath {
@@ -52,11 +56,16 @@ pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>
     Ok(bosses)
 }
 
-pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
     let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
+    parse_boss_config(&content).map_err(|e| match e {
+        DslError::Newer { .. } => format!("{}: {e}", path.display()),
+        e => format!("Failed to parse {}: {e}", path.display()),
+    })
+}
 
-    let config: BossConfig =
-        toml::from_str(&content).map_err(|e| format!("Failed to parse {}: {}", path.display(), e))?;
+pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+    let config = read_boss_config(path)?;
 
     let mut bosses = config.bosses;
     if let Some(ref area) = config.area {
@@ -75,12 +84,7 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
 }
 
 pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
-    let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
-
-    let config: BossConfig =
-        toml::from_str(&content).map_err(|e| format!("Failed to parse {}: {}", path.display(), e))?;
-
-    Ok(config.area)
+    Ok(read_boss_config(path)?.area)
 }
 
 pub fn build_area_index(dir: &Path) -> Result<AreaIndex, String> {
@@ -202,18 +206,14 @@ pub fn save_bosses_to_file_with_area(
     path: &Path,
     area: Option<AreaConfig>,
 ) -> Result<(), String> {
-    let resolved_area = area.or_else(|| {
-        if path.exists() {
-            fs::read_to_string(path)
-                .ok()
-                .and_then(|content| toml::from_str::<BossConfig>(&content).ok())
-                .and_then(|config| config.area)
-        } else {
-            None
-        }
-    });
+    let on_disk = fs::read_to_string(path).ok();
+    if let Some(content) = &on_disk {
+        refuse_newer(content).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    let resolved_area = area.or_else(|| parse_boss_config(on_disk.as_deref()?).ok()?.area);
 
     let config = BossConfig {
+        version: ENCOUNTER_DSL_VERSION,
         area: resolved_area,
         bosses: bosses.to_vec(),
     };

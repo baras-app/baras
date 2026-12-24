@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State};
 use baras_core::dsl::{AudioConfig, Trigger};
 use baras_core::effects::{
     AlertTrigger, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects,
-    eq_ignoring_toggles,
+    eq_ignoring_toggles, parse_effect_definitions,
 };
 use baras_core::game_data::{Discipline, DisciplineFilter};
 use baras_types::{RefreshAbility, RefreshScope};
@@ -402,18 +402,8 @@ pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<S
     toml::to_string_pretty(&config).map_err(|e| format!("Failed to serialize effects: {}", e))
 }
 
-/// Exports hold full definitions in every version so far, so any known version imports
-fn version_error(version: u32) -> Option<String> {
-    (!(1..=EFFECTS_DSL_VERSION).contains(&version)).then(|| {
-        format!(
-            "Version mismatch: file has version {}, expected 1–{}",
-            version, EFFECTS_DSL_VERSION
-        )
-    })
-}
-
 fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
-    toml::from_str(toml_content).map_err(|e| format!("Failed to parse TOML: {}", e))
+    parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))
 }
 
 #[tauri::command]
@@ -422,7 +412,7 @@ pub async fn preview_import_effects(
     toml_content: String,
 ) -> Result<EffectImportPreview, String> {
     let config = parse_import(&toml_content)?;
-    let mut errors: Vec<String> = version_error(config.version).into_iter().collect();
+    let mut errors = Vec::new();
 
     if config.effects.is_empty() {
         errors.push("No effects found in file".to_string());
@@ -463,10 +453,6 @@ pub async fn import_effects_toml(
     toml_content: String,
 ) -> Result<(), String> {
     let config = parse_import(&toml_content)?;
-    if let Some(e) = version_error(config.version) {
-        return Err(e);
-    }
-
     let (bundled, mut user) = load_effects(&app_handle)?;
     for imported in &config.effects {
         user.upsert(imported, bundled.get(&imported.id));

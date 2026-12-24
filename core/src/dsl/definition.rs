@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{PhaseDefinition, PhaseDefinitionExt};
+use super::{ENCOUNTER_DSL_VERSION, PhaseDefinition, PhaseDefinitionExt, first_version};
 use crate::combat_log::Position;
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
 use crate::game_data::{Difficulty, Role};
@@ -74,13 +74,26 @@ impl TrashCombatEnd {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BossConfig {
+    #[serde(default = "first_version")]
+    pub version: u32,
+
     #[serde(default)]
     pub area: Option<AreaConfig>,
 
     #[serde(default, rename = "boss")]
     pub bosses: Vec<BossEncounterDefinition>,
+}
+
+impl Default for BossConfig {
+    fn default() -> Self {
+        Self {
+            version: ENCOUNTER_DSL_VERSION,
+            area: None,
+            bosses: Vec::new(),
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
