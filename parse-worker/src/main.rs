@@ -755,12 +755,13 @@ fn process_and_write_encounters(
     let mut incomplete_encounter_first_line: Option<u64> = None;
     let mut local_player_set = false;
     let mut needs_timer_snapshot = false;
+    let mut installed_area = 0;
 
     for event in events {
         use baras_core::game_data::effect_type_id;
-        if event.effect.type_id == effect_type_id::AREAENTERED {
-            let area_id = event.effect.effect_id;
-            tracing::info!(area_id, "Detected AreaEntered event");
+        let area_id = event.effect.effect_id;
+        if event.effect.type_id == effect_type_id::AREAENTERED && area_id != 0 && area_id != installed_area {
+            installed_area = area_id;
 
             if let Some(ref index) = area_index {
                 match load_area_definitions(index, area_id, user_dir.as_deref(), false) {
