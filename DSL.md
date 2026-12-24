@@ -339,7 +339,8 @@ Five more exist only for [effect modifiers](#modifiers): `healing_dealt`, `charg
 Details that matter:
 
 - **Health triggers fire on crossing.** A boss first seen at 40% does not cross 50%.
-- **`npc_appears` fires for every copy.** Four adds with one id fire it four times.
+- **`npc_appears` fires for every copy.** Four adds with one id fire it four times. It skips corpses from the pull before,
+  and never fires for an NPC first seen before the boss is detected: use `combat_start` for those.
 - **`counter_reaches` fires on arriving.** A counter that stays at the value does not fire again.
 - **`damage_taken` counts any hit,** also ones that were missed or absorbed. `mitigation` narrows it to a list of results:
   `hit`, `miss`, `parry`, `dodge`, `immune`, `resist`, `deflect`, `shield`, `absorbed`, `cover`, `reflected`.
