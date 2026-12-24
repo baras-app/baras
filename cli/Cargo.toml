@@ -10,11 +10,14 @@ name = "baras-cli"
 path = "src/main.rs"
 
 [dependencies]
+arrow = { workspace = true }
 # Without `query`: no DataFusion
 baras-core = { path = "../core", default-features = false, features = ["schema"] }
 chrono = { workspace = true }
 clap = { version = "4", features = ["derive"] }
-serde_json = { workspace = true }
+rayon = "1.11"
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = { workspace = true }
 thiserror = "2"
 tracing-subscriber = { workspace = true }
