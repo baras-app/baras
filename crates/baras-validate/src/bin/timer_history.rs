@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::process::Command;
 
-use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_engine::dsl::BossConfig;
+use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 
 const DEFS: &str = "definitions";
 

@@ -114,7 +114,7 @@ impl TimerHistory {
             .is_some_and(|v| v.structure.binary_search(&structural_hash(t)).is_ok())
     }
 
-    pub(crate) fn is_shipped_value(&self, boss_id: &str, timer_id: &str, field: &str, value: &Value) -> bool {
+    pub fn is_shipped_value(&self, boss_id: &str, timer_id: &str, field: &str, value: &Value) -> bool {
         self.timers
             .get(&key(boss_id, timer_id))
             .and_then(|v| v.cosmetic.get(field))

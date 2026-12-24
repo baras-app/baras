@@ -77,7 +77,7 @@ impl OpenPull {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output::Signal;
+    use crate::output::signal::Signal;
     use baras_engine::log::EntityType;
 
     fn at(sec: u32) -> NaiveDateTime {
