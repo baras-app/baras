@@ -1,4 +1,4 @@
-use hashbrown::HashMap;
+use hashbrown::{HashMap, HashSet};
 use memchr::{memchr, memmem, memrchr};
 
 use crate::context::{IStr, intern};
@@ -32,6 +32,8 @@ struct Alias {
 }
 
 struct PlayerRef {
+    /// Of the name
+    start: usize,
     id: Option<i64>,
     /// Past the id
     end: usize,
@@ -40,7 +42,7 @@ struct PlayerRef {
 impl HiddenNames {
     pub fn scan(log: &[u8], hide: HideNames) -> Self {
         let kept = match hide {
-            HideNames::Everyone => Vec::new(),
+            HideNames::Everyone => HashSet::new(),
             HideNames::Others => local_players(log),
         };
         let mut aliases = HashMap::new();
@@ -78,13 +80,11 @@ impl HiddenNames {
     pub fn rewrite(&self, lines: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(lines.len());
         let mut copied = 0;
-        for at in memmem::find_iter(lines, PLAYER) {
-            let start = at + PLAYER.len();
-            let player = player_at(lines, start);
+        for player in players(lines) {
             let Some(alias) = self.alias(player.id) else {
                 continue;
             };
-            out.extend_from_slice(&lines[copied..start]);
+            out.extend_from_slice(&lines[copied..player.start]);
             out.extend_from_slice(format!("{}#{}", crate::context::resolve(alias.name), alias.id).as_bytes());
             copied = player.end;
         }
@@ -95,7 +95,20 @@ impl HiddenNames {
 
 /// Every mention of a player in raw log lines, companion owners included
 pub(crate) fn player_ids(lines: &[u8]) -> impl Iterator<Item = i64> {
-    memmem::find_iter(lines, PLAYER).filter_map(|at| player_at(lines, at + PLAYER.len()).id)
+    players(lines).filter_map(|player| player.id)
+}
+
+/// A `[@` inside a name is part of it, so every byte is read once
+fn players(lines: &[u8]) -> impl Iterator<Item = PlayerRef> {
+    let mut read_to = 0;
+    memmem::find_iter(lines, PLAYER).filter_map(move |at| {
+        if at < read_to {
+            return None;
+        }
+        let player = player_at(lines, at + PLAYER.len());
+        read_to = player.end;
+        Some(player)
+    })
 }
 
 fn player_at(bytes: &[u8], start: usize) -> PlayerRef {
@@ -105,6 +118,7 @@ fn player_at(bytes: &[u8], start: usize) -> PlayerRef {
         .map_or(bytes.len(), |len| start + len);
     if bytes.get(name_end) != Some(&b'#') {
         return PlayerRef {
+            start,
             id: None,
             end: name_end,
         };
@@ -117,22 +131,27 @@ fn player_at(bytes: &[u8], start: usize) -> PlayerRef {
     let id = std::str::from_utf8(&bytes[digits..end])
         .ok()
         .and_then(|id| id.parse().ok());
-    PlayerRef { id, end }
+    PlayerRef { start, id, end }
 }
 
 /// The game writes these two only for the player who logs. A file can hold several logins.
-fn local_players(log: &[u8]) -> Vec<i64> {
-    let mut found = Vec::new();
+fn local_players(log: &[u8]) -> HashSet<i64> {
+    let mut found = HashSet::new();
     for id in [effect_type_id::AREAENTERED, effect_id::ENTERCOMBAT] {
+        let mut read_to = 0;
         for at in memmem::find_iter(log, format!("{{{id}}}").as_bytes()) {
+            // One line can hold the id many times
+            if at < read_to {
+                continue;
+            }
             let start = memrchr(b'\n', &log[..at]).map_or(0, |newline| newline + 1);
             let end = memchr(b'\n', &log[at..]).map_or(log.len(), |len| at + len);
+            read_to = end;
             let line = &log[start..end];
             if line.get(SOURCE_START..).is_some_and(|rest| rest.starts_with(PLAYER))
                 && let Some(player) = player_at(line, SOURCE_START + PLAYER.len()).id
-                && !found.contains(&player)
             {
-                found.push(player);
+                found.insert(player);
             }
         }
     }
@@ -216,5 +235,12 @@ mod tests {
                 player(1)
             ]
         );
+    }
+
+    #[test]
+    fn a_player_inside_a_name_is_hidden_with_it() {
+        let line = b"[@Vexa [@Oru#5|] [@Vexa#5|]";
+        let hidden = HiddenNames::scan(line, HideNames::Everyone);
+        assert_eq!(hidden.rewrite(line), b"[@Player 1#1|] [@Player 1#1|]");
     }
 }
