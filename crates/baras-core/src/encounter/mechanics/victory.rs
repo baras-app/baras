@@ -1,10 +1,18 @@
+use chrono::NaiveDateTime;
+
 use crate::combat_log::CombatEvent;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache: &mut SessionCache) {
+/// `event` is None for what a timer or combat time caused between two lines
+pub fn check_victory_trigger(
+    event: Option<&CombatEvent>,
+    signals: &[GameSignal],
+    at: NaiveDateTime,
+    cache: &mut SessionCache,
+) {
     let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {
         return;
@@ -15,7 +23,7 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
         EncounterState::PostCombat { exit_time } => Some(exit_time),
         _ => None,
     };
-    let in_grace_window = lifecycle::within_grace_window(enc, event.timestamp);
+    let in_grace_window = lifecycle::within_grace_window(enc, at);
     if (enc.lifecycle.victory_triggered && (in_grace_window || exit_time.is_some()))
         || (exit_time.is_some() && !in_grace_window)
     {
@@ -28,7 +36,7 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
     let filter_ctx = trigger_eval::FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
     let trigger_fired = if let Some(ref trigger) = boss_def.victory_trigger {
-        trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx))
+        event.is_some_and(|event| trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)))
             || trigger_eval::check_signal_trigger(trigger, signals, &filter_ctx)
     } else {
         false
@@ -37,6 +45,6 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
     if trigger_fired {
         let enc = cache.current_encounter_mut();
         enc.lifecycle.victory_triggered = true;
-        enc.lifecycle.victory_triggered_at = Some(exit_time.unwrap_or(event.timestamp));
+        enc.lifecycle.victory_triggered_at = Some(exit_time.unwrap_or(at));
     }
 }

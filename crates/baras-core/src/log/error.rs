@@ -15,6 +15,8 @@ pub enum LogError {
     NoDate { name: Option<String> },
     #[error("{0:?} is not a date in the log's local time, like 2026-12-24 or 2026-12-24T20:13:05")]
     BadDate(String),
+    #[error("a replay's speed has to be a number above 0, not {0}")]
+    BadSpeed(f64),
     #[error("{} has no combat log lines", .0.display())]
     NotALog(PathBuf),
 }

@@ -3,7 +3,6 @@ pub mod characters;
 pub mod check;
 pub mod combat_log;
 pub mod context;
-pub mod debug_log;
 pub mod dsl;
 pub mod effects;
 pub mod encounter;
@@ -43,9 +42,9 @@ pub use effects::{
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
 pub use encounter::summary::EncounterSummary;
 pub use encounter::{OverlayHealthEntry, PhaseType};
-pub use engine::{Effects, Encounters, Engine, Step};
+pub use engine::{Effects, Encounters, Engine, Settings, Step};
 pub use game_data::*;
-pub use live::{Game, Live};
+pub use live::{Live, LiveBuilder};
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};
 pub use signal_processor::GameSignal;

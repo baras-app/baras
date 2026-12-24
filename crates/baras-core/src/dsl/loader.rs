@@ -5,7 +5,8 @@ use std::{fs, io};
 
 use tracing;
 
-use super::version::refuse_newer;
+use super::rules::refuse_bad_bosses;
+use super::version::{parse_unchecked, refuse_newer};
 use super::{
     AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, Level, LoadedBoss,
     Problem, parse_boss_config,
@@ -69,6 +70,21 @@ pub(crate) fn read_definition(path: &Path) -> io::Result<Cow<'static, str>> {
 /// The boss model that belongs to a definition file
 pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
     definition.with_extension("model.json")
+}
+
+pub(crate) fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    let mut paths = std::fs::read_dir(dir)?
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<io::Result<Vec<_>>>()?;
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            toml_files(&path, out)?;
+        } else if path.extension().is_some_and(|ext| ext == "toml") {
+            out.push(path);
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn definition_exists(path: &Path) -> bool {
@@ -138,12 +154,7 @@ fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<P
 
         if path.is_dir() {
             index_areas_recursive(&path, index, problems)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml")
-            && !path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .is_some_and(|s| s.ends_with("_custom"))
-        {
+        } else if path.extension().is_some_and(|ext| ext == "toml") && !is_custom_file(&path) {
             index_file(path, index, problems);
         }
     }
@@ -151,9 +162,19 @@ fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<P
     Ok(())
 }
 
+pub(super) fn is_custom_file(path: &Path) -> bool {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.ends_with("_custom"))
+}
+
 pub(super) fn index_file(path: PathBuf, index: &mut AreaIndex, problems: &mut Vec<Problem>) {
-    match load_area_config(&path) {
-        Ok(Some(area)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
+    let file = read_boss_config(&path).and_then(|config| {
+        refuse_dynamic_state(&config.bosses).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok((config.area, config.bosses.is_empty()))
+    });
+    match file {
+        Ok((Some(area), _)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
             if let Some(existing) = index.get(&area.area_id) {
                 let message = format!(
                     "area_id {} is also in {}, which this file replaces",
@@ -171,7 +192,11 @@ pub(super) fn index_file(path: PathBuf, index: &mut AreaIndex, problems: &mut Ve
                 },
             );
         }
-        Ok(_) => {} // No [area] section, or no area_id outside the area-less dummy file
+        Ok((_, true)) => {}
+        Ok(_) => {
+            let message = "without an `[area]` that has an `area_id` this file is never used".to_string();
+            problems.push(Problem::of_file(&path, Level::Warning, "no-area", message));
+        }
         Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
     }
 }
@@ -244,7 +269,8 @@ pub fn save_bosses_to_file_with_area(
     if let Some(content) = &on_disk {
         refuse_newer(content).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    let resolved_area = area.or_else(|| parse_boss_config(on_disk.as_deref()?).ok()?.area);
+    refuse_bad_bosses(bosses).map_err(|e| format!("Not saved. {e}"))?;
+    let resolved_area = area.or_else(|| parse_unchecked(on_disk.as_deref()?).ok()?.area);
 
     let config = BossConfig {
         version: ENCOUNTER_DSL_VERSION,

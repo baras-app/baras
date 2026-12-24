@@ -11,10 +11,6 @@ pub trait EntitySelectorExt {
     fn matches_with_roster(&self, entities: &[EntityDefinition], npc_id: i64, entity_name: Option<&str>) -> bool;
 
     fn matches_npc_id(&self, npc_id: i64) -> bool;
-
-    fn matches_name_only(&self, name: &str) -> bool;
-
-    fn first_name(&self) -> Option<&str>;
 }
 
 impl EntitySelectorExt for EntitySelector {
@@ -36,20 +32,6 @@ impl EntitySelectorExt for EntitySelector {
             Self::Name(_) => false,
         }
     }
-
-    fn matches_name_only(&self, name: &str) -> bool {
-        match self {
-            Self::Id(_) => false,
-            Self::Name(expected) => expected.eq_ignore_ascii_case(name),
-        }
-    }
-
-    fn first_name(&self) -> Option<&str> {
-        match self {
-            Self::Id(_) => None,
-            Self::Name(name) => Some(name.as_str()),
-        }
-    }
 }
 
 /// OR-matching: any selector matching means success.
@@ -61,14 +43,6 @@ impl EntitySelectorExt for [EntitySelector] {
 
     fn matches_npc_id(&self, npc_id: i64) -> bool {
         self.iter().any(|s| s.matches_npc_id(npc_id))
-    }
-
-    fn matches_name_only(&self, name: &str) -> bool {
-        self.iter().any(|s| s.matches_name_only(name))
-    }
-
-    fn first_name(&self) -> Option<&str> {
-        self.iter().find_map(|s| s.first_name())
     }
 }
 
@@ -93,14 +67,6 @@ mod tests {
         let selector = EntitySelector::Id(12345);
         assert!(selector.matches_npc_id(12345));
         assert!(!selector.matches_npc_id(99999));
-    }
-
-    #[test]
-    fn entity_selector_matches_name_case_insensitive() {
-        let selector = EntitySelector::Name("Huntmaster".to_string());
-        assert!(selector.matches_name_only("huntmaster"));
-        assert!(selector.matches_name_only("HUNTMASTER"));
-        assert!(!selector.matches_name_only("Other Boss"));
     }
 
     #[test]
@@ -140,8 +106,6 @@ mod tests {
         let selectors = vec![EntitySelector::Id(1001), EntitySelector::Name("Boss".to_string())];
         assert!(selectors.as_slice().matches_npc_id(1001));
         assert!(!selectors.as_slice().matches_npc_id(9999));
-        assert!(selectors.as_slice().matches_name_only("Boss"));
-        assert!(!selectors.as_slice().matches_name_only("Other"));
     }
 
     #[test]

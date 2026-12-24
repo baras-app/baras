@@ -47,7 +47,6 @@ pub struct ActiveTimer {
     pub color: [u8; 4],
     pub icon_ability_id: Option<u64>,
     pub triggers_timer: Option<String>,
-    pub show_on_raid_frames: bool,
 
     /// 0 = always show
     pub show_at_secs: f32,
@@ -116,7 +115,6 @@ impl ActiveTimer {
         color: [u8; 4],
         icon_ability_id: Option<u64>,
         triggers_timer: Option<String>,
-        show_on_raid_frames: bool,
         show_at_secs: f32,
         audio: &AudioConfig,
         display_targets: Vec<crate::timers::TimerDisplayTarget>,
@@ -144,7 +142,6 @@ impl ActiveTimer {
             color,
             icon_ability_id,
             triggers_timer,
-            show_on_raid_frames,
             show_at_secs,
             show_at_from_pref: false,
             cue: CueState::default(),

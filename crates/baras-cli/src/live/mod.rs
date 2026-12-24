@@ -2,14 +2,14 @@ mod feed;
 mod messages;
 
 use std::io::{self, BufWriter, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use baras_core::Live;
 use baras_core::context::{AppConfig, AppConfigExt};
 use baras_core::log::Log;
 use baras_core::output::LiveMessage;
 use baras_core::state::ParseWorkerOutput;
-use baras_core::{Game, Live};
 use clap::{Args, ValueEnum};
 
 use crate::LogArgs;
@@ -83,6 +83,7 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
     if !is_replay && (date.is_some() || names.is_some()) {
         return Err(CliError::OnlyReplay);
     }
+    let mut folder = None;
     let mut live = match args.replay {
         Some(path) => {
             let mut log = Log::open(path)?;
@@ -94,10 +95,10 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             }
             Live::replay(log, args.speed.unwrap_or(1.0))
         }
-        None => Live::follow(
-            args.log_dir
-                .unwrap_or_else(|| AppConfig::load_with_defaults().log_directory.into()),
-        ),
+        None => {
+            let game_folder = || AppConfig::load_with_defaults().log_directory.into();
+            Live::follow(folder.insert(args.log_dir.unwrap_or_else(game_folder)).clone())
+        }
     };
     if let Some(path) = args.resume {
         let text = std::fs::read(&path).map_err(CliError::read(&path))?;
@@ -122,21 +123,26 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
         }
     }
 
-    let mut game = live.start()?;
+    let mut live = live.start()?;
     let mut feed = Feed::new(&args.with);
     let mut out = BufWriter::new(io::stdout().lock());
     let mut messages = Vec::new();
-    let mut log_number = game.log_number();
+    let mut log_number = live.log_number();
     let mut last_error = None;
-    if !is_replay {
-        say_which_log(&game);
+    if let Some(folder) = &folder {
+        say_which_log(&live, folder);
     }
-    feed.where_it_stands(&game, &mut messages);
-    feed.changes(&game, Instant::now(), &mut messages);
-    write(&mut out, &mut messages).map_err(CliError::Messages)?;
-    while !game.is_over() {
-        std::thread::sleep(UPDATE_EVERY);
-        let steps = match game.update() {
+    let mut was_catching_up = live.is_catching_up();
+    if !was_catching_up {
+        feed.where_it_stands(live.engine(), &mut messages);
+        feed.changes(live.engine(), Instant::now(), &mut messages);
+        write(&mut out, &mut messages).map_err(CliError::Messages)?;
+    }
+    while !live.is_over() {
+        if !live.is_catching_up() {
+            std::thread::sleep(UPDATE_EVERY);
+        }
+        let steps = match live.update() {
             Ok(steps) => steps,
             Err(e) if is_replay => return Err(e.into()),
             Err(e) => {
@@ -151,24 +157,37 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             }
         };
         last_error = None;
-        if game.log_number() != log_number {
-            log_number = game.log_number();
+        if live.log_number() != log_number {
+            log_number = live.log_number();
             feed = Feed::new(&args.with);
-            say_which_log(&game);
+            if let Some(folder) = &folder {
+                say_which_log(&live, folder);
+            }
+        }
+        // Lines from before the log was opened are not news
+        if live.is_catching_up() {
+            was_catching_up = true;
+            continue;
+        }
+        if std::mem::take(&mut was_catching_up) {
+            feed.where_it_stands(live.engine(), &mut messages);
         }
         feed.signals(&steps, &mut messages);
-        feed.cues(game.take_cues(), &mut messages);
-        feed.changes(&game, Instant::now(), &mut messages);
+        feed.cues(live.take_cues(), &mut messages);
+        feed.changes(live.engine(), Instant::now(), &mut messages);
         write(&mut out, &mut messages).map_err(CliError::Messages)?;
     }
     Ok(())
 }
 
-fn say_which_log(game: &Game) {
-    if let Some(log) = game.log() {
+fn say_which_log(live: &Live, folder: &Path) {
+    if let Some(log) = live.log() {
         eprintln!("following {}", log.display());
     } else {
-        eprintln!("no log yet");
+        eprintln!(
+            "no log yet in {}, waiting for one. The game writes it with combat logging turned on",
+            folder.display()
+        );
     }
 }
 

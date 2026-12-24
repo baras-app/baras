@@ -8,20 +8,18 @@ mod encounter_part;
 mod fight;
 mod pvp;
 mod session;
+mod settings;
 mod step;
 mod views;
 
 #[cfg(test)]
 mod tests;
 
-use std::sync::Arc;
-
-use baras_types::TimerDisplay;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
 use crate::effects::tracker::EffectView;
-use crate::effects::{DefinitionSet, DisplayTarget, EffectTracker, NewTargetInfo};
+use crate::effects::{DisplayTarget, EffectTracker, NewTargetInfo};
 use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::encounter::mechanics::{react_to_time, react_to_timer_events};
 use crate::encounter::roster::PlayerInfo;
@@ -31,7 +29,7 @@ use crate::game_data::effect_type_id;
 use crate::history::AreaResume;
 use crate::signal_processor::{EventProcessor, GameSignal};
 use crate::state::SessionCache;
-use crate::timers::{TimerBar, TimerManager, TimerPreferences};
+use crate::timers::{TimerBar, TimerManager};
 
 use clock::EngineClock;
 use encounter_part::EncounterPart;
@@ -43,6 +41,7 @@ pub use definitions::{AreaLoader, DefinitionsError, Effects, Encounters, TimerSc
 pub use fight::{EffectStacks, FightView, SeenPhase};
 pub use pvp::PvpView;
 pub use session::{AreaView, PlayerView};
+pub use settings::Settings;
 pub use step::{ClosedPull, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
@@ -58,6 +57,7 @@ pub struct Engine {
     clock: EngineClock,
     encounters: Option<EncounterPart>,
     effects: Option<EffectTracker>,
+    settings: Settings,
     resume: Option<AreaResume>,
     /// The next line ended a pull before the checkpoint this engine goes on from, and is the first of the next one:
     /// whether it starts its combat
@@ -88,14 +88,12 @@ impl Engine {
     }
 
     pub fn with_encounters(mut self, encounters: Encounters) -> Self {
-        let mut part = EncounterPart::new(encounters);
-        part.enter_area(self.cache.current_area.area_id, &mut self.cache);
-        self.encounters = Some(part);
+        self.set_encounters(encounters);
         self
     }
 
     pub fn with_effects(mut self, effects: Effects) -> Self {
-        self.effects = Some(effects.into_tracker());
+        self.set_effects(effects);
         self
     }
 
@@ -505,53 +503,32 @@ impl Engine {
     // Changes while a fight runs
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// Loads the current area again, by the new loader if one is given. The fight keeps its phase, counters and HP;
-    /// all boss timers are replaced.
-    pub fn reload_encounters(&mut self, loader: Option<Arc<AreaLoader>>) {
+    /// Loads the current area again. The fight keeps its phase, counters and HP, and bars that run stay.
+    pub fn set_encounters(&mut self, encounters: Encounters) {
+        let new = match &mut self.encounters {
+            Some(part) => part.replace(encounters),
+            None => Some(encounters),
+        };
+        if let Some(encounters) = new {
+            self.encounters = Some(EncounterPart::new(encounters, &self.settings));
+            self.brief_timers();
+        }
         if let Some(part) = &mut self.encounters {
-            part.reload(loader, &mut self.cache);
+            part.reload(&mut self.cache);
         }
     }
 
     /// Running effects stay when the new set has their id
-    pub fn set_effect_definitions(&mut self, definitions: DefinitionSet) {
-        if let Some(effects) = &mut self.effects {
-            effects.set_definitions(definitions);
+    pub fn set_effects(&mut self, effects: Effects) {
+        let definitions = effects.into_definitions();
+        if let Some(tracker) = &mut self.effects {
+            return tracker.set_definitions(definitions);
         }
-    }
-
-    /// Running bars stay. Phases and counters switched on or off need `reload_encounters`
-    pub fn set_timer_preferences(&mut self, preferences: TimerPreferences) {
-        if let Some(part) = &mut self.encounters {
-            part.timers.set_preferences(preferences);
-        }
-    }
-
-    /// Running bars stay
-    pub fn set_timer_display(&mut self, display: TimerDisplay) {
-        if let Some(part) = &mut self.encounters {
-            part.timers.set_display(display);
-        }
-    }
-
-    /// Turning it on takes `reload_encounters`, which reads the boss models
-    pub fn set_boss_board(&mut self, enabled: bool) {
-        if let Some(part) = &mut self.encounters {
-            part.timers.set_board_enabled(enabled);
-        }
-    }
-
-    pub fn set_alacrity(&mut self, percent: f32) {
-        if let Some(effects) = &mut self.effects {
-            effects.set_alacrity(percent);
-        }
-    }
-
-    /// May be negative
-    pub fn set_latency(&mut self, ms: i16) {
-        if let Some(effects) = &mut self.effects {
-            effects.set_latency(ms);
-        }
+        let mut tracker = EffectTracker::new(definitions);
+        tracker.set_alacrity(self.settings.alacrity_percent);
+        tracker.set_latency(self.settings.latency_ms);
+        self.effects = Some(tracker);
+        self.brief_effects();
     }
 
     /// For a finished log whose caller ran `AreaResume::entry_before` ahead of its first line

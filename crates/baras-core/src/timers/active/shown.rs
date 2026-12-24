@@ -4,6 +4,8 @@
 
 use chrono::{Duration, NaiveDateTime};
 
+use crate::dsl::seconds::bounded;
+
 const GCD_MS: i64 = (baras_types::BOSS_GCD_SECS * 1000.0) as i64;
 const DEADBAND_MS: i64 = 750;
 /// Under `NEAR_MS` left, a later forecast up to this far past the shown zero becomes a hold
@@ -33,7 +35,7 @@ impl ShownBar {
         Self {
             started_at,
             zero,
-            window: Duration::milliseconds((window_gcds.max(0.0) * GCD_MS as f32).round() as i64),
+            window: Duration::milliseconds((bounded(window_gcds).max(0.0) * GCD_MS as f32).round() as i64),
         }
     }
 

@@ -17,6 +17,7 @@ use super::store::{LogHistory, history_file_name};
 use super::time::ISO;
 use crate::combat_log::{CombatEvent, Effect, Entity, EntityType};
 use crate::context::intern;
+use crate::engine::Engine;
 use crate::game_data::effect_type_id;
 use crate::state::ipc::WorkerPlayerDiscipline;
 
@@ -76,6 +77,19 @@ impl AreaResume {
             visit,
             player: history.player?,
             last_seen,
+            player_seen: false,
+        })
+    }
+
+    /// For the log that comes right after `log`, which `engine` has read to its end
+    pub(crate) fn after(engine: &Engine, log: &Path) -> Option<Self> {
+        let cache = engine.cache();
+        let player = cache.player_disciplines.get(&cache.player.id)?;
+        Some(Self {
+            previous: log.file_name()?.to_str()?.to_owned(),
+            visit: cache.roaming.as_ref().or(cache.visits.last())?.clone(),
+            player: WorkerPlayerDiscipline::from_player(player),
+            last_seen: engine.last_line_at()?.naive(),
             player_seen: false,
         })
     }

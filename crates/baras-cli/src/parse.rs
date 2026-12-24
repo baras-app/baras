@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use std::io::{self, Read};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use baras_core::atomic_write::write_atomic;
 use baras_core::dsl::{build_area_index, load_area_definitions};
-use baras_core::engine::{AreaLoader, Encounters, Engine, TimerScope};
+use baras_core::engine::{Encounters, Engine, TimerScope};
 use baras_core::log::{Log, LogError};
 use baras_core::output::{FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SCHEMA_VERSION, SignalMessage};
 use baras_core::storage::{FinishedPull, PullRecorder, StorageError, encounter_filename};
@@ -66,7 +66,7 @@ enum Format {
 struct Job<'a> {
     args: &'a ParseArgs,
     definitions: &'a Definitions,
-    areas: Arc<AreaLoader>,
+    encounters: Encounters,
     /// Write each pull on another thread while the engine goes on. A folder has its threads busy with other logs
     spread: bool,
 }
@@ -98,7 +98,7 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
     let job = Job {
         args,
         definitions: &definitions,
-        areas: area_loader(&definitions)?,
+        encounters: encounters(&definitions)?,
         spread: !is_folder && threads > 1,
     };
     // A single log has the engine on this thread
@@ -144,7 +144,7 @@ fn logs_in(folder: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 /// Finds which file has which area once, for every log
-fn area_loader(definitions: &Definitions) -> Result<Arc<AreaLoader>, CliError> {
+fn encounters(definitions: &Definitions) -> Result<Encounters, CliError> {
     let areas_in = |folder: &Path| {
         build_area_index(folder)
             .map_err(io::Error::other)
@@ -155,9 +155,8 @@ fn area_loader(definitions: &Definitions) -> Result<Arc<AreaLoader>, CliError> {
     if let Some(folder) = &user_folder {
         index.extend(areas_in(folder)?);
     }
-    Ok(Arc::new(move |area_id: i64| {
-        load_area_definitions(&index, area_id, user_folder.as_deref())
-    }))
+    let load = move |area_id| load_area_definitions(&index, area_id, user_folder.as_deref());
+    Ok(Encounters::loader(load).scope(TimerScope::ForPhases))
 }
 
 impl Job<'_> {
@@ -202,9 +201,8 @@ impl Job<'_> {
             }
         };
 
-        let encounters = Encounters::loader(Arc::clone(&self.areas)).scope(TimerScope::ForPhases);
-        let mut engine = Engine::new().with_encounters(encounters);
-        let mut recorder = self.wants(Part::Events).then(|| PullRecorder::new(0, usize::MAX));
+        let mut engine = Engine::new().with_encounters(self.encounters.clone());
+        let mut recorder = self.wants(Part::Events).then(|| PullRecorder::new(0, None));
         let mut events_files = HashMap::new();
         let mut signals = self.wants(Part::Signals).then(PullAttribution::default);
         let mut messages = Vec::new();

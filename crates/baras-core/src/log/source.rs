@@ -7,8 +7,11 @@ use memchr::memchr;
 use memmap2::Mmap;
 
 use super::LogError;
+use crate::combat_log::MAX_LINE_BYTES;
 
 const READ_BUFFER: usize = 64 * 1024;
+/// Of a line over the limit: still over it when `without_ending` takes a CR off
+pub(super) const KEPT_BYTES: usize = MAX_LINE_BYTES + 2;
 
 /// The lines that count, as they are in the file, ending included. Empty ones are skipped and have no line number.
 pub fn lines(log: &[u8]) -> Lines<'_> {
@@ -41,9 +44,32 @@ pub fn without_ending(line: &[u8]) -> &[u8] {
     line.strip_suffix(b"\r").unwrap_or(line)
 }
 
+/// False at the end. Never holds more than `KEPT_BYTES`.
+fn read_line(reader: &mut impl BufRead, line: &mut Vec<u8>) -> io::Result<bool> {
+    line.clear();
+    loop {
+        let read = match reader.fill_buf() {
+            Ok(read) => read,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        if read.is_empty() {
+            return Ok(!line.is_empty());
+        }
+        let end = memchr(b'\n', read).map(|at| at + 1);
+        let used = end.unwrap_or(read.len());
+        line.extend_from_slice(&read[..used.min(KEPT_BYTES - line.len())]);
+        reader.consume(used);
+        if end.is_some() {
+            return Ok(true);
+        }
+    }
+}
+
 pub(crate) fn map(path: &Path) -> Result<Mmap, LogError> {
     File::open(path)
-        // SAFETY: only read, and the game only appends to a log
+        // SAFETY: only read, and the game only appends to a log. One that another program shortens meanwhile kills the
+        // process on Unix (SIGBUS)
         .and_then(|file| unsafe { Mmap::map(&file) })
         .map_err(|e| LogError::Open(path.to_path_buf(), e))
 }
@@ -98,7 +124,7 @@ impl Source {
         }
     }
 
-    /// Without its ending
+    /// Without its ending, and only the start of one over the limit
     pub fn next_line(&mut self) -> io::Result<Option<&[u8]>> {
         match self {
             Self::Held { log, at } => {
@@ -106,12 +132,11 @@ impl Source {
                 let mut lines = lines(&log[*at..]);
                 let line = lines.next();
                 *at = log.len() - lines.rest.len();
-                Ok(line.map(without_ending))
+                Ok(line.map(without_ending).map(|line| &line[..line.len().min(KEPT_BYTES)]))
             }
             Self::Reader { reader, line } => {
                 loop {
-                    line.clear();
-                    if reader.read_until(b'\n', line)? == 0 {
+                    if !read_line(reader, line)? {
                         return Ok(None);
                     }
                     if !without_ending(line).is_empty() {

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::dsl::rules::refuse_bad_effects;
 use crate::dsl::{DslError, first_version, newer_version};
 
 pub use crate::dsl::EntityFilter;
@@ -11,6 +12,13 @@ pub use baras_types::{AlertTrigger, DisplayTarget, EffectDefinition, RefreshAbil
 pub const EFFECTS_DSL_VERSION: u32 = 2;
 
 pub fn parse_effect_definitions(content: &str) -> Result<DefinitionConfig, DslError> {
+    let config = parse_unchecked(content)?;
+    refuse_bad_effects(&config.effects)?;
+    Ok(config)
+}
+
+/// With whatever numbers it holds
+pub(crate) fn parse_unchecked(content: &str) -> Result<DefinitionConfig, DslError> {
     let newer = |version| DslError::Newer {
         version,
         supported: EFFECTS_DSL_VERSION,

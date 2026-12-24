@@ -4,11 +4,12 @@
 //! use baras_core::{Encounters, Live};
 //!
 //! let encounters = Encounters::folder("definitions/encounters")?;
-//! let mut game = Live::follow("CombatLogs").with_encounters(encounters).start()?;
+//! let mut live = Live::follow("CombatLogs").with_encounters(encounters).start()?;
 //! loop {
-//!     game.update()?;
-//!     if let Some(now) = game.now() {
-//!         for bar in game.boss_timers().iter().filter(|bar| bar.is_visible(now)) {
+//!     live.update()?;
+//!     let engine = live.engine();
+//!     if let Some(now) = engine.now() {
+//!         for bar in engine.boss_timers().iter().filter(|bar| bar.is_visible(now)) {
 //!             println!("{} {:.1}", bar.name, bar.remaining(now));
 //!         }
 //!     }
@@ -20,15 +21,16 @@
 mod follow;
 mod replay;
 mod runner;
+#[cfg(test)]
+mod tests;
 mod ticks;
 
-use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::effects::NewTargetInfo;
 use crate::encounter::summary::EncounterSummary;
-use crate::engine::{Checkpoint, Cue, Effects, Encounters, Engine, Step};
+use crate::engine::{Checkpoint, Cue, Effects, Encounters, Engine, Settings, Step};
 use crate::log::{Log, LogDate, LogError};
 
 use follow::Follow;
@@ -37,10 +39,12 @@ use runner::Runner;
 pub use ticks::LiveTicks;
 
 /// What to follow and what to look for in it
-pub struct Live {
+pub struct LiveBuilder {
     input: Input,
+    date: Option<LogDate>,
     encounters: Option<Encounters>,
     effects: Option<Effects>,
+    settings: Settings,
     resume: Option<Resume>,
 }
 
@@ -52,33 +56,27 @@ struct Resume {
 
 enum Input {
     Folder(PathBuf),
-    File(PathBuf, Option<LogDate>),
+    File(PathBuf),
     Replay(Log, f64),
 }
 
-impl Live {
-    /// The newest log in the game's folder, and each newer one the game starts. The folder may still be empty.
-    pub fn follow(folder: impl Into<PathBuf>) -> Self {
-        Self::new(Input::Folder(folder.into()))
-    }
-
-    /// This log only. A renamed one needs its date
-    pub fn file(path: impl Into<PathBuf>, date: Option<LogDate>) -> Self {
-        Self::new(Input::File(path.into(), date))
-    }
-
-    /// A finished log, from its first line and with its own pauses. Seconds left are the game's: at speed 2 a bar with
-    /// 10 seconds left ends in 5.
-    pub fn replay(log: Log, speed: f64) -> Self {
-        Self::new(Input::Replay(log, speed))
-    }
-
+impl LiveBuilder {
     fn new(input: Input) -> Self {
         Self {
             input,
+            date: None,
             encounters: None,
             effects: None,
+            settings: Settings::default(),
             resume: None,
+        }
+    }
+
+    /// For `Live::file`, when the log was renamed
+    pub fn on_date(self, date: LogDate) -> Self {
+        Self {
+            date: Some(date),
+            ..self
         }
     }
 
@@ -106,18 +104,26 @@ impl Live {
         }
     }
 
-    /// Reads what is already in the log, so a fight going on is picked up in the middle.
-    pub fn start(self) -> Result<Game, LogError> {
+    pub fn with_settings(self, settings: Settings) -> Self {
+        Self { settings, ..self }
+    }
+
+    /// Reads what is already in the log, so a fight going on is picked up in the middle. Without a log yet, or one that
+    /// cannot be opened yet, the updates go on trying. Fails for a `Live::file` that cannot be read, and for a replay.
+    pub fn start(self) -> Result<Live, LogError> {
         self.start_with(Instant::now(), |_, _| {})
     }
 
-    /// `start` with the time given and each step of the lines already there, see `Game::update_with`
-    pub fn start_with(self, at: Instant, mut on_step: impl FnMut(&Engine, Step)) -> Result<Game, LogError> {
-        let mut runner = Runner::new(self.encounters, self.effects);
+    /// `start` with the time given and each step of the lines already there, see `Live::update_with`
+    pub fn start_with(self, at: Instant, mut on_step: impl FnMut(&Engine, Step)) -> Result<Live, LogError> {
+        let mut runner = Runner::new(self.encounters, self.effects, self.settings);
         let source = match self.input {
-            Input::Replay(log, speed) => Source::Replay(Replay::new(log.events()?, speed)),
+            Input::Replay(log, speed) if speed.is_finite() && speed > 0.0 => {
+                Source::Replay(Replay::new(log.events()?, speed))
+            }
+            Input::Replay(_, speed) => return Err(LogError::BadSpeed(speed)),
             Input::Folder(folder) => Source::Follow(Follow::newest_in(folder)),
-            Input::File(path, date) => Source::Follow(Follow::file(path, date)),
+            Input::File(path) => Source::Follow(Follow::file(path, self.date)),
         };
         let source = match source {
             Source::Follow(mut follow) => {
@@ -127,12 +133,12 @@ impl Live {
             }
             replay => replay,
         };
-        Ok(Game { runner, source })
+        Ok(Live { runner, source })
     }
 }
 
-/// The game as its log tells it. Every view of the `Engine` works on it: `fight`, `boss_timers`, `effects`, `status`.
-pub struct Game {
+/// The game as its log tells it: `engine` has every view of it
+pub struct Live {
     runner: Runner,
     source: Source,
 }
@@ -142,15 +148,44 @@ enum Source {
     Replay(Replay),
 }
 
-impl Deref for Game {
-    type Target = Engine;
+impl Live {
+    /// The newest log in the game's folder, and each newer one the game starts. The folder may still be empty or missing.
+    /// A log that starts after a disconnect does not say where the player is: it goes on where the one before ended.
+    pub fn follow(folder: impl Into<PathBuf>) -> LiveBuilder {
+        LiveBuilder::new(Input::Folder(folder.into()))
+    }
 
-    fn deref(&self) -> &Engine {
+    /// This log only
+    pub fn file(path: impl Into<PathBuf>) -> LiveBuilder {
+        LiveBuilder::new(Input::File(path.into()))
+    }
+
+    /// A finished log, from its first line and with its own pauses. Seconds left are the game's: at speed 2 a bar with
+    /// 10 seconds left ends in 5. The speed has to be above 0.
+    pub fn replay(log: Log, speed: f64) -> LiveBuilder {
+        LiveBuilder::new(Input::Replay(log, speed))
+    }
+
+    /// Of the log followed now
+    pub fn engine(&self) -> &Engine {
         &self.runner.engine
     }
-}
 
-impl Game {
+    /// Also for the logs to come, as the next two. See `Engine::set_settings`
+    pub fn set_settings(&mut self, settings: Settings) {
+        self.runner.engine.set_settings(settings);
+    }
+
+    /// See `Engine::set_encounters`
+    pub fn set_encounters(&mut self, encounters: Encounters) {
+        self.runner.set_encounters(encounters);
+    }
+
+    /// See `Engine::set_effects`
+    pub fn set_effects(&mut self, effects: Effects) {
+        self.runner.set_effects(effects);
+    }
+
     /// Reads what is new and lets time pass. Call it every 30 to 100 ms. Returns the new lines and whatever else
     /// caused a signal. After an error the next call tries again.
     ///
@@ -192,6 +227,12 @@ impl Game {
     /// Changes with every log opened: fights and their ids then start again
     pub fn log_number(&self) -> u32 {
         self.runner.logs
+    }
+
+    /// The updates now go through lines that were in the log before it was opened, as fast as they are called. What they
+    /// return is over already, and they leave no cues.
+    pub fn is_catching_up(&self) -> bool {
+        matches!(&self.source, Source::Follow(follow) if follow.is_catching_up())
     }
 
     /// The replay has played its last line. Following never ends

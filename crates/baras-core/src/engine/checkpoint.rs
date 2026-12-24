@@ -77,20 +77,34 @@ impl Engine {
         if area_id != 0 {
             self.resume = None;
         }
+        self.brief_effects();
+        self.brief_timers();
+    }
 
-        if let Some(effects) = &mut self.effects {
-            let disciplines = cache.player_disciplines.iter().map(|(id, p)| (*id, p.discipline_id));
-            effects.resume_in(area_id, disciplines);
-        }
-        if cache.player_initialized {
-            let id = cache.player.id;
-            let discipline_id = cache.player_disciplines.get(&id).map_or(0, |p| p.discipline_id);
-            if let Some(effects) = &mut self.effects {
-                effects.set_player_context(id, discipline_id);
-            }
-            if let Some(part) = &mut self.encounters {
-                part.timers.set_player_context(id, discipline_id);
-            }
+    /// For an effect tracker that did not see the lines so far
+    pub(super) fn brief_effects(&mut self) {
+        let cache = &self.cache;
+        let Some(effects) = &mut self.effects else { return };
+        let disciplines = cache.player_disciplines.iter().map(|(id, p)| (*id, p.discipline_id));
+        effects.resume_in(cache.current_area.area_id, disciplines);
+        if let Some((id, discipline_id)) = known_player(cache) {
+            effects.set_player_context(id, discipline_id);
         }
     }
+
+    /// For timers that did not see the lines so far
+    pub(super) fn brief_timers(&mut self) {
+        if let Some(part) = &mut self.encounters
+            && let Some((id, discipline_id)) = known_player(&self.cache)
+        {
+            part.timers.set_player_context(id, discipline_id);
+        }
+    }
+}
+
+/// Who logs, and their discipline: 0 if the log has not said it
+fn known_player(cache: &SessionCache) -> Option<(i64, i64)> {
+    let id = cache.player.id;
+    let discipline_id = cache.player_disciplines.get(&id).map_or(0, |p| p.discipline_id);
+    cache.player_initialized.then_some((id, discipline_id))
 }

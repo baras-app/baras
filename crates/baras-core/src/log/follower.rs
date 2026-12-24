@@ -8,6 +8,7 @@ use memchr::memrchr;
 use serde::{Deserialize, Serialize};
 
 use super::live_clock::later;
+use super::source::KEPT_BYTES;
 use super::{LiveClock, LogDate, LogError, map, without_ending};
 use crate::combat_log::{CombatEvent, DroppedLines, LogParser};
 use crate::context::GameTime;
@@ -45,8 +46,10 @@ pub struct Follower {
     /// Start of `partial`
     byte: u64,
     line: u64,
-    /// Read, but its end is not written yet
+    /// Read, but its end is not written yet. Of one over the limit only the start
     partial: Vec<u8>,
+    /// Bytes of that line read and not kept
+    left_out: u64,
     parser: LogParser,
     dropped: DroppedLines,
     clock: Option<LiveClock>,
@@ -81,6 +84,7 @@ impl Follower {
             byte: from.byte,
             line: from.line,
             partial: Vec::new(),
+            left_out: 0,
             parser: match first_line_at {
                 Some(at) => LogParser::resumed(at),
                 None => LogParser::new(date),
@@ -101,7 +105,7 @@ impl Follower {
     }
 
     fn read_to(&self) -> u64 {
-        self.byte + self.partial.len() as u64
+        self.byte + self.partial.len() as u64 + self.left_out
     }
 
     /// Reads at most `max_bytes` more and puts the lines they complete into `out`, emptied first. After an error the
@@ -123,6 +127,8 @@ impl Follower {
                 .filter_map(|raw| self.parse(raw)),
         );
         read.drain(..complete);
+        self.left_out += read.len().saturating_sub(KEPT_BYTES) as u64;
+        read.truncate(KEPT_BYTES);
         self.partial = read;
         Ok(Read::Lines(out.len()))
     }
@@ -135,8 +141,9 @@ impl Follower {
 
     fn parse(&mut self, raw: &[u8]) -> Option<LogLine> {
         let byte = self.byte;
-        self.byte += raw.len() as u64;
+        self.byte += raw.len() as u64 + std::mem::take(&mut self.left_out);
         let text = without_ending(raw);
+        let text = &text[..text.len().min(KEPT_BYTES)];
         if text.is_empty() {
             return None;
         }
@@ -212,6 +219,8 @@ mod tests {
     use std::io::Write;
 
     use super::*;
+    use crate::combat_log::MAX_LINE_BYTES;
+    use crate::log::Log;
 
     fn read_all(log: &mut Follower) -> (Vec<(Position, String)>, Read) {
         let (mut found, mut lines) = (Vec::new(), Vec::new());
@@ -275,5 +284,38 @@ mod tests {
         std::fs::write(&other, "[20:00:00.000] [] [] [] []\r\n".repeat(3)).unwrap();
         std::fs::rename(&other, &path).unwrap();
         assert_eq!(read_all(&mut log), (Vec::new(), Read::Replaced), "another file");
+    }
+
+    #[test]
+    fn a_line_over_the_limit_is_counted_and_refused_however_it_is_read() {
+        let good = "[20:00:00.000] [] [] [] []\r\n";
+        let long = format!("[20:00:01.000] [] [] [] [] {}\r\n", "x".repeat(3 * MAX_LINE_BYTES));
+        let named = format!(
+            "[20:00:02.000] [{} {{1}}:2|(1.00,2.00,3.00,4.00)|(5/5)] [] [] []\r\n",
+            "n".repeat(300)
+        );
+        let text = [good, &long, &named, good].concat();
+        let date: LogDate = "2026-12-24".parse().unwrap();
+
+        for log in [
+            Log::from_bytes(text.clone()),
+            Log::from_reader(std::io::Cursor::new(text.clone())),
+        ] {
+            let mut events = log.on_date(date).events().unwrap();
+            let numbers: Vec<u64> = events.by_ref().map(|event| event.unwrap().line_number).collect();
+            assert_eq!((numbers, events.dropped()), (vec![1, 4], 2));
+        }
+
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("log.txt");
+        std::fs::write(&path, &text).unwrap();
+        let mut log = Follower::open(&path, Some(date), None).unwrap();
+        let positions: Vec<_> = read_all(&mut log).0.into_iter().map(|(position, _)| position).collect();
+        let last = (text.len() - good.len()) as u64;
+        assert_eq!(
+            positions,
+            [Position { byte: 0, line: 1 }, Position { byte: last, line: 4 }]
+        );
+        assert_eq!(log.read_to(), text.len() as u64);
     }
 }

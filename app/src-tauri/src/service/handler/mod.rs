@@ -107,7 +107,7 @@ impl ServiceHandle {
     /// When the user shows the overlay or turns it off, never on a hide (the reload resets a running pull)
     pub fn set_board_models(&self, wanted: bool) {
         if self.shared.boss_board_enabled.swap(wanted, Ordering::SeqCst) != wanted {
-            let _ = self.cmd_tx.send(ServiceCommand::ReloadTimerDefinitions);
+            let _ = self.cmd_tx.send(ServiceCommand::ApplyEngineSettings);
         }
     }
 

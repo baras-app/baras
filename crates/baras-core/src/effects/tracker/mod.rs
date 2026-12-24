@@ -5,6 +5,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
 use crate::context::{Cue, CueQueue, CueSource, IStr};
+use crate::dsl::seconds;
 use crate::encounter::{CombatEncounter, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
 use crate::signal_processor::GameSignal;
@@ -181,7 +182,7 @@ impl EffectTracker {
                 adjusted
             };
             let total = with_bias + def.cooldown_ready_secs;
-            Duration::from_secs_f32(total.max(0.0))
+            seconds::duration(total)
         })
     }
     /// For `single_instance_per_target` groups (e.g. `kolto_shell` + `kolto_shell_others`), any source; the

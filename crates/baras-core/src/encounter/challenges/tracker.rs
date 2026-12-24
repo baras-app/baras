@@ -148,14 +148,6 @@ impl ChallengeTracker {
         }
     }
 
-    pub fn stop(&mut self, timestamp: chrono::NaiveDateTime) -> Vec<ChallengeValue> {
-        self.end_current_phase(timestamp);
-        self.flush_all_pending_stacks();
-        self.close_all_occurrences(timestamp);
-        self.active = false;
-        self.values.values().cloned().collect()
-    }
-
     pub fn set_phase(&mut self, phase_id: &str, timestamp: chrono::NaiveDateTime) {
         self.end_current_phase(timestamp);
         self.current_phase_start = Some((phase_id.to_string(), timestamp));

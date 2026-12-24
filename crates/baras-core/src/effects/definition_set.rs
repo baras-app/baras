@@ -1,9 +1,12 @@
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 use baras_types::{AbilitySelector, EffectSelector};
 
+use super::user_overrides::FILE_NAME as USER_FILE;
 use super::{DefId, EffectDefinition, parse_effect_definitions};
 use crate::dsl::Trigger;
+use crate::dsl::{Level, Problem};
 
 #[derive(Debug, Clone, Default)]
 struct Index {
@@ -66,25 +69,37 @@ impl DefinitionSet {
         duplicates
     }
 
-    /// Skips the `custom.toml` template and unreadable files; first definition wins on duplicate IDs.
-    pub fn add_from_dir(&mut self, dir: &std::path::Path) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            tracing::debug!(path = ?dir, "Failed to read effects directory");
-            return;
+    /// Leaves out the `custom.toml` template, and the player's own file, whose entries need `UserEffects`. The first
+    /// definition of an id wins. Returns the files that could not be read, which are logged too.
+    pub fn add_from_dir(&mut self, dir: &Path) -> Vec<Problem> {
+        let unreadable = |path: &Path, e: &dyn std::fmt::Display| {
+            let problem = Problem::of_file(path, Level::Error, "unreadable", e.to_string());
+            problem.log();
+            problem
+        };
+        let entries = match std::fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(e) => return vec![unreadable(dir, &e)],
         };
         // Sorted so first-wins duplicate resolution is deterministic
         let mut files: Vec<_> = entries
             .flatten()
             .map(|e| e.path())
             .filter(|p| {
-                p.extension().is_some_and(|ext| ext == "toml") && p.file_name().is_none_or(|n| n != "custom.toml")
+                p.extension().is_some_and(|ext| ext == "toml")
+                    && p.file_name().is_none_or(|n| n != "custom.toml" && n != USER_FILE)
             })
             .collect();
         files.sort();
 
+        let mut problems = Vec::new();
         for path in files {
-            let Ok(contents) = std::fs::read_to_string(&path) else {
-                continue;
+            let contents = match std::fs::read_to_string(&path) {
+                Ok(contents) => contents,
+                Err(e) => {
+                    problems.push(unreadable(&path, &e));
+                    continue;
+                }
             };
             match parse_effect_definitions(&contents) {
                 Ok(config) => {
@@ -92,9 +107,10 @@ impl DefinitionSet {
                     self.add_definitions(config.effects, false);
                     tracing::debug!(file = ?path.file_name().unwrap_or_default(), count, "Loaded effect definitions");
                 }
-                Err(e) => tracing::warn!(path = %path.display(), error = %e, "Skipping an effect file"),
+                Err(e) => problems.push(unreadable(&path, &e)),
             }
         }
+        problems
     }
 
     fn rebuild_indexes(&mut self) {

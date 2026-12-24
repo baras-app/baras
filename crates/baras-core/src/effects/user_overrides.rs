@@ -3,7 +3,9 @@
 //! that differ from bundled (each replaces the bundled value whole), plus
 //! `reset = [..]` for bundled keys the user cleared. Any other entry is a full
 //! custom definition. v1 files held full copies and are migrated on load.
+//! People edit this file by hand: one that cannot be read is an error and stays as it is, never an empty set.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -11,17 +13,19 @@ use thiserror::Error;
 use toml::{Table, Value};
 
 use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition};
-use crate::dsl::first_version;
+use crate::dsl::rules::refuse_bad_effects;
+use crate::dsl::{DslError, first_version};
 
 /// Layout of this file (sparse entries since 2), apart from the language its entries are written in
-const FILE_VERSION: u32 = 2;
+pub(crate) const FILE_VERSION: u32 = 2;
+pub(crate) const FILE_NAME: &str = "effects.toml";
 const RESET_KEY: &str = "reset";
 
 #[derive(Debug, Error)]
 pub enum UserEffectsError {
-    #[error("IO error at {0}")]
+    #[error("could not read or write {0}: {1}")]
     Io(PathBuf, #[source] std::io::Error),
-    #[error("parse error in {0}")]
+    #[error("{0} has a mistake. It is left as it is, and your effects in it are not used until it is fixed: {1}")]
     Parse(PathBuf, #[source] toml::de::Error),
     #[error("{0} was saved by a newer version of BARAS (format {1}); update to edit it")]
     Newer(PathBuf, u32),
@@ -29,7 +33,9 @@ pub enum UserEffectsError {
     Serialize(#[from] toml::ser::Error),
 }
 
+/// Saving writes only these fields: `[[effects]]` must not read as an empty file
 #[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct UserEffectsFile {
     #[serde(default)]
     version: u32,
@@ -56,11 +62,19 @@ pub(crate) fn newer(content: &str) -> Option<(u32, u32)> {
         .find(|(version, supported)| version > supported)
 }
 
-fn refuse_newer(path: &Path, content: &str) -> Result<(), UserEffectsError> {
-    match newer(content) {
-        Some((version, _)) => Err(UserEffectsError::Newer(path.to_path_buf(), version)),
-        None => Ok(()),
+/// None when there is no file yet
+fn read_file(path: &Path) -> Result<Option<UserEffectsFile>, UserEffectsError> {
+    let content = match std::fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(UserEffectsError::Io(path.to_path_buf(), e)),
+    };
+    if let Some((version, _)) = newer(&content) {
+        return Err(UserEffectsError::Newer(path.to_path_buf(), version));
     }
+    toml::from_str(&content)
+        .map(Some)
+        .map_err(|e| UserEffectsError::Parse(path.to_path_buf(), e))
 }
 
 /// An entry as it would load
@@ -100,46 +114,43 @@ pub struct UserEffects {
 }
 
 impl UserEffects {
+    /// Migrates a version 1 file on disk, after a copy of it
     pub fn load(path: &Path, bundled: &DefinitionSet) -> Result<Self, UserEffectsError> {
-        if !path.exists() {
-            return Ok(Self::default());
+        let (user, is_migrated) = Self::open(path, bundled)?;
+        if is_migrated {
+            std::fs::copy(path, path.with_extension("toml.v1.bak"))
+                .map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
+            user.save(path)?;
+            tracing::info!(count = user.entries.len(), "Migrated user effects to sparse overrides");
         }
-        let content = std::fs::read_to_string(path).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
-        refuse_newer(path, &content)?;
-        let file: UserEffectsFile = match toml::from_str(&content) {
-            Ok(f) => f,
-            Err(e) => {
-                let _ = std::fs::rename(path, path.with_extension("toml.bak"));
-                return Err(UserEffectsError::Parse(path.to_path_buf(), e));
-            }
-        };
-
-        match file.version {
-            FILE_VERSION => Ok(Self { entries: file.entries }),
-            // A hand-written file without a version holds full or sparse entries; the migration takes both
-            0 | 1 if bundled.is_empty() => {
-                tracing::warn!("Bundled effects missing, deferring the user effects migration");
-                Ok(Self { entries: file.entries })
-            }
-            0 | 1 => {
-                let migrated = Self::migrate_v1(file.entries, bundled);
-                std::fs::copy(path, path.with_extension("toml.v1.bak"))
-                    .map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
-                migrated.save(path)?;
-                tracing::info!(
-                    count = migrated.entries.len(),
-                    "Migrated user effects to sparse overrides"
-                );
-                Ok(migrated)
-            }
-            version => Err(UserEffectsError::Newer(path.to_path_buf(), version)),
-        }
+        Ok(user)
     }
 
-    pub fn save(&self, path: &Path) -> Result<(), UserEffectsError> {
-        if let Ok(content) = std::fs::read_to_string(path) {
-            refuse_newer(path, &content)?;
+    /// As [`Self::load`], and writes nothing
+    pub fn read(path: &Path, bundled: &DefinitionSet) -> Result<Self, UserEffectsError> {
+        Ok(Self::open(path, bundled)?.0)
+    }
+
+    /// With whether the file is still in the old layout
+    fn open(path: &Path, bundled: &DefinitionSet) -> Result<(Self, bool), UserEffectsError> {
+        let file = read_file(path)?.unwrap_or(UserEffectsFile {
+            version: FILE_VERSION,
+            ..Default::default()
+        });
+        if file.version == FILE_VERSION {
+            return Ok((Self { entries: file.entries }, false));
         }
+        // A hand-written file without a version holds full or sparse entries; the migration takes both
+        if bundled.is_empty() {
+            tracing::warn!("Bundled effects missing, deferring the user effects migration");
+            return Ok((Self { entries: file.entries }, false));
+        }
+        Ok((Self::migrate_v1(file.entries, bundled), true))
+    }
+
+    /// Refuses to replace a file it cannot read
+    pub fn save(&self, path: &Path) -> Result<(), UserEffectsError> {
+        read_file(path)?;
         if self.entries.is_empty() {
             if path.exists() {
                 std::fs::remove_file(path).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
@@ -162,8 +173,12 @@ impl UserEffects {
     fn migrate_v1(entries: Vec<Table>, bundled: &DefinitionSet) -> Self {
         let mut out = Self::default();
         for table in entries {
-            match Value::Table(table.clone()).try_into::<EffectDefinition>() {
-                Ok(def) => out.upsert(&def, bundled.get(&def.id)),
+            let upserted = Value::Table(table.clone())
+                .try_into::<EffectDefinition>()
+                .map_err(DslError::from)
+                .and_then(|def| out.upsert(&def, bundled.get(&def.id)));
+            match upserted {
+                Ok(()) => {}
                 Err(e) => {
                     tracing::warn!(error = %e, "Keeping unparseable v1 user effect as-is");
                     out.entries.push(table);
@@ -185,7 +200,8 @@ impl UserEffects {
         self.entries.iter().position(|t| entry_id(t) == Some(id))
     }
 
-    pub fn upsert(&mut self, def: &EffectDefinition, bundled: Option<&EffectDefinition>) {
+    pub fn upsert(&mut self, def: &EffectDefinition, bundled: Option<&EffectDefinition>) -> Result<(), DslError> {
+        refuse_bad_effects(std::slice::from_ref(def))?;
         let entry = match bundled {
             Some(b) => diff(def, b),
             None => to_table(def),
@@ -198,6 +214,7 @@ impl UserEffects {
             }
             (None, None) => {}
         }
+        Ok(())
     }
 
     pub fn remove(&mut self, id: &str) -> bool {
@@ -205,20 +222,26 @@ impl UserEffects {
     }
 
     pub fn resolve(&self, bundled: &DefinitionSet) -> Vec<EffectDefinition> {
-        self.entries
-            .iter()
-            .filter_map(|entry| {
-                let id = entry_id(entry)?;
-                let base = bundled.get(id);
-                if base.is_none() && entry.contains_key(RESET_KEY) {
-                    tracing::warn!(id, "Skipping user override of a bundled effect that no longer exists");
-                    return None;
-                }
-                merge(entry, base)
-                    .inspect_err(|e| tracing::warn!(id, error = %e, "Skipping invalid user effect"))
-                    .ok()
-            })
-            .collect()
+        let (effects, skipped) = self.resolve_with_skipped(bundled);
+        for (id, reason) in skipped {
+            tracing::warn!(id, reason, "Skipping a user effect");
+        }
+        effects
+    }
+
+    /// The effects, and the id of every entry that gives none with the reason
+    pub(crate) fn resolve_with_skipped(
+        &self,
+        bundled: &DefinitionSet,
+    ) -> (Vec<EffectDefinition>, Vec<(String, String)>) {
+        let (mut effects, mut skipped) = (Vec::new(), Vec::new());
+        for entry in &self.entries {
+            match resolve_entry(entry, bundled) {
+                Ok(effect) => effects.push(effect),
+                Err(reason) => skipped.push((entry_id(entry).unwrap_or("effect without an id").to_string(), reason)),
+            }
+        }
+        (effects, skipped)
     }
 
     pub fn apply(&self, bundled: &DefinitionSet) -> DefinitionSet {
@@ -234,6 +257,16 @@ impl UserEffects {
 
 fn entry_id(t: &Table) -> Option<&str> {
     t.get("id").and_then(Value::as_str)
+}
+
+fn resolve_entry(entry: &Table, bundled: &DefinitionSet) -> Result<EffectDefinition, String> {
+    let base = entry_id(entry).and_then(|id| bundled.get(id));
+    if base.is_none() && entry.contains_key(RESET_KEY) {
+        return Err("it changes a bundled effect that does not exist".to_string());
+    }
+    let effect = merge(entry, base).map_err(|e| e.message().to_string())?;
+    refuse_bad_effects(std::slice::from_ref(&effect)).map_err(|e| e.to_string())?;
+    Ok(effect)
 }
 
 fn to_table(def: &EffectDefinition) -> Option<Table> {
@@ -356,7 +389,7 @@ mod tests {
         def.color = None;
 
         let mut user = UserEffects::default();
-        user.upsert(&def, set.get("probe"));
+        user.upsert(&def, set.get("probe")).unwrap();
         let entry = &user.entries[0];
         assert_eq!(entry.len(), 3, "{entry:?}"); // id, enabled, reset
         assert_eq!(entry["reset"].as_array().unwrap(), &vec![Value::from("color")]);
@@ -368,7 +401,7 @@ mod tests {
         let mut back = resolved.clone();
         back.enabled = true;
         back.color = Some([1, 2, 3, 255]);
-        user.upsert(&back, set.get("probe"));
+        user.upsert(&back, set.get("probe")).unwrap();
         assert!(user.is_empty());
     }
 
@@ -391,6 +424,78 @@ mod tests {
             assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_with_a_mistake_is_an_error_and_never_touched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let mut mine = UserEffects::default();
+        let mut def = bundled().get("probe").unwrap().clone();
+        def.enabled = false;
+        mine.upsert(&def, bundled().get("probe")).unwrap();
+        for content in [
+            "version = 2\n[[effect]]\nid = \"probe\"\ncolor = [1, 2\n",
+            "version = 1\n[[effect]]\nid = \n",
+            "version = 2\n[[effects]]\nid = \"probe\"\nenabled = false\n",
+            "version = 2\neffect = \"probe\"\n",
+        ] {
+            std::fs::write(&path, content).unwrap();
+            assert!(matches!(
+                UserEffects::load(&path, &bundled()),
+                Err(UserEffectsError::Parse(..))
+            ));
+            assert!(mine.save(&path).is_err());
+            assert!(UserEffects::default().save(&path).is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+            assert_eq!(
+                std::fs::read_dir(dir.path()).unwrap().count(),
+                1,
+                "no backup, no rename"
+            );
+        }
+        std::fs::write(&path, [0xff, 0xfe]).unwrap();
+        assert!(UserEffects::load(&path, &bundled()).is_err());
+        assert!(mine.save(&path).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), [0xff, 0xfe]);
+    }
+
+    #[test]
+    fn reading_an_old_file_gives_what_loading_it_does_and_leaves_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        let content = r#"version = 1
+[[effect]]
+id = "probe"
+name = "Mine"
+duration_secs = 20.0
+trigger = { type = "effect_applied", effects = [42] }
+"#;
+        std::fs::write(&path, content).unwrap();
+        let read = UserEffects::read(&path, &bundled()).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+
+        let loaded = UserEffects::load(&path, &bundled()).unwrap();
+        assert_eq!(read.entries, loaded.entries);
+        let backup = path.with_extension("toml.v1.bak");
+        assert_eq!(std::fs::read_to_string(backup).unwrap(), content);
+        let effect = &UserEffects::load(&path, &bundled()).unwrap().resolve(&bundled())[0];
+        assert_eq!((effect.name.as_str(), effect.color), ("Mine", None));
+    }
+
+    #[test]
+    fn a_number_no_effect_can_use_is_not_saved_and_not_used() {
+        let mut def = bundled().get("probe").unwrap().clone();
+        def.duration_secs = Some(f32::INFINITY);
+        let mut user = UserEffects::default();
+        assert!(user.upsert(&def, bundled().get("probe")).is_err());
+        assert!(user.is_empty());
+
+        user.entries = vec![toml::from_str("id = \"probe\"\nduration_secs = -5.0").unwrap()];
+        let (effects, skipped) = user.resolve_with_skipped(&bundled());
+        assert!(effects.is_empty());
+        assert!(skipped[0].1.contains("duration_secs = -5"), "{skipped:?}");
     }
 
     #[test]

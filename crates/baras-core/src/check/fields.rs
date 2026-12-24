@@ -476,7 +476,7 @@ static TIMERS: Shape = Shape::Items(
         f("chains_to", &LEAF),
         f("cancel_trigger", &TRIGGER),
         f("alert_at_secs", &LEAF).unread(),
-        f("show_on_raid_frames", &LEAF),
+        f("show_on_raid_frames", &LEAF).unread(),
         f("show_at_secs", &LEAF),
         f("display_targets", &TIMER_DISPLAYS).formerly("display_target"),
         f("audio", &AUDIO),

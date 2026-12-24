@@ -74,7 +74,8 @@ impl<'a> EffectView<'a> {
             id: effect.cast_target_id.unwrap_or(effect.target_entity_id),
             name: effect.target_name,
         };
-        let ready = chrono::Duration::milliseconds((effect.cooldown_ready_secs * 1000.0).round() as i64);
+        let ready =
+            chrono::Duration::milliseconds((seconds::bounded(effect.cooldown_ready_secs) * 1000.0).round() as i64);
         let ends_at = effect.expires_at.map(|at| GameTime::from_log(at - ready));
         Self {
             id: &effect.definition_id,

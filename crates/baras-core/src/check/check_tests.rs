@@ -20,6 +20,48 @@ fn shipped_definitions_have_no_errors() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
+#[test]
+fn a_number_no_timer_can_use_refuses_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("op.toml");
+    let file = |duration: &str, elapsed: &str| {
+        format!(
+            r#"[area]
+name = "Op"
+area_id = 7
+
+[[boss]]
+id = "rev"
+
+[[boss.timer]]
+id = "t"
+name = "T"
+duration_secs = {duration}
+trigger = {{ type = "any_of", conditions = [{{ type = "time_elapsed", secs = {elapsed} }}] }}
+"#
+        )
+    };
+    for bad in ["-5.0", "nan", "inf", "1e18"] {
+        for (text, line, field) in [
+            (file(bad, "0"), 11, "duration_secs"),
+            (file("0", bad), 12, "trigger.conditions[0].secs"),
+        ] {
+            let error = crate::dsl::parse_boss_config(&text).unwrap_err().to_string();
+            assert!(error.starts_with(&format!("rev timer t: {field} = ")), "{error}");
+            std::fs::write(&path, text).unwrap();
+            assert_eq!(codes(&check_path(&path, None).unwrap()), [(Some(line), "bad-number")]);
+        }
+    }
+    let effect = |adjust: &str| {
+        format!(
+            "[[effect]]\nid = \"e\"\nname = \"E\"\ntrigger = {{ type = \"effect_applied\", effects = [1] }}\n\
+             modifiers = [{{ trigger = {{ type = \"killing_blow\" }}, adjust_duration_secs = {adjust} }}]\n"
+        )
+    };
+    assert!(crate::effects::parse_effect_definitions(&effect("-3.0")).is_ok());
+    assert!(crate::effects::parse_effect_definitions(&effect("nan")).is_err());
+}
+
 #[cfg(feature = "schema")]
 #[test]
 fn schemas_know_the_other_names_of_a_field() {

@@ -88,8 +88,6 @@ pub struct BossTimerDefinition {
     pub cancel_trigger: Option<Trigger>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_at_secs: Option<f32>,
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
-    pub show_on_raid_frames: bool,
 
     /// 0 = always show
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]

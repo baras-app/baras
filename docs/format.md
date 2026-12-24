@@ -58,7 +58,7 @@ Options of `parse` only:
 | `--with events,fights,signals` | What to write. Default: `events,fights` |
 | `--format parquet` or `--format csv` | How to write events and fights, see [CSV](#csv). Default: `parquet` |
 | `--threads <n>` | Default: one per core |
-| `--max-bytes <n>` | Refuses larger logs. For servers that take uploads |
+| `--max-bytes <n>` | Refuses larger logs. For servers that take uploads, which should also run one process per upload with a limit on its time and memory |
 
 Options of `live` only:
 
@@ -141,7 +141,7 @@ Always take the Parquet name from `parquet_file` in `summary.json`. Ids can have
 | `definitions_hash` | SHA-256 over the definition files. Same version and hash = same rules: parse again when either changes |
 | `player` | `id` and `name` of the player who logged, or `null` |
 | `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
-| `unparsed_lines` | Lines the parser rejected. More than a handful means the game changed its log format |
+| `unparsed_lines` | Lines the parser rejected, those over 4,096 bytes or with a name over 256 included. More than a handful means the game changed its log format |
 | `fights` | In log order |
 
 Each fight:
@@ -220,7 +220,7 @@ left out when there is none. A death on the run back or in the seconds after a f
 ## Live
 
 `baras-cli live` prints one JSON object per line, in UTF-8, until you stop it. It follows the newest log in the folder
-and goes over to a newer one when the game starts it. The folder may still be empty. Notes and errors go to standard
+and goes over to a newer one when the game starts it. It waits while the folder is empty or not there yet. Notes and errors go to standard
 error. When your program closes the pipe, `live` ends by itself, with exit code 0, at its next message.
 
 ```python
@@ -243,7 +243,8 @@ for line in live.stdout:
 
 `fight`, `timers` and `effects` are always the whole state: replace what you had. The first messages give the state as it
 is, also in the middle of a fight, starting with the signals `local_player`, `area_entered` and `discipline_changed` for
-what is known by then. The same three state messages come again when a new log starts.
+what is known by then. All of this comes again when a new log starts. Lines a log already had when `live` opened it are
+never sent as signals or cues: `live` is silent until it has read them, then sends the state they left.
 
 ```json
 {"type":"timers","timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}]}

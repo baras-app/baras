@@ -1,5 +1,3 @@
-use arrow::array::ArrowNativeTypeOp;
-
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::effect_type_id;
 use crate::encounter::CombatEncounter;
@@ -13,7 +11,7 @@ pub fn detect_boss_pull(enc: &CombatEncounter, event: &CombatEvent) -> bool {
     event.effect.effect_id == crate::game_data::effect_id::TARGETSET
         && npc.entity_type == EntityType::Npc
         && event.target_entity.entity_type == EntityType::Player
-        && !npc.health.0.is_zero()
+        && npc.health.0 != 0
         && !enc.roster.prior_dead_npc_log_ids.contains(&npc.log_id)
         && enc.boss_definitions().iter().any(|def| {
             !def.hold_combat_until_victory
@@ -51,7 +49,7 @@ pub fn detect_boss_reset(enc: &CombatEncounter, event: &CombatEvent) -> bool {
 
     for entity in [&event.source_entity, &event.target_entity] {
         if entity.entity_type != EntityType::Npc
-            || entity.health.0.is_zero()
+            || entity.health.0 == 0
             || enc.roster.npcs.contains_key(&entity.log_id)
             || enc.roster.prior_dead_npc_log_ids.contains(&entity.log_id)
         {

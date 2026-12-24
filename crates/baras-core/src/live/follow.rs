@@ -1,3 +1,4 @@
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -16,10 +17,16 @@ pub(super) struct Follow {
     date: Option<LogDate>,
     log: Option<OpenLog>,
     /// Opened by the next update: the steps of this one still belong to the engine of the old log
-    next: Option<PathBuf>,
+    next: Option<Next>,
     /// For the first log opened
     pub resume: Option<Resume>,
     lines: Vec<LogLine>,
+}
+
+struct Next {
+    path: PathBuf,
+    /// Nothing was logged between the log open now and this one
+    directly_after: bool,
 }
 
 struct Folder {
@@ -53,7 +60,10 @@ impl Follow {
             folder: None,
             date,
             log: None,
-            next: Some(path),
+            next: Some(Next {
+                path,
+                directly_after: false,
+            }),
             resume: None,
             lines: Vec::new(),
         }
@@ -63,10 +73,25 @@ impl Follow {
         self.log.as_ref().map(|log| log.follower.path())
     }
 
-    /// Through the lines already there. Without a log the updates go on looking for one.
+    pub fn is_catching_up(&self) -> bool {
+        self.log.as_ref().is_some_and(|log| log.catching_up)
+    }
+
+    /// Through the lines already there. Without a log the updates go on looking for one, also after an error: only a
+    /// file the caller named has to be there.
     pub fn start(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
+        match self.read_what_is_there(runner, at, on_step) {
+            Err(e) if self.folder.is_some() => {
+                tracing::debug!(error = %e, "Could not read the newest log yet");
+                Ok(())
+            }
+            result => result,
+        }
+    }
+
+    fn read_what_is_there(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
         self.look_for_newer(at)?;
-        while self.next.is_some() || self.log.as_ref().is_some_and(|log| log.catching_up) {
+        while self.next.is_some() || self.is_catching_up() {
             self.update(runner, at, on_step)?;
         }
         Ok(())
@@ -74,22 +99,8 @@ impl Follow {
 
     pub fn update(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
         // One that cannot be opened yet is found again by the next look
-        if let Some(path) = self.next.take() {
-            let resume = match self.resume.take() {
-                Some(resume) if resume.is_of(&path, self.date)? => Some(resume),
-                _ => None,
-            };
-            let from = resume.as_ref().map(|resume| resume.checkpoint.position);
-            self.log = Some(OpenLog {
-                follower: Follower::open(path, self.date, from)?,
-                opened: at,
-                catching_up: true,
-            });
-            runner.restart();
-            if let Some(Resume { checkpoint, fights }) = resume {
-                runner.engine.resume(checkpoint, fights);
-            }
-            return Ok(());
+        if let Some(next) = self.next.take() {
+            return self.open(next, runner, at);
         }
         let Some(log) = &mut self.log else {
             return self.look_for_newer(at);
@@ -99,7 +110,12 @@ impl Follow {
         }
         match log.read(runner, &mut self.lines, at, on_step)? {
             Read::Lines(_) => return Ok(()),
-            Read::Replaced => self.next = Some(log.follower.path().to_path_buf()),
+            Read::Replaced => {
+                self.next = Some(Next {
+                    path: log.follower.path().to_path_buf(),
+                    directly_after: false,
+                });
+            }
             Read::Idle => {
                 // The log at hand can go on without the folder
                 if let Err(e) = self.look_for_newer(at) {
@@ -109,6 +125,28 @@ impl Follow {
         }
         if self.next.is_some() {
             runner.finish(on_step);
+        }
+        Ok(())
+    }
+
+    fn open(&mut self, next: Next, runner: &mut Runner, at: Instant) -> Result<(), LogError> {
+        let resumes = match &self.resume {
+            Some(resume) => resume.is_of(&next.path, self.date)?,
+            None => false,
+        };
+        let from = self.resume.as_ref().filter(|_| resumes);
+        let from = from.map(|resume| resume.checkpoint.position);
+        let follower = Follower::open(next.path, self.date, from)?;
+        // Only now: after an error it is needed for the next try
+        let resume = self.resume.take().filter(|_| resumes);
+        runner.restart(self.path().filter(|_| next.directly_after));
+        self.log = Some(OpenLog {
+            follower,
+            opened: at,
+            catching_up: true,
+        });
+        if let Some(Resume { checkpoint, fights }) = resume {
+            runner.engine.resume(checkpoint, fights);
         }
         Ok(())
     }
@@ -125,7 +163,15 @@ impl Follow {
         }
         folder.looked = Some(at);
         let current = self.log.as_ref().and_then(|log| game_log_started(log.follower.path()));
-        self.next = newest_log(&folder.path, current).map_err(|e| LogError::Open(folder.path.clone(), e))?;
+        let newest = match newest_log(&folder.path, current) {
+            // The game makes the folder with its first log
+            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+            newest => newest.map_err(|e| LogError::Open(folder.path.clone(), e))?,
+        };
+        self.next = newest.map(|newest| Next {
+            path: newest.path,
+            directly_after: !newest.skips_one,
+        });
         Ok(())
     }
 }

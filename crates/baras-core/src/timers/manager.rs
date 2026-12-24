@@ -2,12 +2,12 @@ use tracing;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
 use crate::context::{CueQueue, CueSource, FiredAlert};
 use crate::dsl::LoadedBoss;
+use crate::dsl::seconds;
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::GameSignal;
 use crate::timers::definition::BossTimerDefinitionExt;
@@ -177,10 +177,6 @@ impl TimerManager {
         self.display = display;
     }
 
-    pub fn display(&self) -> &baras_types::TimerDisplay {
-        &self.display
-    }
-
     fn model_on(&self) -> bool {
         self.reactive.is_some()
     }
@@ -245,10 +241,6 @@ impl TimerManager {
         self.validate_timer_chains();
 
         self.rebuild_trigger_index();
-    }
-
-    pub fn set_definitions(&mut self, definitions: Vec<TimerDefinition>) {
-        self.load_definitions(definitions);
     }
 
     /// Boss definitions themselves live in SessionCache. Returns false if skipped (same fingerprint).
@@ -493,7 +485,8 @@ impl TimerManager {
         snapshot
     }
 
-    pub fn signal_events(&self) -> &TimerEvents {
+    #[cfg(test)]
+    pub(crate) fn signal_events(&self) -> &TimerEvents {
         &self.signal_events
     }
 
@@ -542,7 +535,7 @@ impl TimerManager {
 
         // A mover never shows a bar: it moves the end of the listed running timers, keeping their fill
         if !def.moves_timer.is_empty() {
-            let end = timestamp + chrono::Duration::milliseconds((def.duration_secs * 1000.0) as i64);
+            let end = timestamp + seconds::delta(def.duration_secs);
             for timer in self.active_timers.values_mut() {
                 if def.moves_timer.contains(&timer.definition_id) {
                     timer.move_end(end, timestamp);
@@ -625,12 +618,11 @@ impl TimerManager {
             format_alert_text(&look.name, trigger_context.as_ref()),
             target_id,
             timestamp,
-            Duration::from_secs_f32(def.duration_secs),
+            seconds::duration(def.duration_secs),
             def.repeats,
             color,
             look.icon_ability_id,
             def.triggers_timer.clone(),
-            def.show_on_raid_frames,
             look.show_at_secs,
             &audio_with_prefs,
             look.display_targets,
@@ -647,8 +639,7 @@ impl TimerManager {
             timer.forecast_pending = true;
             timer.model = true;
         } else if let Some(gcds) = def.window_gcds {
-            timer.fixed_window =
-                chrono::Duration::milliseconds((gcds.max(0.0) * baras_types::BOSS_GCD_SECS * 1000.0) as i64);
+            timer.fixed_window = seconds::delta(gcds.max(0.0) * baras_types::BOSS_GCD_SECS);
         }
         self.active_timers.insert(key, timer);
 

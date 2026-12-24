@@ -2,6 +2,7 @@
 
 mod boss;
 mod finding;
+mod numbers;
 mod place;
 mod problem;
 mod reference;
@@ -11,6 +12,7 @@ mod trigger;
 
 pub(crate) use boss::{check_boss, dynamic_timers, repeated, validate_boss};
 pub(crate) use finding::{At, Finding, Spot};
+pub(crate) use numbers::{in_boss, in_effect, refuse_bad_bosses, refuse_bad_effects};
 pub(crate) use place::Place;
 pub use problem::{Level, Problem};
 pub(crate) use reference::Known;

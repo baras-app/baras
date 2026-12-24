@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use crate::combat_log::EntityType;
 use crate::context::{IStr, resolve};
 use crate::dsl::triggers::matches_position_constraints;
-use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind};
+use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
 use crate::encounter::matching::trigger_eval::Party;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::signal_processor::GameSignal;
@@ -313,7 +313,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(
 
     for def in matching {
         let threshold = earliest_combat_time(&def.trigger).unwrap_or(0.0);
-        let start_ts = combat_start + chrono::Duration::milliseconds((threshold * 1000.0) as i64);
+        let start_ts = combat_start + seconds::delta(threshold);
         manager.combat_time_started.insert(def.id.clone());
         manager.start_timer(&def, start_ts, None, None, now);
     }

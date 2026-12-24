@@ -144,7 +144,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let filters = ee.filters();
 
     let reload = move || async move {
-        if let Some(e) = api::get_effect_definitions().await {
+        if let Some(e) = toast.ok(api::get_effect_definitions().await, "") {
             effects.set(e);
         }
     };

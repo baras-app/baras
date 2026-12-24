@@ -8,10 +8,10 @@ use super::fields::ENCOUNTER_FILE;
 use super::files::Files;
 use super::overlay::{self, base_name, find_base};
 use super::shape::check_shape;
-use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers, hint, repeated};
+use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers, hint, in_boss, repeated};
 use crate::dsl::{
     ANY_AREA_ID, AreaConfig, AreaType, BossConfig, DslError, ENCOUNTER_DSL_VERSION, Level, Problem, ShieldDefinition,
-    newer_version, parse_boss_config, read_boss_config,
+    newer_version, read_boss_config,
 };
 
 impl Files {
@@ -20,7 +20,7 @@ impl Files {
             return self.newer(path, version, ENCOUNTER_DSL_VERSION);
         }
         self.add(check_shape(source.root(), &ENCOUNTER_FILE), path, source);
-        let mut config = match parse_boss_config(content) {
+        let mut config = match parse_unchecked(content) {
             Ok(config) => config,
             Err(DslError::Parse(e)) => return self.parse_error(path, content, &e, "invalid"),
             Err(e) => return self.file_problem(path, None, "invalid", &e.to_string()),
@@ -30,6 +30,11 @@ impl Files {
         findings.extend(repeated_ids(&config));
         for (i, boss) in config.bosses.iter().enumerate() {
             findings.extend(dynamic_timers(boss, i));
+            findings.extend(
+                in_boss(boss, i)
+                    .iter()
+                    .map(|bad| bad.finding("the whole file is refused")),
+            );
         }
         match base_name(path) {
             Some(name) => self.overlay(path, &name, &config, source, &mut findings),

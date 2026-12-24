@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use arrow::array::ArrowNativeTypeOp;
 use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
@@ -42,9 +41,8 @@ impl Roster {
     }
 
     pub(in crate::encounter) fn refresh_boss_ids(&mut self) {
-        if self.boss_ids_cache_len != self.npcs.len() {
-            self.boss_ids_cache = Arc::new(self.npcs.values().filter(|n| n.is_boss).map(|n| n.log_id).collect());
-            self.boss_ids_cache_len = self.npcs.len();
+        if !self.new_boss_ids.is_empty() {
+            Arc::make_mut(&mut self.boss_ids_cache).extend(self.new_boss_ids.drain(..));
         }
     }
 
@@ -180,7 +178,7 @@ pub fn track_event_entities(enc: &mut CombatEncounter, event: &CombatEvent) {
 fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: NaiveDateTime) {
     // Don't register zero health entities. A known player at 0 HP is still an observation (the killing blow): record
     // it so their last-seen HP reads dead until next seen alive.
-    if entity.health.0.is_zero() {
+    if entity.health.0 == 0 {
         if entity.entity_type == EntityType::Player
             && let Some(p) = enc.roster.players.get_mut(&entity.log_id)
         {
@@ -227,17 +225,23 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
             }
 
             let pending_target = enc.roster.pending_npc_targets.remove(&entity.log_id).unwrap_or(0);
-            let npc = enc.roster.npcs.entry(entity.log_id).or_insert_with(|| NpcInfo {
-                name: entity.name,
-                entity_type: entity.entity_type,
-                log_id: entity.log_id,
-                class_id: entity.class_id,
-                first_seen_at: Some(timestamp),
-                current_hp: entity.health.0,
-                max_hp: entity.health.1,
-                is_boss: enc.ident.is_boss_npc(entity.class_id),
-                current_target_id: pending_target,
-                ..Default::default()
+            let npc = enc.roster.npcs.entry(entity.log_id).or_insert_with(|| {
+                let is_boss = enc.ident.is_boss_npc(entity.class_id);
+                if is_boss {
+                    enc.roster.new_boss_ids.push(entity.log_id);
+                }
+                NpcInfo {
+                    name: entity.name,
+                    entity_type: entity.entity_type,
+                    log_id: entity.log_id,
+                    class_id: entity.class_id,
+                    first_seen_at: Some(timestamp),
+                    current_hp: entity.health.0,
+                    max_hp: entity.health.1,
+                    is_boss,
+                    current_target_id: pending_target,
+                    ..Default::default()
+                }
             });
             npc.last_seen_at = Some(timestamp);
         }

@@ -59,23 +59,11 @@ impl ServiceHandle {
             self.shared.raid_registry.locked().set_max_slots(new_slots);
         }
 
-        let alacrity_changed = old.alacrity_percent != new.alacrity_percent;
-        let latency_changed = old.latency_ms != new.latency_ms;
-        let display_changed = old.timer_display != new.timer_display;
-        if alacrity_changed || latency_changed || display_changed {
-            self.shared
-                .with_session(|session| {
-                    if alacrity_changed {
-                        session.set_alacrity(new.alacrity_percent);
-                    }
-                    if latency_changed {
-                        session.set_latency(new.latency_ms);
-                    }
-                    if display_changed {
-                        session.set_timer_display(new.timer_display.clone());
-                    }
-                })
-                .await;
+        if old.alacrity_percent != new.alacrity_percent
+            || old.latency_ms != new.latency_ms
+            || old.timer_display != new.timer_display
+        {
+            self.shared.apply_engine_settings(None).await;
         }
 
         let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);

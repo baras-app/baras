@@ -137,7 +137,7 @@ impl LiveSession {
 impl Pulls {
     fn from_file(next_file: u32) -> Self {
         Self {
-            recorder: PullRecorder::new(next_file, CHUNK_ROWS),
+            recorder: PullRecorder::new(next_file, Some(CHUNK_ROWS)),
             unwritten: Vec::new(),
             ended: Vec::new(),
         }
