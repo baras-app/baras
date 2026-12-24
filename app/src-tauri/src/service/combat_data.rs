@@ -1,15 +1,20 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::LiveSession;
 use super::player_icons::{PlayerIcons, icons_by_id};
 use crate::state::SharedState;
 use baras_core::context::{GameTime, resolve};
 use baras_core::encounter::summary::{ChallengePlayerSummary, classify_encounter, open_world_name};
 use baras_core::encounter::{EncounterState, PhaseType, PvpScore};
 use baras_core::game_data::{BossInfo, Difficulty, Discipline};
-use baras_core::{CombatEncounter, EncounterSummary, EntityType, IncomingDamageRow, PlayerMetrics, SessionCache};
+use baras_core::{
+    CombatEncounter, EncounterSummary, Engine, EntityType, IncomingDamageRow, PlayerMetrics, SessionCache,
+};
 use baras_overlay::{ChallengeData, ChallengeEntry, Color, PersonalStats, PlayerContribution, PvpScorecardData};
+
+#[cfg(test)]
+#[path = "combat_data_recording_tests.rs"]
+mod recording_tests;
 
 /// Dimmed with a counter after this long absent from the log.
 const ENEMY_STALE_SECS: i64 = 20;
@@ -18,7 +23,11 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
-    let cache = session.cache();
+    combat_data(&session)
+}
+
+fn combat_data(engine: &Engine) -> Option<CombatData> {
+    let cache = engine.cache();
 
     // Spec shows the discipline alone; class is the fallback before it's known
     let class_discipline = [&cache.player.discipline_name, &cache.player.class_name]
@@ -28,7 +37,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 
     // Live encounter first, the last summary for initial hydration
     if let Some(encounter) = cache.last_combat_encounter() {
-        live_data(&session, cache, encounter, class_discipline)
+        live_data(engine, cache, encounter, class_discipline)
     } else {
         let summary = cache.encounter_history.summaries().last()?;
         Some(summary_data(cache, summary, class_discipline))
@@ -40,13 +49,13 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 // ═══════════════════════════════════════════════════════════════════════════
 
 fn live_data(
-    session: &LiveSession,
+    engine: &Engine,
     cache: &SessionCache,
     encounter: &CombatEncounter,
     class_discipline: Option<String>,
 ) -> Option<CombatData> {
     let player_entity_id = cache.player.id;
-    let now = session.now()?.naive();
+    let now = engine.now()?.naive();
     let encounter_count = cache
         .encounters()
         .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
@@ -85,7 +94,7 @@ fn live_data(
     // the ended match's frames from the lingering encounter.
     let in_pvp_area = baras_core::game_data::is_pvp_area(cache.current_area.area_id);
     let enemy_frames = if is_pvp && in_pvp_area {
-        enemy_frames(session, cache, encounter)
+        enemy_frames(engine, cache, encounter)
     } else {
         Vec::new()
     };
@@ -110,7 +119,7 @@ fn live_data(
     let challenges = encounter
         .challenges
         .is_active()
-        .then(|| live_challenges(session, encounter, &metrics, player_entity_id));
+        .then(|| live_challenges(engine, encounter, &metrics, player_entity_id));
 
     let current_phase = encounter.mechanics.current_phase.as_ref().and_then(|phase_id| {
         encounter
@@ -206,11 +215,7 @@ fn live_encounter_name(
 }
 
 /// Stable first-seen slot order; discipline from the session registry (source of truth).
-fn enemy_frames(
-    session: &LiveSession,
-    cache: &SessionCache,
-    encounter: &CombatEncounter,
-) -> Vec<baras_overlay::EnemyFrame> {
+fn enemy_frames(engine: &Engine, cache: &SessionCache, encounter: &CombatEncounter) -> Vec<baras_overlay::EnemyFrame> {
     let player_entity_id = cache.player.id;
     let mut enemies: Vec<_> = encounter
         .roster
@@ -231,7 +236,7 @@ fn enemy_frames(
         enemies.truncate(team_size);
     }
     enemies.sort_by_key(|p| (p.first_seen_at, p.id));
-    let now = session.now().map(GameTime::naive);
+    let now = engine.now().map(GameTime::naive);
     let stale_secs = |seen: Option<chrono::NaiveDateTime>| {
         let gone = (now? - seen?).num_seconds();
         (gone >= ENEMY_STALE_SECS).then_some(gone as u32)
@@ -272,7 +277,7 @@ fn enemy_frames(
 }
 
 fn live_challenges(
-    session: &LiveSession,
+    engine: &Engine,
     encounter: &CombatEncounter,
     metrics: &[PlayerMetrics],
     player_entity_id: i64,
@@ -286,7 +291,7 @@ fn live_challenges(
     let current_time = encounter
         .lifecycle
         .exit_combat_time
-        .or(session.last_line_at().map(GameTime::naive))
+        .or(engine.last_line_at().map(GameTime::naive))
         .unwrap_or_else(|| chrono::Local::now().naive_local());
 
     let players = Contributions::new(metrics, player_entity_id);
