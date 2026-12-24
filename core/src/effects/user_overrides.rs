@@ -20,6 +20,8 @@ pub enum UserEffectsError {
     Io(PathBuf, #[source] std::io::Error),
     #[error("parse error in {0}")]
     Parse(PathBuf, #[source] toml::de::Error),
+    #[error("{0} was saved by a newer version of BARAS (format {1}); update to edit it")]
+    Newer(PathBuf, u32),
     #[error("serialization error")]
     Serialize(#[from] toml::ser::Error),
 }
@@ -57,11 +59,12 @@ impl UserEffects {
 
         match file.version {
             EFFECTS_DSL_VERSION => Ok(Self { entries: file.entries }),
-            1 if bundled.is_empty() => {
+            // A hand-written file without a version holds full or sparse entries; the migration takes both
+            0 | 1 if bundled.is_empty() => {
                 tracing::warn!("Bundled effects missing, deferring the user effects migration");
                 Ok(Self { entries: file.entries })
             }
-            1 => {
+            0 | 1 => {
                 let migrated = Self::migrate_v1(file.entries, bundled);
                 std::fs::copy(path, path.with_extension("toml.v1.bak"))
                     .map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))?;
@@ -72,15 +75,7 @@ impl UserEffects {
                 );
                 Ok(migrated)
             }
-            version => {
-                tracing::warn!(
-                    version,
-                    expected = EFFECTS_DSL_VERSION,
-                    "User effects version mismatch, backing up"
-                );
-                let _ = std::fs::rename(path, path.with_extension("toml.bak"));
-                Ok(Self::default())
-            }
+            version => Err(UserEffectsError::Newer(path.to_path_buf(), version)),
         }
     }
 
@@ -314,6 +309,22 @@ mod tests {
         back.color = Some([1, 2, 3, 255]);
         user.upsert(&back, set.get("probe"));
         assert!(user.is_empty());
+    }
+
+    #[test]
+    fn a_file_from_a_newer_version_is_refused_and_left_alone() {
+        let dir = std::env::temp_dir().join(format!("baras-newer-effects-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("effects.toml");
+        let content = format!("version = {}\n[[effect]]\nid = \"probe\"\n", EFFECTS_DSL_VERSION + 1);
+        std::fs::write(&path, &content).unwrap();
+
+        assert!(matches!(
+            UserEffects::load(&path, &bundled()),
+            Err(UserEffectsError::Newer(..))
+        ));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
