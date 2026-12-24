@@ -6,6 +6,7 @@ pub mod debug_log;
 pub mod dsl;
 pub mod effects;
 pub mod encounter;
+pub mod engine;
 pub mod game_data;
 pub mod history;
 pub mod library;
@@ -40,6 +41,7 @@ pub use effects::{
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
 pub use encounter::summary::{EncounterHistory, EncounterSummary};
 pub use encounter::{CombatEncounter, OverlayHealthEntry, PhaseType};
+pub use engine::{Effects, Encounters, Engine, Step};
 pub use game_data::*;
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};

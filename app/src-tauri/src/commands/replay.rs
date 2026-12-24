@@ -63,8 +63,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             smooth_model_bars: true,
             ..display
         };
-        replay_timers(lines, bosses, preferences, display, local_player_id)
-            .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+        replay_timers(lines, bosses, preferences, display, local_player_id).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
