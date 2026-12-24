@@ -88,6 +88,12 @@ pub(crate) fn set_entity_death(
     }
 }
 
+/// For a pull that ended before the line that showed it was over. A Death line late for the last hits stays.
+pub(crate) fn drop_deaths_after(enc: &mut CombatEncounter, end: NaiveDateTime) {
+    let last = enc.lifecycle.combat_secs_at(end) + DEATH_LINE_DELAY_SECS as f32;
+    enc.roster.deaths.retain(|(_, secs, _)| *secs <= last);
+}
+
 /// Without those after the kill, when the game can keep the raid in combat for over a minute. Only final once the
 /// encounter has ended: a later victory trigger moves the kill time.
 pub(crate) fn pull_deaths(enc: &CombatEncounter) -> impl Iterator<Item = &(i64, f32, i64)> {

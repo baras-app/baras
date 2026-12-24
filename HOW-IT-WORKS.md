@@ -121,7 +121,7 @@ What breaks it, and what the engine does:
 - **Deaths and damage land just after `ExitCombat`.** The last death would be missing. Events in the window still count,
   but they don't make the fight longer.
 - **`ExitCombat` never comes.** The fight would run for minutes. 60 seconds without damage ends it, and the end is set
-  back to the last damage.
+  back to the last damage. Deaths after that end are dropped.
 - **The raid dies and runs back while someone is still in combat.** Two pulls would become one. The fight ends when
   every player is dead, and in most cases when the local player revives at the medcenter.
 - **A battle rez writes an `EnterCombat`.** It would start a new fight. The engine continues the running one, because the

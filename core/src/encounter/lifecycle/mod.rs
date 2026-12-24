@@ -224,6 +224,10 @@ fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time
         identification::demote_to_trash(enc);
     }
     if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+        // A match quit in the middle keeps the deaths up to the zone-out
+        if !matches!(reason, EndReason::Pvp { .. }) {
+            roster::drop_deaths_after(enc, exit_time);
+        }
         exit_combat(enc, exit_time);
     }
 
