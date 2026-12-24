@@ -4,20 +4,14 @@ use std::path::Path;
 use toml::de::DeTable;
 use toml::{Table, Value};
 
-use super::boss::{check_boss, dynamic_timers, repeated};
 use super::fields::ENCOUNTER_FILE;
 use super::files::Files;
-use super::finding::{Finding, Spot};
 use super::overlay::{self, base_name, find_base};
-use super::reference::Known;
 use super::shape::check_shape;
-use super::source::Source;
-use super::suggest::hint;
-use super::{Level, Problem};
-use crate::dsl::loader::{ANY_AREA_ID, read_boss_config};
+use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers, hint, repeated};
 use crate::dsl::{
-    AreaConfig, AreaType, BossConfig, DslError, ENCOUNTER_DSL_VERSION, ShieldDefinition, newer_version,
-    parse_boss_config,
+    ANY_AREA_ID, AreaConfig, AreaType, BossConfig, DslError, ENCOUNTER_DSL_VERSION, Level, Problem, ShieldDefinition,
+    newer_version, parse_boss_config, read_boss_config,
 };
 
 impl Files {

@@ -5,11 +5,10 @@ use std::{fs, io};
 
 use tracing;
 
-use super::check::{Level, Problem};
 use super::version::refuse_newer;
 use super::{
-    AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, LoadedBoss,
-    parse_boss_config,
+    AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, Level, LoadedBoss,
+    Problem, parse_boss_config,
 };
 
 #[derive(Debug, Clone)]

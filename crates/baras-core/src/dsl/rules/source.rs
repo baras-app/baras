@@ -4,27 +4,27 @@ use toml::de::{DeTable, DeValue};
 use super::finding::Step;
 
 /// A parsed file that still knows where everything is
-pub(super) struct Source<'a> {
+pub(crate) struct Source<'a> {
     content: &'a str,
     root: Spanned<DeTable<'a>>,
 }
 
 impl<'a> Source<'a> {
-    pub(super) fn parse(content: &'a str) -> Result<Self, toml::de::Error> {
+    pub(crate) fn parse(content: &'a str) -> Result<Self, toml::de::Error> {
         let root = DeTable::parse(content)?;
         Ok(Self { content, root })
     }
 
-    pub(super) fn root(&self) -> &DeTable<'a> {
+    pub(crate) fn root(&self) -> &DeTable<'a> {
         self.root.get_ref()
     }
 
-    pub(super) fn line(&self, offset: usize) -> usize {
+    pub(crate) fn line(&self, offset: usize) -> usize {
         line_of(self.content, offset)
     }
 
     /// Goes as far along `steps` as the file does
-    pub(super) fn find(&self, steps: &[Step]) -> Option<usize> {
+    pub(crate) fn find(&self, steps: &[Step]) -> Option<usize> {
         let mut offset = None;
         let mut value: Option<&DeValue> = None;
         for step in steps {
@@ -45,7 +45,7 @@ impl<'a> Source<'a> {
     }
 }
 
-pub(super) fn line_of(content: &str, offset: usize) -> usize {
+pub(crate) fn line_of(content: &str, offset: usize) -> usize {
     let end = offset.min(content.len());
     content.as_bytes()[..end].iter().filter(|b| **b == b'\n').count() + 1
 }
@@ -58,7 +58,7 @@ fn entry<'t, 'a>(table: &'t DeTable<'a>, name: &str) -> Option<(usize, &'t DeVal
 }
 
 /// The second name serde accepts for a field
-pub(super) fn other_name(name: &str) -> &str {
+pub(crate) fn other_name(name: &str) -> &str {
     match name {
         "entities" => "entity",
         "maps" => "map",

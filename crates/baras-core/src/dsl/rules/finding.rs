@@ -5,20 +5,20 @@ use super::source::Source;
 use super::{Level, Problem};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Step {
+pub(crate) enum Step {
     Key(&'static str),
     At(usize),
 }
 
 /// Where a finding is, before it has a line
 #[derive(Debug, Clone)]
-pub(super) enum At {
+pub(crate) enum At {
     Steps(Vec<Step>),
     Offset(usize),
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct Finding {
+pub(crate) struct Finding {
     pub level: Level,
     pub code: &'static str,
     pub item: String,
@@ -27,7 +27,7 @@ pub(super) struct Finding {
 }
 
 impl Finding {
-    pub(super) fn into_problem(self, file: &Path, source: Option<&Source>) -> Problem {
+    pub(crate) fn into_problem(self, file: &Path, source: Option<&Source>) -> Problem {
         let line = source.and_then(|s| match &self.at {
             At::Steps(steps) => s.find(steps).map(|offset| s.line(offset)),
             At::Offset(offset) => Some(s.line(*offset)),
@@ -45,14 +45,14 @@ impl Finding {
 
 /// A place in a definition while walking it: the item it belongs to and the way there
 #[derive(Debug, Clone)]
-pub(super) struct Spot {
+pub(crate) struct Spot {
     item: String,
     steps: Vec<Step>,
     item_depth: usize,
 }
 
 impl Spot {
-    pub(super) fn new(item: &str, list: &'static str, index: usize) -> Self {
+    pub(crate) fn new(item: &str, list: &'static str, index: usize) -> Self {
         Self {
             item: item.to_string(),
             steps: vec![Step::Key(list), Step::At(index)],
@@ -60,11 +60,11 @@ impl Spot {
         }
     }
 
-    pub(super) fn key(&self, key: &'static str) -> Self {
+    pub(crate) fn key(&self, key: &'static str) -> Self {
         self.step(Step::Key(key))
     }
 
-    pub(super) fn at(&self, index: usize) -> Self {
+    pub(crate) fn at(&self, index: usize) -> Self {
         self.step(Step::At(index))
     }
 
@@ -75,7 +75,7 @@ impl Spot {
     }
 
     /// The entry `index` of `list`, itself an item with an id
-    pub(super) fn item(&self, list: &'static str, index: usize, kind: &str, id: &str) -> Self {
+    pub(crate) fn item(&self, list: &'static str, index: usize, kind: &str, id: &str) -> Self {
         let mut next = self.key(list).at(index);
         next.item = format!("{} {kind} {id}", self.item);
         next.item_depth = next.steps.len();
@@ -98,15 +98,15 @@ impl Spot {
         out
     }
 
-    pub(super) fn error(&self, code: &'static str, message: impl Display) -> Finding {
+    pub(crate) fn error(&self, code: &'static str, message: impl Display) -> Finding {
         self.finding(Level::Error, code, message)
     }
 
-    pub(super) fn warning(&self, code: &'static str, message: impl Display) -> Finding {
+    pub(crate) fn warning(&self, code: &'static str, message: impl Display) -> Finding {
         self.finding(Level::Warning, code, message)
     }
 
-    pub(super) fn finding(&self, level: Level, code: &'static str, message: impl Display) -> Finding {
+    pub(crate) fn finding(&self, level: Level, code: &'static str, message: impl Display) -> Finding {
         let field = self.field();
         Finding {
             level,

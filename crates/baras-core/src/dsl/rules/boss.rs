@@ -20,7 +20,7 @@ pub(crate) fn validate_boss(def: &BossEncounterDefinition, file: &Path) -> Vec<P
 }
 
 /// `known` is the boss its ids refer to: itself, or for an overlay the merged one
-pub(super) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Known) -> Vec<Finding> {
+pub(crate) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Known) -> Vec<Finding> {
     let mut check = BossCheck { known, out: Vec::new() };
     let spot = Spot::new(&boss.id, "boss", index);
     check.boss(boss, &spot);
@@ -44,7 +44,7 @@ pub(super) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Kn
 }
 
 /// Left to the loader for a loaded boss: it refuses the file, or fixes the timer when an overlay caused it
-pub(super) fn dynamic_timers(boss: &BossEncounterDefinition, index: usize) -> Vec<Finding> {
+pub(crate) fn dynamic_timers(boss: &BossEncounterDefinition, index: usize) -> Vec<Finding> {
     let spot = Spot::new(&boss.id, "boss", index);
     let conflicts = boss.dynamic_timer_conflicts().into_iter();
     conflicts
@@ -203,7 +203,7 @@ impl BossCheck<'_> {
 }
 
 /// Indexes of the ids already seen before them
-pub(super) fn repeated(ids: &[&str]) -> Vec<usize> {
+pub(crate) fn repeated(ids: &[&str]) -> Vec<usize> {
     let mut first = HashMap::new();
     (0..ids.len())
         .filter(|&i| *first.entry(ids[i]).or_insert(i) != i)

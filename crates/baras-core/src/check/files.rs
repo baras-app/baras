@@ -4,16 +4,13 @@ use std::path::{Path, PathBuf};
 
 use toml::de::DeTable;
 
-use super::boss::repeated;
+use super::CheckReport;
 use super::effects::check_effect;
 use super::fields::EFFECT_FILE;
-use super::finding::{Finding, Spot};
 use super::overlay::base_name;
 use super::shape::check_shape;
-use super::source::{Source, line_of};
-use super::suggest::hint;
-use super::{CheckReport, Level, Problem};
-use crate::dsl::{AreaIndex, DslError, index_areas, newer_version};
+use crate::dsl::rules::{Finding, Source, Spot, hint, line_of, repeated};
+use crate::dsl::{AreaIndex, DslError, Level, Problem, index_areas, newer_version};
 use crate::effects::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_effect_definitions, user_overrides};
 
 /// The files under check and what the ones before them defined

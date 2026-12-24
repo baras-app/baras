@@ -1,7 +1,4 @@
-use super::finding::{Finding, Spot};
-use super::place::Place;
-use super::reference::Known;
-use super::trigger::TriggerCheck;
+use crate::dsl::rules::{Finding, Known, Place, Spot, TriggerCheck};
 use crate::effects::EffectDefinition;
 
 pub(super) fn check_effect(effect: &EffectDefinition, index: usize) -> Vec<Finding> {

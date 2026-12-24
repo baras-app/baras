@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::*;
+use crate::dsl::Level;
 
 fn codes(report: &CheckReport) -> Vec<(Option<usize>, &'static str)> {
     report.problems.iter().map(|p| (p.line, p.code)).collect()

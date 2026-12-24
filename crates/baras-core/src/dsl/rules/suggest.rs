@@ -1,5 +1,5 @@
 /// The option closest to a misspelled word, when one is close enough to be what was meant
-pub(super) fn closest<'a>(word: &str, options: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+pub(crate) fn closest<'a>(word: &str, options: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     let word = word.to_lowercase();
     let limit = (word.chars().count() / 3).max(1);
     options
@@ -11,7 +11,7 @@ pub(super) fn closest<'a>(word: &str, options: impl IntoIterator<Item = &'a str>
 }
 
 /// `"; did you mean \`x\`?"`, or nothing
-pub(super) fn hint<'a>(word: &str, options: impl IntoIterator<Item = &'a str>) -> String {
+pub(crate) fn hint<'a>(word: &str, options: impl IntoIterator<Item = &'a str>) -> String {
     closest(word, options).map_or(String::new(), |found| format!("; did you mean `{found}`?"))
 }
 

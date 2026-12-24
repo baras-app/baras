@@ -8,7 +8,7 @@ mod parse;
 use std::process::ExitCode;
 
 use baras_core::HideNames;
-use baras_core::dsl::check::{effect_schema, encounter_schema};
+use baras_core::check::{effect_schema, encounter_schema};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use tracing_subscriber::EnvFilter;
 

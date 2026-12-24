@@ -3,10 +3,9 @@ use std::fmt::Display;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use super::Level;
 use super::fields::{ENTITY_FILTERS, REMOVED};
-use super::finding::{At, Finding};
-use super::suggest::hint;
+use crate::dsl::Level;
+use crate::dsl::rules::{At, Finding, hint};
 use crate::game_data::{Discipline, Role};
 
 pub(super) enum Shape {

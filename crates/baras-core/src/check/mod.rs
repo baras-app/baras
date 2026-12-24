@@ -1,30 +1,21 @@
 //! What is wrong with definition files, including everything that loads without an error and then does nothing
 
-mod boss;
 mod effects;
 mod encounters;
 mod fields;
 mod files;
-mod finding;
 mod overlay;
-mod place;
-mod problem;
-mod reference;
 #[cfg(feature = "schema")]
 mod schema;
 mod shape;
-mod source;
-mod suggest;
-mod trigger;
 
 use std::io;
 use std::path::Path;
 
-pub(crate) use boss::validate_boss;
-pub use problem::{Level, Problem};
 #[cfg(feature = "schema")]
 pub use schema::{effect_schema, encounter_schema};
 
+use crate::dsl::Problem;
 use files::Files;
 
 #[derive(Debug, Clone, Default)]

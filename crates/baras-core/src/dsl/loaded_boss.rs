@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use hashbrown::HashSet;
 
-use super::BossEncounterDefinition;
-use super::check::{Level, Problem, validate_boss};
 use super::loader::{definition_exists, model_path_for};
+use super::{BossEncounterDefinition, Level, Problem};
+use crate::dsl::rules::validate_boss;
 
 #[derive(Debug, Clone)]
 pub struct LoadedBoss {

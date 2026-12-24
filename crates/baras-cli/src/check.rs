@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use baras_core::dsl::check::{Level, check_path};
+use baras_core::check::check_path;
+use baras_core::dsl::Level;
 use clap::Args;
 
 use crate::definitions;

@@ -2,9 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::AreaIndex;
-use super::check::Problem;
 use super::loader::index_file;
+use super::{AreaIndex, Problem};
 
 // `BUNDLED_DEFINITIONS: &[(&str, &str)]`: path below definitions/, text
 include!(concat!(env!("OUT_DIR"), "/bundled_definitions.rs"));

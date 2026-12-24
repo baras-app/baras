@@ -1,5 +1,6 @@
 pub mod atomic_write;
 pub mod characters;
+pub mod check;
 pub mod combat_log;
 pub mod context;
 pub mod debug_log;

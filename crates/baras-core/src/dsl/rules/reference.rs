@@ -3,7 +3,7 @@ use super::suggest::hint;
 use crate::dsl::{BossEncounterDefinition, Condition, CounterCondition, EntityFilter, EntitySelector};
 
 #[derive(Debug, Clone, Copy)]
-pub(super) enum Kind {
+pub(crate) enum Kind {
     Phase,
     Counter,
     Timer,
@@ -21,10 +21,10 @@ impl Kind {
 
 /// The boss whose ids are known here. `None` when they can't be judged: effects, or an overlay without its bundled file
 #[derive(Clone, Copy)]
-pub(super) struct Known<'a>(pub Option<&'a BossEncounterDefinition>);
+pub(crate) struct Known<'a>(pub Option<&'a BossEncounterDefinition>);
 
 impl<'a> Known<'a> {
-    pub(super) fn id(self, kind: Kind, id: &str, spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn id(self, kind: Kind, id: &str, spot: &Spot, out: &mut Vec<Finding>) {
         let Some(boss) = self.0 else { return };
         let ids: Vec<&str> = match kind {
             Kind::Phase => boss.phases.iter().map(|p| p.id.as_str()).collect(),
@@ -37,7 +37,7 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn ids(self, kind: Kind, ids: &[String], spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn ids(self, kind: Kind, ids: &[String], spot: &Spot, out: &mut Vec<Finding>) {
         for (i, id) in ids.iter().enumerate() {
             self.id(kind, id, &spot.at(i), out);
         }
@@ -49,7 +49,7 @@ impl<'a> Known<'a> {
     }
 
     /// A name outside the boss's entities is compared with the name in the log
-    pub(super) fn selectors(self, selectors: &[EntitySelector], spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn selectors(self, selectors: &[EntitySelector], spot: &Spot, out: &mut Vec<Finding>) {
         let Some(names) = self.entity_names() else { return };
         for (i, selector) in selectors.iter().enumerate() {
             if let EntitySelector::Name(name) = selector
@@ -64,7 +64,7 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn filter(self, filter: &EntityFilter, spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn filter(self, filter: &EntityFilter, spot: &Spot, out: &mut Vec<Finding>) {
         if let EntityFilter::Selector(selectors) = filter {
             let spot = spot.key("selector");
             if selectors.is_empty() {
@@ -74,7 +74,7 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn conditions(self, conditions: &[Condition], spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn conditions(self, conditions: &[Condition], spot: &Spot, out: &mut Vec<Finding>) {
         for (i, condition) in conditions.iter().enumerate() {
             self.condition(condition, &spot.at(i), out);
         }
@@ -127,7 +127,7 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn counter_condition(self, condition: Option<&CounterCondition>, spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn counter_condition(self, condition: Option<&CounterCondition>, spot: &Spot, out: &mut Vec<Finding>) {
         if let Some(condition) = condition {
             let spot = spot.key("counter_condition").key("counter_id");
             self.id(Kind::Counter, &condition.counter_id, &spot, out);

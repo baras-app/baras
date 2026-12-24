@@ -3,8 +3,7 @@ use std::path::{Path, PathBuf};
 use toml::Table;
 use toml::de::DeTable;
 
-use super::finding::{Finding, Spot};
-use super::suggest::hint;
+use crate::dsl::rules::{Finding, Spot, hint};
 use crate::dsl::{BossConfig, BossEncounterDefinition, merge_boss_definition};
 
 /// The bundled file name an overlay is merged into, `None` for any other file

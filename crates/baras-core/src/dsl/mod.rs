@@ -4,7 +4,6 @@ mod audio;
 #[cfg(feature = "bundled")]
 pub(crate) mod bundled;
 mod challenge;
-pub mod check;
 pub mod condition;
 mod counter;
 mod definition;
@@ -14,6 +13,7 @@ mod loaded_boss;
 mod loader;
 mod phase;
 mod placeholders;
+pub(crate) mod rules;
 mod timer_prefs_migration;
 pub mod triggers;
 mod version;
@@ -31,6 +31,7 @@ pub use loaded_boss::LoadedBoss;
 pub use loader::*;
 pub use phase::*;
 pub use placeholders::Placeholders;
+pub use rules::{Level, Problem};
 pub use timer_prefs_migration::{
     MARKER as TIMER_PREFS_MARKER, Split, TimerMigrationReport, migrate_timer_preferences, split_timer,
 };

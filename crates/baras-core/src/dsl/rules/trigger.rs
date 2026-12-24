@@ -3,7 +3,7 @@ use super::place::Place;
 use super::reference::{Kind, Known};
 use crate::dsl::Trigger;
 
-pub(super) struct TriggerCheck<'a> {
+pub(crate) struct TriggerCheck<'a> {
     pub place: Place,
     pub known: Known<'a>,
     /// An effect started by its `refresh_abilities` alone
@@ -11,7 +11,7 @@ pub(super) struct TriggerCheck<'a> {
 }
 
 impl<'a> TriggerCheck<'a> {
-    pub(super) fn new(place: Place, known: Known<'a>) -> Self {
+    pub(crate) fn new(place: Place, known: Known<'a>) -> Self {
         Self {
             place,
             known,
@@ -19,7 +19,7 @@ impl<'a> TriggerCheck<'a> {
         }
     }
 
-    pub(super) fn run(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
+    pub(crate) fn run(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
         self.visit(trigger, spot, false, out);
     }
 
