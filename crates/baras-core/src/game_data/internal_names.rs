@@ -7,7 +7,7 @@ use super::base_ability_id;
 include!(concat!(env!("OUT_DIR"), "/internal_names.rs"));
 
 /// A readable name, in brackets, for an ability or effect the log writes without one
-pub(crate) fn internal_name(id: i64) -> Option<&'static str> {
+pub fn internal_name(id: i64) -> Option<&'static str> {
     INTERNAL_NAMES
         .get(&id)
         .or_else(|| INTERNAL_NAMES.get(&base_ability_id(id)))
@@ -17,6 +17,6 @@ pub(crate) fn internal_name(id: i64) -> Option<&'static str> {
 include!(concat!(env!("OUT_DIR"), "/model_ability_names.rs"));
 
 /// The game's name for an ability in a bundled boss model
-pub(crate) fn model_ability_name(id: i64) -> Option<&'static str> {
+pub fn model_ability_name(id: i64) -> Option<&'static str> {
     MODEL_ABILITY_NAMES.get(&id).copied()
 }

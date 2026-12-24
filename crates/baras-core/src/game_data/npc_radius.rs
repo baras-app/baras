@@ -4,6 +4,6 @@
 include!(concat!(env!("OUT_DIR"), "/npc_radius.rs"));
 
 /// Metres from an NPC's centre to the edge ranges are measured from.
-pub(crate) fn npc_radius(npc_id: i64) -> f32 {
+pub fn npc_radius(npc_id: i64) -> f32 {
     NPC_RADII.get(&npc_id).copied().unwrap_or(1.0)
 }
