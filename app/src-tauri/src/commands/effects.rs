@@ -34,6 +34,10 @@ fn save_user_effects(user: &UserEffects) -> Result<(), String> {
     user.save(&path).map_err(|e| e.to_string())
 }
 
+fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSet) -> Result<(), String> {
+    user.upsert(def, bundled.get(&def.id)).map_err(|e| e.to_string())
+}
+
 /// A bundled effect only counts as overridden when it differs beyond the toggles
 fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
     match bundled.get(&def.id) {
@@ -64,7 +68,7 @@ pub async fn update_effect_definition(
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;
-    user.upsert(&effect.to_definition(), bundled.get(&effect.id));
+    upsert(&mut user, &effect.to_definition(), &bundled)?;
     save_user_effects(&user)?;
 
     let _ = service.reload_effect_definitions().await;
@@ -92,7 +96,7 @@ pub async fn set_effect_toggles(
         if let Some(v) = audio {
             def.audio.enabled = v;
         }
-        user.upsert(&def, bundled.get(id));
+        upsert(&mut user, &def, &bundled)?;
     }
     save_user_effects(&user)?;
 
@@ -119,7 +123,7 @@ pub async fn create_effect_definition(
         return Err(format!("Effect with ID '{}' already exists", effect.id));
     }
 
-    user.upsert(&effect.to_definition(), None);
+    upsert(&mut user, &effect.to_definition(), &bundled)?;
     save_user_effects(&user)?;
     effect.is_user_override = true;
 
@@ -233,7 +237,7 @@ pub async fn import_effects_toml(
     let config = parse_import(&toml_content)?;
     let (bundled, mut user) = load_effects(&app_handle)?;
     for imported in &config.effects {
-        user.upsert(imported, bundled.get(&imported.id));
+        upsert(&mut user, imported, &bundled)?;
     }
     save_user_effects(&user)?;
 
