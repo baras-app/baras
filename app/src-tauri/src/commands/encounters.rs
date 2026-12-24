@@ -1307,7 +1307,11 @@ pub async fn export_encounter_toml(
     }
 
     let area = load_area_config(&path).ok().flatten();
-    let config = BossConfig { area, bosses };
+    let config = BossConfig {
+        version: baras_core::boss::ENCOUNTER_DSL_VERSION,
+        area,
+        bosses,
+    };
 
     let toml = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
     Ok(ExportResult { toml, is_bundled })
@@ -1355,7 +1359,7 @@ pub async fn preview_import_encounter(
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<ImportPreview, String> {
-    let config: BossConfig = toml::from_str(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
+    let config = baras_core::boss::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
 
     let source_area_name = config.area.as_ref().map(|a| a.name.clone());
 
@@ -1580,7 +1584,7 @@ pub async fn import_encounter_toml(
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<(), String> {
-    let config: BossConfig = toml::from_str(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
+    let config = baras_core::boss::parse_boss_config(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
 
     if config.bosses.is_empty() {
         return Err("No boss definitions found".to_string());
@@ -1604,6 +1608,9 @@ pub async fn import_encounter_toml(
                 .collect::<Vec<_>>()
                 .join("_");
             let file_path = user_dir.join(format!("{}.toml", filename));
+            if file_path.exists() {
+                return Err(format!("{filename}.toml already exists. Import into that area instead."));
+            }
 
             let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
             baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())

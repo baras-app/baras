@@ -45,10 +45,6 @@ pub fn color_to_hex(color: &Color) -> String {
     format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2])
 }
 
-pub fn default_true() -> bool {
-    true
-}
-
 /// Call right after switching tabs: it waits a frame for the render
 pub async fn reveal(anchor: &str) {
     gloo_timers::future::TimeoutFuture::new(100).await;
