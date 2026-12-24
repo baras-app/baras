@@ -408,6 +408,11 @@ impl TimerManager {
             seen.clear();
             def.trigger.collect_kinds(&mut kinds_buf);
             for &kind in &kinds_buf {
+                // One log line is both the hit dealt and the hit taken
+                let kind = match kind {
+                    TriggerKind::DamageDealt => TriggerKind::DamageTaken,
+                    kind => kind,
+                };
                 if seen.insert(kind) {
                     self.trigger_index.entry(kind).or_default().push(Arc::clone(def));
                 }

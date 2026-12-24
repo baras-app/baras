@@ -20,20 +20,20 @@ impl<'a> TriggerCheck<'a> {
     }
 
     pub(super) fn run(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
-        self.visit(trigger, spot, None, out);
+        self.visit(trigger, spot, false, out);
     }
 
-    fn visit(&self, trigger: &Trigger, spot: &Spot, branches: Option<&[Trigger]>, out: &mut Vec<Finding>) {
-        if !self.can_fire(trigger, branches) {
+    fn visit(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
+        if !self.place.can_fire(trigger) {
             let message = format!(
                 "`{}` never fires {}{}",
                 trigger.type_name(),
                 self.place,
                 self.instead(trigger)
             );
-            out.push(match branches {
-                Some(_) => spot.warning("never-fires", message),
-                None => spot.error("never-fires", message),
+            out.push(match in_any_of {
+                true => spot.warning("never-fires", message),
+                false => spot.error("never-fires", message),
             });
             return;
         }
@@ -43,7 +43,7 @@ impl<'a> TriggerCheck<'a> {
                 out.push(spot.error("empty-list", "an empty list never fires"));
             }
             for (i, branch) in conditions.iter().enumerate() {
-                self.visit(branch, &spot.at(i), Some(conditions), out);
+                self.visit(branch, &spot.at(i), true, out);
             }
             return;
         }
@@ -53,22 +53,13 @@ impl<'a> TriggerCheck<'a> {
                 "`combat_start` cancels the timer as soon as it starts",
             ));
         }
-        self.empty_list(trigger, spot, branches.is_some(), out);
-        self.ignored(trigger, spot, branches.is_some(), out);
+        self.empty_list(trigger, spot, in_any_of, out);
+        self.ignored(trigger, spot, in_any_of, out);
         self.references(trigger, spot, out);
-    }
-
-    /// A `damage_dealt` beside a `damage_taken` does start a timer: the list is looked up by either and matched whole
-    fn can_fire(&self, trigger: &Trigger, branches: Option<&[Trigger]>) -> bool {
-        self.place.can_fire(trigger)
-            || (self.place == Place::TimerStart
-                && matches!(trigger, Trigger::DamageDealt { .. })
-                && branches.is_some_and(|b| b.iter().any(|t| matches!(t, Trigger::DamageTaken { .. }))))
     }
 
     fn instead(&self, trigger: &Trigger) -> &'static str {
         match (self.place, trigger) {
-            (Place::TimerStart, Trigger::DamageDealt { .. }) => "; use `damage_taken` with a `source`",
             (Place::CounterChange, Trigger::CombatStart) => "; use `initial_value`",
             (Place::Effect, Trigger::AnyOf { .. }) => "; list all ids in one trigger",
             _ => "",

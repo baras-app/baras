@@ -363,20 +363,19 @@ A trigger in a place marked "no" loads without an error and never fires.
 | `time_elapsed` | yes | no | yes | no | no | no | no |
 | `ability_cast`, `effect_applied`, `effect_removed` | yes | yes | yes | yes | yes | yes | yes |
 | `damage_taken`, `healing_taken` | yes | yes | yes | yes | yes | yes | yes |
-| `damage_dealt` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `damage_dealt` | yes | yes | yes | yes | yes | yes | no |
 | `threat_modified` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_above` | yes | yes | yes | yes | yes | yes | no |
 | `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
-| `target_set` | yes | avoid (3) | avoid (3) | avoid (3) | avoid (3) | yes | no |
+| `target_set` | yes | avoid (2) | avoid (2) | avoid (2) | avoid (2) | yes | no |
 | `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
 | `timer_*` | yes | yes | yes | yes | no | yes | no |
 | `any_of` | yes | yes | yes | yes | yes | yes | no |
 
 1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
    For a starting value, use `initial_value`.
-2. Use `damage_taken` with a `source` in place of `damage_dealt`.
-3. The `selector` is not checked there, so it fires when *anyone* changes target.
+2. The `selector` is not checked there, so it fires when *anyone* changes target.
 
 "Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`
 and `threat_modified`.

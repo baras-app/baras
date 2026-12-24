@@ -1428,6 +1428,22 @@ fn test_damage_taken_empty_source_selector_zero() {
         0,
         "NPC selector must not match empty source"
     );
+
+    let mut dealt = make_def(EntityFilter::Any);
+    dealt.trigger = TimerTrigger::DamageDealt {
+        abilities: vec![AbilitySelector::Id(4137075708264448)],
+        source: EntityFilter::Any,
+        target: EntityFilter::LocalPlayer,
+        mitigation: vec![],
+        position: vec![],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![dealt]);
+    manager.handle_signal(&make_signal(), &idle());
+    assert!(manager.active_timers().is_empty(), "damage_dealt keeps its filters");
+    manager.set_local_player_id(12345);
+    manager.handle_signal(&make_signal(), &idle());
+    assert_eq!(manager.active_timers().len(), 1, "damage_dealt starts on the hit");
 }
 
 #[test]
