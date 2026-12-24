@@ -58,7 +58,7 @@ Options of `parse` only:
 | `--with events,fights,signals` | What to write. Default: `events,fights` |
 | `--format parquet` or `--format csv` | How to write events and fights, see [CSV](#csv). Default: `parquet` |
 | `--threads <n>` | Default: one per core |
-| `--max-bytes <n>` | Refuses larger logs. For servers that take uploads |
+| `--max-bytes <n>` | Refuses larger logs. For servers that take uploads, which should also run one process per upload with a limit on its time and memory |
 
 Options of `live` only:
 
@@ -141,7 +141,7 @@ Always take the Parquet name from `parquet_file` in `summary.json`. Ids can have
 | `definitions_hash` | SHA-256 over the definition files. Same version and hash = same rules: parse again when either changes |
 | `player` | `id` and `name` of the player who logged, or `null` |
 | `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
-| `unparsed_lines` | Lines the parser rejected. More than a handful means the game changed its log format |
+| `unparsed_lines` | Lines the parser rejected, those over 4,096 bytes or with a name over 256 included. More than a handful means the game changed its log format |
 | `fights` | In log order |
 
 Each fight:

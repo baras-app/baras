@@ -5,4 +5,4 @@ mod parser;
 pub use combat_event::*;
 pub use dropped::DroppedLines;
 pub use parser::{HiddenNames, HideNames, LogParser};
-pub(crate) use parser::{line_time, player_ids};
+pub(crate) use parser::{MAX_LINE_BYTES, line_time, player_ids};
