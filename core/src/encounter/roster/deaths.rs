@@ -49,7 +49,15 @@ pub(crate) fn set_entity_death(
                 // A synthetic death (0 HP observed) precedes the real Death event by a fraction of a second; keep one
                 // record and let the authoritative timestamp and killer win
                 if player.is_dead {
-                    if let Some(last) = enc.roster.deaths.iter_mut().rev().find(|(id, ..)| *id == entity_id) {
+                    // Not an earlier death of the same player: this one may have been left out as downtime
+                    let recorded = player.death_time.map(|t| enc.lifecycle.combat_secs_at(t));
+                    if let Some(last) = enc
+                        .roster
+                        .deaths
+                        .iter_mut()
+                        .rev()
+                        .find(|(id, at, _)| *id == entity_id && Some(*at) == recorded)
+                    {
                         last.1 = secs;
                         if killer_id != 0 {
                             last.2 = killer_id;
@@ -70,6 +78,19 @@ pub(crate) fn set_entity_death(
         }
         _ => {}
     }
+}
+
+/// Without those after the kill, when the game can keep the raid in combat for over a minute. Only final once the
+/// encounter has ended: a later victory trigger moves the kill time.
+pub(crate) fn pull_deaths(enc: &CombatEncounter) -> impl Iterator<Item = &(i64, f32, i64)> {
+    let kill = enc
+        .lifecycle
+        .victory_triggered_at
+        .map(|t| enc.lifecycle.combat_secs_at(t));
+    enc.roster
+        .deaths
+        .iter()
+        .filter(move |(_, secs, _)| kill.is_none_or(|kill| *secs <= kill))
 }
 
 /// Returns true only on the event that sets it.

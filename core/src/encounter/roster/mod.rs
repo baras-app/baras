@@ -14,7 +14,7 @@ use hashbrown::{HashMap, HashSet};
 use crate::combat_log::Position;
 
 pub use boss_health::{ActiveShield, OverlayHealthEntry, boss_health};
-pub(crate) use deaths::{check_all_players_dead, set_entity_death};
+pub(crate) use deaths::{check_all_players_dead, pull_deaths, set_entity_death};
 pub use entity_info::{NpcInfo, PlayerInfo};
 pub(crate) use events::{handle_entity_lifecycle, handle_npc_first_seen, handle_target_changed, handle_zero_hp_deaths};
 pub use player_gear::PlayerGear;

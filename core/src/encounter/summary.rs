@@ -612,10 +612,7 @@ pub(crate) fn create_encounter_summary(
             phases_seen: encounter.mechanics.phases_seen.clone(),
         }
     });
-    let deaths: Vec<PullDeath> = encounter
-        .roster
-        .deaths
-        .iter()
+    let deaths: Vec<PullDeath> = super::roster::pull_deaths(encounter)
         .map(|&(entity_id, secs, killer)| PullDeath {
             entity_id,
             name: encounter

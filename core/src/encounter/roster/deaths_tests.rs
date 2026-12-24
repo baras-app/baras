@@ -3,7 +3,7 @@
 
 use chrono::NaiveDateTime;
 
-use super::{PlayerInfo, set_entity_death, update_entity_hp};
+use super::{PlayerInfo, pull_deaths, set_entity_death, update_entity_hp};
 use crate::combat_log::EntityType;
 use crate::encounter::{CombatEncounter, EncounterState};
 
@@ -55,6 +55,35 @@ fn death_after_combat_exit_is_not_a_pull_death() {
     set_entity_death(&mut enc, 8, &EntityType::Player, t("20:02:02"), 0);
     let ids: Vec<i64> = enc.roster.deaths.iter().map(|d| d.0).collect();
     assert_eq!(ids, vec![7]);
+}
+
+#[test]
+fn death_after_the_kill_is_not_a_pull_death() {
+    let mut enc = encounter();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
+    enc.roster.set_entity_alive(7, &EntityType::Player);
+    enc.lifecycle.victory_triggered_at = Some(t("20:02:00"));
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:03:00"), 0);
+    let secs: Vec<f32> = pull_deaths(&enc).map(|d| d.1).collect();
+    assert_eq!(secs, vec![60.0]);
+}
+
+#[test]
+fn a_death_out_of_combat_does_not_overwrite_an_earlier_one() {
+    let mut enc = encounter();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
+    enc.roster.set_entity_alive(7, &EntityType::Player);
+    enc.lifecycle.state = EncounterState::PostCombat {
+        exit_time: t("20:02:00"),
+    };
+    // Logged twice: 0 HP seen, then the death line
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:02:01"), 0);
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:02:02"), 9);
+    assert_eq!(enc.roster.deaths, vec![(7, 60.0, 0)]);
 }
 
 #[test]
