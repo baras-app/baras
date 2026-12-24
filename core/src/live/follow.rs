@@ -1,0 +1,166 @@
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use super::runner::{OnStep, Runner};
+use crate::log::{Follower, LogDate, LogError, LogLine, Read, game_log_started, newest_log};
+
+const PIECE: usize = 64 * 1024;
+/// In one update, so the caller gets to draw in between
+const MAX_PIECES: usize = 4;
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+/// Follows one log, or the newest one of a folder
+pub(super) struct Follow {
+    folder: Option<Folder>,
+    date: Option<LogDate>,
+    log: Option<OpenLog>,
+    /// Opened by the next update: the steps of this one still belong to the engine of the old log
+    next: Option<PathBuf>,
+    lines: Vec<LogLine>,
+}
+
+struct Folder {
+    path: PathBuf,
+    looked: Option<Instant>,
+}
+
+struct OpenLog {
+    follower: Follower,
+    opened: Instant,
+    catching_up: bool,
+}
+
+impl Follow {
+    pub fn newest_in(folder: PathBuf) -> Self {
+        Self {
+            folder: Some(Folder {
+                path: folder,
+                looked: None,
+            }),
+            date: None,
+            log: None,
+            next: None,
+            lines: Vec::new(),
+        }
+    }
+
+    pub fn file(path: PathBuf, date: Option<LogDate>) -> Self {
+        Self {
+            folder: None,
+            date,
+            log: None,
+            next: Some(path),
+            lines: Vec::new(),
+        }
+    }
+
+    pub fn path(&self) -> Option<&Path> {
+        self.log.as_ref().map(|log| log.follower.path())
+    }
+
+    /// Through the lines already there. Without a log the updates go on looking for one.
+    pub fn start(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
+        self.look_for_newer(at)?;
+        while self.next.is_some() || self.log.as_ref().is_some_and(|log| log.catching_up) {
+            self.update(runner, at, on_step)?;
+        }
+        Ok(())
+    }
+
+    pub fn update(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {
+        // One that cannot be opened yet is found again by the next look
+        if let Some(path) = self.next.take() {
+            self.log = Some(OpenLog {
+                follower: Follower::open(path, self.date, None)?,
+                opened: at,
+                catching_up: true,
+            });
+            runner.restart();
+            return Ok(());
+        }
+        let Some(log) = &mut self.log else {
+            return self.look_for_newer(at);
+        };
+        if log.catching_up {
+            return log.catch_up(runner, &mut self.lines, on_step);
+        }
+        match log.read(runner, &mut self.lines, at, on_step)? {
+            Read::Lines(_) => return Ok(()),
+            Read::Replaced => self.next = Some(log.follower.path().to_path_buf()),
+            Read::Idle => {
+                // The log at hand can go on without the folder
+                if let Err(e) = self.look_for_newer(at) {
+                    tracing::debug!(error = %e, "Could not look for a newer log");
+                }
+            }
+        }
+        if self.next.is_some() {
+            runner.finish(on_step);
+        }
+        Ok(())
+    }
+
+    fn look_for_newer(&mut self, at: Instant) -> Result<(), LogError> {
+        let Some(folder) = &mut self.folder else {
+            return Ok(());
+        };
+        if folder
+            .looked
+            .is_some_and(|looked| at.saturating_duration_since(looked) < LOOK_EVERY)
+        {
+            return Ok(());
+        }
+        folder.looked = Some(at);
+        let current = self.log.as_ref().and_then(|log| game_log_started(log.follower.path()));
+        self.next = newest_log(&folder.path, current).map_err(|e| LogError::Open(folder.path.clone(), e))?;
+        Ok(())
+    }
+}
+
+impl OpenLog {
+    /// One piece of the lines that were there at open. They say nothing: it is over.
+    fn catch_up(&mut self, runner: &mut Runner, lines: &mut Vec<LogLine>, on_step: OnStep<'_>) -> Result<(), LogError> {
+        let left = self.follower.behind().min(PIECE as u64) as usize;
+        if left > 0 {
+            let read = self.follower.read(lines, left).map_err(LogError::Read)?;
+            for line in lines.drain(..) {
+                runner.line(line.event, on_step);
+            }
+            runner.engine.take_cues();
+            if matches!(read, Read::Lines(_)) {
+                return Ok(());
+            }
+        }
+        self.catching_up = false;
+        if let Some(last_line) = runner.engine.now() {
+            let in_fight = runner.engine.fight().is_some();
+            let opened_at = self.follower.caught_up(last_line, in_fight, self.opened);
+            runner.engine.caught_up(opened_at);
+        }
+        Ok(())
+    }
+
+    fn read(
+        &mut self,
+        runner: &mut Runner,
+        lines: &mut Vec<LogLine>,
+        at: Instant,
+        on_step: OnStep<'_>,
+    ) -> Result<Read, LogError> {
+        for _ in 0..MAX_PIECES {
+            let read = self.follower.read(lines, PIECE).map_err(LogError::Read)?;
+            for line in lines.drain(..) {
+                self.follower.on_line(&line.event, at);
+                runner.line(line.event, on_step);
+            }
+            // Not before every line is read: the ones still to come are older than now
+            if !matches!(read, Read::Lines(_)) {
+                if let Some(now) = self.follower.now(at) {
+                    runner.tick(now, on_step);
+                }
+                return Ok(read);
+            }
+        }
+        Ok(Read::Lines(0))
+    }
+}

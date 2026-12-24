@@ -3,6 +3,7 @@ mod error;
 mod events;
 mod follower;
 mod live_clock;
+mod newest;
 mod source;
 
 use std::io;
@@ -18,6 +19,7 @@ pub use live_clock::LiveClock;
 pub use source::{Lines, lines, without_ending};
 
 pub(crate) use date::from_game_name;
+pub(crate) use newest::{game_log_started, newest_log};
 pub(crate) use source::map;
 use source::{Held, Source};
 

@@ -10,6 +10,7 @@ pub mod engine;
 pub mod game_data;
 pub mod history;
 pub mod library;
+pub mod live;
 pub mod log;
 pub mod output;
 pub mod paths;
@@ -43,6 +44,7 @@ pub use encounter::summary::{EncounterHistory, EncounterSummary};
 pub use encounter::{CombatEncounter, OverlayHealthEntry, PhaseType};
 pub use engine::{Effects, Encounters, Engine, Step};
 pub use game_data::*;
+pub use live::{Game, Live};
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};
 pub use signal_processor::{EventProcessor, GameSignal, SignalHandler};

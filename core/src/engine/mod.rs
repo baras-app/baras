@@ -180,15 +180,16 @@ impl Engine {
     }
 
     /// The lines already in the log are read: what they left to say is dropped, and so are effects over by
-    /// `opened_at`. Pass the last line's time while a fight is open.
+    /// `opened_at`. Pass the last line's time while a fight is open. Time itself stays at the last line: `opened_at` is
+    /// worked out from the file's age, and one that is too high would run ahead of the game from then on.
     pub fn caught_up(&mut self, opened_at: GameTime) {
-        let Some(last_line) = self.clock.known() else {
+        let (Some(now), Some(last_line)) = (self.clock.now(), self.clock.known()) else {
             return;
         };
-        self.clock.advance(opened_at.naive());
         if let Some(effects) = &mut self.effects {
             let age = (opened_at.naive() - last_line).max(chrono::Duration::zero());
             effects.set_opened_at(last_line, age);
+            effects.tick_at(now);
         }
         self.take_cues();
     }
