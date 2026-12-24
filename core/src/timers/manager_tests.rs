@@ -1555,6 +1555,46 @@ fn a_target_set_cancel_checks_the_target() {
     assert_eq!(running_after(5), 0);
 }
 
+#[test]
+fn a_branch_of_any_of_keeps_its_filters() {
+    let hit = |abilities, target| TimerTrigger::DamageTaken {
+        abilities: vec![AbilitySelector::Id(abilities)],
+        source: EntityFilter::Any,
+        target,
+        mitigation: vec![],
+        position: vec![],
+    };
+    let trigger = TimerTrigger::AnyOf {
+        conditions: vec![hit(1, EntityFilter::LocalPlayer), hit(2, EntityFilter::Any)],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![make_timer("any", "Any", trigger, 30.0)]);
+    manager.set_local_player_id(5);
+    let mut started_by = |ability_id, target_id| {
+        let signal = GameSignal::DamageTaken {
+            ability_id,
+            ability_name: crate::context::empty_istr(),
+            source_id: 1,
+            source_entity_type: crate::combat_log::EntityType::Npc,
+            source_name: crate::context::empty_istr(),
+            source_npc_id: 77,
+            target_id,
+            target_entity_type: crate::combat_log::EntityType::Player,
+            target_name: crate::context::empty_istr(),
+            target_npc_id: 0,
+            timestamp: now(),
+            absorbed: 0,
+            defense_type_id: 0,
+            is_crit: false,
+        };
+        manager.handle_signal(&signal, &idle());
+        manager.active_timers().len()
+    };
+    assert_eq!(started_by(1, 6), 0);
+    assert_eq!(started_by(2, 6), 1);
+    assert_eq!(started_by(1, 5), 2);
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

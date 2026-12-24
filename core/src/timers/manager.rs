@@ -16,7 +16,7 @@ use super::active::secs_until;
 use super::audio::cues::format_alert_text;
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signals::handlers as signal_handlers;
-use super::signals::matching::is_definition_active;
+use super::signals::matching::{any_branch, is_definition_active};
 use super::{ActiveTimer, TimerDefinition, TimerEvents, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 use crate::signal_processor::trigger_eval::FilterContext;
 
@@ -433,7 +433,7 @@ impl TimerManager {
     ) -> Vec<Arc<TimerDefinition>> {
         self.definitions_for_kind(kind)
             .iter()
-            .filter(|d| matches(&d.trigger) && self.is_definition_active(d, encounter))
+            .filter(|d| any_branch(&d.trigger, &matches) && self.is_definition_active(d, encounter))
             .cloned()
             .collect()
     }
@@ -780,7 +780,7 @@ impl TimerManager {
             .filter_map(|(key, timer)| {
                 if let Some(def) = self.definitions.get(&timer.definition_id)
                     && let Some(ref cancel_trigger) = def.cancel_trigger
-                    && trigger_matches(cancel_trigger)
+                    && any_branch(cancel_trigger, &trigger_matches)
                 {
                     Some(key.clone())
                 } else {

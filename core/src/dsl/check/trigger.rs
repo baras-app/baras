@@ -54,7 +54,7 @@ impl<'a> TriggerCheck<'a> {
             ));
         }
         self.empty_list(trigger, spot, in_any_of, out);
-        self.ignored(trigger, spot, in_any_of, out);
+        self.ignored(trigger, spot, out);
         self.references(trigger, spot, out);
     }
 
@@ -128,7 +128,7 @@ impl<'a> TriggerCheck<'a> {
     // Fields this place does not look at
     // ───────────────────────────────────────────────────────────────────────
 
-    fn ignored(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
+    fn ignored(&self, trigger: &Trigger, spot: &Spot, out: &mut Vec<Finding>) {
         let source = trigger.source_filter().is_some_and(|f| !f.is_any());
         let target = trigger.target_filter().is_some_and(|f| !f.is_any());
         let position = !trigger.position_constraints().is_empty();
@@ -138,7 +138,6 @@ impl<'a> TriggerCheck<'a> {
             out.push(spot.key(field).warning("ignored-field", message));
         };
         let (skips_source, skips_target, skips_position, why) = match self.place {
-            Place::TimerStart | Place::TimerCancel if in_any_of => (true, true, true, " inside an `any_of`"),
             Place::Shield => (true, true, true, ""),
             Place::Effect => (false, false, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
