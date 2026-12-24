@@ -5,6 +5,7 @@ mod isolated;
 mod live_path;
 mod map_pages;
 mod page_alpha;
+mod replay_dump;
 mod row_diff;
 mod session_path;
 mod sim_clock;
@@ -47,12 +48,15 @@ struct Args {
 enum Command {
     /// Play a log back as if the game were writing it now, or compare two such runs
     Live(live_path::LiveArgs),
+    /// Write the Replay tab's timers of every pull in a log
+    Replay(replay_dump::ReplayArgs),
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     match args.command {
         Some(Command::Live(live)) => return live_path::run(live),
+        Some(Command::Replay(replay)) => return replay_dump::run(replay),
         None => {}
     }
     let log = args.log.ok_or("--log is required")?;
