@@ -145,6 +145,10 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_co
         enc.lifecycle.state = EncounterState::InCombat;
         enc.lifecycle.enter_combat_time = Some(event.timestamp);
         roster::track_event_entities(enc, event);
+        // A rez cast before the pull is only still coming if the local player is down
+        if !enc.roster.players.get(&local_player_id).is_some_and(|p| p.is_dead) {
+            enc.revives.battle_rez_casters.clear();
+        }
     }
     metrics::accumulate_data(enc, event, local_player_id);
     starts_combat.then_some(GameSignal::CombatStarted {
