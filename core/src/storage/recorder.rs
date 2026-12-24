@@ -76,10 +76,7 @@ impl FinishedPull {
     }
 }
 
-pub(super) fn write_parquet<'a>(
-    path: &Path,
-    batches: impl IntoIterator<Item = &'a RecordBatch>,
-) -> Result<(), StorageError> {
+fn write_parquet<'a>(path: &Path, batches: impl IntoIterator<Item = &'a RecordBatch>) -> Result<(), StorageError> {
     let file = File::create(path).map_err(|source| StorageError::Create {
         path: path.to_path_buf(),
         source,

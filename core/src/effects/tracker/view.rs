@@ -143,9 +143,4 @@ impl EffectTracker {
             .filter(|(_, effect)| effect.is_displayed())
             .map(move |(key, effect)| EffectView::new(effect, self.definitions.def(key.def), self.local_player_id, now))
     }
-
-    pub fn views_on(&self, target: DisplayTarget, now: GameTime) -> impl Iterator<Item = EffectView<'_>> {
-        self.views(now)
-            .filter(move |view| view.display_targets.contains(&target))
-    }
 }

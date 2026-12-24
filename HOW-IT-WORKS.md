@@ -20,7 +20,7 @@ file → reader → parser → event → processor → signals → effects, time
                                   fight  ←  counters, phases, shields
 ```
 
-1. **Reader** (`core/src/combat_log/reader.rs`). Follows the file the game is writing and hands over whole lines.
+1. **Reader** (`core/src/log/follower.rs`). Follows the file the game is writing and hands over whole lines.
 2. **Parser** (`core/src/combat_log/parser.rs`). Turns a line into a `CombatEvent`: time, source, target, ability,
    effect and details. An event is one line and knows nothing about the lines around it.
 3. **Processor** (`core/src/signal_processor/processor.rs`). The only place that changes the state of a fight. It works
@@ -52,7 +52,7 @@ that a certain boss has three. If you find yourself writing `if boss == ...`, it
 **The simple way:** read the file as UTF-8. It works until a player or an NPC has an accent in the name. Then the read
 fails, or the name is damaged and no longer matches itself.
 
-**What the engine does:** decodes each line as Windows-1252. File: `core/src/combat_log/reader.rs`.
+**What the engine does:** decodes each line as Windows-1252. File: `core/src/log/events.rs`.
 
 ### The last line is often half written
 
@@ -60,7 +60,7 @@ fails, or the name is damaged and no longer matches itself.
 parse the other half and drop that too.
 
 **What the engine does:** a line counts only once its line ending has arrived. The rest stays in the buffer until the next
-read. File: `core/src/combat_log/reader.rs`.
+read. File: `core/src/log/follower.rs`.
 
 ### Lines have a time but no date
 
@@ -191,7 +191,7 @@ line. Without an area there are no definitions: no boss, no phases and no timers
 **What the engine does:** notices that the first event is not an area line and marks the log. In the app it goes further: it
 looks at what it saved for the previous log, and if the new log shows the same player still in the same place, it carries
 over the area and the discipline. If anything doesn't fit, it leaves the area unknown, because a wrong area is worse than
-none. Files: `core/src/context/parser.rs`, `core/src/history/resume.rs`.
+none. Files: `core/src/engine/mod.rs`, `core/src/history/resume.rs`.
 
 Two related details:
 

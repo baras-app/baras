@@ -10,8 +10,6 @@ use baras_core::timers::{Cue, CueKind};
 
 #[derive(Default)]
 pub struct CueLog {
-    /// Cues at or before it are left out
-    pub stale_cutoff: NaiveDateTime,
     /// Countdown alerts come again on every tick; written once
     counting: HashSet<String>,
     pub lines: Vec<String>,
@@ -24,7 +22,7 @@ impl CueLog {
             .map(|target| format!("target {} {}", target.entity_id, resolve(target.name)))
             .collect();
         let mut counting = HashSet::new();
-        for cue in cues.into_iter().filter(|cue| cue.time.naive() > self.stale_cutoff) {
+        for cue in cues {
             let what = match &cue.kind {
                 CueKind::Countdown { seconds, .. } => format!("count {seconds}"),
                 CueKind::Sound { file } => format!("sound {file:?} {:?}", cue.speech),

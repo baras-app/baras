@@ -47,6 +47,6 @@ pub use game_data::*;
 pub use live::{Game, Live};
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};
-pub use signal_processor::{EventProcessor, GameSignal, SignalHandler};
+pub use signal_processor::{EventProcessor, GameSignal};
 pub use state::SessionCache;
 pub use timers::{ActiveTimer, TimerDefinition, TimerKey, TimerManager, TimerTrigger};
