@@ -4,7 +4,7 @@ use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
 use crate::encounter::EncounterState;
-use crate::encounter::lifecycle::within_grace_window;
+use crate::encounter::lifecycle::{is_likely_wipe, victory_reached, within_grace_window};
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -25,7 +25,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // the window). Grace events after a wipe are downtime.
     if matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
         // The line that ends the window comes here before it closes the fight
-        if !within_grace_window(enc, event.timestamp) {
+        if !within_grace_window(enc, event.timestamp) || (is_likely_wipe(enc) && !victory_reached(enc)) {
             return;
         }
         let boss_ids = enc.challenges.boss_npc_ids();

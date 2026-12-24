@@ -12,7 +12,9 @@ use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-pub(crate) use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_trigger_armed};
+pub(crate) use outcome::{
+    determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed,
+};
 pub(crate) use pve::advance_combat_state;
 pub(crate) use tick::tick_combat_state;
 
@@ -222,7 +224,10 @@ pub(crate) fn ends_quietly_at(enc: &CombatEncounter) -> Option<NaiveDateTime> {
         EncounterState::InCombat if enc.is_pvp() => None,
         EncounterState::InCombat => {
             // An out-of-combat revive opens the grace window at the next line or tick
-            let revived = enc.revives.ooc_revive_time.filter(|_| enc.lifecycle.grace_exit.is_none());
+            let revived = enc
+                .revives
+                .ooc_revive_time
+                .filter(|_| enc.lifecycle.grace_exit.is_none());
             timeouts(enc)
                 .map(|timeout| timeout.due)
                 .chain(revived.map(|exit_time| grace_over_at(enc, exit_time)))
