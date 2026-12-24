@@ -1,6 +1,8 @@
 //! Timers are checked in the app's Replay tab (`baras_core::timers::replay_timers`), not here.
 
+mod cue_log;
 mod effects_timeline;
+mod game_path;
 mod isolated;
 mod live_path;
 mod map_pages;

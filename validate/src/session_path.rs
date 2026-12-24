@@ -1,7 +1,6 @@
 //! Today's live path: `ParsingSession` behind `Reader::tail_log_file`, opened as `service/tailing.rs` in the app does.
 //! Functions carry the name of the one they repeat, with the calls in the same order.
 
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
@@ -12,15 +11,15 @@ use tokio::sync::RwLock;
 use tokio::task::JoinHandle;
 
 use baras_core::combat_log::{Reader, ReaderError};
-use baras_core::context::{ParsingSession, extract_last_event_time, resolve};
+use baras_core::context::{ParsingSession, extract_last_event_time};
 use baras_core::effects::DefinitionSet;
 use baras_core::encounter::EncounterState;
 use baras_core::game_data::Difficulty;
 use baras_core::state::{ParseWorkerOutput, SessionCache};
 use baras_core::storage::encounter_filename;
-use baras_core::timers::{Cue, CueKind};
 use baras_types::TimerDisplay;
 
+use crate::cue_log::CueLog;
 use crate::isolated::{Error, definition_loader, run_worker};
 use crate::live_path::{LiveOutput, LivePath};
 use crate::sim_clock;
@@ -69,7 +68,16 @@ impl SessionPath {
             return Err("the reader stopped".into());
         }
         let session = tail.session.try_read()?;
-        self.cues.take(at, &session);
+        let (mut cues, mut targets) = (Vec::new(), Vec::new());
+        if let Some(timers) = session.timer_manager() {
+            cues = timers.lock().unwrap_or_else(PoisonError::into_inner).take_cues();
+        }
+        if let Some(effects) = session.effect_tracker() {
+            let mut effects = effects.lock().unwrap_or_else(PoisonError::into_inner);
+            cues.extend(effects.take_cues());
+            targets = effects.take_new_targets();
+        }
+        self.cues.add(at, cues, targets);
         Ok(())
     }
 
@@ -243,58 +251,4 @@ fn stale_alert_cutoff(session: &mut ParsingSession, path: &Path) -> NaiveDateTim
         session.set_effects_opened_at(cutoff, chrono::Duration::zero());
     }
     cutoff
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Cues, as in service/cues.rs
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Default)]
-struct CueLog {
-    stale_cutoff: NaiveDateTime,
-    /// Countdown alerts come again on every tick; written once
-    counting: HashSet<String>,
-    lines: Vec<String>,
-}
-
-impl CueLog {
-    fn take(&mut self, at: NaiveDateTime, session: &ParsingSession) {
-        let mut cues: Vec<Cue> = Vec::new();
-        let mut heard: Vec<String> = Vec::new();
-        if let Some(timers) = session.timer_manager() {
-            cues = timers.lock().unwrap_or_else(PoisonError::into_inner).take_cues();
-        }
-        if let Some(effects) = session.effect_tracker() {
-            let mut effects = effects.lock().unwrap_or_else(PoisonError::into_inner);
-            cues.extend(effects.take_cues());
-            for target in effects.take_new_targets() {
-                heard.push(format!("target {} {}", target.entity_id, resolve(target.name)));
-            }
-        }
-
-        let mut counting = HashSet::new();
-        for cue in cues.into_iter().filter(|cue| cue.time.naive() > self.stale_cutoff) {
-            let what = match &cue.kind {
-                CueKind::Countdown { seconds, .. } => format!("count {seconds}"),
-                CueKind::Sound { file } => format!("sound {file:?} {:?}", cue.speech),
-                CueKind::Text(alert) => {
-                    if alert.remaining_secs.is_some() {
-                        counting.insert(cue.id.clone());
-                        if self.counting.contains(&cue.id) {
-                            continue;
-                        }
-                    }
-                    format!("text {:?}", alert.text)
-                }
-            };
-            let time = cue.time.naive().format("%H:%M:%S%.3f");
-            heard.push(format!("{:?} {} due {time} {what}", cue.source, cue.id));
-        }
-        self.counting = counting;
-
-        // Within one tick the order is that of a hash map
-        heard.sort();
-        let at = at.format("%H:%M:%S%.3f");
-        self.lines.extend(heard.into_iter().map(|line| format!("{at} {line}")));
-    }
 }

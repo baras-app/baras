@@ -5,6 +5,7 @@ mod definitions;
 #[allow(dead_code)]
 mod engine;
 mod error;
+mod live;
 mod parse;
 
 use std::process::ExitCode;
@@ -34,8 +35,8 @@ enum Command {
     Check(check::CheckArgs),
     /// Print the JSON Schema of a definition file
     Schema { kind: SchemaKind },
-    /// Follow the log the game is writing (not available yet)
-    Live,
+    /// Follow the log the game is writing, one JSON message per line
+    Live(live::LiveArgs),
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -104,6 +105,6 @@ fn run(command: Command) -> Result<(), CliError> {
             println!("{schema:#}");
             Ok(())
         }
-        Command::Live => Err(CliError::NotAvailable("live")),
+        Command::Live(args) => live::run(args),
     }
 }

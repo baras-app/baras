@@ -1,9 +1,12 @@
 mod date;
 mod error;
 mod events;
+mod follower;
+mod live_clock;
+mod newest;
 mod source;
 
-use std::io::Read;
+use std::io;
 use std::path::PathBuf;
 
 use crate::combat_log::{HiddenNames, HideNames, LogParser};
@@ -11,9 +14,12 @@ use crate::combat_log::{HiddenNames, HideNames, LogParser};
 pub use date::LogDate;
 pub use error::LogError;
 pub use events::Events;
+pub use follower::{Follower, LogLine, Position, Read};
+pub use live_clock::LiveClock;
 pub use source::{Lines, lines, without_ending};
 
 pub(crate) use date::from_game_name;
+pub(crate) use newest::{game_log_started, newest_log};
 pub(crate) use source::map;
 use source::{Held, Source};
 
@@ -39,7 +45,7 @@ impl Log {
     }
 
     /// Read once and never held whole, unless names are hidden
-    pub fn from_reader(reader: impl Read + Send + 'static) -> Self {
+    pub fn from_reader(reader: impl io::Read + Send + 'static) -> Self {
         Self::new(Source::reader(Box::new(reader)))
     }
 

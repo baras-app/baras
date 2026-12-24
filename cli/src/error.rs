@@ -1,6 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use baras_core::engine::DefinitionsError;
 use baras_core::output::LogDateError;
 
 #[derive(Debug, thiserror::Error)]
@@ -15,8 +16,12 @@ pub enum CliError {
     NoDefinitions(PathBuf),
     #[error("{0} errors in the definitions")]
     BadDefinitions(usize),
+    #[error(transparent)]
+    Definitions(#[from] DefinitionsError),
     #[error("--date is for a single log: a folder holds logs from different days")]
     DateWithFolder,
+    #[error("--date and --names are for --replay")]
+    OnlyReplay,
     #[error("no .txt logs in {}", .0.display())]
     NoLogs(PathBuf),
     #[error("{} is {size} bytes, over the --max-bytes of {max}", .path.display())]
@@ -25,6 +30,8 @@ pub enum CliError {
     LogsFailed { failed: usize, total: usize },
     #[error("no pull {pull} in {}. Pulls in it: {known}", .path.display())]
     NoPull { path: PathBuf, pull: u64, known: String },
+    #[error("could not write the messages: {0}")]
+    Messages(#[source] io::Error),
     #[error("{}", date_message(.0))]
     Date(#[from] LogDateError),
 }

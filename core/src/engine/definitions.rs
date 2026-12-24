@@ -42,6 +42,7 @@ pub enum TimerScope {
 }
 
 /// Where bosses, phases and boss timers come from. A file that cannot be read is logged and left out.
+#[derive(Clone)]
 pub struct Encounters {
     pub(super) files: EncounterFiles,
     pub(super) preferences: TimerPreferences,
@@ -123,7 +124,7 @@ impl Encounters {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct EncounterFiles {
     texts: HashMap<i64, AreaDefinitions>,
     index: AreaIndex,
@@ -159,7 +160,7 @@ impl EncounterFiles {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /// Where effects come from, and how long the player's own ones last
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Effects {
     definitions: DefinitionSet,
     alacrity: f32,

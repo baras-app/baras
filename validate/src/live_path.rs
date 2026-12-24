@@ -6,12 +6,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDateTime, TimeDelta};
-use clap::Args;
+use clap::{Args, ValueEnum};
 use encoding_rs::WINDOWS_1252;
 
 use baras_core::combat_log::LogParser;
 use baras_core::state::ParseWorkerOutput;
 
+use crate::game_path::GamePath;
 use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, started_at, worker_binary};
 use crate::session_path::SessionPath;
 use crate::{row_diff, sim_clock};
@@ -29,6 +30,10 @@ pub struct LiveArgs {
     #[arg(long, required_unless_present = "diff")]
     out: Option<PathBuf>,
 
+    /// What follows the log
+    #[arg(long, value_enum, default_value_t = Via::Session)]
+    via: Via,
+
     /// Percent of the log's bytes that exist when it is opened; without it, the first piece
     #[arg(long)]
     open_at: Option<f64>,
@@ -41,7 +46,7 @@ pub struct LiveArgs {
     #[arg(long, default_value_t = 0)]
     lag: u64,
 
-    /// Defaults to baras-parse-worker beside this program
+    /// Defaults to baras-parse-worker beside this program. Only `--via session` uses it
     #[arg(long)]
     worker: Option<PathBuf>,
 
@@ -52,6 +57,14 @@ pub struct LiveArgs {
     /// Compare the Parquet rows of two output folders; exit code 1 when they differ
     #[arg(long, num_args = 2, value_names = ["A", "B"], conflicts_with_all = ["log", "out"])]
     diff: Vec<PathBuf>,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum Via {
+    /// The app's: the parse worker, then `ParsingSession`
+    Session,
+    /// The library's `Live`, on the `Engine`
+    Live,
 }
 
 /// A way to follow a growing log. `at` is the game time that has come; an implementation never sees a line early.
@@ -83,7 +96,6 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
     };
     let work = Workspace::new("live")?;
     new_output_dir(&out)?;
-    let worker = worker_binary(args.worker)?;
     let definitions = definitions_root(args.definitions.as_deref());
 
     let bytes = std::fs::read(&log)?;
@@ -110,9 +122,15 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
     };
     growing.write_to(opened_with)?;
 
-    let mut path = SessionPath::new(copy, out.clone(), worker, definitions)?;
+    let mut path: Box<dyn LivePath> = match args.via {
+        Via::Session => {
+            let worker = worker_binary(args.worker)?;
+            Box::new(SessionPath::new(copy, out.clone(), worker, definitions)?)
+        }
+        Via::Live => Box::new(GamePath::new(copy, definitions)),
+    };
     path.open(opened_at)?;
-    play(&mut path, &mut growing, &lines, opened_at, &mut random)?;
+    play(path.as_mut(), &mut growing, &lines, opened_at, &mut random)?;
 
     let mut output = path.output()?;
     output.summary.end_pos = lines.last().map_or(0, |line| line.end as u64);
@@ -126,7 +144,7 @@ pub fn run(args: LiveArgs) -> Result<(), Error> {
 }
 
 fn play(
-    path: &mut impl LivePath,
+    path: &mut dyn LivePath,
     growing: &mut GrowingLog,
     lines: &[Line],
     opened_at: NaiveDateTime,
