@@ -3,8 +3,8 @@
 BARAS reads the combat logs of Star Wars: The Old Republic. `baras-cli` runs its engine on a log and writes files any
 language can read: Parquet for the events, JSON for the fights. You need no Rust and no parser of your own.
 
-> **Status:** `check` and `schema` work. `parse` and `cut` accept their options but stop with "not available yet" until
-> the engine's event loop is split out. `live` works, except for `--serve`. `killing_blow` is always `null` for now.
+> **Status:** everything here works except `live --serve` and `parse --with analysis`. `killing_blow` is always `null` for
+> now.
 
 ## Quick start
 
@@ -36,7 +36,7 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 
 | Command | What it does |
 | --- | --- |
-| `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log |
+| `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log. `-` reads one log from standard input and needs `--date` |
 | `cut <log> --pull <n> --out <file or folder>` | Writes one pull as a log of its own |
 | `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
 | `check <file or folder>` | Reports mistakes in definition files |
@@ -56,6 +56,7 @@ Options of `parse` only:
 | Option | Meaning |
 | --- | --- |
 | `--with events,fights,signals` | What to write. Default: `events,fights` |
+| `--format parquet` or `--format csv` | How to write events and fights, see [CSV](#csv). Default: `parquet` |
 | `--threads <n>` | Default: one per core |
 | `--max-bytes <n>` | Refuses larger logs. For servers that take uploads |
 
@@ -102,6 +103,24 @@ does not say who that is.
 
 Companions keep their own name and never show their owner. Dates, times, server, gear and disciplines are not hidden,
 so someone who was there can still recognize the fight.
+
+### CSV
+
+`--format csv` is for spreadsheets and simple scripts. Parquet is the default, and is much smaller and faster.
+
+| File | Content |
+| --- | --- |
+| `0004.csv` | One fight's events: the same rows and columns as its Parquet file |
+| `fights.csv` | One row per fight: `encounter_id`, `events_file`, then the fields of a fight in `summary.json` except `parquet_file` and `players` |
+| `players.csv` | One row per player per fight: `encounter_id`, then the fields of a player in `summary.json` |
+
+`summary.json` is written too, with `parquet_file` null. The files are UTF-8 with a header row and commas. A value with a
+comma, a quote or a line break is in double quotes, and quotes inside it are doubled. An empty cell is null or an empty
+text. Lists and objects (`shield_credits`, `deaths`, `phases`, `bosses`, `counters`, `challenges`) are JSON text.
+
+**Import id columns as text.** Ids are exact in the file, but spreadsheets round numbers over 15 digits, and a rounded id
+matches nothing. Use the import dialog instead of double-clicking the file: choose UTF-8, and set `id` and every column
+ending in `_id` to text.
 
 ## Files
 
