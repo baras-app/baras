@@ -123,14 +123,17 @@ impl SessionCache {
         {
             let visit = &mut self.visits[idx];
             let killed = if is_boss { &mut visit.bosses } else { &mut visit.trash };
-            for npc in encounter
+            let mut dead: Vec<i64> = encounter
                 .roster
                 .npcs
                 .values()
                 .filter(|n| n.is_dead && n.entity_type == EntityType::Npc && n.is_boss == is_boss)
-            {
-                if !killed.contains(&npc.class_id) {
-                    killed.push(npc.class_id);
+                .map(|n| n.class_id)
+                .collect();
+            dead.sort_unstable();
+            for id in dead {
+                if !killed.contains(&id) {
+                    killed.push(id);
                 }
             }
         }
@@ -576,6 +579,8 @@ impl SessionCache {
     }
 
     pub fn to_worker_output(&self, end_pos: u64, line_count: u64, event_count: usize) -> ParseWorkerOutput {
+        let mut players: Vec<_> = self.player_disciplines.values().collect();
+        players.sort_by_key(|p| p.id);
         ParseWorkerOutput {
             end_pos,
             line_count,
@@ -584,11 +589,7 @@ impl SessionCache {
             encounters: self.encounter_history.summaries().to_vec(),
             player: WorkerPlayerInfo::from_player(&self.player),
             area: WorkerAreaInfo::from_area(&self.current_area),
-            player_disciplines: self
-                .player_disciplines
-                .values()
-                .map(WorkerPlayerDiscipline::from_player)
-                .collect(),
+            player_disciplines: players.into_iter().map(WorkerPlayerDiscipline::from_player).collect(),
             character_mismatch: self.character_mismatch,
             missing_area: self.missing_area,
             timer_starts: self.timer_starts.clone(),

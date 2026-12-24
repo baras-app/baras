@@ -491,7 +491,7 @@ pub(crate) fn create_encounter_summary(
             })
         })
         .collect();
-    incoming_damage.sort_by_key(|x| std::cmp::Reverse(x.total));
+    incoming_damage.sort_by_key(|x| (std::cmp::Reverse(x.total), x.entity_id));
 
     let difficulty = encounter.ident.difficulty_name.clone().or_else(|| {
         if area.difficulty_name.is_empty() {
@@ -572,11 +572,19 @@ pub(crate) fn create_encounter_summary(
             .filter(|e| e.is_boss)
             .flat_map(|e| e.ids.iter().copied())
             .collect();
-        let mut bosses: Vec<BossHpRecord> = encounter
+        let mut boss_npcs: Vec<_> = encounter
             .roster
             .npcs
             .values()
             .filter(|n| n.max_hp > 0 && boss_ids.contains(&n.class_id))
+            .collect();
+        boss_npcs.sort_by(|a, b| {
+            a.lowest_hp_pct
+                .total_cmp(&b.lowest_hp_pct)
+                .then(a.log_id.cmp(&b.log_id))
+        });
+        let bosses: Vec<BossHpRecord> = boss_npcs
+            .into_iter()
             .map(|n| BossHpRecord {
                 name: resolve(n.name).to_string(),
                 npc_id: n.class_id,
@@ -586,7 +594,6 @@ pub(crate) fn create_encounter_summary(
                 dead: n.is_dead || n.current_hp <= 0,
             })
             .collect();
-        bosses.sort_by(|a, b| a.lowest_pct.total_cmp(&b.lowest_pct));
         // Furthest phase by definition order (phases can regress on a reset)
         let phase_reached = encounter
             .mechanics

@@ -125,6 +125,6 @@ pub fn calculate_entity_metrics(
         })
         .collect();
 
-    stats.sort_by_key(|x| std::cmp::Reverse(x.dps));
+    stats.sort_by_key(|x| (std::cmp::Reverse(x.dps), x.entity_id));
     Some(stats)
 }

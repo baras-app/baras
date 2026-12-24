@@ -299,10 +299,13 @@ impl ChallengeTracker {
         }
     }
 
+    fn in_definition_order(&self) -> impl Iterator<Item = &ChallengeValue> {
+        self.definitions.iter().filter_map(|def| self.values.get(&def.id))
+    }
+
     /// Only challenges that have received at least one matching event
     pub fn snapshot_live(&self, current_time: chrono::NaiveDateTime) -> Vec<ChallengeValue> {
-        self.values
-            .values()
+        self.in_definition_order()
             .filter(|val| val.first_event_time.is_some())
             .map(|val| {
                 let duration_secs = self.calculate_duration(val, current_time);
@@ -337,8 +340,7 @@ impl ChallengeTracker {
 
     /// Finalized durations, for historical data
     pub fn snapshot(&self) -> Vec<ChallengeValue> {
-        self.values
-            .values()
+        self.in_definition_order()
             .map(|val| {
                 let duration_secs = self.finalized_duration(val);
 

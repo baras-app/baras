@@ -50,6 +50,6 @@ pub(in crate::encounter) fn player_summaries(
             per_second: rate(value, duration_secs),
         })
         .collect();
-    lines.sort_by_key(|x| std::cmp::Reverse(x.value));
+    lines.sort_by_key(|x| (std::cmp::Reverse(x.value), x.entity_id));
     lines
 }
