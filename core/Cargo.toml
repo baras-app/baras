@@ -14,6 +14,8 @@ workspace = true
 # `default-features = false` to keep the sidecar binary DataFusion-free.
 default = ["query"]
 query = ["dep:datafusion"]
+# The definitions of this repo inside the program: `Encounters::bundled()`, `Effects::bundled()`
+bundled = []
 # JSON Schema of the definition files
 schema = ["dep:schemars", "baras-types/schema"]
 

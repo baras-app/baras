@@ -31,6 +31,47 @@ fn main() {
     generate_shields(&out_dir);
 
     println!("cargo:rerun-if-changed={GAME_DATA}");
+
+    if env::var_os("CARGO_FEATURE_BUNDLED").is_some() {
+        generate_bundled_definitions(&out_dir);
+        println!("cargo:rerun-if-changed={DEFINITIONS}");
+    }
+}
+
+const DEFINITIONS: &str = "../definitions";
+
+/// Encounter files with their boss models, then effect files, each in name order
+fn generate_bundled_definitions(out_dir: &str) {
+    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join(DEFINITIONS);
+    let mut names = Vec::new();
+    collect_definitions(&root, "encounters", &mut names);
+    collect_definitions(&root, "effects", &mut names);
+
+    let path = Path::new(out_dir).join("bundled_definitions.rs");
+    let mut file = BufWriter::new(fs::File::create(path).unwrap());
+    writeln!(file, "static BUNDLED_DEFINITIONS: &[(&str, &str)] = &[").unwrap();
+    for name in names {
+        let path = root.join(&name);
+        writeln!(file, "    ({name:?}, include_str!({:?})),", path.to_str().unwrap()).unwrap();
+    }
+    writeln!(file, "];").unwrap();
+}
+
+fn collect_definitions(root: &Path, folder: &str, names: &mut Vec<String>) {
+    let mut entries: Vec<_> = fs::read_dir(root.join(folder)).unwrap().map(|e| e.unwrap()).collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().into_string().unwrap();
+        let below = format!("{folder}/{name}");
+        if entry.path().is_dir() {
+            collect_definitions(root, &below, names);
+        } else if name.ends_with(".model.json")
+            // Neither the pre-rework copies nor the template players fill in
+            || (name.ends_with(".toml") && !name.ends_with(".legacy.toml") && name != "custom.toml")
+        {
+            names.push(below);
+        }
+    }
 }
 
 const GAME_DATA: &str = "../assets/game-data";

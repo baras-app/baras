@@ -1,6 +1,8 @@
 mod area_bosses;
 mod area_definitions;
 mod audio;
+#[cfg(feature = "bundled")]
+pub(crate) mod bundled;
 mod challenge;
 pub mod check;
 pub mod condition;

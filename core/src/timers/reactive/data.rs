@@ -406,7 +406,7 @@ pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
 }
 
 pub(crate) fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
-    let text = std::fs::read_to_string(path).map_err(|source| TimerError::ReadModel {
+    let text = crate::dsl::read_definition(path).map_err(|source| TimerError::ReadModel {
         path: path.to_path_buf(),
         source,
     })?;

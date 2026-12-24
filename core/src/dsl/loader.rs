@@ -1,6 +1,7 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 use tracing;
 
@@ -47,18 +48,41 @@ pub(crate) fn load_area_bosses(
 
 pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     let bosses = parse_bosses_file(path)?;
-    if let Some(boss) = bosses.iter().find(|b| !b.dynamic_timer_conflicts().is_empty()) {
-        let err = DslError::DynamicTimerFeedsState {
-            boss: boss.id.clone(),
-            timer: boss.dynamic_timer_conflicts()[0].to_string(),
-        };
-        return Err(format!("{}: {err}", path.display()));
-    }
+    refuse_dynamic_state(&bosses).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(bosses)
 }
 
+pub(super) fn refuse_dynamic_state(bosses: &[BossEncounterDefinition]) -> Result<(), DslError> {
+    for boss in bosses {
+        if let Some(timer) = boss.dynamic_timer_conflicts().first() {
+            return Err(DslError::DynamicTimerFeedsState {
+                boss: boss.id.clone(),
+                timer: timer.to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// A definition file or a boss model, from disk or from the ones inside the program
+pub(crate) fn read_definition(path: &Path) -> io::Result<Cow<'static, str>> {
+    #[cfg(feature = "bundled")]
+    if let Some(text) = super::bundled::text(path) {
+        return Ok(Cow::Borrowed(text));
+    }
+    fs::read_to_string(path).map(Cow::Owned)
+}
+
+pub(super) fn definition_exists(path: &Path) -> bool {
+    #[cfg(feature = "bundled")]
+    if super::bundled::text(path).is_some() {
+        return true;
+    }
+    path.exists()
+}
+
 pub(super) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
-    let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
+    let content = read_definition(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
     parse_boss_config(&content).map_err(|e| match e {
         DslError::Newer { .. } => format!("{}: {e}", path.display()),
         e => format!("Failed to parse {}: {e}", path.display()),
@@ -67,9 +91,14 @@ pub(super) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
 
 pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     let config = read_boss_config(path)?;
+    Ok(bosses_in_area(config.bosses, config.area.as_ref()))
+}
 
-    let mut bosses = config.bosses;
-    if let Some(ref area) = config.area {
+pub(super) fn bosses_in_area(
+    mut bosses: Vec<BossEncounterDefinition>,
+    area: Option<&AreaConfig>,
+) -> Vec<BossEncounterDefinition> {
+    if let Some(area) = area {
         for boss in &mut bosses {
             if boss.area_name.is_empty() {
                 boss.area_name = area.name.clone();
@@ -80,8 +109,7 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
             boss.area_type = area.area_type;
         }
     }
-
-    Ok(bosses)
+    bosses
 }
 
 pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
@@ -118,32 +146,36 @@ fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<P
                 .and_then(|s| s.to_str())
                 .is_some_and(|s| s.ends_with("_custom"))
         {
-            match load_area_config(&path) {
-                Ok(Some(area)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
-                    if let Some(existing) = index.get(&area.area_id) {
-                        let message = format!(
-                            "area_id {} is also in {}, which this file replaces",
-                            area.area_id,
-                            existing.file_path.display()
-                        );
-                        problems.push(Problem::of_file(&path, Level::Error, "duplicate-area", message));
-                    }
-                    index.insert(
-                        area.area_id,
-                        AreaIndexEntry {
-                            name: area.name,
-                            area_id: area.area_id,
-                            file_path: path,
-                        },
-                    );
-                }
-                Ok(_) => {} // No [area] section, or no area_id outside the area-less dummy file
-                Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
-            }
+            index_file(path, index, problems);
         }
     }
 
     Ok(())
+}
+
+pub(super) fn index_file(path: PathBuf, index: &mut AreaIndex, problems: &mut Vec<Problem>) {
+    match load_area_config(&path) {
+        Ok(Some(area)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
+            if let Some(existing) = index.get(&area.area_id) {
+                let message = format!(
+                    "area_id {} is also in {}, which this file replaces",
+                    area.area_id,
+                    existing.file_path.display()
+                );
+                problems.push(Problem::of_file(&path, Level::Error, "duplicate-area", message));
+            }
+            index.insert(
+                area.area_id,
+                AreaIndexEntry {
+                    name: area.name,
+                    area_id: area.area_id,
+                    file_path: path,
+                },
+            );
+        }
+        Ok(_) => {} // No [area] section, or no area_id outside the area-less dummy file
+        Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
+    }
 }
 
 pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {

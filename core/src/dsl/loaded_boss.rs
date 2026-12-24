@@ -5,6 +5,7 @@ use hashbrown::HashSet;
 
 use super::BossEncounterDefinition;
 use super::check::{Level, Problem, validate_boss};
+use super::loader::definition_exists;
 use crate::timers::reactive::model_path_for;
 
 #[derive(Debug, Clone)]
@@ -38,7 +39,7 @@ impl LoadedBoss {
     }
 
     pub fn for_file(bosses: Vec<BossEncounterDefinition>, file_path: &Path) -> Vec<Self> {
-        let model_path = Some(model_path_for(file_path)).filter(|p| p.exists());
+        let model_path = Some(model_path_for(file_path)).filter(|p| definition_exists(p));
         bosses
             .into_iter()
             .map(|def| Self::from_file(def, file_path).with_model_path(model_path.clone()))
