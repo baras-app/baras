@@ -1,10 +1,8 @@
-use baras_types::TimerDisplay;
-
 use super::Engine;
 use crate::context::GameTime;
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DisplayTarget, EffectDefinition, EffectTracker};
-use crate::timers::{BossBoard, TimerPreferences};
+use crate::timers::BossBoard;
 
 /// For a UI that also shows what is not running, and what its settings work on
 impl Engine {
@@ -59,15 +57,9 @@ impl Engine {
         loaded.then(|| self.cache.boss_definitions())
     }
 
-    /// Any area's, read anew
+    /// Any area's, read anew, with the phases and counters off that the settings switch off
     pub fn load_area_definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
         self.encounters.as_ref()?.definitions(area_id)
-    }
-
-    /// Copies, for a timer replay
-    pub fn timer_settings(&self) -> Option<(TimerPreferences, TimerDisplay)> {
-        let timers = &self.encounters.as_ref()?.timers;
-        Some((timers.preferences().clone(), timers.display().clone()))
     }
 
     /// The log may still show that the player is where the log before it ended

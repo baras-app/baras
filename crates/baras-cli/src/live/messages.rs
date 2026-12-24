@@ -3,7 +3,7 @@ use baras_core::effects::DisplayTarget;
 use baras_core::effects::tracker::{EffectState, ViewEntity};
 use baras_core::engine::{self, Cue, CueKind, GameTime};
 use baras_core::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
-use baras_core::timers::{self, TimerBar, TimerDisplayTarget};
+use baras_core::timers::{self, TimerBar};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Timers
@@ -15,7 +15,7 @@ pub fn shown_timers(engine: &Engine) -> Vec<TimerBar> {
         return Vec::new();
     };
     let mut bars = engine.boss_timers();
-    bars.retain(|bar| bar.is_visible(now) && bar.display_targets.iter().any(|t| *t != TimerDisplayTarget::None));
+    bars.retain(|bar| bar.is_visible(now));
     bars.sort_by(|a, b| (a.ends_at, &a.id, a.instance).cmp(&(b.ends_at, &b.id, b.instance)));
     bars
 }

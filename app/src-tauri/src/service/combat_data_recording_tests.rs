@@ -6,7 +6,6 @@ use std::fmt::Debug;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use baras_core::context::GameTime;
 use baras_core::log::{Log, Position};
@@ -149,7 +148,7 @@ fn record_combat_data() {
     let out = std::env::var("BARAS_COMBAT_DATA_OUT").expect("BARAS_COMBAT_DATA_OUT");
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
     let index = baras_core::boss::build_area_index(&encounters).expect("bundled definitions");
-    let loader = Arc::new(move |area_id: i64| baras_core::boss::load_area_definitions(&index, area_id, None));
+    let loader = move |area_id| baras_core::boss::load_area_definitions(&index, area_id, None);
     let engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine);
     let mut recording = Recording {

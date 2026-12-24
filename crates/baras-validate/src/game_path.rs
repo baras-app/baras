@@ -7,7 +7,7 @@ use chrono::NaiveDateTime;
 
 use baras_core::state::ParseWorkerOutput;
 use baras_core::storage::{PullRecorder, StorageError};
-use baras_core::{Effects, Encounters, Engine, Game, Live, Step};
+use baras_core::{Effects, Encounters, Engine, Live, Step};
 
 use crate::cue_log::CueLog;
 use crate::isolated::Error;
@@ -15,7 +15,7 @@ use crate::live_path::LiveOutput;
 
 /// Follows a growing log. `at` is the game time that has come; no line is seen early.
 pub struct GamePath {
-    game: Game,
+    live: Live,
     opened_at: NaiveDateTime,
     instant: Instant,
     rows: Rows,
@@ -51,7 +51,7 @@ impl GamePath {
         at: NaiveDateTime,
     ) -> Result<Self, Error> {
         let instant = Instant::now();
-        let mut live = Live::file(log, None)
+        let mut live = Live::file(log)
             .with_encounters(Encounters::folder(definitions.join("encounters"))?)
             .with_effects(Effects::folder(definitions.join("effects"))?);
         let mut pulls = 0;
@@ -66,9 +66,9 @@ impl GamePath {
             dir: rows_dir.to_path_buf(),
             failed: None,
         };
-        let game = live.start_with(instant, |engine, step| rows.add(engine, &step))?;
+        let live = live.start_with(instant, |engine, step| rows.add(engine, &step))?;
         Ok(Self {
-            game,
+            live,
             opened_at: at,
             instant,
             rows,
@@ -79,9 +79,9 @@ impl GamePath {
     /// Reads all complete lines, then ticks
     pub fn advance(&mut self, at: NaiveDateTime) -> Result<(), Error> {
         let passed = (at - self.opened_at).to_std().unwrap_or_default();
-        self.game
+        self.live
             .update_with(self.instant + passed, |engine, step| self.rows.add(engine, &step))?;
-        self.cues.add(at, self.game.take_cues(), self.game.take_new_targets());
+        self.cues.add(at, self.live.take_cues(), self.live.take_new_targets());
         Ok(())
     }
 
@@ -91,7 +91,7 @@ impl GamePath {
             return Err(e.into());
         }
         Ok(LiveOutput {
-            summary: self.game.worker_output(event_count),
+            summary: self.live.engine().worker_output(event_count),
             cues: self.cues.lines,
         })
     }

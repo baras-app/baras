@@ -80,6 +80,7 @@ pub enum ServiceCommand {
     DirectoryChanged,
     ReloadTimerDefinitions,
     ReloadEffectDefinitions,
+    ApplyEngineSettings,
     /// `select_encounter`: the encounter id the Data Explorer focuses once the file has loaded
     OpenHistoricalFile {
         path: PathBuf,
@@ -288,6 +289,7 @@ impl CombatService {
             ServiceCommand::DirectoryChanged => self.on_directory_changed().await,
             ServiceCommand::ReloadTimerDefinitions => self.reload_timer_definitions().await,
             ServiceCommand::ReloadEffectDefinitions => self.reload_effect_definitions().await,
+            ServiceCommand::ApplyEngineSettings => self.shared.apply_engine_settings(None).await,
             ServiceCommand::OpenHistoricalFile { path, select_encounter } => {
                 self.open_historical_file(path, select_encounter).await
             }

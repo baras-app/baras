@@ -176,10 +176,6 @@ impl TimerManager {
         self.display = display;
     }
 
-    pub fn display(&self) -> &baras_types::TimerDisplay {
-        &self.display
-    }
-
     fn model_on(&self) -> bool {
         self.reactive.is_some()
     }

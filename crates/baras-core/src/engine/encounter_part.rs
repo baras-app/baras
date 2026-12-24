@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use chrono::{NaiveDateTime, TimeDelta};
 
-use super::{AreaLoader, Encounters, TimerScope};
+use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::Lifecycle;
@@ -25,15 +25,12 @@ pub(super) struct EncounterPart {
 }
 
 impl EncounterPart {
-    pub fn new(encounters: Encounters) -> Self {
+    pub fn new(encounters: Encounters, settings: &Settings) -> Self {
         let mut timers = TimerManager::new();
         if encounters.scope == TimerScope::ForPhases {
             timers = timers.without_spoken_numbers();
         }
-        timers.set_preferences(encounters.preferences);
-        timers.set_display(encounters.display);
-        timers.set_board_enabled(encounters.board && encounters.scope == TimerScope::All);
-        Self {
+        let mut part = Self {
             timers,
             loader: encounters.files.into_loader(),
             scope: encounters.scope,
@@ -42,6 +39,24 @@ impl EncounterPart {
             loaded_area: 0,
             reads_timers: false,
             combat_times: Vec::new(),
+        };
+        part.set_timers_up(settings);
+        part
+    }
+
+    fn set_timers_up(&mut self, settings: &Settings) {
+        self.timers.set_preferences(settings.timers.clone());
+        self.timers.set_display(settings.timer_display.clone());
+        self.timers
+            .set_board_enabled(settings.boss_board && self.scope == TimerScope::All);
+    }
+
+    pub fn apply(&mut self, old: &Settings, new: &Settings, cache: &mut SessionCache) {
+        self.set_timers_up(new);
+        // The board's models are read with the definitions, and these have the switched off phases and counters
+        let board_on = new.boss_board && !old.boss_board && self.scope == TimerScope::All;
+        if board_on || new.timers.phases != old.timers.phases || new.timers.counters != old.timers.counters {
+            self.reload(cache);
         }
     }
 
@@ -73,7 +88,9 @@ impl EncounterPart {
     }
 
     pub fn definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
-        (self.loader)(area_id)
+        let mut definitions = (self.loader)(area_id)?;
+        self.timers.preferences().apply_switches(&mut definitions.bosses);
+        Some(definitions)
     }
 
     pub fn enter_area(&mut self, area_id: i64, cache: &mut SessionCache) {
@@ -82,10 +99,16 @@ impl EncounterPart {
         }
     }
 
-    pub fn reload(&mut self, loader: Option<Arc<AreaLoader>>, cache: &mut SessionCache) {
-        if let Some(loader) = loader {
-            self.loader = loader;
+    /// Returns what it was given if that has another scope, which a running part cannot change
+    pub fn replace(&mut self, encounters: Encounters) -> Option<Encounters> {
+        if encounters.scope != self.scope {
+            return Some(encounters);
         }
+        self.loader = encounters.files.into_loader();
+        None
+    }
+
+    pub fn reload(&mut self, cache: &mut SessionCache) {
         self.installed_area = 0;
         let area_id = cache.current_area.area_id;
         if area_id != 0 {
@@ -96,11 +119,10 @@ impl EncounterPart {
     /// `edited`: for the fight going on too
     fn load(&mut self, area_id: i64, edited: bool, cache: &mut SessionCache) {
         self.installed_area = area_id;
-        let loaded = (self.loader)(area_id);
+        let loaded = self.definitions(area_id);
         self.found = loaded.is_some();
-        if let Some(mut definitions) = loaded {
+        if let Some(definitions) = loaded {
             self.loaded_area = area_id;
-            self.timers.preferences().apply_switches(&mut definitions.bosses);
             self.install(area_id, definitions, edited, cache);
         }
     }

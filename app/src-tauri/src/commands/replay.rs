@@ -30,7 +30,8 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
         let fight_start = summary.start_time.as_deref().and_then(|t| t.parse().ok());
         let player = session.player().filter(|_| session.player_confirmed());
         let local_player_id = player.map(|player| player.id);
-        let settings = session.timer_settings().unwrap_or_default();
+        let settings = session.settings();
+        let settings = (settings.timers.clone(), settings.timer_display.clone());
         (
             session.path().to_path_buf(),
             session.started().ok_or("Log has no date")?,

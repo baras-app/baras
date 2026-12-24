@@ -41,7 +41,7 @@ pub struct TimerBar {
     /// The zero on screen
     pub ends_at: GameTime,
     pub state: BarState,
-    /// Empty = alerts only
+    /// Empty = alerts only: not a bar at all
     pub display_targets: Vec<TimerDisplayTarget>,
     /// 0 = from the start
     pub show_at_secs: f32,
@@ -79,7 +79,7 @@ impl TimerBar {
     }
 
     pub fn is_visible(&self, now: GameTime) -> bool {
-        self.show_at_secs <= 0.0 || self.remaining(now) <= self.show_at_secs
+        !self.display_targets.is_empty() && (self.show_at_secs <= 0.0 || self.remaining(now) <= self.show_at_secs)
     }
 }
 
@@ -106,7 +106,12 @@ impl ActiveTimer {
             started_at: GameTime::from_log(self.started_at),
             ends_at: GameTime::from_log(self.shown_end()),
             state,
-            display_targets: self.display_targets.clone(),
+            display_targets: self
+                .display_targets
+                .iter()
+                .copied()
+                .filter(|target| *target != TimerDisplayTarget::None)
+                .collect(),
             show_at_secs: self.show_at_secs,
             show_at_from_pref: self.show_at_from_pref,
             forecast: has_forecast.then_some(BarForecast {

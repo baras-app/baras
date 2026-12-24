@@ -8,10 +8,12 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;
 
+use baras_core::Settings;
 use baras_core::characters::CharacterStore;
 use baras_core::context::{AppConfig, DirectoryIndex, LogAreaCache};
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::query::QueryContext;
+use baras_core::timers::TimerPreferences;
 use baras_types::OverlayType;
 
 use crate::service::LiveSession;
@@ -229,6 +231,28 @@ impl SharedState {
         } else {
             None
         }
+    }
+
+    /// Without the timer preferences, which are not in the config
+    pub async fn engine_settings(&self) -> Settings {
+        let config = self.config.read().await;
+        Settings {
+            alacrity_percent: config.alacrity_percent,
+            latency_ms: config.latency_ms,
+            timers: TimerPreferences::new(),
+            timer_display: config.timer_display.clone(),
+            boss_board: self.boss_board_enabled.load(Ordering::SeqCst),
+        }
+    }
+
+    /// To the open log. Without `timers` it keeps the preferences it has
+    pub async fn apply_engine_settings(&self, timers: Option<TimerPreferences>) {
+        let settings = self.engine_settings().await;
+        self.with_session(|session| {
+            let timers = timers.unwrap_or_else(|| session.settings().timers.clone());
+            session.set_settings(Settings { timers, ..settings });
+        })
+        .await;
     }
 
     pub async fn read_session<F, T>(&self, f: F) -> Option<T>
