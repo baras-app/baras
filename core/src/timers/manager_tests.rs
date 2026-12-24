@@ -1615,6 +1615,21 @@ fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
     assert_eq!(started_at, [start + chrono::Duration::seconds(30)]);
 }
 
+#[test]
+fn combat_start_cancels_nothing() {
+    let mut timer = make_timer("enrage", "Enrage", TimerTrigger::CombatStart, 300.0);
+    timer.cancel_trigger = Some(TimerTrigger::CombatStart);
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    let start = now();
+    let started = GameSignal::CombatStarted {
+        timestamp: start,
+        encounter_id: 1,
+    };
+    manager.handle_signal(&started, &make_encounter(start, 0.5));
+    assert!(manager.active_timers().iter().any(|t| !t.is_dropped()));
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

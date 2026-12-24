@@ -47,12 +47,6 @@ impl<'a> TriggerCheck<'a> {
             }
             return;
         }
-        if self.place == Place::TimerCancel && matches!(trigger, Trigger::CombatStart) {
-            out.push(spot.error(
-                "cancels-at-once",
-                "`combat_start` cancels the timer as soon as it starts",
-            ));
-        }
         self.empty_list(trigger, spot, in_any_of, out);
         self.ignored(trigger, spot, out);
         self.references(trigger, spot, out);
@@ -60,6 +54,7 @@ impl<'a> TriggerCheck<'a> {
 
     fn instead(&self, trigger: &Trigger) -> &'static str {
         match (self.place, trigger) {
+            (Place::TimerCancel, Trigger::CombatStart) => ": no timer runs before the pull",
             (Place::CounterChange, Trigger::CombatStart) => "; use `initial_value`",
             (Place::Effect, Trigger::AnyOf { .. }) => "; list all ids in one trigger",
             _ => "",

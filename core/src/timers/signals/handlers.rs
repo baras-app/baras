@@ -306,7 +306,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         manager.start_timer(&def, start_ts, None, None);
     }
 
-    manager.cancel_timers_matching(|t| t.is_combat_time_met(combat_secs));
+    manager.cancel_timers_matching(|t| t.is_time_elapsed_met(combat_secs));
 }
 
 pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
