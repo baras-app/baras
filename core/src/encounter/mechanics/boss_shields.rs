@@ -1,10 +1,11 @@
 use crate::combat_log::EntityType;
 use crate::context::resolve;
-use crate::dsl::ShieldDefinitionExt;
-use crate::dsl::triggers::EntitySelectorExt;
+use crate::dsl::{ShieldDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::signal_processor::GameSignal;
+use crate::signal_processor::trigger_eval::{self, FilterContext};
 use crate::state::SessionCache;
+use crate::timers::matches_source_target_filters;
 
 /// Keyed by entity name too, so shields on different entity definitions with the same slot index stay independent.
 pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {
@@ -26,6 +27,10 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     let difficulty = enc.ident.difficulty;
     let boss_def = &enc.boss_definitions()[def_idx];
     let entities = boss_def.entities.as_slice();
+    if entities.iter().all(|e| e.shields.is_empty()) {
+        return;
+    }
+    let ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
     enum ShieldChange {
         Activate(i64, String, usize, i64),
@@ -55,7 +60,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
                         // ── Start trigger: activate on the specific NPC instance ──
                         // Non-NPC signals (timer/phase/counter/combat_start) activate on every live instance of this
                         // entity.
-                        if shield_signal_matches(&shield.start_trigger, signal, entities) {
+                        if shield_signal_matches(&shield.start_trigger, signal, &ctx) {
                             let total = shield.effective_total(difficulty);
                             if let Some(log_id) = signal_npc_log_id(signal) {
                                 changes.push(ShieldChange::Activate(log_id, entity.name.clone(), shield_idx, total));
@@ -84,7 +89,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
                         // Scoped to the matching entity definition ("Melee Add : slot 0" vs "Ranged Add : slot 0"),
                         // and to the NPC instance when the signal has one, so an effect_removed on one NPC leaves
                         // same-labeled shields on others. Non-NPC triggers deactivate all instances.
-                        if shield_signal_matches(&shield.end_trigger, signal, entities) {
+                        if shield_signal_matches(&shield.end_trigger, signal, &ctx) {
                             let sig_log_id = signal_npc_log_id(signal);
                             for (log_id, entity_name, idx) in enc.mechanics.boss_shields.keys() {
                                 if *idx != shield_idx || entity_name != &entity.name {
@@ -168,232 +173,84 @@ fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
     }
 }
 
-/// `CombatStart` and `TimeElapsed` produce no signal and are rejected by `validate_triggers()` at load.
-fn shield_signal_matches(
-    trigger: &crate::dsl::Trigger,
-    signal: &GameSignal,
-    entities: &[crate::dsl::EntityDefinition],
-) -> bool {
-    use crate::context::resolve;
-    use crate::dsl::Trigger;
+/// `CombatStart` and `TimeElapsed` produce no signal here and are rejected by `validate_triggers()` at load.
+fn shield_signal_matches(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> bool {
+    let matches = match trigger {
+        Trigger::AnyOf { conditions } => return conditions.iter().any(|c| shield_signal_matches(c, signal, ctx)),
 
-    match trigger {
-        Trigger::AnyOf { conditions } => conditions.iter().any(|c| shield_signal_matches(c, signal, entities)),
+        Trigger::EffectApplied { .. } => matches!(
+            signal,
+            GameSignal::EffectApplied { effect_id, effect_name, .. }
+                if trigger.matches_effect_applied(*effect_id as u64, Some(resolve(*effect_name)))
+        ),
+        Trigger::EffectRemoved { .. } => matches!(
+            signal,
+            GameSignal::EffectRemoved { effect_id, effect_name, .. }
+                if trigger.matches_effect_removed(*effect_id as u64, Some(resolve(*effect_name)))
+        ),
+        Trigger::TargetSet { .. } => matches!(
+            signal,
+            GameSignal::TargetChanged { source_npc_id, source_name, .. }
+                if trigger.matches_target_set(ctx.entities, *source_npc_id, Some(resolve(*source_name)))
+        ),
 
-        Trigger::EffectApplied { effects, .. } => {
-            if let GameSignal::EffectApplied {
-                effect_id, effect_name, ..
-            } = signal
-            {
-                let name = resolve(*effect_name);
-                !effects.is_empty() && effects.iter().any(|s| s.matches(*effect_id as u64, Some(name)))
-            } else {
-                false
-            }
-        }
-
-        Trigger::EffectRemoved { effects, .. } => {
-            if let GameSignal::EffectRemoved {
-                effect_id, effect_name, ..
-            } = signal
-            {
-                let name = resolve(*effect_name);
-                !effects.is_empty() && effects.iter().any(|s| s.matches(*effect_id as u64, Some(name)))
-            } else {
-                false
-            }
-        }
-
-        Trigger::AbilityCast { abilities, .. } => {
-            if let GameSignal::AbilityActivated {
-                ability_id,
-                ability_name,
-                ..
-            } = signal
-            {
-                let name = resolve(*ability_name);
-                !abilities.is_empty() && abilities.iter().any(|s| s.matches(*ability_id as u64, Some(name)))
-            } else {
-                false
-            }
-        }
-
-        Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. } => {
-            if let GameSignal::DamageTaken {
-                ability_id,
-                ability_name,
-                defense_type_id,
-                ..
-            } = signal
-            {
-                let name = resolve(*ability_name);
-                trigger.matches_damage_taken(*ability_id as u64, Some(name), *defense_type_id)
-            } else {
-                false
-            }
-        }
-
-        Trigger::HealingTaken { abilities, .. } => {
-            if let GameSignal::HealingDone {
-                ability_id,
-                ability_name,
-                ..
-            } = signal
-            {
-                let name = resolve(*ability_name);
-                !abilities.is_empty() && abilities.iter().any(|s| s.matches(*ability_id as u64, Some(name)))
-            } else {
-                false
-            }
-        }
-
-        Trigger::ThreatModified { .. } => {
-            if let GameSignal::ThreatModified {
-                ability_id,
-                ability_name,
-                threat,
-                ..
-            } = signal
-            {
-                let name = resolve(*ability_name);
-                trigger.matches_threat_modified(*ability_id as u64, Some(name), *threat)
-            } else {
-                false
-            }
-        }
-
-        Trigger::NpcAppears { selector, .. } => {
-            if let GameSignal::NpcFirstSeen {
-                npc_id, entity_name, ..
-            } = signal
-            {
-                !selector.is_empty() && selector.matches_with_roster(entities, *npc_id, Some(entity_name.as_str()))
-            } else {
-                false
-            }
-        }
-
-        Trigger::EntityDeath { selector, .. } => {
-            if let GameSignal::EntityDeath {
-                npc_id, entity_name, ..
-            } = signal
-            {
-                if selector.is_empty() {
-                    return true;
-                }
-                selector.matches_with_roster(entities, *npc_id, Some(entity_name.as_str()))
-            } else {
-                false
-            }
-        }
-
-        Trigger::BossHpBelow { hp_percent, selector } => {
-            if let GameSignal::BossHpChanged {
-                npc_id,
-                entity_name,
-                old_hp_percent,
-                new_hp_percent,
-                ..
-            } = signal
-            {
-                let crossed = *old_hp_percent > *hp_percent && *new_hp_percent <= *hp_percent + 0.01;
-                if !crossed {
-                    return false;
-                }
-                if selector.is_empty() {
-                    return true;
-                }
-                selector.matches_with_roster(entities, *npc_id, Some(entity_name.as_str()))
-            } else {
-                false
-            }
-        }
-
-        Trigger::BossHpAbove { hp_percent, selector } => {
-            if let GameSignal::BossHpChanged {
-                npc_id,
-                entity_name,
-                old_hp_percent,
-                new_hp_percent,
-                ..
-            } = signal
-            {
-                let crossed = *old_hp_percent < *hp_percent && *new_hp_percent >= *hp_percent - 0.01;
-                if !crossed {
-                    return false;
-                }
-                if selector.is_empty() {
-                    return true;
-                }
-                selector.matches_with_roster(entities, *npc_id, Some(entity_name.as_str()))
-            } else {
-                false
-            }
-        }
-
-        Trigger::PhaseEntered { phase_id } => {
-            matches!(signal, GameSignal::PhaseChanged { new_phase, .. } if new_phase == phase_id)
-        }
-
-        Trigger::PhaseEnded { phase_id } => {
-            matches!(signal, GameSignal::PhaseEndTriggered { phase_id: pid, .. } if pid == phase_id)
-        }
-
+        // A phase ending counts here, unlike in counters and phases
         Trigger::AnyPhaseChange => {
-            matches!(
+            return matches!(
                 signal,
                 GameSignal::PhaseChanged { .. } | GameSignal::PhaseEndTriggered { .. }
-            )
+            );
         }
-
-        Trigger::CounterReaches { counter_id, value } => {
-            matches!(
-                signal,
-                GameSignal::CounterChanged { counter_id: cid, old_value, new_value, .. }
-                    if cid == counter_id && new_value == value && old_value != value
-            )
-        }
-
-        Trigger::CounterChanges { counter_id } => {
-            matches!(signal, GameSignal::CounterChanged { counter_id: cid, .. } if cid == counter_id)
-        }
-
         Trigger::TimerExpires { timer_id } => {
-            matches!(signal, GameSignal::TimerExpired { timer_id: tid, .. } if tid == timer_id)
+            return matches!(signal, GameSignal::TimerExpired { timer_id: id, .. } if id == timer_id);
         }
-
         Trigger::TimerStarted { timer_id } => {
-            matches!(signal, GameSignal::TimerStarted { timer_id: tid, .. } if tid == timer_id)
+            return matches!(signal, GameSignal::TimerStarted { timer_id: id, .. } if id == timer_id);
         }
-
         Trigger::TimerCanceled { timer_id } => {
-            matches!(signal, GameSignal::TimerCanceled { timer_id: tid, .. } if tid == timer_id)
+            return matches!(signal, GameSignal::TimerCanceled { timer_id: id, .. } if id == timer_id);
         }
 
-        Trigger::TargetSet { selector, .. } => {
-            if let GameSignal::TargetChanged {
-                source_npc_id,
-                source_name,
-                ..
-            } = signal
-            {
-                if selector.is_empty() {
-                    return false;
-                }
-                let name = resolve(*source_name);
-                selector.matches_with_roster(entities, *source_npc_id, Some(name))
-            } else {
-                false
-            }
-        }
+        _ => return trigger_eval::check_signal_trigger(trigger, std::slice::from_ref(signal), ctx),
+    };
 
-        Trigger::CombatStart | Trigger::TimeElapsed { .. } => false,
-        Trigger::CombatEnd => matches!(signal, GameSignal::CombatEnded { .. }),
-        Trigger::Manual | Trigger::Never => false,
-        Trigger::ChargesChanged { .. }
-        | Trigger::SelfChargesChanged { .. }
-        | Trigger::ResourceSpent { .. }
-        | Trigger::HealingDealt { .. }
-        | Trigger::KillingBlow => false,
+    matches
+        && signal.parties().is_some_and(|(mut source, mut target)| {
+            source.pos = ctx.position_of(source.id);
+            target.pos = ctx.position_of(target.id);
+            matches_source_target_filters(trigger, ctx, source, target)
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context::empty_istr;
+
+    #[test]
+    fn effect_trigger_checks_the_target() {
+        let trigger: Trigger =
+            toml::from_str("type = \"effect_applied\"\neffects = [7]\ntarget = { selector = [100] }").unwrap();
+        let enc = CombatEncounter::new(0);
+        let ctx = FilterContext::of(&enc, None);
+        let applied_to = |target_npc_id: i64| GameSignal::EffectApplied {
+            effect_id: 7,
+            effect_name: empty_istr(),
+            action_id: 0,
+            action_name: empty_istr(),
+            source_id: 1,
+            source_name: empty_istr(),
+            source_entity_type: EntityType::Npc,
+            source_npc_id: 300,
+            target_id: 2,
+            target_name: empty_istr(),
+            target_entity_type: EntityType::Npc,
+            target_npc_id,
+            timestamp: Default::default(),
+            charges: None,
+        };
+
+        assert!(shield_signal_matches(&trigger, &applied_to(100), &ctx));
+        assert!(!shield_signal_matches(&trigger, &applied_to(200), &ctx));
     }
 }

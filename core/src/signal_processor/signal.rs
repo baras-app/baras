@@ -322,6 +322,17 @@ impl GameSignal {
                 target_name,
                 target_npc_id,
                 ..
+            }
+            | Self::TargetChanged {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
             } => Some((
                 Party {
                     id: *source_id,
