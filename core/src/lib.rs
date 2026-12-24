@@ -40,13 +40,12 @@ pub use effects::{
     NewTargetInfo,
 };
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
-pub use encounter::summary::{EncounterHistory, EncounterSummary};
-pub use encounter::{CombatEncounter, OverlayHealthEntry, PhaseType};
+pub use encounter::summary::EncounterSummary;
+pub use encounter::{OverlayHealthEntry, PhaseType};
 pub use engine::{Effects, Encounters, Engine, Step};
 pub use game_data::*;
 pub use live::{Game, Live};
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};
-pub use signal_processor::{EventProcessor, GameSignal};
-pub use state::SessionCache;
+pub use signal_processor::GameSignal;
 pub use timers::{ActiveTimer, TimerDefinition, TimerKey, TimerManager, TimerTrigger};

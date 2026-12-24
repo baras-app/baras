@@ -492,8 +492,7 @@ impl Engine {
         self.fights().iter().rfind(|fight| fight.encounter_id == encounter_id)
     }
 
-    #[doc(hidden)]
-    pub fn cache(&self) -> &SessionCache {
+    pub(crate) fn cache(&self) -> &SessionCache {
         &self.cache
     }
 
