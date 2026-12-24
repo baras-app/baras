@@ -913,14 +913,18 @@ dependencies = [
 name = "baras-validate"
 version = "0.1.0"
 dependencies = [
+ "arrow",
  "baras-core",
  "baras-types",
  "chrono",
  "clap",
  "encoding_rs",
  "image-webp",
+ "libc",
+ "parquet",
  "serde",
  "serde_json",
+ "tokio",
  "toml 1.2.3+spec-1.1.0",
 ]
 

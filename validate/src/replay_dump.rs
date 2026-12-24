@@ -64,7 +64,7 @@ pub fn run(args: ReplayArgs) -> Result<(), Error> {
         &["--summary-only"],
     )?;
     let loader = definition_loader(&definitions)?;
-    let local_player_id = Some(parsed.player.entity_id).filter(|_| !parsed.player.name.is_empty());
+    let local_player_id = (!parsed.player.name.is_empty()).then_some(parsed.player.entity_id);
 
     let mut pulls = Vec::with_capacity(parsed.encounters.len());
     for summary in &parsed.encounters {
