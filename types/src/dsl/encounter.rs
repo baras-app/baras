@@ -218,7 +218,7 @@ impl BossEncounterDefinition {
             .any(|c| c.uses_timer_time_remaining())
     }
 
-    /// Transitive closure over timer chains from phase, counter and victory triggers and `TimerTimeRemaining`
+    /// Transitive closure over timer chains and movers from phase, counter, shield and victory triggers and `TimerTimeRemaining`
     /// conditions
     pub fn phase_relevant_timer_ids(&self) -> std::collections::HashSet<String> {
         use std::collections::HashSet;
@@ -244,6 +244,11 @@ impl BossEncounterDefinition {
             vt.collect_timer_refs(&mut relevant);
         }
 
+        for shield in self.entities.iter().flat_map(|e| &e.shields) {
+            shield.start_trigger.collect_timer_refs(&mut relevant);
+            shield.end_trigger.collect_timer_refs(&mut relevant);
+        }
+
         for phase in &self.phases {
             for cond in &phase.conditions {
                 Self::collect_condition_timer_refs(cond, &mut relevant);
@@ -261,6 +266,9 @@ impl BossEncounterDefinition {
             let mut new_refs: HashSet<String> = HashSet::new();
 
             for timer in &self.timers {
+                if timer.moves_timer.iter().any(|id| relevant.contains(id)) {
+                    new_refs.insert(timer.id.clone());
+                }
                 if relevant.contains(&timer.id) {
                     timer.trigger.collect_timer_refs(&mut new_refs);
                     if let Some(ref cancel) = timer.cancel_trigger {

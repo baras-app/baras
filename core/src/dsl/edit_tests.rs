@@ -79,3 +79,55 @@ fn only_an_entry_with_nothing_left_in_it_is_bare() {
     notes.notes = Some("stack left".into());
     assert!(!is_bare_boss_entry(&notes), "a boss-level edit is kept");
 }
+
+#[test]
+fn timers_behind_a_mover_or_a_shield_count_as_phase_relevant() {
+    let boss: BossEncounterDefinition = toml::from_str(
+        r#"
+id = "b"
+name = "B"
+
+[[entities]]
+name = "B"
+ids = [1]
+[[entities.shields]]
+label = "Shield"
+start_trigger = { type = "timer_expires", timer_id = "shield_up" }
+end_trigger = { type = "combat_end" }
+
+[[counters]]
+id = "c"
+name = "C"
+increment_on = { type = "timer_expires", timer_id = "moved" }
+
+[[timer]]
+id = "moved"
+name = "Moved"
+trigger = { type = "combat_start" }
+duration_secs = 10.0
+
+[[timer]]
+id = "mover"
+name = "Mover"
+trigger = { type = "combat_start" }
+duration_secs = 5.0
+moves_timer = ["moved"]
+
+[[timer]]
+id = "shield_up"
+name = "Shield"
+trigger = { type = "combat_start" }
+duration_secs = 5.0
+
+[[timer]]
+id = "unrelated"
+name = "Unrelated"
+trigger = { type = "combat_start" }
+duration_secs = 5.0
+"#,
+    )
+    .unwrap();
+    let mut ids: Vec<_> = boss.phase_relevant_timer_ids().into_iter().collect();
+    ids.sort();
+    assert_eq!(ids, ["moved", "mover", "shield_up"]);
+}
