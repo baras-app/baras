@@ -45,7 +45,7 @@ fn live_data(
     class_discipline: Option<String>,
 ) -> Option<CombatData> {
     let player_entity_id = cache.player.id;
-    let now = session.interpolated_game_time();
+    let now = session.interpolated_game_time().or(session.last_event_time)?;
     let encounter_count = cache
         .encounters()
         .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
@@ -90,26 +90,21 @@ fn live_data(
     };
 
     // Game-clock anchored so the sliding window stays in sync with the display timer
-    let incoming_damage: Vec<IncomingDamageRow> = now
-        .or(session.last_event_time)
-        .map(|now| {
-            encounter
-                .metrics
-                .incoming_damage
-                .snapshot(now)
-                .into_iter()
-                .filter_map(|(id, rate, total)| {
-                    let name = encounter.roster.get_entity_name(id)?;
-                    Some(IncomingDamageRow {
-                        entity_id: id,
-                        name: resolve(name).to_string(),
-                        rate,
-                        total,
-                    })
-                })
-                .collect()
+    let incoming_damage: Vec<IncomingDamageRow> = encounter
+        .metrics
+        .incoming_damage
+        .snapshot(now)
+        .into_iter()
+        .filter_map(|(id, rate, total)| {
+            let name = encounter.roster.get_entity_name(id)?;
+            Some(IncomingDamageRow {
+                entity_id: id,
+                name: resolve(name).to_string(),
+                rate,
+                total,
+            })
         })
-        .unwrap_or_default();
+        .collect();
 
     let challenges = encounter
         .challenges
@@ -121,9 +116,7 @@ fn live_data(
             .active_boss_definition()
             .and_then(|def| def.phases.iter().find(|p| &p.id == phase_id).map(|p| p.name.clone()))
     });
-    let phase_time_secs = now
-        .or(session.last_event_time)
-        .map_or(0.0, |now| encounter.mechanics.phase_duration_secs(now));
+    let phase_time_secs = encounter.mechanics.phase_duration_secs(now);
 
     // The live round's medal count is the session's running value; a
     // finished one keeps the count frozen at its end
