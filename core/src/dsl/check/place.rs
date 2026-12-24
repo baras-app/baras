@@ -35,8 +35,8 @@ impl Place {
         }
         // Combat start and end are signalled after phases, counters, shields and victory had their turn
         match self {
-            Self::TimerStart => !matches!(trigger, T::CombatEnd | T::DamageDealt { .. } | T::BossHpAbove { .. }),
-            Self::TimerCancel => !matches!(trigger, T::BossHpAbove { .. }),
+            Self::TimerStart => !matches!(trigger, T::CombatEnd | T::DamageDealt { .. }),
+            Self::TimerCancel => true,
             Self::PhaseStart => !matches!(trigger, T::CombatEnd | T::Manual),
             Self::PhaseEnd | Self::CounterChange | Self::Shield => !matches!(
                 trigger,

@@ -69,9 +69,6 @@ impl<'a> TriggerCheck<'a> {
     fn instead(&self, trigger: &Trigger) -> &'static str {
         match (self.place, trigger) {
             (Place::TimerStart, Trigger::DamageDealt { .. }) => "; use `damage_taken` with a `source`",
-            (Place::TimerStart | Place::TimerCancel, Trigger::BossHpAbove { .. }) => {
-                "; start a phase with it and use `phase_entered`"
-            }
             (Place::CounterChange, Trigger::CombatStart) => "; use `initial_value`",
             (Place::Effect, Trigger::AnyOf { .. }) => "; list all ids in one trigger",
             _ => "",

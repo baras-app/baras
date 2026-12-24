@@ -218,6 +218,12 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
                     t.matches_boss_hp_below(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
                 });
             }
+            // After a wipe the reset heals the boss
+            if encounter.lifecycle.state == EncounterState::InCombat {
+                on_trigger(manager, encounter, K::BossHpAbove, *timestamp, |t| {
+                    t.matches_boss_hp_above(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
+                });
+            }
         }
         GameSignal::PhaseChanged {
             new_phase, timestamp, ..

@@ -366,7 +366,7 @@ A trigger in a place marked "no" loads without an error and never fires.
 | `damage_dealt` | **no** (2) | yes | yes | yes | yes | yes | no |
 | `threat_modified` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
-| `boss_hp_above` | **no** (2) | yes | yes | yes | yes | yes | no |
+| `boss_hp_above` | yes | yes | yes | yes | yes | yes | no |
 | `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
 | `target_set` | yes | avoid (3) | avoid (3) | avoid (3) | avoid (3) | yes | no |
 | `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
@@ -375,8 +375,7 @@ A trigger in a place marked "no" loads without an error and never fires.
 
 1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
    For a starting value, use `initial_value`.
-2. Use `damage_taken` with a `source` in place of `damage_dealt`. There is no replacement for `boss_hp_above` in a timer:
-   start a phase with it, and start the timer on the phase.
+2. Use `damage_taken` with a `source` in place of `damage_dealt`.
 3. The `selector` is not checked there, so it fires when *anyone* changes target.
 
 "Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`

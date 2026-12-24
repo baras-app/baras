@@ -1477,6 +1477,37 @@ fn started_timer_uses_preference_look() {
     assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
 }
 
+#[test]
+fn boss_hp_above_starts_and_cancels() {
+    let above = |hp_percent| TimerTrigger::BossHpAbove {
+        hp_percent,
+        selector: vec![],
+    };
+    let mut timer = make_timer("heal", "Heal Check", above(50.0), 30.0);
+    timer.cancel_trigger = Some(above(80.0));
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![timer]);
+    let start = now();
+    let enc = make_encounter(start, 1.0);
+    let mut running_after = |old_hp_percent, new_hp_percent| {
+        let signal = GameSignal::BossHpChanged {
+            entity_id: 1,
+            npc_id: 2,
+            entity_name: "Boss".to_string(),
+            current_hp: 1,
+            max_hp: 1,
+            old_hp_percent,
+            new_hp_percent,
+            timestamp: start,
+        };
+        manager.handle_signal(&signal, &enc);
+        manager.active_timers().iter().filter(|t| !t.is_dropped()).count()
+    };
+    assert_eq!(running_after(60.0, 40.0), 0);
+    assert_eq!(running_after(40.0, 55.0), 1);
+    assert_eq!(running_after(70.0, 85.0), 0);
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }
