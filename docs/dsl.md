@@ -94,6 +94,8 @@ Many mistakes don't stop a file from loading. A misspelled field is skipped, and
 - references to a phase, counter or timer that doesn't exist, and ids used twice
 - triggers that do nothing where they are used, and empty lists
 - fields that are ignored in a `_custom` file
+- numbers of seconds that can't be used: negative, `nan`, `inf` or above 1,000,000,000. Only `adjust_duration_secs` and the
+  `value` of `timer_time_remaining` may be negative
 
 For a `_custom` file it also says what was merged, for example `merged into grobthok: +1 counter`, and warns when the boss
 id is unknown. With `--log` it shows how often each item fired in that log. That is the best test there is: a phase that
@@ -140,7 +142,8 @@ Replacing is not merging: a field you leave out goes back to its default, not to
 a bundled timer, copy the whole timer. That also means later fixes to it don't reach you. For colors, sounds, text and
 which overlay a timer uses, set them in the app instead. It stores those apart from the definition.
 
-If your file cannot be read, all of it is skipped and the bundled definitions are used alone.
+If your file cannot be read, or one of its numbers can't be used, all of it is skipped and the bundled definitions are used
+alone. In Rust, `Encounters::problems()` and `Effects::problems()` list the files that were skipped and why.
 
 A file for an area BARAS doesn't have needs no `_custom`. Give it an `[area]` with the `area_id`. Only one file per `area_id` is
 used. In the app that is yours, so a file with a bundled area's id and no `_custom` in its name replaces the whole area.
@@ -153,7 +156,11 @@ In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with
 - To clear a bundled field, list it: `reset = ["color", "audio.file"]`.
 - `audio` is merged field by field. Every other field is replaced whole, lists included.
 
-An entry with a new id is a complete effect of your own. Code: `crates/baras-core/src/effects/user_overrides.rs`.
+An entry with a new id is a complete effect of your own. If the file has a mistake, none of it is used until you fix it. BARAS
+shows the error and does not change the file. An entry with a mistake in one of its fields is skipped alone.
+
+Other programs read `effects.toml` in the same way: `Effects::and_folder` in Rust, and `baras-cli --user-definitions` with the
+folder it is in. They never write to it. Code: `crates/baras-core/src/effects/user_overrides.rs`.
 
 ## Areas
 
