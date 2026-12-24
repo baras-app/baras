@@ -15,7 +15,7 @@ use baras_types::{
     TimerDisplay, TimerDisplayTarget,
 };
 
-use super::CueKind;
+use crate::cue::CueKind;
 use crate::dsl::LoadedBoss;
 use crate::encounter::EncounterState;
 use crate::engine::{Engine, Step};

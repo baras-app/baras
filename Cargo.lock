@@ -818,6 +818,8 @@ dependencies = [
  "baras-types",
  "chrono",
  "clap",
+ "hashbrown 0.17.2",
+ "memchr",
  "rayon",
  "serde",
  "serde_json",
