@@ -109,10 +109,9 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameS
     }
 
     let enc = cache.current_encounter_mut();
-    let holding_for_victory = enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered;
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
-    if event.effect.effect_id == effect_id::DAMAGE && !holding_for_victory {
+    if event.effect.effect_id == effect_id::DAMAGE {
         enc.lifecycle.last_damage_time = Some(timestamp);
     }
     (signals, true)
