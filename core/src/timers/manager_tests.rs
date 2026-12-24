@@ -1595,6 +1595,26 @@ fn a_branch_of_any_of_keeps_its_filters() {
     assert_eq!(started_by(1, 5), 2);
 }
 
+#[test]
+fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
+    let trigger = TimerTrigger::AnyOf {
+        conditions: vec![
+            TimerTrigger::TimeElapsed { secs: 60.0 },
+            TimerTrigger::TimeElapsed { secs: 30.0 },
+        ],
+    };
+    let mut manager = TimerManager::new();
+    manager.load_definitions(vec![make_timer("late", "Late", trigger, 20.0)]);
+    let start = now();
+    let started = GameSignal::CombatStarted {
+        timestamp: start + chrono::Duration::seconds(31),
+        encounter_id: 1,
+    };
+    manager.handle_signal(&started, &make_encounter(start, 31.0));
+    let started_at: Vec<_> = manager.active_timers().iter().map(|t| t.started_at).collect();
+    assert_eq!(started_at, [start + chrono::Duration::seconds(30)]);
+}
+
 fn idle() -> crate::encounter::CombatEncounter {
     crate::encounter::CombatEncounter::new(0)
 }

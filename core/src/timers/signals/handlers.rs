@@ -267,6 +267,14 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEn
     }
 }
 
+/// The earliest combat time any branch of the trigger waits for
+fn earliest_combat_time(trigger: &TimerTrigger) -> Option<f32> {
+    match trigger {
+        TimerTrigger::AnyOf { conditions } => conditions.iter().filter_map(earliest_combat_time).reduce(f32::min),
+        _ => trigger.combat_time_threshold(),
+    }
+}
+
 /// Called on every tick and signal; `start_timer` ignores already-active timers. Starts are backdated to
 /// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
 pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
@@ -292,7 +300,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager,
         .collect();
 
     for def in matching {
-        let threshold = def.trigger.combat_time_threshold().unwrap_or(0.0);
+        let threshold = earliest_combat_time(&def.trigger).unwrap_or(0.0);
         let start_ts = combat_start + chrono::Duration::milliseconds((threshold * 1000.0) as i64);
         manager.combat_time_started.insert(def.id.clone());
         manager.start_timer(&def, start_ts, None, None);
