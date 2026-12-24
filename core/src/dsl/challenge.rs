@@ -132,13 +132,19 @@ impl ChallengeConditionExt for ChallengeCondition {
             }
 
             ChallengeCondition::BossHpRange { min_hp, max_hp, npc_id } => {
-                let hp = if let Some(id) = npc_id {
-                    ctx.npcs.get(id).map(NpcInfo::hp_percent)
-                } else {
-                    ctx.npcs.values().next().map(NpcInfo::hp_percent)
+                // Without an id: the encounter's bosses. The dead ones count only once none is left, for the hits
+                // that land after the kill.
+                let candidates = || {
+                    ctx.npcs.values().filter(move |npc| match npc_id {
+                        Some(id) => npc.class_id == *id,
+                        None => ctx.boss_npc_ids.contains(&npc.class_id),
+                    })
                 };
-
-                hp.is_some_and(|h| min_hp.is_none_or(|min| h >= min) && max_hp.is_none_or(|max| h <= max))
+                let any_alive = candidates().any(|npc| !npc.is_dead);
+                candidates().filter(|npc| !any_alive || !npc.is_dead).any(|npc| {
+                    let hp = npc.hp_percent();
+                    min_hp.is_none_or(|min| hp >= min) && max_hp.is_none_or(|max| hp <= max)
+                })
             }
         }
     }
@@ -211,8 +217,9 @@ mod tests {
             ..Default::default()
         };
         state.npcs.insert(
-            1001,
+            1,
             NpcInfo {
+                class_id: 1001,
                 current_hp: 25,
                 max_hp: 100,
                 ..Default::default()
@@ -382,6 +389,17 @@ mod tests {
             npc_id: Some(1001),
         };
         assert!(!cond_above.matches(&ctx, &[], None, None, None, None));
+
+        let any_boss = ChallengeCondition::BossHpRange {
+            min_hp: None,
+            max_hp: Some(30.0),
+            npc_id: None,
+        };
+        assert!(any_boss.matches(&ctx, &[], None, None, None, None));
+
+        let mut only_add = test_state();
+        only_add.boss_npc_ids = vec![1002];
+        assert!(!any_boss.matches(&only_add.ctx(), &[], None, None, None, None));
     }
 
     #[test]
