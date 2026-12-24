@@ -7,5 +7,6 @@ mod reader;
 pub use combat_event::*;
 pub use dropped::DroppedLines;
 pub use error::ReaderError;
-pub use parser::LogParser;
+pub(crate) use parser::player_ids;
+pub use parser::{HiddenNames, HideNames, LogParser};
 pub use reader::Reader;

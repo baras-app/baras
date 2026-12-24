@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use baras_types::history::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
 use hashbrown::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
@@ -100,7 +102,16 @@ pub struct EncounterSummary {
     #[serde(default)]
     pub server: String,
     pub difficulty: Option<String>,
+    /// The name is in the game's language, this is not
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub difficulty_id: Option<i64>,
     pub boss_name: Option<String>,
+    /// Definition id; None without one (trash, world bosses)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boss_id: Option<String>,
+    /// As the fight closed; one that never changed is absent
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counters: BTreeMap<String, u32>,
     pub player_metrics: Vec<PlayerMetrics>,
     /// Area change
     pub is_phase_start: bool,
@@ -675,7 +686,15 @@ pub(crate) fn create_encounter_summary(
         area_id: area_id_for_classification,
         server: area.server.clone(),
         difficulty,
+        difficulty_id: Some(difficulty_id_for_classification).filter(|id| *id != 0),
         boss_name,
+        boss_id: encounter.active_boss_definition().map(|def| def.id.clone()),
+        counters: encounter
+            .mechanics
+            .counters
+            .iter()
+            .map(|(id, value)| (id.clone(), *value))
+            .collect(),
         raid_size: player_metrics.len() as u8,
         unexplained_deaths_are_stuck: encounter
             .active_boss_definition()

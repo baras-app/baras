@@ -9,8 +9,12 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
+mod names;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use names::player_ids;
+pub use names::{HiddenNames, HideNames};
 
 /// A first line this far from the filename time is across midnight from it (the filename clock has been seen an hour
 /// behind the lines).
@@ -54,6 +58,7 @@ pub struct LogParser {
     file_time: NaiveDateTime,
     /// The log's first line, dated
     anchor: OnceLock<NaiveDateTime>,
+    hidden_names: Option<HiddenNames>,
 }
 
 impl LogParser {
@@ -62,6 +67,14 @@ impl LogParser {
         Self {
             file_time: session_date,
             anchor: OnceLock::new(),
+            hidden_names: None,
+        }
+    }
+
+    pub fn with_hidden_names(self, names: HiddenNames) -> Self {
+        Self {
+            hidden_names: Some(names),
+            ..self
         }
     }
 
@@ -199,9 +212,15 @@ impl LogParser {
 
         let (name, class_id, log_id, entity_type) = LogParser::parse_entity_name_id(name_segment)?;
         let health = LogParser::parse_entity_health(health_segment)?;
+        let (name, log_id) = match &self.hidden_names {
+            Some(hidden) if entity_type == EntityType::Player => {
+                hidden.alias_of(log_id).unwrap_or_else(|| (intern(name), log_id))
+            }
+            _ => (intern(name), log_id),
+        };
 
         Some(Entity {
-            name: intern(name),
+            name,
             class_id,
             log_id,
             entity_type,
