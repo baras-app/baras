@@ -749,10 +749,10 @@ fn process_and_write_encounters(
     let mut now = events.first().map(|e| e.timestamp).unwrap_or_default();
     let mut writer = FastEncounterWriter::with_capacity(50_000);
     let mut current_encounter_idx: u32 = 0;
-    let mut pending_write = false;
     let output_dir = output_dir.to_path_buf();
 
     let mut incomplete_encounter_first_line: Option<u64> = None;
+    let mut rows_since_last_pull = false;
     let mut needs_timer_snapshot = false;
     let mut installed_area = 0;
 
@@ -842,26 +842,23 @@ fn process_and_write_encounters(
             incomplete_encounter_first_line = Some(event.line_number);
         }
 
-        // After timer processing, so phase state reflects timer-driven transitions
-        if was_accumulated && !summary_only {
-            writer.append_event(&event, &cache, current_encounter_idx);
-        }
-
-        for signal in &signals {
-            if let GameSignal::CombatEnded { .. } = signal {
-                pending_write = true;
-            }
-        }
-
-        if pending_write {
+        let ended = signals.iter().any(|s| matches!(s, GameSignal::CombatEnded { .. }));
+        if ended {
             if let Some(batch) = writer.take_batch() {
                 let filename = encounter_filename(current_encounter_idx);
                 let path = output_dir.join(&filename);
                 let _ = tx.send((batch, path));
-                current_encounter_idx += 1;
             }
-            pending_write = false;
+            current_encounter_idx += 1;
             incomplete_encounter_first_line = None;
+            rows_since_last_pull = false;
+        }
+
+        // After timer processing, so phase state reflects timer-driven transitions. A recorded line that ended a pull
+        // is the first of the next.
+        if was_accumulated && !summary_only {
+            writer.append_event(&event, &cache, current_encounter_idx);
+            rows_since_last_pull |= !ended;
         }
     }
 
@@ -870,7 +867,8 @@ fn process_and_write_encounters(
         let filename = encounter_filename(current_encounter_idx);
         let path = output_dir.join(&filename);
         let _ = tx.send((batch, path));
-    } else {
+    }
+    if !rows_since_last_pull {
         incomplete_encounter_first_line = None;
     }
 
