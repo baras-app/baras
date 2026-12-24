@@ -52,20 +52,12 @@ impl EffectTracker {
                 continue;
             }
 
-            if !def.matches_discipline(self.local_player_discipline.as_ref()) {
-                continue;
-            }
-
-            if !self.source_ok(&ctx, def, source_info) {
+            if !self.matches_filters(&ctx, def, source_info, target_info) {
                 continue;
             }
 
             if def.is_alert {
                 self.cues.push(alerts::instant(def, timestamp, names, 1));
-                continue;
-            }
-
-            if !self.target_ok(&ctx, def, target_info) {
                 continue;
             }
 
@@ -151,7 +143,7 @@ impl EffectTracker {
         target_npc_id: i64,
         timestamp: NaiveDateTime,
         encounter: &crate::encounter::CombatEncounter,
-        trigger_check: fn(&EffectDefinition) -> bool,
+        trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {
         let ability_name_str = crate::context::resolve(ability_name);
 

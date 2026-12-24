@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use crate::combat_log::EntityType;
 use crate::context::IStr;
-use crate::dsl::{EntityDefinition, EntityFilter, EntityFilterMatching};
+use crate::dsl::triggers::matches_position_constraints;
+use crate::dsl::{EntityDefinition, EntityFilter, EntityFilterMatching, Trigger};
 use crate::encounter::{CombatEncounter, PvpFactionMap};
 
 #[derive(Debug, Clone, Copy)]
@@ -16,6 +17,7 @@ pub(super) struct EntityInfo {
 }
 
 pub(super) struct FilterCtx<'a> {
+    encounter: &'a CombatEncounter,
     entities: &'a [EntityDefinition],
     boss_ids: Arc<HashSet<i64>>,
     pvp_factions: Option<&'a PvpFactionMap>,
@@ -26,6 +28,7 @@ pub(super) struct FilterCtx<'a> {
 impl<'a> FilterCtx<'a> {
     pub fn new(encounter: &'a CombatEncounter, local_player_id: Option<i64>, current_target_id: Option<i64>) -> Self {
         Self {
+            encounter,
             entities: Self::entities(encounter),
             boss_ids: encounter.roster.boss_entity_ids(),
             pvp_factions: encounter.pvp_faction_context(),
@@ -40,6 +43,11 @@ impl<'a> FilterCtx<'a> {
             .active_boss_idx()
             .and_then(|idx| encounter.boss_definitions().get(idx))
             .map_or(&[], |def| def.entities.as_slice())
+    }
+
+    pub fn in_position(&self, trigger: &Trigger, source_id: i64, target_id: i64) -> bool {
+        let position = |id| self.encounter.roster.entity_position(id);
+        matches_position_constraints(trigger.position_constraints(), position(source_id), position(target_id))
     }
 
     pub fn matches(&self, filter: &EntityFilter, e: EntityInfo) -> bool {

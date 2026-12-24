@@ -134,7 +134,6 @@ impl<'a> TriggerCheck<'a> {
         };
         let (skips_source, skips_target, skips_position, why) = match self.place {
             Place::Shield => (true, true, true, ""),
-            Place::Effect => (false, false, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
             _ => (false, false, false, ""),
         };
@@ -146,12 +145,6 @@ impl<'a> TriggerCheck<'a> {
         }
         if position && skips_position {
             ignore("position", why);
-        }
-        if let Trigger::DamageTaken { mitigation, .. } = trigger
-            && self.place == Place::Effect
-            && !mitigation.is_empty()
-        {
-            ignore("mitigation", "");
         }
         if let Trigger::TargetSet { selector, .. } = trigger
             && !selector.is_empty()

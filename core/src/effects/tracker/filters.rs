@@ -68,6 +68,7 @@ impl EffectTracker {
         def.matches_discipline(self.local_player_discipline.as_ref())
             && self.source_ok(ctx, def, source)
             && self.target_ok(ctx, def, target)
+            && ctx.in_position(&def.trigger, source.id, target.id)
     }
 
     // ═══════════════════════════════════════════════════════════════════════════

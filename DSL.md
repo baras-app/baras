@@ -583,7 +583,6 @@ color = [38, 181, 81, 255]
 
 **Trigger.** One of `effect_applied`, `effect_removed`, `ability_cast`, `damage_taken` or `healing_taken`. Nothing else works
 here, `any_of` included. List several ids in one trigger instead. An empty list never fires, for `damage_taken` too.
-`mitigation` and `position` are not checked.
 
 **Who.** Besides `source` and `target`:
 
@@ -631,8 +630,8 @@ It is on by default for the DoT tracker.
 `track_uptime_after_first` (only once it was seen).
 
 **Alerts and sound.** `is_alert` (no effect is tracked, only an alert), `alert_on`, `alert_text`, `alert_countdown_secs` and
-`audio`, as for timers. Differences: `on_apply` and `on_expire` show nothing without `alert_text`, and an alert on
-`ability_cast` does not check `target`. Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
+`audio`, as for timers. The difference: `on_apply` and `on_expire` show nothing without `alert_text`.
+Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
 
 ### Modifiers
 
