@@ -6,6 +6,8 @@
 mod challenge;
 #[cfg(test)]
 mod challenge_tests;
+#[cfg(test)]
+mod disk_tests;
 mod legacy;
 mod record;
 mod trash;
