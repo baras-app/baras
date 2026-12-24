@@ -16,6 +16,7 @@ mod loader;
 mod phase;
 mod placeholders;
 pub(crate) mod seconds;
+mod skipped;
 mod timer_prefs_migration;
 pub mod triggers;
 mod version;
@@ -34,6 +35,7 @@ pub use loaded_boss::LoadedBoss;
 pub use loader::*;
 pub use phase::*;
 pub use placeholders::Placeholders;
+pub(crate) use skipped::skipped_overlays;
 pub use timer_prefs_migration::{
     MARKER as TIMER_PREFS_MARKER, Split, TimerMigrationReport, migrate_timer_preferences, split_timer,
 };
