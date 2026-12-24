@@ -8,7 +8,6 @@ use parquet::file::properties::WriterProperties;
 
 use super::columns::encounter_schema;
 use super::pull_rows::{LiveRows, PullRows};
-use super::row_context::RowContext;
 use super::{StorageError, encounter_filename};
 use crate::engine::{Engine, Step};
 
@@ -42,8 +41,7 @@ impl PullRecorder {
         if step.recorded
             && let Some(event) = &step.event
         {
-            let row = RowContext::of(event, engine.cache(), self.next_file);
-            self.rows.append(event, &row);
+            self.rows.append(event, self.next_file, &engine.event_context(event));
         }
         finished
     }

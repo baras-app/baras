@@ -119,10 +119,10 @@ fn setup(
     let (audio_tx, audio_rx) = create_audio_channel();
     app.handle().manage(audio_tx.clone());
 
-    if let Err(e) = baras_core::storage::clear_data_dir() {
+    if let Err(e) = baras_core::session_folders::clear_data_dir() {
         tracing::error!(error = %e, "Failed to clear data directory");
     }
-    if let Err(e) = baras_core::storage::clear_compare_dir() {
+    if let Err(e) = baras_core::session_folders::clear_compare_dir() {
         tracing::error!(error = %e, "Failed to clear compare directory");
     }
 

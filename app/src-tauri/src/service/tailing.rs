@@ -38,7 +38,7 @@ impl CombatService {
             .and_then(|f| f.to_str())
             .unwrap_or("unknown")
             .to_string();
-        let encounters_dir = baras_core::storage::encounters_dir(&session_id)
+        let encounters_dir = baras_core::session_folders::encounters_dir(&session_id)
             .unwrap_or_else(|_| std::env::temp_dir().join("baras-encounters"));
 
         let session = self.new_session(path.clone(), encounters_dir.clone(), live).await;
@@ -130,7 +130,7 @@ impl CombatService {
     // ─────────────────────────────────────────────────────────────────────────
 
     fn reset_for_new_file(&self) {
-        if let Err(e) = baras_core::storage::clear_data_dir() {
+        if let Err(e) = baras_core::session_folders::clear_data_dir() {
             warn!(error = %e, "Failed to clear data directory");
         }
 

@@ -18,6 +18,7 @@ pub mod paths;
 pub mod query;
 pub mod raid_detect;
 pub mod serde_defaults;
+pub mod session_folders;
 pub mod signal_processor;
 pub mod state;
 pub mod storage;

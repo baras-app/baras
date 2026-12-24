@@ -144,7 +144,7 @@ impl ServiceHandle {
         {
             return Ok(());
         }
-        let root = baras_core::storage::compare_dir()
+        let root = baras_core::session_folders::compare_dir()
             .map(|d| d.join(side.dir_name()))
             .map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;

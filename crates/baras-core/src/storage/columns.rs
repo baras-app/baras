@@ -8,10 +8,10 @@ use arrow::datatypes::{DataType, Field, Schema, SchemaRef, TimeUnit};
 use arrow::error::ArrowError;
 use arrow::record_batch::RecordBatch;
 
-use super::row_context::RowContext;
 use super::shield_column::ShieldColumn;
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
+use crate::engine::EventContext;
 
 static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
     Arc::new(Schema::new(vec![
@@ -258,7 +258,7 @@ impl Columns {
     }
 
     #[inline]
-    pub fn append(&mut self, event: &CombatEvent, row: &RowContext<'_>) {
+    pub fn append(&mut self, event: &CombatEvent, encounter_idx: u32, context: &EventContext<'_>) {
         self.timestamp
             .append_value(event.timestamp.and_utc().timestamp_millis());
         self.line_number.append_value(event.line_number);
@@ -281,7 +281,7 @@ impl Columns {
         self.target_class_id.append_value(event.target_entity.class_id);
         self.target_entity_type
             .append_value(entity_type_str(&event.target_entity.entity_type));
-        self.target_is_boss.append_value(row.target_is_boss);
+        self.target_is_boss.append_value(context.target_is_boss);
         self.target_hp.append_value(event.target_entity.health.0);
         self.target_max_hp.append_value(event.target_entity.health.1);
         let tgt_pos = event.target_entity.position;
@@ -314,14 +314,14 @@ impl Columns {
         self.charges.append_value(event.details.charges);
         self.resource_amount.append_value(event.details.resource_amount);
 
-        self.encounter_idx.append_value(row.encounter_idx);
-        self.combat_time_secs.append_option(row.combat_time_secs);
-        self.phase_id.append_option(row.phase_id);
-        self.phase_name.append_option(row.phase_name);
-        self.area_name.append_value(row.area_name);
-        self.boss_name.append_option(row.boss_name);
-        self.difficulty.append_option(row.difficulty);
-        self.shield_credits.append(row.shield_credits);
+        self.encounter_idx.append_value(encounter_idx);
+        self.combat_time_secs.append_option(context.combat_time_secs);
+        self.phase_id.append_option(context.phase_id);
+        self.phase_name.append_option(context.phase_name);
+        self.area_name.append_value(context.area_name);
+        self.boss_name.append_option(context.boss_name);
+        self.difficulty.append_option(context.difficulty);
+        self.shield_credits.append(context.shield_credits);
     }
 
     pub fn take_batch(&mut self) -> Result<RecordBatch, ArrowError> {

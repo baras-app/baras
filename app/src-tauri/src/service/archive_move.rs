@@ -54,7 +54,7 @@ pub async fn change_folder(
     }
     let from = archive_path();
     let to = new.as_deref().map_or_else(default_archive_path, PathBuf::from);
-    let data_dir = baras_core::storage::data_dir().map_err(|e| e.to_string())?;
+    let data_dir = baras_core::session_folders::data_dir().map_err(|e| e.to_string())?;
     validate_archive_dir(&to, &from, &log_dir, &data_dir)?;
     let _busy = Busy::take(&shared.archive_busy)?;
 

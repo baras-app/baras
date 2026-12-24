@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use arrow::record_batch::RecordBatch;
 
 use super::columns::Columns;
-use super::row_context::RowContext;
 use crate::combat_log::CombatEvent;
+use crate::engine::EventContext;
 
 /// Arrow counts the bytes of a text column in an i32, and every row repeats names from the log. A multiple of Parquet's
 /// write batch (1,024), so where a long pull is split does not show in its file.
@@ -46,8 +46,8 @@ impl PullRows {
         }
     }
 
-    pub fn append(&mut self, event: &CombatEvent, row: &RowContext<'_>) {
-        self.open.append(event, row);
+    pub fn append(&mut self, event: &CombatEvent, encounter_idx: u32, context: &EventContext<'_>) {
+        self.open.append(event, encounter_idx, context);
         if self.open.len() >= self.chunk_rows {
             self.seal();
         }
@@ -111,8 +111,7 @@ mod tests {
             effect: Default::default(),
             details: Default::default(),
         };
-        let row = |shield_credits| RowContext {
-            encounter_idx: 0,
+        let context = |shield_credits| EventContext {
             combat_time_secs: None,
             phase_id: None,
             phase_name: None,
@@ -130,9 +129,9 @@ mod tests {
         };
 
         let mut rows = PullRows::new(Some(2));
-        rows.append(&event(Some(position)), &row(&credits));
-        rows.append(&event(None), &row(&[]));
-        rows.append(&event(None), &row(&credits));
+        rows.append(&event(Some(position)), 0, &context(&credits));
+        rows.append(&event(None), 0, &context(&[]));
+        rows.append(&event(None), 0, &context(&credits));
         assert_eq!((rows.sealed.len(), rows.open.len()), (1, 1));
         let open = rows.live().open.expect("the third row");
         let batches = rows.take();

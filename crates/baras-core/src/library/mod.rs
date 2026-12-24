@@ -25,7 +25,7 @@ pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 use crate::context::{DirectoryIndex, FileAreaEntry, FileAreaIndex, LogAreaCache, parse_log_filename};
 use crate::game_data::{Difficulty, is_pvp_area};
 use crate::history::{AreaCatalog, DUMMY_GROUP, LibraryMeta, LogFacts, PullIndex, history_file_for};
-use crate::storage::data_dir;
+use crate::session_folders::data_dir;
 
 /// None when nothing has looked at it yet. The history's list wins over the `LogAreaCache` scan; only
 /// defined areas and PvP maps count, plus any recorded visit (a resumed log has no `AreaEntered` for it).
