@@ -1,0 +1,360 @@
+# BARAS output format
+
+BARAS reads the combat logs of Star Wars: The Old Republic. `baras-cli` runs its engine on a log and writes files any
+language can read: Parquet for the events, JSON for the fights. You need no Rust and no parser of your own.
+
+> **Status:** `check` and `schema` work. `parse` and `cut` accept their options but stop with "not available yet" until
+> the engine's event loop is split out. `live` is not there yet either. `killing_blow` is always `null` for now.
+
+## Quick start
+
+```sh
+baras-cli parse combat_2026-01-26_20_00_00_123456.txt --out out
+duckdb < examples/queries.sql
+```
+
+```python
+import duckdb, json
+
+summary = json.load(open("out/summary.json", encoding="utf-8"))
+for fight in summary["fights"]:
+    print(fight["name"], fight["result"], fight["duration_ms"] / 1000)
+
+fight = summary["fights"][0]
+print(duckdb.sql(f"""
+    SELECT source_name, SUM(dmg_amount) AS damage
+    FROM 'out/{fight["parquet_file"]}'
+    WHERE source_entity_type = 'Player' AND source_id <> target_id AND combat_time_secs IS NOT NULL
+    GROUP BY source_id, source_name ORDER BY damage DESC
+"""))
+```
+
+[examples/queries.sql](examples/queries.sql) has damage per player, healing with shields, a death recap and an ability
+breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log |
+| `cut <log> --pull <n> --out <file or folder>` | Writes one pull as a log of its own |
+| `check <file or folder>` | Reports mistakes in definition files |
+| `schema encounter` or `schema effect` | Prints the JSON Schema of a definition file, for editor completion |
+
+Options of `parse` and `cut`:
+
+| Option | Meaning |
+| --- | --- |
+| `--definitions <folder>` | Boss and effect definitions. Default: the `definitions` folder beside the program |
+| `--user-definitions <folder>` | Your own, merged over the others |
+| `--date <date>` | When a renamed log was started, see [Dates](#dates) |
+| `--names hide` or `--names hide-others` | Replaces player names, see [Hiding names](#hiding-names) |
+
+Options of `parse` only:
+
+| Option | Meaning |
+| --- | --- |
+| `--with events,fights,signals` | What to write. Default: `events,fights` |
+| `--threads <n>` | Default: one per core |
+| `--max-bytes <n>` | Refuses larger logs. For servers that take uploads |
+
+The program never reads the BARAS app's settings. It exits with 0 when everything worked, 1 when something failed and
+2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
+
+### Dates
+
+Lines in a combat log carry a time of day and no date. The date comes from the first of these that applies:
+
+1. `--date`: a day (`2026-01-26`), or a day and time (`2026-01-26T20:15:00`). It is the day the log was **started**.
+2. The game's stamp, `combat_YYYY-MM-DD_HH_MM_SS_ffffff`, anywhere in the file name. `combat_… (1).txt` and
+   `raid night combat_….txt` both work.
+3. Otherwise it is an error that asks for `--date`. The file's modified time is never used.
+
+A time earlier than the log's first line is the next day. `--date` with a folder is an error.
+
+### Cutting a pull
+
+`cut` copies the lines as they are in the file: the pull and the 5 seconds after it, the line that entered the area,
+and the last discipline line of each player in the pull that has none inside it. The result parses alone.
+
+`--pull` is the `encounter_id` from `summary.json`. The cut log numbers its own pulls from the start again. If `--out`
+is an existing folder, the file gets the name the game would have given it, with the start of the pull. An existing
+file is never overwritten.
+
+If you entered the area 12 hours or more before the pull, the cut log can come out a day off. Pass `--date` with it.
+
+### Hiding names
+
+`--names hide` turns players into `Player 1`, `Player 2` and so on, in the order they appear in the log. The character
+id becomes the same number, because an id identifies a player too. A player keeps the number through the whole log, and
+`parse` and `cut` agree on it. `--names hide-others` leaves the player who logged as is, and hides everyone if the log
+does not say who that is.
+
+Companions keep their own name and never show their owner. Dates, times, server, gear and disciplines are not hidden,
+so someone who was there can still recognize the fight.
+
+## Files
+
+| File | Written with | Content |
+| --- | --- | --- |
+| `summary.json` | `fights` | One object: the log and its fights |
+| `0004.parquet` | `events` | Every event of the fight with `encounter_id` 4 |
+| `signals.ndjson` | `signals` | What happened, one JSON object per line |
+
+Always take the Parquet name from `parquet_file` in `summary.json`. Ids can have gaps.
+
+### summary.json
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | Goes up when a field is renamed, removed or changes meaning. New fields do not raise it, so ignore what you do not know |
+| `engine_version` | Version of the program |
+| `definitions_hash` | SHA-256 over the definition files. Same version and hash = same rules: parse again when either changes |
+| `player` | `id` and `name` of the player who logged, or `null` |
+| `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
+| `unparsed_lines` | Lines the parser rejected. More than a handful means the game changed its log format |
+| `fights` | In log order |
+
+Each fight:
+
+| Field | Meaning |
+| --- | --- |
+| `encounter_id` | Number within this log |
+| `parquet_file` | `null` when events were not written |
+| `name` | For display, such as `Coratanni - 2` |
+| `kind` | `operation`, `flashpoint`, `pvp`, `dummy` or `open_world` |
+| `boss_id`, `boss_name` | From the definitions, always English. `boss_id` is `null` for trash and bosses without a definition |
+| `difficulty_id`, `difficulty` | See [difficulties](#difficulties). The name is in the game's language |
+| `area_id`, `area_name` | The name is in the game's language. `0` is unknown |
+| `server` | The game's server code, such as `he3000` |
+| `start`, `end` | Local time in whole seconds, no time zone |
+| `duration_ms` | Exact. Divide by this, not by `end` - `start` |
+| `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
+| `partial` | The log is missing part of the fight |
+| `players` | Totals per player, below. Companions are not in it |
+| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`, `killing_blow` (`source_name`, `ability_id`, `ability_name`, `amount`) |
+| `phases` | `id` and `at_secs`, in the order they were entered |
+| `furthest_phase` | The latest one in the boss's own order |
+| `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
+| `counters` | Final values, by counter id. One that never changed is missing |
+| `challenges` | `name`, `metric`, `value`, `duration_secs`, `per_second`, `players` |
+
+Each player, with totals over the whole fight:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name` | Character id and name. The id stays the same between logs |
+| `discipline`, `class`, `role` | English. `role` is `tank`, `healer` or `dps`. `null` when unknown |
+| `item_rating` | Since game version 8.0, else `null` |
+| `team` | PvP only: `friendly` or `enemy`, seen from the player who logged |
+| `damage`, `damage_effective`, `damage_boss` | Damage to anyone but themselves. `damage_boss` is the part of `damage` that hit bosses |
+| `healing`, `healing_effective` | Both include `shielding` |
+| `shielding` | Damage absorbed by shields this player put on others or themselves |
+| `healing_received`, `healing_received_effective` | Heals only, no shields |
+| `damage_taken`, `damage_taken_effective` | Includes damage they did to themselves |
+| `threat` | Running total that never drops below 0, so not a plain sum of the `threat` column |
+| `interrupts` | Times an interrupt ability was used, whether or not it stopped a cast |
+| `actions_per_minute` | Ability activations per minute |
+| `damage_crit_pct`, `healing_crit_pct` | 0-100, of landed hits and heals |
+
+There are no per-second fields: `dps = damage * 1000 / duration_ms`.
+
+### signals.ndjson
+
+Every line has a `type` and `t`, the local time with milliseconds. `pull` is the `encounter_id` of the fight and is
+left out when there is none. A death on the run back or in the seconds after a fight has no `pull`.
+
+```json
+{"type":"boss_hp_changed","entity_id":5320000112163,"npc_id":3273941900591104,"name":"Dread Master Bestia","percent":50,"hp":9564605,"max_hp":19129210,"t":"2026-01-26T20:14:03.512","pull":4}
+```
+
+| `type` | Fields | Has a `pull` |
+| --- | --- | --- |
+| `combat_started` | `encounter_id` | always |
+| `combat_ended` | `encounter_id`, `success` | always |
+| `boss_detected` | `boss_id`, `boss_name`, `npc_id` | if inside the fight |
+| `boss_hp_changed` | `entity_id`, `npc_id`, `name`, `percent`, `hp`, `max_hp` | if inside the fight |
+| `phase_changed` | `boss_id`, `from`, `to` | if inside the fight |
+| `phase_ended` | `phase` | if inside the fight |
+| `counter_changed` | `counter`, `from`, `to` | if inside the fight |
+| `entity_death` | `entity_id`, `name`, `kind`, `npc_id`, `killer_id` | if inside the fight |
+| `entity_revived` | `entity_id`, `kind`, `npc_id` | if inside the fight |
+| `area_entered` | `area_id`, `area_name`, `difficulty_id`, `difficulty` | never |
+| `instance_reset` | `run_started` | never |
+| `local_player` | `id`, `name` | never |
+| `discipline_changed` | `player_id`, `discipline_id`, `discipline`, `class` | never |
+
+- `percent` is rounded up and sent once per whole percent: 50 is the moment "below 50%" becomes true, 0 is dead.
+- `kind` is `player`, `npc`, `companion` or `unknown`.
+- `combat_ended` has the time the fight ended, which can be earlier than lines before it. Sort by `t` if you need order.
+
+## Parquet columns
+
+One row per log line, in log order. Types are Arrow's. Only the columns marked *null* can be null: elsewhere "nothing"
+is `0` or an empty string.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `timestamp` | timestamp (ms) | Local time, no time zone |
+| `line_number` | uint64 | Line in the log, from 1. Use it to order rows with the same time |
+| `source_id` | int64 | Who did it. One NPC or companion that was summoned, or one character |
+| `source_name` | string | NPC names are in the game's language |
+| `source_class_id` | int64 | Kind of NPC or companion, the same in every log. `0` for players |
+| `source_entity_type` | string | `Player`, `Npc`, `Companion` or empty |
+| `source_hp`, `source_max_hp` | int32 | Health, as the line has it |
+| `source_x`, `source_y`, `source_z` | float32, *null* | Position, in the game's map units |
+| `source_facing` | float32, *null* | Direction in degrees. Can be below 0 or above 360 |
+| `target_id`, `target_name`, `target_class_id`, `target_entity_type` | as source | Who it was done to. Same as the source for actions on oneself |
+| `target_is_boss` | bool | The target is one of the fight's bosses |
+| `target_hp`, `target_max_hp` | int32 | Health, as the line has it |
+| `target_x`, `target_y`, `target_z`, `target_facing` | float32, *null* | As source |
+| `ability_id`, `ability_name` | int64, string | The ability behind the event. The name is in the game's language |
+| `effect_type_id`, `effect_type_name` | int64, string | What kind of line it is, see [ids](#line-kinds) |
+| `effect_id`, `effect_name` | int64, string | What happened: damage, a heal, a death, or the buff or debuff |
+| `dmg_amount` | int32 | Damage before absorbs. `0` when the attack missed |
+| `dmg_effective` | int32 | Damage that counted. Equal to `dmg_amount` when the log gives no other number |
+| `dmg_absorbed` | int32 | Damage absorbed |
+| `dmg_type_id`, `dmg_type` | int64, string | See [damage types](#damage-types). `0` when the log has none |
+| `is_crit` | bool | Critical hit or critical heal |
+| `is_reflect` | bool | Reflected damage |
+| `defense_type_id` | int64 | Why an attack did not land in full, see [avoidance](#avoidance). `0` for a plain hit |
+| `heal_amount` | int32 | The whole heal |
+| `heal_effective` | int32 | The part that was not overheal |
+| `threat` | float32 | Threat from this event. Can be negative |
+| `charges` | int32 | Stacks, on lines that apply or change them |
+| `resource_amount` | float32 | Depends on the line: resource spent or restored, fall damage, item rating on a discipline line, durability (0-1) on a durability line |
+| `encounter_idx` | uint32 | Same as `encounter_id` |
+| `combat_time_secs` | float32, *null* | Seconds into the fight. Null before combat, held at the end of the fight after it |
+| `phase_id`, `phase_name` | string, *null* | Boss phase, English |
+| `area_name` | string | In the game's language |
+| `boss_name` | string, *null* | From the definitions, English. Null until the boss is recognized |
+| `difficulty` | string, *null* | In the game's language |
+| `shield_credits` | list, *null* | Whose shields absorbed this hit: structs of `effect_id`, `source_id` and `amount` |
+
+## Ids
+
+Names depend on the language of the player's game, ids do not. Filter and group by id.
+
+### Rows you will want
+
+| You want | Filter |
+| --- | --- |
+| Damage | `effect_id = 836045448945501` |
+| Heals | `effect_id = 836045448945500` |
+| Deaths | `effect_id = 836045448945493`. The target died, the source killed it |
+| Fall damage | `effect_id = 836045448945484` |
+| Revives | `effect_id = 836045448945494` |
+| Ability uses | `effect_id = 836045448945479` |
+| Interrupted casts | `effect_id = 836045448945482` |
+| Canceled casts | `effect_id = 836045448945481` |
+| Taunts | `effect_id = 836045448945488` |
+| Target changes | `effect_id = 836045448953668` (set) and `836045448953669` (cleared) |
+| Enter and exit combat | `effect_id = 836045448945489` and `836045448945490`. Logged only for the player who logs |
+
+### Line kinds
+
+| `effect_type_id` | Kind |
+| --- | --- |
+| 836045448945472 | Event: the ids above other than damage and heals |
+| 836045448945477 | An effect was applied. Damage and heals are this kind too |
+| 836045448945478 | An effect was removed |
+| 836045448953666 | Stacks of an effect changed |
+| 836045448945473 | Resource spent |
+| 836045448945476 | Resource restored |
+| 836045448953664 | Area entered |
+| 836045448953665 | Discipline changed |
+| -1 | Average durability. The log has no id for it, this one is ours |
+
+### Damage types
+
+| `dmg_type_id` | Type |
+| --- | --- |
+| 836045448940873 | Kinetic |
+| 836045448940874 | Energy |
+| 836045448940875 | Elemental |
+| 836045448940876 | Internal |
+
+### Avoidance
+
+| `defense_type_id` | Meaning | Did it land? |
+| --- | --- | --- |
+| 836045448945502 | Miss | no |
+| 836045448945503 | Parry | no |
+| 836045448945505 | Dodge | no |
+| 836045448945507 | Resist | no |
+| 836045448945508 | Deflect | no |
+| 836045448945506 | Immune | usually not |
+| 836045448953649 | Reflected away | no |
+| 836045448945509 | Shield roll (tanks) | yes, reduced |
+| 836045448945510 | Cover | no |
+| 836045448945511 | Absorbed | yes |
+
+### Difficulties
+
+| `difficulty_id` | Difficulty |
+| --- | --- |
+| 836045448953651 | 8 players, Story |
+| 836045448953652 | 8 players, Veteran |
+| 836045448953655 | 8 players, Master |
+| 836045448953653 | 16 players, Story |
+| 836045448953654 | 16 players, Veteran |
+| 836045448953656 | 16 players, Master |
+| 836045448953658 | 4 players, Story |
+| 836045448953657 | 4 players, Veteran |
+| 836045448953659 | 4 players, Master |
+
+## Traps
+
+**Rows outside the fight.** A file also has lines from before the pull, and a few seconds from after it. Before combat
+`combat_time_secs` is null: add `combat_time_secs IS NOT NULL` to every total, or heals before the pull count. Rows
+after the end keep the time of the end and do count in the totals of `summary.json`.
+
+**Duration.** Divide by `duration_ms` from `summary.json`, or by `MAX(combat_time_secs)`. The time between the first and
+last row is longer than the fight.
+
+**Gross and effective damage.** DPS in BARAS is `dmg_amount`. `dmg_effective` is the log's own second number and
+is lower when part of the hit was absorbed or did not count, for example on a target that was already dead. It can be 1
+higher than `dmg_amount` through rounding. Pick one and say which.
+
+**Self damage.** Some abilities hurt their user. Leave out `source_id = target_id` for damage done, keep it for damage
+taken.
+
+**Attacks that did not land** are damage rows with `dmg_amount = 0` and a `defense_type_id`. They do not change a sum,
+but they do change `COUNT(*)` and `AVG`. Count hits with `dmg_amount > 0`.
+
+**Absorbed damage has two sources.** A shield someone cast absorbs part of `dmg_amount`, and `shield_credits` says
+whose it was. A tank's own shield roll (`836045448945509`) has its absorbed part *outside* `dmg_amount`, and that part
+is nobody's healing. So never add up `dmg_absorbed` as healing: use `shield_credits`.
+
+**Shields are healing that is not in the heal rows.** Without them some healers look far too low. When several shields
+are up the log does not say which one absorbed a hit, so the split between casters is worked out by the engine.
+
+**Overheal** is `heal_amount - heal_effective`.
+
+**Falls** have the player as the *source*, no target, and the damage in `resource_amount`. They are not damage rows.
+
+**The killing hit can come after the death.** Look a few seconds past the death row, as the example does. A death
+the engine only saw as 0 health is in `summary.json` but has no death row.
+
+**Companions are separate.** They have their own `source_id` and type `Companion`, and nothing says who owns them.
+Filter on `source_entity_type = 'Player'` or their damage appears beside the players'.
+
+**Group by id, show the name.** Different NPCs share a name, and one NPC type has a new `source_id` every time it
+appears. Use `source_class_id` for the type.
+
+**Health on a row can be old,** mostly for the source. Do not rebuild a boss's health from it: use `boss_hp_changed`.
+
+**Removed effects** can have the affected player as the source instead of the one who cast it.
+
+**Discipline rows** have `effect_id = 0`, because the game's class ids do not fit in an int64. Take the discipline from
+`players` in `summary.json` or from the `discipline_changed` signal.
+
+**No time zone.** Times are the clock of the computer that logged. `new Date("2026-01-26T20:00:00")` in JavaScript reads
+them as the time zone of whoever looks at your page. Two players' logs of the same pull can also differ by seconds.
+
+**64-bit integers.** Many JavaScript Parquet readers return `BigInt` for ids. Every id seen so far also fits in a
+normal number, so `Number(id)` is fine.
+
+**Encoding.** The game writes its logs in Windows-1252, not UTF-8. This matters only if you read or edit the log
+yourself: `open(path, encoding="cp1252")`. Everything `baras-cli` writes is UTF-8, except a cut log, which stays as the
+game wrote it.
