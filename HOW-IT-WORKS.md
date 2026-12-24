@@ -117,7 +117,8 @@ many bosses. The rules are in `core/src/encounter/lifecycle/` (`pve.rs`, `tick.r
 What breaks it, and what the engine does:
 
 - **Combat drops for a moment and comes back.** One kill would become two fights. The engine waits 3 seconds on a boss
-  and 1 second on trash. An `EnterCombat` in that window continues the fight.
+  and 1 second on trash. An `EnterCombat` in that window continues the fight, and once the window has passed its
+  challenges carry on too.
 - **Deaths and damage land just after `ExitCombat`.** The last death would be missing. Events in the window still count,
   but they don't make the fight longer.
 - **`ExitCombat` never comes.** The fight would run for minutes. 60 seconds without damage ends it, and the end is set

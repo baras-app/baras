@@ -261,6 +261,14 @@ fn open_grace_window(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     exit_combat(enc, exit_time);
 }
 
+/// Combat went on past the window, so the exit was a fake one. After a victory only the chest is left to fight.
+fn forget_corrected_exit(enc: &mut CombatEncounter) {
+    enc.lifecycle.grace_exit = None;
+    if !enc.lifecycle.victory_triggered {
+        enc.challenges.resume();
+    }
+}
+
 fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     enc.lifecycle.exit_combat_time = Some(exit_time);
     enc.lifecycle.state = EncounterState::PostCombat { exit_time };

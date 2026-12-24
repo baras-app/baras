@@ -6,7 +6,9 @@ use chrono::NaiveDateTime;
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-use super::{EncounterState, EndReason, due_timeout, end_combat, open_grace_window, within_grace_window};
+use super::{
+    EncounterState, EndReason, due_timeout, end_combat, forget_corrected_exit, open_grace_window, within_grace_window,
+};
 
 /// `now` is the interpolated game time, never the system clock (it can differ from SWTOR's timestamps by tens of
 /// seconds).
@@ -31,7 +33,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                 end_combat(cache, &mut signals, exit_time, reason);
             } else if grace_over {
                 // A fake exit was corrected by an EnterCombat (Kephess case)
-                cache.current_encounter_mut().lifecycle.grace_exit = None;
+                forget_corrected_exit(cache.current_encounter_mut());
             } else if let Some(revive_time) = enc.revives.ooc_revive_time
                 && enc.lifecycle.grace_exit.is_none()
             {

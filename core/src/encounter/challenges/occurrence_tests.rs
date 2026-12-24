@@ -197,6 +197,23 @@ fn no_window_opens_after_finalize() {
 }
 
 #[test]
+fn a_fight_that_goes_on_after_an_exit_keeps_its_window_and_clock() {
+    let mut t = tracker(def(vec![phase(&["A"])], true));
+    let mut s = State::default();
+    enter(&mut t, &mut s, "A", 10);
+    hit(&mut t, &s, 1, 10, 12);
+    t.finalize(at(20), 20.0);
+    t.resume();
+    hit(&mut t, &s, 1, 5, 25);
+    t.finalize(at(60), 60.0);
+
+    let v = t.snapshot().remove(0);
+    assert_eq!(v.duration_secs, 50.0);
+    assert_eq!(occurrence_values(&t), vec![15]);
+    assert_eq!(v.occurrences[0].end, Some(at(60)));
+}
+
+#[test]
 fn same_timestamp_open_close_keeps_sum() {
     let mut t = tracker(def(vec![counter_on()], true));
     let mut s = State::default();
