@@ -6,6 +6,8 @@ mod clock;
 mod definitions;
 mod encounter_part;
 mod fight;
+mod pvp;
+mod session;
 mod step;
 mod views;
 
@@ -38,7 +40,9 @@ pub use crate::context::{AlertText, Cue, CueKind, CueSource, GameTime};
 #[doc(hidden)]
 pub use checkpoint::Checkpoint;
 pub use definitions::{AreaLoader, DefinitionsError, Effects, Encounters, TimerScope};
-pub use fight::FightView;
+pub use fight::{EffectStacks, FightView, SeenPhase};
+pub use pvp::PvpView;
+pub use session::{AreaView, PlayerView};
 pub use step::{ClosedPull, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
@@ -440,7 +444,22 @@ impl Engine {
 
     /// The fight going on, or waiting out its grace window
     pub fn fight(&self) -> Option<FightView<'_>> {
-        FightView::new(&self.cache, self.now()?)
+        self.view(self.cache.current_encounter())
+            .filter(|_| self.cache.current_encounter().lifecycle.is_active())
+    }
+
+    /// The one going on, else the last one that ended. None right after `resume`, which only brings back `fights`
+    pub fn latest_fight(&self) -> Option<FightView<'_>> {
+        self.view(self.cache.last_combat_encounter()?)
+    }
+
+    fn view<'a>(&'a self, encounter: &'a CombatEncounter) -> Option<FightView<'a>> {
+        Some(FightView::new(
+            &self.cache,
+            encounter,
+            self.now()?,
+            self.last_line_at()?,
+        ))
     }
 
     pub fn boss_timers(&self) -> Vec<TimerBar> {

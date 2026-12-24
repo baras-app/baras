@@ -1,15 +1,19 @@
+use baras_types::PvpFaction;
+
 use crate::combat_log::EntityType;
-use crate::context::{IStr, resolve};
 use crate::encounter::PlayerGear;
 use crate::game_data::Discipline;
 
 use super::PlayerMetrics;
 
+/// What a player, companion or NPC did in a fight. Per second = over the fight's `duration_ms`
 #[derive(Debug, Clone)]
 pub struct EntityMetrics {
     pub entity_id: i64,
-    pub name: IStr,
+    pub name: &'static str,
     pub entity_type: EntityType,
+    /// Some only in PvP, for players
+    pub pvp_faction: Option<PvpFaction>,
     pub discipline: Option<Discipline>,
     pub discipline_name: Option<String>,
     pub class_name: Option<String>,
@@ -48,13 +52,27 @@ pub struct EntityMetrics {
     pub tps: i32,
     pub total_threat: i64,
     pub interrupt_casts: u32,
+
+    // ─── Counts behind the percentages ──────────────────────────────────────
+    pub actions: u32,
+    pub hits: u32,
+    pub crit_hits: u32,
+    pub heals: u32,
+    pub crit_heals: u32,
+    pub total_damage_absorbed: i64,
+    /// Hits and those defended
+    pub attacks_received: u32,
+    pub hits_received: u32,
+    /// Dodged, parried, resisted, deflected or missed
+    pub attacks_defended: u32,
+    pub hits_shielded: u32,
 }
 
 impl EntityMetrics {
     pub fn to_player_metrics(&self) -> PlayerMetrics {
         PlayerMetrics {
             entity_id: self.entity_id,
-            name: resolve(self.name).to_string(),
+            name: self.name.to_string(),
             discipline: self.discipline,
             discipline_name: self.discipline_name.clone(),
             class_name: self.class_name.clone(),
@@ -93,9 +111,7 @@ impl EntityMetrics {
             total_shield_absorbed: self.total_shield_absorbed,
             apm: self.apm,
             interrupt_casts: self.interrupt_casts,
-
-            // Annotated by the service in PvP encounters
-            pvp_faction: None,
+            pvp_faction: self.pvp_faction,
         }
     }
 }

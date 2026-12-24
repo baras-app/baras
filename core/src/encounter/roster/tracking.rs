@@ -227,7 +227,7 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
             }
 
             let pending_target = enc.roster.pending_npc_targets.remove(&entity.log_id).unwrap_or(0);
-            enc.roster.npcs.entry(entity.log_id).or_insert_with(|| NpcInfo {
+            let npc = enc.roster.npcs.entry(entity.log_id).or_insert_with(|| NpcInfo {
                 name: entity.name,
                 entity_type: entity.entity_type,
                 log_id: entity.log_id,
@@ -239,6 +239,7 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
                 current_target_id: pending_target,
                 ..Default::default()
             });
+            npc.last_seen_at = Some(timestamp);
         }
         _ => {}
     }

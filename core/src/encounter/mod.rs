@@ -14,15 +14,15 @@ use std::sync::Arc;
 use crate::dsl::{AreaBosses, LoadedBoss};
 use crate::game_data::PvpAreaKind;
 
-pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue};
+pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue, LiveChallenge};
 pub use identification::Identification;
 pub use lifecycle::{EncounterState, Lifecycle};
 pub(crate) use mechanics::MechanicsState;
 pub use metrics::MetricsState;
 pub use pvp::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome, PvpScore, PvpState};
 pub use revives::ReviveTracker;
-pub use roster::{ActiveShield, OverlayHealthEntry, PlayerGear, PlayerInfo, Roster};
-pub use shielding::{ShieldCredit, ShieldTracker};
+pub use roster::{ActiveShield, NpcState, OverlayHealthEntry, PlayerGear, PlayerInfo, PlayerState, Roster, Target};
+pub use shielding::{AbsorbShield, ShieldCredit, ShieldTracker};
 
 #[derive(Debug, Clone)]
 pub struct CombatEncounter {

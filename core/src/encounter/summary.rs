@@ -1,12 +1,14 @@
 use std::collections::BTreeMap;
 
 use baras_types::history::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
+use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::CombatEncounter;
 use super::PhaseType;
 use super::PvpOutcome;
+use super::challenges::ChallengeValue;
 use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
 use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
@@ -43,6 +45,50 @@ pub struct ChallengeSummary {
 }
 
 impl ChallengeSummary {
+    /// A window still open is cut off at `now`
+    pub(super) fn of(
+        encounter: &CombatEncounter,
+        val: ChallengeValue,
+        difficulty_id: i64,
+        now: Option<NaiveDateTime>,
+    ) -> Self {
+        let name_of = |entity_id: i64| {
+            encounter
+                .roster
+                .players
+                .get(&entity_id)
+                .map(|p| resolve(p.name).to_string())
+                .unwrap_or_else(|| format!("Player {}", entity_id))
+        };
+        // Parsely rates a challenge on the boss's top tier only: lower tiers keep it unrated
+        let top_tier = encounter
+            .active_boss_definition()
+            .zip(Difficulty::from_difficulty_id(difficulty_id))
+            .is_some_and(|(def, d)| d.is_top_tier_of(&def.difficulties));
+        let def = encounter.challenges.definitions().iter().find(|d| d.id == val.id);
+        let duration_secs = val.duration_secs.max(1.0);
+        Self {
+            metric: def
+                .map(|d| format!("{:?}", d.metric))
+                .unwrap_or_else(|| format!("{:?}", val.columns)),
+            personal_best: def.is_none_or(|d| d.personal_best),
+            parsely: def.and_then(|d| d.parsely.clone()).filter(|_| top_tier),
+            total_value: val.value,
+            event_count: val.event_count,
+            duration_secs,
+            per_second: rate(val.value, duration_secs),
+            by_player: player_summaries(&val.by_player, val.value, duration_secs, name_of),
+            occurrences: val
+                .occurrences
+                .iter()
+                .map(|o| ChallengeOccurrenceSummary::new(o, now, name_of))
+                .collect(),
+            columns: format!("{:?}", val.columns),
+            color: val.color,
+            name: val.name,
+        }
+    }
+
     /// Unknown names fall back to the default
     pub fn columns(&self) -> ChallengeColumns {
         match self.columns.as_str() {
@@ -159,12 +205,6 @@ pub struct EncounterSummary {
     pub partial: bool,
 }
 
-/// "Tatooine - 3"
-pub fn open_world_name(area_name: &str, count: u32) -> String {
-    let area = if area_name.is_empty() { "Open World" } else { area_name };
-    format!("{area} - {count}")
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct EncounterHistory {
     summaries: Vec<EncounterSummary>,
@@ -225,54 +265,59 @@ impl EncounterHistory {
         Self { summaries, counts }
     }
 
-    pub(crate) fn generate_name(
-        &mut self,
+    /// What the next fight of its kind is called: "Brontes - 3", "Raid Trash 4", "Tatooine - 3"
+    pub(crate) fn next_name(
+        &self,
         encounter_type: PhaseType,
         boss_name: Option<&str>,
         area_id: i64,
         area_name: &str,
     ) -> String {
+        let before = match boss_name {
+            Some(name) => self.counts.bosses.get(name).copied().unwrap_or(0),
+            None => self.counts.trash,
+        };
+        let count = before + 1;
         match (encounter_type, boss_name) {
-            (_, Some(name)) => {
-                let count = self.counts.bosses.entry(name.to_string()).or_insert(0);
-                *count += 1;
-                format!("{} - {}", name, count)
-            }
-            (PhaseType::Raid, None) => {
-                self.counts.trash += 1;
-                format!("Raid Trash {}", self.counts.trash)
-            }
-            (PhaseType::Flashpoint, None) => {
-                self.counts.trash += 1;
-                format!("Flashpoint Trash {}", self.counts.trash)
-            }
-            (PhaseType::DummyParse, None) => {
-                self.counts.trash += 1;
-                format!("Dummy Parse {}", self.counts.trash)
-            }
-            (PhaseType::PvP, None) => {
-                self.counts.trash += 1;
-                format!("{} - {}", pvp_match_label(area_id), self.counts.trash)
-            }
-            (PhaseType::OpenWorld, None) => {
-                self.counts.trash += 1;
-                open_world_name(area_name, self.counts.trash)
-            }
+            (_, Some(name)) => format!("{name} - {count}"),
+            (PhaseType::Raid, None) => format!("Raid Trash {count}"),
+            (PhaseType::Flashpoint, None) => format!("Flashpoint Trash {count}"),
+            (PhaseType::DummyParse, None) => format!("Dummy Parse {count}"),
+            (PhaseType::PvP, None) => format!("{} - {count}", pvp_match_label(area_id)),
+            (PhaseType::OpenWorld, None) if area_name.is_empty() => format!("Open World - {count}"),
+            (PhaseType::OpenWorld, None) => format!("{area_name} - {count}"),
         }
     }
 
-    /// For live overlay display before the encounter is finalized.
-    pub fn peek_pull_count(&self, boss_name: &str) -> u32 {
-        self.counts.bosses.get(boss_name).copied().unwrap_or(0) + 1
-    }
-
-    pub fn peek_trash_count(&self) -> u32 {
-        self.counts.trash + 1
+    fn count(&mut self, boss_name: Option<&str>) {
+        match boss_name {
+            Some(name) => *self.counts.bosses.entry(name.to_string()).or_insert(0) += 1,
+            None => self.counts.trash += 1,
+        }
     }
 }
 
-/// By difficulty ID, with training dummy override
-pub fn classify_encounter(
+/// The active definition's name first, so that non-boss trigger entities name the fight too
+pub(crate) fn boss_name<'a>(encounter: &'a CombatEncounter, boss_info: Option<&'static BossInfo>) -> Option<&'a str> {
+    encounter
+        .active_boss_definition()
+        .map(|def| def.name.as_str())
+        .or(boss_info.map(|info| info.boss))
+}
+
+/// In entry order with combat seconds, without those entered in the grace window
+pub(crate) fn phases_seen(encounter: &CombatEncounter) -> impl Iterator<Item = &(String, f32)> {
+    let lifecycle = &encounter.lifecycle;
+    let exit_secs = lifecycle.exit_combat_time.map(|t| lifecycle.combat_secs_at(t));
+    encounter
+        .mechanics
+        .phases_seen
+        .iter()
+        .filter(move |(_, secs)| exit_secs.is_none_or(|exit| *secs <= exit))
+}
+
+/// By difficulty ID, with training dummy override. The boss is a hardcoded one, only for a fight with a boss NPC
+pub(crate) fn classify_encounter(
     encounter: &CombatEncounter,
     area_id: i64,
     difficulty_id: i64,
@@ -403,30 +448,18 @@ pub(crate) fn create_encounter_summary(
                 .is_some_and(|t| crate::game_data::is_live_patch(&t.format("%Y-%m-%dT%H:%M").to_string()))
         });
 
-    // Prefer the active definition, so non-boss trigger entities classify the encounter
-    let boss_name = encounter
-        .active_boss_definition()
-        .map(|def| def.name.clone())
-        .or_else(|| {
-            // Only fall back to hardcoded data if a boss NPC was actually seen
-            if encounter.roster.npcs.values().any(|v| v.is_boss) {
-                boss_info.map(|b| b.boss.to_string())
-            } else {
-                None
-            }
-        });
-
-    let display_name = history.generate_name(
+    let boss_name = boss_name(encounter, boss_info).map(str::to_string);
+    let display_name = history.next_name(
         encounter_type,
         boss_name.as_deref(),
         area_id_for_classification,
         &encounter_area_name,
     );
+    history.count(boss_name.as_deref());
 
     let combat_start = encounter.lifecycle.enter_combat_time;
-    let is_pvp = is_pvp_area(area_id_for_classification);
     let player_metrics: Vec<PlayerMetrics> =
-        super::metrics::calculate_entity_metrics(encounter, player_disciplines, end_time)
+        super::metrics::calculate_entity_metrics(encounter, player_disciplines, local_player_id, end_time)
             .unwrap_or_default()
             .into_iter()
             .filter(|m| {
@@ -440,14 +473,7 @@ pub(crate) fn create_encounter_summary(
                     .get(&m.entity_id)
                     .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
             })
-            .map(|m| {
-                let mut pm = m.to_player_metrics();
-                // Drives the friendly/enemy overlay split when this summary hydrates CombatData
-                if is_pvp {
-                    pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, local_player_id);
-                }
-                pm
-            })
+            .map(|m| m.to_player_metrics())
             .collect();
 
     let duration_seconds = encounter.lifecycle.duration_seconds(end_time).unwrap_or(0);
@@ -497,49 +523,12 @@ pub(crate) fn create_encounter_summary(
         .collect();
     npc_names.sort();
 
-    // Parsely rates a challenge on the boss's top tier only: lower tiers keep it unrated
-    let challenge_defs = encounter.challenges.definitions();
-    let top_tier = encounter
-        .active_boss_definition()
-        .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
-        .is_some_and(|(def, d)| d.is_top_tier_of(&def.difficulties));
     let challenges: Vec<ChallengeSummary> = encounter
         .challenges
         .snapshot()
         .into_iter()
         .filter(|val| val.event_count > 0)
-        .map(|val| {
-            let challenge_duration = val.duration_secs.max(1.0);
-            let name_of = |entity_id: i64| {
-                encounter
-                    .roster
-                    .players
-                    .get(&entity_id)
-                    .map(|p| resolve(p.name).to_string())
-                    .unwrap_or_else(|| format!("Player {}", entity_id))
-            };
-            let def = challenge_defs.iter().find(|d| d.id == val.id);
-            ChallengeSummary {
-                name: val.name,
-                metric: def
-                    .map(|d| format!("{:?}", d.metric))
-                    .unwrap_or_else(|| format!("{:?}", val.columns)),
-                personal_best: def.is_none_or(|d| d.personal_best),
-                parsely: def.and_then(|d| d.parsely.clone()).filter(|_| top_tier),
-                total_value: val.value,
-                event_count: val.event_count,
-                duration_secs: challenge_duration,
-                per_second: rate(val.value, challenge_duration),
-                by_player: player_summaries(&val.by_player, val.value, challenge_duration, name_of),
-                occurrences: val
-                    .occurrences
-                    .iter()
-                    .map(|o| ChallengeOccurrenceSummary::new(o, name_of))
-                    .collect(),
-                columns: format!("{:?}", val.columns),
-                color: val.color,
-            }
-        })
+        .map(|val| ChallengeSummary::of(encounter, val, difficulty_id_for_classification, None))
         .collect();
 
     let progress = encounter.active_boss_definition().map(|def| {
@@ -571,18 +560,7 @@ pub(crate) fn create_encounter_summary(
                 dead: n.is_dead || n.current_hp <= 0,
             })
             .collect();
-        // Without those entered in the grace window
-        let exit_secs = encounter
-            .lifecycle
-            .exit_combat_time
-            .map(|t| encounter.lifecycle.combat_secs_at(t));
-        let phases_seen: Vec<(String, f32)> = encounter
-            .mechanics
-            .phases_seen
-            .iter()
-            .filter(|(_, secs)| exit_secs.is_none_or(|exit| *secs <= exit))
-            .cloned()
-            .collect();
+        let phases_seen: Vec<(String, f32)> = phases_seen(encounter).cloned().collect();
         // Furthest phase by definition order (phases can regress on a reset)
         let phase_reached = phases_seen
             .iter()
@@ -599,19 +577,6 @@ pub(crate) fn create_encounter_summary(
             phases_seen,
         }
     });
-    let deaths: Vec<PullDeath> = super::roster::pull_deaths(encounter)
-        .map(|&(entity_id, secs, killer)| PullDeath {
-            entity_id,
-            name: encounter
-                .roster
-                .players
-                .get(&entity_id)
-                .map(|p| resolve(p.name).to_string())
-                .unwrap_or_default(),
-            secs,
-            killer,
-        })
-        .collect();
     let success = super::lifecycle::determine_success(encounter);
     let partial = encounter.lifecycle.exit_combat_time.is_none();
     // A boss back at full HP after being damaged is a reset even without the single-instance detection firing
@@ -687,7 +652,7 @@ pub(crate) fn create_encounter_summary(
         parsely_rating,
         dummy_hp: encounter.roster.training_dummies().map(|npc| npc.max_hp as i64).max(),
         progress,
-        deaths,
+        deaths: super::roster::death_list(encounter),
         end_reason,
         partial,
     })
