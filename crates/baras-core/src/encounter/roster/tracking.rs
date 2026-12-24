@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use arrow::array::ArrowNativeTypeOp;
 use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
@@ -180,7 +179,7 @@ pub fn track_event_entities(enc: &mut CombatEncounter, event: &CombatEvent) {
 fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: NaiveDateTime) {
     // Don't register zero health entities. A known player at 0 HP is still an observation (the killing blow): record
     // it so their last-seen HP reads dead until next seen alive.
-    if entity.health.0.is_zero() {
+    if entity.health.0 == 0 {
         if entity.entity_type == EntityType::Player
             && let Some(p) = enc.roster.players.get_mut(&entity.log_id)
         {
