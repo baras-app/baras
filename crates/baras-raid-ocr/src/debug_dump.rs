@@ -8,24 +8,18 @@ use std::path::{Path, PathBuf};
 use crate::analysis::{Band, BandKind, PreparedCrop};
 use baras_overlay::capture::CapturedImage;
 
-/// `<config>/baras/ocr-debug/`
-fn dump_root() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|d| d.join("ocr-debug"))
-}
-
-/// `<config>/baras/ocr-debug/<timestamp>/`
-fn session_dir() -> Option<PathBuf> {
+/// `<root>/<timestamp>/`
+fn session_dir(root: &Path) -> Option<PathBuf> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S%.3f").to_string();
-    let dir = dump_root()?.join(stamp);
+    let dir = root.join(stamp);
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
 }
 
 /// Counts the dump about to be written; checked only when dumping, so leaving the option on is free.
-fn prune(max_dumps: u32) {
+fn prune(root: &Path, max_dumps: u32) {
     let keep = max_dumps.saturating_sub(1) as usize;
-    let Some(root) = dump_root() else { return };
-    let Ok(entries) = std::fs::read_dir(&root) else {
+    let Ok(entries) = std::fs::read_dir(root) else {
         return;
     };
     // Timestamped names sort oldest-first.
@@ -52,9 +46,10 @@ pub struct DebugDump {
 }
 
 impl DebugDump {
-    pub fn new(slot_count: usize, max_dumps: u32) -> Option<Self> {
-        prune(max_dumps);
-        let dir = session_dir()?;
+    /// In a new folder of `root`, which keeps the newest `max_dumps`
+    pub fn new(root: &Path, slot_count: usize, max_dumps: u32) -> Option<Self> {
+        prune(root, max_dumps);
+        let dir = session_dir(root)?;
         let mut notes = String::new();
         let _ = writeln!(notes, "BARAS raid OCR debug dump");
         let _ = writeln!(

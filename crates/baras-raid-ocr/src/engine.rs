@@ -1,7 +1,7 @@
 //! Recognition treats the whole crop as one line, so it can never answer "no text here";
 //! detection narrows the crop first.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -59,39 +59,36 @@ impl std::fmt::Display for OcrError {
 
 impl std::error::Error for OcrError {}
 
-fn models_dir() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|p| p.join("models"))
-}
+const RECOGNITION_MODEL: &str = "text-recognition.rten";
+const DETECTION_MODEL: &str = "text-detection.rten";
 
-pub fn model_path() -> Option<PathBuf> {
-    models_dir().map(|d| d.join("text-recognition.rten"))
-}
-
-pub fn detection_model_path() -> Option<PathBuf> {
-    models_dir().map(|d| d.join("text-detection.rten"))
-}
-
-pub fn model_is_present() -> bool {
-    [model_path(), detection_model_path()]
+pub fn model_is_present(models_dir: &Path) -> bool {
+    [RECOGNITION_MODEL, DETECTION_MODEL]
         .iter()
-        .all(|p| p.as_ref().is_some_and(|p| p.exists()))
+        .all(|name| models_dir.join(name).exists())
 }
 
-pub async fn ensure_model() -> Result<(), OcrError> {
-    let recognition = model_path().ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
-    let detection = detection_model_path().ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
+/// Before anything is read: the engine loads its models from `models_dir`
+pub async fn ensure_model(models_dir: &Path) -> Result<(), OcrError> {
+    let models_dir = MODELS_DIR.get_or_init(|| models_dir.to_path_buf());
 
     ensure_one(
-        &recognition,
+        &models_dir.join(RECOGNITION_MODEL),
         "recognition",
         RECOGNITION_MODEL_URLS,
         RECOGNITION_MODEL_SHA256,
     )
     .await?;
-    ensure_one(&detection, "detection", DETECTION_MODEL_URLS, DETECTION_MODEL_SHA256).await
+    ensure_one(
+        &models_dir.join(DETECTION_MODEL),
+        "detection",
+        DETECTION_MODEL_URLS,
+        DETECTION_MODEL_SHA256,
+    )
+    .await
 }
 
-async fn ensure_one(path: &std::path::Path, kind: &str, urls: &[&str], sha256: &str) -> Result<(), OcrError> {
+async fn ensure_one(path: &Path, kind: &str, urls: &[&str], sha256: &str) -> Result<(), OcrError> {
     // A cached file of plausible size is trusted: it was hash-checked before it was written.
     if let Ok(metadata) = std::fs::metadata(path)
         && metadata.len() >= MIN_MODEL_BYTES
@@ -176,10 +173,14 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
+static MODELS_DIR: OnceLock<PathBuf> = OnceLock::new();
 static ENGINE: OnceLock<Mutex<Option<Arc<OcrEngine>>>> = OnceLock::new();
 
-fn load(path: Option<PathBuf>, kind: &str) -> Result<Model, OcrError> {
-    let path = path.ok_or_else(|| OcrError::ModelUnavailable("no config directory".into()))?;
+fn load(name: &str, kind: &str) -> Result<Model, OcrError> {
+    let path = MODELS_DIR
+        .get()
+        .ok_or_else(|| OcrError::ModelUnavailable("no models directory".into()))?
+        .join(name);
     if !path.exists() {
         return Err(OcrError::ModelUnavailable(format!(
             "{kind} model has not been downloaded"
@@ -196,8 +197,8 @@ fn engine() -> Result<Arc<OcrEngine>, OcrError> {
         return Ok(existing.clone());
     }
 
-    let recognition = load(model_path(), "recognition")?;
-    let detection = load(detection_model_path(), "detection")?;
+    let recognition = load(RECOGNITION_MODEL, "recognition")?;
+    let detection = load(DETECTION_MODEL, "detection")?;
 
     let built = OcrEngine::new(OcrEngineParams {
         // Bands come from our own detection; this only narrows them.

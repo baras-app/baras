@@ -125,7 +125,10 @@ async fn process_registry_action(
 async fn request_capture_permission(service_handle: &ServiceHandle, overlay_state: &SharedOverlayState) {
     use baras_overlay::capture;
 
-    if capture::portal_required() && capture::has_portal_restore_token() && capture::enable_portal().await.is_ok() {
+    if capture::portal_required()
+        && let Some(token) = crate::paths::screen_capture_token().filter(|path| path.is_file())
+        && capture::enable_portal(Some(&token)).await.is_ok()
+    {
         let raid_tx = overlay_state
             .lock()
             .ok()
@@ -247,11 +250,17 @@ async fn detect_raid_names(
 
     // The first press ever downloads the models; without a word about it,
     // the wait reads as a hang and the failure as a broken feature.
-    let downloading = !baras_raid_ocr::engine::model_is_present();
+    let Some(config_dir) = baras_core::paths::config_dir() else {
+        tracing::warn!("Raid name detection unavailable: no config directory");
+        let _ = result_tx.send("OCR unavailable: assign names manually".into());
+        return;
+    };
+    let models_dir = config_dir.join("models");
+    let downloading = !baras_raid_ocr::engine::model_is_present(&models_dir);
     if downloading {
         let _ = result_tx.send("Downloading OCR models (first run)...".into());
     }
-    if let Err(e) = baras_raid_ocr::engine::ensure_model().await {
+    if let Err(e) = baras_raid_ocr::engine::ensure_model(&models_dir).await {
         tracing::warn!("Raid name detection unavailable: {e}");
         let message = if downloading {
             "Model download failed: check connection and try again"
@@ -288,7 +297,7 @@ async fn detect_raid_names(
 
     let result = tokio::task::spawn_blocking(move || {
         let mut dump = dump_enabled
-            .then(|| baras_raid_ocr::DebugDump::new(slot_count, dump_max))
+            .then(|| baras_raid_ocr::DebugDump::new(&config_dir.join("ocr-debug"), slot_count, dump_max))
             .flatten();
         let read_started = std::time::Instant::now();
         let mut reading = baras_raid_ocr::observe_slots_dumping(&image, &slots, dump.as_mut());
