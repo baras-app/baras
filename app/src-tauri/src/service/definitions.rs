@@ -2,7 +2,6 @@ use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
-use baras_core::context::resolve;
 use baras_core::effects::UserEffects;
 use baras_core::engine::AreaLoader;
 use baras_core::timers::TimerPreferences;
@@ -123,11 +122,8 @@ impl CombatService {
         let player = self
             .shared
             .read_session(|session| {
-                let cache = session.cache();
-                let player = &cache.player;
-                cache
-                    .player_initialized
-                    .then(|| (player.discipline_name.clone(), resolve(player.name).to_string()))
+                let player = session.player().filter(|_| session.player_confirmed())?;
+                Some((player.discipline_name.to_string(), player.name.to_string()))
             })
             .await
             .flatten();
@@ -279,8 +275,8 @@ impl CombatService {
         // The new index, so a file created in the editor loads on its area's next entry
         session.reload_encounters(Some(self.definition_loader()));
 
-        let current_area = session.cache().current_area.area_id;
-        if let Some(bosses) = session.area_bosses(current_area) {
+        let area_id = session.area().map_or(0, |area| area.id);
+        if let Some(bosses) = session.area_bosses(area_id) {
             self.send_notes_from_bosses(bosses);
         }
     }

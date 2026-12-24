@@ -43,6 +43,24 @@ pub struct PlayerReport {
     pub healing_crit_pct: f32,
 }
 
+impl From<PvpFaction> for Team {
+    fn from(faction: PvpFaction) -> Self {
+        match faction {
+            PvpFaction::Friendly => Self::Friendly,
+            PvpFaction::Enemy => Self::Enemy,
+        }
+    }
+}
+
+pub(super) fn role_name(role: Role) -> String {
+    match role {
+        Role::Tank => "tank",
+        Role::Healer => "healer",
+        Role::Dps => "dps",
+    }
+    .to_string()
+}
+
 impl From<&PlayerMetrics> for PlayerReport {
     fn from(m: &PlayerMetrics) -> Self {
         Self {
@@ -50,19 +68,9 @@ impl From<&PlayerMetrics> for PlayerReport {
             name: m.name.clone(),
             discipline: m.discipline.map(|d| d.name().to_string()),
             class: m.discipline.map(|d| d.class().name().to_string()),
-            role: m.discipline.map(|d| {
-                match d.role() {
-                    Role::Tank => "tank",
-                    Role::Healer => "healer",
-                    Role::Dps => "dps",
-                }
-                .to_string()
-            }),
+            role: m.discipline.map(|d| role_name(d.role())),
             item_rating: m.item_rating,
-            team: m.pvp_faction.map(|f| match f {
-                PvpFaction::Friendly => Team::Friendly,
-                PvpFaction::Enemy => Team::Enemy,
-            }),
+            team: m.pvp_faction.map(Team::from),
             damage: m.total_damage,
             damage_effective: m.total_damage_effective,
             damage_boss: m.total_damage_boss,

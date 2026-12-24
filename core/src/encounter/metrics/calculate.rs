@@ -1,5 +1,6 @@
 use chrono::NaiveDateTime;
 
+use crate::context::resolve;
 use crate::encounter::CombatEncounter;
 use crate::encounter::roster::PlayerInfo;
 use crate::game_data::Discipline;
@@ -7,12 +8,13 @@ use crate::game_data::Discipline;
 use super::EntityMetrics;
 
 /// `now` is game time, the end of the fight while it is in progress: live, pass the time the overlay timer shows.
-pub fn calculate_entity_metrics(
+pub(crate) fn calculate_entity_metrics(
     enc: &CombatEncounter,
     player_disciplines: &hashbrown::HashMap<i64, PlayerInfo>,
+    local_player_id: i64,
     now: NaiveDateTime,
 ) -> Option<Vec<EntityMetrics>> {
-    use EntityMetrics;
+    let is_pvp = enc.is_pvp();
 
     let duration_ms = enc.lifecycle.duration_ms(now)?;
     if duration_ms <= 0 {
@@ -72,7 +74,10 @@ pub fn calculate_entity_metrics(
             Some(EntityMetrics {
                 entity_id: *id,
                 entity_type,
-                name,
+                name: resolve(name),
+                pvp_faction: is_pvp
+                    .then(|| enc.pvp.factions.faction_of(*id, local_player_id))
+                    .flatten(),
                 discipline,
                 discipline_name,
                 class_name,
@@ -120,6 +125,16 @@ pub fn calculate_entity_metrics(
                 interrupt_casts: acc.interrupt_casts,
                 tps: (acc.threat_generated * 1000.0 / duration_ms as f64) as i32,
                 total_threat: acc.threat_generated as i64,
+                actions: acc.actions,
+                hits: acc.damage_hit_count,
+                crit_hits: acc.damage_crit_count,
+                heals: acc.heal_count,
+                crit_heals: acc.heal_crit_count,
+                total_damage_absorbed: acc.damage_absorbed,
+                attacks_received: acc.attacks_received,
+                hits_received: acc.hits_received,
+                attacks_defended: acc.defense_count,
+                hits_shielded: acc.shield_roll_count,
             })
         })
         .collect();

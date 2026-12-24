@@ -8,7 +8,7 @@ use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, T
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
-use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, PhaseType};
+use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
 use crate::game_data::Difficulty;
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
@@ -378,10 +378,6 @@ impl SessionCache {
 
     pub(crate) fn is_in_grace_window(&self) -> bool {
         matches!(self.current.lifecycle.state, EncounterState::PostCombat { .. })
-    }
-
-    pub fn get_boss_health(&self) -> Vec<OverlayHealthEntry> {
-        crate::encounter::roster::boss_health(&self.current, &self.player_disciplines)
     }
 
     pub fn boss_definitions(&self) -> &[LoadedBoss] {

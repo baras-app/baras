@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
+use crate::context::GameTime;
 use crate::game_data::{base_ability_id, get_shield_info};
 
 /// Removed shields stay creditable this long
@@ -25,6 +26,19 @@ pub struct ShieldCredit {
     pub effect_id: i64,
     pub source_id: i64,
     pub amount: i64,
+}
+
+/// An absorb on somebody, as far as the log shows: what it still holds is an estimate
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AbsorbShield {
+    pub target_id: i64,
+    pub source_id: i64,
+    pub effect_id: i64,
+    pub applied_at: GameTime,
+    /// None = unlimited
+    pub remaining: Option<i64>,
+    /// Hits left, for one that counts them
+    pub charges: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -205,6 +219,22 @@ impl ShieldTracker {
             }
         }
         &self.credits
+    }
+
+    pub(crate) fn active(&self, at: NaiveDateTime) -> impl Iterator<Item = AbsorbShield> {
+        self.targets.iter().flat_map(move |(&target_id, shields)| {
+            shields
+                .iter()
+                .filter(move |s| s.removed_at.is_none() && s.is_live(at))
+                .map(move |s| AbsorbShield {
+                    target_id,
+                    source_id: s.source_id,
+                    effect_id: s.effect_id,
+                    applied_at: GameTime::from_log(s.applied_at),
+                    remaining: Some(s.remaining).filter(|left| *left != i64::MAX),
+                    charges: s.charges,
+                })
+        })
     }
 
     pub fn credits(&self) -> &[ShieldCredit] {

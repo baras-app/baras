@@ -3,7 +3,8 @@
 
 use chrono::NaiveDateTime;
 
-use super::{PlayerInfo, pull_deaths, set_entity_death, update_entity_hp};
+use super::deaths::pull_deaths;
+use super::{PlayerInfo, set_entity_death, update_entity_hp};
 use crate::combat_log::EntityType;
 use crate::encounter::{CombatEncounter, EncounterState};
 

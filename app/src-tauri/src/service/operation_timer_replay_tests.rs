@@ -6,7 +6,6 @@ use super::{OperationTimerDriver, detected_in};
 use crate::service::operation_timer::{Now, OperationTimerState};
 use baras_core::combat_log::LogParser;
 use baras_core::context::{ProfileContextTracker, parse_log_filename};
-use baras_core::encounter::CombatEncounter;
 use baras_core::{Encounters, Engine, GameSignal, Step};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
@@ -40,13 +39,13 @@ impl Replay {
 }
 
 impl Replay {
-    fn on_step(&mut self, step: &Step, encounter: &CombatEncounter) {
+    fn on_step(&mut self, step: &Step, engine: &Engine) {
         for (i, signal) in step.signals.iter().enumerate() {
-            self.on_signal(signal, encounter, detected_in(&step.signals[i..], encounter));
+            self.on_signal(signal, engine, detected_in(&step.signals[i..], engine.encounter_id()));
         }
     }
 
-    fn on_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter, fight: u64) {
+    fn on_signal(&mut self, signal: &GameSignal, engine: &Engine, fight: u64) {
         let now = self.now(signal.timestamp());
         let prev = self.kind();
         if let GameSignal::AreaEntered {
@@ -57,7 +56,7 @@ impl Replay {
         }
         let kind = self.kind();
         self.timer.tick(now);
-        if let Some(transition) = self.driver.forward(signal, encounter, fight, prev, kind, true) {
+        if let Some(transition) = self.driver.forward(signal, engine, fight, prev, kind, true) {
             self.timer.apply(transition, now);
         }
         self.last = Some(now);
@@ -82,7 +81,7 @@ fn replay_clock(log: &Path) -> Option<u64> {
     for (line, text) in String::from_utf8_lossy(&bytes).lines().enumerate() {
         if let Some(event) = parser.parse_line(line as u64, text) {
             let step = engine.push(event);
-            replay.on_step(&step, engine.cache().current_encounter());
+            replay.on_step(&step, &engine);
         }
     }
     Some(replay.timer.elapsed_secs(replay.last.expect("signals")))

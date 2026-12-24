@@ -19,28 +19,21 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
         return Vec::new();
     };
     let session = session.read().await;
-    let cache = session.cache();
     let Some(last_event) = session.last_line_at().map(GameTime::naive) else {
         return Vec::new();
     };
 
     // PvP rosters are match-specific. Players from before this area are not candidates.
-    let pvp_roster_started_at = shared
-        .pvp_ocr_roster_started_at
-        .locked()
-        .or(cache.current_area.entered_at);
-    let cutoff = candidate_cutoff(last_event, cache.current_area.area_id, pvp_roster_started_at);
+    let area = session.area();
+    let entered_at = area.as_ref().and_then(|area| area.entered_at).map(GameTime::naive);
+    let pvp_roster_started_at = shared.pvp_ocr_roster_started_at.locked().or(entered_at);
+    let cutoff = candidate_cutoff(last_event, area.map_or(0, |area| area.id), pvp_roster_started_at);
     let mut set = CandidateSet::new();
-    for player in cache.player_disciplines.values() {
-        if let Some(last_seen) = player.last_seen_at
+    for player in session.known_players() {
+        if let Some(last_seen) = player.last_seen_at.map(GameTime::naive)
             && last_seen >= cutoff
         {
-            set.observe_raw(
-                player.id,
-                baras_core::context::resolve(player.name),
-                (player.current_hp, player.max_hp),
-                last_seen,
-            );
+            set.observe_raw(player.id, player.name, (player.hp, player.max_hp), last_seen);
         }
     }
 

@@ -8,7 +8,7 @@ use baras_core::context::IStr;
 use baras_core::context::{ProfileContextTracker, resolve};
 use baras_core::game_data::effect_id::CONVERSATION;
 use baras_core::game_data::{Discipline, is_pvp_area};
-use baras_core::{CombatEncounter, GameSignal, Step};
+use baras_core::{Engine, GameSignal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{InstanceKind, OverlayType, ProfileContext};
 use chrono::NaiveDateTime;
@@ -50,14 +50,14 @@ impl AppSignals {
         }
     }
 
-    /// `encounter` is the current one after the step: once it ended a fight, the next
-    pub(super) fn on_step(&mut self, step: &Step, encounter: &CombatEncounter, out: &mut Vec<Outgoing>) {
+    /// `engine` is after the step
+    pub(super) fn on_step(&mut self, step: &Step, engine: &Engine, out: &mut Vec<Outgoing>) {
         for before in &step.before {
-            self.on_step(before, encounter, out);
+            self.on_step(before, engine, out);
         }
         for (i, signal) in step.signals.iter().enumerate() {
-            let fight = detected_in(&step.signals[i..], encounter);
-            self.on_signal(signal, encounter, fight, out);
+            let fight = detected_in(&step.signals[i..], engine.encounter_id());
+            self.on_signal(signal, engine, fight, out);
         }
     }
 
@@ -187,7 +187,7 @@ impl AppSignals {
     }
 
     /// `fight`: the id of the one going on at the signal
-    fn on_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter, fight: u64, out: &mut Vec<Outgoing>) {
+    fn on_signal(&mut self, signal: &GameSignal, engine: &Engine, fight: u64, out: &mut Vec<Outgoing>) {
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
             self.monitor_requested = true;
@@ -222,11 +222,11 @@ impl AppSignals {
                 ..
             } => self.on_area_entered(*area_id, *difficulty_id, *timestamp, out),
             GameSignal::BossEncounterDetected {
-                definition_idx,
+                definition_id,
                 boss_name,
                 ..
             } => {
-                if let Some(def) = encounter.boss_definitions().get(*definition_idx)
+                if let Some(def) = engine.boss_definition(definition_id)
                     && let Some(notes) = &def.notes
                     && !notes.is_empty()
                 {
@@ -258,7 +258,7 @@ impl AppSignals {
         if let Some(prev) = timer_prev_kind {
             let kind = self.current_area_kind();
             let live = self.shared.is_live_tailing.load(Ordering::SeqCst);
-            if let Some(transition) = self.timer.forward(signal, encounter, fight, prev, kind, live) {
+            if let Some(transition) = self.timer.forward(signal, engine, fight, prev, kind, live) {
                 let mut timer = self.shared.operation_timer.locked();
                 let now = if self.old_lines {
                     let now = Now::at(signal.timestamp());

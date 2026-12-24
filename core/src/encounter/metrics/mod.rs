@@ -10,7 +10,7 @@ use hashbrown::HashMap;
 use crate::encounter::ShieldCredit;
 
 pub use accumulator::MetricAccumulator;
-pub use calculate::calculate_entity_metrics;
+pub(crate) use calculate::calculate_entity_metrics;
 pub use entity_metrics::EntityMetrics;
 pub(crate) use events::accumulate_data;
 pub use incoming_damage::{INCOMING_DAMAGE_WINDOW_SECS, IncomingDamageRow, IncomingDamageTracker};

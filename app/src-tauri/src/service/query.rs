@@ -1,10 +1,10 @@
 use baras_core::encounter::PhaseType;
-use baras_core::game_data::{Discipline, is_pvp_area};
+use baras_core::game_data::Discipline;
 use baras_core::query::{
     LiveSnapshot, PlayerDeath, QueryContextGuard, RaidOverviewRow, RecapPull, ReplayData, TimeRange,
 };
 use baras_core::storage::{FinishedPull, encounter_filename};
-use baras_core::{EncounterSummary, SessionCache};
+use baras_core::{EncounterSummary, Engine};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -70,7 +70,7 @@ impl ServiceHandle {
                     .finished_fight(idx.into())
                     .map(|s| (s.encounter_type == PhaseType::PvP, icons_by_name(s)))
                     .unwrap_or_default(),
-                None => (live_is_pvp(session.cache()), live_icons_by_name(session.cache())),
+                None => (live_is_pvp(session), live_icons_by_name(session)),
             })
             .await?;
 
@@ -90,7 +90,7 @@ impl ServiceHandle {
                     .finished_fight(idx.into())
                     .map(|s| (s.encounter_type == PhaseType::PvP, Some(recap_pull(s))))
                     .unwrap_or_default(),
-                None => (live_is_pvp(session.cache()), None),
+                None => (live_is_pvp(session), None),
             })
             .await?;
 
@@ -143,11 +143,8 @@ impl ServiceHandle {
     }
 }
 
-fn live_is_pvp(cache: &SessionCache) -> bool {
-    cache
-        .last_combat_encounter()
-        .and_then(|e| e.ident.area_id)
-        .is_some_and(is_pvp_area)
+fn live_is_pvp(engine: &Engine) -> bool {
+    engine.latest_fight().is_some_and(|fight| fight.pvp().is_some())
 }
 
 pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSummary) {

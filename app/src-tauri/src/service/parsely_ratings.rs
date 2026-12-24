@@ -365,9 +365,7 @@ impl ServiceHandle {
             };
             let session = session.read().await;
             session
-                .cache()
-                .encounter_history
-                .summaries()
+                .fights()
                 .iter()
                 .filter(|s| s.success && !s.partial)
                 .filter_map(|s| Some((s.encounter_id, s.parsely_rating.clone()?, s.duration_seconds)))
@@ -474,7 +472,7 @@ impl ServiceHandle {
         let (path, area_paths, players, rated_challenges) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
-            let summaries = session.cache().encounter_history.summaries();
+            let summaries = session.fights();
             let summary = session.finished_fight(encounter_idx.into())?;
             if !challenges::is_rated(summary) {
                 return Some(EncounterRatings::default());

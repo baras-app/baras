@@ -109,7 +109,7 @@ impl CombatService {
 
         let has_player = self
             .shared
-            .read_session(|session| session.cache().player_initialized)
+            .read_session(|session| session.player_confirmed())
             .await
             .unwrap_or(false);
 

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::encounter::summary::ChallengeSummary;
+use crate::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeReport {
@@ -32,19 +32,22 @@ impl From<&ChallengeSummary> for ChallengeReport {
             value: c.total_value,
             duration_secs: c.duration_secs,
             per_second: c.per_second,
-            players: c
-                .by_player
-                .iter()
-                .map(|p| ChallengePlayer {
-                    id: p.entity_id,
-                    name: p.name.clone(),
-                    value: p.value,
-                    percent: p.percent,
-                    per_second: p.per_second,
-                })
-                .collect(),
+            players: players(&c.by_player),
         }
     }
+}
+
+pub(super) fn players(by_player: &[ChallengePlayerSummary]) -> Vec<ChallengePlayer> {
+    by_player
+        .iter()
+        .map(|p| ChallengePlayer {
+            id: p.entity_id,
+            name: p.name.clone(),
+            value: p.value,
+            percent: p.percent,
+            per_second: p.per_second,
+        })
+        .collect()
 }
 
 /// The summary holds the metric's Rust name

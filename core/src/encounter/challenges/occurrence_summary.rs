@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::ChallengeOccurrence;
@@ -14,8 +15,13 @@ pub struct ChallengeOccurrenceSummary {
 }
 
 impl ChallengeOccurrenceSummary {
-    pub(in crate::encounter) fn new(o: &ChallengeOccurrence, name_of: impl Fn(i64) -> String) -> Self {
-        let duration_secs = o.duration_secs(o.end.unwrap_or(o.start)).max(1.0);
+    /// A window still open is cut off at `now`
+    pub(in crate::encounter) fn new(
+        o: &ChallengeOccurrence,
+        now: Option<NaiveDateTime>,
+        name_of: impl Fn(i64) -> String,
+    ) -> Self {
+        let duration_secs = o.duration_secs(now.unwrap_or(o.start)).max(1.0);
         Self {
             duration_secs,
             total_value: o.value,

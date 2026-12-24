@@ -4,7 +4,9 @@ mod deaths;
 mod deaths_tests;
 pub mod entity_info;
 mod events;
+mod npc_state;
 pub mod player_gear;
+mod player_state;
 mod tracking;
 
 use std::sync::Arc;
@@ -13,11 +15,16 @@ use hashbrown::{HashMap, HashSet};
 
 use crate::combat_log::Position;
 
-pub use boss_health::{ActiveShield, OverlayHealthEntry, boss_health};
-pub(crate) use deaths::{check_all_players_dead, drop_deaths_after, pull_deaths, set_entity_death};
+pub(crate) use boss_health::boss_health;
+pub use boss_health::{ActiveShield, OverlayHealthEntry};
+pub(crate) use deaths::{check_all_players_dead, death_list, drop_deaths_after, set_entity_death};
 pub use entity_info::{NpcInfo, PlayerInfo};
 pub(crate) use events::{handle_entity_lifecycle, handle_npc_first_seen, handle_target_changed, handle_zero_hp_deaths};
+pub(crate) use npc_state::npc_states;
+pub use npc_state::{NpcState, Target};
 pub use player_gear::PlayerGear;
+pub use player_state::PlayerState;
+pub(crate) use player_state::player_states;
 pub(crate) use tracking::{track_event_entities, update_entity_hp};
 
 #[derive(Debug, Clone)]

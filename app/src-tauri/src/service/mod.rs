@@ -360,9 +360,7 @@ impl CombatService {
         // Live only: a replayed log enters areas nobody may look at
         if self.shared.is_live_tailing.load(Ordering::SeqCst)
             && self.shared.config.read().await.parsely_percentiles
-            && let Some(difficulty) = session.as_ref().and_then(|s| {
-                baras_core::game_data::Difficulty::from_difficulty_id(s.cache().current_area.difficulty_id)
-            })
+            && let Some(difficulty) = session.as_ref().and_then(|s| s.area()?.difficulty)
         {
             let paths = bosses
                 .iter()

@@ -87,6 +87,18 @@ pub struct FightReport {
     pub challenges: Vec<ChallengeReport>,
 }
 
+impl From<PhaseType> for FightKind {
+    fn from(kind: PhaseType) -> Self {
+        match kind {
+            PhaseType::Raid => Self::Operation,
+            PhaseType::Flashpoint => Self::Flashpoint,
+            PhaseType::PvP => Self::Pvp,
+            PhaseType::DummyParse => Self::Dummy,
+            PhaseType::OpenWorld => Self::OpenWorld,
+        }
+    }
+}
+
 impl FightReport {
     pub fn new(summary: &EncounterSummary, parquet_file: Option<String>) -> Self {
         let s = summary;
@@ -96,13 +108,7 @@ impl FightReport {
             encounter_id: s.encounter_id,
             parquet_file,
             name: s.display_name.clone(),
-            kind: match s.encounter_type {
-                PhaseType::Raid => FightKind::Operation,
-                PhaseType::Flashpoint => FightKind::Flashpoint,
-                PhaseType::PvP => FightKind::Pvp,
-                PhaseType::DummyParse => FightKind::Dummy,
-                PhaseType::OpenWorld => FightKind::OpenWorld,
-            },
+            kind: s.encounter_type.into(),
             boss_id: s.boss_id.clone(),
             boss_name: s.boss_name.clone(),
             difficulty_id: s.difficulty_id,

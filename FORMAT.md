@@ -259,11 +259,45 @@ what is known by then. The same three state messages come again when a new log s
   it. `ready` is a cooldown that is up again.
 - **Cues**: `action` is `countdown` with `seconds`, `sound` with a `file` (`null`: speak the text) or `show_text` with a
   `color`. `text` is always there, for text to speech. A text that counts down is sent once.
-- **Fight**: `encounter_id`, `elapsed_secs`, `boss_id`, `boss_name`, `phase`, `phase_name`, `bosses` with `hp` and
-  `max_hp`, and `players` with the fields of `summary.json`, up to now. Ids start again with each log.
+- **Fight**: see [the fight going on](#the-fight-going-on). Ids start again with each log.
 - Bosses, phases and timers need `encounters` in `--with`, buffs need `effects`. Without them the program starts faster
   and uses less memory.
 - Colors are red, green, blue and opacity, 0-255.
+
+### The fight going on
+
+Totals and lists are those up to now. Every `…_secs` is in seconds into the fight, unless the table says otherwise.
+
+| Field | Meaning |
+| --- | --- |
+| `encounter_id`, `name`, `kind` | As in `summary.json` |
+| `area` | Of the fight: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
+| `elapsed_secs` | How long it has lasted |
+| `in_combat` | `false` in the seconds after combat, in which the same fight can still go on |
+| `boss_id`, `boss_name` | `null` for trash, and until the boss shows up in the log |
+| `phase`, `phase_name`, `phase_secs` | `phase_secs` is the time since the phase began |
+| `phases`, `counters`, `deaths` | As in `summary.json`. A counter that never changed is there too, with 0 |
+| `bosses` | The health bars the BARAS app shows: `entity_id`, `npc_id`, `name`, `hp`, `max_hp`, `shields` |
+| `npcs` | Every NPC and companion seen, also the dead, in the order they showed up. Fields below |
+| `players` | Totals per player, with the fields of `summary.json` |
+| `player_states` | Every player seen: `id`, `name`, `discipline`, `class`, `role`, `team`, `hp`, `max_hp`, `dead`, `target`, `position`, `first_seen_secs`, `last_seen_secs` |
+| `incoming_damage` | Who hurts the player who logs: `entity_id`, `name`, `per_second` over the last 20 seconds, `total` |
+| `challenges` | As in `summary.json`, with `enabled` (the definition wants it shown), `color`, `columns` (what to show of each player) and `windows` (each time it was on, for a challenge counted per occurrence) |
+| `pvp` | `null` outside PvP. `kind` (`warzone` or `arena`), `killing_blows`, `participation_kills` and `deaths` of the player who logs, their `medals` in the whole match, `won` (an arena round, once decided), `enemies` (ids in `player_states`, without those who were replaced) |
+
+Each of `npcs`:
+
+| Field | Meaning |
+| --- | --- |
+| `entity_id`, `npc_id`, `name` | `npc_id` is the same for all of its kind |
+| `is_companion` | A player's companion |
+| `hp`, `max_hp`, `dead`, `lowest_hp_pct` | As the log last showed it |
+| `target` | `id` and `name`, or `null`. The name is `null` for somebody the fight has not shown yet |
+| `position` | `x`, `y`, `z`, `facing`, or `null` |
+| `first_seen_secs`, `last_seen_secs`, `died_at_secs` | `last_seen_secs` is of the last line that had it alive |
+| `is_boss`, `is_kill_target`, `show_on_hp_overlay` | From the boss definition |
+| `pushes_at`, `hp_markers` | From the boss definition: the health percent at which it leaves without dying, and `hp_pct` and `name` of what happens at others |
+| `shields` | Those up now: `name`, `remaining`, `total`, `icon_ability_id` |
 
 ## Parquet columns
 

@@ -16,7 +16,7 @@ impl Default for Action {
     }
 }
 
-pub(crate) use baras_types::Position;
+pub use baras_types::Position;
 
 #[derive(Debug, Clone, PartialEq, Default, Copy)]
 pub enum EntityType {

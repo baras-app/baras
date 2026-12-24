@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::VecDeque;
 
 use chrono::NaiveDateTime;
@@ -39,7 +40,7 @@ impl IncomingDamageTracker {
     }
 
     /// Sorted by rate then total, descending. `now` is game time, not wall clock.
-    pub fn snapshot(&self, now: NaiveDateTime) -> Vec<(i64, i64, i64)> {
+    pub(crate) fn snapshot(&self, now: NaiveDateTime) -> Vec<(i64, i64, i64)> {
         let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
         let mut window_sums: hashbrown::HashMap<i64, i64> = hashbrown::HashMap::new();
         for (ts, source_id, effective) in &self.window {
@@ -55,7 +56,7 @@ impl IncomingDamageTracker {
                 (id, rate, total)
             })
             .collect();
-        rows.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)));
+        rows.sort_unstable_by_key(|&(id, rate, total)| (Reverse(rate), Reverse(total), id));
         rows
     }
 

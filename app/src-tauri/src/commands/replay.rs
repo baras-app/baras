@@ -28,8 +28,8 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             return Ok(ReplayTimers::default());
         };
         let fight_start = summary.start_time.as_deref().and_then(|t| t.parse().ok());
-        let cache = session.cache();
-        let local_player_id = cache.player_initialized.then_some(cache.player.id);
+        let player = session.player().filter(|_| session.player_confirmed());
+        let local_player_id = player.map(|player| player.id);
         let settings = session.timer_settings().unwrap_or_default();
         (
             session.path().to_path_buf(),

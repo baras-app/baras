@@ -7,6 +7,7 @@ mod cut;
 mod death;
 mod fight;
 mod live;
+mod live_fight;
 mod log;
 mod log_date;
 mod player;
@@ -17,8 +18,10 @@ pub use challenge::{ChallengePlayer, ChallengeReport};
 pub use cut::{PullLines, cut_pull, log_file_name};
 pub use death::{DeathReport, KillingBlow};
 pub use fight::{BossReport, FightKind, FightReport, FightResult, PhaseReport};
-pub use live::{
-    BarState, CueAction, CueSource, EntityRef, LiveBoss, LiveCue, LiveEffect, LiveFight, LiveMessage, LiveTimer,
+pub use live::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveMessage, LiveTimer};
+pub use live_fight::{
+    LiveBoss, LiveChallenge, LiveChallengeWindow, LiveFight, LiveHpMarker, LiveIncomingDamage, LiveNpc,
+    LivePlayerState, LivePvp, LiveShield, LiveTarget, PvpKind,
 };
 pub use log::{LogArea, LogPlayer, LogReport};
 pub use log_date::{LogDate, LogDateError, log_started_at};

@@ -11,14 +11,14 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref()?;
         let session = session.read().await;
-        crate::service::definitions::first_boss_notes(session.cache().boss_definitions())
+        crate::service::definitions::first_boss_notes(session.bosses())
     }
 
     pub async fn get_area_bosses_for_notes(&self) -> Result<Vec<crate::commands::BossNotesInfo>, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let definitions = session.cache().boss_definitions();
+        let definitions = session.bosses();
 
         let bosses: Vec<crate::commands::BossNotesInfo> = definitions
             .iter()
@@ -36,7 +36,7 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let definitions = session.cache().boss_definitions();
+        let definitions = session.bosses();
 
         let boss = definitions
             .iter()

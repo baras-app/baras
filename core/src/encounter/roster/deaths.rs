@@ -1,6 +1,8 @@
+use baras_types::history::PullDeath;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
+use crate::context::resolve;
 use crate::encounter::{CombatEncounter, EncounterState};
 
 use super::Roster;
@@ -96,7 +98,7 @@ pub(crate) fn drop_deaths_after(enc: &mut CombatEncounter, end: NaiveDateTime) {
 
 /// Without those after the kill, when the game can keep the raid in combat for over a minute. Only final once the
 /// encounter has ended: a later victory trigger moves the kill time.
-pub(crate) fn pull_deaths(enc: &CombatEncounter) -> impl Iterator<Item = &(i64, f32, i64)> {
+pub(super) fn pull_deaths(enc: &CombatEncounter) -> impl Iterator<Item = &(i64, f32, i64)> {
     let kill = enc
         .lifecycle
         .victory_triggered_at
@@ -105,6 +107,22 @@ pub(crate) fn pull_deaths(enc: &CombatEncounter) -> impl Iterator<Item = &(i64, 
         .deaths
         .iter()
         .filter(move |(_, secs, _)| kill.is_none_or(|kill| *secs <= kill))
+}
+
+pub(crate) fn death_list(enc: &CombatEncounter) -> Vec<PullDeath> {
+    pull_deaths(enc)
+        .map(|&(entity_id, secs, killer)| PullDeath {
+            entity_id,
+            name: enc
+                .roster
+                .players
+                .get(&entity_id)
+                .map(|p| resolve(p.name).to_string())
+                .unwrap_or_default(),
+            secs,
+            killer,
+        })
+        .collect()
 }
 
 /// Returns true only on the event that sets it.

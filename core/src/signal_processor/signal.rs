@@ -211,7 +211,6 @@ pub enum GameSignal {
     BossEncounterDetected {
         definition_id: String,
         boss_name: String,
-        definition_idx: usize,
         entity_id: i64,
         npc_id: i64,
         boss_npc_class_ids: Vec<i64>,
