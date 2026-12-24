@@ -9,6 +9,7 @@ pub mod encounter;
 pub mod game_data;
 pub mod history;
 pub mod library;
+pub mod log;
 pub mod output;
 pub mod paths;
 #[cfg(feature = "query")]

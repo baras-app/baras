@@ -1,6 +1,7 @@
 use crate::LogParser;
 use crate::context::resolve;
 use crate::game_data::effect_type_id;
+use crate::log::from_game_name;
 use chrono::{NaiveDate, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
 use hashbrown::{HashMap, HashSet};
@@ -371,13 +372,10 @@ impl DirectoryIndex {
     }
 }
 
+/// Only names exactly as the game writes them: cleanup rules archive and delete what is listed, so a log the player
+/// renamed to keep must not be. `LogDate::from_name` reads those too.
 pub fn parse_log_filename(filename: &str) -> Option<(NaiveDate, NaiveDateTime)> {
-    let stem = filename.strip_suffix(".txt").unwrap_or(filename);
-    let filedate = stem.strip_prefix("combat_");
-
-    let date_stamp = NaiveDateTime::parse_from_str(filedate?, "%Y-%m-%d_%H_%M_%S_%f").ok()?;
-
-    Some((date_stamp.date(), date_stamp))
+    from_game_name(filename).map(|started| (started.date(), started))
 }
 
 const CHECK_N_LINES: usize = 25;

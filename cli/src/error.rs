@@ -25,8 +25,15 @@ pub enum CliError {
     LogsFailed { failed: usize, total: usize },
     #[error("no pull {pull} in {}. Pulls in it: {known}", .path.display())]
     NoPull { path: PathBuf, pull: u64, known: String },
-    #[error(transparent)]
+    #[error("{}", date_message(.0))]
     Date(#[from] LogDateError),
+}
+
+fn date_message(error: &LogDateError) -> String {
+    match error {
+        LogDateError::NoDate { .. } => format!("{error}, with --date"),
+        _ => error.to_string(),
+    }
 }
 
 impl CliError {
