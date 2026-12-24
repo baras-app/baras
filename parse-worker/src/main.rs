@@ -863,7 +863,9 @@ fn process_and_write_encounters(
     }
 
     // The app continues the final incomplete encounter with the same encounter ID
-    if let Some(batch) = writer.take_batch() {
+    if cache.current_encounter().lifecycle.enter_combat_time.is_some()
+        && let Some(batch) = writer.take_batch()
+    {
         let filename = encounter_filename(current_encounter_idx);
         let path = output_dir.join(&filename);
         let _ = tx.send((batch, path));
