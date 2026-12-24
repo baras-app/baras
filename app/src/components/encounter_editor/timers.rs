@@ -49,7 +49,6 @@ fn default_timer(name: String) -> BossTimerDefinition {
         chains_to: None,
         cancel_trigger: None,
         alert_at_secs: None,
-        show_on_raid_frames: false,
         show_at_secs: 0.0,
         display_targets: vec![TimerDisplayTarget::TimersA],
         audio: AudioConfig::default(),

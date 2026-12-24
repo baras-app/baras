@@ -487,7 +487,6 @@ difficulties = ["veteran"]
 | `color`, `icon_ability_id` | `[red, green, blue, alpha]`, and the ability whose icon is shown |
 | `display_targets` | `timers_a` (default), `timers_b`. `[]` shows no bar but the timer still runs |
 | `show_at_secs` | Hide the bar until this many seconds are left. 0 = always shown |
-| `show_on_raid_frames` | Also show it on the raid frames |
 | `window_gcds` | Marks the end of the bar as "could happen from here", in steps of 1.5 s |
 | `roles` | Who sees it unless they choose otherwise: `Tank`, `Healer`, `Dps`. Empty = everyone |
 

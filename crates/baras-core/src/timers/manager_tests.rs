@@ -27,7 +27,6 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         alert_countdown_secs: None,
         audio: AudioConfig::default(),
         icon_ability_id: None,
-        show_on_raid_frames: false,
         show_at_secs: 0.0,
         area_ids: Vec::new(),
         encounters: Vec::new(),

@@ -50,8 +50,6 @@ pub struct TimerDefinition {
     /// 0 = always show
     #[serde(default)]
     pub show_at_secs: f32,
-    #[serde(default)]
-    pub show_on_raid_frames: bool,
 
     /// Accepts the legacy single `display_target`; omitted = `[TimersA]`. Not skipped on serialize: an explicit `[]`
     /// (no overlay) must round-trip, or the default would overwrite it.

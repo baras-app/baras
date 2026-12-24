@@ -111,7 +111,8 @@ impl ActiveTimer {
         !self.over && self.dropped_at.is_none() && self.shown.as_ref().is_some_and(|s| s.zero() <= now)
     }
 
-    pub fn shown_total_secs(&self) -> f32 {
+    #[cfg(test)]
+    pub(crate) fn shown_total_secs(&self) -> f32 {
         (self.shown_end() - self.started_at).num_milliseconds().max(0) as f32 / 1000.0
     }
 
