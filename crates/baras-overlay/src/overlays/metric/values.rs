@@ -1,6 +1,6 @@
 //! Values behind the placeholders of a metric overlay's template.
 
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_types::PlayerMetrics;
 use baras_types::formatting;
 use baras_types::metric_template::MetricVar;
 

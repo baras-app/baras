@@ -5,7 +5,7 @@ mod samples;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use baras_engine::encounter::OverlayHealthEntry;
+use baras_types::OverlayHealthEntry;
 use baras_types::{BossHealthConfig, bosses_that_fit, formatting};
 
 pub use data::{BossEffectIcon, BossHealthData};

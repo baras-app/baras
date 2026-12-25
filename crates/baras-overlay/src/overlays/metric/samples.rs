@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_types::PlayerMetrics;
 
 use super::MetricEntry;
 use crate::overlays::samples::SAMPLE_PLAYERS;

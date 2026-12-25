@@ -881,7 +881,6 @@ name = "baras-overlay"
 version = "0.1.0"
 dependencies = [
  "ashpd",
- "baras-engine",
  "baras-types",
  "core-graphics",
  "cosmic-text",
@@ -8730,7 +8729,6 @@ dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot 0.12.5",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",

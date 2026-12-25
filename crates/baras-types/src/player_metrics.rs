@@ -1,7 +1,6 @@
-use baras_types::PvpFaction;
 use serde::{Deserialize, Serialize};
 
-use crate::game_data::Discipline;
+use crate::{Discipline, PvpFaction};
 
 /// Per second = over the fight's `duration_ms`. History files have these names
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

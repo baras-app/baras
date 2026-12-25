@@ -3,18 +3,17 @@ mod calculate;
 mod entity_metrics;
 mod events;
 mod incoming_damage;
-mod player_metrics;
 
 use hashbrown::HashMap;
 
 use crate::encounter::ShieldCredit;
 
 pub use accumulator::MetricAccumulator;
+pub use baras_types::PlayerMetrics;
 pub(crate) use calculate::calculate_entity_metrics;
 pub use entity_metrics::EntityMetrics;
 pub(crate) use events::accumulate_data;
 pub use incoming_damage::{INCOMING_DAMAGE_WINDOW_SECS, IncomingDamageRow, IncomingDamageTracker};
-pub use player_metrics::PlayerMetrics;
 
 #[derive(Debug, Clone, Default)]
 pub struct MetricsState {

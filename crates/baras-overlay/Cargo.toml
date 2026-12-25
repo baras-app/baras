@@ -12,7 +12,6 @@ workspace = true
 default = []
 
 [dependencies]
-baras-engine = { workspace = true }
 baras-types = { workspace = true }
 
 # Rendering (cross-platform)

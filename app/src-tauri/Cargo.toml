@@ -34,7 +34,7 @@ tauri-plugin-global-shortcut = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 baras-overlay = { workspace = true }
-tokio = { workspace = true, features = ["sync", "net", "io-util"] }
+tokio = { workspace = true, features = ["sync", "net", "io-util", "process", "time", "macros", "rt-multi-thread"] }
 png = { workspace = true }
 arboard = { version = "3", features = ["wayland-data-control"] }
 chrono = { workspace = true }
