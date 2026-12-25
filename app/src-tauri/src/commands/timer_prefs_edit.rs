@@ -13,6 +13,11 @@ use tauri::State;
 use super::encounters::{load_file_with_custom, load_timer_preferences, save_timer_preferences};
 use crate::service::ServiceHandle;
 
+/// An on/off switch as a preference: only when it differs. Without a `base` the player's own definition holds it
+pub(super) fn switch(edited: bool, base: Option<bool>) -> Option<bool> {
+    base.is_some_and(|base| base != edited).then_some(edited)
+}
+
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
 /// fields on its own definition
 pub(crate) fn apply_timer_edit_prefs(
@@ -21,9 +26,12 @@ pub(crate) fn apply_timer_edit_prefs(
     base: Option<&BossTimerDefinition>,
     edited: &BossTimerDefinition,
 ) {
-    let Some(base) = base else { return };
     let mut pref = prefs.get(key).cloned().unwrap_or_default();
-    pref.replace_cosmetic(&TimerPreference::from_diff(base, edited));
+    pref.enabled = switch(edited.enabled, base.map(|b| b.enabled));
+    pref.audio_enabled = switch(edited.audio.enabled, base.map(|b| b.audio.enabled));
+    if let Some(base) = base {
+        pref.replace_cosmetic(&TimerPreference::from_diff(base, edited));
+    }
     prefs.set(key.to_string(), pref);
 }
 
@@ -43,7 +51,7 @@ pub async fn reset_timer_preference_fields(
         .find(|b| b.id == boss_id)
         .ok_or_else(|| format!("Boss '{boss_id}' not found"))?;
     let key = boss_timer_key(&boss.area_name, &boss.name, &timer_id);
-    let mut prefs = load_timer_preferences();
+    let mut prefs = load_timer_preferences()?;
     let Some(mut pref) = prefs.get(&key).cloned() else {
         return Ok(());
     };
@@ -66,7 +74,7 @@ pub async fn set_timer_sounds(
     on: bool,
 ) -> Result<usize, String> {
     let bosses = load_file_with_custom(Path::new(&file_path))?;
-    let mut prefs = load_timer_preferences();
+    let mut prefs = load_timer_preferences()?;
     let mut changed = 0;
     for boss in bosses
         .iter()
@@ -81,7 +89,9 @@ pub async fn set_timer_sounds(
                 shown.audio.enabled = pref.audio_enabled.unwrap_or(shown.audio.enabled);
             }
             if shown.audio.enabled != on && (!on || shown.audio.file.is_some()) {
-                prefs.update_audio_enabled(&key, on);
+                let mut pref = prefs.get(&key).cloned().unwrap_or_default();
+                pref.audio_enabled = switch(on, Some(timer.audio.enabled));
+                prefs.set(key, pref);
                 changed += 1;
             }
         }

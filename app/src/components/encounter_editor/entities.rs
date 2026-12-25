@@ -21,7 +21,7 @@ fn default_entity(name: String) -> EntityDefinition {
         ids: vec![],
         is_boss: false,
         triggers_encounter: None,
-        is_kill_target: false,
+        is_kill_target: None,
         show_on_hp_overlay: None,
         hp_markers: vec![],
         shields: vec![],
@@ -45,7 +45,7 @@ fn flags(e: &EntityDefinition) -> Vec<(String, &'static str)> {
     if e.triggers_encounter.unwrap_or(e.is_boss) {
         out.push(("Trigger".to_string(), "tag-warning"));
     }
-    if e.is_kill_target {
+    if e.is_kill_target() {
         out.push(("Kill Target".to_string(), "tag-success"));
     }
     // Only when the HP overlay differs from the is_boss default

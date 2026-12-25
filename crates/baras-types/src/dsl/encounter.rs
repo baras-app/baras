@@ -11,9 +11,13 @@ use crate::{
 pub enum AreaType {
     #[default]
     Operation,
+    // Until 2026.12 the app wrote the aliases into the area files it created
+    #[serde(alias = "flahpoint")]
     Flashpoint,
     /// Shorter than a flashpoint
+    #[serde(alias = "upriing")]
     Uprising,
+    #[serde(alias = "lair_bo")]
     LairBoss,
     TrainingDummy,
     OpenWorld,
@@ -206,7 +210,7 @@ impl BossEncounterDefinition {
     }
 
     pub fn kill_targets(&self) -> impl Iterator<Item = &EntityDefinition> {
-        self.entities.iter().filter(|e| e.is_kill_target)
+        self.entities.iter().filter(|e| e.is_kill_target())
     }
 
     // ─── Phase/Counter Methods ───────────────────────────────────────────────

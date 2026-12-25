@@ -349,7 +349,7 @@ fn merge_boss_lists(
     bundled
 }
 
-pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEncounterDefinition) {
+pub fn merge_boss_definition(base: &mut BossEncounterDefinition, mut custom: BossEncounterDefinition) {
     merge_by_id(&mut base.timers, custom.timers, |t| &t.id);
 
     merge_by_id(&mut base.challenges, custom.challenges, |c| &c.id);
@@ -358,6 +358,14 @@ pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEnc
 
     merge_by_id(&mut base.phases, custom.phases, |p| &p.id);
 
+    // Copies saved before the field existed would otherwise stop the boss from ever being killed
+    for entity in custom.entities.iter_mut().filter(|e| e.is_kill_target.is_none()) {
+        entity.is_kill_target = base
+            .entities
+            .iter()
+            .find(|e| e.name == entity.name)
+            .and_then(|e| e.is_kill_target);
+    }
     merge_by_id(&mut base.entities, custom.entities, |e| &e.name);
 
     // Map order decides which entry an entity is on, so a custom list replaces the whole list

@@ -89,8 +89,10 @@ pub struct EntityDefinition {
     /// Defaults to `is_boss`; true with `is_boss = false` loads the encounter without a health bar
     #[serde(default)]
     pub triggers_encounter: Option<bool>,
-    #[serde(default)]
-    pub is_kill_target: bool,
+
+    /// In a `_custom` file, absent takes the bundled entity's value
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_kill_target: Option<bool>,
 
     /// Defaults to `is_boss`. Hides invincible boss phases or shows important adds
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -140,6 +142,10 @@ impl EntityDefinition {
 
     pub fn triggers_encounter(&self) -> bool {
         self.triggers_encounter.unwrap_or(self.is_boss)
+    }
+
+    pub fn is_kill_target(&self) -> bool {
+        self.is_kill_target.unwrap_or(false)
     }
 
     pub fn shows_on_hp_overlay(&self) -> bool {

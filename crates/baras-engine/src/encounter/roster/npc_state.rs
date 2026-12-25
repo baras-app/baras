@@ -114,7 +114,7 @@ fn state<'a>(enc: &'a CombatEncounter, registry: &'a HashMap<i64, PlayerInfo>, n
         first_seen_at: npc.first_seen_at.map(GameTime::from_log),
         last_seen_at: npc.last_seen_at.map(GameTime::from_log),
         is_boss: npc.is_boss,
-        is_kill_target: entity.is_some_and(|e| e.is_kill_target),
+        is_kill_target: entity.is_some_and(|e| e.is_kill_target()),
         show_on_hp_overlay: shows_on_hp_overlay(enc, npc),
         pushes_at: entity.and_then(|e| e.pushes_at),
         hp_markers: entity
