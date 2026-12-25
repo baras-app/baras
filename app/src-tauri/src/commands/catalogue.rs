@@ -1,59 +1,46 @@
-//! Catalogue tab: talent trees, the effect menu, log scans and the import from BARAS
+//! Catalogue tab: talent trees, the effect menu, log scans and moving effects over
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use baras_engine::effects::catalogue::{
-    Catalogue, CatalogueState, LogFacts, Move, PickOrigin, TalentKind, TalentPatch, apply_move, disc_key,
-    patch_definition, patched_meta, plan_moves, resolve_tree, same_effect, scan_logs, trigger_ids, undo_move,
+    Catalogue, CatalogueState, LogFacts, Move, ResolvedTalent, Talent, TalentPatch, apply_move, disc_key,
+    patched_duration, patched_stacks, plan_moves, resolve_tree, same_effect, scan_logs, set_enabled, taken_patches,
+    undo_move,
 };
 use baras_engine::effects::{DefinitionSet, EffectDefinition, UserEffects, eq_ignoring_toggles};
 use baras_engine::game_data::Discipline;
+use baras_engine::log::game_log_started;
 use baras_types::catalogue::{
-    CatalogueEffectView, CatalogueRefresh, CatalogueView, EffectMoveView, OverlapChoice, OverlapView, PickSource,
-    TalentEvidence, TalentScanSummary, TalentView,
+    CATEGORIES, CatalogueEffectView, CatalogueView, EffectMoveView, LogScan, OverlapChoice, OverlapView, RowEvidence,
+    TalentKind, TalentView,
 };
 use tauri::{AppHandle, State};
 
-use super::effects::{load_effects_with_catalogue, save_user_effects};
-use crate::service::{
-    ServiceHandle, catalogue_downloads_enabled, catalogue_state_path, load_catalogue, load_catalogue_state,
-};
+use super::effects::{load_effects, save_user_effects};
+use crate::service::{ServiceHandle, catalogue_state_path, load_catalogue, load_catalogue_state};
 
 // A full log folder can hold years of raids; the newest files say what is played now
 const MAX_SCAN_FILES: usize = 400;
 
-const CATEGORY_ORDER: [&str; 11] = [
-    "buff",
-    "proc",
-    "defensive",
-    "hot",
-    "dot",
-    "debuff",
-    "self_debuff",
-    "cooldown",
-    "tactical",
-    "implant",
-    "relic",
-];
-
+/// By its display name or its enum name
 fn parse_discipline(name: &str) -> Result<Discipline, String> {
-    Discipline::all()
-        .iter()
-        .copied()
-        .find(|d| format!("{d:?}") == name || d.name() == name)
+    let by_key = || Discipline::all().iter().copied().find(|d| disc_key(*d) == name);
+    Discipline::from_name(name)
+        .or_else(by_key)
         .ok_or_else(|| format!("Unknown discipline {name}"))
 }
 
 /// Serialize short read-modify-write transactions. Log parsing runs outside the lock.
-fn update_state<T>(update: impl FnOnce(&mut CatalogueState) -> (T, bool)) -> Result<T, String> {
+fn update_state<T>(update: impl FnOnce(&mut CatalogueState) -> Result<T, String>) -> Result<T, String> {
     static WRITE_LOCK: Mutex<()> = Mutex::new(());
     let _guard = WRITE_LOCK.lock().map_err(|e| e.to_string())?;
     let path = catalogue_state_path().ok_or("Cannot determine the catalogue state path")?;
-    let mut state = CatalogueState::load(&path)?;
-    let (result, changed) = update(&mut state);
-    if changed {
+    let before = CatalogueState::load(&path)?;
+    let mut state = before.clone();
+    let result = update(&mut state)?;
+    if state != before {
         state.save(&path)?;
     }
     Ok(result)
@@ -64,83 +51,43 @@ fn update_effects<T>(
     app_handle: &AppHandle,
     update: impl FnOnce(&Catalogue, &DefinitionSet, &mut UserEffects, &mut CatalogueState) -> Result<T, String>,
 ) -> Result<T, String> {
-    let catalogue = load_catalogue(app_handle);
     update_state(|state| {
-        let result = load_effects_with_catalogue(app_handle, &catalogue).and_then(|(bundled, mut user)| {
-            let value = update(&catalogue, &bundled, &mut user, state)?;
-            save_user_effects(&user)?;
-            Ok(value)
-        });
-        let changed = result.is_ok();
-        (result, changed)
-    })?
+        let (bundled, mut user) = load_effects(app_handle)?;
+        let value = update(load_catalogue(app_handle), &bundled, &mut user, state)?;
+        save_user_effects(&user)?;
+        Ok(value)
+    })
 }
 
-fn names(ids: &[String], set: &DefinitionSet) -> Vec<String> {
+fn names<'a>(ids: impl IntoIterator<Item = &'a String>, set: &DefinitionSet) -> Vec<String> {
     let name = |id: &String| set.get(id).map_or_else(|| id.clone(), |d| d.name.clone());
     // Mirrors and per-discipline entries share names
-    ids.iter().map(name).collect::<BTreeSet<_>>().into_iter().collect()
-}
-
-fn origin(o: PickOrigin) -> PickSource {
-    match o {
-        PickOrigin::Manual => PickSource::Manual,
-        PickOrigin::Log => PickSource::Log,
-        PickOrigin::Default => PickSource::Default,
-        PickOrigin::Granted => PickSource::Granted,
-    }
-}
-
-fn snake<T: serde::Serialize>(v: &T) -> String {
-    serde_json::to_value(v)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_string))
-        .unwrap_or_default()
+    ids.into_iter().map(name).collect::<BTreeSet<_>>().into_iter().collect()
 }
 
 /// "30 s · 6 stacks · seen 104×"
 fn log_note(l: &LogFacts) -> String {
-    let mut parts = Vec::new();
-    if let Some(s) = l.duration_secs {
-        parts.push(format!("{s} s"));
-    }
-    if let Some(n) = l.max_stacks {
-        parts.push(format!("{n} stacks"));
-    }
-    parts.push(format!("seen {}×", l.seen));
+    let secs = l.duration_secs.map(|s| format!("{s} s"));
+    let stacks = l.max_stacks.map(|n| format!("{n} stacks"));
+    let parts: Vec<_> = [secs, stacks, Some(format!("seen {}×", l.seen))]
+        .into_iter()
+        .flatten()
+        .collect();
     parts.join(" · ")
 }
 
 /// "Frenzy Cooldown: duration -30 s"
 fn describe(patch: &TalentPatch, effects: &DefinitionSet) -> Vec<String> {
-    let name = effects
-        .get(&patch.effect)
-        .map_or(patch.effect.as_str(), |e| e.name.as_str());
-    let mut out = Vec::new();
-    let mut push = |what: String| out.push(format!("{name}: {what}"));
-    for (k, v) in &patch.add {
-        match (k.as_str(), v) {
-            ("duration_secs", v) => push(format!(
-                "duration {:+} s",
-                v.as_float().or(v.as_integer().map(|i| i as f64)).unwrap_or(0.0)
-            )),
-            ("catalogue", toml::Value::Table(t)) => {
-                for (mk, mv) in t {
-                    let n = mv.as_integer().unwrap_or(0);
-                    push(match mk.as_str() {
-                        "max_stacks" => format!("{n:+} max stacks"),
-                        "charges" => format!("{n:+} charges"),
-                        other => format!("{other} {n:+}"),
-                    });
-                }
-            }
-            (k, v) => push(format!("{k} {v:+}", v = v.as_float().unwrap_or(0.0))),
-        }
-    }
-    for (k, v) in &patch.set {
-        push(format!("{k} = {v}"));
-    }
-    out
+    let name = effects.get(&patch.effect).map_or(&patch.effect, |e| &e.name);
+    let (secs, counts) = (patch.add.duration_secs, &patch.add.catalogue);
+    [
+        (secs != 0.0).then(|| format!("{name}: duration {secs:+} s")),
+        (counts.max_stacks != 0).then(|| format!("{name}: {:+} max stacks", counts.max_stacks)),
+        (counts.charges != 0).then(|| format!("{name}: {:+} charges", counts.charges)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 fn build_view(
@@ -150,199 +97,120 @@ fn build_view(
     bundled: &DefinitionSet,
     merged: &DefinitionSet,
     user: &UserEffects,
-) -> CatalogueView {
-    let tree = catalogue.tree(d);
-    let resolved: HashMap<String, (bool, PickOrigin)> = tree
-        .map(|t| {
-            resolve_tree(t, state)
-                .into_iter()
-                .map(|r| (r.id, (r.taken, r.origin)))
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let talents = tree
-        .into_iter()
-        .flat_map(|t| t.talents.iter())
-        .map(|t| {
-            let (taken, from) = resolved.get(&t.id).copied().unwrap_or((false, PickOrigin::Default));
-            let evidence = state
-                .evidence(d, t.level)
-                .filter(|ev| t.kind == TalentKind::Choice && ev.talent == t.id)
-                .map(|ev| TalentEvidence {
-                    seen: ev.seen.clone(),
-                    character: ev.character.clone(),
-                    count: ev.count,
-                    file: ev.file.clone(),
-                });
-            TalentView {
-                id: t.id.clone(),
-                name: t.name.clone(),
-                icon: t.icon.clone(),
-                ability_id: t.ability_id,
-                description: t.description.clone(),
-                level: t.level,
-                column: t.column,
-                kind: snake(&t.kind),
-                taken,
-                origin: origin(from),
-                is_default: t.default,
-                detectable: !t.detect.is_empty(),
-                evidence,
-                changes: t.modifies.iter().flat_map(|p| describe(p, merged)).collect(),
-            }
-        })
-        .collect();
+) -> Result<CatalogueView, String> {
+    let tree = catalogue.tree(d).ok_or("The effect catalogue could not be loaded")?;
+    let resolved = resolve_tree(tree, state);
+    let patches = taken_patches(tree, state);
+    let talent_view = |r: &ResolvedTalent| {
+        let t = r.talent;
+        let seen = |ev: &&RowEvidence| t.kind == TalentKind::Choice && ev.talent == t.id;
+        TalentView {
+            id: t.id.clone(),
+            name: t.name.clone(),
+            icon: t.icon.clone(),
+            ability_id: t.ability_id,
+            description: t.description.clone(),
+            level: t.level,
+            column: t.column,
+            kind: t.kind,
+            taken: r.taken,
+            origin: r.origin,
+            detectable: !t.detect.is_empty(),
+            evidence: state.evidence(d, t.level).filter(seen).cloned(),
+            changes: t.modifies.iter().flat_map(|p| describe(p, merged)).collect(),
+        }
+    };
 
     let moves = plan_moves(catalogue, bundled, merged, user);
-    let move_view = |from: &[String], to: Vec<String>, notes: &[String]| EffectMoveView {
+    let move_view = |from: &[String], to: &BTreeMap<String, String>, notes: &[String]| EffectMoveView {
         id: from.first().cloned().unwrap_or_default(),
         names: names(from, merged),
-        entries: names(&to, merged),
+        entries: names(to.keys(), merged),
         notes: notes.to_vec(),
         kept: from.iter().all(|id| state.kept.contains(id)),
     };
     // An entry that is on already was chosen by hand: its row settles the overlap
     let untouched = |m: &&Move| !m.to.keys().any(|id| merged.get(id).is_some_and(|e| e.enabled));
-    let movable = moves
-        .iter()
-        .filter(untouched)
-        .map(|m| move_view(&m.from, m.to.keys().cloned().collect(), &m.notes))
-        .collect();
-    let moved = state
-        .moved
-        .iter()
-        .filter(|r| r.can_undo(merged))
-        .map(|r| move_view(&r.from, r.to.keys().cloned().collect(), &[]))
-        .collect();
 
-    // Patches of this discipline's taken talents, by effect
-    let mut patches: HashMap<&str, Vec<(&str, &TalentPatch)>> = HashMap::new();
-    if let Some(tree) = tree {
-        for t in &tree.talents {
-            if resolved.get(&t.id).is_some_and(|r| r.0) {
-                for p in &t.modifies {
-                    patches.entry(p.effect.as_str()).or_default().push((t.name.as_str(), p));
-                }
-            }
+    let mut others: Vec<_> = merged.iter().filter(|o| !catalogue.contains(&o.id)).collect();
+    others.retain(|o| o.matches_discipline(Some(&d)));
+    others.sort_by(|a, b| a.id.cmp(&b.id));
+    let overlap_view = |o: &&EffectDefinition| OverlapView {
+        name: o.name.clone(),
+        enabled: o.enabled,
+        origin: match bundled.get(&o.id) {
+            Some(b) if !eq_ignoring_toggles(o, b) => "edited built-in",
+            Some(_) => "built-in",
+            None => "yours",
         }
-    }
-
-    // Non-catalogue effects by trigger kind and id, for the overlap check
-    let mut others: HashMap<(&str, u64), Vec<&EffectDefinition>> = HashMap::new();
-    for o in merged.iter().filter(|o| !catalogue.contains(&o.id)) {
-        if o.disciplines.is_empty() || o.disciplines.contains(&d) {
-            for id in trigger_ids(o)
-                .into_iter()
-                .flat_map(|(kind, ids)| ids.into_iter().map(move |id| (kind, id)))
-            {
-                others.entry(id).or_default().push(o);
-            }
-        }
-    }
-
-    let key = disc_key(d);
-    let no_meta = Default::default();
-    let mut effects: Vec<CatalogueEffectView> = merged
-        .iter()
-        .filter(|def| catalogue.contains(&def.id) && def.disciplines.contains(&d))
-        .map(|def| {
-            let mine = patches.get(def.id.as_str()).map_or(&[][..], Vec::as_slice);
-            let list: Vec<&TalentPatch> = mine.iter().map(|(_, p)| *p).collect();
-            let meta = patched_meta(catalogue.meta.get(&def.id).unwrap_or(&no_meta), &list);
-            // What the tracker gets for this discipline once the effect is on
-            let duration = match list.is_empty() {
-                true => def.duration_secs,
-                false => patch_definition(def, &list, &user.overridden_keys(&def.id))
-                    .map_or(def.duration_secs, |p| p.duration_secs),
-            };
-            let requires = meta.requires_talent.get(&key);
-            let mut overlaps: Vec<&EffectDefinition> = trigger_ids(def)
-                .into_iter()
-                .flat_map(|(kind, ids)| ids.into_iter().map(move |id| (kind, id)))
-                .flat_map(|k| others.get(&k).into_iter().flatten().copied())
-                .filter(|o| same_effect(def, o))
-                .collect();
-            overlaps.sort_by(|a, b| a.id.cmp(&b.id));
-            overlaps.dedup_by(|a, b| a.id == b.id);
-            let log = meta.log.get(&key);
-            CatalogueEffectView {
-                id: def.id.clone(),
-                name: def.name.clone(),
-                category: meta.category.clone(),
-                description: meta.description.clone(),
-                item: meta.item.clone(),
-                source: meta.source.clone(),
-                enabled: def.enabled,
-                icon_id: icon_id(def),
-                duration_secs: duration,
-                base_duration_secs: def.duration_secs,
-                max_stacks: meta.max_stacks,
-                display_targets: def.display_targets.iter().map(snake).collect(),
-                requires_talent: requires.map(|id| {
-                    tree.and_then(|t| t.talent(id))
-                        .map_or_else(|| id.clone(), |t| t.name.clone())
-                }),
-                talent_taken: requires.is_none_or(|id| resolved.get(id).is_some_and(|r| r.0)),
-                talent_changes: mine
-                    .iter()
-                    .flat_map(|(talent, p)| describe(p, merged).into_iter().map(move |c| format!("{talent} → {c}")))
-                    .collect(),
-                user_modified: bundled.get(&def.id).is_some_and(|b| !eq_ignoring_toggles(def, b)),
-                log_note: log.map(log_note),
-                log_disagrees: log.is_some_and(|l| l.verdict == "exceeds"),
-                overlaps: overlaps
-                    .into_iter()
-                    .map(|o| OverlapView {
-                        id: o.id.clone(),
-                        name: o.name.clone(),
-                        enabled: o.enabled,
-                        origin: match bundled.get(&o.id) {
-                            Some(b) if !eq_ignoring_toggles(o, b) => "edited",
-                            Some(_) => "built_in",
-                            None => "yours",
-                        }
-                        .to_string(),
-                    })
-                    .collect(),
-                overlap_notes: moves
-                    .iter()
-                    .find(|m| m.to.contains_key(&def.id))
-                    .map_or_else(Vec::new, |m| m.notes.clone()),
-            }
-        })
-        .collect();
-    let rank = |c: &str| {
-        CATEGORY_ORDER
-            .iter()
-            .position(|x| *x == c)
-            .unwrap_or(CATEGORY_ORDER.len())
+        .to_string(),
     };
-    effects.sort_by(|a, b| {
-        rank(&a.category)
-            .cmp(&rank(&b.category))
-            .then_with(|| a.name.cmp(&b.name))
-    });
+    let effect_view = |def: &EffectDefinition| {
+        let meta = catalogue.meta.get(&def.id)?;
+        let mine = patches.get(def.id.as_str()).map_or(&[][..], Vec::as_slice);
+        let changes = |(talent, p): &(&Talent, &TalentPatch)| {
+            let from = format!("{} → ", talent.name);
+            describe(p, merged)
+                .into_iter()
+                .map(move |change| from.clone() + &change)
+        };
+        let requires = meta.requires_talent.get(&disc_key(d));
+        let log = meta.log.get(&disc_key(d));
+        Some(CatalogueEffectView {
+            id: def.id.clone(),
+            name: def.name.clone(),
+            category: meta.category.clone(),
+            description: meta.description.clone(),
+            item: meta.item.clone(),
+            source: meta.source.clone(),
+            enabled: def.enabled,
+            icon_id: def.uptime_icon_id() as i64,
+            // What the tracker gets for this discipline once the effect is on
+            duration_secs: patched_duration(def, mine, user).or(def.duration_secs),
+            base_duration_secs: def.duration_secs,
+            max_stacks: patched_stacks(meta, mine),
+            display_targets: def.display_targets.clone(),
+            requires_talent: requires.map(|id| tree.talent(id).map_or(id, |t| &t.name).clone()),
+            talent_taken: requires.is_none_or(|id| resolved.iter().any(|r| r.taken && r.talent.id == *id)),
+            talent_changes: mine.iter().flat_map(changes).collect(),
+            user_modified: bundled.get(&def.id).is_some_and(|b| !eq_ignoring_toggles(def, b)),
+            log_note: log.map(log_note),
+            log_disagrees: log.is_some_and(|l| l.verdict == "exceeds"),
+            overlaps: others
+                .iter()
+                .filter(|o| same_effect(def, o))
+                .map(overlap_view)
+                .collect(),
+            overlap_notes: moves
+                .iter()
+                .find(|m| m.to.contains_key(&def.id))
+                .map_or_else(Vec::new, |m| m.notes.clone()),
+        })
+    };
+    let on_discipline = merged.iter().filter(|def| def.disciplines.contains(&d));
+    let mut effects: Vec<_> = on_discipline.filter_map(effect_view).collect();
+    let rank = |category: &str| CATEGORIES.iter().position(|(key, _)| *key == category);
+    effects.sort_by_cached_key(|e| (rank(&e.category), e.name.clone()));
 
-    CatalogueView {
-        discipline: format!("{d:?}"),
-        display: d.name().to_string(),
-        class_name: d.class().name().to_string(),
-        mirror: tree.and_then(|t| t.mirror).map(|m| format!("{m:?}")),
-        talents,
+    Ok(CatalogueView {
+        discipline: disc_key(d),
+        mirror: tree.mirror.map(disc_key),
+        talents: resolved.iter().map(talent_view).collect(),
         effects,
         scanned_at: state.scanned_at.clone(),
         scanned_files: state.scanned_files,
-        downloads: catalogue_downloads_enabled(),
-        movable,
-        moved,
-    }
-}
-
-fn icon_id(def: &EffectDefinition) -> Option<i64> {
-    def.icon_ability_id
-        .or_else(|| trigger_ids(def).and_then(|(_, ids)| ids.into_iter().min()))
-        .map(|id| id as i64)
+        movable: moves
+            .iter()
+            .filter(untouched)
+            .map(|m| move_view(&m.from, &m.to, &m.notes))
+            .collect(),
+        moved: state
+            .moved
+            .iter()
+            .filter(|r| r.can_undo(merged))
+            .map(|r| move_view(&r.from, &r.to, &[]))
+            .collect(),
+    })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -350,27 +218,11 @@ fn icon_id(def: &EffectDefinition) -> Option<i64> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[tauri::command]
-pub async fn refresh_effect_catalogue(
-    app_handle: AppHandle,
-    service: State<'_, ServiceHandle>,
-) -> Result<CatalogueRefresh, String> {
-    crate::service::refresh_catalogue(&app_handle, &service).await
-}
-
-#[tauri::command]
 pub async fn get_catalogue_view(app_handle: AppHandle, discipline: String) -> Result<CatalogueView, String> {
     let d = parse_discipline(&discipline)?;
-    let catalogue = load_catalogue(&app_handle);
-    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    let merged = user.apply(&bundled);
-    Ok(build_view(
-        d,
-        &catalogue,
-        &load_catalogue_state()?,
-        &bundled,
-        &merged,
-        &user,
-    ))
+    let (bundled, user) = load_effects(&app_handle)?;
+    let (catalogue, state) = (load_catalogue(&app_handle), load_catalogue_state()?);
+    build_view(d, catalogue, &state, &bundled, &user.apply(&bundled), &user)
 }
 
 /// Pick a talent by hand (`None` clears the pick: logs or the default decide again)
@@ -384,7 +236,7 @@ pub async fn set_talent_pick(
     let d = parse_discipline(&discipline)?;
     update_state(|state| {
         state.set_pick(d, level, talent);
-        ((), true)
+        Ok(())
     })?;
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -396,51 +248,36 @@ pub async fn set_talent_pick(
 pub async fn scan_talent_logs(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
-    latest_only: Option<bool>,
-) -> Result<TalentScanSummary, String> {
-    let latest_only = latest_only.unwrap_or(false);
+    latest_only: bool,
+) -> Result<LogScan, String> {
     let dir = PathBuf::from(service.config().await.log_directory);
     if !dir.is_dir() {
         return Err("Set the combat log folder in Settings first".to_string());
     }
     let catalogue = load_catalogue(&app_handle);
-    let (scanned, mut scan) = tauri::async_runtime::spawn_blocking(move || {
-        let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
-            .map_err(|e| format!("Cannot list combat logs: {e}"))?
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with("combat_") && n.ends_with(".txt"))
-            })
-            .collect();
+    let (read, found) = tauri::async_runtime::spawn_blocking(move || {
+        let entries = std::fs::read_dir(&dir).map_err(|e| format!("Cannot list combat logs: {e}"))?;
+        let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+        files.retain(|path| game_log_started(path).is_some());
         // File names carry the start time, so name order is time order
         files.sort();
         let keep = if latest_only { 1 } else { MAX_SCAN_FILES };
         let newest = files.split_off(files.len().saturating_sub(keep));
-        let mut scanned = CatalogueState::default();
-        let scan = scan_logs(&newest, &catalogue.trees, &mut scanned);
-        Ok::<_, String>((scanned, scan))
+        Ok::<_, String>(scan_logs(&newest, &catalogue.trees))
     })
     .await
     .map_err(|e| e.to_string())??;
-    update_state(|state| {
-        state.merge_evidence(scanned, &mut scan);
+    let scan = update_state(|state| {
         if !latest_only {
             state.scanned_at = Some(chrono::Local::now().format("%Y-%m-%d %H:%M").to_string());
-            state.scanned_files = scan.files;
+            state.scanned_files = read;
         }
-        ((), scan.updated > 0 || !latest_only)
+        Ok(state.merge_evidence(read, found))
     })?;
-    if scan.rows > 0 || !latest_only {
+    if scan.rows > 0 {
         let _ = service.reload_effect_definitions().await;
     }
-    Ok(TalentScanSummary {
-        files: scan.files,
-        events: scan.events,
-        rows: scan.rows,
-    })
+    Ok(scan)
 }
 
 /// Switch effects over to their catalogue entries, settings included; `ids` name the moves.
@@ -453,12 +290,14 @@ pub async fn move_effects(
 ) -> Result<Vec<String>, String> {
     let moved = update_effects(&app_handle, |catalogue, bundled, user, state| {
         let wanted = |m: &Move| m.from.iter().any(|id| ids.contains(id));
-        run_moves(catalogue, bundled, user, state, wanted)
+        let from = run_moves(catalogue, bundled, user, state, wanted)?;
+        Ok(names(&from, &user.apply(bundled)))
     })?;
     let _ = service.reload_effect_definitions().await;
     Ok(moved)
 }
 
+/// Ids of the effects the planned moves switched off
 fn run_moves(
     catalogue: &Catalogue,
     bundled: &DefinitionSet,
@@ -466,18 +305,23 @@ fn run_moves(
     state: &mut CatalogueState,
     wanted: impl Fn(&Move) -> bool,
 ) -> Result<Vec<String>, String> {
-    let merged = user.apply(bundled);
-    let mut from = Vec::new();
-    for m in plan_moves(catalogue, bundled, &merged, user)
-        .iter()
-        .filter(|m| wanted(m))
-    {
-        let record = apply_move(m, bundled, user).map_err(|e| e.to_string())?;
-        from.extend(record.from.iter().cloned());
-        state.kept.retain(|id| !record.from.contains(id));
-        state.moved.push(record);
-    }
-    Ok(names(&from, &merged))
+    let mut moves = plan_moves(catalogue, bundled, &user.apply(bundled), user);
+    moves.retain(wanted);
+    let moved = moves.iter().map(|m| run_move(m, bundled, user, state));
+    Ok(moved.collect::<Result<Vec<_>, _>>()?.concat())
+}
+
+fn run_move(
+    m: &Move,
+    bundled: &DefinitionSet,
+    user: &mut UserEffects,
+    state: &mut CatalogueState,
+) -> Result<Vec<String>, String> {
+    let record = apply_move(m, bundled, user).map_err(|e| e.to_string())?;
+    let from = record.from.clone();
+    state.kept.retain(|id| !from.contains(id));
+    state.moved.push(record);
+    Ok(from)
 }
 
 /// Turn the old effects of these moves back on and their entries off
@@ -492,10 +336,9 @@ pub async fn undo_effect_moves(
             .into_iter()
             .partition(|r| r.from.iter().any(|id| ids.contains(id)));
         state.moved = stay;
-        for record in &undo {
-            undo_move(record, bundled, user).map_err(|e| e.to_string())?;
-        }
-        Ok(())
+        undo.iter()
+            .try_for_each(|record| undo_move(record, bundled, user))
+            .map_err(|e| e.to_string())
     })?;
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -504,13 +347,12 @@ pub async fn undo_effect_moves(
 /// Keep these effects as they are: they are no longer offered for a move
 #[tauri::command]
 pub async fn keep_effects(app_handle: AppHandle, ids: Vec<String>) -> Result<(), String> {
-    let catalogue = load_catalogue(&app_handle);
-    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    let moves = plan_moves(&catalogue, &bundled, &user.apply(&bundled), &user);
+    let (bundled, user) = load_effects(&app_handle)?;
+    let mut moves = plan_moves(load_catalogue(&app_handle), &bundled, &user.apply(&bundled), &user);
+    moves.retain(|m| m.from.iter().any(|id| ids.contains(id)));
     update_state(|state| {
-        let kept = moves.into_iter().filter(|m| m.from.iter().any(|id| ids.contains(id)));
-        state.kept.extend(kept.flat_map(|m| m.from));
-        ((), true)
+        state.kept.extend(moves.into_iter().flat_map(|m| m.from));
+        Ok(())
     })
 }
 
@@ -543,9 +385,10 @@ fn resolve_overlap(
         .filter(|_| catalogue.contains(effect_id))
         .ok_or_else(|| format!("No catalogue effect {effect_id}"))?;
     let is_mine = |o: &&EffectDefinition| !catalogue.contains(&o.id) && same_effect(entry, o);
-    let moved = match choice {
+    let mut moved = Vec::new();
+    match choice {
         OverlapChoice::Catalogue => {
-            let moved = run_moves(catalogue, bundled, user, state, |m| m.to.contains_key(effect_id))?;
+            moved = run_moves(catalogue, bundled, user, state, |m| m.to.contains_key(effect_id))?;
             // The plan prefers another entry for the same effect: replace yours with just this one
             let merged = user.apply(bundled);
             let from: Vec<String> = merged.enabled().filter(is_mine).map(|o| o.id.clone()).collect();
@@ -555,45 +398,30 @@ fn resolve_overlap(
                     from,
                     notes: Vec::new(),
                 };
-                let record = apply_move(&m, bundled, user).map_err(|e| e.to_string())?;
-                let moved = names(&record.from, &merged);
-                state.moved.push(record);
-                moved
-            } else {
-                moved
+                moved.extend(run_move(&m, bundled, user, state)?);
             }
         }
         OverlapChoice::Mine => {
             if let Some(i) = state.moved.iter().position(|r| r.to.contains_key(effect_id)) {
                 undo_move(&state.moved.remove(i), bundled, user).map_err(|e| e.to_string())?;
             }
-            Vec::new()
         }
-        OverlapChoice::Both => Vec::new(),
-    };
+        OverlapChoice::Both => {}
+    }
     let merged = user.apply(bundled);
-    let mut set = |def: &EffectDefinition, on: bool| -> Result<(), String> {
-        if def.enabled != on {
-            let mut def = def.clone();
-            def.enabled = on;
-            user.upsert(&def, bundled.get(&def.id)).map_err(|e| e.to_string())?;
-        }
-        Ok(())
-    };
+    let mut set = |def: &EffectDefinition, on| set_enabled(def, on, bundled, user).map_err(|e| e.to_string());
     if let Some(now) = merged.get(effect_id) {
         set(now, choice != OverlapChoice::Mine)?;
     }
     let mine: Vec<&EffectDefinition> = merged.iter().filter(is_mine).collect();
     // Leave alone what is off on purpose, unless nothing would be on
     if choice != OverlapChoice::Catalogue && !mine.iter().any(|o| o.enabled) {
-        for effect in &mine {
-            set(effect, true)?;
-        }
+        mine.iter().try_for_each(|effect| set(effect, true))?;
     }
     if choice == OverlapChoice::Mine {
         state.kept.extend(mine.iter().map(|o| o.id.clone()));
     }
-    Ok(moved)
+    Ok(names(&moved, &merged))
 }
 
 #[cfg(test)]
@@ -683,6 +511,7 @@ mod tests {
                 &user.apply(&bundled),
                 user,
             )
+            .unwrap()
         };
         let before = view(&user, &state);
         assert!(before.movable.len() > 40 && before.moved.is_empty());

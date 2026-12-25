@@ -12,6 +12,8 @@ use super::shape::check_shape;
 use crate::dsl::loader::{add_to_index, is_retired_copy, toml_files};
 use crate::dsl::rules::{Finding, Source, Spot, hint, in_effect, line_of, repeated};
 use crate::dsl::{AreaIndex, DslError, Level, Problem, newer_version};
+#[cfg(feature = "internals")]
+use crate::effects::catalogue::Catalogue;
 use crate::effects::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_unchecked, user_overrides};
 
 /// The files under check and what the ones before them defined
@@ -31,7 +33,7 @@ impl Files {
         match std::fs::metadata(path)?.is_dir() {
             true => {
                 toml_files(path, &mut checked)?;
-                checked.retain(|file| !is_retired_copy(file));
+                checked.retain(|file| !is_retired_copy(file) && !is_catalogue(path, file));
             }
             false => checked.push(path.to_path_buf()),
         }
@@ -44,6 +46,8 @@ impl Files {
             let effects = Some(dir.join("effects")).filter(|d| d.is_dir());
             let mut set = DefinitionSet::new();
             set.add_from_dir(effects.as_deref().unwrap_or(dir));
+            #[cfg(feature = "internals")]
+            set.add_definitions(Catalogue::load_dir(&dir.join("catalogue")).effects, false);
             bundled_effects = Some(set);
         }
         // The bundled files themselves can be under check
@@ -236,6 +240,12 @@ fn is_effect_file(path: &Path, root: &DeTable) -> bool {
             .parent()
             .and_then(|p| p.file_name())
             .is_some_and(|n| n == "effects")
+}
+
+/// The effect catalogue and what the app keeps about it, which are no definition files
+fn is_catalogue(root: &Path, file: &Path) -> bool {
+    file.strip_prefix(root)
+        .is_ok_and(|file| file.to_string_lossy().starts_with("catalogue"))
 }
 
 /// The user's override file, whose entries hold only what differs from a bundled effect

@@ -1,7 +1,9 @@
 //! Catalogue tab: every effect worth tracking for one discipline, generated from game data,
 //! beside its talent tree. Talents come from your pick, then your logs, then the game default.
 
-use baras_types::catalogue::{CatalogueEffectView, CatalogueView, OverlapChoice, PickSource, TalentView};
+use baras_types::catalogue::{
+    CATEGORIES, CatalogueEffectView, CatalogueView, OverlapChoice, PickSource, TalentKind, TalentView,
+};
 use dioxus::prelude::*;
 
 use super::ability_icon::{AbilityIcon, NamedIcon};
@@ -11,22 +13,8 @@ use super::effect_form::EffectEditForm;
 use super::toggle_switch::ToggleSwitch;
 use crate::api;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
-use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
+use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::EffectListItem;
-
-const CATEGORIES: [(&str, &str); 11] = [
-    ("buff", "Buffs"),
-    ("proc", "Procs"),
-    ("defensive", "Defensives"),
-    ("hot", "HoTs"),
-    ("dot", "DoTs"),
-    ("debuff", "Debuffs"),
-    ("self_debuff", "On you"),
-    ("cooldown", "Cooldowns"),
-    ("tactical", "Tacticals"),
-    ("implant", "Implants"),
-    ("relic", "Relics"),
-];
 
 /// Display name for a discipline enum name ("KineticCombat" → "Kinetic Combat")
 fn display_name(enum_name: &str) -> String {
@@ -37,14 +25,10 @@ fn display_name(enum_name: &str) -> String {
         .map_or_else(|| enum_name.to_string(), |n| n.to_string())
 }
 
-fn toast_err<T>(mut toast: ToastManager, r: Result<T, String>) -> Option<T> {
-    r.map_err(|e| toast.show(e, ToastSeverity::Normal)).ok()
-}
-
 #[component]
 pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     let guard = provide_drawer_guard();
-    let toast = use_toast();
+    let mut toast = use_toast();
     let mut discipline = use_signal(|| player_discipline.clone().unwrap_or_else(|| "Annihilation".to_string()));
     let mut view = use_signal(|| None::<CatalogueView>);
     let mut category = use_signal(|| None::<&'static str>);
@@ -56,12 +40,6 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     // The entry open in the drawer, as stored
     let mut editing = use_signal(|| None::<EffectListItem>);
 
-    api::use_tauri_event("catalogue-updated", move |_| {
-        if let Ok(mut revision) = revision.try_write() {
-            *revision += 1;
-        }
-    });
-
     use_effect(move || {
         let d = discipline();
         let requested_revision = revision();
@@ -69,7 +47,7 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
             let result = api::get_catalogue_view(&d).await;
             if *discipline.peek() == d
                 && *revision.peek() == requested_revision
-                && let Some(v) = toast_err(toast, result)
+                && let Some(v) = toast.ok(result, "")
             {
                 view.set(Some(v));
             }
@@ -87,7 +65,7 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
         guard.confirm(move |_| {
             let id = id.clone();
             spawn(async move {
-                if let Some(e) = toast_err(toast, api::get_effect_definition(&id).await) {
+                if let Some(e) = toast.ok(api::get_effect_definition(&id).await, "") {
                     editing.set(Some(e));
                 }
             });
@@ -96,23 +74,20 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     let on_move = move |action: MoveAction| {
         busy.set(true);
         spawn(async move {
-            let mut t = toast;
             match action {
                 MoveAction::Move(ids) => {
-                    if let Some(names) = toast_err(t, api::move_effects(&ids).await) {
-                        t.show(
+                    if let Some(names) = toast.ok(api::move_effects(&ids).await, "") {
+                        toast.show(
                             format!("Moved to the catalogue: {}", names.join(", ")),
                             ToastSeverity::Success,
                         );
                     }
                 }
                 MoveAction::Undo(ids) => {
-                    if toast_err(t, api::undo_effect_moves(&ids).await).is_some() {
-                        t.show("Your old effects are back on".to_string(), ToastSeverity::Success);
-                    }
+                    toast.done(api::undo_effect_moves(&ids).await, "Your old effects are back on", "");
                 }
                 MoveAction::Keep(ids) => {
-                    toast_err(t, api::keep_effects(&ids).await);
+                    toast.ok(api::keep_effects(&ids).await, "");
                 }
             }
             busy.set(false);
@@ -121,9 +96,8 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     };
     let on_save = move |updated: EffectListItem| {
         spawn(async move {
-            let mut t = toast;
-            if toast_err(t, api::update_effect_definition(&updated).await).is_some() {
-                t.show("Saved".to_string(), ToastSeverity::Success);
+            let saved = api::update_effect_definition(&updated).await;
+            if toast.done(saved, "Saved", "").is_some() {
                 editing.set(Some(updated));
                 revision += 1;
             }
@@ -131,9 +105,8 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     };
     let on_reset = move |id: String| {
         spawn(async move {
-            let mut t = toast;
-            if toast_err(t, api::delete_effect_definition(&id).await).is_some() {
-                t.show("Back to the catalogue's settings".to_string(), ToastSeverity::Success);
+            let reset = api::delete_effect_definition(&id).await;
+            if toast.done(reset, "Back to the catalogue's settings", "").is_some() {
                 revision += 1;
             }
         });
@@ -143,7 +116,7 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     // The newest log on opening, so the last fight's talents count; quiet when it cannot be read
     use_hook(move || {
         spawn(async move {
-            if api::scan_talent_logs(true).await.is_ok() {
+            if api::scan_talent_logs(true).await.is_ok_and(|s| s.updated > 0) {
                 revision += 1;
             }
         });
@@ -152,32 +125,12 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
     let scan = move |_| {
         busy.set(true);
         spawn(async move {
-            let mut t = toast;
-            if let Some(s) = toast_err(t, api::scan_talent_logs(false).await) {
+            if let Some(s) = toast.ok(api::scan_talent_logs(false).await, "") {
                 let msg = format!("Read {} log files: {} talent rows changed", s.files, s.rows);
-                t.show(msg, ToastSeverity::Success);
+                toast.show(msg, ToastSeverity::Success);
             }
             busy.set(false);
             revision += 1;
-        });
-    };
-    let refresh = move |_| {
-        busy.set(true);
-        spawn(async move {
-            let mut t = toast;
-            match api::refresh_effect_catalogue().await {
-                Ok(result) => {
-                    let msg = if result.updated {
-                        format!("Updated effect catalogue to {}", result.version)
-                    } else {
-                        format!("Effect catalogue {} is up to date", result.version)
-                    };
-                    t.show(msg, ToastSeverity::Success);
-                    revision += 1;
-                }
-                Err(e) => t.show(format!("Could not refresh catalogue: {e}"), ToastSeverity::Normal),
-            }
-            busy.set(false);
         });
     };
 
@@ -242,15 +195,6 @@ pub fn CataloguePanel(player_discipline: Option<String>) -> Element {
                 }
                 span { class: "catalogue-scanned", "{scanned}" }
                 div { class: "catalogue-actions",
-                    if v.downloads {
-                        button {
-                            class: "btn",
-                            disabled: busy(),
-                            onclick: refresh,
-                            i { class: "fa-solid fa-rotate" }
-                            " Refresh catalogue"
-                        }
-                    }
                     if !v.movable.is_empty() || !v.moved.is_empty() {
                         button {
                             class: "btn",
@@ -356,7 +300,7 @@ fn EntryIntro(effect: CatalogueEffectView) -> Element {
                 p { "{d}" }
             }
             if let Some(item) = &effect.item {
-                p { class: "catalogue-row-item", "From {item_kind(&effect.category)} {item}" }
+                p { class: "catalogue-row-item", "From {effect.category} {item}" }
             }
             for change in effect.talent_changes.iter() {
                 p { class: "catalogue-row-talent", "{change}" }
@@ -378,30 +322,12 @@ fn facts(e: &CatalogueEffectView) -> String {
     if let Some(n) = e.max_stacks {
         out.push(format!("{n} stacks"));
     }
-    out.push(match e.display_targets.is_empty() {
-        true => "on no overlay".to_string(),
-        false => e.display_targets.join(", ").replace('_', " "),
+    let overlays: Vec<_> = e.display_targets.iter().map(|t| t.label()).collect();
+    out.push(match overlays.is_empty() {
+        true => "On no overlay".to_string(),
+        false => overlays.join(", "),
     });
     out.join(" · ")
-}
-
-fn item_kind(category: &str) -> &'static str {
-    match category {
-        "tactical" => "tactical",
-        "implant" => "implant",
-        "relic" => "relic",
-        _ => "item",
-    }
-}
-
-fn current_choice(e: &CatalogueEffectView) -> Option<OverlapChoice> {
-    let mine = e.overlaps.iter().any(|o| o.enabled);
-    match (e.enabled, mine) {
-        (true, true) => Some(OverlapChoice::Both),
-        (true, false) => Some(OverlapChoice::Catalogue),
-        (false, true) => Some(OverlapChoice::Mine),
-        (false, false) => None,
-    }
 }
 
 #[component]
@@ -411,22 +337,24 @@ fn CatalogueRow(
     on_changed: EventHandler<()>,
     on_configure: EventHandler<String>,
 ) -> Element {
-    let toast = use_toast();
-    let chosen = current_choice(&effect);
+    let mut toast = use_toast();
     let choose = move |choice: OverlapChoice, id: String| {
         spawn(async move {
-            let mut t = toast;
-            if let Some(names) = toast_err(t, api::resolve_catalogue_overlap(&id, choice).await)
+            if let Some(names) = toast.ok(api::resolve_catalogue_overlap(&id, choice).await, "")
                 && !names.is_empty()
             {
                 let msg = format!("Took over your settings from {}, now switched off", names.join(", "));
-                t.show(msg, ToastSeverity::Success);
+                toast.show(msg, ToastSeverity::Success);
             }
             on_changed.call(());
         });
     };
     // Yours still track this
     let replaces = effect.overlaps.iter().any(|o| o.enabled);
+    let chosen = match effect.enabled {
+        true => OverlapChoice::Both,
+        false => OverlapChoice::Mine,
+    };
     let id = effect.id.clone();
     let toggle = move |on: bool| {
         let id = id.clone();
@@ -434,10 +362,7 @@ fn CatalogueRow(
             return choose(OverlapChoice::Catalogue, id);
         }
         spawn(async move {
-            toast_err(
-                toast,
-                api::set_effect_toggles(std::slice::from_ref(&id), Some(on), None).await,
-            );
+            toast.ok(api::set_effect_toggles(&[id], Some(on), None).await, "");
             on_changed.call(());
         });
     };
@@ -455,7 +380,7 @@ fn CatalogueRow(
     rsx! {
         div { class: row_class,
             div { class: "catalogue-row-main",
-                AbilityIcon { ability_id: effect.icon_id.unwrap_or(0), size: 28, fallback: effect.name.clone() }
+                AbilityIcon { ability_id: effect.icon_id, size: 28, fallback: effect.name.clone() }
                 div { class: "catalogue-row-text",
                     div { class: "catalogue-row-name", title: "{effect.description.as_deref().unwrap_or_default()}",
                         "{effect.name}"
@@ -468,7 +393,7 @@ fn CatalogueRow(
                     if let Some(item) = &effect.item {
                         div { class: "catalogue-row-item", title: "{effect.description.as_deref().unwrap_or_default()}",
                             i { class: "fa-solid fa-gem" }
-                            " From {item_kind(&effect.category)} {item}"
+                            " From {effect.category} {item}"
                         }
                     }
                     if let Some(note) = &effect.log_note {
@@ -524,15 +449,7 @@ fn CatalogueRow(
                                 ", "
                             }
                             strong { "{o.name}" }
-                            {
-                                let origin = match o.origin.as_str() {
-                                    "yours" => "yours",
-                                    "edited" => "edited built-in",
-                                    _ => "built-in",
-                                };
-                                let state = if o.enabled { "on" } else { "off" };
-                                rsx! { " ({origin}, {state})" }
-                            }
+                            if o.enabled { " ({o.origin}, on)" } else { " ({o.origin}, off)" }
                         }
                         for note in effect.overlap_notes.iter() {
                             div { class: "catalogue-review-note", "{note}" }
@@ -545,7 +462,7 @@ fn CatalogueRow(
                             (OverlapChoice::Both, "Both", "Keep both on"),
                         ] {
                             button {
-                                class: if chosen == Some(choice) { "seg active" } else { "seg" },
+                                class: if chosen == choice { "seg active" } else { "seg" },
                                 title: tip,
                                 onclick: {
                                     let id = effect.id.clone();
@@ -578,7 +495,6 @@ fn TalentPanel(talents: Vec<TalentView>, discipline: String, on_changed: EventHa
         .filter(|t| t.column == 0 && !t.changes.is_empty())
         .cloned()
         .collect();
-    let disc = discipline;
 
     rsx! {
         aside { class: "talent-panel",
@@ -594,22 +510,14 @@ fn TalentPanel(talents: Vec<TalentView>, discipline: String, on_changed: EventHa
                 }
             }
             p { class: "hint", "Click a talent to pick it; click your pick again to hand it back to the logs." }
-            if levels.is_empty() {
-                p { class: "hint", "No talent tree for this discipline." }
-            }
             div { class: "talent-grid",
                 for level in levels {
                     div { class: "talent-level", key: "lvl-{level}", "{level}" }
-                    for column in 1..=3u8 {
-                        div { class: "talent-slot", key: "slot-{level}-{column}",
+                    for column in 1..=4u8 {
+                        div { class: if column == 4 { "talent-slot talent-passives" } else { "talent-slot" }, key: "slot-{level}-{column}",
                             for t in at(level, column) {
-                                TalentCell { key: "{t.id}", talent: t.clone(), discipline: disc.clone(), on_changed }
+                                TalentCell { key: "{t.id}", talent: t.clone(), discipline: discipline.clone(), on_changed }
                             }
-                        }
-                    }
-                    div { class: "talent-slot talent-passives",
-                        for t in at(level, 4) {
-                            TalentCell { key: "{t.id}", talent: t.clone(), discipline: disc.clone(), on_changed }
                         }
                     }
                 }
@@ -618,7 +526,7 @@ fn TalentPanel(talents: Vec<TalentView>, discipline: String, on_changed: EventHa
                 h5 { class: "talent-core-title", "Always active" }
                 div { class: "talent-core",
                     for t in core {
-                        TalentCell { key: "{t.id}", talent: t.clone(), discipline: disc.clone(), on_changed }
+                        TalentCell { key: "{t.id}", talent: t.clone(), discipline: discipline.clone(), on_changed }
                     }
                 }
             }
@@ -632,21 +540,21 @@ fn tooltip(t: &TalentView) -> String {
         lines.push(d.clone());
         lines.push(String::new());
     }
-    let state = match (t.kind.as_str(), t.taken, t.origin) {
-        ("choice", true, PickSource::Manual) => "Picked by you".to_string(),
-        ("choice", true, PickSource::Log) => match &t.evidence {
+    let state = match (t.taken, t.origin) {
+        (_, PickSource::Granted) => "Always taken".to_string(),
+        (true, PickSource::Manual) => "Picked by you".to_string(),
+        (true, PickSource::Log) => match &t.evidence {
             Some(ev) => format!(
                 "Seen in your logs: {} on {} ({}×, {})",
                 ev.seen, ev.character, ev.count, ev.file
             ),
             None => "Seen in your logs".to_string(),
         },
-        ("choice", true, _) => "Game default: nothing in your logs says otherwise".to_string(),
-        ("choice", false, _) => "Not picked".to_string(),
-        _ => "Always taken".to_string(),
+        (true, PickSource::Default) => "Game default: nothing in your logs says otherwise".to_string(),
+        (false, _) => "Not picked".to_string(),
     };
     lines.push(state);
-    if t.kind == "choice" && !t.detectable {
+    if t.kind == TalentKind::Choice && !t.detectable {
         lines.push("Logs cannot show this pick".to_string());
     }
     lines.extend(t.changes.iter().map(|c| format!("Changes {c}")));
@@ -656,7 +564,7 @@ fn tooltip(t: &TalentView) -> String {
 #[component]
 fn TalentCell(talent: TalentView, discipline: String, on_changed: EventHandler<()>) -> Element {
     let toast = use_toast();
-    let is_choice = talent.kind == "choice";
+    let is_choice = talent.kind == TalentKind::Choice;
     let origin = match talent.origin {
         PickSource::Manual => "manual",
         PickSource::Log => "log",
@@ -678,7 +586,7 @@ fn TalentCell(talent: TalentView, discipline: String, on_changed: EventHandler<(
         let (d, id) = (discipline.clone(), id.clone());
         spawn(async move {
             let talent = (!clear).then_some(id.as_str());
-            toast_err(toast, api::set_talent_pick(&d, level, talent).await);
+            toast.ok(api::set_talent_pick(&d, level, talent).await, "");
             on_changed.call(());
         });
     };

@@ -1,13 +1,11 @@
 """Extractor output (dedicatedabilitydataswtorsextractor `data/extracted`) as lookups.
 
-Reads the node dumps (dis/, apc/, tal/, abl/) and the CSVs it writes. Pass the folder with
---extracted or the BARAS_EXTRACTED environment variable. Talent texts and item effect names also
-need the game's string tables, read through the extractor itself (`Strings`).
+Reads the node dumps (dis/, apc/, tal/, abl/) and the CSVs it writes. Talent texts and item effect
+names come from the game's string tables, read through the extractor itself (`Strings`).
 """
 
 import csv
 import json
-import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -44,13 +42,6 @@ PAIR_FILES = {
     "Marauder": "marauder_sentinel", "Mercenary": "mercenary_commando", "Powertech": "powertech_vanguard",
     "Operative": "operative_scoundrel", "Sniper": "sniper_gunslinger",
 }
-PAIR_COLORS = {
-    "sorcerer_sage": (150, 90, 210), "assassin_shadow": (120, 60, 160),
-    "juggernaut_guardian": (200, 60, 50), "marauder_sentinel": (230, 110, 40),
-    "mercenary_commando": (60, 140, 210), "powertech_vanguard": (230, 180, 40),
-    "operative_scoundrel": (60, 170, 110), "sniper_gunslinger": (110, 150, 80),
-}
-
 
 # locTextRetrieverMap entries and the fields of one
 TOOLTIP_KEY, NAME_KEY = "2806211896052149513", "15685385242400905286"
@@ -60,7 +51,16 @@ TOKEN = re.compile(r"<<\d+(?:\[[^\]]*\])?>>")
 
 def clean_text(text: str | None) -> str | None:
     """Tooltip text with the game's value tokens (filled in at runtime) shown as #"""
-    return " ".join(TOKEN.sub("#", text).split()) or None if text else None
+    return " ".join(TOKEN.sub("#", text or "").split()) or None
+
+
+def text_ids(fields: dict, bucket: str) -> dict[str, tuple[str, str]]:
+    """Text key → (string bucket, string id) of a node"""
+    out = {}
+    for item in (fields.get("locTextRetrieverMap") or {}).get("loc_retriever", {}).get("list", []):
+        sub = {str(x["id"]): x["value"] for x in item["value"]}
+        out[str(item["key"])] = (sub.get(STR_BUCKET) or bucket, str(sub.get(STR_ID) or ""))
+    return out
 
 
 class Strings:
@@ -74,40 +74,19 @@ class Strings:
         if not resources.is_dir():
             raise FileNotFoundError(resources)
         self._r = StringResolver(resources)
-        self.root = extractor_root
 
     def get(self, bucket: str, string_id) -> str:
         return (self._r.resolve(bucket, str(string_id)) or "").strip()
 
 
-def load_strings(extracted: Path, arg: str | None) -> Strings | None:
-    root = Path(arg or os.environ.get("BARAS_EXTRACTOR") or extracted.parents[1]).expanduser()
-    try:
-        return Strings(root)
-    except (ImportError, OSError) as e:
-        print(f"warning: no string tables under {root} ({e}): talent texts and item effects skipped",
-              file=sys.stderr)
-        return None
-
-
-def extracted_dir(arg: str | None) -> Path:
-    path = arg or os.environ.get("BARAS_EXTRACTED")
-    if not path:
-        raise SystemExit("pass --extracted <extractor data/extracted folder> or set BARAS_EXTRACTED")
-    p = Path(path).expanduser()
-    if not (p / "dis").is_dir() or not (p / "apc").is_dir():
-        raise SystemExit(f"{p} has no dis/ and apc/ node dumps: run the extractor with --keep-work")
-    return p
-
-
-def _int(s):
+def _int(s) -> int | None:
     try:
         return int(s)
     except (TypeError, ValueError):
         return None
 
 
-def _float(s):
+def num(s) -> float | None:
     try:
         return float(s)
     except (TypeError, ValueError):
@@ -130,38 +109,35 @@ class PackageEntry:
 
 @dataclass
 class Discipline:
-    key: str  # marauder.annihilation
-    name: str  # Annihilation (Discipline enum name)
-    display: str  # Annihilation
+    name: str  # KineticCombat (Discipline enum name)
     class_name: str  # Marauder
     role: str
     spec_packages: list[str]
     mods_package: str
     choices: dict[int, list[str]]  # level → asset fqns in column order
     defaults: dict[int, str]  # level → default asset fqn
-    icon: str
 
 
 @dataclass
 class GameData:
     root: Path
+    strings: Strings
     abilities: dict[str, dict] = field(default_factory=dict)  # fqn → ability row
-    ability_by_id: dict[int, dict] = field(default_factory=dict)
     effects: list[dict] = field(default_factory=list)
     effects_by_fqn: dict[str, list[dict]] = field(default_factory=dict)
     effect_by_num: dict[tuple[str, str], dict] = field(default_factory=dict)
     disciplines: dict[str, Discipline] = field(default_factory=dict)  # enum name → discipline
     tooltips: dict[str, str] = field(default_factory=dict)  # ability fqn → tooltip
-    strings: "Strings | None" = None
 
     @classmethod
-    def load(cls, root: Path) -> "GameData":
-        gd = cls(root)
+    def load(cls, extractor: Path) -> "GameData":
+        root = extractor / "data" / "extracted"
+        if not (root / "dis").is_dir() or not (root / "apc").is_dir():
+            raise SystemExit(f"{root} has no dis/ and apc/ node dumps: run the extractor with --keep-work")
+        gd = cls(root, Strings(extractor))
         with open(root / "ability_data.csv", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 gd.abilities.setdefault(r["fqn"], r)
-                if (i := _int(r["global_combat_id"])) is not None:
-                    gd.ability_by_id.setdefault(i, r)
         with open(root / "effect_data.csv", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 gd.effects.append(r)
@@ -172,14 +148,12 @@ class GameData:
             with open(tips, encoding="utf-8-sig") as f:
                 gd.tooltips = {r["fqn"]: r["tooltip"] for r in csv.DictReader(f) if r.get("tooltip")}
         for path in sorted((root / "dis").glob("*/*.json")):
-            node = json.loads(path.read_text(encoding="utf-8"))
-            d = gd._discipline(node, path)
+            d = gd._discipline(_fields(json.loads(path.read_text(encoding="utf-8"))))
             gd.disciplines[d.name] = d
         return gd
 
-    def _discipline(self, node: dict, path: Path) -> Discipline:
-        f = _fields(node)
-        display = f["disDisciplinePackageName"]
+    @staticmethod
+    def _discipline(f: dict) -> Discipline:
         choices = {}
         bit_asset = {it["key"]: it["value"] for it in f.get("disDisciplineUtilityBitToUnlockedAsset", [])}
         for it in f.get("disDisciplineUnlockLevelToListOfUtilityChoices", []):
@@ -187,26 +161,20 @@ class GameData:
         defaults = {int(it["key"]): bit_asset[it["value"]]
                     for it in f.get("disDisciplineUnlockLevelToDefaultUtilityBit", [])}
         return Discipline(
-            key=f"{path.parent.name}.{path.stem}",
-            name=display.replace(" ", ""),
-            display=display,
+            name=f["disDisciplinePackageName"].replace(" ", ""),
             class_name=f["disDisciplineTabName"],
             role=f.get("disDisciplineRole", ""),
             spec_packages=f["disDisciplinePackageIds"]["list"],
             mods_package=f["disDisciplineUtilityPackageId"],
             choices=dict(sorted(choices.items())),
             defaults=defaults,
-            icon=f.get("disDisciplineUiIcon", ""),
         )
 
     # ─── Packages ──────────────────────────────────────────────────────────
 
     def package(self, fqn: str) -> list[PackageEntry]:
         """Abilities and talents a package grants, with their required level."""
-        path = self.root / "apc" / Path(*fqn.split(".")[1:]).with_suffix(".json")
-        if not path.exists():
-            return []
-        f = _fields(json.loads(path.read_text(encoding="utf-8")))
+        f = _fields(self.node(fqn) or {})
         out = []
         for list_name, level_key in (("ablPackageAbilitiesList", "ablAbilityDataRequiredLevel"),
                                      ("ablPackageTalentsList", "talTalentDataRequiredLevel")):
@@ -223,11 +191,6 @@ class GameData:
 
     def talent_stats(self, fqn: str) -> list[tuple[str, float, str]]:
         """(stat, value, key) a talent node changes, e.g. STAT_abl_time_cooldown on an ability."""
-        if not fqn.startswith("tal."):
-            return []
-        path = self.root / "tal" / Path(*fqn.split(".")[1:]).with_suffix(".json")
-        if not path.exists():
-            return []
         out = []
 
         def walk(x):
@@ -242,11 +205,12 @@ class GameData:
                 for v in x.values():
                     walk(v)
 
-        walk(json.loads(path.read_text(encoding="utf-8")))
+        if fqn.startswith("tal."):
+            walk(self.node(fqn))
         return out
 
     def node(self, fqn: str) -> dict | None:
-        """Raw node dump of an abl./tal. fqn"""
+        """Raw node dump of an abl., apc. or tal. fqn"""
         path = self.root / Path(*fqn.split(".")).with_suffix(".json")
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
@@ -254,17 +218,8 @@ class GameData:
         """What the game's tooltip says, tokens as #"""
         if fqn.startswith("abl."):
             return clean_text(self.tooltips.get(fqn))
-        node = self.node(fqn) if self.strings else None
-        if not node:
-            return None
-        for f in node["fields"]:
-            if f["name"] != "locTextRetrieverMap":
-                continue
-            for item in f["value"]["loc_retriever"]["list"]:
-                if str(item["key"]) == TOOLTIP_KEY:
-                    sub = {str(x["id"]): x["value"] for x in item["value"]}
-                    return clean_text(self.strings.get(sub.get(STR_BUCKET) or "str.tal", sub.get(STR_ID)))
-        return None
+        tooltip = text_ids(_fields(self.node(fqn) or {}), "str.tal").get(TOOLTIP_KEY)
+        return clean_text(self.strings.get(*tooltip)) if tooltip else None
 
     # ─── Ids and mirrors ───────────────────────────────────────────────────
 
@@ -292,7 +247,3 @@ class GameData:
 
 def is_passive(row: dict | None) -> bool:
     return bool(row) and row.get("is_passive") == "True"
-
-
-def num(s) -> float | None:
-    return _float(s)

@@ -14,7 +14,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from gamedata import BASE_PAIRS, DISC_MIRROR, NAME_KEY, PAIR_FILES, STR_BUCKET, STR_ID, TOOLTIP_KEY, GameData, clean_text
+from gamedata import BASE_PAIRS, DISC_MIRROR, NAME_KEY, PAIR_FILES, TOOLTIP_KEY, GameData, clean_text, text_ids
 
 ROOTS = {"tactical": ("abl", "itm", "tactical", "sow"), "implant": ("abl", "itm", "legendary"),
          "relic": ("abl", "itm", "relic")}
@@ -62,10 +62,7 @@ def scope(gd: GameData, parts: list[str]) -> tuple[str, list[str]] | None:
 def texts(gd: GameData, fields: list[dict]) -> dict:
     """Name, tooltip and log ids of an item ability (`ids`: name id, then the conditional one)"""
     by_name = {f["name"]: f["value"] for f in fields}
-    entries = {}
-    for item in (by_name.get("locTextRetrieverMap") or {}).get("loc_retriever", {}).get("list", []):
-        sub = {str(x["id"]): x["value"] for x in item["value"]}
-        entries[str(item["key"])] = (sub.get(STR_BUCKET) or "str.abl", str(sub.get(STR_ID) or ""))
+    entries = text_ids(by_name, "str.abl")
     out = {"name": "", "tooltip": None, "ids": []}
     if NAME_KEY in entries:
         out["name"] = gd.strings.get(*entries[NAME_KEY])

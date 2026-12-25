@@ -3,7 +3,7 @@ with how many stacks, and which talents the logs prove.
 
     python tools/catalogue/log_evidence.py <log folder or files...> [--out evidence.toml] [--disc Annihilation]
 
-The report is printed; --out writes the per-effect numbers that generate.py --evidence reads.
+The report is printed; --out writes the per-effect numbers that update.py --evidence reads.
 Game data says how an effect works, logs say what can be seen: an effect missing from a log
 is never evidence that it does not exist, and one that ends early may just have been spent.
 Logs can only prove data too low (an effect living longer or stacking higher than expected).
@@ -17,10 +17,9 @@ import tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from gamedata import REPO
+from generate import OUT
 from tomlw import table
 
-CATALOGUE = REPO / "target" / "catalogue"
 APPLY, REMOVE, CHARGES = "836045448945477", "836045448945478", "836045448953666"
 AREA, DISC_CHANGED, ACTIVATE = "836045448953664", "836045448953665", "836045448945479"
 DAMAGE, HEAL = "836045448945501", "836045448945500"  # logged as ApplyEffect, not effects
@@ -56,13 +55,9 @@ def secs(stamp: str) -> float:
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-def load_catalogue(catalogue: Path):
-    effects, trees = [], []
-    for p in sorted((catalogue / "effects").glob("*.toml")):
-        effects += tomllib.loads(p.read_text(encoding="utf-8")).get("effect", [])
-    for p in sorted((catalogue / "talents").glob("*.toml")):
-        trees += tomllib.loads(p.read_text(encoding="utf-8")).get("tree", [])
-    return effects, trees
+def load_all(folder: str, key: str) -> list[dict]:
+    """Every entry of the intermediate files"""
+    return [e for p in sorted((OUT / folder).glob("*.toml")) for e in tomllib.loads(p.read_text(encoding="utf-8"))[key]]
 
 
 def discipline_names(path: Path) -> dict[str, str]:
@@ -203,9 +198,8 @@ def expected(entry: dict, taken: list[dict]) -> tuple[float | None, int | None, 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+", help="log folder(s) or combat_*.txt files")
-    ap.add_argument("--out", help="write per-effect evidence TOML for generate.py --evidence")
+    ap.add_argument("--out", help="write per-effect evidence TOML for update.py --evidence")
     ap.add_argument("--disc", help="only this discipline (enum name, e.g. Annihilation)")
-    ap.add_argument("--catalogue", type=Path, default=CATALOGUE, help="intermediate catalogue TOML directory")
     ap.add_argument("--discipline-ids", type=Path, required=True, help="path to the discipline IDs CSV used by BARAS")
     args = ap.parse_args()
 
@@ -213,7 +207,7 @@ def main():
     for arg in args.logs:
         p = Path(arg).expanduser()
         files += sorted(p.glob("combat_*.txt")) if p.is_dir() else [p]
-    effects, trees = load_catalogue(args.catalogue)
+    effects, trees = load_all("effects", "effect"), load_all("talents", "tree")
     scan, disc_of = Scan(), discipline_names(args.discipline_ids)
     for f in files:
         scan.file(f, disc_of)
@@ -262,7 +256,7 @@ def main():
                 print(f"   {mark} {e['name']} ({n}x){note}" + (": " + "; ".join(notes) if notes else ""))
                 row = {"id": e["id"], "discipline": disc, "effect": int(eid), "seen": n,
                        "log_duration_secs": dur, "log_max_stacks": stacks or None, "verdict": worst}
-                # What the base value would be with the talents taken back out (generate.py --prefer-log)
+                # What the base value would be with the talents taken back out (update.py --prefer-log)
                 base_dur, base_stk = e.get("duration_secs"), e.get("catalogue", {}).get("max_stacks")
                 if v_dur == "exceeds" and base_dur is not None:
                     row["base_duration_secs"] = round(dur - (want_dur - base_dur), 1)

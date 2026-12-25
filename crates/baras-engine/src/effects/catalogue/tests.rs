@@ -1,106 +1,77 @@
-use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use baras_types::DisplayTarget;
+use baras_types::catalogue::{PickSource, RowEvidence};
 
 use super::*;
 use crate::effects::{DefinitionConfig, DefinitionSet, UserEffects};
 
+/// Holds for every version of the game data; exact values belong in `EFFECTS`
 #[test]
-fn bundled_catalogue_files_load_and_reference_valid_ids() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/catalogue");
-    let cat = Catalogue::load_snapshot(&dir).unwrap();
-    // Catalogue ids never collide with bundled effects (the set keeps the first)
-    let effects_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects");
-    for entry in std::fs::read_dir(effects_dir).unwrap() {
-        let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
-        let config: DefinitionConfig = toml::from_str(&text).unwrap();
-        for def in config.effects {
-            assert!(
-                !cat.contains(&def.id),
-                "{} is both bundled and in the catalogue",
-                def.id
-            );
-        }
-    }
-
-    assert_eq!(
-        cat.trees.len(),
-        crate::game_data::Discipline::all().len(),
-        "one tree per discipline"
-    );
-    for tree in &cat.trees {
-        let ids: HashSet<&str> = tree.talents.iter().map(|t| t.id.as_str()).collect();
-        assert_eq!(
-            ids.len(),
-            tree.talents.len(),
-            "{:?}: talent ids are unique",
-            tree.discipline
-        );
-        for level in tree.choice_levels() {
-            let row: Vec<_> = tree.row(level).collect();
-            assert_eq!(row.len(), 3, "{:?} {level}: three picks", tree.discipline);
-            assert!(
-                row.iter().filter(|t| t.default).count() <= 1,
-                "{:?} {level}: one default",
-                tree.discipline
-            );
-        }
-        for t in &tree.talents {
-            for p in &t.modifies {
-                assert!(
-                    cat.contains(&p.effect),
-                    "{:?} {}: patches unknown effect {}",
-                    tree.discipline,
-                    t.id,
-                    p.effect
-                );
-            }
-            for r in &t.detect {
-                assert!(r.ability.is_some() || r.effect.is_some(), "{}: empty detect rule", t.id);
-            }
-        }
-    }
+fn the_shipped_catalogue_holds_together() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions");
+    let cat = Catalogue::load_snapshot(&root.join("catalogue")).unwrap();
+    let mut built_ins = DefinitionSet::new();
+    built_ins.add_from_dir(&root.join("effects"));
     for def in &cat.effects {
-        assert!(!def.enabled, "{} ships enabled: catalogue entries are opt-in", def.id);
-        let requirements = &cat.meta[&def.id].requires_talent;
-        if !requirements.is_empty() {
-            assert_eq!(requirements.len(), def.disciplines.len(), "{}", def.id);
-            for &d in &def.disciplines {
-                let talent = requirements.get(&disc_key(d)).and_then(|id| cat.tree(d)?.talent(id));
-                assert!(
-                    talent.is_some_and(|t| t.kind == TalentKind::Choice),
-                    "{} has an invalid requirement for {d:?}",
-                    def.id
-                );
-            }
+        let (id, meta) = (&def.id, &cat.meta[&def.id]);
+        assert!(
+            built_ins.get(id).is_none(),
+            "{id} is both built-in and in the catalogue"
+        );
+        assert!(!def.enabled, "{id} ships enabled: catalogue entries are opt-in");
+        if meta.source == "game_data" {
+            let ends_with_combat = matches!(meta.category.as_str(), "dot" | "debuff");
+            assert_eq!(def.track_outside_combat, !ends_with_combat, "{id}");
         }
     }
-    assert_eq!(
-        cat.meta["assassin_shadow.overcharge_saber_cd"].requires_talent["KineticCombat"],
-        "battle_readiness"
-    );
-    assert_eq!(
-        cat.meta["sniper_gunslinger.trauma_physical"].requires_talent["DirtyFighting"],
-        "flourish_burst"
-    );
-    let curated = cat
-        .effects
-        .iter()
-        .find(|e| e.id == "bounty_hunter_trooper.kolto_overload_cd_2")
-        .unwrap();
-    assert_eq!(curated.color, Some([252, 186, 3, 255]));
-    assert_eq!(curated.cooldown_ready_secs, 10.0);
-    assert_eq!(curated.duration_secs, Some(180.0));
-    let generated = cat
-        .effects
-        .iter()
-        .find(|e| e.id == "assassin_shadow.overcharge_saber_cd")
-        .unwrap();
-    assert_eq!(generated.color, Some([120, 60, 160, 255]));
-    assert_eq!(generated.cooldown_ready_secs, 10.0);
-    for def in cat.effects.iter().filter(|e| cat.meta[&e.id].source == "game_data") {
-        let ends_with_combat = matches!(cat.meta[&def.id].category.as_str(), "dot" | "debuff");
-        assert_eq!(def.track_outside_combat, !ends_with_combat, "{}", def.id);
+    for tree in &cat.trees {
+        let d = tree.discipline;
+        assert!(cat.effects_for(d).count() > 0, "{d:?} has no effects");
+        // Game update 8.0 grants up to level 83: data from before it lacks those abilities
+        assert!(tree.talents.iter().any(|t| t.level >= 83), "{d:?} is from before 8.0");
+        for t in &tree.talents {
+            let empty = |r: &DetectRule| r.ability.is_none() && r.effect.is_none();
+            assert!(!t.detect.iter().any(empty), "{}: empty detect rule", t.id);
+        }
     }
+}
+
+#[test]
+fn every_presentation_exception_reaches_its_effect() {
+    let (cat, _) = shipped();
+    for (id, fields) in facts::OVERRIDES.iter() {
+        let def = cat.effects.iter().find(|e| e.id == *id);
+        let def = serde_json::to_value(def.unwrap_or_else(|| panic!("no effect {id}"))).unwrap();
+        for (key, value) in fields.iter().filter(|(_, value)| *value != "") {
+            // A field at the DSL's own default is not written
+            assert!(def.get(key).is_none_or(|v| v == value), "{id}: {key} is {}", def[key]);
+        }
+    }
+}
+
+#[test]
+fn an_entry_gets_the_defaults_of_its_category_and_class() {
+    let mut cat = Catalogue::default();
+    let facts = EFFECTS.replace("pair.", "marauder_sentinel.new_");
+    cat.add_file("effects", &facts).unwrap();
+    let [cooldown, buff] = &cat.effects[..] else {
+        panic!("{:?}", cat.effects);
+    };
+    assert_eq!(cooldown.display_targets, [DisplayTarget::Cooldowns]);
+    assert_eq!(cooldown.display_text.as_deref(), Some("Frenzy"));
+    assert_eq!((cooldown.cooldown_ready_secs, buff.cooldown_ready_secs), (10.0, 0.0));
+    assert_eq!(buff.display_targets, [DisplayTarget::EffectsA]);
+    assert_eq!(buff.color, Some([230, 110, 40, 255]));
+
+    cat.add_file(
+        "effects",
+        &facts.replace(".new_", ".dot_").replace("\"buff\"", "\"dot\""),
+    )
+    .unwrap();
+    assert!(!cat.effects[3].track_outside_combat);
+    let twice = cat.add_file("effects", &facts).unwrap_err();
+    assert!(twice.contains("duplicate"), "{twice}");
 }
 
 const EFFECTS: &str = r#"
@@ -109,19 +80,19 @@ version = 1
 [[effect]]
 id = "pair.frenzy_cd"
 name = "Frenzy Cooldown"
-trigger = { type = "ability_cast", abilities = [807767384260608], source = "local_player", target = "any" }
+trigger = { type = "cast", ids = [807767384260608], source = "self", target = "any" }
 duration_secs = 60.0
-display_targets = ["cooldowns"]
 disciplines = ["Annihilation", "Watchman"]
-catalogue = { category = "cooldown", source = "game_data" }
+category = "cooldown"
 
 [[effect]]
 id = "pair.juyo_form"
 name = "Juyo Form"
-trigger = { type = "effect_applied", effects = [3967068017786880], source = "local_player", target = "any" }
+trigger = { type = "applied", ids = [3967068017786880], source = "self", target = "any" }
 duration_secs = 30.0
 disciplines = ["Annihilation"]
-catalogue = { category = "buff", source = "game_data", max_stacks = 5, log = { Annihilation = { duration_secs = 30.0, max_stacks = 6, seen = 104, verdict = "ok" } } }
+category = "buff"
+max_stacks = 5
 "#;
 
 const TALENTS: &str = r#"
@@ -169,21 +140,20 @@ level = 23
 column = 3
 kind = "choice"
 detect = [{ effect = 222, charges_at_least = 3 }]
-modifies = [{ effect = "pair.frenzy_cd", set = { color = [1, 2, 3, 255] } }]
 "#;
 
 fn sample() -> Catalogue {
     let mut cat = Catalogue::default();
-    cat.add_effects_toml(EFFECTS).unwrap();
-    cat.add_talents_toml(TALENTS).unwrap();
+    cat.add_file("effects", EFFECTS).unwrap();
+    cat.add_file("talents", TALENTS).unwrap();
     cat
 }
 
-fn taken(cat: &Catalogue, state: &CatalogueState) -> Vec<(String, PickOrigin)> {
+fn taken(cat: &Catalogue, state: &CatalogueState) -> Vec<(String, PickSource)> {
     resolve_tree(&cat.trees[0], state)
         .into_iter()
         .filter(|r| r.taken)
-        .map(|r| (r.id, r.origin))
+        .map(|r| (r.talent.id.clone(), r.origin))
         .collect()
 }
 
@@ -202,24 +172,24 @@ fn manual_beats_log_beats_default() {
     use crate::game_data::Discipline::Annihilation;
     let cat = sample();
     let mut state = CatalogueState::default();
-    assert!(taken(&cat, &state).contains(&("b".into(), PickOrigin::Default)));
+    assert!(taken(&cat, &state).contains(&("b".into(), PickSource::Default)));
 
     state
         .detected
         .entry(disc_key(Annihilation))
         .or_default()
         .insert("23".into(), evidence("a", "2026-12-01 10:00:00"));
-    assert!(taken(&cat, &state).contains(&("a".into(), PickOrigin::Log)));
+    assert!(taken(&cat, &state).contains(&("a".into(), PickSource::Log)));
 
     state.set_pick(Annihilation, 23, Some("c".into()));
     let t = taken(&cat, &state);
-    assert!(t.contains(&("c".into(), PickOrigin::Manual)));
+    assert!(t.contains(&("c".into(), PickSource::Manual)));
     assert!(!t.iter().any(|(id, _)| id == "a" || id == "b"));
-    assert!(t.contains(&("short_fuse".into(), PickOrigin::Granted)));
+    assert!(t.contains(&("short_fuse".into(), PickSource::Granted)));
 
     // A pick that names no talent of the row is ignored
     state.set_pick(Annihilation, 23, Some("short_fuse".into()));
-    assert!(taken(&cat, &state).contains(&("a".into(), PickOrigin::Log)));
+    assert!(taken(&cat, &state).contains(&("a".into(), PickSource::Log)));
 }
 
 fn enabled_set(cat: &Catalogue) -> DefinitionSet {
@@ -236,7 +206,7 @@ fn enabled_set(cat: &Catalogue) -> DefinitionSet {
 fn patch_splits_the_discipline_off() {
     let cat = sample();
     let set = enabled_set(&cat);
-    let out = apply_talents(set, &cat, &CatalogueState::default(), &UserEffects::default());
+    let out = apply_talents(&set, &cat, &CatalogueState::default(), &UserEffects::default());
 
     let rest = out.get("pair.frenzy_cd").expect("Watchman keeps the original");
     assert_eq!(rest.disciplines, vec![crate::game_data::Discipline::Watchman]);
@@ -247,13 +217,9 @@ fn patch_splits_the_discipline_off() {
 
     // Only catalogue facts change: no copy, the definition stays whole
     assert!(out.get("pair.juyo_form@Annihilation").is_none());
-    let meta = patched_meta(&cat.meta["pair.juyo_form"], &[&cat.trees[0].talents[1].modifies[0]]);
-    assert_eq!(meta.max_stacks, Some(6));
-    assert_eq!(
-        meta.log["Annihilation"].max_stacks,
-        Some(6),
-        "log facts survive a patch"
-    );
+    let onslaught = &cat.trees[0].talents[1];
+    let patches = [(onslaught, &onslaught.modifies[0])];
+    assert_eq!(patched_stacks(&cat.meta["pair.juyo_form"], &patches), Some(6));
 }
 
 #[test]
@@ -265,7 +231,7 @@ fn user_values_win_over_patches() {
     def.duration_secs = Some(45.0);
     user.upsert(&def, set.get("pair.frenzy_cd")).unwrap();
     let merged = user.apply(&set);
-    let out = apply_talents(merged, &cat, &CatalogueState::default(), &user);
+    let out = apply_talents(&merged, &cat, &CatalogueState::default(), &user);
     // The duration is pinned, nothing else changes: no split
     assert_eq!(out.get("pair.frenzy_cd").unwrap().duration_secs, Some(45.0));
     assert!(out.get("pair.frenzy_cd@Annihilation").is_none());
@@ -273,7 +239,7 @@ fn user_values_win_over_patches() {
     // Disabled effects are not split either
     let mut disabled = DefinitionSet::new();
     disabled.add_definitions(cat.effects.clone(), false);
-    let out = apply_talents(disabled, &cat, &CatalogueState::default(), &user);
+    let out = apply_talents(&disabled, &cat, &CatalogueState::default(), &user);
     assert_eq!(out.len(), cat.effects.len());
     assert!(out.iter().all(|d| !d.id.contains('@')));
 }
@@ -344,11 +310,11 @@ fn catalogue_state_refuses_invalid_or_future_files() {
 fn merging_scan_evidence_preserves_picks_and_newer_sightings() {
     use crate::game_data::Discipline::Annihilation;
     let d = disc_key(Annihilation);
-    let mut scanned = CatalogueState::default();
-    scanned.detected.entry(d.clone()).or_default().extend([
+    let scanned = [
         ("23".to_string(), evidence("old", "2026-12-01 10:00:00")),
         ("27".to_string(), evidence("new", "2026-12-01 10:00:00")),
-    ]);
+    ];
+    let found = Evidence::from([(d.clone(), scanned.into())]);
 
     let mut current = CatalogueState::default();
     current.set_pick(Annihilation, 27, Some("manual".to_string()));
@@ -357,8 +323,7 @@ fn merging_scan_evidence_preserves_picks_and_newer_sightings() {
         .entry(d)
         .or_default()
         .insert("23".to_string(), evidence("recent", "2026-12-01 11:00:00"));
-    let mut result = LogScan::default();
-    current.merge_evidence(scanned, &mut result);
+    let result = current.merge_evidence(1, found);
     assert_eq!((result.rows, result.updated), (1, 1));
     assert_eq!(current.pick(Annihilation, 27), Some("manual"));
     assert_eq!(current.evidence(Annihilation, 23).unwrap().talent, "recent");
@@ -368,9 +333,8 @@ fn merging_scan_evidence_preserves_picks_and_newer_sightings() {
 #[test]
 fn log_scan_reads_only_the_local_player() {
     use crate::game_data::Discipline::Annihilation;
-    let dir = std::env::temp_dir().join(format!("baras-catalogue-scan-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("combat_2026-12-01_10_00_00_000000.txt");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("combat_2026-12-01_10_00_00_000000.txt");
     let me = "@Syd#1|(0.00,0.00,0.00,0.00)|(1/1)";
     let other = "@Mate#2|(0.00,0.00,0.00,0.00)|(1/1)";
     let anni = Annihilation.guid();
@@ -394,15 +358,18 @@ fn log_scan_reads_only_the_local_player() {
 
     let cat = sample();
     let mut state = CatalogueState::default();
-    let scan = scan_logs(std::slice::from_ref(&path), &cat.trees, &mut state);
-    assert_eq!(scan.files, 1);
+    let scan = |files: &[PathBuf], state: &mut CatalogueState| {
+        let (read, found) = scan_logs(files, &cat.trees);
+        state.merge_evidence(read, found)
+    };
+    assert_eq!(scan(std::slice::from_ref(&path), &mut state).files, 1);
     let ev = state.evidence(Annihilation, 23).expect("row 23 seen");
     assert_eq!(ev.talent, "a", "C needs 3 stacks, only had 2");
     assert_eq!(ev.character, "Syd");
     assert_eq!(ev.seen, "2026-12-01 10:00:04");
 
     // A later fight showing another pick of the row wins
-    let later = dir.join("combat_2026-12-01_11_00_00_000000.txt");
+    let later = dir.path().join("combat_2026-12-01_11_00_00_000000.txt");
     let more = [
         format!("[11:00:00.000] [{me}] [] [] [AreaEntered {{836045448953664}}: The Fleet {{1}}] (he3000) <v7.0.0b>"),
         format!(
@@ -414,18 +381,30 @@ fn log_scan_reads_only_the_local_player() {
     ];
     std::fs::write(&later, more.join("\r\n")).unwrap();
     let files = [path.clone(), later];
-    assert_eq!(scan_logs(&files, &cat.trees, &mut state).rows, 1);
+    assert_eq!(scan(&files, &mut state).rows, 1);
     let ev = state.evidence(Annihilation, 23).unwrap();
     assert_eq!((ev.talent.as_str(), ev.count), ("c", 1));
 
     // Scanning the same logs again changes nothing, counts included
-    assert_eq!(scan_logs(&files, &cat.trees, &mut state).rows, 0);
+    assert_eq!(scan(&files, &mut state).rows, 0);
     assert_eq!(state.evidence(Annihilation, 23).unwrap().count, 1);
 
     // An older log scanned on its own cannot override newer evidence
-    scan_logs(std::slice::from_ref(&path), &cat.trees, &mut state);
+    scan(std::slice::from_ref(&path), &mut state);
     assert_eq!(state.evidence(Annihilation, 23).unwrap().talent, "c");
-    let _ = std::fs::remove_dir_all(&dir);
+
+    // Another character in the same log: nothing counts until its discipline is known
+    let alt = "@Alt#3|(0.00,0.00,0.00,0.00)|(1/1)";
+    let switched = [
+        more.join("\r\n"),
+        format!("[12:00:00.000] [{alt}] [] [] [AreaEntered {{836045448953664}}: The Fleet {{1}}] (he3000) <v7.0.0b>"),
+        format!(
+            "[12:00:01.000] [{alt}] [=] [A {{111}}] [Event {{836045448945472}}: AbilityActivate {{836045448945479}}]"
+        ),
+    ];
+    std::fs::write(&files[1], switched.join("\r\n")).unwrap();
+    scan(&files, &mut state);
+    assert_eq!(state.evidence(Annihilation, 23).unwrap().talent, "c");
 }
 
 /// The shipped effects with the shipped catalogue, as the app merges them
@@ -580,12 +559,7 @@ fn a_move_that_would_lose_something_says_so() {
         let text = format!(
             "id = \"mine\"\nname = \"My Deflection\"\nduration_secs = 12.0\ndisplay_targets = [\"effects_b\"]\n{extra}\n\
              trigger = {{ type = \"effect_applied\", effects = [{}], {scope} }}",
-            trigger_ids(set.get("assassin_shadow.deflection").unwrap())
-                .unwrap()
-                .1
-                .iter()
-                .min()
-                .unwrap()
+            super::overlap::trigger_ids(set.get("assassin_shadow.deflection").unwrap())[0]
         );
         let mut user = UserEffects::default();
         user.upsert(&toml::from_str(&text).unwrap(), None).unwrap();
@@ -624,17 +598,4 @@ fn a_move_that_would_lose_something_says_so() {
             .iter()
             .all(|m| !m.from.contains(&"mine".to_string()))
     );
-}
-
-#[test]
-fn downloads_without_tooltips_take_the_shipped_ones() {
-    let (cat, _) = shipped();
-    let mut bare = cat.clone();
-    bare.meta.values_mut().for_each(|m| m.description = None);
-    bare.trees
-        .iter_mut()
-        .flat_map(|t| &mut t.talents)
-        .for_each(|t| t.description = None);
-    bare.fill_descriptions(&cat);
-    assert_eq!((bare.meta, bare.trees), (cat.meta, cat.trees));
 }

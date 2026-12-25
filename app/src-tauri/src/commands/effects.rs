@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
-use baras_engine::effects::catalogue::Catalogue;
+use baras_engine::effects::catalogue::set_enabled;
 use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
 };
@@ -20,15 +20,8 @@ use crate::service::{ServiceHandle, load_bundled_effects, load_catalogue};
 const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
-fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
-    load_effects_with_catalogue(app_handle, &load_catalogue(app_handle))
-}
-
-pub(crate) fn load_effects_with_catalogue(
-    app_handle: &AppHandle,
-    catalogue: &Catalogue,
-) -> Result<(DefinitionSet, UserEffects), String> {
-    let bundled = load_bundled_effects(app_handle, catalogue);
+pub(super) fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
+    let bundled = load_bundled_effects(app_handle);
     let user = match baras_core::paths::user_effects_file() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
@@ -36,7 +29,7 @@ pub(crate) fn load_effects_with_catalogue(
     Ok((bundled, user))
 }
 
-pub(crate) fn save_user_effects(user: &UserEffects) -> Result<(), String> {
+pub(super) fn save_user_effects(user: &UserEffects) -> Result<(), String> {
     let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
 }
@@ -46,13 +39,11 @@ fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSe
 }
 
 /// A bundled effect only counts as overridden when it differs beyond the toggles
-fn list_item(def: &EffectDefinition, bundled: &DefinitionSet, catalogue: &Catalogue) -> EffectListItem {
-    let mut item = match bundled.get(&def.id) {
+fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
+    match bundled.get(&def.id) {
         Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), true),
         None => EffectListItem::from_definition(def, true, false),
-    };
-    item.is_catalogue = catalogue.contains(&def.id);
-    item
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -61,23 +52,22 @@ fn list_item(def: &EffectDefinition, bundled: &DefinitionSet, catalogue: &Catalo
 
 #[tauri::command]
 pub async fn get_effect_definitions(app_handle: AppHandle) -> Result<Vec<EffectListItem>, String> {
+    let (bundled, user) = load_effects(&app_handle)?;
     let catalogue = load_catalogue(&app_handle);
-    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    Ok(user
-        .apply(&bundled)
-        .iter()
-        .map(|e| list_item(e, &bundled, &catalogue))
+    let items = user.apply(&bundled);
+    let items = items.iter().map(|e| list_item(e, &bundled));
+    // Catalogue entries join the list once they are used
+    Ok(items
+        .filter(|e| e.enabled || e.is_user_override || !catalogue.contains(&e.id))
         .collect())
 }
 
 #[tauri::command]
 pub async fn get_effect_definition(app_handle: AppHandle, effect_id: String) -> Result<EffectListItem, String> {
-    let catalogue = load_catalogue(&app_handle);
-    let (bundled, user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    user.apply(&bundled)
-        .get(&effect_id)
-        .map(|e| list_item(e, &bundled, &catalogue))
-        .ok_or_else(|| format!("Effect '{effect_id}' not found"))
+    let (bundled, user) = load_effects(&app_handle)?;
+    let effects = user.apply(&bundled);
+    let effect = effects.get(&effect_id).map(|e| list_item(e, &bundled));
+    effect.ok_or_else(|| format!("Effect '{effect_id}' not found"))
 }
 
 /// Bundled effects store only the changed fields
@@ -162,16 +152,17 @@ pub async fn delete_effect_definition(
     service: State<'_, ServiceHandle>,
     effect_id: String,
 ) -> Result<(), String> {
-    let catalogue = load_catalogue(&app_handle);
-    let (bundled, mut user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    let stays_on = catalogue.contains(&effect_id) && user.apply(&bundled).get(&effect_id).is_some_and(|e| e.enabled);
+    let (bundled, mut user) = load_effects(&app_handle)?;
+    let was_on = user.apply(&bundled).get(&effect_id).is_some_and(|e| e.enabled);
     if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
         return Err(format!("Effect '{}' not found", effect_id));
     }
-    if let Some(entry) = bundled.get(&effect_id).filter(|_| stays_on) {
-        let mut on = entry.clone();
-        on.enabled = true;
-        upsert(&mut user, &on, &bundled)?;
+    // Entries ship off: resetting the settings of one in use keeps it on
+    if let Some(entry) = bundled.get(&effect_id)
+        && was_on
+        && load_catalogue(&app_handle).contains(&effect_id)
+    {
+        set_enabled(entry, true, &bundled, &mut user).map_err(|e| e.to_string())?;
     }
     save_user_effects(&user)?;
 

@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use serde::{Deserialize, Serialize};
 use toml::{Table, Value};
 
-use super::overlap::scope;
-use super::{Catalogue, same_effect, trigger_ids};
+use super::overlap::{scope, trigger_ids};
+use super::{Catalogue, same_effect};
 use crate::dsl::{DslError, EntityFilter};
 use crate::effects::{DefinitionSet, EffectDefinition, UserEffects, eq_ignoring_toggles};
 use crate::game_data::Discipline;
@@ -26,7 +26,7 @@ pub struct Move {
 }
 
 /// A done move
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct MoveRecord {
     pub from: Vec<String>,
     /// Entries the move turned on → the effect they took their settings from
@@ -99,18 +99,8 @@ impl<'a> Old<'a> {
 }
 
 /// `entry` turned on with the settings of the effect it replaces
-pub fn adopt(
-    entry: &EffectDefinition,
-    old: &EffectDefinition,
-    bundled: &DefinitionSet,
-    user: &UserEffects,
-) -> EffectDefinition {
-    adopt_from(entry, &Old::new(old, bundled, user))
-}
-
-fn adopt_from(entry: &EffectDefinition, old: &Old) -> EffectDefinition {
+fn adopt(entry: &EffectDefinition, old: &Old) -> EffectDefinition {
     let from = old.def.clone();
-    let shown = |d: &EffectDefinition| d.display_text.clone().unwrap_or_else(|| d.name.clone());
     // Built-in names and icons are per faction, the entry covers both: only the user's own move
     let own_text = old.sets("display_text") || old.sets("name");
     EffectDefinition {
@@ -137,8 +127,8 @@ fn adopt_from(entry: &EffectDefinition, old: &Old) -> EffectDefinition {
             true => from.duration_secs,
             false => entry.duration_secs,
         },
-        display_text: match own_text && shown(old.def) != shown(entry) {
-            true => Some(shown(old.def)),
+        display_text: match own_text && old.def.display_text() != entry.display_text() {
+            true => Some(old.def.display_text().to_string()),
             false => entry.display_text.clone(),
         },
         icon_ability_id: from
@@ -240,13 +230,8 @@ fn differences(old: &Old, entry: &EffectDefinition, curated: bool) -> Vec<String
 
 /// Whether the entries see every id of `old` on every discipline it is for
 fn fully_covered(old: &EffectDefinition, entries: &[&EffectDefinition]) -> bool {
-    let Some((_, ids)) = trigger_ids(old) else { return false };
-    let selectors = effect_table(old)
-        .get("trigger")
-        .and_then(|t| t.get("effects").or_else(|| t.get("abilities")))
-        .and_then(Value::as_array)
-        .map_or(0, Vec::len);
-    if selectors > ids.len() {
+    let ids = trigger_ids(old);
+    if old.trigger.effects().len() + old.trigger.abilities().len() > ids.len() {
         return false; // matched by name
     }
     let own = scope(old).is_some_and(|[source, _]| *source == EntityFilter::LocalPlayer);
@@ -256,10 +241,7 @@ fn fully_covered(old: &EffectDefinition, entries: &[&EffectDefinition]) -> bool 
         false => &old.disciplines,
     };
     ids.iter().all(|id| {
-        let having: Vec<_> = entries
-            .iter()
-            .filter(|e| trigger_ids(e).is_some_and(|(_, ids)| ids.contains(id)))
-            .collect();
+        let having: Vec<_> = entries.iter().filter(|e| trigger_ids(e).contains(id)).collect();
         !having.is_empty() && wanted.iter().all(|d| having.iter().any(|e| e.disciplines.contains(d)))
     })
 }
@@ -274,14 +256,10 @@ fn entries_for<'a>(catalogue: &'a Catalogue, old: &EffectDefinition) -> Vec<&'a 
             e.id.as_str(),
         )
     });
-    let ids = trigger_ids(old).map(|(_, ids)| ids).unwrap_or_default();
+    let ids = trigger_ids(old);
     let mut seen: HashSet<(Discipline, u64)> = HashSet::new();
     found.retain(|e| {
-        let shared: Vec<u64> = trigger_ids(e)
-            .into_iter()
-            .flat_map(|(_, theirs)| theirs)
-            .filter(|id| ids.contains(id))
-            .collect();
+        let shared: Vec<u64> = trigger_ids(e).into_iter().filter(|id| ids.contains(id)).collect();
         let for_old = |d: &&Discipline| old.disciplines.is_empty() || old.disciplines.contains(d);
         // Not `any`: every pair has to be marked
         e.disciplines
@@ -367,10 +345,7 @@ pub fn plan_moves(
 /// already keep what the user made of them.
 pub fn apply_move(m: &Move, bundled: &DefinitionSet, user: &mut UserEffects) -> Result<MoveRecord, DslError> {
     let merged = user.apply(bundled);
-    let mut record = MoveRecord {
-        from: Vec::new(),
-        to: BTreeMap::new(),
-    };
+    let mut record = MoveRecord::default();
     for (id, look) in &m.to {
         let (Some(entry), Some(old)) = (bundled.get(id), merged.get(look)) else {
             continue;
@@ -378,7 +353,7 @@ pub fn apply_move(m: &Move, bundled: &DefinitionSet, user: &mut UserEffects) -> 
         if merged.get(id).is_some_and(|e| e.enabled) {
             continue;
         }
-        let new = adopt(entry, old, bundled, user);
+        let new = adopt(entry, &Old::new(old, bundled, user));
         user.upsert(&new, Some(entry))?;
         record.to.insert(id.clone(), look.clone());
     }
@@ -404,7 +379,7 @@ pub fn undo_move(record: &MoveRecord, bundled: &DefinitionSet, user: &mut UserEf
         };
         let untouched = merged
             .get(look)
-            .is_some_and(|old| eq_ignoring_toggles(&adopt(entry, old, bundled, user), now));
+            .is_some_and(|old| eq_ignoring_toggles(&adopt(entry, &Old::new(old, bundled, user)), now));
         if untouched {
             user.remove(id);
         } else {
@@ -419,13 +394,15 @@ pub fn undo_move(record: &MoveRecord, bundled: &DefinitionSet, user: &mut UserEf
     Ok(())
 }
 
-fn set_enabled(
+pub fn set_enabled(
     def: &EffectDefinition,
     on: bool,
     bundled: &DefinitionSet,
     user: &mut UserEffects,
 ) -> Result<(), DslError> {
-    let mut def = def.clone();
-    def.enabled = on;
+    let def = EffectDefinition {
+        enabled: on,
+        ..def.clone()
+    };
     user.upsert(&def, bundled.get(&def.id))
 }

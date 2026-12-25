@@ -10,7 +10,7 @@ stage=$(mktemp -d)/$name
 
 mkdir -p "$stage/definitions" "$out"
 cp "$binary" "$stage/"
-cp -r "$root/definitions/encounters" "$root/definitions/effects" "$root/definitions/LICENSE.md" "$stage/definitions/"
+cp -r "$root"/definitions/{encounters,effects,catalogue,LICENSE.md} "$stage/definitions/"
 cp "$root/LICENSE.txt" "$root/NOTICE.md" "$stage/"
 
 # Without --definitions: the folder beside the program is the one used

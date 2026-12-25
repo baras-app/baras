@@ -5,23 +5,14 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use baras_types::catalogue::{RowEvidence, TalentKind};
 use encoding_rs::WINDOWS_1252;
 use memchr::{memchr, memmem, memrchr};
 
-use super::{CatalogueState, RowEvidence, TalentKind, TalentTree, disc_key};
+use super::{Evidence, TalentTree, disc_key};
 use crate::GameTime;
 use crate::game_data::{Discipline, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityKind, LogDate, LogParser};
-
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct LogScan {
-    pub files: u32,
-    pub events: u64,
-    /// Rows whose detected talent changed
-    pub rows: u32,
-    /// Rows written at all (newer sighting of the same talent included)
-    pub updated: u32,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Key {
@@ -69,8 +60,8 @@ fn wanted_lines<'b>(bytes: &'b [u8], finder: &memmem::Finder<'_>) -> impl Iterat
     })
 }
 
-/// Scan `files` (oldest first) and merge newer sightings into `state.detected`
-pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree], state: &mut CatalogueState) -> LogScan {
+/// How many of `files` (oldest first) could be read, and the newest sighting per row in them
+pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree]) -> (u32, Evidence) {
     let mut index: HashMap<(Discipline, Key), Vec<Hit>> = HashMap::new();
     for tree in trees {
         for t in tree.talents.iter().filter(|t| t.kind == TalentKind::Choice) {
@@ -92,7 +83,7 @@ pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree], state: &mut CatalogueS
     }
 
     let finder = memmem::Finder::new(PREFIX);
-    let mut scan = LogScan::default();
+    let mut read = 0;
     let mut best: HashMap<(Discipline, u8), Sighting> = HashMap::new();
     let mut origins: Vec<(String, String)> = Vec::new();
     for path in files {
@@ -105,7 +96,7 @@ pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree], state: &mut CatalogueS
         let Ok(bytes) = std::fs::read(path) else {
             continue;
         };
-        scan.files += 1;
+        read += 1;
         let parser = LogParser::for_file(path, session_date);
         // Local player's log id and its index in `origins`
         let mut local: Option<(i64, usize)> = None;
@@ -115,18 +106,14 @@ pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree], state: &mut CatalogueS
             let Some(ev) = parser.parse_line(0, line.trim_end()) else {
                 continue;
             };
-            scan.events += 1;
             match ev.effect.type_id {
                 effect_type_id::AREAENTERED if ev.source.kind == EntityKind::Player => {
-                    let who = ev.source.name;
-                    let origin = match local {
-                        Some((id, i)) if id == ev.source.id => i,
-                        _ => {
-                            origins.push((who.to_string(), name.clone()));
-                            origins.len() - 1
-                        }
-                    };
-                    local = Some((ev.source.id, origin));
+                    if !is_local(&ev, local) {
+                        local = Some((ev.source.id, origins.len()));
+                        origins.push((ev.source.name.to_string(), name.clone()));
+                        // Another character: its discipline is not known yet
+                        discipline = None;
+                    }
                 }
                 effect_type_id::DISCIPLINECHANGED if is_local(&ev, local) => {
                     discipline = Discipline::from_guid(ev.effect.discipline_id);
@@ -166,25 +153,22 @@ pub fn scan_logs(files: &[PathBuf], trees: &[TalentTree], state: &mut CatalogueS
         }
     }
 
-    // A rescan of the same lines replaces their count instead of adding to it.
-    let mut scanned = CatalogueState::default();
+    let mut found = Evidence::new();
     for ((d, level), s) in best {
-        let seen = s.at.naive().format("%Y-%m-%d %H:%M:%S").to_string();
-        let rows = scanned.detected.entry(disc_key(d)).or_default();
-        let (character, file) = &origins[s.origin];
-        rows.insert(
-            level.to_string(),
-            RowEvidence {
-                talent: s.talent.to_string(),
-                seen,
-                character: character.clone(),
-                file: file.clone(),
-                count: s.count,
-            },
-        );
+        let (character, file) = origins[s.origin].clone();
+        let sighting = RowEvidence {
+            talent: s.talent.to_string(),
+            seen: s.at.naive().format("%Y-%m-%d %H:%M:%S").to_string(),
+            character,
+            file,
+            count: s.count,
+        };
+        found
+            .entry(disc_key(d))
+            .or_default()
+            .insert(level.to_string(), sighting);
     }
-    state.merge_evidence(scanned, &mut scan);
-    scan
+    (read, found)
 }
 
 fn is_local(ev: &CombatEvent, local: Option<(i64, usize)>) -> bool {

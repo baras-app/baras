@@ -27,7 +27,6 @@ fn default_effect(name: String) -> EffectListItem {
         note: None,
         is_user_override: false,
         is_bundled: false,
-        is_catalogue: false,
         enabled: true,
         trigger: Trigger::EffectApplied {
             effects: vec![],
@@ -150,11 +149,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
         if let Some(e) = toast.ok(api::get_effect_definitions().await, "") {
-            effects.set(
-                e.into_iter()
-                    .filter(|effect| !effect.is_catalogue || effect.enabled || effect.is_user_override)
-                    .collect(),
-            );
+            effects.set(e);
         }
         problems.set(api::get_effect_problems().await);
     };
@@ -248,7 +243,6 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 name: format!("{} (Copy)", effect.name),
                 is_bundled: false,
                 is_user_override: false,
-                is_catalogue: false,
                 ..effect.clone()
             }));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));

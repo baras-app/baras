@@ -15,8 +15,6 @@ pub struct EffectListItem {
     pub note: Option<String>,
     pub is_user_override: bool,
     pub is_bundled: bool,
-    #[serde(default)]
-    pub is_catalogue: bool,
     pub enabled: bool,
     pub trigger: Trigger,
     pub ignore_effect_removed: bool,
@@ -87,7 +85,6 @@ impl EffectListItem {
             note: def.note.clone(),
             is_user_override,
             is_bundled,
-            is_catalogue: false,
             enabled: def.enabled,
             trigger: def.trigger.clone(),
             ignore_effect_removed: def.ignore_effect_removed,

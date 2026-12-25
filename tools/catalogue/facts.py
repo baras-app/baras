@@ -1,6 +1,6 @@
 """Split generated entries into neutral facts and BARAS presentation exceptions.
 
-The defaults here mirror `category_defaults` and `class_color` in core/src/effects/catalogue/facts.rs:
+The defaults here mirror `category_defaults` and `class_color` in crates/baras-engine/src/effects/catalogue/facts.rs:
 an entry gets an exception only where it differs from them.
 """
 
@@ -65,8 +65,6 @@ def event(trigger):
 
 def split_effect(entry):
     e = dict(entry)
-    if e.pop("enabled", False):
-        raise ValueError(f"Catalogue effects must be disabled: {e['id']}")
     facts = {key: e.pop(key) for key in ("id", "name", "disciplines", "duration_secs") if key in e}
     facts["trigger"] = event(e.pop("trigger"))
     if e.pop("is_affected_by_alacrity", False):
@@ -83,13 +81,11 @@ def split_effect(entry):
     if mechanics:
         facts["mechanics"] = mechanics
     category = meta["category"]
-    text = facts["name"].removesuffix(" Cooldown") if (
-        category == "cooldown" and facts["name"].endswith(" Cooldown")
-    ) else ""
+    cooldown_of = facts["name"].removesuffix(" Cooldown")
     defaults = {
         "color": COLORS.get(category, COLORS.get(facts["id"].partition(".")[0])),
         "display_targets": [TARGETS[category]],
-        "display_text": text,
+        "display_text": cooldown_of if category == "cooldown" and cooldown_of != facts["name"] else "",
         "cooldown_ready_secs": 10.0 if category == "cooldown" else 0.0,
         "track_outside_combat": category not in ("dot", "debuff"),
         "track_uptime": False,
@@ -98,6 +94,7 @@ def split_effect(entry):
     }
     if set(e) - set(defaults):
         raise ValueError(f"Unknown effect fields for {facts['id']}: {set(e) - set(defaults)}")
-    # A key the entry leaves out means the DSL's own default, not the category's
-    e = {**DSL_DEFAULTS, **e} if meta.get("source") == "curated" else {"display_text": "", **e}
+    # A key a hand-made entry leaves out means the DSL's own default, not the category's
+    if meta["source"] == "curated":
+        e = {**DSL_DEFAULTS, **e}
     return facts, {key: v for key, v in e.items() if v != defaults[key]}

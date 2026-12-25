@@ -131,50 +131,35 @@ thread_local! {
 
 /// Icon by game file name (talents), falling back to an ability id, then initials
 #[component]
-pub fn NamedIcon(
-    name: Option<String>,
-    fallback_id: Option<i64>,
-    label: String,
-    #[props(default = 40)] size: u32,
-) -> Element {
-    let mut url = use_signal(|| None::<String>);
-    let mut loaded = use_signal(|| false);
-    use_effect(use_reactive!(|name, fallback_id| {
-        let cached = name
-            .as_ref()
-            .and_then(|n| NAMED_CACHE.with(|c| c.borrow().get(n).cloned()));
-        if let Some(hit) = cached.clone().flatten() {
-            url.set(Some(hit));
-            loaded.set(true);
+pub fn NamedIcon(name: Option<String>, fallback_id: Option<i64>, label: String, size: u32) -> Element {
+    // None until looked up
+    let mut named = use_signal(|| None::<Option<String>>);
+    use_effect(use_reactive!(|name| {
+        let Some(name) = name else {
+            named.set(Some(None));
             return;
+        };
+        let cached = NAMED_CACHE.with(|c| c.borrow().get(&name).cloned());
+        named.set(cached.clone());
+        if cached.is_none() {
+            spawn(async move {
+                let url = api::get_icon_by_name(&name).await;
+                NAMED_CACHE.with(|c| c.borrow_mut().insert(name, url.clone()));
+                named.set(Some(url));
+            });
         }
-        loaded.set(false);
-        spawn(async move {
-            let mut found = None;
-            if let Some(n) = name.clone().filter(|_| cached.is_none()) {
-                found = api::get_icon_by_name(&n).await;
-                NAMED_CACHE.with(|c| c.borrow_mut().insert(n, found.clone()));
-            }
-            if found.is_none()
-                && let Some(id) = fallback_id
-            {
-                found = fetch_icon_url(id as u64).await;
-            }
-            url.set(found);
-            loaded.set(true);
-        });
     }));
     rsx! {
-        if let Some(src) = url() {
-            img { class: "ability-icon", src: "{src}", width: "{size}", height: "{size}", alt: "" }
-        } else if loaded() {
-            div {
-                class: "ability-icon-fallback",
-                style: "width: {size}px; height: {size}px;",
-                "{fallback_initials(&label)}"
-            }
-        } else {
-            div { class: "ability-icon-placeholder", style: "width: {size}px; height: {size}px;" }
+        match named() {
+            Some(Some(src)) => rsx! {
+                img { class: "ability-icon", src, width: "{size}", height: "{size}", alt: "" }
+            },
+            Some(None) => rsx! {
+                AbilityIcon { ability_id: fallback_id.unwrap_or(0), size, fallback: label }
+            },
+            None => rsx! {
+                div { class: "ability-icon-placeholder", style: "width: {size}px; height: {size}px;" }
+            },
         }
     }
 }

@@ -1,13 +1,14 @@
 //! Convert the upstream wire format into BARAS effect definitions.
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
-use baras_types::{ChargeDirection, MitigationType, RefreshScope};
-use serde::Deserialize;
+use baras_types::RefreshScope;
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::{Map, Value, json};
 
 use super::{CatalogueMeta, EffectDefinition};
-use crate::dsl::{EntityFilter, Trigger};
-use crate::effects::{AbilitySelector, DisplayTarget, EffectSelector, RefreshAbility};
+use crate::effects::{DisplayTarget, RefreshAbility};
 use crate::game_data::Discipline;
 
 #[derive(Deserialize)]
@@ -26,9 +27,11 @@ pub(super) struct EffectFacts {
     meta: CatalogueMeta,
 }
 
-#[derive(Default, Deserialize)]
+/// Read under the wire format's names, written under the DSL's
+#[derive(Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 struct Mechanics {
+    #[serde(rename(serialize = "refresh_abilities"))]
     refreshed_by: Vec<RefreshAbility>,
     is_aoe_refresh: bool,
     aoe_refresh_immediate: bool,
@@ -38,14 +41,16 @@ struct Mechanics {
     ignore_effect_removed: bool,
     ignore_refreshes: bool,
     refresh_scope: RefreshScope,
+    #[serde(rename(serialize = "modifiers"))]
     duration_rules: Vec<DurationRule>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct DurationRule {
     trigger: EventFacts,
-    adjust_duration_secs: Option<f32>,
+    #[serde(default)]
+    adjust_duration_secs: f32,
     max_duration_secs: Option<f32>,
     icd_secs: Option<f32>,
     #[serde(default)]
@@ -56,238 +61,100 @@ struct DurationRule {
     requires_crit: bool,
 }
 
-#[derive(Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Participant {
-    #[serde(rename = "self")]
-    Local,
-    Others,
-    Player,
-    OtherEntity,
-    Boss,
-    #[default]
-    Any,
-}
-
-impl From<Participant> for EntityFilter {
-    fn from(value: Participant) -> Self {
-        match value {
-            Participant::Local => Self::LocalPlayer,
-            Participant::Others => Self::OtherPlayers,
-            Participant::Player => Self::AnyPlayer,
-            Participant::OtherEntity => Self::AnyExceptLocal,
-            Participant::Boss => Self::Boss,
-            Participant::Any => Self::Any,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum EventKind {
-    Cast,
-    Applied,
-    Removed,
-    Heal,
-    HealDealt,
-    DamageReceived,
-    StackChange,
-    OwnStackChange,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct EventFacts {
     #[serde(rename = "type")]
-    kind: EventKind,
+    kind: String,
     #[serde(default)]
     ids: Vec<u64>,
     #[serde(default)]
     names: Vec<String>,
     #[serde(default)]
-    source: Participant,
+    source: String,
     #[serde(default)]
-    target: Participant,
-    direction: Option<ChargeDirection>,
+    target: String,
+    direction: Option<String>,
     #[serde(default)]
-    mitigation: Vec<MitigationType>,
+    mitigation: Vec<String>,
 }
 
-impl EventFacts {
-    fn into_trigger(self) -> Trigger {
-        let Self {
-            kind,
-            ids,
-            names,
-            source,
-            target,
-            direction,
-            mitigation,
-        } = self;
-        let (source, target) = (source.into(), target.into());
-        let position = Vec::new();
-        let abilities = || {
-            ids.iter()
-                .copied()
-                .map(AbilitySelector::Id)
-                .chain(names.iter().cloned().map(AbilitySelector::Name))
-                .collect()
-        };
-        let effects = || {
-            ids.iter()
-                .copied()
-                .map(EffectSelector::Id)
-                .chain(names.iter().cloned().map(EffectSelector::Name))
-                .collect()
-        };
-        match kind {
-            EventKind::Cast => Trigger::AbilityCast {
-                abilities: abilities(),
-                source,
-                target,
-                position,
-            },
-            EventKind::Applied => Trigger::EffectApplied {
-                effects: effects(),
-                source,
-                target,
-                position,
-            },
-            EventKind::Removed => Trigger::EffectRemoved {
-                effects: effects(),
-                source,
-                target,
-                position,
-            },
-            EventKind::Heal => Trigger::HealingTaken {
-                abilities: abilities(),
-                source,
-                target,
-                position,
-            },
-            EventKind::HealDealt => Trigger::HealingDealt {
-                abilities: abilities(),
-                source,
-                target,
-                position,
-            },
-            EventKind::DamageReceived => Trigger::DamageTaken {
-                abilities: abilities(),
-                source,
-                target,
-                mitigation,
-                position,
-            },
-            EventKind::StackChange => Trigger::ChargesChanged {
-                effects: effects(),
-                direction,
-            },
-            EventKind::OwnStackChange => Trigger::SelfChargesChanged { direction },
-        }
+/// As the DSL trigger, which reads only the fields its type has
+impl Serialize for EventFacts {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let ids = self.ids.iter().map(|id| json!(id));
+        let selectors: Vec<Value> = ids.chain(self.names.iter().map(|name| json!(name))).collect();
+        json!({
+            "type": dsl_word(&self.kind), "abilities": selectors, "effects": selectors,
+            "source": dsl_word(&self.source), "target": dsl_word(&self.target),
+            "direction": self.direction, "mitigation": self.mitigation,
+        })
+        .serialize(serializer)
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Presentation {
-    color: Option<[u8; 4]>,
-    cooldown_ready_secs: Option<f32>,
-    display_targets: Option<Vec<DisplayTarget>>,
-    display_text: Option<String>,
-    track_outside_combat: Option<bool>,
-    track_uptime: Option<bool>,
-    show_single_stack: Option<bool>,
-    stack_priority: Option<bool>,
+/// The DSL's word for an event or a participant; it refuses the ones neither knows
+fn dsl_word(word: &str) -> &str {
+    match word {
+        "cast" => "ability_cast",
+        "applied" => "effect_applied",
+        "removed" => "effect_removed",
+        "heal" => "healing_taken",
+        "heal_dealt" => "healing_dealt",
+        "damage_received" => "damage_taken",
+        "stack_change" => "charges_changed",
+        "own_stack_change" => "self_charges_changed",
+        "self" => "local_player",
+        "others" => "other_players",
+        "player" => "any_player",
+        "other_entity" => "any_except_local",
+        "" => "any",
+        same => same,
+    }
 }
 
 const PRESENTATION: &str = include_str!("../../../../../definitions/catalogue-presentation.toml");
 
-static OVERRIDES: std::sync::LazyLock<BTreeMap<String, Presentation>> =
-    std::sync::LazyLock::new(|| toml::from_str(PRESENTATION).expect("bundled catalogue presentation must parse"));
+/// Definition fields that differ from the defaults below, by effect id
+pub(super) static OVERRIDES: LazyLock<HashMap<String, Map<String, Value>>> =
+    LazyLock::new(|| toml::from_str(PRESENTATION).expect("bundled catalogue presentation must parse"));
 
 impl EffectFacts {
     pub(super) fn into_definition(self) -> Result<(EffectDefinition, CatalogueMeta), String> {
-        let Self {
-            id,
-            name,
-            trigger,
-            duration_secs,
-            alacrity,
-            disciplines,
-            icon,
-            mechanics,
-            meta,
-        } = self;
+        let id = &self.id;
         if id.trim().is_empty()
-            || name.trim().is_empty()
-            || trigger.ids.is_empty()
-            || disciplines.is_empty()
-            || duration_secs.is_some_and(|s| !s.is_finite() || s < 0.0)
+            || self.name.trim().is_empty()
+            || self.trigger.ids.is_empty()
+            || self.disciplines.is_empty()
+            || self.duration_secs.is_some_and(|s| !s.is_finite() || s < 0.0)
         {
             return Err(format!("Invalid catalogue effect {id:?}"));
         }
-        let (target, item_color) = category_defaults(&meta.category)?;
+        let category = self.meta.category.as_str();
+        let (target, item_color) = category_defaults(category)?;
+        let is_cooldown = category == "cooldown";
         // As the built-in effects do: a cooldown shows Ready for 10 s, DoTs and debuffs end with combat
-        let ready_secs = if meta.category == "cooldown" { 10.0 } else { 0.0 };
-        let track_outside_combat = !matches!(meta.category.as_str(), "dot" | "debuff");
-        let color = item_color.or_else(|| class_color(&id));
-        let display_text = (meta.category == "cooldown")
-            .then(|| name.strip_suffix(" Cooldown"))
-            .flatten();
-        let Mechanics {
-            refreshed_by,
-            is_aoe_refresh,
-            aoe_refresh_immediate,
-            is_refreshed_on_modify,
-            default_charges,
-            single_instance_per_target,
-            ignore_effect_removed,
-            ignore_refreshes,
-            refresh_scope,
-            duration_rules,
-        } = mechanics;
-        let mut modifiers = Vec::new();
-        for rule in duration_rules {
-            let DurationRule {
-                trigger,
-                adjust_duration_secs,
-                max_duration_secs,
-                icd_secs,
-                refill_duration,
-                cancel,
-                requires_crit,
-            } = rule;
-            modifiers.push(serde_json::json!({
-                "trigger": trigger.into_trigger(), "adjust_duration_secs": adjust_duration_secs.unwrap_or_default(),
-                "max_duration_secs": max_duration_secs, "icd_secs": icd_secs, "refill_duration": refill_duration,
-                "cancel": cancel, "requires_crit": requires_crit,
-            }));
+        let defaults = json!({
+            "id": id, "name": self.name, "enabled": false, "trigger": self.trigger, "duration_secs": self.duration_secs,
+            "is_affected_by_alacrity": self.alacrity, "disciplines": self.disciplines, "icon_ability_id": self.icon,
+            "display_targets": [target], "color": item_color.or_else(|| class_color(id)),
+            "display_text": self.name.strip_suffix(" Cooldown").filter(|_| is_cooldown),
+            "cooldown_ready_secs": if is_cooldown { 10.0 } else { 0.0 },
+            "track_outside_combat": !matches!(category, "dot" | "debuff"),
+        });
+        let mut fields = OVERRIDES.get(id).cloned().unwrap_or_default();
+        for (key, value) in [defaults, json!(self.mechanics)]
+            .iter()
+            .filter_map(Value::as_object)
+            .flatten()
+        {
+            fields.entry(key).or_insert_with(|| value.clone());
         }
-        let mut def: EffectDefinition = serde_json::from_value(serde_json::json!({
-            "id": id, "name": name, "enabled": false, "trigger": trigger.into_trigger(), "duration_secs": duration_secs,
-            "is_affected_by_alacrity": alacrity, "disciplines": disciplines, "icon_ability_id": icon,
-            "display_targets": [target], "color": color, "display_text": display_text, "refresh_abilities": refreshed_by,
-            "is_aoe_refresh": is_aoe_refresh, "aoe_refresh_immediate": aoe_refresh_immediate,
-            "is_refreshed_on_modify": is_refreshed_on_modify, "default_charges": default_charges,
-            "single_instance_per_target": single_instance_per_target, "ignore_effect_removed": ignore_effect_removed,
-            "ignore_refreshes": ignore_refreshes, "refresh_scope": refresh_scope, "modifiers": modifiers,
-            "cooldown_ready_secs": ready_secs, "track_outside_combat": track_outside_combat,
-        })).map_err(|e| format!("Invalid mechanics for {id}: {e}"))?;
-        if let Some(over) = OVERRIDES.get(&def.id) {
-            def.color = over.color.or(def.color);
-            def.cooldown_ready_secs = over.cooldown_ready_secs.unwrap_or(def.cooldown_ready_secs);
-            if let Some(targets) = &over.display_targets {
-                def.display_targets.clone_from(targets);
-            }
-            if let Some(text) = &over.display_text {
-                def.display_text = (!text.is_empty()).then(|| text.clone());
-            }
-            def.track_outside_combat = over.track_outside_combat.unwrap_or(def.track_outside_combat);
-            def.track_uptime = over.track_uptime.unwrap_or(def.track_uptime);
-            def.show_single_stack = over.show_single_stack.unwrap_or(def.show_single_stack);
-            def.stack_priority = over.stack_priority.unwrap_or(def.stack_priority);
-        }
-        Ok((def, meta))
+        let mut def: EffectDefinition =
+            serde_json::from_value(fields.into()).map_err(|e| format!("Invalid catalogue effect {id}: {e}"))?;
+        // An exception can only clear the text by leaving it empty
+        def.display_text = def.display_text.filter(|text| !text.is_empty());
+        Ok((def, self.meta))
     }
 }
 

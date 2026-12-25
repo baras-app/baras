@@ -135,16 +135,6 @@ fn setup(
     app.handle().manage(handle.clone());
     app.handle().manage(icon_cache.clone());
 
-    if service::catalogue_downloads_enabled() {
-        let catalogue_app = app.handle().clone();
-        let catalogue_service = handle.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(error) = service::refresh_catalogue(&catalogue_app, &catalogue_service).await {
-                tracing::warn!(%error, "Catalogue refresh failed; keeping existing effects");
-            }
-        });
-    }
-
     // Before native overlays are auto-shown and publish their first frames.
     {
         let service_handle = handle.clone();
@@ -424,7 +414,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::get_icon_by_name,
         commands::get_mirror_abilities,
         commands::get_catalogue_view,
-        commands::refresh_effect_catalogue,
         commands::set_talent_pick,
         commands::scan_talent_logs,
         commands::resolve_catalogue_overlap,

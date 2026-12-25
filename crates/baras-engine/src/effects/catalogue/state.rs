@@ -3,24 +3,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use baras_types::catalogue::{LogScan, RowEvidence};
 use serde::{Deserialize, Serialize};
 
-use super::{CATALOGUE_VERSION, LogScan, MoveRecord};
+use super::{CATALOGUE_VERSION, MoveRecord};
 use crate::game_data::Discipline;
 
-/// Latest log sighting of a pick in one row
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct RowEvidence {
-    pub talent: String,
-    /// Local time of the last matching line
-    pub seen: String,
-    #[serde(default)]
-    pub character: String,
-    #[serde(default)]
-    pub file: String,
-    #[serde(default)]
-    pub count: u32,
-}
+/// Discipline → level → latest sighting
+pub type Evidence = BTreeMap<String, BTreeMap<String, RowEvidence>>;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CatalogueState {
@@ -29,9 +19,8 @@ pub struct CatalogueState {
     /// Manual picks: discipline → level → talent id
     #[serde(default)]
     pub picks: BTreeMap<String, BTreeMap<String, String>>,
-    /// Log evidence: discipline → level → latest sighting
     #[serde(default)]
-    pub detected: BTreeMap<String, BTreeMap<String, RowEvidence>>,
+    pub detected: Evidence,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scanned_at: Option<String>,
     #[serde(default)]
@@ -70,11 +59,10 @@ impl CatalogueState {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let mut out = self.clone();
-        out.version = CATALOGUE_VERSION;
+        let out = Self {
+            version: CATALOGUE_VERSION,
+            ..self.clone()
+        };
         let text = toml::to_string_pretty(&out).map_err(|e| e.to_string())?;
         crate::atomic_write::write_atomic(path, text.as_bytes()).map_err(|e| e.to_string())
     }
@@ -90,13 +78,9 @@ impl CatalogueState {
     pub fn set_pick(&mut self, d: Discipline, level: u8, talent: Option<String>) {
         let rows = self.picks.entry(disc_key(d)).or_default();
         match talent {
-            Some(t) => {
-                rows.insert(level.to_string(), t);
-            }
-            None => {
-                rows.remove(&level.to_string());
-            }
-        }
+            Some(t) => rows.insert(level.to_string(), t),
+            None => rows.remove(&level.to_string()),
+        };
         if rows.is_empty() {
             self.picks.remove(&disc_key(d));
         }
@@ -106,11 +90,13 @@ impl CatalogueState {
         self.detected.get(&disc_key(d))?.get(&level.to_string())
     }
 
-    /// Merge a scan into the latest state. Manual picks are independent of log evidence.
-    pub fn merge_evidence(&mut self, scanned: Self, scan: &mut LogScan) {
-        scan.updated = 0;
-        scan.rows = 0;
-        for (discipline, sightings) in scanned.detected {
+    /// Take the sightings of a scan of `files` logs that are newer. Manual picks are independent of log evidence.
+    pub fn merge_evidence(&mut self, files: u32, found: Evidence) -> LogScan {
+        let mut scan = LogScan {
+            files,
+            ..Default::default()
+        };
+        for (discipline, sightings) in found {
             let rows = self.detected.entry(discipline).or_default();
             for (level, sighting) in sightings {
                 let old = rows.get(&level);
@@ -124,5 +110,6 @@ impl CatalogueState {
                 rows.insert(level, sighting);
             }
         }
+        scan
     }
 }

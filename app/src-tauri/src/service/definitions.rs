@@ -1,4 +1,4 @@
-use super::{CombatService, OverlayUpdate, ServiceHandle, load_catalogue};
+use super::{CombatService, OverlayUpdate, ServiceHandle};
 use baras_engine::dsl::LoadedBoss;
 use baras_engine::effects::catalogue::{Catalogue, CatalogueState, apply_talents};
 use baras_engine::effects::{DefinitionSet, UserEffects};
@@ -6,17 +6,32 @@ use baras_engine::timers::TimerPreferences;
 use baras_engine::{Effects, Encounters, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
 use tauri::{AppHandle, Manager};
 use tracing::{debug, error, info, warn};
 
-pub(crate) fn load_bundled_effects(app_handle: &AppHandle, catalogue: &Catalogue) -> DefinitionSet {
+/// The effect catalogue shipped with the app, read once
+pub(crate) fn load_catalogue(app_handle: &AppHandle) -> &'static Catalogue {
+    static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
+    CATALOGUE.get_or_init(|| {
+        app_handle
+            .path()
+            .resolve("definitions/catalogue", tauri::path::BaseDirectory::Resource)
+            .map_err(|e| e.to_string())
+            .and_then(|dir| Catalogue::load_snapshot(&dir))
+            .inspect_err(|error| error!(%error, "Cannot load the effect catalogue"))
+            .unwrap_or_default()
+    })
+}
+
+/// The catalogue included
+pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     let mut set = DefinitionSet::new();
     if let Some(dir) = crate::paths::bundled_effects_dir(app_handle) {
         set.add_from_dir(&dir);
     }
-    let duplicates = set.add_definitions(catalogue.effects.clone(), false);
+    let duplicates = set.add_definitions(load_catalogue(app_handle).effects.clone(), false);
     if !duplicates.is_empty() {
         warn!(?duplicates, "Catalogue effects shadowed by bundled ids");
     }
@@ -169,22 +184,16 @@ impl CombatService {
     }
 
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
-        let catalogue = load_catalogue(app_handle);
-        let bundled = load_bundled_effects(app_handle, &catalogue);
-        let user = match baras_core::paths::user_effects_file().map(|path| UserEffects::load(&path, &bundled)) {
-            Some(Ok(user)) => user,
-            Some(Err(e)) => {
-                error!(error = %e, "Failed to load user effects");
-                UserEffects::default()
-            }
-            None => UserEffects::default(),
-        };
-        apply_talents(
-            user.apply(&bundled),
-            &catalogue,
-            &load_catalogue_state().inspect_err(|e| warn!("{e}")).unwrap_or_default(),
-            &user,
-        )
+        let bundled = load_bundled_effects(app_handle);
+        let user = baras_core::paths::user_effects_file()
+            .and_then(|path| {
+                UserEffects::load(&path, &bundled)
+                    .inspect_err(|e| error!(error = %e, "Failed to load user effects"))
+                    .ok()
+            })
+            .unwrap_or_default();
+        let state = load_catalogue_state().inspect_err(|e| warn!("{e}")).unwrap_or_default();
+        apply_talents(&user.apply(&bundled), load_catalogue(app_handle), &state, &user)
     }
 }
 

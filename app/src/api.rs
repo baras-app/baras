@@ -2,7 +2,7 @@ use serde::Serialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
-use baras_types::catalogue::{CatalogueRefresh, CatalogueView, OverlapChoice, TalentScanSummary};
+use baras_types::catalogue::{CatalogueView, LogScan, OverlapChoice};
 use baras_types::history::OpenOutcome;
 
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
@@ -1159,10 +1159,7 @@ pub async fn get_icon_preview(ability_id: u64) -> Option<String> {
 
 /// Icon by its game file name (talents have no ability id in the icon map)
 pub async fn get_icon_by_name(name: &str) -> Option<String> {
-    match try_invoke("get_icon_by_name", build_args("name", &name)).await {
-        Ok(result) => from_js(result),
-        Err(_) => None,
-    }
+    from_js(try_invoke("get_icon_by_name", build_args("name", &name)).await.ok()?)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1173,11 +1170,6 @@ pub async fn get_icon_by_name(name: &str) -> Option<String> {
 pub async fn get_catalogue_view(discipline: &str) -> Result<CatalogueView, String> {
     let result = try_invoke("get_catalogue_view", build_args("discipline", &discipline)).await?;
     from_js(result).ok_or_else(|| "Unreadable catalogue".to_string())
-}
-
-pub async fn refresh_effect_catalogue() -> Result<CatalogueRefresh, String> {
-    let result = try_invoke("refresh_effect_catalogue", JsValue::NULL).await?;
-    from_js(result).ok_or_else(|| "Unreadable catalogue refresh result".to_string())
 }
 
 /// Pick a talent by hand; `None` lets the logs or the default decide again
@@ -1191,10 +1183,8 @@ pub async fn set_talent_pick(discipline: &str, level: u8, talent: Option<&str>) 
 }
 
 /// `latest_only`: just the newest log, for the last fight
-pub async fn scan_talent_logs(latest_only: bool) -> Result<TalentScanSummary, String> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "latestOnly", &to_js(&latest_only));
-    let result = try_invoke("scan_talent_logs", obj.into()).await?;
+pub async fn scan_talent_logs(latest_only: bool) -> Result<LogScan, String> {
+    let result = try_invoke("scan_talent_logs", build_args("latestOnly", &latest_only)).await?;
     from_js(result).ok_or_else(|| "Unreadable scan result".to_string())
 }
 

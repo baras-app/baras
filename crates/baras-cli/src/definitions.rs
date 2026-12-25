@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use baras_engine::dsl::{LoadedBoss, build_area_index, load_area_definitions};
+use baras_engine::effects::catalogue::Catalogue;
 use baras_engine::{DefinitionsError, Effects, Encounters};
 
 use crate::LogArgs;
@@ -50,7 +51,11 @@ impl Definitions {
         };
         // Where BARAS keeps the player's own
         match &self.user_folder {
-            Some(folder) if folder.join("effects.toml").is_file() => effects.and_folder(folder),
+            Some(folder) if folder.join("effects.toml").is_file() => {
+                // Entries in it can be about the catalogue
+                let catalogue = Catalogue::load_dir(&self.folder.join("catalogue"));
+                effects.and_fallback_definitions(catalogue.effects).and_folder(folder)
+            }
             _ => Ok(effects),
         }
     }

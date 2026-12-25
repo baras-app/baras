@@ -101,17 +101,14 @@ pub async fn get_encounter_problems(app_handle: AppHandle) -> Result<Vec<Definit
 #[tauri::command]
 pub async fn get_effect_problems(app_handle: AppHandle) -> Result<Vec<DefinitionProblem>, String> {
     let bundled = bundled_effects_dir(&app_handle).ok_or("Could not find bundled effect definitions")?;
-    let catalogue = load_catalogue(&app_handle);
+    let catalogue = load_catalogue(&app_handle).effects.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let effects = match Effects::from_folder(bundled) {
-            Ok(effects) => effects.and_fallback_definitions(catalogue.effects.clone()),
-            Err(error) => return vec![whole_failure(&error)],
-        };
-        let effects = match user_effects_file() {
-            Some(file) => effects.and_user_file(&file),
-            None => effects,
-        };
-        effects.problems().iter().map(shown).collect()
+        let effects = Effects::from_folder(bundled).map(|effects| effects.and_fallback_definitions(catalogue));
+        match (effects, user_effects_file()) {
+            (Ok(effects), Some(file)) => effects.and_user_file(&file).problems().iter().map(shown).collect(),
+            (Ok(effects), None) => effects.problems().iter().map(shown).collect(),
+            (Err(e), _) => vec![whole_failure(&e)],
+        }
     })
     .await
     .map_err(|e| e.to_string())

@@ -1,6 +1,8 @@
 mod active;
 mod alacrity;
 mod alerts;
+#[cfg(feature = "internals")]
+pub mod catalogue;
 mod def_id;
 mod definition;
 mod definition_set;
@@ -28,5 +30,3 @@ pub use definition_set::DefinitionSet;
 pub use lifecycle::Lifecycle;
 pub use tracker::EffectTracker;
 pub use user_overrides::{UserEffects, UserEffectsError, eq_ignoring_toggles};
-#[cfg(feature = "internals")]
-pub mod catalogue;

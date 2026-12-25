@@ -18,116 +18,90 @@ mod tests;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
-use toml::Table;
-#[cfg(test)]
-use toml::Value;
+use baras_types::catalogue::TalentKind;
+use serde::Deserialize;
 
 use super::EffectDefinition;
+use crate::dsl::loader::toml_files;
 use crate::game_data::Discipline;
 
-pub use detect::{LogScan, scan_logs};
-pub use moves::{Move, MoveRecord, adopt, apply_move, plan_moves, undo_move};
-pub use overlap::{same_effect, trigger_ids};
-pub use patch::{apply_talents, patch_definition, patched_meta};
-pub use resolve::{PickOrigin, ResolvedTalent, resolve_tree};
-pub use state::{CatalogueState, RowEvidence, disc_key};
+pub use detect::scan_logs;
+pub use moves::{Move, MoveRecord, apply_move, plan_moves, set_enabled, undo_move};
+pub use overlap::same_effect;
+pub use patch::{apply_talents, patched_duration, patched_stacks, taken_patches};
+pub use resolve::{ResolvedTalent, resolve_tree};
+pub use state::{CatalogueState, Evidence, disc_key};
 
 pub const CATALOGUE_VERSION: u32 = 1;
 
-/// Catalogue-only facts stored next to an effect (`catalogue = { .. }`); the tracker never reads them
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+/// Catalogue-only facts about an effect; the tracker never reads them
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct CatalogueMeta {
-    #[serde(default)]
     pub category: String,
     /// game_data | curated | log
-    #[serde(default)]
     pub source: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ability: Option<String>,
     /// Local choice ID for each discipline where a talent grants the ability
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub requires_talent: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_stacks: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub charges: Option<i64>,
     /// The game's tooltip for the ability (or item), value tokens as `#`
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     /// Tactical, implant or relic that grants the effect
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item: Option<String>,
-    /// What logs showed, per discipline (`generate.py --evidence`)
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    /// What logs showed, per discipline (`update.py --evidence`)
     pub log: BTreeMap<String, LogFacts>,
 }
 
 /// One discipline's log sightings of an effect, talents included
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct LogFacts {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_secs: Option<f32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_stacks: Option<i64>,
-    #[serde(default)]
     pub seen: u32,
     /// ok | exceeds (data too low) | unconfirmed (always ended early)
-    #[serde(default)]
     pub verdict: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TalentKind {
-    /// One of three picks in a row
-    Choice,
-    /// Granted active ability
-    Ability,
-    /// Granted passive (fourth column)
-    Passive,
-    /// Always-on support talent, not drawn in the grid
-    Core,
-}
-
 /// Log evidence that proves a pick: the local player cast `ability` or applied `effect`
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct DetectRule {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ability: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<i64>,
     /// Only counts once the effect reaches this many stacks
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charges_at_least: Option<i32>,
-    /// Why the rule exists (cast, own_effect, name, hand); informational
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<String>,
 }
 
-/// What a taken talent changes in a catalogue effect: `set` replaces keys, `add` adds to numbers.
-/// A `catalogue` sub-table changes the catalogue facts instead of the definition.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// What a taken talent adds to a catalogue effect
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TalentPatch {
     pub effect: String,
-    #[serde(default, skip_serializing_if = "Table::is_empty")]
-    pub set: Table,
-    #[serde(default, skip_serializing_if = "Table::is_empty")]
-    pub add: Table,
+    pub add: Added,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Added {
+    pub duration_secs: f32,
+    /// For display only: the tracker reads both from the log
+    pub catalogue: AddedCounts,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AddedCounts {
+    pub max_stacks: i64,
+    pub charges: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Talent {
     pub id: String,
     pub name: String,
-    #[serde(default)]
-    pub fqn: String,
-    #[serde(default)]
     pub ability_id: Option<i64>,
-    #[serde(default)]
     pub icon: Option<String>,
     /// The game's tooltip, value tokens as `#`
-    #[serde(default)]
     pub description: Option<String>,
     pub level: u8,
     /// 1-3 picks or granted abilities, 4 discipline passives, 0 not drawn
@@ -143,15 +117,10 @@ pub struct Talent {
     pub modifies: Vec<TalentPatch>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct TalentTree {
     pub discipline: Discipline,
-    #[serde(default)]
-    pub class: String,
-    #[serde(default)]
     pub mirror: Option<Discipline>,
-    #[serde(default)]
-    pub role: String,
     #[serde(default, rename = "talent")]
     pub talents: Vec<Talent>,
 }
@@ -182,15 +151,6 @@ impl TalentTree {
 }
 
 #[derive(Deserialize)]
-#[cfg(test)]
-struct EffectsFile {
-    #[serde(default)]
-    version: u32,
-    #[serde(default)]
-    effect: Vec<Table>,
-}
-
-#[derive(Deserialize)]
 struct FactsFile {
     version: u32,
     effect: Vec<facts::EffectFacts>,
@@ -198,9 +158,7 @@ struct FactsFile {
 
 #[derive(Deserialize)]
 struct TalentsFile {
-    #[serde(default)]
     version: u32,
-    #[serde(default)]
     tree: Vec<TalentTree>,
 }
 
@@ -212,73 +170,62 @@ pub struct Catalogue {
 }
 
 impl Catalogue {
-    /// Load a snapshot for local diagnostics, logging an error if it is unavailable.
+    /// As `load_snapshot`; empty without a folder, or with a warning when it cannot be read
     pub fn load_dir(dir: &Path) -> Self {
+        if !dir.is_dir() {
+            return Self::default();
+        }
         Self::load_snapshot(dir)
             .inspect_err(|error| tracing::warn!(%error, "Cannot load catalogue"))
             .unwrap_or_default()
     }
 
-    /// Load a complete bundled TOML snapshot.
+    /// The whole catalogue, or why it cannot be used
     pub fn load_snapshot(dir: &Path) -> Result<Self, String> {
         let mut cat = Self::default();
         for sub in ["effects", "talents"] {
             let mut paths = Vec::new();
-            for entry in std::fs::read_dir(dir.join(sub)).map_err(|e| e.to_string())? {
-                let path = entry.map_err(|e| e.to_string())?.path();
-                if path.extension().is_some_and(|x| x == "toml") {
-                    paths.push(path);
-                }
-            }
-            paths.sort();
+            toml_files(&dir.join(sub), &mut paths).map_err(|e| e.to_string())?;
             for path in paths {
-                let name = path.file_name().unwrap_or_default().to_string_lossy();
-                let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-                let document = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-                cat.add_document(&format!("{sub}/{name}"), document)?;
+                std::fs::read_to_string(&path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|text| cat.add_file(sub, &text))
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
             }
         }
         cat.validate()?;
         Ok(cat)
     }
 
-    /// Add a TOML document from the bundled snapshot or the converted upstream cache.
-    pub fn add_document(&mut self, path: &str, document: Table) -> Result<(), String> {
-        let parse_error = |e: toml::de::Error| format!("{path}: {e}");
-        if path.starts_with("effects/") {
-            let file: FactsFile = document.try_into().map_err(parse_error)?;
-            check_version(file.version)?;
-            for entry in file.effect {
-                let (def, meta) = entry.into_definition()?;
-                self.insert_effect(def, meta)?;
-            }
-        } else if path.starts_with("talents/") {
-            let file: TalentsFile = document.try_into().map_err(parse_error)?;
+    /// `folder` says what the file holds: effects or talents
+    fn add_file(&mut self, folder: &str, text: &str) -> Result<(), String> {
+        if folder == "talents" {
+            let file: TalentsFile = toml::from_str(text).map_err(|e| e.to_string())?;
             check_version(file.version)?;
             self.trees.extend(file.tree);
-        } else {
-            return Err(format!("Unexpected catalogue file {path}"));
+            return Ok(());
+        }
+        let file: FactsFile = toml::from_str(text).map_err(|e| e.to_string())?;
+        check_version(file.version)?;
+        for entry in file.effect {
+            let (def, meta) = entry.into_definition()?;
+            if self.contains(&def.id) {
+                return Err(format!("duplicate catalogue effect id {}", def.id));
+            }
+            self.meta.insert(def.id.clone(), meta);
+            self.effects.push(def);
         }
         Ok(())
     }
 
-    fn insert_effect(&mut self, def: EffectDefinition, meta: CatalogueMeta) -> Result<(), String> {
-        if self.meta.contains_key(&def.id) {
-            return Err(format!("duplicate catalogue effect id {}", def.id));
-        }
-        self.meta.insert(def.id.clone(), meta);
-        self.effects.push(def);
-        Ok(())
-    }
-
-    /// Reject incomplete or internally inconsistent snapshots before activating them.
+    /// Refuse an incomplete or inconsistent catalogue
     pub fn validate(&self) -> Result<(), String> {
         let disciplines: HashSet<_> = self.trees.iter().map(|t| t.discipline).collect();
         if self.effects.is_empty()
             || disciplines.len() != Discipline::all().len()
             || disciplines.len() != self.trees.len()
         {
-            return Err("Incomplete catalogue snapshot".into());
+            return Err("Incomplete catalogue".into());
         }
         for tree in &self.trees {
             let talents: HashSet<_> = tree.talents.iter().map(|t| &t.id).collect();
@@ -292,18 +239,7 @@ impl Catalogue {
                 }
             }
             for patch in tree.talents.iter().flat_map(|t| &t.modifies) {
-                if !self.contains(&patch.effect)
-                    || [&patch.set, &patch.add].into_iter().any(|keys| {
-                        keys.iter().any(|(key, value)| match key.as_str() {
-                            "duration_secs" => !value.is_integer() && !value.is_float(),
-                            "catalogue" => value.as_table().is_none_or(|t| {
-                                t.iter()
-                                    .any(|(k, v)| !matches!(k.as_str(), "max_stacks" | "charges") || !v.is_integer())
-                            }),
-                            _ => true,
-                        })
-                    })
-                {
+                if !self.contains(&patch.effect) || !patch.add.duration_secs.is_finite() {
                     return Err(format!("Invalid talent patch for {}", patch.effect));
                 }
             }
@@ -323,46 +259,6 @@ impl Catalogue {
             }
         }
         Ok(())
-    }
-
-    #[cfg(test)]
-    pub fn add_effects_toml(&mut self, text: &str) -> Result<(), String> {
-        let file: EffectsFile = toml::from_str(text).map_err(|e| e.to_string())?;
-        check_version(file.version)?;
-        for mut table in file.effect {
-            let meta = match table.remove("catalogue") {
-                Some(v) => v.try_into::<CatalogueMeta>().map_err(|e| e.to_string())?,
-                None => CatalogueMeta::default(),
-            };
-            let def: EffectDefinition = Value::Table(table).try_into().map_err(|e| e.to_string())?;
-            self.insert_effect(def, meta)?;
-        }
-        Ok(())
-    }
-
-    #[cfg(test)]
-    pub fn add_talents_toml(&mut self, text: &str) -> Result<(), String> {
-        let file: TalentsFile = toml::from_str(text).map_err(|e| e.to_string())?;
-        check_version(file.version)?;
-        self.trees.extend(file.tree);
-        Ok(())
-    }
-
-    /// Take tooltips this snapshot lacks from another one (downloads leave them out)
-    pub fn fill_descriptions(&mut self, from: &Self) {
-        for (id, meta) in &mut self.meta {
-            if meta.description.is_none() {
-                meta.description = from.meta.get(id).and_then(|m| m.description.clone());
-            }
-        }
-        for tree in &mut self.trees {
-            let Some(other) = from.tree(tree.discipline) else {
-                continue;
-            };
-            for talent in tree.talents.iter_mut().filter(|t| t.description.is_none()) {
-                talent.description = other.talent(&talent.id).and_then(|t| t.description.clone());
-            }
-        }
     }
 
     pub fn tree(&self, discipline: Discipline) -> Option<&TalentTree> {

@@ -13,6 +13,28 @@
   text-align: left;
 }
 
+.catalogue-header,
+.catalogue-filters,
+.catalogue-row-name,
+.catalogue-overlap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.catalogue-scanned,
+.catalogue-review-note,
+.catalogue-row-facts,
+.catalogue-row-talent,
+.catalogue-row-needs,
+.catalogue-row-item,
+.catalogue-row-log,
+.catalogue-overlap-text {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
 /* The open entry's settings take the talent tree's place */
 .catalogue-page:has(~ .editor-drawer:not(.collapsed)) .talent-panel {
   display: none;
@@ -54,7 +76,8 @@
   margin-top: var(--space-lg);
 }
 
-.catalogue-review-section h4 {
+.catalogue-review-section h4,
+.talent-panel-head h4 {
   margin: 0;
 }
 
@@ -68,7 +91,6 @@
 
 .catalogue-review-note {
   color: var(--text-orange);
-  font-size: 0.8125rem;
 }
 
 .catalogue-intro {
@@ -77,13 +99,6 @@
 
 .catalogue-intro p {
   margin: 0 0 var(--space-xs);
-}
-
-.catalogue-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }
 
 .catalogue-header h3 {
@@ -96,7 +111,6 @@
 
 .catalogue-scanned {
   color: var(--text-muted);
-  font-size: 0.8125rem;
 }
 
 .catalogue-actions {
@@ -118,13 +132,6 @@
   gap: var(--space-sm);
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.catalogue-filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }
 
 .catalogue-filters .filter-pills {
@@ -178,10 +185,6 @@
 }
 
 .catalogue-row-name {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -200,19 +203,12 @@
   color: var(--color-warning);
 }
 
-.catalogue-row-facts {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-}
-
 .catalogue-row-talent {
   color: var(--text-violet);
-  font-size: 0.8125rem;
 }
 
 .catalogue-row-needs {
   color: var(--text-green);
-  font-size: 0.8125rem;
 }
 
 .catalogue-row-needs.missing {
@@ -221,12 +217,10 @@
 
 .catalogue-row-item {
   color: var(--text-gold);
-  font-size: 0.8125rem;
 }
 
 .catalogue-row-log {
   color: var(--text-tertiary);
-  font-size: 0.8125rem;
 }
 
 .catalogue-row-log.disagrees {
@@ -234,18 +228,12 @@
 }
 
 .catalogue-overlap {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   margin-top: var(--space-sm);
   padding-top: var(--space-sm);
   border-top: 1px dashed var(--border-medium);
 }
 
 .catalogue-overlap-text {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
   flex: 1 1 auto;
 }
 
@@ -267,10 +255,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.talent-panel-head h4 {
-  margin: 0;
 }
 
 .talent-legend {
@@ -338,6 +322,11 @@
   opacity: 1;
   filter: none;
   border-color: var(--swtor-blue-bright);
+}
+
+/* The initials carry a title of their own, which would hide the talent's */
+.talent-cell .ability-icon-fallback {
+  pointer-events: none;
 }
 
 .talent-dot {
