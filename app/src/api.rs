@@ -392,12 +392,7 @@ pub async fn refresh_log_index() {
 // Boss Notes Selection
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct BossNotesInfo {
-    pub id: String,
-    pub name: String,
-    pub has_notes: bool,
-}
+pub use baras_types::BossNotesInfo;
 
 pub async fn get_area_bosses_for_notes() -> Vec<BossNotesInfo> {
     let result = invoke("get_area_bosses_for_notes", JsValue::NULL).await;
@@ -858,7 +853,7 @@ pub async fn set_timer_sounds(file_path: &str, boss_id: Option<&str>, on: bool) 
     Ok(from_js(result).unwrap_or_default())
 }
 
-pub async fn take_timer_prefs_notice() -> Option<crate::types::TimerPrefsNotice> {
+pub async fn take_timer_prefs_notice() -> Option<baras_types::TimerMigrationReport> {
     from_js(invoke("take_timer_prefs_notice", JsValue::NULL).await)
 }
 
@@ -1169,12 +1164,7 @@ pub async fn get_mirror_abilities() -> Vec<MirrorAbility> {
 // Parsely Upload
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct ParselyUploadResponse {
-    pub success: bool,
-    pub link: Option<String>,
-    pub error: Option<String>,
-}
+pub use baras_types::ParselyUploadResponse;
 
 pub async fn upload_to_parsely(
     path: &str,
@@ -1404,26 +1394,7 @@ pub async fn query_parsely_ttk_ratings() -> std::collections::HashMap<u64, baras
         .collect()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum SummaryKind {
-    Group,
-    Personal,
-    /// `occurrence` picks one window
-    Challenge {
-        index: usize,
-        occurrence: Option<usize>,
-    },
-    /// Of the player passed beside it
-    Dummy,
-}
-
-/// `done` is false when the save dialog was cancelled
-#[derive(Debug, Clone, Default, serde::Deserialize)]
-pub struct CardCopied {
-    pub done: bool,
-    pub link: Option<String>,
-}
+pub use baras_types::{CardCopied, SummaryKind};
 
 fn card_copied(result: JsValue) -> Result<CardCopied, String> {
     from_js(result).ok_or_else(|| "Unexpected response".to_string())
