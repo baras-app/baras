@@ -30,10 +30,14 @@ print(duckdb.sql(f"""
 """))
 ```
 
-The program reads the `definitions` folder beside itself. `--definitions`, or the `BARAS_DEFINITIONS` variable, names another one: a program you built yourself needs the folder of that name in this repository.
+Parquet needs a reader such as DuckDB or pyarrow; `--format csv` needs none. The second line runs the examples in
+[queries.sql](../crates/baras-cli/examples/queries.sql), which read `out/0016.parquet`: change its first statement to a
+file you have.
 
-[queries.sql](../crates/baras-cli/examples/queries.sql) has damage per player, healing with shields, a death recap and an ability
-breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
+The program reads the `definitions` folder beside itself. `--definitions`, or the `BARAS_DEFINITIONS` variable, names
+another one: a program you built yourself needs the folder of that name in this repository.
+
+The examples are damage per player, healing with shields, a death recap and an ability breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
 
 ## Commands
 
@@ -244,9 +248,10 @@ fight = json.loads(pq.read_metadata("out/0004.parquet").metadata[b"fight"])
 print(fight["name"], [player["name"] for player in fight["players"]])
 ```
 
-- It is the engine's own form of the fight. The fields about the fight itself have the names they have in `summary.json`,
-  but those inside `players` and `deaths` do not.
-- Times are in whole seconds, so divide by `duration_ms` here too.
+- It is the engine's own form of the fight, not the one in `summary.json`. `fight_id`, `name`, `kind`, `start`, `end`,
+  `duration_ms`, `partial`, `counters` and the area, boss and difficulty fields have the same names. The result is
+  `success` and `end_reason` here, and the fields inside `players` and `deaths` differ.
+- `start`, `end` and `duration_seconds` are in whole seconds, so divide by `duration_ms` here too.
 - `fight` is missing when it was no real fight, and `definitions_hash` when the definitions did not come from files.
 
 ### summary.json
@@ -277,8 +282,8 @@ Each fight:
 | `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
 | `partial` | The log is missing part of the fight |
 | `players` | Totals per player, below. Companions are not in it |
-| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id` |
-| `phases` | `id` and `at_secs`, in the order they were entered |
+| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`. Without a killer in the log, `killer_id` is `null` or the player's own id. It is an entity id: its name is in the events, not here |
+| `phases` | `id` and `at_secs`, in the order they were entered. Names are in the definitions and in the [live fight](#the-fight-going-on) |
 | `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
 | `counters` | Final values, by counter id. One that never changed is missing |
@@ -331,6 +336,8 @@ belongs to and is left out when there is none, as for a death on the run back or
 
 - `percent` is rounded up and sent once per whole percent: 50 is the moment "below 50%" becomes true, 0 is dead.
 - `kind` is `player`, `npc`, `companion` or `unknown`.
+- These can be `null`: `npc_id` for a player, `killer_id` when the log names none, `from` for a boss's first phase, and
+  `difficulty_id` and `difficulty` outside instances.
 - `combat_ended` has the time the fight ended, which can be earlier than lines before it. Sort by `t` if you need order.
 
 ## Live
@@ -474,7 +481,7 @@ Each of `effects`:
 | `is_mine` | Cast by the player who logs |
 | `stacks` | How many |
 | `ready` | A cooldown that is up again |
-| `display_targets` | Where the definition wants it shown: `raid_frames`, `effects_a`, `effects_b`, `effects_c`, `cooldowns`, `cooldowns_b`, `dot_tracker`, `boss_health` |
+| `display_targets` | Where the definition wants it shown: `raid_frames`, `effects_a`, `effects_b`, `effects_c`, `cooldowns`, `cooldowns_b`, `dot_tracker`, `boss_health`, and `effects_overlay` from older definitions |
 | `remaining_secs`, `total_secs` | `remaining_secs` is `null` when only the log can end it, `total_secs` when the length is not known |
 | `color`, `icon_ability_id` | See below |
 
