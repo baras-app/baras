@@ -6,8 +6,9 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use clap::Args;
 use encoding_rs::WINDOWS_1252;
 use serde::Deserialize;
 
@@ -16,10 +17,25 @@ use baras_engine::log::{EntityType, LogParser};
 use baras_engine::{Encounters, Engine, TimerScope};
 use baras_types::{MapDefinition, is_floor_known};
 
+use crate::isolated::{Error, definitions_root};
 use crate::page_alpha::PageImages;
 
 /// Same share as the Replay tab's `MAP_SHARE_DIVISOR`
 const SHARE_DIVISOR: u32 = 20;
+
+#[derive(Args)]
+pub struct MapPagesArgs {
+    /// Path to combat log file
+    log: PathBuf,
+
+    /// The maps repository's `pages.v2.toml`
+    #[arg(long)]
+    index: PathBuf,
+
+    /// Folder holding `encounters/` (defaults to bundled)
+    #[arg(short, long)]
+    definitions: Option<PathBuf>,
+}
 
 #[derive(Deserialize)]
 struct Index {
@@ -42,10 +58,9 @@ struct Fight<'a> {
     pulled: BTreeMap<&'a str, u32>,
 }
 
-pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let root = definitions_root
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions"));
+pub fn run(args: MapPagesArgs) -> Result<(), Error> {
+    let (log, index) = (&args.log, &args.index);
+    let root = definitions_root(args.definitions.as_deref());
     let mut images = PageImages::new(index.parent().unwrap_or(Path::new(".")).join("maps"));
     let index: Index = toml::from_str(&std::fs::read_to_string(index)?)?;
 

@@ -4,9 +4,10 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Read, Write};
-use std::path::Path;
+use std::path::PathBuf;
 
 use chrono::NaiveDateTime;
+use clap::Args;
 use encoding_rs::WINDOWS_1252;
 
 use baras_core::log_folder::parse_log_filename;
@@ -14,6 +15,22 @@ use baras_engine::effects::DefinitionSet;
 use baras_engine::log::LogParser;
 use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope, resolve};
 use baras_types::EffectDefinition;
+
+use crate::isolated::{Error, definitions_root};
+
+#[derive(Args)]
+pub struct EffectsTimelineArgs {
+    /// Path to combat log file
+    log: PathBuf,
+
+    /// File to write the timeline to
+    #[arg(long)]
+    out: PathBuf,
+
+    /// Folder holding `effects/` and `encounters/` (defaults to bundled)
+    #[arg(short, long)]
+    definitions: Option<PathBuf>,
+}
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
@@ -35,10 +52,9 @@ struct Counts {
     alert: u32,
 }
 
-pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let root = definitions_root
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions"));
+pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
+    let (log, out) = (&args.log, &args.out);
+    let root = definitions_root(args.definitions.as_deref());
 
     let mut defs = DefinitionSet::new();
     defs.add_from_dir(&root.join("effects"));

@@ -1,13 +1,9 @@
 [package]
-name = "baras-validate"
+name = "xtask"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
 publish.workspace = true
-
-[[bin]]
-name = "baras-validate"
-path = "src/main.rs"
 
 [dependencies]
 baras-analysis = { workspace = true, features = ["query"] }

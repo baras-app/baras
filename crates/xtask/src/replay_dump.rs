@@ -19,7 +19,7 @@ use crate::isolated::{
 use crate::sim_clock;
 
 #[derive(Args, Debug)]
-pub struct ReplayArgs {
+pub struct ReplayDumpArgs {
     /// Path to combat log file
     log: PathBuf,
 
@@ -49,7 +49,7 @@ struct Pull<'a> {
     replay: Option<ReplayTimers>,
 }
 
-pub fn run(args: ReplayArgs) -> Result<(), Error> {
+pub fn run(args: ReplayDumpArgs) -> Result<(), Error> {
     let work = Workspace::new("replay")?;
     new_output_dir(&args.out)?;
     let worker = worker_binary(args.worker)?;

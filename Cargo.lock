@@ -951,26 +951,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "baras-validate"
-version = "0.1.0"
-dependencies = [
- "arrow",
- "baras-analysis",
- "baras-core",
- "baras-engine",
- "baras-types",
- "chrono",
- "clap",
- "encoding_rs",
- "image-webp",
- "libc",
- "parquet",
- "serde",
- "serde_json",
- "toml 1.2.3+spec-1.1.0",
-]
-
-[[package]]
 name = "base64"
 version = "0.21.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10252,6 +10232,26 @@ name = "xkeysym"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
+
+[[package]]
+name = "xtask"
+version = "0.1.0"
+dependencies = [
+ "arrow",
+ "baras-analysis",
+ "baras-core",
+ "baras-engine",
+ "baras-types",
+ "chrono",
+ "clap",
+ "encoding_rs",
+ "image-webp",
+ "libc",
+ "parquet",
+ "serde",
+ "serde_json",
+ "toml 1.2.3+spec-1.1.0",
+]
 
 [[package]]
 name = "xxhash-rust"

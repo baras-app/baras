@@ -14,7 +14,7 @@ use baras_engine::log::LogParser;
 
 use crate::game_path::GamePath;
 use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, run_worker, started_at, worker_binary};
-use crate::{row_diff, sim_clock};
+use crate::sim_clock;
 
 const TICK_MS: i64 = 100;
 const MAX_PIECE: usize = 64 * 1024;
@@ -22,12 +22,11 @@ const MAX_PIECE: usize = 64 * 1024;
 #[derive(Args, Debug)]
 pub struct LiveArgs {
     /// Path to combat log file
-    #[arg(required_unless_present = "diff")]
-    log: Option<PathBuf>,
+    log: PathBuf,
 
     /// New folder for out.json, cues.txt and the Parquet files
-    #[arg(long, required_unless_present = "diff")]
-    out: Option<PathBuf>,
+    #[arg(long)]
+    out: PathBuf,
 
     /// Percent of the log's bytes that exist when it is opened; without it, the first piece
     #[arg(long)]
@@ -48,10 +47,6 @@ pub struct LiveArgs {
     /// Folder holding `effects/` and `encounters/` (defaults to bundled)
     #[arg(short, long)]
     definitions: Option<PathBuf>,
-
-    /// Compare the Parquet rows of two output folders; exit code 1 when they differ
-    #[arg(long, num_args = 2, value_names = ["A", "B"], conflicts_with_all = ["log", "out"])]
-    diff: Vec<PathBuf>,
 }
 
 pub struct LiveOutput {
@@ -60,15 +55,7 @@ pub struct LiveOutput {
 }
 
 pub fn run(args: LiveArgs) -> Result<(), Error> {
-    if let [a, b] = args.diff.as_slice() {
-        if row_diff::run(a, b)? {
-            std::process::exit(1);
-        }
-        return Ok(());
-    }
-    let (Some(log), Some(out)) = (args.log, args.out) else {
-        return Err("a log and --out are required".into());
-    };
+    let (log, out) = (args.log, args.out);
     let work = Workspace::new("live")?;
     new_output_dir(&out)?;
     let definitions = definitions_root(args.definitions.as_deref());

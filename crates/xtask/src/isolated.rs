@@ -52,11 +52,15 @@ impl Drop for Workspace {
     }
 }
 
+pub fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
 /// Holds `effects/` and `encounters/`
 pub fn definitions_root(given: Option<&Path>) -> PathBuf {
     given
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions"))
+        .unwrap_or_else(|| repo_root().join("definitions"))
 }
 
 pub fn started_at(log: &Path) -> Result<NaiveDateTime, Error> {

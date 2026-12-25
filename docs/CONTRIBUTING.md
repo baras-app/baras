@@ -121,6 +121,7 @@ combat log → parser → event processor → signals → timers, effects, chall
 | `app/src/`                   | Frontend, in Dioxus                                        |
 | `crates/baras-parse-worker/` | Reads finished logs for the app                            |
 | `crates/baras-raid-ocr/`     | Reads player names from the raid frames                    |
+| `crates/xtask/`              | Development checks and generators: `cargo xtask --help`    |
 
 [how-it-works.md](how-it-works.md) explains each step and the reasons behind it. Read the part you are changing first.
 
