@@ -506,7 +506,7 @@ pub(crate) fn finished_fight(
                 lowest_pct: n.lowest_hp_pct,
                 lowest_at_secs: n.lowest_hp_at_secs,
                 last_pct: n.hp_percent(),
-                dead: n.is_dead || n.current_hp <= 0,
+                dead: n.is_down(),
             })
             .collect();
         let phases_seen: Vec<(String, f32)> = phases_seen(encounter).cloned().collect();

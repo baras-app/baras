@@ -7,6 +7,7 @@ use crate::session::SessionCache;
 
 use crate::signal::GameSignal;
 
+use super::outcome::{KillTargets, kill_targets};
 use super::{
     EncounterState, EndReason, due_timeout, end_combat, forget_corrected_exit, open_grace_window, open_with, pvp,
     within_grace_window,
@@ -229,7 +230,8 @@ fn exit_condition_met(event: &CombatEvent, cache: &SessionCache) -> bool {
 
     effect_id == effect_id::EXITCOMBAT
         || trash_combat_over(event, cache)
-        || all_kill_targets_dead(enc)
+        // The victory condition of a boss without a victory trigger
+        || kill_targets(enc) == KillTargets::Dead
         // The local player clicked revive. Only ends non-boss encounters: SWTOR log buffering can deliver
         // RECENTLY_REVIVED before other players' DEATH events, so boss fights rely on the wipe or the kill targets.
         || (applied
@@ -244,24 +246,6 @@ fn exit_condition_met(event: &CombatEvent, cache: &SessionCache) -> bool {
             && effect_id == effect_id::CONVERSATION
             && cache.player_initialized
             && event.target_entity.log_id == cache.player.id)
-}
-
-/// The victory condition of a boss without a victory trigger
-fn all_kill_targets_dead(enc: &CombatEncounter) -> bool {
-    let Some(def_idx) = enc.active_boss_idx() else {
-        return false;
-    };
-    // Runs per event, so it scans the definition directly instead of collecting a set
-    let boss_def = &enc.boss_definitions()[def_idx];
-    let mut kill_target_instances = enc
-        .roster
-        .npcs
-        .values()
-        .filter(|npc| boss_def.kill_targets().any(|e| e.ids.contains(&npc.class_id)))
-        .peekable();
-
-    // HP <= 0 counts as dead: the game sometimes never logs the death event
-    kill_target_instances.peek().is_some() && kill_target_instances.all(|npc| npc.is_dead || npc.current_hp <= 0)
 }
 
 fn is_boss_encounter(enc: &CombatEncounter) -> bool {
@@ -312,7 +296,7 @@ fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
         .roster
         .npcs
         .values()
-        .filter(|n| n.entity_type == EntityType::Npc && !n.is_dead && n.current_hp > 0)
+        .filter(|n| n.entity_type == EntityType::Npc && !n.is_down())
         .peekable();
     alive.peek().is_some() && alive.all(|n| rule.lingering.contains(&n.class_id))
 }

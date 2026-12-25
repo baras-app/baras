@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, EntityDefinition};
 use crate::encounter::matching::{ChallengeConditionExt, ChallengeContext, ChallengeDefinitionExt, EntityInfo};
-use crate::game_data::Difficulty;
+use crate::game_data::{Difficulty, Unknown, difficulty_allows};
 
 use super::ChallengeOccurrence;
 use baras_types::{ChallengeColumns, EntityFilter};
@@ -98,10 +98,7 @@ impl ChallengeTracker {
     ) {
         let challenges: Vec<ChallengeDefinition> = challenges
             .into_iter()
-            .filter(|c| {
-                c.difficulties.is_empty()
-                    || current_difficulty.is_none_or(|d| c.difficulties.iter().any(|key| d.matches_config_key(key)))
-            })
+            .filter(|c| difficulty_allows(&c.difficulties, current_difficulty.copied(), Unknown::Allowed))
             .collect();
         self.definitions = challenges;
         self.entities = entities;

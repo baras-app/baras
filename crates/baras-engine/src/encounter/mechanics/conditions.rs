@@ -62,7 +62,7 @@ pub fn evaluate_condition_with_timer_snapshot(
                 .values()
                 .filter(|npc| ids.contains(&npc.class_id))
                 .peekable();
-            instances.peek().is_some() && instances.all(|npc| npc.is_dead || npc.current_hp <= 0)
+            instances.peek().is_some() && instances.all(|npc| npc.is_down())
         }
 
         Condition::AllOf { conditions } => conditions

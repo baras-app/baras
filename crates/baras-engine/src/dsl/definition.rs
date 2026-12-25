@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{ENCOUNTER_DSL_VERSION, PhaseDefinition, PhaseDefinitionExt, first_version};
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
-use crate::game_data::Difficulty;
+use crate::game_data::{Difficulty, Unknown, difficulty_allows};
 use baras_types::Position;
 
 pub use baras_types::{
@@ -55,8 +55,7 @@ pub struct OperationTimerStart {
 impl OperationTimerStart {
     pub fn matches(&self, difficulty: Option<Difficulty>, position: Position) -> bool {
         matches_position_constraints(&self.position, Some(position), Some(position))
-            && (self.difficulties.is_empty()
-                || difficulty.is_some_and(|d| self.difficulties.iter().any(|key| d.matches_config_key(key))))
+            && difficulty_allows(&self.difficulties, difficulty, Unknown::Refused)
     }
 }
 
@@ -74,8 +73,7 @@ pub struct TrashCombatEnd {
 
 impl TrashCombatEnd {
     pub fn applies_to(&self, difficulty: Option<Difficulty>) -> bool {
-        self.difficulties.is_empty()
-            || difficulty.is_some_and(|d| self.difficulties.iter().any(|key| d.matches_config_key(key)))
+        difficulty_allows(&self.difficulties, difficulty, Unknown::Refused)
     }
 }
 
@@ -122,7 +120,7 @@ impl ShieldDefinitionExt for ShieldDefinition {
             {
                 continue;
             }
-            if !entry.difficulties.is_empty() && !entry.difficulties.iter().any(|d| diff.matches_config_key(d)) {
+            if !difficulty_allows(&entry.difficulties, difficulty, Unknown::Refused) {
                 continue;
             }
             return entry.total;
