@@ -12,6 +12,8 @@ use crate::types::{AbilitySelector, ChargeDirection, EffectModifier, EffectSelec
 
 #[derive(Clone, Copy, PartialEq, Default)]
 enum ModifierTriggerType {
+    /// Changes the duration from the start
+    Always,
     #[default]
     AbilityCast,
     DamageTaken,
@@ -30,6 +32,7 @@ enum ModifierTriggerType {
 impl ModifierTriggerType {
     fn label(self) -> &'static str {
         match self {
+            Self::Always => "Always",
             Self::AbilityCast => "Ability Cast",
             Self::DamageTaken => "Damage Taken",
             Self::DamageDealt => "Damage Dealt",
@@ -51,6 +54,7 @@ impl ModifierTriggerType {
 
     fn all() -> &'static [Self] {
         &[
+            Self::Always,
             Self::AbilityCast,
             Self::DamageTaken,
             Self::DamageDealt,
@@ -68,7 +72,7 @@ impl ModifierTriggerType {
 
     fn leaf() -> &'static [Self] {
         let all = Self::all();
-        &all[..all.len() - 1]
+        &all[1..all.len() - 1]
     }
 
     fn from_trigger(trigger: &Trigger) -> Self {
@@ -89,8 +93,9 @@ impl ModifierTriggerType {
         }
     }
 
-    fn default_trigger(self) -> Trigger {
-        match self {
+    fn default_trigger(self) -> Option<Trigger> {
+        Some(match self {
+            Self::Always => return None,
             Self::AbilityCast => Trigger::AbilityCast {
                 abilities: vec![],
                 source: Default::default(),
@@ -143,7 +148,7 @@ impl ModifierTriggerType {
             Self::ResourceSpent => Trigger::ResourceSpent { per_amount: 0.0 },
             Self::KillingBlow => Trigger::KillingBlow,
             Self::AnyOf => Trigger::AnyOf { conditions: vec![] },
-        }
+        })
     }
 }
 
@@ -166,7 +171,8 @@ fn supports_crit(trigger: &Trigger) -> bool {
 struct TriggerTypeSelectProps {
     current: ModifierTriggerType,
     options: &'static [ModifierTriggerType],
-    on_change: EventHandler<Trigger>,
+    /// None for `Always`
+    on_change: EventHandler<Option<Trigger>>,
 }
 
 #[component]
@@ -215,13 +221,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                         move |_| {
                             let mut mods = modifiers.clone();
                             mods.push(EffectModifier {
-                                trigger: Trigger::DamageTaken {
-                                    abilities: vec![],
-                                    source: Default::default(),
-                                    target: Default::default(),
-                                    mitigation: vec![],
-                                    position: vec![],
-                                },
+                                trigger: ModifierTriggerType::DamageTaken.default_trigger(),
                                 adjust_duration_secs: 0.0,
                                 requires_crit: false,
                                 refill_duration: false,
@@ -291,7 +291,8 @@ struct SingleModifierEditorProps {
 
 #[component]
 fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
-    let trigger_type = ModifierTriggerType::from_trigger(&props.modifier.trigger);
+    let trigger_type =
+        (props.modifier.trigger.as_ref()).map_or(ModifierTriggerType::Always, ModifierTriggerType::from_trigger);
     let modifier = props.modifier.clone();
     let on_update = props.on_update;
 
@@ -304,8 +305,14 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                     on_change: {
                         let modifier = modifier.clone();
                         let on_update = props.on_update;
-                        move |t: Trigger| {
+                        move |t: Option<Trigger>| {
                             let mut m = modifier.clone();
+                            // Nothing else means anything without one
+                            if t.is_none() {
+                                (m.cancel, m.refill_duration, m.requires_crit) = (false, false, false);
+                                (m.max_duration_secs, m.retrigger_lockout_secs) = (None, None);
+                                (m.icd_from_application, m.icd_affected_by_alacrity) = (false, false);
+                            }
                             m.trigger = t;
                             on_update.call(m);
                         }
@@ -322,75 +329,81 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 }
             }
 
-            SubSection { title: "Trigger",
-                {render_trigger_fields(&modifier.trigger, EventHandler::new({
-                    let modifier = modifier.clone();
-                    move |t: Trigger| update(&modifier, on_update, |m| m.trigger = t)
-                }))}
-                NumberField {
-                    label: "Retrigger Lockout",
-                    help: "Ignores this modifier's trigger for this many seconds after it fires, even if the effect ends and starts again",
-                    value: modifier.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
-                    unit: "sec",
-                    min: "0",
-                    step: "0.1",
-                    placeholder: "None",
-                    on_input: {
+            if let Some(trigger) = &modifier.trigger {
+                SubSection { title: "Trigger",
+                    {render_trigger_fields(trigger, EventHandler::new({
                         let modifier = modifier.clone();
-                        move |v: String| update(&modifier, on_update, |m| m.retrigger_lockout_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
-                    },
-                }
-                if supports_crit(&modifier.trigger) {
-                    CheckField {
-                        label: "Requires Critical Hit",
-                        checked: modifier.requires_crit,
-                        on_change: {
+                        move |t: Trigger| update(&modifier, on_update, |m| m.trigger = Some(t))
+                    }))}
+                    NumberField {
+                        label: "Retrigger Lockout",
+                        help: "Ignores this modifier's trigger for this many seconds after it fires, even if the effect ends and starts again",
+                        value: modifier.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
+                        unit: "sec",
+                        min: "0",
+                        step: "0.1",
+                        placeholder: "None",
+                        on_input: {
                             let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.requires_crit = v)
+                            move |v: String| update(&modifier, on_update, |m| m.retrigger_lockout_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
                         },
                     }
-                }
-                if modifier.retrigger_lockout_secs.is_some() {
-                    CheckField {
-                        label: "Lockout from Application",
-                        help: "Starts the lockout when the effect is applied, so the modifier cannot fire right away",
-                        checked: modifier.icd_from_application,
-                        on_change: {
-                            let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.icd_from_application = v)
-                        },
+                    if supports_crit(trigger) {
+                        CheckField {
+                            label: "Requires Critical Hit",
+                            checked: modifier.requires_crit,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.requires_crit = v)
+                            },
+                        }
                     }
-                    CheckField {
-                        label: "Lockout Affected by Alacrity",
-                        help: "Shortens the lockout by your alacrity, like the effect's duration",
-                        checked: modifier.icd_affected_by_alacrity,
-                        on_change: {
-                            let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.icd_affected_by_alacrity = v)
-                        },
+                    if modifier.retrigger_lockout_secs.is_some() {
+                        CheckField {
+                            label: "Lockout from Application",
+                            help: "Starts the lockout when the effect is applied, so the modifier cannot fire right away",
+                            checked: modifier.icd_from_application,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.icd_from_application = v)
+                            },
+                        }
+                        CheckField {
+                            label: "Lockout Affected by Alacrity",
+                            help: "Shortens the lockout by your alacrity, like the effect's duration",
+                            checked: modifier.icd_affected_by_alacrity,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.icd_affected_by_alacrity = v)
+                            },
+                        }
                     }
                 }
             }
 
             SubSection { title: "Modifier",
-                CheckField {
-                    label: "Cancel Effect",
-                    help: "Remove the effect when this modifier fires instead of adjusting its duration",
-                    checked: modifier.cancel,
-                    on_change: {
-                        let modifier = modifier.clone();
-                        move |v| update(&modifier, on_update, |m| m.cancel = v)
-                    },
-                }
-                if !modifier.cancel {
+                if modifier.trigger.is_some() {
                     CheckField {
-                        label: "Refill Duration",
-                        help: "Refill the effect to its maximum duration, including adjustment (if applicable).",
-                        checked: modifier.refill_duration,
+                        label: "Cancel Effect",
+                        help: "Remove the effect when this modifier fires instead of adjusting its duration",
+                        checked: modifier.cancel,
                         on_change: {
                             let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.refill_duration = v)
+                            move |v| update(&modifier, on_update, |m| m.cancel = v)
                         },
+                    }
+                }
+                if !modifier.cancel {
+                    if modifier.trigger.is_some() {
+                        CheckField {
+                            label: "Refill Duration",
+                            help: "Refill the effect to its maximum duration, including adjustment (if applicable).",
+                            checked: modifier.refill_duration,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.refill_duration = v)
+                            },
+                        }
                     }
                     NumberField {
                         label: "Duration Adjust",
@@ -402,18 +415,20 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                             move |v: String| update(&modifier, on_update, |m| m.adjust_duration_secs = v.parse().unwrap_or(0.0))
                         },
                     }
-                    NumberField {
-                        label: "Max Duration",
-                        help: "The maximum duration this effect can obtain through this modifier.",
-                        value: modifier.max_duration_secs.map(|v| v.to_string()).unwrap_or_default(),
-                        unit: "sec",
-                        min: "0",
-                        step: "0.5",
-                        placeholder: "None",
-                        on_input: {
-                            let modifier = modifier.clone();
-                            move |v: String| update(&modifier, on_update, |m| m.max_duration_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
-                        },
+                    if modifier.trigger.is_some() {
+                        NumberField {
+                            label: "Max Duration",
+                            help: "The maximum duration this effect can obtain through this modifier.",
+                            value: modifier.max_duration_secs.map(|v| v.to_string()).unwrap_or_default(),
+                            unit: "sec",
+                            min: "0",
+                            step: "0.5",
+                            placeholder: "None",
+                            on_input: {
+                                let modifier = modifier.clone();
+                                move |v: String| update(&modifier, on_update, |m| m.max_duration_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
+                            },
+                        }
                     }
                 }
             }
@@ -582,7 +597,8 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
                                     options: ModifierTriggerType::leaf(),
                                     on_change: {
                                         let conds = conds.clone();
-                                        move |t: Trigger| {
+                                        move |t: Option<Trigger>| {
+                                            let Some(t) = t else { return };
                                             let mut c = conds.clone();
                                             c[i] = t;
                                             on_change.call(Trigger::AnyOf { conditions: c });
@@ -619,7 +635,7 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
                             let conds = conds.clone();
                             move |_| {
                                 let mut c = conds.clone();
-                                c.push(ModifierTriggerType::default().default_trigger());
+                                c.extend(ModifierTriggerType::default().default_trigger());
                                 on_change.call(Trigger::AnyOf { conditions: c });
                             }
                         },

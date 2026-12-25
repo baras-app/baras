@@ -51,12 +51,13 @@ impl EffectTracker {
             }
 
             for (idx, modifier) in def.modifiers.iter().enumerate() {
+                let Some(trigger) = &modifier.trigger else { continue };
                 if !self.players.meet(&modifier.conditions) {
                     continue;
                 }
                 let mut hits: Vec<matching::Hit> = Vec::new();
                 matching::collect_hits(
-                    &modifier.trigger,
+                    trigger,
                     modifier.requires_crit,
                     effect.target_entity_id,
                     signals,
@@ -82,7 +83,13 @@ impl EffectTracker {
             if effect.is_removed() || (effect.is_timer_expired() && effect.expires_at.is_some_and(|e| e < proc.at)) {
                 continue;
             }
-            effect.proc(key, self.definitions.def(key.def), &mut self.timing, &proc);
+            effect.proc(
+                key,
+                self.definitions.def(key.def),
+                &mut self.timing,
+                &self.players,
+                &proc,
+            );
         }
     }
 }

@@ -147,6 +147,7 @@ impl EffectListItem {
             is_aoe_refresh: self.is_aoe_refresh,
             aoe_refresh_immediate: self.aoe_refresh_immediate,
             duration_secs: self.duration_secs,
+            is_duration_from_player: false,
             is_refreshed_on_modify: self.is_refreshed_on_modify,
             single_instance_per_target: self.single_instance_per_target,
             default_charges: self.default_charges,

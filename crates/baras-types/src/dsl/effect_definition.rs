@@ -69,6 +69,10 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_secs: Option<f32>,
 
+    /// The player changed a bundled effect's duration: modifiers without a trigger leave it alone
+    #[serde(skip)]
+    pub is_duration_from_player: bool,
+
     /// duration = base_duration / (1 + alacrity_percent/100)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_affected_by_alacrity: bool,

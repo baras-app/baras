@@ -290,7 +290,9 @@ fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
 
 fn merge(entry: &Table, bundled: Option<&EffectDefinition>) -> Result<EffectDefinition, toml::de::Error> {
     let base = bundled.and_then(to_table).unwrap_or_default();
-    Value::Table(patch::merge(entry, base)).try_into()
+    let mut effect: EffectDefinition = Value::Table(patch::merge(entry, base)).try_into()?;
+    effect.is_duration_from_player = bundled.is_some() && entry.contains_key("duration_secs");
+    Ok(effect)
 }
 
 pub fn eq_ignoring_toggles(a: &EffectDefinition, b: &EffectDefinition) -> bool {
@@ -338,6 +340,12 @@ mod tests {
         let resolved = &user.resolve(&set)[0];
         assert!(!resolved.enabled && resolved.color.is_none());
         assert_eq!(resolved.duration_secs, Some(20.0));
+        assert!(!resolved.is_duration_from_player);
+
+        let mut longer = resolved.clone();
+        longer.duration_secs = Some(25.0);
+        user.upsert(&longer, set.get("probe")).unwrap();
+        assert!(user.resolve(&set)[0].is_duration_from_player);
 
         let mut back = resolved.clone();
         back.enabled = true;

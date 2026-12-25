@@ -52,6 +52,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         single_instance_per_target: false,
         default_charges: None,
         duration_secs,
+        is_duration_from_player: false,
         is_affected_by_alacrity: false,
         cooldown_ready_secs: 0.0,
         color: None,
@@ -1278,9 +1279,9 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         Some(10.0),
     );
     def.modifiers = vec![baras_types::EffectModifier {
-        trigger: baras_types::Trigger::SelfChargesChanged {
+        trigger: Some(baras_types::Trigger::SelfChargesChanged {
             direction: Some(baras_types::ChargeDirection::Increased),
-        },
+        }),
         adjust_duration_secs: 0.0,
         requires_crit: false,
         refill_duration: true,
@@ -1430,7 +1431,7 @@ fn spend_modifier_def(modifier: baras_types::EffectModifier) -> (u64, i64, Effec
 #[test]
 fn test_resource_spent_modifier_scales_by_amount() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::ResourceSpent { per_amount: 10.0 },
+        trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 10.0 }),
         adjust_duration_secs: 1.0,
         requires_crit: false,
         refill_duration: false,
@@ -1462,7 +1463,7 @@ fn test_resource_spent_modifier_scales_by_amount() {
 #[test]
 fn test_resource_spent_modifier_cancels_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 0.0,
         requires_crit: false,
         refill_duration: false,
@@ -1494,7 +1495,7 @@ fn test_resource_spent_modifier_cancels_effect() {
 #[test]
 fn test_killing_blow_modifier_extends_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::KillingBlow,
+        trigger: Some(baras_types::Trigger::KillingBlow),
         adjust_duration_secs: 3.0,
         requires_crit: false,
         refill_duration: false,
@@ -1527,12 +1528,12 @@ fn test_killing_blow_modifier_extends_effect() {
 #[test]
 fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::AnyOf {
+        trigger: Some(baras_types::Trigger::AnyOf {
             conditions: vec![
                 baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
                 baras_types::Trigger::KillingBlow,
             ],
-        },
+        }),
         adjust_duration_secs: 2.0,
         requires_crit: false,
         refill_duration: false,
@@ -1579,7 +1580,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
 #[test]
 fn test_icd_from_application_gates_first_proc() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 2.0,
         requires_crit: false,
         refill_duration: false,
@@ -1614,7 +1615,7 @@ fn test_icd_from_application_gates_first_proc() {
 #[test]
 fn test_modifier_revives_interpolation_expired_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 5.0,
         requires_crit: false,
         refill_duration: false,
@@ -1654,7 +1655,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
 #[test]
 fn test_icd_affected_by_alacrity_shortens_cooldown() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
-        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 1.0,
         requires_crit: false,
         refill_duration: false,
@@ -1987,12 +1988,12 @@ fn lockouts_outlast_the_bar() {
     );
     def.retrigger_lockout_secs = Some(2.0);
     def.modifiers = vec![baras_types::EffectModifier {
-        trigger: Trigger::AbilityCast {
+        trigger: Some(Trigger::AbilityCast {
             abilities: vec![baras_types::AbilitySelector::Id(reset)],
             source: EntityFilter::Any,
             target: EntityFilter::Any,
             position: vec![],
-        },
+        }),
         adjust_duration_secs: 0.0,
         requires_crit: false,
         refill_duration: false,
@@ -2055,4 +2056,46 @@ fn conditions_read_the_talents_of_the_discipline_played() {
     assert!(starts_as(Some(Discipline::Tactics)));
     assert!(!starts_as(Some(Discipline::Lightning)));
     assert!(!starts_as(None));
+}
+
+#[test]
+fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
+    let mut def = make_effect(
+        "cooldown",
+        "Cooldown",
+        Trigger::AbilityCast {
+            abilities: vec![baras_types::AbilitySelector::Id(99999)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(150.0),
+    );
+    def.modifiers = vec![baras_types::EffectModifier {
+        trigger: None,
+        adjust_duration_secs: -30.0,
+        requires_crit: false,
+        refill_duration: false,
+        retrigger_lockout_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+        conditions: vec![baras_types::Condition::Talent { id: "escape".into() }],
+    }];
+    let started = |def: &EffectDefinition, talents: &[&str]| {
+        let mut tracker = make_tracker(vec![def.clone()]);
+        tracker.set_player_context(1, 0);
+        let discipline = baras_types::Discipline::Arsenal;
+        tracker.players.local_discipline = Some(discipline);
+        tracker.set_talents([(discipline, talents.iter().map(|id| id.to_string()).collect())].into());
+        let at = now();
+        tracker.handle_batch(&[ability_activated_signal(99999, at)], &idle());
+        let effect = tracker.effects().next().unwrap();
+        (effect.duration.unwrap().as_secs(), effect.remaining_secs(at).unwrap())
+    };
+    assert_eq!(started(&def, &["escape"]), (120, 120.0));
+    assert_eq!(started(&def, &[]), (150, 150.0));
+    def.is_duration_from_player = true;
+    assert_eq!(started(&def, &["escape"]), (150, 150.0));
 }

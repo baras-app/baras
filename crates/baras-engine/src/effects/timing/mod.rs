@@ -4,6 +4,7 @@ mod lockouts;
 use std::time::Duration;
 
 use crate::dsl::seconds;
+use crate::effects::players::Players;
 use crate::effects::{EffectDefinition, EffectKey};
 use crate::game_time::GameTime;
 
@@ -59,10 +60,20 @@ impl Timing {
         })
     }
 
-    /// (base_duration / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
+    /// ((base_duration + modifiers without a trigger) / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
     /// time; temporary alacrity buffs are evaluated against it, never `now`.
-    pub(in crate::effects) fn duration(&self, def: &EffectDefinition, at: GameTime) -> Option<Duration> {
-        def.duration_secs.map(|base_secs| {
+    pub(in crate::effects) fn duration(
+        &self,
+        def: &EffectDefinition,
+        players: &Players,
+        at: GameTime,
+    ) -> Option<Duration> {
+        def.duration_secs.map(|secs| {
+            let flat: f32 = (def.modifiers.iter())
+                .filter(|m| m.trigger.is_none() && !def.is_duration_from_player && players.meet(&m.conditions))
+                .map(|m| m.adjust_duration_secs)
+                .sum();
+            let base_secs = (secs + flat).max(0.0);
             let total_alacrity = self.total_alacrity(at);
             let adjusted = if def.is_affected_by_alacrity && total_alacrity > 0.0 {
                 base_secs / (1.0 + total_alacrity / 100.0)

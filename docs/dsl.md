@@ -673,6 +673,16 @@ modifiers = [
 ]
 ```
 
+Without a `trigger` it applies from the start: the bar is that much longer or shorter, before alacrity. This is for talents
+that change a cooldown. Such a modifier only uses `adjust_duration_secs` and `conditions`, and it is skipped when a player
+changed `duration_secs` of a bundled effect: their number is final.
+
+```toml
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "jet_escape" }] },
+]
+```
+
 | Field | Meaning |
 | --- | --- |
 | `adjust_duration_secs` | Add seconds, or take them away with a negative number |

@@ -23,7 +23,9 @@ pub enum ChargeDirection {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EffectModifier {
-    pub trigger: Trigger,
+    /// None = the effect's duration is `adjust_duration_secs` longer from the start
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<Trigger>,
 
     /// Positive extends, negative reduces
     #[serde(default, skip_serializing_if = "is_zero_f32")]

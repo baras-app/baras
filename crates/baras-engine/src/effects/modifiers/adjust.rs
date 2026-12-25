@@ -1,6 +1,7 @@
 use baras_types::EffectModifier;
 
 use crate::dsl::seconds::delta;
+use crate::effects::players::Players;
 use crate::effects::timing::Timing;
 use crate::effects::{ActiveEffect, EffectDefinition, EffectKey};
 use crate::game_time::GameTime;
@@ -16,7 +17,14 @@ pub(super) struct Proc {
 
 impl ActiveEffect {
     /// False while the modifier's lockout runs
-    pub(super) fn proc(&mut self, key: EffectKey, def: &EffectDefinition, timing: &mut Timing, proc: &Proc) -> bool {
+    pub(super) fn proc(
+        &mut self,
+        key: EffectKey,
+        def: &EffectDefinition,
+        timing: &mut Timing,
+        players: &Players,
+        proc: &Proc,
+    ) -> bool {
         if !timing.may_modify(key, def, proc.modifier, self.applied_at, proc.at) {
             return false;
         }
@@ -24,20 +32,27 @@ impl ActiveEffect {
         if modifier.cancel {
             self.mark_removed();
         } else {
-            self.adjust(def, modifier, timing, proc);
+            self.adjust(def, modifier, timing, players, proc);
         }
         true
     }
 
     /// A refill goes to the effective duration; capped at `max_duration_secs` from application and never before the
     /// proc. An extension the log places after the proc revives a timer-expired effect.
-    fn adjust(&mut self, def: &EffectDefinition, modifier: &EffectModifier, timing: &Timing, proc: &Proc) {
+    fn adjust(
+        &mut self,
+        def: &EffectDefinition,
+        modifier: &EffectModifier,
+        timing: &Timing,
+        players: &Players,
+        proc: &Proc,
+    ) {
         let Some(expires) = self.expires_at else {
             return;
         };
         let adjust_secs = modifier.adjust_duration_secs * proc.scale;
         let new_expires = if modifier.refill_duration {
-            let Some(duration) = timing.duration(def, proc.at) else {
+            let Some(duration) = timing.duration(def, players, proc.at) else {
                 return;
             };
             proc.at + duration

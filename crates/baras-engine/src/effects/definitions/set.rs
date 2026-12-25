@@ -142,7 +142,7 @@ impl DefinitionSet {
             }
         }
         (self.effects, self.abilities, self.refresh) = (effects, abilities, refresh);
-        let has_modifiers = self.enabled().any(|d| !d.modifiers.is_empty());
+        let has_modifiers = self.enabled().any(|d| d.modifiers.iter().any(|m| m.trigger.is_some()));
         self.has_modifiers = has_modifiers;
     }
 

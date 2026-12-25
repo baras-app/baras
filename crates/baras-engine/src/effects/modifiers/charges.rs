@@ -40,7 +40,7 @@ impl EffectTracker {
                 effect.set_stacks(charges);
 
                 if def.is_refreshed_on_modify
-                    && let Some(duration) = self.timing.duration(def, timestamp)
+                    && let Some(duration) = self.timing.duration(def, &self.players, timestamp)
                 {
                     effect.refresh_duration(timestamp, duration);
                 }
@@ -58,9 +58,9 @@ impl EffectTracker {
                         at: timestamp,
                         scale: 1.0,
                     };
-                    if modifier.trigger.matches_self_charges_changed(old_stacks, charges)
+                    if (modifier.trigger.as_ref()).is_some_and(|t| t.matches_self_charges_changed(old_stacks, charges))
                         && self.players.meet(&modifier.conditions)
-                        && effect.proc(key, def, &mut self.timing, &proc)
+                        && effect.proc(key, def, &mut self.timing, &self.players, &proc)
                         && modifier.cancel
                     {
                         break;
