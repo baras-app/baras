@@ -2,11 +2,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, EntityDefinition};
-use crate::encounter::matching::{ChallengeConditionExt, ChallengeContext, ChallengeDefinitionExt, EntityInfo};
+use crate::encounter::matching::{ChallengeConditionExt, ChallengeContext};
 use crate::game_data::Difficulty;
 
 use super::ChallengeOccurrence;
-use baras_types::{ChallengeColumns, EntityFilter};
+use super::hit::{Hit, Side, StackChange};
+use baras_types::ChallengeColumns;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Challenge Value
@@ -129,19 +130,12 @@ impl ChallengeTracker {
                 ChallengeValue {
                     id: def.id.clone(),
                     name: def.name.clone(),
-                    value: 0,
-                    event_count: 0,
-                    by_player: HashMap::new(),
-                    duration_secs: 0.0,
-                    first_event_time: None,
                     activated_time,
-                    condition_active_secs: 0.0,
-                    condition_active_start: None,
                     enabled: def.enabled,
                     color: def.color,
                     columns: def.columns,
                     per_occurrence: def.per_occurrence,
-                    occurrences: Vec::new(),
+                    ..Default::default()
                 },
             );
         }
@@ -341,31 +335,13 @@ impl ChallengeTracker {
         self.in_definition_order()
             .filter(|val| val.first_event_time.is_some())
             .map(|val| {
-                let duration_secs = self.calculate_duration(val, current_time);
-
                 // EffectStacks: include pending (not-yet-flushed) stacks in the live value
-                let pending_extra = self
-                    .pending_stacks
-                    .get(&val.id)
-                    .map(|m| m.values().map(|&v| v as i64).sum::<i64>())
-                    .unwrap_or(0);
-
+                let pending = self.pending_stacks.get(&val.id);
+                let pending: i64 = pending.map_or(0, |m| m.values().map(|&v| v as i64).sum());
                 ChallengeValue {
-                    id: val.id.clone(),
-                    name: val.name.clone(),
-                    value: val.value + pending_extra,
-                    event_count: val.event_count,
-                    by_player: val.by_player.clone(),
-                    duration_secs,
-                    first_event_time: val.first_event_time,
-                    activated_time: val.activated_time,
-                    condition_active_secs: val.condition_active_secs,
-                    condition_active_start: val.condition_active_start,
-                    enabled: val.enabled,
-                    color: val.color,
-                    columns: val.columns,
-                    per_occurrence: val.per_occurrence,
-                    occurrences: val.occurrences.clone(),
+                    value: val.value + pending,
+                    duration_secs: self.calculate_duration(val, current_time),
+                    ..val.clone()
                 }
             })
             .collect()
@@ -374,26 +350,9 @@ impl ChallengeTracker {
     /// Finalized durations, for historical data
     pub fn snapshot(&self) -> Vec<ChallengeValue> {
         self.in_definition_order()
-            .map(|val| {
-                let duration_secs = self.finalized_duration(val);
-
-                ChallengeValue {
-                    id: val.id.clone(),
-                    name: val.name.clone(),
-                    value: val.value,
-                    event_count: val.event_count,
-                    by_player: val.by_player.clone(),
-                    duration_secs,
-                    first_event_time: val.first_event_time,
-                    activated_time: val.activated_time,
-                    condition_active_secs: val.condition_active_secs,
-                    condition_active_start: val.condition_active_start,
-                    enabled: val.enabled,
-                    color: val.color,
-                    columns: val.columns,
-                    per_occurrence: val.per_occurrence,
-                    occurrences: val.occurrences.clone(),
-                }
+            .map(|val| ChallengeValue {
+                duration_secs: self.finalized_duration(val),
+                ..val.clone()
             })
             .collect()
     }
@@ -461,299 +420,99 @@ impl ChallengeTracker {
         Arc::clone(&self.boss_npc_ids)
     }
 
-    pub(crate) fn process_damage(
-        &mut self,
-        ctx: &ChallengeContext,
-        source: &EntityInfo,
-        target: &EntityInfo,
-        ability_id: u64,
-        damage: i64,
-        absorbed: i64,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
-        if !self.active || (damage == 0 && absorbed == 0) {
-            return Vec::new();
-        }
-
-        let mut updated = Vec::new();
-
-        for def in &self.definitions {
-            let (matches_metric, track_source, value) = match def.metric {
-                ChallengeMetric::Damage => (true, true, damage),
-                ChallengeMetric::DamageTaken => (true, false, damage),
-                ChallengeMetric::DamageAbsorbed => (true, true, absorbed),
-                _ => (false, false, 0),
-            };
-
-            if !matches_metric || value == 0 {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), Some(target), Some(ability_id), None)
-                && let Some(val) = self.values.get_mut(&def.id)
-            {
-                let entity = if track_source { source } else { target };
-                // Players only, not companions/NPCs
-                if entity.is_player {
-                    if val.first_event_time.is_none() {
-                        val.first_event_time = Some(timestamp);
-                    }
-                    val.credit(entity.entity_id, value, Some(timestamp), self.finalized_at.is_none());
-                    updated.push(def.id.clone());
-                }
-            }
-        }
-
-        updated
+    pub(crate) fn process_damage(&mut self, ctx: &ChallengeContext, hit: &Hit, damage: i64, absorbed: i64) {
+        self.credit_matching(ctx, hit, |metric| match metric {
+            ChallengeMetric::Damage => Some((Side::Source, damage)),
+            ChallengeMetric::DamageTaken => Some((Side::Target, damage)),
+            ChallengeMetric::DamageAbsorbed => Some((Side::Source, absorbed)),
+            _ => None,
+        });
     }
 
-    pub(crate) fn process_healing(
-        &mut self,
-        ctx: &ChallengeContext,
-        source: &EntityInfo,
-        target: &EntityInfo,
-        ability_id: u64,
-        healing: i64,
-        effective_healing: i64,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
-        if !self.active || (healing == 0 && effective_healing == 0) {
-            return Vec::new();
-        }
-
-        let mut updated = Vec::new();
-
-        for def in &self.definitions {
-            let (matches_metric, track_source, value) = match def.metric {
-                ChallengeMetric::Healing => (true, true, healing),
-                ChallengeMetric::EffectiveHealing => (true, true, effective_healing),
-                ChallengeMetric::HealingTaken => (true, false, effective_healing),
-                _ => (false, false, 0),
-            };
-
-            if !matches_metric || value == 0 {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), Some(target), Some(ability_id), None)
-                && let Some(val) = self.values.get_mut(&def.id)
-            {
-                let entity = if track_source { source } else { target };
-                // Players only, not companions/NPCs
-                if entity.is_player {
-                    if val.first_event_time.is_none() {
-                        val.first_event_time = Some(timestamp);
-                    }
-                    val.credit(entity.entity_id, value, Some(timestamp), self.finalized_at.is_none());
-                    updated.push(def.id.clone());
-                }
-            }
-        }
-
-        updated
+    pub(crate) fn process_healing(&mut self, ctx: &ChallengeContext, hit: &Hit, healing: i64, effective: i64) {
+        self.credit_matching(ctx, hit, |metric| match metric {
+            ChallengeMetric::Healing => Some((Side::Source, healing)),
+            ChallengeMetric::EffectiveHealing => Some((Side::Source, effective)),
+            ChallengeMetric::HealingTaken => Some((Side::Target, effective)),
+            _ => None,
+        });
     }
 
-    pub(crate) fn process_interrupt(
+    pub(crate) fn process_interrupt(&mut self, ctx: &ChallengeContext, hit: &Hit) {
+        self.credit_matching(ctx, hit, |metric| {
+            (metric == ChallengeMetric::InterruptCount).then_some((Side::Source, 1))
+        });
+    }
+
+    pub(crate) fn process_ability(&mut self, ctx: &ChallengeContext, hit: &Hit) {
+        self.credit_matching(ctx, hit, |metric| {
+            (metric == ChallengeMetric::AbilityCount).then_some((Side::AsAsked, 1))
+        });
+    }
+
+    pub(crate) fn process_effect(&mut self, ctx: &ChallengeContext, hit: &Hit, change: StackChange) {
+        if change != StackChange::Removed {
+            self.credit_matching(ctx, hit, |metric| {
+                (metric == ChallengeMetric::EffectCount).then_some((Side::AsAsked, 1))
+            });
+        }
+        self.track_stacks(ctx, hit, change);
+    }
+
+    /// `amount`: what the hit is worth to a challenge with this metric, and who gets it
+    fn credit_matching(
         &mut self,
         ctx: &ChallengeContext,
-        source: &EntityInfo,
-        ability_id: u64,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
+        hit: &Hit,
+        amount: impl Fn(ChallengeMetric) -> Option<(Side, i64)>,
+    ) {
         if !self.active {
-            return Vec::new();
+            return;
         }
-
-        let mut updated = Vec::new();
-
+        let open_new = self.finalized_at.is_none();
         for def in &self.definitions {
-            if def.metric != ChallengeMetric::InterruptCount {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), None, Some(ability_id), None)
+            if let Some((side, amount)) = amount(def.metric)
+                && amount != 0
+                && hit.matches(def, ctx, &self.entities)
+                && let Some(player_id) = hit.player(side, def)
                 && let Some(val) = self.values.get_mut(&def.id)
-                && source.is_player
             {
-                if val.first_event_time.is_none() {
-                    val.first_event_time = Some(timestamp);
-                }
-                val.credit(source.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
-                updated.push(def.id.clone());
+                val.first_event_time.get_or_insert(hit.at);
+                val.credit(player_id, amount, Some(hit.at), open_new);
             }
         }
-
-        updated
     }
 
-    pub(crate) fn process_ability(
-        &mut self,
-        ctx: &ChallengeContext,
-        source: &EntityInfo,
-        target: &EntityInfo,
-        ability_id: u64,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
+    /// The most stacks between an application and its end count once, when it ends
+    fn track_stacks(&mut self, ctx: &ChallengeContext, hit: &Hit, change: StackChange) {
         if !self.active {
-            return Vec::new();
+            return;
         }
-
-        let mut updated = Vec::new();
-
+        let open_new = self.finalized_at.is_none();
         for def in &self.definitions {
-            if def.metric != ChallengeMetric::AbilityCount {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), Some(target), Some(ability_id), None)
+            if def.metric == ChallengeMetric::EffectStacks
+                && hit.matches(def, ctx, &self.entities)
+                && let Some(player_id) = hit.player(Side::AsAsked, def)
                 && let Some(val) = self.values.get_mut(&def.id)
             {
-                // A challenge tracking by target (player) counts the target, else the source
-                let entity = if target.is_player && has_player_target_condition(&def.conditions) {
-                    target
-                } else {
-                    source
+                let pending = self.pending_stacks.entry(def.id.clone()).or_default();
+                let ended = match change {
+                    StackChange::Applied(charges) => pending.insert(player_id, charges.max(1)),
+                    StackChange::Changed(charges) => {
+                        let most = pending.entry(player_id).or_insert(0);
+                        *most = (*most).max(charges);
+                        None
+                    }
+                    StackChange::Removed => pending.remove(&player_id),
                 };
-                if entity.is_player {
-                    if val.first_event_time.is_none() {
-                        val.first_event_time = Some(timestamp);
-                    }
-                    val.credit(entity.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
-                    updated.push(def.id.clone());
+                if ended.is_some() || change != StackChange::Removed {
+                    val.first_event_time.get_or_insert(hit.at);
+                }
+                if let Some(stacks) = ended {
+                    val.credit(player_id, stacks as i64, Some(hit.at), open_new);
                 }
             }
         }
-
-        updated
-    }
-
-    pub(crate) fn process_effect_applied(
-        &mut self,
-        ctx: &ChallengeContext,
-        source: &EntityInfo,
-        target: &EntityInfo,
-        effect_id: u64,
-        charges: i32,
-        is_modify: bool,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
-        if !self.active {
-            return Vec::new();
-        }
-
-        let mut updated = Vec::new();
-
-        for def in &self.definitions {
-            if !matches!(def.metric, ChallengeMetric::EffectCount | ChallengeMetric::EffectStacks) {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), Some(target), None, Some(effect_id)) {
-                // A challenge tracking by target (player) counts the target, else the source
-                let entity = if target.is_player && has_player_target_condition(&def.conditions) {
-                    target
-                } else {
-                    source
-                };
-                if !entity.is_player {
-                    continue;
-                }
-
-                match def.metric {
-                    ChallengeMetric::EffectCount => {
-                        if let Some(val) = self.values.get_mut(&def.id) {
-                            if val.first_event_time.is_none() {
-                                val.first_event_time = Some(timestamp);
-                            }
-                            val.credit(entity.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
-                            updated.push(def.id.clone());
-                        }
-                    }
-                    ChallengeMetric::EffectStacks => {
-                        let stacks = if is_modify { charges } else { charges.max(1) };
-                        let pending = self.pending_stacks.entry(def.id.clone()).or_default();
-
-                        if is_modify {
-                            let current = pending.entry(entity.entity_id).or_insert(0);
-                            *current = (*current).max(stacks);
-                        } else {
-                            // New application: flush any existing window first
-                            if let Some(prev_max) = pending.remove(&entity.entity_id)
-                                && let Some(val) = self.values.get_mut(&def.id)
-                            {
-                                val.credit(
-                                    entity.entity_id,
-                                    prev_max as i64,
-                                    Some(timestamp),
-                                    self.finalized_at.is_none(),
-                                );
-                            }
-                            pending.insert(entity.entity_id, stacks);
-                        }
-
-                        if let Some(val) = self.values.get_mut(&def.id)
-                            && val.first_event_time.is_none()
-                        {
-                            val.first_event_time = Some(timestamp);
-                        }
-                        updated.push(def.id.clone());
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        updated
-    }
-
-    pub(crate) fn process_effect_removed(
-        &mut self,
-        ctx: &ChallengeContext,
-        source: &EntityInfo,
-        target: &EntityInfo,
-        effect_id: u64,
-        timestamp: chrono::NaiveDateTime,
-    ) -> Vec<String> {
-        if !self.active {
-            return Vec::new();
-        }
-
-        let mut updated = Vec::new();
-
-        for def in &self.definitions {
-            if def.metric != ChallengeMetric::EffectStacks {
-                continue;
-            }
-
-            if def.matches(ctx, &self.entities, Some(source), Some(target), None, Some(effect_id)) {
-                let entity = if target.is_player && has_player_target_condition(&def.conditions) {
-                    target
-                } else {
-                    source
-                };
-                if !entity.is_player {
-                    continue;
-                }
-
-                if let Some(pending) = self.pending_stacks.get_mut(&def.id)
-                    && let Some(max_stacks) = pending.remove(&entity.entity_id)
-                    && let Some(val) = self.values.get_mut(&def.id)
-                {
-                    val.credit(
-                        entity.entity_id,
-                        max_stacks as i64,
-                        Some(timestamp),
-                        self.finalized_at.is_none(),
-                    );
-                    if val.first_event_time.is_none() {
-                        val.first_event_time = Some(timestamp);
-                    }
-                    updated.push(def.id.clone());
-                }
-            }
-        }
-
-        updated
     }
 
     fn flush_all_pending_stacks(&mut self) {
@@ -776,21 +535,6 @@ fn has_scoping_condition(def: &ChallengeDefinition) -> bool {
         matches!(
             c,
             ChallengeCondition::BossHpRange { .. } | ChallengeCondition::Counter { .. }
-        )
-    })
-}
-
-/// Whether count metrics track by target (received) instead of source (used).
-fn has_player_target_condition(conditions: &[ChallengeCondition]) -> bool {
-    conditions.iter().any(|c| {
-        matches!(c,
-            ChallengeCondition::Target { matcher }
-                if matches!(matcher,
-                    EntityFilter::AnyPlayer
-                    | EntityFilter::LocalPlayer
-                    | EntityFilter::OtherPlayers
-                    | EntityFilter::AnyPlayerOrCompanion
-                )
         )
     })
 }

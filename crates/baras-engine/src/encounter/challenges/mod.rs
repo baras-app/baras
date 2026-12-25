@@ -1,4 +1,5 @@
 mod events;
+mod hit;
 mod live;
 pub mod occurrence;
 pub mod occurrence_summary;

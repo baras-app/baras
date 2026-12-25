@@ -21,11 +21,11 @@ pub struct ChallengeContext<'a> {
     pub boss_npc_ids: &'a [i64],
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct EntityInfo {
     pub entity_id: i64,
 
-    pub name: String,
+    pub name: &'static str,
 
     pub is_player: bool,
 
@@ -38,10 +38,10 @@ pub(crate) struct EntityInfo {
 
 #[cfg(test)]
 impl EntityInfo {
-    pub(crate) fn player(entity_id: i64, name: impl Into<String>, is_local: bool) -> Self {
+    pub(crate) fn player(entity_id: i64, name: &'static str, is_local: bool) -> Self {
         Self {
             entity_id,
-            name: name.into(),
+            name,
             is_player: true,
             is_local_player: is_local,
             is_current_target: false,
@@ -49,10 +49,10 @@ impl EntityInfo {
         }
     }
 
-    pub(crate) fn npc(entity_id: i64, name: impl Into<String>, npc_id: i64) -> Self {
+    pub(crate) fn npc(entity_id: i64, name: &'static str, npc_id: i64) -> Self {
         Self {
             entity_id,
-            name: name.into(),
+            name,
             is_player: false,
             is_local_player: false,
             is_current_target: false,
@@ -98,7 +98,7 @@ impl ChallengeConditionExt for ChallengeCondition {
                     s.is_player,
                     s.is_local_player,
                     s.is_current_target,
-                    &s.name,
+                    s.name,
                     s.npc_id,
                     ctx.boss_npc_ids,
                 )
@@ -110,7 +110,7 @@ impl ChallengeConditionExt for ChallengeCondition {
                     t.is_player,
                     t.is_local_player,
                     t.is_current_target,
-                    &t.name,
+                    t.name,
                     t.npc_id,
                     ctx.boss_npc_ids,
                 )
@@ -246,7 +246,7 @@ mod tests {
         match entity.entity_type {
             EntityType::Player => EntityInfo {
                 entity_id: entity.log_id,
-                name: resolve(entity.name).to_string(),
+                name: resolve(entity.name),
                 is_player: true,
                 is_local_player: entity.log_id == local_player_id,
                 is_current_target: false,
@@ -254,7 +254,7 @@ mod tests {
             },
             EntityType::Npc | EntityType::Companion => EntityInfo {
                 entity_id: entity.log_id,
-                name: resolve(entity.name).to_string(),
+                name: resolve(entity.name),
                 is_player: false,
                 is_local_player: false,
                 is_current_target: false,
@@ -270,7 +270,7 @@ mod tests {
             info.is_player,
             info.is_local_player,
             info.is_current_target,
-            &info.name,
+            info.name,
             info.npc_id,
             boss_ids,
         )
