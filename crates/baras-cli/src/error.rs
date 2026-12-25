@@ -39,6 +39,8 @@ pub enum CliError {
     LogsFailed { failed: usize, total: usize },
     #[error("no pull {pull} in {}. Pulls in it: {known}", shown(.path))]
     NoPull { path: PathBuf, pull: u64, known: String },
+    #[error("pull {pull} has no boss timers: {why}")]
+    NoTimers { pull: u64, why: &'static str },
     #[error("could not listen on port {port}: {source}")]
     Port { port: u16, source: io::Error },
     #[error("could not write the messages: {0}")]

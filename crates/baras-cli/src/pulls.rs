@@ -1,0 +1,128 @@
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::log::log_started_at;
+use baras_engine::{Engine, Log, TimerScope};
+use clap::Args;
+
+use crate::LogArgs;
+use crate::definitions::Definitions;
+use crate::error::CliError;
+use crate::output::FightReport;
+
+#[derive(Args)]
+pub struct PullsArgs {
+    /// The combat log
+    path: PathBuf,
+    #[command(flatten)]
+    log: LogArgs,
+}
+
+/// One pull of a log
+#[derive(Args)]
+pub struct PullArgs {
+    /// The combat log
+    pub path: PathBuf,
+    /// The pull's number, as `pulls` lists it (encounter_id in summary.json)
+    #[arg(long)]
+    pub pull: u64,
+    #[command(flatten)]
+    pub log: LogArgs,
+}
+
+pub fn open(path: &Path, args: &LogArgs) -> Result<Log, CliError> {
+    let mut log = Log::open(path)?;
+    if let Some(date) = args.date {
+        log = log.on_date(date);
+    }
+    if let Some(names) = args.hide_names() {
+        log = log.hide_names(names);
+    }
+    Ok(log)
+}
+
+/// The log read to its end, for its fights
+pub fn read(path: &Path, args: &LogArgs, definitions: &Definitions) -> Result<Engine, CliError> {
+    // A log without a date is refused before it is read
+    log_started_at(path, args.date)?;
+    let mut engine = Engine::new().with_encounters(definitions.encounters()?.scope(TimerScope::ForPhases));
+    engine.run(open(path, args)?.events()?, |_, _| {})?;
+    Ok(engine)
+}
+
+pub fn find<'a>(engine: &'a Engine, path: &Path, pull: u64) -> Result<&'a FinishedFight, CliError> {
+    engine.finished_fight(pull).ok_or_else(|| no_pull(engine, path, pull))
+}
+
+pub fn no_pull(engine: &Engine, path: &Path, pull: u64) -> CliError {
+    let known: Vec<_> = engine
+        .fights()
+        .iter()
+        .map(|fight| fight.encounter_id.to_string())
+        .collect();
+    CliError::NoPull {
+        path: path.to_path_buf(),
+        pull,
+        known: known.join(", "),
+    }
+}
+
+pub fn print_json(value: &impl serde::Serialize) -> Result<(), CliError> {
+    let json = serde_json::to_string_pretty(value)
+        .map_err(io::Error::from)
+        .map_err(CliError::Messages)?;
+    writeln!(io::stdout(), "{json}").map_err(CliError::Messages)
+}
+
+const COLUMNS: usize = 8;
+
+pub fn run(args: &PullsArgs) -> Result<(), CliError> {
+    let engine = read(&args.path, &args.log, &Definitions::load(&args.log)?)?;
+    let head = [
+        "PULL",
+        "START",
+        "LENGTH",
+        "RESULT",
+        "PLAYERS",
+        "DEATHS",
+        "FIGHT",
+        "DIFFICULTY",
+    ];
+    let mut rows = vec![head.map(String::from)];
+    rows.extend(engine.fights().iter().map(|fight| row(&FightReport::new(fight, None))));
+
+    let mut widths = [0; COLUMNS];
+    for row in &rows {
+        for (width, cell) in widths.iter_mut().zip(row) {
+            *width = (*width).max(cell.chars().count());
+        }
+    }
+    let mut out = io::stdout().lock();
+    for row in &rows {
+        let mut line = String::new();
+        for (cell, width) in row.iter().zip(widths) {
+            line.push_str(cell);
+            line.extend(std::iter::repeat_n(' ', width + 2 - cell.chars().count()));
+        }
+        writeln!(out, "{}", line.trim_end()).map_err(CliError::Messages)?;
+    }
+    Ok(())
+}
+
+fn row(fight: &FightReport) -> [String; COLUMNS] {
+    let secs = fight.duration_ms / 1000;
+    [
+        fight.encounter_id.to_string(),
+        fight.start.clone().unwrap_or_default().replace('T', " "),
+        format!("{}:{:02}", secs / 60, secs % 60),
+        serde_json::to_value(fight.result)
+            .ok()
+            .and_then(|result| Some(result.as_str()?.replace('_', " ")))
+            .unwrap_or_default(),
+        fight.players.len().to_string(),
+        fight.deaths.len().to_string(),
+        fight.name.clone(),
+        fight.difficulty.clone().unwrap_or_default(),
+    ]
+}
