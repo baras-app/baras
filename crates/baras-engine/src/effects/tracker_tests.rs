@@ -1937,3 +1937,19 @@ fn one_per_caster_moves_to_the_new_target() {
     tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 3, at(12)), &idle());
     assert!(held_by(&tracker).is_empty());
 }
+
+#[test]
+fn ignore_refreshes_holds_for_an_effect_started_by_a_removal() {
+    let trigger = toml::from_str("type = 'effect_removed'\neffects = [7]").unwrap();
+    let mut def = make_effect("cooldown", "Cooldown", trigger, Some(60.0));
+    def.ignore_refreshes = true;
+    let mut tracker = make_tracker(vec![def]);
+
+    let ts = now();
+    let at = |secs| ts + chrono::Duration::seconds(secs);
+    tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, ts), &idle());
+    tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, at(5)), &idle());
+    assert_eq!(expires_at(&tracker, 2), at(60));
+    tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, at(70)), &idle());
+    assert_eq!(expires_at(&tracker, 2), at(130), "over, so it starts again");
+}

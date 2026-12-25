@@ -54,12 +54,12 @@ impl EffectTracker {
 
         let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         let duration = self.timing.duration(def, at);
-        let existing = self.active_effects.get_mut(&key).filter(|_| by != StartedBy::Removed);
-        if let Some(existing) = existing {
-            // Only while in base duration: in the ready state a trigger is a fresh activation.
-            if def.ignore_refreshes && existing.is_in_base_duration(at) {
-                return false;
-            }
+        let existing = self.active_effects.get_mut(&key);
+        // Only while in base duration: in the ready state a trigger is a fresh activation.
+        if def.ignore_refreshes && existing.as_ref().is_some_and(|e| e.is_in_base_duration(at)) {
+            return false;
+        }
+        if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {
             existing.refresh(at, duration);
             if let Some(charges) = charges {
                 existing.set_stacks(charges);
