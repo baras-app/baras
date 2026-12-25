@@ -66,11 +66,13 @@ impl Timing {
         &self,
         def: &EffectDefinition,
         players: &Players,
+        caster_id: i64,
         at: GameTime,
     ) -> Option<Duration> {
         def.duration_secs.map(|secs| {
             let flat: f32 = (def.modifiers.iter())
-                .filter(|m| m.trigger.is_none() && !def.is_duration_from_player && players.meet(&m.conditions))
+                .filter(|m| m.trigger.is_none() && !def.is_duration_from_player)
+                .filter(|m| players.caster_meets(caster_id, &m.conditions))
                 .map(|m| m.adjust_duration_secs)
                 .sum();
             let base_secs = (secs + flat).max(0.0);

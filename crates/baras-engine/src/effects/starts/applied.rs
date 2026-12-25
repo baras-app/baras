@@ -69,7 +69,11 @@ impl EffectTracker {
                 if !self.timing.may_start(key, def, timestamp) {
                     continue;
                 }
-                existing.refresh(timestamp, self.timing.duration(def, &self.players, timestamp));
+                let caster_id = existing.source_entity_id;
+                existing.refresh(
+                    timestamp,
+                    self.timing.duration(def, &self.players, caster_id, timestamp),
+                );
                 if let Some(c) = charges {
                     existing.set_stacks(c);
                 }
@@ -90,7 +94,10 @@ impl EffectTracker {
                     existing.move_to(target.into(), def.display_text());
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
-                        existing.refresh(timestamp, self.timing.duration(def, &self.players, timestamp));
+                        existing.refresh(
+                            timestamp,
+                            self.timing.duration(def, &self.players, source.id, timestamp),
+                        );
                         self.pending.clear_dot(ability_id, target.id);
                     } else {
                         // Duration waits for a DamageTaken confirming a real hit; touching

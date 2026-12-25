@@ -68,7 +68,7 @@ impl Players {
         target: Party,
     ) -> bool {
         def.matches_discipline(self.local_discipline.as_ref())
-            && self.meet(&def.conditions)
+            && self.local_meets(&def.conditions)
             && self.source_ok(ctx, def, source)
             && self.target_ok(ctx, def, target)
             && in_position(&def.trigger, ctx, source.id, target.id)

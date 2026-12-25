@@ -109,7 +109,7 @@ impl EffectTracker {
                     on_raid_frames: def.tracking.on_raid_frames,
                     single_instance: def.single_instance_per_target,
                     default_charges: def.default_charges,
-                    duration: self.timing.duration(def, &self.players, timestamp),
+                    duration: self.timing.duration(def, &self.players, source_id, timestamp),
                     min_stacks: refresh_ability.min_stacks(),
                     defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
                     self_only,

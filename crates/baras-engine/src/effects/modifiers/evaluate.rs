@@ -52,7 +52,7 @@ impl EffectTracker {
 
             for (idx, modifier) in def.modifiers.iter().enumerate() {
                 let Some(trigger) = &modifier.trigger else { continue };
-                if !self.players.meet(&modifier.conditions) {
+                if !self.players.caster_meets(effect.source_entity_id, &modifier.conditions) {
                     continue;
                 }
                 let mut hits: Vec<matching::Hit> = Vec::new();

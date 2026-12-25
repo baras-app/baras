@@ -2099,3 +2099,52 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
     def.is_duration_from_player = true;
     assert_eq!(started(&def, &["escape"]), (150, 150.0));
 }
+
+#[test]
+fn the_length_of_a_group_members_bar_follows_their_discipline() {
+    use baras_types::{Condition, Discipline};
+    let mut def = make_effect(
+        "cooldown",
+        "Cooldown",
+        Trigger::AbilityCast {
+            abilities: vec![baras_types::AbilitySelector::Id(99999)],
+            source: EntityFilter::AnyPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(60.0),
+    );
+    let shorter = |secs: f32, condition| baras_types::EffectModifier {
+        trigger: None,
+        adjust_duration_secs: -secs,
+        requires_crit: false,
+        refill_duration: false,
+        retrigger_lockout_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+        conditions: vec![condition],
+    };
+    let pyrotech = Condition::Discipline {
+        disciplines: vec![Discipline::Pyrotech],
+    };
+    let talent = Condition::Talent { id: "talent".into() };
+    def.modifiers = vec![shorter(15.0, pyrotech), shorter(5.0, talent)];
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    tracker.players.local_discipline = Some(Discipline::AdvancedPrototype);
+    tracker.players.disciplines.insert(2, Discipline::Pyrotech);
+    let talents = [Discipline::AdvancedPrototype, Discipline::Pyrotech].map(|d| (d, ["talent".to_string()].into()));
+    tracker.set_talents(talents.into());
+    let mut length = |caster| {
+        tracker.active_effects.clear();
+        let cast = ability_activated_signal_with_source(99999, caster, caster, now());
+        tracker.handle_batch(&[cast], &idle());
+        tracker.effects().next().unwrap().duration.unwrap().as_secs()
+    };
+    assert_eq!(length(1), 55, "my discipline, my talents");
+    assert_eq!(length(2), 45, "theirs, talents unknown");
+    assert_eq!(length(3), 60, "unknown discipline");
+}

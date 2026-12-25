@@ -420,8 +420,8 @@ A condition is something that is true or false right now. It decides whether a t
 | `all_of`, `any_of` | All, or any, of a list | `conditions` |
 | `not` | The one inside is false | `condition` |
 | `entities_seen`, `entities_dead` | Only for `victory_conditions` | `selector`, names from `entities` |
-| `talent` | Only in effects. The player picked this talent for the discipline they play | `id` |
-| `discipline` | Only in effects. The player has one of these disciplines | `disciplines` |
+| `talent` | Only in effects. This talent is picked for the discipline played | `id` |
+| `discipline` | Only in effects. One of these disciplines is played | `disciplines` |
 
 Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining`.
 
@@ -429,6 +429,8 @@ Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` 
 - A counter that doesn't exist reads as 0, so a typo can make a condition true.
 - `timer_time_remaining` is false when the timer is not running. `value = 0.01` asks "is it running?".
 - `talent` and `discipline` are false until the log has named the player's discipline.
+- On an effect they ask about you. On a modifier they ask about whoever cast the effect. The talents of others are not in the
+  log, so `talent` is false for them.
 
 ## Phases
 

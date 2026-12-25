@@ -52,7 +52,7 @@ impl ActiveEffect {
         };
         let adjust_secs = modifier.adjust_duration_secs * proc.scale;
         let new_expires = if modifier.refill_duration {
-            let Some(duration) = timing.duration(def, players, proc.at) else {
+            let Some(duration) = timing.duration(def, players, self.source_entity_id, proc.at) else {
                 return;
             };
             proc.at + duration
