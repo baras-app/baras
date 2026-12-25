@@ -5,6 +5,7 @@
 //! |---|---|
 //! | A sound, countdown number or alert text | `audio/` |
 //! | A timer starting, canceling or not matching its trigger | `signals/`, then `manager.rs` |
+//! | Bars that wait for one boss turn | `blocks.rs` |
 //! | A running bar: its time left, refresh, the held "~0" bar | `active/` |
 //! | What a UI gets to draw | `bar.rs` |
 //! | Dynamic (boss model) forecasts, the Boss Priority board | `reactive/` |
@@ -15,6 +16,7 @@
 mod active;
 mod audio;
 mod bar;
+mod blocks;
 mod definition;
 mod error;
 mod manager;
