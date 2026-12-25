@@ -34,7 +34,7 @@ fn add(history: &mut TimerHistory, text: &str) -> bool {
     true
 }
 
-fn main() {
+pub fn run() -> Result<(), crate::isolated::Error> {
     let mut history = TimerHistory::default();
     let (mut read, mut skipped) = (0, 0);
     let tags: Vec<String> = git(&["tag"]).lines().map(str::to_string).collect();
@@ -64,4 +64,5 @@ fn main() {
         history.timers.len(),
         out.display()
     );
+    Ok(())
 }

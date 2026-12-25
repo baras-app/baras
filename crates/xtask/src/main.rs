@@ -1,5 +1,3 @@
-//! Timers are checked in the app's Replay tab (`baras_engine::timer_replay::replay_timers`), not here.
-
 mod cue_log;
 mod effects_timeline;
 mod game_path;
@@ -10,62 +8,54 @@ mod page_alpha;
 mod replay_dump;
 mod row_diff;
 mod sim_clock;
+mod timer_history;
 
 use std::path::PathBuf;
+use std::process::ExitCode;
 
-use clap::{ArgGroup, Parser, Subcommand};
+use clap::{Parser, Subcommand};
 
-#[derive(Parser, Debug)]
+/// Checks and generators for working on BARAS itself
+#[derive(Parser)]
 #[command(name = "xtask")]
-#[command(about = "Replay combat logs for effect timelines and boss map pages")]
-#[command(version)]
-#[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
-#[command(group(ArgGroup::new("mode").required(true).args(["map_pages", "effects_timeline"])))]
-struct Args {
+struct Cli {
     #[command(subcommand)]
-    command: Option<Command>,
-
-    /// Path to combat log file
-    #[arg(short, long, required = true)]
-    log: Option<PathBuf>,
-
-    /// Print the map pages each boss fight in the log used, as `boss id<TAB>image`
-    /// lines. Takes the maps repository's `pages.v2.toml`.
-    #[arg(long)]
-    map_pages: Option<PathBuf>,
-
-    /// Replay the whole log through the effect tracker and write its timeline
-    /// here. `--definitions` then points at the definitions root holding
-    /// `effects/` and `encounters/`.
-    #[arg(long)]
-    effects_timeline: Option<PathBuf>,
-
-    /// Path to definitions directory (defaults to bundled)
-    #[arg(short, long)]
-    definitions: Option<PathBuf>,
+    command: Command,
 }
 
-#[derive(Subcommand, Debug)]
+#[derive(Subcommand)]
 enum Command {
-    /// Play a log back as if the game were writing it now, or compare two such runs
+    /// Rebuild timer_history.json: every version of each boss timer in all releases and the working tree
+    TimerHistory,
+    /// Print the map pages each boss fight of a log used, as `boss id<TAB>image` lines
+    MapPages(map_pages::MapPagesArgs),
+    /// Play a log back as if the game were writing it now
     Live(live_path::LiveArgs),
+    /// Compare the Parquet rows of two output folders; exit code 1 when they differ
+    LiveDiff { a: PathBuf, b: PathBuf },
     /// Write the Replay tab's timers of every pull in a log
-    Replay(replay_dump::ReplayArgs),
+    ReplayDump(replay_dump::ReplayDumpArgs),
+    /// Write every change the effect tracker makes over a log, and which effect rules the log covers
+    EffectsTimeline(effects_timeline::EffectsTimelineArgs),
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = Args::parse();
-    match args.command {
-        Some(Command::Live(live)) => return live_path::run(live),
-        Some(Command::Replay(replay)) => return replay_dump::run(replay),
-        None => {}
+fn main() -> ExitCode {
+    let result = match Cli::parse().command {
+        Command::TimerHistory => timer_history::run(),
+        Command::MapPages(args) => map_pages::run(args),
+        Command::Live(args) => live_path::run(args),
+        Command::LiveDiff { a, b } => match row_diff::run(&a, &b) {
+            Ok(true) => return ExitCode::FAILURE,
+            result => result.map(|_| ()),
+        },
+        Command::ReplayDump(args) => replay_dump::run(args),
+        Command::EffectsTimeline(args) => effects_timeline::run(args),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
     }
-    let log = args.log.ok_or("--log is required")?;
-    if let Some(out) = &args.effects_timeline {
-        return effects_timeline::run(&log, args.definitions.as_deref(), out);
-    }
-    if let Some(index) = &args.map_pages {
-        return map_pages::run(&log, args.definitions.as_deref(), index);
-    }
-    Ok(())
 }
