@@ -282,7 +282,7 @@ Each fight:
 | `server` | The game's server code, such as `he3000` |
 | `start`, `end` | Local time in whole seconds, no time zone |
 | `duration_ms` | Exact. Divide by this, not by `end` - `start` |
-| `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
+| `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown`. Trash is a `kill` too: a boss fight has a `boss_id`. A kill is what the boss's definition says it is, so a boss or an add in `bosses` can be alive at one |
 | `partial` | The log is missing part of the fight |
 | `players` | Totals per player, below. Companions are not in it |
 | `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`. `killer_id` is `null` when the log names no killer, or the player themselves. It is an entity id: its name is in the events, not here |
@@ -646,12 +646,12 @@ Names depend on the language of the player's game, ids do not. Filter and group 
 
 ### Damage types
 
-| `damage_type_id` | Type |
+| `damage_type_id` | `damage_type` |
 | --- | --- |
-| 836045448940873 | Kinetic |
-| 836045448940874 | Energy |
-| 836045448940875 | Elemental |
-| 836045448940876 | Internal |
+| 836045448940873 | `kinetic` |
+| 836045448940874 | `energy` |
+| 836045448940875 | `elemental` |
+| 836045448940876 | `internal` |
 
 ### Avoidance
 
