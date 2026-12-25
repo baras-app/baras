@@ -17,6 +17,7 @@ on:
       - "app/src-tauri/tauri.conf.json"
       - "app/assets/**/*.css"
       - "tools/css/**"
+      - "tools/catalogue/**"
       - ".github/workflows/check.yml"
   push:
     branches: [master]
@@ -56,6 +57,9 @@ jobs:
           python3 tools/css/check_css_sizing.py
           python3 tools/css/check_css_patterns.py
           python3 tools/css/tests/test_check_css_sizing.py
+
+      - name: Test the effect catalogue generator
+        run: python3 tools/catalogue/tests/test_ids.py
 
   # Advisories, licenses, registry sources and duplicate versions (.cargo/deny.toml).
   deny:

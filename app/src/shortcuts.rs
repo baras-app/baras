@@ -26,11 +26,12 @@ const ENCOUNTERS: &str = ".data-explorer .sidebar-encounter-item:not(.live-query
 const VIEW_TABS: &str = ".explorer-views .data-tab";
 
 /// `[` / `]` cycle order, matching the header
-const TAB_ORDER: [MainTab; 11] = [
+const TAB_ORDER: [MainTab; 12] = [
     MainTab::DataExplorer,
     MainTab::Overlays,
     MainTab::EncounterBuilder,
     MainTab::Effects,
+    MainTab::Catalogue,
     MainTab::BossStats,
     MainTab::RaidSummaries,
     MainTab::PvpStats,

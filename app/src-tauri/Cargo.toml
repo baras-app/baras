@@ -25,7 +25,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 baras-analysis = { workspace = true, features = ["query"] }
 baras-core = { workspace = true }
-baras-engine = { workspace = true }
+baras-engine = { workspace = true, features = ["internals"] }
 baras-types = { workspace = true }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"

@@ -1,6 +1,8 @@
 mod active;
 mod alacrity;
 mod alerts;
+#[cfg(feature = "internals")]
+pub mod catalogue;
 mod def_id;
 mod definition;
 mod definition_set;

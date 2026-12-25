@@ -42,7 +42,7 @@ use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
 use combat_data::calculate_combat_data;
-pub(crate) use definitions::load_bundled_effects;
+pub(crate) use definitions::{catalogue_state_path, load_bundled_effects, load_catalogue, load_catalogue_state};
 pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};

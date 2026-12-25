@@ -196,6 +196,25 @@ impl UserEffects {
         self.position(id).is_some()
     }
 
+    /// Top-level keys explicitly edited by the user, including cleared fields.
+    #[cfg(feature = "internals")]
+    pub fn overridden_keys(&self, id: &str) -> Vec<String> {
+        let Some(entry) = self.position(id).map(|i| &self.entries[i]) else {
+            return Vec::new();
+        };
+        let reset = entry.get(RESET_KEY).and_then(Value::as_array).into_iter().flatten();
+        entry
+            .keys()
+            .filter(|key| *key != "id" && *key != RESET_KEY)
+            .cloned()
+            .chain(
+                reset
+                    .filter_map(Value::as_str)
+                    .map(|key| key.split('.').next().unwrap_or(key).to_string()),
+            )
+            .collect()
+    }
+
     fn position(&self, id: &str) -> Option<usize> {
         self.entries.iter().position(|t| entry_id(t) == Some(id))
     }

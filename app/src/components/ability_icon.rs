@@ -124,3 +124,42 @@ fn fallback_initials(name: &str) -> String {
         .collect::<String>()
         .to_uppercase()
 }
+
+thread_local! {
+    static NAMED_CACHE: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
+}
+
+/// Icon by game file name (talents), falling back to an ability id, then initials
+#[component]
+pub fn NamedIcon(name: Option<String>, fallback_id: Option<i64>, label: String, size: u32) -> Element {
+    // None until looked up
+    let mut named = use_signal(|| None::<Option<String>>);
+    use_effect(use_reactive!(|name| {
+        let Some(name) = name else {
+            named.set(Some(None));
+            return;
+        };
+        let cached = NAMED_CACHE.with(|c| c.borrow().get(&name).cloned());
+        named.set(cached.clone());
+        if cached.is_none() {
+            spawn(async move {
+                let url = api::get_icon_by_name(&name).await;
+                NAMED_CACHE.with(|c| c.borrow_mut().insert(name, url.clone()));
+                named.set(Some(url));
+            });
+        }
+    }));
+    rsx! {
+        match named() {
+            Some(Some(src)) => rsx! {
+                img { class: "ability-icon", src, width: "{size}", height: "{size}", alt: "" }
+            },
+            Some(None) => rsx! {
+                AbilityIcon { ability_id: fallback_id.unwrap_or(0), size, fallback: label }
+            },
+            None => rsx! {
+                div { class: "ability-icon-placeholder", style: "width: {size}px; height: {size}px;" }
+            },
+        }
+    }
+}

@@ -1,0 +1,40 @@
+# Built-ins the tests rely on (one DoT per faction, one cooldown for all classes), whatever ships
+version = 1
+
+[[effect]]
+id = "affliction"
+name = "Affliction"
+display_target = "dot_tracker"
+track_outside_combat = false
+trigger = { type = "effect_applied", effects = [808192586022912], source = "local_player", target = "any" }
+refresh_abilities = [{ ability = 808192586022912, on_first_damage = true }]
+duration_secs = 18.0
+is_affected_by_alacrity = true
+disciplines = ["Corruption", "Madness"]
+color = [62, 173, 28, 255]
+
+[[effect]]
+id = "weaken_mind"
+name = "Weaken Mind"
+display_target = "dot_tracker"
+track_outside_combat = false
+trigger = { type = "effect_applied", effects = [812861215473664], source = "local_player", target = "any" }
+refresh_abilities = [{ ability = 812861215473664, on_first_damage = true }]
+duration_secs = 18.0
+is_affected_by_alacrity = true
+disciplines = ["Balance", "Seer"]
+color = [153, 143, 121, 255]
+
+[[effect]]
+id = "saber_ward_cd"
+name = "Saber Ward Cooldown"
+display_text = "Saber Ward"
+display_target = "cooldowns"
+trigger = { type = "effect_applied", effects = [
+  807793154064384,
+  812169725739008,
+], source = "local_player", target = "any" }
+duration_secs = 90.0
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10
+color = [52, 107, 201, 255]

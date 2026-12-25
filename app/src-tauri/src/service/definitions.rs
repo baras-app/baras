@@ -1,21 +1,50 @@
 use super::{CombatService, OverlayUpdate, ServiceHandle};
 use baras_engine::dsl::LoadedBoss;
+use baras_engine::effects::catalogue::{Catalogue, CatalogueState, apply_talents};
 use baras_engine::effects::{DefinitionSet, UserEffects};
 use baras_engine::timers::TimerPreferences;
 use baras_engine::{Effects, Encounters, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
 use tauri::{AppHandle, Manager};
 use tracing::{debug, error, info, warn};
 
+/// The effect catalogue shipped with the app, read once
+pub(crate) fn load_catalogue(app_handle: &AppHandle) -> &'static Catalogue {
+    static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
+    CATALOGUE.get_or_init(|| {
+        app_handle
+            .path()
+            .resolve("definitions/catalogue", tauri::path::BaseDirectory::Resource)
+            .map_err(|e| e.to_string())
+            .and_then(|dir| Catalogue::load_snapshot(&dir))
+            .inspect_err(|error| error!(%error, "Cannot load the effect catalogue"))
+            .unwrap_or_default()
+    })
+}
+
+/// The catalogue included
 pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     let mut set = DefinitionSet::new();
     if let Some(dir) = crate::paths::bundled_effects_dir(app_handle) {
         set.add_from_dir(&dir);
     }
+    let duplicates = set.add_definitions(load_catalogue(app_handle).effects.clone(), false);
+    if !duplicates.is_empty() {
+        warn!(?duplicates, "Catalogue effects shadowed by bundled ids");
+    }
     set
+}
+
+pub(crate) fn catalogue_state_path() -> Option<PathBuf> {
+    baras_core::paths::definitions_dir().map(|dir| dir.join("catalogue.toml"))
+}
+
+pub(crate) fn load_catalogue_state() -> Result<CatalogueState, String> {
+    let path = catalogue_state_path().ok_or("Cannot determine the catalogue state path")?;
+    CatalogueState::load(&path)
 }
 
 /// In the config dir after the timer preference migration changed something, until the notice shows
@@ -156,16 +185,15 @@ impl CombatService {
 
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
         let bundled = load_bundled_effects(app_handle);
-        let Some(path) = baras_core::paths::user_effects_file() else {
-            return bundled;
-        };
-        match UserEffects::load(&path, &bundled) {
-            Ok(user) => user.apply(&bundled),
-            Err(e) => {
-                error!(error = %e, "Failed to load user effects");
-                bundled
-            }
-        }
+        let user = baras_core::paths::user_effects_file()
+            .and_then(|path| {
+                UserEffects::load(&path, &bundled)
+                    .inspect_err(|e| error!(error = %e, "Failed to load user effects"))
+                    .ok()
+            })
+            .unwrap_or_default();
+        let state = load_catalogue_state().inspect_err(|e| warn!("{e}")).unwrap_or_default();
+        apply_talents(&user.apply(&bundled), load_catalogue(app_handle), &state, &user)
     }
 }
 

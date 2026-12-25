@@ -1,6 +1,7 @@
 //! Tauri commands, one module per category, re-exported flat for the `invoke_handler`
 
 mod archive;
+mod catalogue;
 mod characters;
 mod clipboard;
 mod effects;
@@ -21,6 +22,7 @@ mod url;
 mod window;
 
 pub use archive::*;
+pub use catalogue::*;
 pub use characters::*;
 pub use clipboard::*;
 pub use effects::*;

@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
+use baras_engine::effects::catalogue::set_enabled;
 use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
 };
 use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
-use crate::service::{ServiceHandle, load_bundled_effects};
+use crate::service::{ServiceHandle, load_bundled_effects, load_catalogue};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -19,7 +20,7 @@ use crate::service::{ServiceHandle, load_bundled_effects};
 const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
-fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
+pub(super) fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
     let user = match baras_core::paths::user_effects_file() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
@@ -28,7 +29,7 @@ fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), 
     Ok((bundled, user))
 }
 
-fn save_user_effects(user: &UserEffects) -> Result<(), String> {
+pub(super) fn save_user_effects(user: &UserEffects) -> Result<(), String> {
     let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
 }
@@ -52,7 +53,21 @@ fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem 
 #[tauri::command]
 pub async fn get_effect_definitions(app_handle: AppHandle) -> Result<Vec<EffectListItem>, String> {
     let (bundled, user) = load_effects(&app_handle)?;
-    Ok(user.apply(&bundled).iter().map(|e| list_item(e, &bundled)).collect())
+    let catalogue = load_catalogue(&app_handle);
+    let items = user.apply(&bundled);
+    let items = items.iter().map(|e| list_item(e, &bundled));
+    // Catalogue entries join the list once they are used
+    Ok(items
+        .filter(|e| e.enabled || e.is_user_override || !catalogue.contains(&e.id))
+        .collect())
+}
+
+#[tauri::command]
+pub async fn get_effect_definition(app_handle: AppHandle, effect_id: String) -> Result<EffectListItem, String> {
+    let (bundled, user) = load_effects(&app_handle)?;
+    let effects = user.apply(&bundled);
+    let effect = effects.get(&effect_id).map(|e| list_item(e, &bundled));
+    effect.ok_or_else(|| format!("Effect '{effect_id}' not found"))
 }
 
 /// Bundled effects store only the changed fields
@@ -138,8 +153,16 @@ pub async fn delete_effect_definition(
     effect_id: String,
 ) -> Result<(), String> {
     let (bundled, mut user) = load_effects(&app_handle)?;
+    let was_on = user.apply(&bundled).get(&effect_id).is_some_and(|e| e.enabled);
     if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
         return Err(format!("Effect '{}' not found", effect_id));
+    }
+    // Entries ship off: resetting the settings of one in use keeps it on
+    if let Some(entry) = bundled.get(&effect_id)
+        && was_on
+        && load_catalogue(&app_handle).contains(&effect_id)
+    {
+        set_enabled(entry, true, &bundled, &mut user).map_err(|e| e.to_string())?;
     }
     save_user_effects(&user)?;
 
@@ -307,7 +330,16 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
     };
 
     let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
+    icon_data_url(&app_handle, &icon_name)
+}
 
+/// Talents have no ability ID in the icon map.
+#[tauri::command]
+pub async fn get_icon_by_name(app_handle: AppHandle, name: String) -> Result<String, String> {
+    icon_data_url(&app_handle, &name)
+}
+
+fn icon_data_url(app_handle: &AppHandle, icon_name: &str) -> Result<String, String> {
     let icons_dir = app_handle
         .path()
         .resolve("icons", tauri::path::BaseDirectory::Resource)

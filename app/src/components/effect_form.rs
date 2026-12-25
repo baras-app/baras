@@ -15,9 +15,15 @@ pub(crate) fn EffectEditForm(
     #[props(default = false)] is_draft: bool,
     #[props(default = false)] is_bundled: bool,
     #[props(default = false)] is_user_override: bool,
+    /// Just the settings most people change; the rest sits behind "Advanced"
+    #[props(default = false)]
+    compact: bool,
+    /// Above the form, e.g. what the effect does
+    #[props(default = VNode::empty())]
+    intro: Element,
     on_save: EventHandler<EffectListItem>,
     on_delete: EventHandler<()>,
-    on_duplicate: EventHandler<()>,
+    #[props(default)] on_duplicate: EventHandler<()>,
     #[props(default)] on_export: EventHandler<bool>,
     on_close: EventHandler<()>,
     #[props(default)] on_dirty: EventHandler<bool>,
@@ -42,24 +48,44 @@ pub(crate) fn EffectEditForm(
     });
 
     let tracked = !draft.read().is_alert;
+    let mut advanced = use_signal(|| false);
+    let full = !compact || advanced();
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
+            {intro}
             div { class: "edit-grid form-grid-2",
                 div { class: "edit-grid-left",
-                    BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
+                    if full {
+                        BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
+                    }
                     DisplayCard { draft }
                     AlertSoundCard { draft }
                 }
                 div { class: "edit-grid-right",
-                    TriggerCard { draft }
+                    if full {
+                        TriggerCard { draft }
+                    }
                     if tracked {
-                        RefreshCard { draft }
+                        if full {
+                            RefreshCard { draft }
+                        }
                         DurationCard { draft }
                     }
-                    super::modifier_editor::ModifierListEditor {
-                        modifiers: draft().modifiers.clone(),
-                        on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
+                    if full {
+                        super::modifier_editor::ModifierListEditor {
+                            modifiers: draft().modifiers.clone(),
+                            on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
+                        }
                     }
+                }
+            }
+            if compact {
+                button {
+                    class: "btn btn-sm btn-ghost",
+                    title: "Name, disciplines, trigger, refresh abilities and modifiers",
+                    onclick: move |_| advanced.toggle(),
+                    i { class: if advanced() { "fa-solid fa-chevron-up" } else { "fa-solid fa-chevron-down" } }
+                    " Advanced"
                 }
             }
         }
@@ -78,8 +104,8 @@ pub(crate) fn EffectEditForm(
                         on_save.call(draft());
                     },
                     on_delete: move |_| on_delete.call(()),
-                    on_duplicate: (!is_draft).then_some(on_duplicate),
-                    menu: (!is_draft && is_user_override).then(|| rsx! {
+                    on_duplicate: (!is_draft && !compact).then_some(on_duplicate),
+                    menu: (!is_draft && !compact && is_user_override).then(|| rsx! {
                         button { class: "nav-menu-item", onclick: move |_| on_export.call(false),
                             i { class: "fa-solid fa-file-export" }
                             "Export"

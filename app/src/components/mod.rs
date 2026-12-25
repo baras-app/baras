@@ -1,6 +1,8 @@
 pub mod ability_icon;
 pub mod ability_naming;
 pub mod alert_sound_card;
+pub mod catalogue_moves;
+mod catalogue_panel;
 pub mod characters;
 pub mod charts_panel;
 pub mod class_icons;
@@ -69,6 +71,7 @@ pub mod tip_card;
 pub mod toast;
 pub mod toggle_switch;
 
+pub use catalogue_panel::CataloguePanel;
 pub use characters::CharactersPanel;
 pub use contributors_modal::ContributorsModal;
 pub use data_explorer::DataExplorerPanel;

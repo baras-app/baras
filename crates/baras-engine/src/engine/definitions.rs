@@ -257,6 +257,13 @@ impl Effects {
         }
     }
 
+    /// Add defaults that can be used as the base for user overrides.
+    #[cfg(feature = "internals")]
+    pub fn and_fallback_definitions(mut self, definitions: Vec<crate::effects::EffectDefinition>) -> Self {
+        self.definitions.add_definitions(definitions, false);
+        self
+    }
+
     /// Your own on top: a definition replaces the one with its id. In `effects.toml`, the file BARAS keeps the player's
     /// own in, an entry holds only what it changes. Writes nothing
     pub fn and_folder(mut self, path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {

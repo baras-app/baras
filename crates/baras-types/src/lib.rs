@@ -1,3 +1,4 @@
+pub mod catalogue;
 pub mod characters;
 pub mod formatting;
 pub mod frame_style;

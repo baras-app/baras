@@ -13,7 +13,7 @@ path = "src/main.rs"
 arrow = { workspace = true }
 # Without `query`: no DataFusion
 baras-analysis = { workspace = true }
-baras-engine = { workspace = true, features = ["schema"] }
+baras-engine = { workspace = true, features = ["internals", "schema"] }
 baras-types = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true, features = ["env"] }

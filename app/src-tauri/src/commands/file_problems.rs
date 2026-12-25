@@ -9,6 +9,7 @@ use tauri::AppHandle;
 
 use super::encounters::load_timer_preferences;
 use crate::paths::{bundled_effects_dir, bundled_encounters_dir};
+use crate::service::load_catalogue;
 
 /// A TOML error quotes the line it is about, which only reads right in a fixed-width font
 pub(super) fn without_quote(message: &str) -> String {
@@ -100,10 +101,14 @@ pub async fn get_encounter_problems(app_handle: AppHandle) -> Result<Vec<Definit
 #[tauri::command]
 pub async fn get_effect_problems(app_handle: AppHandle) -> Result<Vec<DefinitionProblem>, String> {
     let bundled = bundled_effects_dir(&app_handle).ok_or("Could not find bundled effect definitions")?;
-    tauri::async_runtime::spawn_blocking(move || match (Effects::from_folder(bundled), user_effects_file()) {
-        (Ok(effects), Some(file)) => effects.and_user_file(&file).problems().iter().map(shown).collect(),
-        (Ok(effects), None) => effects.problems().iter().map(shown).collect(),
-        (Err(e), _) => vec![whole_failure(&e)],
+    let catalogue = load_catalogue(&app_handle).effects.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let effects = Effects::from_folder(bundled).map(|effects| effects.and_fallback_definitions(catalogue));
+        match (effects, user_effects_file()) {
+            (Ok(effects), Some(file)) => effects.and_user_file(&file).problems().iter().map(shown).collect(),
+            (Ok(effects), None) => effects.problems().iter().map(shown).collect(),
+            (Err(e), _) => vec![whole_failure(&e)],
+        }
     })
     .await
     .map_err(|e| e.to_string())

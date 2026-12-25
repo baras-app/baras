@@ -40,6 +40,8 @@ pub enum MainTab {
     Overlays,
     EncounterBuilder,
     Effects,
+    /// Effect catalogue and talent trees per discipline
+    Catalogue,
     BossStats,
     RaidSummaries,
     LogManagement,

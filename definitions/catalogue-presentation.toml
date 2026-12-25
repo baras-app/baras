@@ -1,0 +1,555 @@
+# BARAS presentation exceptions keyed by stable catalogue effect ID.
+
+["agent_smuggler.adrenaline_probe_cd"]
+display_text = "{ability}"
+
+["agent_smuggler.corrosive_dart"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["agent_smuggler.corrosive_dart_2"]
+display_text = "{effect}"
+color = [145, 64, 98, 255]
+
+["agent_smuggler.corrosive_dart_concealment"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["agent_smuggler.corrosive_dart_engi"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["agent_smuggler.corrosive_dart_op"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["agent_smuggler.shield_probe"]
+display_text = "{effect}"
+
+["agent_smuggler.shield_probe_cd"]
+display_text = "{ability}"
+
+["assassin_shadow.bloodletting"]
+display_text = "{effect}"
+color = [140, 30, 30, 255]
+display_targets = ["cooldowns"]
+
+["assassin_shadow.burning_bolts"]
+display_targets = ["dot_tracker"]
+
+["assassin_shadow.crushing_breach"]
+display_targets = ["dot_tracker"]
+
+["assassin_shadow.dark_ward"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+track_uptime = true
+stack_priority = true
+show_single_stack = true
+
+["assassin_shadow.deflection"]
+color = [235, 64, 52, 255]
+
+["assassin_shadow.deflection_cd_2"]
+color = [235, 64, 52, 255]
+
+["assassin_shadow.discharge"]
+display_text = "{effect}"
+color = [126, 14, 196, 255]
+
+["assassin_shadow.force_shroud_2"]
+display_text = "{effect}"
+color = [140, 71, 11, 255]
+
+["assassin_shadow.force_shroud_cd_2"]
+display_text = "{effect}"
+color = [140, 71, 11, 255]
+
+["assassin_shadow.formless_phantom"]
+display_text = "{effect}"
+
+["assassin_shadow.nefarious_methods"]
+display_text = "{effect}"
+
+["assassin_shadow.obfuscating_speed"]
+display_text = "{effect}"
+
+["assassin_shadow.overcharge_saber"]
+display_text = "{effect}"
+color = [123, 31, 194, 255]
+
+["assassin_shadow.overcharge_saber_cd_2"]
+display_text = "{effect}"
+color = [123, 31, 194, 255]
+
+["assassin_shadow.phantom_stride_cd"]
+display_text = "{ability}"
+
+["assassin_shadow.shroud_of_darkness"]
+display_text = "{effect}"
+
+["assassin_shadow.trauma_physical_3"]
+display_targets = ["effects_b"]
+
+["bounty_hunter_trooper.burning_incendiary_missile"]
+display_text = "{effect}"
+color = [204, 145, 37, 255]
+
+["bounty_hunter_trooper.health_monitor"]
+display_text = "{ability}"
+color = [252, 186, 3, 255]
+
+["bounty_hunter_trooper.kolto_overload"]
+display_targets = ["effects_a"]
+display_text = "{effect}"
+
+["bounty_hunter_trooper.kolto_overload_cd_2"]
+display_text = "Kolto Overload"
+color = [252, 186, 3, 255]
+
+["bounty_hunter_trooper.vent_heat_cd"]
+display_text = "{ability}"
+
+["generic.healing_resonance"]
+display_targets = ["raid_frames"]
+
+["generic.the_life_warden"]
+display_targets = ["raid_frames"]
+
+["generic.the_life_warden_2"]
+display_targets = ["effects_b"]
+
+["inquisitor_consular.creeping_terror"]
+display_text = "{effect}"
+color = [145, 66, 9, 255]
+
+["inquisitor_consular.electrocute_cd"]
+display_text = "{ability}"
+
+["inquisitor_consular.recklessness"]
+display_text = "{effect}"
+
+["juggernaut_guardian.bleeding_draining_scream"]
+display_text = "{effect}"
+color = [153, 27, 2, 255]
+
+["juggernaut_guardian.bleeding_eviscerate"]
+display_text = "{effect}"
+color = [194, 8, 29, 255]
+
+["juggernaut_guardian.bleeding_shatter"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+track_outside_combat = true
+
+["juggernaut_guardian.burning_slash"]
+color = [196, 148, 14, 255]
+
+["juggernaut_guardian.endure_pain"]
+display_text = "{effect}"
+display_targets = ["effects_a"]
+
+["juggernaut_guardian.endure_pain_buff"]
+display_text = "{effect}"
+
+["juggernaut_guardian.endure_pain_cd"]
+display_text = "{ability}"
+
+["juggernaut_guardian.enraged_defense"]
+display_text = "{effect}"
+color = [148, 18, 6, 255]
+
+["juggernaut_guardian.enraged_defense_cd_2"]
+display_text = "{effect}"
+color = [148, 18, 6, 255]
+
+["juggernaut_guardian.invincible"]
+display_text = "{effect}"
+color = [87, 29, 94, 255]
+
+["juggernaut_guardian.invincible_cd_2"]
+display_text = "{effect}"
+color = [87, 29, 94, 255]
+
+["juggernaut_guardian.obfuscating_throw"]
+display_targets = ["effects_b"]
+
+["juggernaut_guardian.saber_reflect"]
+display_text = "Saber Reflect"
+
+["juggernaut_guardian.saber_ward_jugg_cd"]
+display_text = "Saber Ward"
+color = [52, 107, 201, 255]
+
+["juggernaut_guardian.saber_ward_jugg_dps_cd"]
+display_text = "Saber Ward"
+color = [52, 107, 201, 255]
+
+["juggernaut_guardian.threatening_scream_cd"]
+display_text = "{ability}"
+
+["marauder_sentinel.bleeding_cauterized_coronary"]
+display_targets = ["dot_tracker"]
+
+["marauder_sentinel.bleeding_deadly_saber"]
+display_text = "{ability}"
+color = [75, 175, 251, 255]
+display_targets = ["boss_health", "dot_tracker"]
+track_outside_combat = true
+
+["marauder_sentinel.bleeding_rupture"]
+display_text = "{ability}"
+color = [255, 149, 0, 255]
+display_targets = ["boss_health", "dot_tracker"]
+track_outside_combat = true
+
+["marauder_sentinel.bloody_focus"]
+display_targets = ["dot_tracker"]
+
+["marauder_sentinel.burning_cauterized_coronary"]
+display_targets = ["dot_tracker"]
+
+["marauder_sentinel.cloak_of_pain"]
+display_text = "{effect}"
+
+["marauder_sentinel.cloak_of_pain_cd"]
+display_text = "{ability}"
+
+["marauder_sentinel.force_camouflage"]
+display_text = "Force Camouflage"
+
+["marauder_sentinel.force_rend"]
+display_text = "{ability}"
+color = [123, 61, 240, 255]
+display_targets = ["boss_health", "dot_tracker"]
+track_outside_combat = true
+
+["marauder_sentinel.predation"]
+display_text = "{effect}"
+
+["marauder_sentinel.predation_cd"]
+display_text = "{ability}"
+
+["marauder_sentinel.undying_rage"]
+display_text = "{effect}"
+
+["marauder_sentinel.undying_rage_cd"]
+display_text = "{ability}"
+
+["mercenary_commando.bleeding"]
+color = [144, 80, 204, 255]
+
+["mercenary_commando.burning_priming_shot"]
+color = [80, 200, 80, 255]
+display_targets = ["dot_tracker"]
+track_outside_combat = false
+
+["mercenary_commando.burning_vortex_bolt"]
+display_targets = ["dot_tracker"]
+
+["mercenary_commando.chaff_flare"]
+display_text = "{effect}"
+
+["mercenary_commando.chaff_flare_cd"]
+display_text = "{ability}"
+
+["mercenary_commando.critical_efficiency"]
+display_text = "{effect}"
+
+["mercenary_commando.energy_shield_buff"]
+display_text = "{effect}"
+color = [3, 207, 252, 255]
+
+["mercenary_commando.energy_shield_cd"]
+display_text = "{effect}"
+color = [3, 207, 252, 255]
+
+["mercenary_commando.high_velocity_supercharged_gas"]
+display_text = "{effect}"
+
+["mercenary_commando.hydraulic_overrides"]
+display_text = "{effect}"
+
+["mercenary_commando.hydraulic_overrides_cd"]
+display_text = "{ability}"
+
+["mercenary_commando.kolto_shell"]
+display_text = "{effect}"
+color = [255, 126, 66, 255]
+show_single_stack = true
+display_targets = ["raid_frames"]
+
+["mercenary_commando.kolto_shell_others"]
+display_text = "{effect}"
+color = [0, 13, 174, 255]
+show_single_stack = true
+
+["mercenary_commando.marked_physical_2"]
+color = [144, 80, 204, 255]
+
+["mercenary_commando.responsive_safeguards"]
+display_text = "{effect}"
+
+["mercenary_commando.responsive_safeguards_cd"]
+display_text = "{ability}"
+
+["mercenary_commando.supercharge"]
+color = [80, 200, 80, 255]
+track_uptime = true
+stack_priority = true
+show_single_stack = true
+
+["mercenary_commando.supercharged_gas"]
+display_text = "{effect}"
+
+["mercenary_commando.supercharged_kolto_gas"]
+display_text = "{effect}"
+
+["mercenary_commando.tracer_lock"]
+display_text = "{effect}"
+
+["operative_scoundrel.cloaking_screen_cd"]
+display_text = "{ability}"
+
+["operative_scoundrel.corrosive_grenade_op"]
+display_text = "{effect}"
+color = [32, 173, 7, 255]
+
+["operative_scoundrel.curative_jolt_timer"]
+display_text = "Curative Jolt"
+color = [80, 200, 80, 255]
+
+["operative_scoundrel.evasion_2"]
+display_text = "{effect}"
+
+["operative_scoundrel.evasion_cd"]
+display_text = "{ability}"
+
+["operative_scoundrel.evasion_lethality_buff"]
+display_text = "{effect}"
+
+["operative_scoundrel.evasion_medicine_buff"]
+display_text = "{effect}"
+
+["operative_scoundrel.kolto_probe"]
+display_text = "{effect}"
+color = [38, 181, 81, 255]
+show_single_stack = true
+
+["operative_scoundrel.stim_boost"]
+display_text = "{effect}"
+
+["operative_scoundrel.stim_boost_cd"]
+display_text = "{ability}"
+
+["operative_scoundrel.surgical_probe_timer"]
+display_text = "{ability}"
+color = [80, 200, 80, 255]
+
+["operative_scoundrel.tactical_advantage"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+track_uptime = true
+stack_priority = true
+show_single_stack = true
+
+["operative_scoundrel.toxic_blast"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["powertech_vanguard.bleeding_retractable_blade"]
+display_text = "{effect}"
+color = [194, 8, 29, 255]
+track_outside_combat = true
+
+["powertech_vanguard.scorch"]
+display_text = "{effect}"
+color = [173, 46, 3, 255]
+
+["sniper_gunslinger.active_reload"]
+display_targets = ["effects_b"]
+
+["sniper_gunslinger.ballistic_shield"]
+display_text = "{effect}"
+color = [90, 140, 210, 255]
+display_targets = ["effects_a"]
+
+["sniper_gunslinger.ballistic_shield_2"]
+display_text = "{effect}"
+color = [90, 140, 210, 255]
+
+["sniper_gunslinger.ballistic_shield_cd"]
+display_text = "{ability}"
+color = [90, 140, 210, 255]
+
+["sniper_gunslinger.corrosive_grenade_snipe"]
+display_text = "{effect}"
+color = [32, 173, 7, 255]
+
+["sniper_gunslinger.entrench_2"]
+display_text = "{effect}"
+color = [150, 120, 70, 255]
+
+["sniper_gunslinger.entrench_cd"]
+display_text = "{ability}"
+color = [150, 120, 70, 255]
+
+["sniper_gunslinger.entrench_marksmanship_buff"]
+display_text = "{effect}"
+color = [150, 120, 70, 255]
+
+["sniper_gunslinger.exploited_weakness_dirty_blast"]
+display_targets = ["dot_tracker"]
+
+["sniper_gunslinger.exploited_weakness_lethal_shot"]
+display_targets = ["dot_tracker"]
+
+["sniper_gunslinger.integrated_toxins"]
+display_text = "{effect}"
+color = [120, 200, 60, 255]
+
+["sniper_gunslinger.interrogation_probe"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+track_outside_combat = true
+
+["sniper_gunslinger.laze_target"]
+display_text = "{effect}"
+color = [220, 60, 60, 255]
+
+["sniper_gunslinger.laze_target_cd"]
+display_text = "{ability}"
+cooldown_ready_secs = 5.0
+color = [220, 60, 60, 255]
+
+["sniper_gunslinger.laze_target_cd_marksmanship"]
+display_text = "{ability}"
+cooldown_ready_secs = 5.0
+color = [220, 60, 60, 255]
+
+["sniper_gunslinger.laze_target_cd_virulence"]
+display_text = "Viral Targeting"
+cooldown_ready_secs = 5.0
+color = [220, 60, 60, 255]
+
+["sniper_gunslinger.meticulous_preparation_cd"]
+display_text = "{ability}"
+
+["sniper_gunslinger.plasma_probe"]
+display_text = "{ability}"
+color = [80, 200, 80, 255]
+track_outside_combat = true
+
+["sniper_gunslinger.sniper_volley"]
+display_text = "{effect}"
+
+["sniper_gunslinger.sniper_volley_cd"]
+display_text = "{ability}"
+
+["sniper_gunslinger.target_acquired"]
+display_text = "{effect}"
+
+["sniper_gunslinger.target_acquired_cd"]
+display_text = "{ability}"
+
+["sniper_gunslinger.tech_debt"]
+display_targets = ["effects_b"]
+
+["sniper_gunslinger.weakening_blast"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["sorcerer_sage.affliction"]
+display_text = "{effect}"
+color = [62, 173, 28, 255]
+
+["sorcerer_sage.affliction_lightning"]
+display_text = "{effect}"
+color = [62, 173, 28, 255]
+track_outside_combat = true
+
+["sorcerer_sage.charged_reaction"]
+display_text = "{effect}"
+
+["sorcerer_sage.convection"]
+display_text = "{effect}"
+
+["sorcerer_sage.extrication_cd"]
+display_text = "{ability}"
+
+["sorcerer_sage.force_barrier_buff"]
+display_text = "Force Barrier"
+
+["sorcerer_sage.force_surge"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+track_uptime = true
+stack_priority = true
+show_single_stack = true
+
+["sorcerer_sage.fulminating_current"]
+display_text = "{effect}"
+
+["sorcerer_sage.lightning_effusion"]
+display_text = "{effect}"
+
+["sorcerer_sage.polarity_shift"]
+display_text = "{effect}"
+
+["sorcerer_sage.polarity_shift_cd"]
+display_text = "{ability}"
+
+["sorcerer_sage.polarity_shift_corruption_buff"]
+display_text = "{effect}"
+
+["sorcerer_sage.polarity_shift_madness_buff"]
+display_text = "{effect}"
+
+["sorcerer_sage.polarity_shift_madness_cd"]
+display_text = "{ability}"
+
+["sorcerer_sage.resurgence"]
+display_text = "{effect}"
+color = [193, 120, 165, 255]
+
+["sorcerer_sage.reverse_corruptions"]
+display_text = "{effect}"
+color = [80, 200, 80, 255]
+
+["sorcerer_sage.shifting_silhouette"]
+display_text = "{effect}"
+
+["sorcerer_sage.static_barrier_2"]
+display_text = "{effect}"
+color = [168, 96, 171, 255]
+
+["sorcerer_sage.stormwatch"]
+display_targets = ["effects_b"]
+
+["sorcerer_sage.stormwatch_2"]
+display_targets = ["effects_b"]
+
+["sorcerer_sage.suppression"]
+display_text = "{effect}"
+
+["sorcerer_sage.unlimited_power"]
+display_text = "{effect}"
+
+["sorcerer_sage.unlimited_power_cd"]
+display_text = "{ability}"
+
+["sorcerer_sage.unnatural_preservation_cd"]
+display_text = "{ability}"
+
+["warrior_knight.mad_dash_cd"]
+display_text = "{ability}"
+
+["warrior_knight.saber_ward"]
+color = [52, 107, 201, 255]
+
+["warrior_knight.saber_ward_cd_2"]
+display_text = "Saber Ward"
+color = [52, 107, 201, 255]
+
+["warrior_knight.vicious_thirst"]
+display_targets = ["effects_b"]

@@ -68,7 +68,7 @@ fn worker_binary_path() -> PathBuf {
                     "baras-parse-worker-{}-unknown-linux-gnu",
                     std::env::consts::ARCH
                 )),
-                dir.join("baras-parse-worker"),
+                dir.join(format!("baras-parse-worker{}", std::env::consts::EXE_SUFFIX)),
             ];
             candidates.into_iter().find(|p| p.exists())
         })

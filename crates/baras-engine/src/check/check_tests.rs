@@ -20,6 +20,21 @@ fn shipped_definitions_have_no_errors() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
+#[cfg(feature = "internals")]
+#[test]
+fn the_apps_folder_can_hold_catalogue_entries_and_talent_picks() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions");
+    let dir = tempfile::tempdir().unwrap();
+    let entry = "version = 2\n[[effect]]\nid = \"sorcerer_sage.affliction\"\nenabled = true\n";
+    std::fs::write(dir.path().join("effects.toml"), entry).unwrap();
+    std::fs::write(
+        dir.path().join("catalogue.toml"),
+        "version = 1\n[picks.Madness]\n23 = \"x\"\n",
+    )
+    .unwrap();
+    assert_eq!(codes(&check_path(dir.path(), Some(&root)).unwrap()), []);
+}
+
 #[test]
 fn a_number_no_timer_can_use_is_refused() {
     let dir = tempfile::tempdir().unwrap();

@@ -1,0 +1,363 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Catalogue tab: the generated effect menu for one discipline and its
+   talent tree (grid laid out like the in-game discipline window).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.catalogue-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-md);
+  text-align: left;
+}
+
+.catalogue-header,
+.catalogue-filters,
+.catalogue-row-name,
+.catalogue-overlap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.catalogue-scanned,
+.catalogue-review-note,
+.catalogue-row-facts,
+.catalogue-row-talent,
+.catalogue-row-needs,
+.catalogue-row-item,
+.catalogue-row-log,
+.catalogue-overlap-text {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* The open entry's settings take the talent tree's place */
+.catalogue-page:has(~ .editor-drawer:not(.collapsed)) .talent-panel {
+  display: none;
+}
+
+/* ─── Moving existing effects over ────────────────────────────────────────── */
+.catalogue-moves {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-accent-medium);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.catalogue-moves-text {
+  flex: 1 1 20rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.catalogue-review {
+  display: flex;
+  flex-direction: column;
+  width: min(46rem, 90vw);
+  max-height: min(48rem, 90vh);
+  text-align: left;
+}
+
+.catalogue-review .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.catalogue-review-section + .catalogue-review-section {
+  margin-top: var(--space-lg);
+}
+
+.catalogue-review-section h4,
+.talent-panel-head h4 {
+  margin: 0;
+}
+
+.catalogue-review-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  border-top: 1px solid var(--border-subtle);
+  padding: var(--space-xs) 0;
+}
+
+.catalogue-review-note {
+  color: var(--text-orange);
+}
+
+.catalogue-intro {
+  text-align: left;
+}
+
+.catalogue-intro p {
+  margin: 0 0 var(--space-xs);
+}
+
+.catalogue-header h3 {
+  margin: 0 var(--space-sm) 0 0;
+}
+
+.catalogue-discipline {
+  min-width: 10em;
+}
+
+.catalogue-scanned {
+  color: var(--text-muted);
+}
+
+.catalogue-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
+.catalogue-body {
+  display: flex;
+  gap: var(--space-md);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.catalogue-effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.catalogue-filters .filter-pills {
+  flex-wrap: wrap;
+}
+
+.catalogue-filters .filter-pills .seg {
+  white-space: nowrap;
+}
+
+.catalogue-search {
+  width: min(11rem, 100%);
+}
+
+.catalogue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: var(--space-xs);
+}
+
+.catalogue-row {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.catalogue-row.on {
+  border-color: var(--border-accent-medium);
+}
+
+.catalogue-row.open {
+  border-color: var(--swtor-blue);
+}
+
+.catalogue-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.catalogue-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.catalogue-row-name {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.catalogue-badge {
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 0 0.375rem;
+}
+
+.catalogue-badge.edited {
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+
+.catalogue-row-talent {
+  color: var(--text-violet);
+}
+
+.catalogue-row-needs {
+  color: var(--text-green);
+}
+
+.catalogue-row-needs.missing {
+  color: var(--text-muted);
+}
+
+.catalogue-row-item {
+  color: var(--text-gold);
+}
+
+.catalogue-row-log {
+  color: var(--text-tertiary);
+}
+
+.catalogue-row-log.disagrees {
+  color: var(--text-orange);
+}
+
+.catalogue-overlap {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px dashed var(--border-medium);
+}
+
+.catalogue-overlap-text {
+  flex: 1 1 auto;
+}
+
+/* ─── Talent tree ─────────────────────────────────────────────────────────── */
+.talent-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+  width: min(24rem, 45%);
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+}
+
+.talent-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.talent-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.talent-legend .talent-dot {
+  position: static;
+  margin-left: var(--space-sm);
+}
+
+.talent-grid {
+  display: grid;
+  grid-template-columns: 1.75rem repeat(3, 2.75rem) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.talent-level {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.talent-slot {
+  display: flex;
+  gap: var(--space-xs);
+  min-height: 2.5rem;
+}
+
+.talent-passives {
+  border-left: 1px solid var(--border-medium);
+  padding-left: var(--space-sm);
+}
+
+.talent-cell {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  background: var(--bg-deep);
+  border: 2px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.talent-cell.choice {
+  cursor: pointer;
+}
+
+.talent-cell.taken {
+  border-color: var(--swtor-blue);
+  box-shadow: var(--shadow-glow-blue);
+}
+
+.talent-cell.not-taken {
+  opacity: 0.35;
+  filter: grayscale(0.8);
+}
+
+.talent-cell.choice:hover {
+  opacity: 1;
+  filter: none;
+  border-color: var(--swtor-blue-bright);
+}
+
+/* The initials carry a title of their own, which would hide the talent's */
+.talent-cell .ability-icon-fallback {
+  pointer-events: none;
+}
+
+.talent-dot {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-round);
+  border: 1px solid var(--bg-deep);
+}
+
+.talent-dot.manual {
+  background: var(--swtor-gold);
+}
+
+.talent-dot.log {
+  background: var(--color-success);
+}
+
+.talent-dot.default {
+  background: var(--text-muted);
+}
+
+.talent-core-title {
+  margin: var(--space-sm) 0 0;
+  color: var(--text-secondary);
+}
+
+.talent-core {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
