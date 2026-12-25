@@ -107,6 +107,13 @@ jobs:
       - name: Test
         run: cargo test --locked --workspace --exclude app-ui
 
+      # Stricter than loading them: unknown fields, references to nothing, duplicate ids
+      - name: Check the bundled definitions with baras-cli
+        shell: bash
+        run: |
+          cargo run --locked -p baras-cli -- check definitions --definitions definitions 2>&1 \
+            | { grep -v 'warning\[' || true; }
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
