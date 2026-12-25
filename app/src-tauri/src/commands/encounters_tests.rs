@@ -182,7 +182,7 @@ fn import_cosmetic_only_sets_prefs_without_custom_copy() {
     imported[0].timers[0].color = [0, 0, 255, 255];
     let mut prefs = TimerPreferences::new();
     split_import(&mut imported, &bundled, &TimerHistory::default(), &mut prefs);
-    assert!(imported[0].timers.is_empty());
+    assert_eq!(imported, bundled);
     assert_eq!(prefs.get(&key()).unwrap().color, Some([0, 0, 255, 255]));
 }
 
@@ -196,7 +196,7 @@ fn import_older_shipped_structure_not_pinned() {
     history.add("b", &old[0].timers[0]);
     let mut prefs = TimerPreferences::new();
     split_import(&mut old, &bundled, &history, &mut prefs);
-    assert!(old[0].timers.is_empty(), "an old shipped version is not a player edit");
+    assert_eq!(old, bundled, "an old shipped version is not a player edit");
     assert!(prefs.get(&key()).is_none());
 }
 

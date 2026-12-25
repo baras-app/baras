@@ -44,7 +44,11 @@ static AREA_TYPE: Shape = Shape::Word {
         "training_dummy",
         "open_world",
     ],
-    old: &[],
+    old: &[
+        ("flahpoint", "flashpoint"),
+        ("upriing", "uprising"),
+        ("lair_bo", "lair_boss"),
+    ],
 };
 static ALERT_ON: Shape = Shape::Word {
     values: &["none", "on_apply", "on_expire", "countdown"],

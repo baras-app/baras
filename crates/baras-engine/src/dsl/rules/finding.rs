@@ -89,6 +89,14 @@ impl Spot {
         }
     }
 
+    pub(crate) fn area() -> Self {
+        Self {
+            item: "area".to_string(),
+            steps: vec![Step::Key("area")],
+            item_depth: 1,
+        }
+    }
+
     pub(crate) fn new(item: &str, list: &'static str, index: usize) -> Self {
         Self {
             item: item.to_string(),

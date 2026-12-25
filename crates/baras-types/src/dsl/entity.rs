@@ -90,7 +90,6 @@ pub struct EntityDefinition {
     #[serde(default)]
     pub triggers_encounter: Option<bool>,
 
-    /// In a `_custom` file, absent takes the bundled entity's value
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_kill_target: Option<bool>,
 

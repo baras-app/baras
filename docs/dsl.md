@@ -94,10 +94,12 @@ Many mistakes don't stop a file from loading. A misspelled field is skipped, and
   and ids used twice
 - triggers that do nothing where they are used, and empty lists
 - fields that are ignored in a file for a bundled area
+- names in `reset` that are no field, and entities without `ids`
 - numbers of seconds that can't be used: negative, `nan`, `inf` or above 1,000,000,000. Only `adjust_duration_secs` and the
   `value` of `timer_time_remaining` may be negative
 
-References are looked up in everything the boss has with all files read, so yours may point at bundled items. For a bundled
+References are looked up in everything the boss has, so yours may point at bundled items. If you have several files for an
+area, check their folder, not one file. For a bundled
 boss it also says what your file changes, for example `merged into grobthok: +1 counter`. The app runs the same check on your
 files and shows what it finds in the Encounter Builder.
 
@@ -136,7 +138,8 @@ Your files lie on top of the bundled ones and change only what they name. Nothin
 area, boss or timer, so later fixes to it still reach you.
 
 A file belongs to the area whose `area_id` it has. Its name and subfolder don't matter, and an area can have several files.
-They are read in path order, and where two change one field the later one counts. Older files of the app have no `[area]`:
+They are read in path order, those named `_custom` last because the app saves into them, and where two change one field the
+later one counts. Older files of the app have no `[area]`:
 one named `<bundled name>_custom.toml` is still found by that name. Code: `crates/baras-engine/src/dsl/layers.rs`.
 
 | In your file | What happens |

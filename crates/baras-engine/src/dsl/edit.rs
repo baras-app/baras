@@ -5,10 +5,11 @@ use std::path::{Path, PathBuf};
 
 use toml::{Table, Value};
 
-use super::items::{IDENTITY, bad_number, find_item, id_key, item_table, items_of, own_fields};
+use super::items::{bad_number, find_item, id_key, is_identity, item_table, items_of, own_fields};
+use super::loader::is_custom;
 use super::player_file::{EditError, PlayerFile};
-use super::{AreaConfig, AreaIndexEntry, BossEncounterDefinition, EncounterItem, EncounterItemKind, Layers};
-use crate::patch;
+use super::{AreaIndexEntry, BossEncounterDefinition, EncounterItem, EncounterItemKind, Layers, Level};
+use crate::patch::{self, RESET_KEY};
 use crate::timers::reset_cosmetic;
 
 /// One area's files, to change the player's own
@@ -18,17 +19,25 @@ pub struct AreaEditor<'a> {
     own_dir: &'a Path,
 }
 
+/// Where the colors, sounds and switches of our items are
+#[derive(Clone, Copy, PartialEq)]
+enum Looks {
+    InPreferences,
+    InFile,
+}
+
 fn boss<'b>(bosses: &'b [BossEncounterDefinition], id: &str) -> Option<&'b BossEncounterDefinition> {
     bosses.iter().find(|b| b.id == id)
 }
 
-/// What the player's preferences hold, not the definition
-fn without_preferences(item: &mut EncounterItem, below: Option<&EncounterItem>) {
+/// Leaves out what the player's preferences hold for one of ours. `below` is the same item
+fn without_preferences(item: &mut EncounterItem, below: Option<&EncounterItem>, is_ours: bool) {
     match (item, below) {
-        (EncounterItem::Timer(t), Some(EncounterItem::Timer(b))) => reset_cosmetic(t, b),
+        (EncounterItem::Timer(t), Some(EncounterItem::Timer(b))) if is_ours => reset_cosmetic(t, b),
+        (EncounterItem::Timer(t), Some(EncounterItem::Timer(b))) => t.roles = b.roles.clone(),
         (EncounterItem::Timer(t), _) => t.roles = Vec::new(),
-        (EncounterItem::Phase(p), Some(EncounterItem::Phase(b))) => p.enabled = b.enabled,
-        (EncounterItem::Counter(c), Some(EncounterItem::Counter(b))) => c.enabled = b.enabled,
+        (EncounterItem::Phase(p), Some(EncounterItem::Phase(b))) if is_ours => p.enabled = b.enabled,
+        (EncounterItem::Counter(c), Some(EncounterItem::Counter(b))) if is_ours => c.enabled = b.enabled,
         // The editor fills in an unset one
         (EncounterItem::Entity(e), Some(EncounterItem::Entity(b))) if e.is_kill_target() == b.is_kill_target() => {
             e.is_kill_target = b.is_kill_target;
@@ -38,9 +47,14 @@ fn without_preferences(item: &mut EncounterItem, below: Option<&EncounterItem>) 
 }
 
 /// None when nothing differs
-fn entry(boss_id: &str, item: &EncounterItem, below: Option<&EncounterItem>) -> Result<Option<Table>, EditError> {
+fn entry(
+    boss_id: &str,
+    item: &EncounterItem,
+    below: Option<&EncounterItem>,
+    is_ours: bool,
+) -> Result<Option<Table>, EditError> {
     let mut item = item.clone();
-    without_preferences(&mut item, below);
+    without_preferences(&mut item, below, is_ours);
     if let Some(bad) = bad_number(boss_id, &item) {
         return Err(EditError::BadNumber(bad.into()));
     }
@@ -52,32 +66,37 @@ fn entry(boss_id: &str, item: &EncounterItem, below: Option<&EncounterItem>) -> 
     Ok((!changes.is_empty()).then(|| id.into_iter().chain(changes).collect()))
 }
 
-/// The boss's own fields that differ, and the names of all it could have
+/// The boss's own fields that are not as they are `now`, and what a file on top of `below` has to say about them
 fn fields(
     changed: &BossEncounterDefinition,
+    now: Option<&BossEncounterDefinition>,
     below: Option<&BossEncounterDefinition>,
-) -> Result<(Table, Vec<String>), EditError> {
+) -> Result<(Vec<String>, Table), EditError> {
     let table = |boss: &BossEncounterDefinition| -> Result<Table, EditError> {
         let mut table = Table::try_from(own_fields(boss))?;
-        table.retain(|key, _| !IDENTITY.contains(&key));
+        table.retain(|key, _| !is_identity(key));
         Ok(table)
     };
     let changed = table(changed)?;
+    let now = now.map(table).transpose()?.unwrap_or_default();
     let below = below.map(table).transpose()?.unwrap_or_default();
-    let mut known: Vec<String> = changed.keys().chain(below.keys()).cloned().collect();
-    known.extend(BOSS_FIELDS.iter().map(|key| key.to_string()));
-    Ok((patch::diff(&changed, &below, "id"), known))
+    let mut touched: Vec<String> = changed.keys().chain(now.keys()).cloned().collect();
+    touched.retain(|key| changed.get(key) != now.get(key));
+    touched.dedup();
+    let mut fields = patch::diff(&changed, &below, "id");
+    if let Some(Value::Array(reset)) = fields.get_mut(RESET_KEY) {
+        reset.retain(|key| touched.iter().any(|t| key.as_str() == Some(t)));
+    }
+    fields.retain(|key, value| match key == RESET_KEY {
+        true => value.as_array().is_some_and(|reset| !reset.is_empty()),
+        false => touched.iter().any(|t| t == key),
+    });
+    Ok((touched, fields))
 }
 
-/// Those a boss leaves out when they hold nothing, so an old entry of the player's is cleared too
-const BOSS_FIELDS: &[&str] = &[
-    "enabled",
-    "notes",
-    "maps",
-    "is_final_boss",
-    "is_optional_boss",
-    patch::RESET_KEY,
-];
+fn count_named(boss: Option<&BossEncounterDefinition>, name: &str) -> usize {
+    boss.map_or(0, |b| b.entities.iter().filter(|e| e.name == name).count())
+}
 
 impl<'a> AreaEditor<'a> {
     pub fn new(area: &'a AreaIndexEntry, own_dir: &'a Path) -> Self {
@@ -99,15 +118,14 @@ impl<'a> AreaEditor<'a> {
         Ok(None)
     }
 
-    /// Where something new goes: on top of everything, or into the file of an area only the player has
+    /// Where something new goes. Files named `_custom` are read last, so it counts
     fn new_items_file(&self) -> PathBuf {
-        if let ([], Some(own)) = (self.area.files.as_slice(), self.area.edits.first()) {
-            return own.clone();
-        }
-        let stem = |path: &Path| path.file_stem().and_then(|s| s.to_str()).unwrap_or("area").to_string();
         match self.area.edits.last() {
-            Some(last) if stem(last).ends_with("_custom") => last.clone(),
-            _ => self.own_dir.join(format!("{}_custom.toml", stem(self.area.path()))),
+            Some(last) if is_custom(last) || self.area.files.is_empty() => last.clone(),
+            _ => {
+                let stem = self.area.path().file_stem().and_then(|s| s.to_str()).unwrap_or("area");
+                self.own_dir.join(format!("{stem}_custom.toml"))
+            }
         }
     }
 
@@ -115,42 +133,74 @@ impl<'a> AreaEditor<'a> {
         if file.is_empty() && !self.area.files.is_empty() {
             return file.delete();
         }
-        let all;
-        let area: Option<&AreaConfig> = match &below.area {
-            Some(area) => Some(area),
+        match &below.area {
+            Some(area) => file.set_area(area)?,
             None => {
-                all = Layers::read(self.area.all_files());
-                all.area.as_ref()
+                if let Some(area) = Layers::read(self.area.all_files()).area {
+                    file.set_area(&area)?;
+                }
             }
-        };
-        if let Some(area) = area {
-            file.set_area(area)?;
         }
         file.save()
+    }
+
+    /// Its entry in `path` is not used, so the editor showed the item without it
+    fn refuse_broken(&self, path: &Path, boss_id: &str, item: &EncounterItem) -> Result<(), EditError> {
+        let mut layers = self.below(path);
+        layers.problems.clear();
+        layers.add_file(path);
+        let name = format!("{boss_id} {} {}", item.kind(), item.id());
+        let problem = layers
+            .problems
+            .into_iter()
+            .find(|p| p.level == Level::Error && p.code != "duplicate-id" && p.item == name);
+        problem.map_or(Ok(()), |problem| {
+            Err(EditError::BrokenEntry {
+                path: path.to_path_buf(),
+                line: problem.line.unwrap_or_default(),
+                id: item.id().to_string(),
+                reason: problem.message,
+            })
+        })
     }
 
     /// `before`: its id until now, for one that was renamed
     pub fn set_item(&self, boss_id: &str, item: &EncounterItem, before: Option<&str>) -> Result<(), EditError> {
         let kind = item.kind();
         let before = before.unwrap_or(item.id());
+        let all = Layers::read(self.area.all_files());
+        let now_boss = boss(&all.bosses, boss_id);
+        let now = now_boss.and_then(|b| find_item(b, kind, before));
+        if before != item.id() && now_boss.is_some_and(|b| find_item(b, kind, item.id()).is_some()) {
+            return Err(EditError::ItemExists(item.id().to_string()));
+        }
+        let ours = Layers::read(&self.area.files);
+        let is_ours = boss(&ours.bosses, boss_id).is_some_and(|b| find_item(b, kind, before).is_some());
+        if before == item.id()
+            && let Some(now) = &now
+            && entry(boss_id, item, Some(now), is_ours)?.is_none()
+        {
+            return Ok(());
+        }
+        if kind == EncounterItemKind::Entity && count_named(now_boss, before) > 1 {
+            return Err(EditError::SameName(before.to_string()));
+        }
         let path = self
             .file_with(|f| f.has_item(boss_id, kind, before) || f.has_item(boss_id, kind, item.id()))?
             .unwrap_or_else(|| self.new_items_file());
-        let below = self.below(&path);
-        let below_item = |id| find_item(boss(&below.bosses, boss_id)?, kind, id);
-        let entities = boss(&below.bosses, boss_id).map_or(&[][..], |b| &b.entities);
-        if kind == EncounterItemKind::Entity && entities.iter().filter(|e| e.name == item.id()).count() > 1 {
-            return Err(EditError::SameName(item.id().to_string()));
-        }
-        let entry = entry(boss_id, item, below_item(item.id()).as_ref())?;
         let mut file = PlayerFile::open(&path)?;
+        self.refuse_broken(&path, boss_id, item)?;
+        let below = self.below(&path);
+        let below_boss = boss(&below.bosses, boss_id);
+        let below_item = |id| find_item(below_boss?, kind, id);
+        let entry = entry(boss_id, item, below_item(item.id()).as_ref(), is_ours)?;
         // A change of one of ours that gets another name is a new one beside it
         let place = match below_item(before) {
             Some(_) => item.id(),
             None => before,
         };
         file.set_item(boss_id, kind, place, entry);
-        if boss(&below.bosses, boss_id).is_some() {
+        if below_boss.is_some() {
             file.drop_bare(boss_id);
         }
         self.save(file, &below)
@@ -182,18 +232,20 @@ impl<'a> AreaEditor<'a> {
         change: impl FnOnce(&mut BossEncounterDefinition),
     ) -> Result<(), EditError> {
         let all = Layers::read(self.area.all_files());
-        let mut changed = boss(&all.bosses, boss_id)
-            .cloned()
-            .ok_or_else(|| EditError::NoBoss(boss_id.to_string()))?;
+        let now = boss(&all.bosses, boss_id).ok_or_else(|| EditError::NoBoss(boss_id.to_string()))?;
+        let mut changed = now.clone();
         change(&mut changed);
         let path = self
             .file_with(|f| f.has_boss(boss_id))?
             .unwrap_or_else(|| self.new_items_file());
         let below = self.below(&path);
         let below_boss = boss(&below.bosses, boss_id);
-        let (fields, known) = fields(&changed, below_boss)?;
+        let (touched, fields) = fields(&changed, Some(now), below_boss)?;
+        if touched.is_empty() {
+            return Ok(());
+        }
         let mut file = PlayerFile::open(&path)?;
-        file.set_boss_fields(boss_id, &known, fields);
+        file.set_boss_fields(boss_id, &touched, fields);
         if below_boss.is_some() {
             file.drop_bare(boss_id);
         }
@@ -232,26 +284,72 @@ impl<'a> AreaEditor<'a> {
         let path = self.new_items_file();
         let below = self.below(&path);
         let mut file = PlayerFile::open(&path)?;
+        self.lay(&mut file, &below, bosses, Looks::InPreferences)?;
+        self.save(file, &below)
+    }
+
+    /// A file for somebody else, that makes what comes with the definitions into `bosses`
+    pub fn share(&self, bosses: &[BossEncounterDefinition]) -> Result<Option<String>, EditError> {
+        let below = Layers::read(&self.area.files);
+        let mut file = PlayerFile::new(PathBuf::new());
+        self.lay(&mut file, &below, bosses, Looks::InFile)?;
+        if file.is_empty() {
+            return Ok(None);
+        }
+        if let Some(area) = Layers::read(self.area.all_files()).area {
+            file.set_area(&area)?;
+        }
+        Ok(Some(file.text()?))
+    }
+
+    fn lay(
+        &self,
+        file: &mut PlayerFile,
+        below: &Layers,
+        bosses: &[BossEncounterDefinition],
+        looks: Looks,
+    ) -> Result<(), EditError> {
+        let ours = Layers::read(&self.area.files);
+        let mut now = below.clone();
+        if looks == Looks::InPreferences {
+            now = Layers::read(self.area.all_files());
+        }
         for new in bosses {
             let below_boss = boss(&below.bosses, &new.id);
-            let (mut own, known) = fields(new, below_boss)?;
-            if below_boss.is_none() && !file.has_boss(&new.id) {
+            let is_new = below_boss.is_none() && !file.has_boss(&new.id);
+            let (touched, mut own) = fields(new, boss(&now.bosses, &new.id), below_boss)?;
+            if is_new {
                 own = Table::from_iter([("name".to_string(), Value::from(new.name.clone()))])
                     .into_iter()
                     .chain(own)
                     .collect();
             }
-            file.set_boss_fields(&new.id, &known, own);
+            file.set_boss_fields(&new.id, &touched, own);
             for item in items_of(new) {
-                let below_item = below_boss.and_then(|b| find_item(b, item.kind(), item.id()));
-                let entry = entry(&new.id, &item, below_item.as_ref())?;
-                file.set_item(&new.id, item.kind(), item.id(), entry);
+                let (kind, id) = (item.kind(), item.id());
+                if kind == EncounterItemKind::Entity && count_named(Some(new), id) > 1 {
+                    let same = |b: Option<&BossEncounterDefinition>| -> Vec<_> {
+                        let entities = b.into_iter().flat_map(|b| &b.entities);
+                        entities.filter(|e| e.name == id).cloned().collect()
+                    };
+                    match is_new {
+                        true => file.push_item(&new.id, kind, item_table(&item)?),
+                        false if same(Some(new)) == same(boss(&now.bosses, &new.id)) => {}
+                        false => return Err(EditError::SameName(id.to_string())),
+                    }
+                    continue;
+                }
+                let is_ours = looks == Looks::InPreferences
+                    && boss(&ours.bosses, &new.id).is_some_and(|b| find_item(b, kind, id).is_some());
+                let below_item = below_boss.and_then(|b| find_item(b, kind, id));
+                let entry = entry(&new.id, &item, below_item.as_ref(), is_ours)?;
+                file.set_item(&new.id, kind, id, entry);
             }
             if below_boss.is_some() {
                 file.drop_bare(&new.id);
             }
         }
-        self.save(file, &below)
+        Ok(())
     }
 
     /// The player's own bosses and items, whole, as they are with all files read

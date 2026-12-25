@@ -8,13 +8,13 @@ use serde::Deserialize;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
 use toml::{Spanned, Table, Value};
 
-use super::items::{IDENTITY, Item, id_key, is_list, list_key, own_fields};
-use super::loader::{bosses_in_area, read_definition};
-use super::rules::{Finding, Source, Spot, hint, other_name};
+use super::items::{Item, id_key, is_identity, is_list, list_key, own_fields};
+use super::loader::{bosses_in_area, read_area, read_definition};
+use super::rules::{Finding, Source, Spot, hint, in_boss, other_name};
 use super::version::refuse_newer;
 use super::{
     AreaConfig, BossEncounterDefinition, BossTimerDefinition, ChallengeDefinition, CounterDefinition, DslError,
-    EncounterItemKind, EntityDefinition, Level, PhaseDefinition, Problem,
+    EncounterItemKind, EntityDefinition, Level, PhaseDefinition, Problem, ShieldDefinition,
 };
 use crate::patch::{self, RESET_KEY};
 
@@ -89,15 +89,17 @@ impl Layers {
     pub(crate) fn add_text(&mut self, path: &Path, text: &str) -> Result<Vec<Applied>, DslError> {
         refuse_newer(text)?;
         let source = Source::parse(text)?;
-        let area = match source.root().get("area") {
-            Some(area) => Some(AreaConfig::deserialize(ValueDeserializer::from(area.clone()))?),
-            None => None,
-        };
+        let (area, error) = read_area(&source).unwrap_or_default();
         let mut file = File {
             has_below: !self.bosses.is_empty(),
             bosses: &mut self.bosses,
             findings: Vec::new(),
         };
+        if let Some(e) = error {
+            let start = source.root().get("area").map_or(0, |area| area.span().start);
+            let (at, message) = located(&e, start);
+            file.findings.push(Spot::area().error("invalid", message).at_offset(at));
+        }
         let mut applied = Vec::new();
         for (index, raw) in file.list(source.root(), "boss", &Spot::file("boss")) {
             applied.extend(file.boss(index, raw));
@@ -138,6 +140,26 @@ fn canonical(kind: Option<EncounterItemKind>, key: &str) -> &str {
     }
 }
 
+/// The name a boss's field is saved under
+pub(super) fn field_name(key: &str) -> &str {
+    canonical(None, key)
+}
+
+/// An entry's value with the names in `reset` as they are saved
+fn entry_value(kind: Option<EncounterItemKind>, key: &str, value: &Spanned<DeValue>) -> Result<Value, toml::de::Error> {
+    let mut value = plain(value)?;
+    if key == RESET_KEY
+        && let Value::Array(names) = &mut value
+    {
+        for name in names {
+            if let Some(key) = name.as_str().map(|key| canonical(kind, key).to_string()) {
+                *name = Value::String(key);
+            }
+        }
+    }
+    Ok(value)
+}
+
 /// The error with where it is: from the start of `raw` when serde does not say
 fn located(e: &toml::de::Error, raw_start: usize) -> (usize, String) {
     (e.span().map_or(raw_start, |span| span.start), e.message().to_string())
@@ -150,8 +172,16 @@ impl File<'_> {
         key: &'static str,
         spot: &Spot,
     ) -> Vec<(usize, RawEntry<'t, 'a>)> {
-        let Some(value) = table.get(key).or_else(|| table.get(other_name(key))) else {
-            return Vec::new();
+        let other = table.get_key_value(other_name(key)).filter(|_| key != other_name(key));
+        let value = match (table.get(key), other) {
+            (Some(value), Some((other, _))) => {
+                let message = format!("skipped, `{key}` is there too and only one of the two is read");
+                self.findings
+                    .push(spot.error("invalid", message).at_offset(other.span().start));
+                value
+            }
+            (Some(value), None) | (None, Some((_, value))) => value,
+            (None, None) => return Vec::new(),
         };
         let entries = value
             .get_ref()
@@ -189,7 +219,7 @@ impl File<'_> {
                 at
             }
             None => {
-                let boss = self.new_boss(raw, &spot)?;
+                let boss = self.new_boss(index, raw, &spot)?;
                 self.bosses.push(boss);
                 self.bosses.len() - 1
             }
@@ -207,7 +237,7 @@ impl File<'_> {
         Some(applied)
     }
 
-    fn new_boss(&mut self, raw: RawEntry, spot: &Spot) -> Option<BossEncounterDefinition> {
+    fn new_boss(&mut self, index: usize, raw: RawEntry, spot: &Spot) -> Option<BossEncounterDefinition> {
         if self.has_below && text(raw.table, "name").is_none() {
             let id = text(raw.table, "id").unwrap_or_default();
             let known = self.bosses.iter().map(|b| b.id.as_str());
@@ -224,7 +254,13 @@ impl File<'_> {
         }
         let own = Spanned::new(raw.value.span(), DeValue::Table(own));
         match BossEncounterDefinition::deserialize(ValueDeserializer::from(own)) {
-            Ok(boss) => Some(boss),
+            Ok(boss) => match in_boss(&boss, index).first() {
+                Some(bad) => {
+                    self.findings.push(bad.finding("skipped with all it holds"));
+                    None
+                }
+                None => Some(boss),
+            },
             Err(e) => {
                 let (at, message) = located(&e, raw.value.span().start);
                 let message = format!("skipped with all it holds: {message}");
@@ -236,7 +272,7 @@ impl File<'_> {
 
     /// Field by field: one that cannot be read must not cost the boss's items
     fn change_boss(&mut self, at: usize, raw: RawTable, spot: &Spot) {
-        let changes = |key: &str| !is_list(key) && !IDENTITY.contains(&key);
+        let changes = |key: &str| !is_list(key) && !is_identity(key);
         if !raw.iter().any(|(key, _)| changes(key.get_ref())) {
             return;
         }
@@ -246,13 +282,16 @@ impl File<'_> {
         };
         let mut own = own_fields(boss);
         for (key, value) in raw.iter().filter(|(key, _)| changes(key.get_ref())) {
-            let changed = plain(value).and_then(|value| {
-                let entry = Table::from_iter([(canonical(None, key.get_ref()).to_string(), value)]);
+            let changed = entry_value(None, key.get_ref(), value).and_then(|value| {
+                let entry = Table::from_iter([(field_name(key.get_ref()).to_string(), value)]);
                 let table = patch::merge(&entry, table.clone());
                 Ok((BossEncounterDefinition::deserialize(table.clone())?, table))
             });
             match changed {
-                Ok((boss, changed)) => (own, table) = (boss, changed),
+                Ok((boss, changed)) => match in_boss(&boss, 0).first() {
+                    Some(bad) => self.findings.push(bad.finding("skipped").at_offset(key.span().start)),
+                    None => (own, table) = (boss, changed),
+                },
                 Err(e) => {
                     let message = format!("skipped, {}: {}", key.get_ref(), e.message());
                     self.findings
@@ -283,11 +322,20 @@ impl File<'_> {
             let id = text(raw.table, id_key(T::KIND)).unwrap_or_default();
             let spot = boss_spot.item(list, row, T::KIND.as_str(), id);
             let boss = &mut self.bosses[at];
-            // Some bosses have two entities of one name: the second entry is about the second one
+            let is_entity = T::KIND == EncounterItemKind::Entity;
+            // Triggers find an entity in any case
+            let is_same = |item: &&T| item.id() == id || (is_entity && item.id().eq_ignore_ascii_case(id));
             let nth = seen.entry(id).or_default();
-            let mut same = T::list(boss).iter().enumerate().filter(|(_, item)| item.id() == id);
-            let base = same.nth(*nth).map(|(at, _)| at);
+            let is_repeated = *nth > 0 && !is_entity && !id.is_empty();
+            // Some bosses have two entities of one name: the second entry is about the second one
+            let skip = if is_entity { *nth } else { 0 };
+            let mut same = (0..T::list(boss).len()).filter(|at| is_same(&&T::list(boss)[*at]));
+            let base = same.nth(skip);
             *nth += 1;
+            if is_repeated {
+                let message = "the same id is used further up in this boss, so this one changes that one";
+                self.findings.push(spot.error("duplicate-id", message));
+            }
             let read = match (id, base) {
                 ("", _) => Err((raw.value.span().start, format!("it needs `{}`", id_key(T::KIND)))),
                 (_, Some(base)) => changed_item(&T::list(boss)[base], raw),
@@ -307,8 +355,15 @@ impl File<'_> {
             }
             match read {
                 Ok(item) => {
-                    T::list_mut(&mut applied.boss).push(item.clone());
-                    applied.rows.entry(list).or_default().push(row);
+                    let rows = applied.rows.entry(list).or_default();
+                    let named = T::list_mut(&mut applied.boss);
+                    match named.iter().position(|x| is_repeated && x.id() == item.id()) {
+                        Some(at) => (named[at], rows[at]) = (item.clone(), row),
+                        None => {
+                            named.push(item.clone());
+                            rows.push(row);
+                        }
+                    }
                     match base {
                         Some(base) => T::list_mut(boss)[base] = item,
                         None => T::list_mut(boss).push(item),
@@ -349,8 +404,18 @@ fn changed_item<T: Item>(base: &T, raw: RawEntry) -> Result<T, (usize, String)> 
     let with = |entry: &Table| T::deserialize(patch::merge(entry, table.clone()));
     let mut entry = Table::new();
     for (key, value) in raw.table.iter() {
-        let value = plain(value).map_err(|e| located(&e, key.span().start))?;
+        let value = entry_value(Some(T::KIND), key.get_ref(), value).map_err(|e| located(&e, key.span().start))?;
         entry.insert(canonical(Some(T::KIND), key.get_ref()).to_string(), value);
+    }
+    // Serde leaves out a shield it cannot read, which would take ours away
+    let shields = raw.table.get_key_value("shields").and_then(|(key, value)| {
+        let shields = value.get_ref().as_array()?;
+        let is_broken =
+            |v: &Spanned<DeValue>| ShieldDefinition::deserialize(ValueDeserializer::from(v.clone())).is_err();
+        (T::KIND == EncounterItemKind::Entity && shields.iter().any(is_broken)).then(|| key.span().start)
+    });
+    if let Some(offset) = shields {
+        return Err((offset, "shields: one of them has a mistake".to_string()));
     }
     with(&entry).map_err(|e| {
         // Serde says neither which field nor where: the one that fails alone is it

@@ -47,7 +47,7 @@ fn whole_failure(error: &DefinitionsError) -> DefinitionProblem {
 
 /// What a player can act on: a warning says that something is old or odd, not that it does nothing
 fn is_shown(problem: &Problem) -> bool {
-    problem.level == Level::Error || ["unknown-field", "ignored-field", "never-fires"].contains(&problem.code)
+    problem.level == Level::Error || ["ignored-field", "never-fires", "misspelled-entity"].contains(&problem.code)
 }
 
 /// Read anew each time, so a file fixed by hand is seen without a restart

@@ -266,6 +266,175 @@ fn a_renamed_entity_of_the_players_own_keeps_its_place() {
     assert_eq!(names, ["Uno", "Two"]);
 }
 
+const AREA: &str = "[area]\nname = \"Op\"\narea_id = 7\n";
+
+fn timer(id: &str) -> crate::dsl::BossTimerDefinition {
+    toml::from_str(&format!(
+        "id = \"{id}\"\nname = \"T\"\ntrigger = {{ type = \"combat_start\" }}\nduration_secs = 5.0"
+    ))
+    .unwrap()
+}
+
+#[test]
+fn new_items_and_imports_count_over_every_other_file() {
+    let folders = Folders::new();
+    let guild = r#"[[boss]]
+id = "add"
+name = "Add"
+[[boss]]
+id = "rev"
+[[boss.timer]]
+id = "leap"
+duration_secs = 10.0
+"#;
+    // Sorts after `op_custom.toml`
+    fs::write(folders.own("zz_guild.toml"), format!("{AREA}{guild}")).unwrap();
+    let mine = EncounterItem::Timer(timer("mine"));
+    folders.edit(|area| area.set_item("add", &mine, None)).unwrap();
+    let mut import = folders.boss();
+    import.timers[0].duration_secs = 14.0;
+    folders.edit(|area| area.add(&[import])).unwrap();
+    let layers = Layers::read(folders.area().all_files());
+    assert!(layers.problems.is_empty(), "{:?}", layers.problems);
+    assert_eq!(layers.bosses[0].timers[0].duration_secs, 14.0);
+    assert!(layers.bosses[1].contains_item(&mine));
+
+    // Going back to ours counts over the guild's too
+    let ours = Layers::read(&folders.area().files).bosses;
+    folders.edit(|area| area.add(&ours)).unwrap();
+    assert_eq!(folders.boss().timers[0].duration_secs, 20.0);
+}
+
+#[test]
+fn a_shared_file_makes_the_same_timers_elsewhere() {
+    let folders = Folders::new();
+    fs::write(folders.root.path().join("ours/op.toml"), OURS.replace("color", "cancel_trigger = { type = \"boss_hp_below\", hp_percent = 5.0 }\naudio = { enabled = true, file = \"a.mp3\" }\ncolor")).unwrap();
+    let mut boss = folders.boss();
+    boss.timers[0].cancel_trigger = None;
+    boss.timers[0].audio.enabled = false;
+    let text = folders
+        .edit(|area| area.share(std::slice::from_ref(&boss)))
+        .unwrap()
+        .unwrap();
+    assert!(!text.contains("combat_start"), "only what differs: {text}");
+    let there = Layers::read(folders.area().all_files()).on_top(&text).unwrap();
+    assert!(there.problems.is_empty(), "{:?}", there.problems);
+    assert_eq!(there.bosses[0].timers, boss.timers);
+    let ours = Layers::read(&folders.area().files).bosses;
+    assert_eq!(folders.edit(|area| area.share(&ours)).unwrap(), None);
+}
+
+#[test]
+fn a_list_with_single_brackets_is_kept() {
+    let folders = Folders::new();
+    for text in [
+        format!("{AREA}[boss]\nid = \"rev\"\nnotes = \"x\"\n"),
+        format!("{AREA}[[boss]]\nid = \"rev\"\n[boss.timer]\nid = \"leap\"\nduration_secs = 9.0\n"),
+    ] {
+        fs::write(folders.own("op_custom.toml"), &text).unwrap();
+        let mut changed = timer("leap");
+        changed.duration_secs = 1.0;
+        let saved = folders.edit(|area| area.set_item("rev", &EncounterItem::Timer(changed), None));
+        assert!(matches!(saved, Err(EditError::Brackets { .. })), "{saved:?}");
+        assert_eq!(folders.text("op_custom.toml"), text);
+    }
+}
+
+#[test]
+fn an_entry_that_is_not_used_is_not_written_over() {
+    let folders = Folders::new();
+    let text = format!(
+        "{AREA}[[boss]]\nid = \"rev\"\nvictory_trigger = 5\n[[boss.timer]]\nid = \"leap\"\nduration_secs = \"fast\"\n"
+    );
+    fs::write(folders.own("op_custom.toml"), &text).unwrap();
+    let mut leap = Layers::read(folders.area().all_files()).bosses[0].timers[0].clone();
+    leap.color = [9, 9, 9, 255];
+    folders
+        .edit(|area| area.set_item("rev", &EncounterItem::Timer(leap.clone()), None))
+        .unwrap();
+    assert_eq!(folders.text("op_custom.toml"), text, "a color is a preference");
+    leap.duration_secs = 3.0;
+    let saved = folders.edit(|area| area.set_item("rev", &EncounterItem::Timer(leap), None));
+    assert!(
+        matches!(saved, Err(EditError::BrokenEntry { line: 9, .. })),
+        "{saved:?}"
+    );
+    folders
+        .edit(|area| area.change_boss("rev", |b| b.enabled = false))
+        .unwrap();
+    let text = folders.text("op_custom.toml");
+    assert!(
+        text.contains("victory_trigger = 5") && text.contains("enabled = false"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_rename_never_lands_on_another_entity() {
+    let folders = Folders::new();
+    let own = format!("{AREA}[[boss]]\nid = \"rev\"\n[[boss.entities]]\nname = \"Add\"\nids = [5]\n");
+    fs::write(folders.own("op_custom.toml"), &own).unwrap();
+    let mut entity = folders.boss().entities[1].clone();
+    entity.name = "Rev".into();
+    let saved = folders.edit(|area| area.set_item("rev", &EncounterItem::Entity(entity), Some("Add")));
+    assert!(matches!(saved, Err(EditError::ItemExists(_))), "{saved:?}");
+    assert_eq!(folders.text("op_custom.toml"), own);
+}
+
+#[test]
+fn the_looks_of_a_timer_of_the_players_own_are_in_its_file() {
+    let folders = Folders::new();
+    let own = "[[boss]]\nid = \"rev\"\n[[boss.timer]]\nid = \"mine\"\n";
+    fs::write(
+        folders.own("a.toml"),
+        format!("{AREA}{own}name = \"M\"\ntrigger = {{ type = \"combat_start\" }}\n"),
+    )
+    .unwrap();
+    fs::write(folders.own("b.toml"), format!("{AREA}{own}duration_secs = 9.0\n")).unwrap();
+    let mut mine = folders.boss().timers[1].clone();
+    mine.color = [9, 9, 9, 255];
+    mine.enabled = false;
+    folders
+        .edit(|area| area.set_item("rev", &EncounterItem::Timer(mine.clone()), None))
+        .unwrap();
+    assert_eq!(folders.boss().timers[1], mine);
+}
+
+#[test]
+fn a_boss_that_is_in_a_file_twice_is_edited_where_it_counts() {
+    let folders = Folders::new();
+    let twice = "[[boss]]\nid = \"rev\"\nnotes = \"one\"\n[[boss]]\nid = \"rev\"\nnotes = \"two\"\n[[boss.timer]]\nid = \"leap\"\nduration_secs = 9.0\n";
+    fs::write(folders.own("op_custom.toml"), format!("{AREA}{twice}")).unwrap();
+    folders.save_timer(|t| t.duration_secs = 8.0).unwrap();
+    assert_eq!(folders.boss().timers[0].duration_secs, 8.0);
+    folders
+        .edit(|area| area.change_boss("rev", |b| b.notes = Some("three".into())))
+        .unwrap();
+    assert_eq!(folders.boss().notes.as_deref(), Some("three"));
+    assert!(
+        folders
+            .edit(|area| area.remove_item("rev", EncounterItemKind::Timer, "leap"))
+            .unwrap()
+    );
+    assert_eq!(folders.boss().timers[0].duration_secs, 20.0);
+}
+
+#[test]
+fn two_entities_of_one_name_stay_two() {
+    let folders = Folders::new();
+    let guards = "[[boss.entities]]\nname = \"Guard\"\nids = [1]\n[[boss.entities]]\nname = \"Guard\"\nids = [2]\n";
+    let new = Layers::default()
+        .on_top(&format!("[[boss]]\nid = \"new\"\nname = \"New\"\n{guards}"))
+        .unwrap();
+    folders.edit(|area| area.add(&new.bosses)).unwrap();
+    let there = Layers::read(folders.area().all_files()).bosses.pop().unwrap();
+    assert_eq!(there.entities, new.bosses[0].entities);
+    let mut guard = there.entities[1].clone();
+    guard.ids = vec![3];
+    let saved = folders.edit(|area| area.set_item("new", &EncounterItem::Entity(guard), None));
+    assert!(matches!(saved, Err(EditError::SameName(_))), "{saved:?}");
+}
+
 #[test]
 fn timers_behind_a_mover_or_a_shield_count_as_phase_relevant() {
     let boss: BossEncounterDefinition = toml::from_str(

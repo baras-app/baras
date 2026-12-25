@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -9,8 +9,11 @@ use super::fields::ENCOUNTER_FILE;
 use super::files::Files;
 use super::overlay;
 use super::shape::check_shape;
-use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers, repeated};
-use crate::dsl::{DslError, ENCOUNTER_DSL_VERSION, Layers, Level, Problem, ShieldDefinition, newer_version};
+use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers};
+use crate::dsl::{
+    Applied, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, Layers, Level, Problem, ShieldDefinition,
+    newer_version,
+};
 
 impl Files {
     pub(super) fn encounter_file(&mut self, path: &Path, content: &str, source: &Source) {
@@ -19,17 +22,16 @@ impl Files {
         }
         self.add(check_shape(source.root(), &ENCOUNTER_FILE), path, source);
         let mut findings = broken_shields(content);
-        findings.extend(repeated_ids(source));
-
+        let shield_owners: HashSet<String> = findings.iter().map(|f| f.item.clone()).collect();
         let area = self
             .index
             .values()
-            .find(|area| area.all_files().any(|f| f == path))
+            .find(|area| area.all_files().any(|f| is_same_file(f, path)))
             .cloned();
         let mut below = Layers::default();
         let mut all = Layers::default();
         if let Some(area) = &area {
-            below = Layers::read(area.all_files().take_while(|f| *f != path));
+            below = Layers::read(area.all_files().take_while(|f| !is_same_file(f, path)));
             all = Layers::read(area.all_files());
         } else {
             self.no_area(path, source);
@@ -56,12 +58,21 @@ impl Files {
                 .find(|b| b.id == applied.boss.id);
             let known = Known(whole.filter(|_| is_judged));
             let mut found = check_boss(&applied.boss, applied.index(), known);
+            // The loader leaves the broken ones out, so the places of the rest are not those in the file
+            found.retain(|f| !(f.message.starts_with("shields[") && shield_owners.contains(&f.item)));
+            // What is wrong without this file is not its fault
+            if let Some(base) = base {
+                let before: HashSet<(String, String)> = check_boss(base, 0, known)
+                    .into_iter()
+                    .map(|finding| (finding.item, finding.message))
+                    .collect();
+                found.retain(|f| !before.contains(&(f.item.clone(), f.message.clone())));
+            }
             if let Some(whole) = whole {
                 found.extend(dynamic_timers(whole, &applied.boss, applied.index()));
             }
-            if base.is_some() && !names_own_fields(source, applied.index()) {
-                found.retain(|finding| finding.item != applied.boss.id);
-            }
+            let area = if all.bosses.is_empty() { &layers } else { &all };
+            found.extend(taken_ids(applied, base, &area.bosses));
             findings.extend(found.into_iter().map(|finding| applied.in_file(finding)));
             if let Some(base) = base {
                 self.note(
@@ -131,10 +142,6 @@ fn is_edit(path: &Path) -> bool {
         .is_some_and(|s| s.ends_with("_custom"))
 }
 
-fn names_own_fields(source: &Source, index: usize) -> bool {
-    raw_boss(source.root(), index).is_some_and(|raw| raw.iter().any(|(key, _)| overlay::is_own_field(key.get_ref())))
-}
-
 fn area_line(source: &Source) -> Option<usize> {
     let (key, _) = source.root().get_key_value("area")?;
     Some(source.line(key.span().start))
@@ -144,46 +151,31 @@ fn raw_boss<'t, 'a>(root: &'t DeTable<'a>, index: usize) -> Option<&'t DeTable<'
     root.get("boss")?.get_ref().as_array()?.get(index)?.get_ref().as_table()
 }
 
-/// The loader lays the second one on top of the first
-fn repeated_ids(source: &Source) -> Vec<Finding> {
+/// The timer manager keeps one timer for an id in the whole area
+fn taken_ids(
+    applied: &Applied,
+    base: Option<&BossEncounterDefinition>,
+    area: &[BossEncounterDefinition],
+) -> Vec<Finding> {
+    let is_new = |id: &str| base.is_none_or(|b| b.timers.iter().all(|t| t.id != id));
+    let boss = Spot::new(&applied.boss.id, "boss", applied.index());
     let mut out = Vec::new();
-    let mut owners: HashMap<&str, usize> = HashMap::new();
-    let entries = |table: &'_ DeTable<'_>, key: &str| -> Vec<Option<String>> {
-        let list = table.get(key).and_then(|v| v.get_ref().as_array());
-        list.into_iter()
-            .flatten()
-            .map(|v| Some(v.get_ref().as_table()?.get("id")?.get_ref().as_str()?.to_string()))
-            .collect()
-    };
-    let bosses = entries(source.root(), "boss");
-    let ids: Vec<&str> = bosses.iter().map(|id| id.as_deref().unwrap_or_default()).collect();
-    for i in repeated(&ids) {
-        let spot = Spot::new(ids[i], "boss", i).key("id");
-        out.push(spot.error("duplicate-id", "another boss of this file has the same id"));
-    }
-    let timers: Vec<Vec<Option<String>>> = (0..bosses.len())
-        .map(|b| raw_boss(source.root(), b).map_or(Vec::new(), |raw| entries(raw, "timer")))
-        .collect();
-    for (b, timers) in timers.iter().enumerate() {
-        for (t, id) in timers.iter().enumerate() {
-            let Some(id) = id.as_deref() else { continue };
-            let owner = *owners.entry(id).or_insert(b);
-            if owner != b {
-                let message = format!(
-                    "`{}` has a timer with this id too, and only the first one runs",
-                    ids[owner]
-                );
-                let spot = Spot::new(ids[b], "boss", b).item("timer", t, "timer", id);
-                out.push(spot.error("duplicate-id", message));
-            }
-        }
-        let ids: Vec<&str> = timers.iter().map(|id| id.as_deref().unwrap_or_default()).collect();
-        for t in repeated(&ids) {
-            let spot = Spot::new(bosses[b].as_deref().unwrap_or_default(), "boss", b).item("timer", t, "timer", ids[t]);
-            out.push(spot.error("duplicate-id", "another timer of this boss has the same id"));
+    for (i, timer) in applied.boss.timers.iter().enumerate().filter(|(_, t)| is_new(&t.id)) {
+        let mut others = area.iter().filter(|b| b.id != applied.boss.id);
+        if let Some(other) = others.find(|b| b.timers.iter().any(|t| t.id == timer.id)) {
+            let message = format!(
+                "`{}` has a timer with this id too, and only one of the two runs. Give yours another id",
+                other.id
+            );
+            out.push(boss.item("timer", i, "timer", &timer.id).error("duplicate-id", message));
         }
     }
     out
+}
+
+/// One file can be named in two ways
+fn is_same_file(a: &Path, b: &Path) -> bool {
+    a == b || (a.file_name() == b.file_name() && a.canonicalize().is_ok_and(|a| b.canonicalize().is_ok_and(|b| a == b)))
 }
 
 /// A shield with a mistake is skipped by the loader without a word

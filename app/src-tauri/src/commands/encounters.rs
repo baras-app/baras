@@ -681,7 +681,9 @@ pub async fn delete_area(
     if area.is_bundled() {
         return Err("Only areas you created can be deleted".to_string());
     }
-    std::fs::remove_file(area.entry.path()).map_err(|e| format!("Failed to delete area file: {}", e))?;
+    for path in &area.entry.edits {
+        std::fs::remove_file(path).map_err(|e| format!("Failed to delete area file: {}", e))?;
+    }
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
@@ -794,26 +796,14 @@ pub async fn export_encounter_toml(
     };
     super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &base, &prefs, only);
 
-    if let Some(ref id) = boss_id {
+    if let Some(id) = &boss_id {
         bosses.retain(|b| b.id == *id);
-        if bosses.is_empty() {
-            return Err("No custom definitions to export for this boss".to_string());
-        }
     }
-
-    if bosses.is_empty() {
-        return Err("No custom definitions to export".to_string());
+    match area.edit(|area| area.share(&bosses))? {
+        Some(toml) => Ok(ExportResult { toml, is_bundled }),
+        None if boss_id.is_some() => Err("No custom definitions to export for this boss".to_string()),
+        None => Err("No custom definitions to export".to_string()),
     }
-
-    let area = Layers::read(area.entry.all_files()).area;
-    let config = BossConfig {
-        version: baras_engine::dsl::ENCOUNTER_DSL_VERSION,
-        area,
-        bosses,
-    };
-
-    let toml = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
-    Ok(ExportResult { toml, is_bundled })
 }
 
 fn toml_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {

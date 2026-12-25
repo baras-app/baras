@@ -20,7 +20,9 @@ pub(super) const ALL_KINDS: [EncounterItemKind; 5] = [
 ];
 
 /// Of a boss: where it is, not what a player can change on one of ours
-pub(super) const IDENTITY: &[&str] = &["id", "name", "area_name", "area_id", "area_type"];
+pub(super) fn is_identity(key: &str) -> bool {
+    ["id", "name", "area_name", "area_id", "area_type"].contains(&key)
+}
 
 pub(super) fn list_key(kind: EncounterItemKind) -> &'static str {
     match kind {

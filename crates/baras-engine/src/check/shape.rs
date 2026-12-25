@@ -308,7 +308,40 @@ impl Walk {
             if field.unread {
                 self.report(Level::Warning, "unread-field", &at, offset, "nothing reads this field");
             }
-            self.value(field.shape, value, &at);
+            match name {
+                "reset" => self.reset(fields, value, &at),
+                _ => self.value(field.shape, value, &at),
+            }
+        }
+    }
+
+    /// Names fields of the entry it is in
+    fn reset(&mut self, fields: &[Field], value: &Spanned<DeValue>, here: &Here) {
+        let Some(names) = value.get_ref().as_array() else {
+            let message = "it does nothing like this, write `reset = [\"field\"]`";
+            return self.report(Level::Error, "unknown-value", here, value.span().start, message);
+        };
+        for name in names {
+            let Some(word) = name.get_ref().as_str() else { continue };
+            let (key, sub) = match word.split_once('.') {
+                Some((key, sub)) => (key, Some(sub)),
+                None => (word, None),
+            };
+            let field = fields.iter().find(|f| f.is_named(key));
+            let is_known = match (field.map(|f| f.shape), sub) {
+                (None, _) => false,
+                (Some(Shape::Items(..)), _) => false,
+                (Some(_), None) => true,
+                (Some(Shape::Table(inner)), Some(sub)) => inner.iter().any(|f| f.is_named(sub)),
+                (Some(_), Some(_)) => false,
+            };
+            if !is_known {
+                let message = format!(
+                    "there is no field `{word}` to clear{}",
+                    hint(word, fields.iter().map(|f| f.name))
+                );
+                self.report(Level::Error, "unknown-field", here, name.span().start, message);
+            }
         }
     }
 }

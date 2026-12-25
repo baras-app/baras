@@ -55,11 +55,15 @@ impl<'a> Known<'a> {
             if let EntitySelector::Name(name) = selector
                 && !names.iter().any(|n| n.eq_ignore_ascii_case(name))
             {
+                let hint = hint(name, names.iter().copied());
+                let code = match hint.is_empty() {
+                    true => "unknown-entity",
+                    false => "misspelled-entity",
+                };
                 let message = format!(
-                    "`{name}` is none of this boss's entities, so it only matches logs in the same language{}",
-                    hint(name, names.iter().copied())
+                    "`{name}` is none of this boss's entities, so it only matches logs in the same language{hint}"
                 );
-                out.push(spot.at(i).warning("unknown-entity", message));
+                out.push(spot.at(i).warning(code, message));
             }
         }
     }

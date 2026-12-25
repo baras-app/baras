@@ -78,6 +78,14 @@ impl Files {
                 Err(e) => self.parse_error(&path, &content, &e, "syntax"),
             }
         }
+        // The loader's word for what the walk through the fields explains better
+        let explained: HashSet<(PathBuf, Option<usize>)> = (self.report.problems.iter())
+            .filter(|p| p.level == Level::Error && p.code != "invalid")
+            .map(|p| (p.file.clone(), p.line))
+            .collect();
+        self.report
+            .problems
+            .retain(|p| p.code != "invalid" || p.line.is_none() || !explained.contains(&(p.file.clone(), p.line)));
         self.report
             .problems
             .sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));

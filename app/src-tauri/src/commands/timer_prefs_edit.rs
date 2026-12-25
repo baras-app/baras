@@ -153,8 +153,8 @@ pub(crate) fn fold_prefs_for_export(
     }
 }
 
-/// Like the migration: cosmetic values become preferences, and only timers with a structural edit
-/// no version ever shipped stay in `imported`. Returns the timers that set preferences
+/// Like the migration: cosmetic values become preferences, and a timer without a structural edit becomes ours, so it
+/// takes the place of an earlier edit. Returns the timers that set preferences
 pub(crate) fn split_import(
     imported: &mut [BossEncounterDefinition],
     bundled: &[BossEncounterDefinition],
@@ -166,9 +166,9 @@ pub(crate) fn split_import(
         let Some(base_boss) = bundled.iter().find(|b| b.id == boss.id) else {
             continue;
         };
-        boss.timers.retain(|t| {
+        for t in &mut boss.timers {
             let Some(base) = base_boss.timers.iter().find(|b| b.id == t.id) else {
-                return true;
+                continue;
             };
             let split = split_timer(&base_boss.id, t, Some(base), history);
             if !split.prefs.is_empty() {
@@ -180,8 +180,10 @@ pub(crate) fn split_import(
                 prefs.set(key, pref);
                 set += 1;
             }
-            split.keep_copy
-        });
+            if !split.keep_copy {
+                *t = base.clone();
+            }
+        }
     }
     set
 }

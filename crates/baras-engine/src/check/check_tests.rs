@@ -204,3 +204,85 @@ hp_markers = [{ hp_percent = 50.0, label = "x", conditions = [{ type = "counter_
         report.problems
     );
 }
+
+#[test]
+fn what_a_players_file_breaks_or_misspells_is_said() {
+    let dir = tempfile::tempdir().unwrap();
+    let bundled = dir.path().join("ours");
+    std::fs::create_dir_all(&bundled).unwrap();
+    let ours = bundled.join("ours.toml");
+    let area = "[area]\nname = \"Op\"\narea_id = 7\n";
+    let bosses = r#"[[boss]]
+id = "rev"
+name = "Rev"
+[[boss.entities]]
+name = "Revan, Reborn"
+ids = [1]
+[[boss.entities.shields]]
+label = "S"
+total = 5
+start_trigger = { type = "ability_cast", abilities = [1] }
+end_trigger = { type = "combat_end" }
+[[boss.timer]]
+id = "leap"
+name = "Leap"
+trigger = { type = "combat_start" }
+wait_for_ability = [5]
+[[boss]]
+id = "two"
+name = "Two"
+"#;
+    std::fs::write(&ours, format!("{area}{bosses}")).unwrap();
+    let found = |text: &str| {
+        let path = dir.path().join("mine/mine.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, format!("{area}{text}")).unwrap();
+        codes(&check_path(&path, Some(&bundled)).unwrap())
+    };
+    let new = "name = \"N\"\ntrigger = { type = \"combat_start\" }\n";
+    let on = |boss: &str, rest: &str| format!("[[boss]]\nid = \"{boss}\"\n{rest}");
+    assert_eq!(
+        found(&on("two", &format!("[[boss.timer]]\nid = \"leap\"\n{new}"))),
+        [(Some(6), "duplicate-id")]
+    );
+    let resets = "[[boss.timer]]\nid = \"leap\"\nreset = [\"cancel_triger\", \"display_target\", \"audio.file\"]\n";
+    assert_eq!(found(&on("rev", resets)), [(Some(8), "unknown-field")]);
+    let link =
+        "[[boss.timer]]\nid = \"n\"\nname = \"N\"\ntrigger = { type = \"timer_expires\", timer_id = \"leap\" }\n";
+    assert_eq!(found(&on("rev", link)), [(Some(6), "dynamic-timer")]);
+    let lists = "[[boss.phases]]\nid = \"a\"\nname = \"A\"\nstart_trigger = { type = \"combat_start\" }\n[[boss.phase]]\nid = \"b\"\nname = \"B\"\n";
+    assert_eq!(found(&on("rev", lists)), [(Some(10), "invalid")]);
+    let entity = "[[boss.entities]]\nname = \"Revan, Rebron\"\npushes_at = 5.0\n";
+    assert_eq!(found(&on("rev", entity)), [(Some(6), "never-fires")]);
+    assert_eq!(found(&on("rev", &entity.replace("Revan, Rebron", "Revan, Reborn"))), []);
+    let shield = "[[boss.entities]]\nname = \"Revan, Reborn\"\nshields = [{ label = \"x\" }]\n";
+    assert!(
+        found(&on("rev", shield))
+            .iter()
+            .all(|(line, code)| *line == Some(8) && *code == "invalid")
+    );
+    assert_eq!(
+        found(&on("rev", "encounter_trigger_fallback_secs = nan\n")),
+        [(Some(6), "bad-number")]
+    );
+    let twice = "[[boss.timer]]\nid = \"leap\"\nduration_secs = 3.0\n";
+    assert_eq!(found(&on("rev", &twice.repeat(2))), [(Some(9), "duplicate-id")]);
+}
+
+#[test]
+fn a_mistake_in_the_area_does_not_cost_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mine.toml");
+    std::fs::write(
+        &path,
+        "[area]\narea_id = 7\narea_type = \"operations\"\n[[boss]]\nid = \"b\"\nname = \"B\"\n",
+    )
+    .unwrap();
+    let report = check_path(&path, None).unwrap();
+    assert!(
+        !codes(&report).iter().any(|(_, code)| *code == "no-area"),
+        "{:?}",
+        report.problems
+    );
+    assert_eq!(crate::dsl::Layers::read([&path]).bosses.len(), 1);
+}

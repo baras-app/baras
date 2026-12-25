@@ -104,7 +104,16 @@ pub(crate) fn add_to_index(
             }
         }
     }
+    // The app writes into these, and what it saves has to count
+    for entry in index.values_mut() {
+        entry.edits.sort_by(|a, b| (is_custom(a), a).cmp(&(is_custom(b), b)));
+    }
     problems
+}
+
+/// Named as the app names its own
+pub(crate) fn is_custom(path: &Path) -> bool {
+    stem(path).is_some_and(|s| s.ends_with("_custom"))
 }
 
 /// Prefers the folder of the same name: two areas may have files of one name
@@ -129,11 +138,35 @@ fn header(path: &Path) -> Result<(Option<AreaConfig>, bool), String> {
     let read = || -> Result<_, DslError> {
         refuse_newer(&text)?;
         let source = Source::parse(&text)?;
-        let area = source.root().get("area").cloned();
-        let area = area.map(|area| AreaConfig::deserialize(ValueDeserializer::from(area)));
-        Ok((area.transpose()?, source.root().contains_key("boss")))
+        let area = match read_area(&source) {
+            Some((area, _)) => area,
+            None => None,
+        };
+        Ok((area, source.root().contains_key("boss")))
     };
     read().map_err(|e| e.to_string())
+}
+
+/// A mistake in one of its other fields must not cost the file: the id says where it belongs. None without `[area]`
+pub(crate) fn read_area(source: &Source) -> Option<(Option<AreaConfig>, Option<toml::de::Error>)> {
+    let raw = source.root().get("area")?;
+    let error = match AreaConfig::deserialize(ValueDeserializer::from(raw.clone())) {
+        Ok(area) => return Some((Some(area), None)),
+        Err(error) => error,
+    };
+    let table = raw.get_ref().as_table();
+    let field = |key: &str| Some(table?.get(key)?.get_ref());
+    let id = field("area_id")
+        .or_else(|| field("id"))
+        .and_then(|id| id.as_integer()?.as_str().parse().ok());
+    let area = id.map(|area_id: i64| AreaConfig {
+        name: field("name")
+            .and_then(|name| name.as_str())
+            .map_or_else(|| format!("Area {area_id}"), String::from),
+        area_id,
+        ..Default::default()
+    });
+    Some((area, Some(error)))
 }
 
 pub(crate) fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {

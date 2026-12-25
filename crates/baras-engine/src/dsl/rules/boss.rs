@@ -5,10 +5,11 @@ use super::Problem;
 use super::finding::{Finding, Spot};
 use super::place::Place;
 use super::reference::{Kind, Known};
+use super::suggest::hint;
 use super::trigger::TriggerCheck;
 use crate::dsl::{
     BossEncounterDefinition, BossTimerDefinition, ChallengeCondition, ChallengeDefinition, CounterDefinition,
-    EntityDefinition, PhaseDefinition, Trigger,
+    EncounterItemKind, EntityDefinition, PhaseDefinition, Trigger,
 };
 
 /// The checks that need no file: what a loaded boss can never do as written
@@ -43,27 +44,43 @@ pub(crate) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Kn
     check.out
 }
 
-/// `in_file` holds what the file under check names of `boss`. The timer manager makes such a timer a fixed one
+/// The timer manager makes such a timer a fixed one. `in_file` holds what the file under check names of `boss`, and only
+/// what it causes is reported, on the item that does
 pub(crate) fn dynamic_timers(
     boss: &BossEncounterDefinition,
     in_file: &BossEncounterDefinition,
     index: usize,
 ) -> Vec<Finding> {
-    let spot = Spot::new(&boss.id, "boss", index);
-    let conflicts = boss.dynamic_timer_conflicts().into_iter();
-    conflicts
-        .map(|id| {
-            let spot = match in_file.timers.iter().position(|t| t.id == id) {
-                Some(index) => spot.item("timer", index, "timer", id),
-                None => spot.clone(),
-            };
-            let message = format!(
-                "`{id}` runs as a fixed timer: with `wait_for_ability` it may not drive phases, counters, conditions or \
-                 other timers, nor start or end on other timers"
-            );
-            spot.error("dynamic-timer", message)
-        })
-        .collect()
+    let boss_spot = Spot::new(&boss.id, "boss", index);
+    let conflicts = boss.dynamic_timer_conflicts();
+    let mut out = Vec::new();
+    for id in conflicts {
+        let message = format!(
+            "`{id}` runs as a fixed timer: with `wait_for_ability` it may not drive phases, counters, conditions or \
+             other timers, nor start or end on other timers"
+        );
+        let mut report = |list, kind: EncounterItemKind, at: usize, item: &str| {
+            let mut without = boss.clone();
+            without.remove_item(kind, item);
+            if !without.dynamic_timer_conflicts().contains(&id) {
+                out.push(
+                    boss_spot
+                        .item(list, at, kind.as_str(), item)
+                        .error("dynamic-timer", &message),
+                );
+            }
+        };
+        for (i, phase) in in_file.phases.iter().enumerate() {
+            report("phases", EncounterItemKind::Phase, i, &phase.id);
+        }
+        for (i, counter) in in_file.counters.iter().enumerate() {
+            report("counters", EncounterItemKind::Counter, i, &counter.id);
+        }
+        for (i, timer) in in_file.timers.iter().enumerate() {
+            report("timer", EncounterItemKind::Timer, i, &timer.id);
+        }
+    }
+    out
 }
 
 struct BossCheck<'a> {
@@ -97,6 +114,15 @@ impl BossCheck<'_> {
     }
 
     fn entity(&mut self, entity: &EntityDefinition, spot: &Spot) {
+        if entity.ids.is_empty() {
+            let others = self.known.0.into_iter().flat_map(|boss| &boss.entities);
+            let names = others.map(|e| e.name.as_str()).filter(|name| *name != entity.name);
+            let message = format!(
+                "without `ids` it is never found in the fight{}",
+                hint(&entity.name, names)
+            );
+            self.out.push(spot.warning("never-fires", message));
+        }
         for (i, marker) in entity.hp_markers.iter().enumerate() {
             let spot = spot.key("hp_markers").at(i).key("conditions");
             self.known.conditions(&marker.conditions, &spot, &mut self.out);
