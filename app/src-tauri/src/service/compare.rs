@@ -4,11 +4,12 @@
 //! is read from the session in place, so a new live log never pulls a side away.
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use baras_analysis::query::{QueryContext, QueryContextGuard, RecapPull};
-use baras_analysis::storage::FinishedPull;
+use baras_analysis::storage::{FinishedPull, PullFile, encounter_filename};
 use baras_core::history::{DUMMY_GROUP, start_ms};
 use baras_engine::encounter::summary::{ChallengePlayerSummary, FinishedFight};
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
@@ -27,19 +28,36 @@ use super::query::apply_replay_icons;
 use crate::state::{MutexExt, SharedState};
 
 pub struct CompareLog {
-    pub log: PathBuf,
-    pub dir: PathBuf,
-    pub encounters: Vec<FinishedFight>,
+    log: PathBuf,
+    dir: PathBuf,
+    files: FilesByStart,
 }
 
+/// Names of pull files by the `start_ms` of the fight in them
+type FilesByStart = HashMap<i64, OsString>;
+
 impl CompareLog {
-    fn pull(&self, start_ms: i64) -> Option<(&FinishedFight, PathBuf)> {
-        let summary = find_pull(&self.encounters, start_ms)?;
-        let parquet = self
-            .dir
-            .join(baras_analysis::storage::encounter_filename(summary.encounter_id as u32));
-        parquet.exists().then_some((summary, parquet))
+    fn file(&self, start_ms: i64) -> Option<PathBuf> {
+        let path = self.dir.join(self.files.get(&start_ms)?);
+        path.exists().then_some(path)
     }
+}
+
+fn files_by_start(dir: &Path) -> std::io::Result<FilesByStart> {
+    let mut names: Vec<OsString> = std::fs::read_dir(dir)?.flatten().map(|e| e.file_name()).collect();
+    names.sort();
+    let mut files = FilesByStart::new();
+    for name in names {
+        match PullFile::open(&dir.join(&name)) {
+            Ok(pull) => {
+                if let Some(fight) = pull.fight {
+                    files.entry(start_ms(&fight)).or_insert(name);
+                }
+            }
+            Err(e) => warn!(error = %e, "Left a pull out of Compare"),
+        }
+    }
+    Ok(files)
 }
 
 /// Older ones are removed. Never reused: on Windows a parquet a query still has open can't
@@ -109,8 +127,9 @@ async fn clear_side(shared: &SharedState, side: Side) {
 
 struct OpenLog {
     dir: PathBuf,
-    encounters: Vec<FinishedFight>,
-    /// The wanted pull, while its file is not written
+    /// Number of the wanted pull's file
+    file: Option<u32>,
+    /// The pull itself, while its file is not written
     unwritten: Option<Arc<FinishedPull>>,
 }
 
@@ -133,11 +152,15 @@ impl ServiceHandle {
             return Err("Superseded by a newer pick".into());
         }
         let slot = &self.shared.compare_logs[side as usize];
-        let held_log = slot.locked().as_ref().filter(|c| c.log == log).map(|c| c.dir.clone());
+        let held_log = slot
+            .locked()
+            .as_ref()
+            .filter(|c| c.log == log)
+            .map(|c| (c.dir.clone(), c.files.clone()));
         if slot
             .locked()
             .as_ref()
-            .is_some_and(|c| c.log == log && c.pull(start_ms).is_some())
+            .is_some_and(|c| c.log == log && c.file(start_ms).is_some())
         {
             return Ok(());
         }
@@ -146,25 +169,24 @@ impl ServiceHandle {
             .map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
         if let Some(open) = open {
-            let encounters = open.encounters;
-            let summary = find_pull(&encounters, start_ms).ok_or("Pull not found in its log")?;
-            let name = baras_analysis::storage::encounter_filename(summary.encounter_id as u32);
+            let name = encounter_filename(open.file.ok_or("Pull not found in its log")?);
             // Pulls of the same open log gather in one dir; another log starts a fresh one
-            let dir = match held_log {
-                Some(dir) => dir,
+            let (dir, mut files) = match held_log {
+                Some(held) => held,
                 None => {
                     clear_side(&self.shared, side).await;
-                    next_subdir(&root).map_err(|e| e.to_string())?
+                    (next_subdir(&root).map_err(|e| e.to_string())?, FilesByStart::new())
                 }
             };
             match open.unwritten {
                 Some(pull) => pull.write(&dir).map_err(|e| e.to_string())?,
                 None => link_file(&open.dir.join(&name), &dir.join(&name)).map_err(|e| e.to_string())?,
             }
+            files.insert(start_ms, name.into());
             *slot.locked() = Some(CompareLog {
                 log: log.to_path_buf(),
                 dir,
-                encounters,
+                files,
             });
             return Ok(());
         }
@@ -174,11 +196,11 @@ impl ServiceHandle {
         let parsed = self.shared.compare_logs[side.other() as usize]
             .locked()
             .as_ref()
-            .filter(|c| c.log == log && c.pull(start_ms).is_some())
-            .map(|c| (c.dir.clone(), c.encounters.clone()));
+            .filter(|c| c.log == log && c.file(start_ms).is_some())
+            .map(|c| (c.dir.clone(), c.files.clone()));
         let shared = match parsed {
-            Some((from, encounters)) => match share_files(&from, &dir) {
-                Ok(()) => Some(encounters),
+            Some((from, files)) => match share_files(&from, &dir) {
+                Ok(()) => Some(files),
                 Err(e) => {
                     warn!(error = %e, "Failed to share the other side's compare parse");
                     // A fresh dir: the worker never writes over a partial share
@@ -188,19 +210,18 @@ impl ServiceHandle {
             },
             None => None,
         };
-        let encounters = match shared {
-            Some(encounters) => encounters,
+        let files = match shared {
+            Some(files) => files,
             None => {
                 let definitions_dir = crate::paths::bundled_encounters_dir(&self.app_handle);
-                history::run_worker(log, "compare", &dir, definitions_dir.as_deref())
-                    .await?
-                    .encounters
+                history::run_worker(log, "compare", &dir, definitions_dir.as_deref()).await?;
+                files_by_start(&dir).map_err(|e| e.to_string())?
             }
         };
         *slot.locked() = Some(CompareLog {
             log: log.to_path_buf(),
             dir,
-            encounters,
+            files,
         });
         Ok(())
     }
@@ -212,11 +233,6 @@ const BUCKET_MS: i64 = 2000;
 struct Located<'a> {
     ctx: &'a QueryContext,
     parquet: PathBuf,
-    summary: FinishedFight,
-}
-
-fn find_pull(encounters: &[FinishedFight], start: i64) -> Option<&FinishedFight> {
-    encounters.iter().find(|fight| start_ms(fight) == start)
 }
 
 impl ServiceHandle {
@@ -350,37 +366,33 @@ impl ServiceHandle {
 
     async fn locate(&self, side: &CompareSide, which: Side) -> Result<Located<'_>, String> {
         let log = Path::new(&side.log);
-        let open = {
-            let session_guard = self.shared.session.read().await;
-            match session_guard.as_ref() {
-                Some(session) => {
-                    let session = session.read().await;
-                    if session.path() == log {
-                        let encounters = session.fights().to_vec();
-                        let unwritten = find_pull(&encounters, side.start_ms)
-                            .and_then(|pull| session.unwritten_pull(pull.encounter_id as u32));
-                        Some(OpenLog {
-                            dir: session.encounters_dir().to_path_buf(),
-                            encounters,
-                            unwritten,
-                        })
-                    } else {
-                        None
-                    }
+        let open = self
+            .shared
+            .read_session(|session| {
+                if session.path() != log {
+                    return None;
                 }
-                None => None,
-            }
-        };
+                let mut fights = session.fights().iter();
+                let file = fights
+                    .find(|fight| start_ms(fight) == side.start_ms)
+                    .map(|fight| fight.encounter_id as u32);
+                Some(OpenLog {
+                    dir: session.encounters_dir().to_path_buf(),
+                    file,
+                    unwritten: file.and_then(|file| session.unwritten_pull(file)),
+                })
+            })
+            .await
+            .flatten();
         self.ensure_compare_pull(which, log, side.start_ms, open).await?;
         let store = self.shared.compare_logs[which as usize].locked();
-        let (summary, parquet) = store
+        let parquet = store
             .as_ref()
-            .and_then(|c| c.pull(side.start_ms))
+            .and_then(|c| c.file(side.start_ms))
             .ok_or("Pull not found in its log")?;
         Ok(Located {
             ctx: &self.shared.compare_query_contexts[which as usize],
             parquet,
-            summary: summary.clone(),
         })
     }
 
@@ -398,7 +410,7 @@ impl ServiceHandle {
         let ta = ga.query().encounter_timeline().await.map_err(load("A"))?;
         let tb = gb.query().encounter_timeline().await.map_err(load("B"))?;
         let (wa, wb) = compare_windows(&cut, &ta, &tb);
-        let (da, db) = tokio::join!(side_data(&ga, ta, wa, &la.summary), side_data(&gb, tb, wb, &lb.summary));
+        let (da, db) = tokio::join!(side_data(&ga, ta, wa), side_data(&gb, tb, wb));
         Ok(CompareData {
             a: da.map_err(load("A"))?,
             b: db.map_err(load("B"))?,
@@ -446,37 +458,31 @@ impl ServiceHandle {
         };
         let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
         let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
-        let (ra, rb) = {
+        let (mut ra, mut rb, boss) = {
             let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
             let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
             let (qa, qb) = (ga.query(), gb.query());
-            tokio::join!(qa.replay(), qb.replay())
+            let (ra, rb) = tokio::join!(qa.replay(), qb.replay());
+            let (mut ra, mut rb) = (ra.map_err(load("A"))?, rb.map_err(load("B"))?);
+            let fight = fight_of(&ga).map_err(load("A"))?;
+            apply_replay_icons(&mut ra, fight);
+            apply_replay_icons(&mut rb, fight_of(&gb).map_err(load("B"))?);
+            let boss = fight.boss_name.clone().map(|name| (fight.area_id, name));
+            (ra, rb, boss)
         };
-        let (mut ra, mut rb) = (ra.map_err(load("A"))?, rb.map_err(load("B"))?);
         // The definition's bosses too, as the Replay tab marks them; both pulls are the same boss
-        let boss_ids: Vec<i64> = {
-            let session_guard = self.shared.session.read().await;
-            match session_guard.as_ref() {
-                Some(session) => {
-                    let session = session.read().await;
-                    la.summary
-                        .boss_name
-                        .as_ref()
-                        .and_then(|name| {
-                            session
-                                .load_area_definitions(la.summary.area_id)?
-                                .bosses
-                                .into_iter()
-                                .find(|b| &b.name == name)
-                        })
-                        .map(|boss| boss.boss_npc_ids().collect())
-                        .unwrap_or_default()
-                }
-                None => Vec::new(),
-            }
-        };
-        for (data, summary) in [(&mut ra, &la.summary), (&mut rb, &lb.summary)] {
-            apply_replay_icons(data, summary);
+        let boss_ids: Vec<i64> = self
+            .shared
+            .read_session(|session| {
+                let (area_id, name) = boss?;
+                let mut bosses = session.load_area_definitions(area_id)?.bosses.into_iter();
+                let boss = bosses.find(|boss| boss.name == name)?;
+                Some(boss.boss_npc_ids().collect())
+            })
+            .await
+            .flatten()
+            .unwrap_or_default();
+        for data in [&mut ra, &mut rb] {
             for entity in data.entities.iter_mut().filter(|e| e.kind == ReplayEntityKind::Npc) {
                 entity.is_boss |= boss_ids.contains(&entity.class_id);
             }
@@ -486,6 +492,10 @@ impl ServiceHandle {
         }
         Ok(CompareReplay { a: ra, b: rb })
     }
+}
+
+fn fight_of<'a>(guard: &'a QueryContextGuard<'_>) -> Result<&'a FinishedFight, String> {
+    guard.fight().ok_or_else(|| "The pull has no summary".to_string())
 }
 
 async fn running_lines(
@@ -560,9 +570,9 @@ async fn side_data(
     guard: &QueryContextGuard<'_>,
     timeline: EncounterTimeline,
     window: Option<TimeRange>,
-    summary: &FinishedFight,
 ) -> Result<CompareSideData, String> {
     let q = guard.query();
+    let summary = fight_of(guard)?;
     // The whole pull's deaths: the strips draw the whole pull, dimmed outside the window
     let mut deaths = in_pull(q.query_player_deaths(false).await?, timeline.duration_secs);
     let Some(w) = window else {
