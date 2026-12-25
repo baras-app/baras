@@ -16,6 +16,7 @@ mod game_time;
 mod intern;
 pub mod live;
 pub mod log;
+mod patch;
 pub mod serde_defaults;
 mod session;
 mod shown_path;

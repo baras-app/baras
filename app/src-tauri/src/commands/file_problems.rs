@@ -1,8 +1,9 @@
 //! What is wrong with the player's files, for the screens where they edit them
 
 use baras_core::paths::{user_effects_file, user_encounters_dir};
-use baras_engine::dsl::Problem;
-use baras_engine::{DefinitionsError, Effects, Encounters};
+use baras_engine::check::check_path;
+use baras_engine::dsl::{Level, Problem};
+use baras_engine::{DefinitionsError, Effects};
 use baras_types::DefinitionProblem;
 use tauri::AppHandle;
 
@@ -44,23 +45,24 @@ fn whole_failure(error: &DefinitionsError) -> DefinitionProblem {
     }
 }
 
+/// What a player can act on: a warning says that something is old or odd, not that it does nothing
+fn is_shown(problem: &Problem) -> bool {
+    problem.level == Level::Error || ["unknown-field", "ignored-field", "never-fires"].contains(&problem.code)
+}
+
 /// Read anew each time, so a file fixed by hand is seen without a restart
 #[tauri::command]
 pub async fn get_encounter_problems(app_handle: AppHandle) -> Result<Vec<DefinitionProblem>, String> {
     let bundled = bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
     tauri::async_runtime::spawn_blocking(move || {
-        let encounters =
-            Encounters::folder(bundled).and_then(|encounters| match user_encounters_dir().filter(|dir| dir.is_dir()) {
-                Some(dir) => encounters.and_folder(dir),
-                None => Ok(encounters),
-            });
-        match encounters {
-            Ok(encounters) => encounters.problems().iter().map(shown).collect(),
-            Err(e) => vec![whole_failure(&e)],
-        }
+        let Some(own) = user_encounters_dir().filter(|dir| dir.is_dir()) else {
+            return Ok(Vec::new());
+        };
+        let report = check_path(&own, Some(&bundled)).map_err(|e| e.to_string())?;
+        Ok(report.problems.iter().filter(|p| is_shown(p)).map(shown).collect())
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

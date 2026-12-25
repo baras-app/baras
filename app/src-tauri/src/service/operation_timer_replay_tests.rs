@@ -67,14 +67,14 @@ impl Replay {
 fn replay_clock(log: &Path) -> Option<u64> {
     let bytes = std::fs::read(log).ok()?;
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
-    let index = baras_engine::dsl::build_area_index(&encounters).expect("bundled definitions");
+    let index = baras_engine::dsl::build_area_index(&encounters, None).expect("bundled definitions");
     let session_date = log
         .file_name()
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)
         .map(|(_, at)| at)?;
 
-    let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id, None);
+    let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id);
     let mut engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut replay = Replay::default();
     let parser = LogParser::new(session_date);

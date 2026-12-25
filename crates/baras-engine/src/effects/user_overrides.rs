@@ -15,11 +15,11 @@ use toml::{Table, Value};
 use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition};
 use crate::dsl::rules::refuse_bad_effects;
 use crate::dsl::{DslError, first_version};
+use crate::patch::{self, RESET_KEY};
 
 /// Layout of this file (sparse entries since 2), apart from the language its entries are written in
 pub(crate) const FILE_VERSION: u32 = 2;
 pub(crate) const FILE_NAME: &str = "effects.toml";
-const RESET_KEY: &str = "reset";
 
 #[derive(Debug, Error)]
 pub enum UserEffectsError {
@@ -275,81 +275,22 @@ fn to_table(def: &EffectDefinition) -> Option<Table> {
         .ok()
 }
 
-/// Tables diffed one level down (cleared sub-keys reset as `key.sub`), so the
-/// `audio.enabled` toggle does not pin the bundled sound, offset and countdown
-const NESTED_KEYS: &[&str] = &["audio"];
-
-fn diff_table(user: &Table, base: &Table, prefix: &str, out: &mut Table, reset: &mut Vec<Value>) {
-    for (k, v) in user.iter().filter(|(k, _)| *k != "id") {
-        match (v, base.get(k)) {
-            (Value::Table(sub), Some(Value::Table(base_sub)))
-                if prefix.is_empty() && NESTED_KEYS.contains(&k.as_str()) =>
-            {
-                let mut sub_out = Table::new();
-                diff_table(sub, base_sub, k, &mut sub_out, reset);
-                if !sub_out.is_empty() {
-                    out.insert(k.clone(), Value::Table(sub_out));
-                }
-            }
-            (v, b) if b != Some(v) => {
-                out.insert(k.clone(), v.clone());
-            }
-            _ => {}
-        }
-    }
-    let path = |k: &str| match prefix {
-        "" => k.to_string(),
-        p => format!("{p}.{k}"),
-    };
-    reset.extend(
-        base.keys()
-            .filter(|k| !user.contains_key(*k))
-            .map(|k| Value::String(path(k))),
-    );
-}
-
 fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
-    let (user, base) = (to_table(def)?, to_table(bundled)?);
-    let mut out = Table::new();
-    out.insert("id".into(), Value::String(def.id.clone()));
-    let mut reset = Vec::new();
-    diff_table(&user, &base, "", &mut out, &mut reset);
-    if out.len() == 1 && reset.is_empty() {
+    let changes = patch::diff(&to_table(def)?, &to_table(bundled)?, "id");
+    if changes.is_empty() {
         return None;
     }
+    let mut out = Table::from_iter([("id".to_string(), Value::String(def.id.clone()))]);
+    out.extend(changes);
     // Every bundled override carries `reset` (possibly empty) so it stays
     // recognizable as an override if the bundled effect disappears
-    out.insert(RESET_KEY.into(), Value::Array(reset));
+    out.entry(RESET_KEY).or_insert_with(|| Value::Array(Vec::new()));
     Some(out)
 }
 
 fn merge(entry: &Table, bundled: Option<&EffectDefinition>) -> Result<EffectDefinition, toml::de::Error> {
-    let mut table = bundled.and_then(to_table).unwrap_or_default();
-    if let Some(reset) = entry.get(RESET_KEY).and_then(Value::as_array) {
-        for key in reset.iter().filter_map(Value::as_str) {
-            match key.split_once('.') {
-                Some((k, sub)) => {
-                    if let Some(Value::Table(t)) = table.get_mut(k) {
-                        t.remove(sub);
-                    }
-                }
-                None => {
-                    table.remove(key);
-                }
-            }
-        }
-    }
-    for (k, v) in entry.iter().filter(|(k, _)| *k != RESET_KEY) {
-        match (table.get_mut(k), v) {
-            (Some(Value::Table(base)), Value::Table(sub)) if NESTED_KEYS.contains(&k.as_str()) => {
-                base.extend(sub.clone());
-            }
-            _ => {
-                table.insert(k.clone(), v.clone());
-            }
-        }
-    }
-    Value::Table(table).try_into()
+    let base = bundled.and_then(to_table).unwrap_or_default();
+    Value::Table(patch::merge(entry, base)).try_into()
 }
 
 pub fn eq_ignoring_toggles(a: &EffectDefinition, b: &EffectDefinition) -> bool {

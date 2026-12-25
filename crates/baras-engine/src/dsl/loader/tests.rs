@@ -2,42 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::*;
-use crate::dsl::{BossConfig, BossEncounterDefinition, ChallengeCondition, ChallengeMetric, EntityFilter};
-
-fn load_dynamic_boss(name: &str, phase: &str) -> Result<Vec<BossEncounterDefinition>, String> {
-    let path = std::env::temp_dir().join(format!("baras_{name}_{}.toml", std::process::id()));
-    let toml = format!(
-        r#"
-[[boss]]
-id = "b"
-name = "B"
-area_name = "A"
-
-[[boss.timer]]
-id = "t"
-name = "T"
-trigger = {{ type = "combat_start" }}
-duration_secs = 30.0
-wait_for_ability = [1]
-{phase}"#
-    );
-    fs::write(&path, toml).unwrap();
-    let result = load_bosses_from_file(&path);
-    let _ = fs::remove_file(&path);
-    result
-}
-
-#[test]
-fn dynamic_timer_feeding_a_phase_is_rejected() {
-    let phase = r#"
-[[boss.phase]]
-id = "p2"
-name = "P2"
-trigger = { type = "timer_expires", timer_id = "t" }
-"#;
-    let err = load_dynamic_boss("dyn_phase", phase).unwrap_err();
-    assert!(err.contains("wait_for_ability"), "{err}");
-}
+use crate::dsl::{BossConfig, ChallengeCondition, ChallengeMetric, EntityFilter};
 
 #[test]
 fn removed_ability_queue_fields_still_load() {
@@ -85,12 +50,6 @@ display_target = "ability_queue"
     assert!(timers[0].display_targets.is_empty());
     assert_eq!(timers[1].display_targets, [crate::timers::TimerDisplayTarget::TimersA]);
     assert!(timers[2].display_targets.is_empty());
-}
-
-#[test]
-fn dynamic_timer_alone_loads() {
-    let bosses = load_dynamic_boss("dyn_alone", "").unwrap();
-    assert_eq!(bosses[0].timers[0].wait_for_ability, vec![1]);
 }
 
 #[test]
@@ -262,57 +221,6 @@ conditions = [
             matcher: EntityFilter::LocalPlayer
         }
     ));
-}
-
-#[test]
-fn test_area_index_skips_custom_overlay_files() {
-    // Custom overlay files must not be indexed: they'd replace the bundled entry for the area_id,
-    // so load_bosses_with_custom would load the near-empty custom file and lose all bosses.
-    let dir = std::env::temp_dir().join("baras_test_area_index_skip_custom");
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-
-    let bundled = dir.join("r4_anomaly.toml");
-    fs::write(
-        &bundled,
-        r#"
-[area]
-name = "R-4 Anomaly"
-area_id = 833571547775799
-area_type = "operation"
-
-[[boss]]
-id = "ip_cpt"
-name = "IP-CPT"
-
-[[boss.phase]]
-id = "p1"
-name = "Phase 1"
-trigger = { type = "combat_start" }
-"#,
-    )
-    .unwrap();
-
-    let custom = dir.join("r4_anomaly_custom.toml");
-    fs::write(
-        &custom,
-        r#"
-[area]
-name = "R-4 Anomaly"
-area_id = 833571547775799
-area_type = "operation"
-"#,
-    )
-    .unwrap();
-
-    let index = build_area_index(&dir).unwrap();
-
-    assert_eq!(index.len(), 1);
-    let entry = index.get(&833571547775799).unwrap();
-
-    assert_eq!(entry.file_path, bundled);
-
-    let _ = fs::remove_dir_all(&dir);
 }
 
 /// The runtime loaders log and skip a file that fails to parse, so a

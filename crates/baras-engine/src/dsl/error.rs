@@ -8,11 +8,6 @@ pub enum DslError {
     #[error(transparent)]
     Parse(#[from] toml::de::Error),
 
-    #[error(
-        "timer '{timer}' of boss '{boss}' uses wait_for_ability: it may not drive phases, counters, conditions or other timers, nor start or end on other timers"
-    )]
-    DynamicTimerFeedsState { boss: String, timer: String },
-
     #[error("{item}: {field} = {value} {reason}")]
     BadNumber {
         item: String,
@@ -23,4 +18,14 @@ pub enum DslError {
 
     #[error("failed to serialize configuration")]
     Serialize(#[from] toml::ser::Error),
+}
+
+impl DslError {
+    /// Where in `text` it is, when that is known
+    pub(crate) fn line(&self, text: &str) -> Option<usize> {
+        match self {
+            Self::Parse(e) => e.span().map(|span| super::rules::line_of(text, span.start)),
+            _ => None,
+        }
+    }
 }

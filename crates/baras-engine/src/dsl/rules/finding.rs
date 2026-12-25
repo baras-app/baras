@@ -27,6 +27,34 @@ pub(crate) struct Finding {
 }
 
 impl Finding {
+    pub(crate) fn at_offset(self, offset: usize) -> Self {
+        Self {
+            at: At::Offset(offset),
+            ..self
+        }
+    }
+
+    /// A finding about an item checked alone, moved to its boss and row in the file
+    pub(crate) fn placed(mut self, boss: usize, row: usize) -> Self {
+        if let At::Steps(steps) = &mut self.at
+            && let [_, Step::At(b), _, Step::At(r), ..] = steps.as_mut_slice()
+        {
+            (*b, *r) = (boss, row);
+        }
+        self
+    }
+
+    /// `row` gives an item's place in the file from its list and its place there
+    pub(crate) fn moved(mut self, row: impl Fn(&str, usize) -> Option<usize>) -> Self {
+        if let At::Steps(steps) = &mut self.at
+            && let [_, _, Step::Key(list), Step::At(at), ..] = steps.as_mut_slice()
+            && let Some(row) = row(list, *at)
+        {
+            *at = row;
+        }
+        self
+    }
+
     pub(crate) fn into_problem(self, file: &Path, source: Option<&Source>) -> Problem {
         let line = source.and_then(|s| match &self.at {
             At::Steps(steps) => s.find(steps).map(|offset| s.line(offset)),
@@ -52,6 +80,15 @@ pub(crate) struct Spot {
 }
 
 impl Spot {
+    /// The file itself, for a list it holds
+    pub(crate) fn file(list: &'static str) -> Self {
+        Self {
+            item: "file".to_string(),
+            steps: vec![Step::Key(list)],
+            item_depth: 1,
+        }
+    }
+
     pub(crate) fn new(item: &str, list: &'static str, index: usize) -> Self {
         Self {
             item: item.to_string(),

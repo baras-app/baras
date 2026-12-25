@@ -86,10 +86,10 @@ pub fn new_output_dir(out: &Path) -> Result<(), Error> {
 
 /// As the app's, with dynamic timers on
 pub fn definition_loader(definitions: &Path) -> Result<Box<AreaLoader>, Error> {
-    let area_index = build_area_index(&definitions.join("encounters"))?;
     let user_dir = baras_core::paths::user_encounters_dir();
+    let area_index = build_area_index(&definitions.join("encounters"), user_dir.as_deref())?;
     Ok(Box::new(move |area_id: i64| {
-        let mut defs = load_area_definitions(&area_index, area_id, user_dir.as_deref())?;
+        let mut defs = load_area_definitions(&area_index, area_id)?;
         if let Some(path) = baras_core::paths::timer_preferences_file()
             && let Ok(prefs) = TimerPreferences::load(&path)
         {

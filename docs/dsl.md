@@ -21,23 +21,23 @@ Contents: [first example](#your-first-change) · [checking](#check-your-file) ·
 
 This adds a counter, two phases and an alert to Grob'thok in The Dread Fortress. BARAS ships that boss in
 `definitions/encounters/operations/the_dread_fortress.toml`. You don't edit that file. You write a small file of your own
-that is merged on top.
+that lies on top.
 
-**1. Create the file.** The name must be the bundled file's name plus `_custom`:
-
-```text
-bundled:  definitions/encounters/operations/the_dread_fortress.toml
-yours:    <user folder>/operations/the_dread_fortress_custom.toml
-```
+**1. Create the file** in your user folder, with any name you like. Its `[area]` says what it is about.
 
 For the app, the user folder is `~/.config/baras/definitions/encounters/` on Linux and
 `%APPDATA%\baras\definitions\encounters\` on Windows. For `baras-cli` it is the folder you pass with
-`--user-definitions`. If you already have this file, the app's Encounter Builder wrote it: add to it.
+`--user-definitions`. A file such as `the_dread_fortress_custom.toml` there holds what you changed in the app's Encounter
+Builder. You can add to it or make another file beside it.
 
 **2. Add this:**
 
 ```toml
 version = 1
+
+[area]
+name = "The Dread Fortress"
+area_id = 137438993402
 
 [[boss]]
 id = "grobthok"
@@ -76,28 +76,30 @@ alert_text = "Pipe Smash"
 - The alert fires when the counter changes, but only in Second Half.
 - The ability id comes from the bundled file. **Never guess an id.** Copy it from a bundled definition, from the app's
   combat log view with ids turned on, or from a log line, where it is the number in `{ }` after the ability's name.
-- Start your own ids with something of yours, such as `my_`. An id that exists in the bundled file replaces that item.
+- Start your own ids with something of yours, such as `my_`. An item with an id that exists in the bundled file changes that item.
 
 **4. Check it.** See the next section.
 
 ## Check your file
 
 ```text
-baras-cli check the_dread_fortress_custom.toml --definitions definitions
+baras-cli check my_grobthok.toml --definitions definitions
 ```
 
 Many mistakes don't stop a file from loading. A misspelled field is skipped, and a trigger in the wrong place never fires.
 `check` finds them. It prints one line per problem, as `file:line: level[code] item: message`:
 
 - fields that don't exist, with a suggestion
-- references to a phase, counter or timer that doesn't exist, and ids used twice
+- references to a phase, counter, timer or entity that doesn't exist, in timers, phases, counters, challenges and entities,
+  and ids used twice
 - triggers that do nothing where they are used, and empty lists
-- fields that are ignored in a `_custom` file
+- fields that are ignored in a file for a bundled area
 - numbers of seconds that can't be used: negative, `nan`, `inf` or above 1,000,000,000. Only `adjust_duration_secs` and the
   `value` of `timer_time_remaining` may be negative
 
-For a `_custom` file it also says what was merged, for example `merged into grobthok: +1 counter`, and warns when the boss
-id is unknown.
+References are looked up in everything the boss has with all files read, so yours may point at bundled items. For a bundled
+boss it also says what your file changes, for example `merged into grobthok: +1 counter`. The app runs the same check on your
+files and shows what it finds in the Encounter Builder.
 
 `check` does not read a log, so it cannot say whether an item ever fires. Try your file on one:
 
@@ -130,42 +132,48 @@ version = 1
 
 ### Encounters
 
-A file named `<bundled name>_custom.toml` is merged into the bundled file. The engine looks in the user folder's
-subfolder of the same name as the bundled one (`operations/`, `flashpoints/`, `uprisings/`, `other/`), then in the user
-folder itself, then in its other subfolders. It uses the first match. Code: `crates/baras-engine/src/dsl/loader/load.rs`.
+Your files lie on top of the bundled ones and change only what they name. Nothing you write hides the rest of a bundled
+area, boss or timer, so later fixes to it still reach you.
+
+A file belongs to the area whose `area_id` it has. Its name and subfolder don't matter, and an area can have several files.
+They are read in path order, and where two change one field the later one counts. Older files of the app have no `[area]`:
+one named `<bundled name>_custom.toml` is still found by that name. Code: `crates/baras-engine/src/dsl/layers.rs`.
 
 | In your file | What happens |
 | --- | --- |
-| A boss id that exists | Merged into that boss |
-| A boss id that does not exist | Added as a new boss. A typo in the id does this too |
-| Timer, counter, phase or challenge with an id that exists | **Replaces it completely** |
-| The same with a new id | Added after the bundled ones |
-| Entity with a name that exists | Replaces that entity completely, but without `is_kill_target` it keeps the bundled value |
-| `maps` | Replaces the whole list |
-| `notes` | Replaces the notes |
-| `enabled = false` | Turns the boss off. `true` cannot turn a bundled boss back on |
-| `is_final_boss`, `is_optional_boss` | Only `true` has an effect |
-| Any other field of the boss, and `[area]` | Ignored, with no message |
+| A boss id that exists | Changes that boss |
+| A new boss id, with a `name` | Added as a new boss |
+| A new boss id without a `name` | Skipped, as it is most likely a typo |
+| Timer, counter, phase, challenge or entity that exists | Changes only the fields you name |
+| A new one | Added after the bundled ones. It must be complete |
+| Any other field of the boss, such as `notes` or `enabled` | Changes that field |
+| The `name` of a bundled boss, and the rules in `[area]` | Ignored. History and preferences are kept under the name |
 
-Replacing is not merging: a field you leave out goes back to its default, not to the bundled value. To change one number in
-a bundled timer, copy the whole timer. That also means later fixes to it don't reach you. For colors, sounds, text and
-which overlay a timer uses, set them in the app instead. It stores those apart from the definition.
+An entity is known by its `name`, everything else by its `id`. This makes one bundled timer shorter and takes its
+`cancel_trigger` away:
 
-If your file cannot be read, or one of its numbers can't be used, all of it is skipped and the bundled definitions are used
-alone. The app's encounter and effect editors show what was skipped and why. In Rust, that is `Encounters::problems()` and
-`Effects::problems()`.
+```toml
+[[boss.timer]]
+id = "some_bundled_timer"
+duration_secs = 14.0
+reset = ["cancel_trigger"]
+```
 
-A file for an area BARAS doesn't have needs no `_custom`. Give it an `[area]` with the `area_id`. Only one file per `area_id` is
-used: the last one in path order, which `problems()` reports. In the app that is yours, so a file with a bundled area's id and
-no `_custom` in its name replaces the whole area.
+- To clear a bundled field, list it in `reset`. In `audio` it is `reset = ["audio.file"]`.
+- `audio` is merged field by field. Every other field is replaced whole, lists included.
+
+Colors, sounds, text and which overlay a timer uses are better set in the app. It stores those apart from the definition.
+
+An entry with a mistake is skipped alone: a bundled timer then runs as it comes, and the rest of your file still counts. Only
+a file that isn't valid TOML is skipped whole. The app's editors show what was skipped and why, and saving in the app keeps
+such entries in the file. In Rust, that is `Encounters::problems()` and `Effects::problems()`.
+
+For an area BARAS doesn't have, a file works the same way: give it an `[area]` with the `area_id`.
 
 ### Effects
 
 In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with `version = 2` at the top. An entry whose
-`id` is a bundled effect changes only the fields it names. This is different from encounters. Two rules:
-
-- To clear a bundled field, list it: `reset = ["color", "audio.file"]`.
-- `audio` is merged field by field. Every other field is replaced whole, lists included.
+`id` is a bundled effect changes only the fields it names, with `reset` to clear one, as in encounters.
 
 An entry with a new id is a complete effect of your own. If the file has a mistake, none of it is used until you fix it. BARAS
 shows the error and does not change the file. An entry with a mistake in one of its fields is skipped alone.
@@ -529,8 +537,8 @@ Timers run only in combat and all of them stop when the fight ends. So `combat_s
 It needs a boss model file (`*.model.json`) beside the encounter file. Without one, the timer runs for `duration_secs`.
 
 - The trigger is still needed. A prediction never starts a bar.
-- A dynamic timer cannot start, end or be read by a phase, counter, condition or other timer. A file that breaks this
-  rule is refused as a whole. If your `_custom` file links something to a bundled dynamic timer, that timer becomes a fixed one.
+- A dynamic timer cannot start, end or be read by a phase, counter, condition or other timer. One that is linked
+  like that runs as a fixed timer, also when it is a bundled one and the link is yours.
 - `hold_on_near_tie = true` never moves the bar earlier when another ability is about as likely to come first.
 
 Model files ship with BARAS and are open source, but their format is **not a public interface**. It can change in any
@@ -688,17 +696,15 @@ The file loads, no error is shown, and it doesn't work.
 2. **A misspelled field.** Unknown fields are ignored. `duration = 30` gives a timer with no length.
 3. **A trigger where it does nothing.** Check [the table](#where-each-trigger-works).
 4. **An empty list.** In some triggers it means "anything", in others "never".
-5. **A typo in a boss id in a `_custom` file.** You added a new boss that no NPC belongs to.
-6. **Changing one field of a bundled timer in a `_custom` file.** The rest went back to defaults.
-7. **A `victory_trigger` in a `_custom` file.** Ignored, like most fields of the boss itself.
-8. **The wrong file name.** `dread_fortress_custom.toml` matches no bundled file.
-9. **A phase that starts on a cast.** It works in your log and not for the players who don't log that boss.
-10. **An `end_trigger` used to leave a phase.** The phase stays active until another starts.
-11. **Ability names in another language.** They match nothing.
-12. **Missing NPC ids.** The boss works in veteran and not in master, because master uses another id.
-13. **`enabled = false` to hide a bar.** It stops the timer, and everything waiting for it. To only hide it, use
+5. **A typo in an id you refer to.** What waits for that phase, counter or timer never happens.
+6. **A typo in the id of a bundled timer you want to change.** With all its fields there, you added a second timer.
+7. **A phase that starts on a cast.** It works in your log and not for the players who don't log that boss.
+8. **An `end_trigger` used to leave a phase.** The phase stays active until another starts.
+9. **Ability names in another language.** They match nothing.
+10. **Missing NPC ids.** The boss works in veteran and not in master, because master uses another id.
+11. **`enabled = false` to hide a bar.** It stops the timer, and everything waiting for it. To only hide it, use
     `display_targets = []`.
-14. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
+12. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
     fields. Nothing reads them.
 
 `baras-cli check` finds most of these. For the rest, try the file on a log and look at what fired.

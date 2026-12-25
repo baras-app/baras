@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use chrono::{NaiveDate, NaiveTime};
 use clap::Args;
 
-use baras_engine::dsl::{LoadedBoss, load_bosses_with_custom};
+use baras_engine::dsl::{LoadedBoss, load_bosses_from_file};
 use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_engine::timers::TimerPreferences;
 use baras_types::TimerDisplay;
@@ -45,7 +45,7 @@ pub struct ReplayCheckArgs {
 }
 
 pub fn run(args: ReplayCheckArgs) -> Result<(), Error> {
-    let mut bosses = load_bosses_with_custom(&args.definition, None)?;
+    let mut bosses = load_bosses_from_file(&args.definition)?;
     if args.audio {
         for timer in bosses.iter_mut().flat_map(|b| &mut b.timers) {
             timer.audio.enabled = true;

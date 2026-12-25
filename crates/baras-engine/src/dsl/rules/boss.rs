@@ -19,7 +19,7 @@ pub(crate) fn validate_boss(def: &BossEncounterDefinition, file: &Path) -> Vec<P
         .collect()
 }
 
-/// `known` is the boss its ids refer to: itself, or for an overlay the merged one
+/// `known` is the boss its ids refer to: the one all files of its area make together
 pub(crate) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Known) -> Vec<Finding> {
     let mut check = BossCheck { known, out: Vec::new() };
     let spot = Spot::new(&boss.id, "boss", index);
@@ -43,16 +43,25 @@ pub(crate) fn check_boss(boss: &BossEncounterDefinition, index: usize, known: Kn
     check.out
 }
 
-/// Left to the loader for a loaded boss: it refuses the file, or fixes the timer when an overlay caused it
-pub(crate) fn dynamic_timers(boss: &BossEncounterDefinition, index: usize) -> Vec<Finding> {
+/// `in_file` holds what the file under check names of `boss`. The timer manager makes such a timer a fixed one
+pub(crate) fn dynamic_timers(
+    boss: &BossEncounterDefinition,
+    in_file: &BossEncounterDefinition,
+    index: usize,
+) -> Vec<Finding> {
     let spot = Spot::new(&boss.id, "boss", index);
     let conflicts = boss.dynamic_timer_conflicts().into_iter();
     conflicts
         .map(|id| {
-            let index = boss.timers.iter().position(|t| t.id == id).unwrap_or_default();
-            let message = "`wait_for_ability` may not drive phases, counters, conditions or other timers, nor start or \
-                           end on other timers. The whole file is refused";
-            spot.item("timer", index, "timer", id).error("dynamic-timer", message)
+            let spot = match in_file.timers.iter().position(|t| t.id == id) {
+                Some(index) => spot.item("timer", index, "timer", id),
+                None => spot.clone(),
+            };
+            let message = format!(
+                "`{id}` runs as a fixed timer: with `wait_for_ability` it may not drive phases, counters, conditions or \
+                 other timers, nor start or end on other timers"
+            );
+            spot.error("dynamic-timer", message)
         })
         .collect()
 }

@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::loader::index_file;
+use super::loader::add_to_index;
 use super::{AreaIndex, Problem};
 
 // `BUNDLED_DEFINITIONS: &[(&str, &str)]`: path below definitions/, text
@@ -20,13 +20,11 @@ pub(super) fn text(path: &Path) -> Option<&'static str> {
 
 pub(crate) fn area_index() -> AreaIndex {
     let mut index = AreaIndex::new();
-    let mut problems = Vec::new();
-    for (name, _) in BUNDLED_DEFINITIONS {
-        if name.starts_with("encounters/") && name.ends_with(".toml") {
-            index_file(PathBuf::from(ROOT).join(name), &mut index, &mut problems);
-        }
-    }
-    problems.iter().for_each(Problem::log);
+    let files = BUNDLED_DEFINITIONS
+        .iter()
+        .filter(|(name, _)| name.starts_with("encounters/") && name.ends_with(".toml"))
+        .map(|(name, _)| PathBuf::from(ROOT).join(name));
+    add_to_index(&mut index, files, false).iter().for_each(Problem::log);
     index
 }
 

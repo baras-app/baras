@@ -238,11 +238,14 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
     let mut import_toml_content = use_signal(String::new);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
-    let check_files = move || async move {
-        let found = api::get_encounter_problems().await;
-        problems.set(found);
-    };
-    use_future(check_files);
+    // Every save shows up in one of the two
+    use_effect(move || {
+        let _ = (areas.read(), bosses.read());
+        spawn(async move {
+            let found = api::get_encounter_problems().await;
+            problems.set(found);
+        });
+    });
 
     use_effect(move || {
         spawn(async move {
@@ -368,7 +371,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                         areas.set(a);
                     }
                     toast.show("Area deleted", ToastSeverity::Success);
-                    check_files().await;
                 }
                 Err(e) => toast.show(e, ToastSeverity::Normal),
             }
@@ -540,7 +542,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                     areas.set(a);
                                 }
                                 toast.show("Area created", ToastSeverity::Success);
-                                check_files().await;
                             }
                             Err(e) => {
                                 toast.show(e, ToastSeverity::Normal);
@@ -571,7 +572,6 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                     areas.set(a);
                                 }
                                 toast.show("Import successful", ToastSeverity::Success);
-                                check_files().await;
                             }
                             Err(e) => toast.show(e, ToastSeverity::Normal),
                         }

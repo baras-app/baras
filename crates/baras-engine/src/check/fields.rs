@@ -374,6 +374,7 @@ static SHIELDS: Shape = Shape::List(&SHIELD);
 static ENTITIES: Shape = Shape::Items(
     "entity",
     &[
+        f("reset", &LEAF),
         f("name", &LEAF),
         f("ids", &LEAF),
         f("is_boss", &LEAF),
@@ -391,6 +392,7 @@ static ENTITIES: Shape = Shape::Items(
 static PHASES: Shape = Shape::Items(
     "phase",
     &[
+        f("reset", &LEAF),
         f("id", &LEAF),
         f("name", &LEAF),
         f("enabled", &LEAF),
@@ -415,6 +417,7 @@ static EFFECT_STACKS: Shape = Shape::Table(&[
 static COUNTERS: Shape = Shape::Items(
     "counter",
     &[
+        f("reset", &LEAF),
         f("id", &LEAF),
         f("name", &LEAF),
         f("enabled", &LEAF),
@@ -433,6 +436,7 @@ static COUNTERS: Shape = Shape::Items(
 static CHALLENGES: Shape = Shape::Items(
     "challenge",
     &[
+        f("reset", &LEAF),
         f("id", &LEAF),
         f("name", &LEAF),
         f("display_text", &LEAF),
@@ -452,6 +456,7 @@ static CHALLENGES: Shape = Shape::Items(
 static TIMERS: Shape = Shape::Items(
     "timer",
     &[
+        f("reset", &LEAF),
         f("id", &LEAF),
         f("name", &LEAF),
         f("display_text", &LEAF),
@@ -490,7 +495,8 @@ static TIMERS: Shape = Shape::Items(
     ],
 );
 
-pub(super) static BOSS: &[Field] = &[
+static BOSS: &[Field] = &[
+    f("reset", &LEAF),
     f("id", &LEAF),
     f("name", &LEAF),
     f("enabled", &LEAF),

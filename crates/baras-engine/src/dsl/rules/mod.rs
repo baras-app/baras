@@ -12,10 +12,10 @@ mod trigger;
 
 pub(crate) use boss::{check_boss, dynamic_timers, repeated, validate_boss};
 pub(crate) use finding::{At, Finding, Spot};
-pub(crate) use numbers::{in_boss, in_effect, refuse_bad_bosses, refuse_bad_effects};
+pub(crate) use numbers::{BadNumber, in_boss, in_effect, refuse_bad_bosses, refuse_bad_effects};
 pub(crate) use place::Place;
 pub use problem::{Level, Problem};
 pub(crate) use reference::Known;
-pub(crate) use source::{Source, line_of};
+pub(crate) use source::{Source, line_of, other_name};
 pub(crate) use suggest::hint;
 pub(crate) use trigger::TriggerCheck;

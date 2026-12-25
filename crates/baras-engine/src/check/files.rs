@@ -1,5 +1,5 @@
 use crate::shown;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -8,19 +8,19 @@ use toml::de::DeTable;
 use super::CheckReport;
 use super::effects::check_effect;
 use super::fields::EFFECT_FILE;
-use super::overlay::base_name;
 use super::shape::check_shape;
+use crate::dsl::loader::{add_to_index, is_retired_copy, toml_files};
 use crate::dsl::rules::{Finding, Source, Spot, hint, in_effect, line_of, repeated};
-use crate::dsl::{AreaIndex, DslError, Level, Problem, index_areas, newer_version, toml_files};
+use crate::dsl::{AreaIndex, DslError, Level, Problem, newer_version};
 use crate::effects::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_unchecked, user_overrides};
 
 /// The files under check and what the ones before them defined
 pub(super) struct Files {
     pub report: CheckReport,
     pub checked: Vec<PathBuf>,
-    pub bundled: Vec<PathBuf>,
-    pub bundled_areas: AreaIndex,
-    pub areas: HashMap<i64, PathBuf>,
+    /// The bundled areas with the files under check on top
+    pub index: AreaIndex,
+    pub has_bundled: bool,
     bundled_effects: Option<DefinitionSet>,
     effects: HashMap<String, PathBuf>,
 }
@@ -29,26 +29,34 @@ impl Files {
     pub(super) fn new(path: &Path, bundled: Option<&Path>) -> io::Result<Self> {
         let mut checked = Vec::new();
         match std::fs::metadata(path)?.is_dir() {
-            true => toml_files(path, &mut checked)?,
+            true => {
+                toml_files(path, &mut checked)?;
+                checked.retain(|file| !is_retired_copy(file));
+            }
             false => checked.push(path.to_path_buf()),
         }
+        let mut index = AreaIndex::new();
         let mut bundled_files = Vec::new();
-        let mut bundled_areas = AreaIndex::new();
         let mut bundled_effects = None;
         if let Some(dir) = bundled {
             toml_files(dir, &mut bundled_files)?;
-            bundled_areas = index_areas(dir).map(|(index, _)| index).unwrap_or_default();
+            add_to_index(&mut index, bundled_files.clone(), false);
             let effects = Some(dir.join("effects")).filter(|d| d.is_dir());
             let mut set = DefinitionSet::new();
             set.add_from_dir(effects.as_deref().unwrap_or(dir));
             bundled_effects = Some(set);
         }
+        // The bundled files themselves can be under check
+        let known: HashSet<PathBuf> = bundled_files.iter().filter_map(|f| f.canonicalize().ok()).collect();
+        let own = checked
+            .iter()
+            .filter(|f| f.canonicalize().is_ok_and(|f| !known.contains(&f)));
+        add_to_index(&mut index, own.cloned(), true);
         Ok(Self {
             report: CheckReport::default(),
             checked,
-            bundled: bundled_files,
-            bundled_areas,
-            areas: HashMap::new(),
+            index,
+            has_bundled: bundled.is_some(),
             bundled_effects,
             effects: HashMap::new(),
         })
@@ -211,7 +219,7 @@ fn duplicate_effects(effects: &[EffectDefinition]) -> Vec<Finding> {
 }
 
 fn is_effect_file(path: &Path, root: &DeTable) -> bool {
-    if root.contains_key("boss") || root.contains_key("area") || base_name(path).is_some() {
+    if root.contains_key("boss") || root.contains_key("area") {
         return false;
     }
     root.iter().any(|(key, _)| key.get_ref().starts_with("effect"))

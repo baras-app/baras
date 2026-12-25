@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::definitions_hash::DefinitionsHash;
-use crate::dsl::{AreaDefinitions, AreaIndex, DslError, index_areas, load_area_definitions, skipped_overlays};
-use crate::dsl::{Level, Problem};
+use crate::dsl::loader::{add_to_index, definition_files};
+use crate::dsl::{AreaDefinitions, AreaIndex, DslError, Layers, Level, Problem, load_area_definitions};
 use crate::effects::{DefinitionSet, UserEffects, parse_effect_definitions, user_overrides};
 use crate::facts::AreaCatalog;
 
@@ -15,8 +15,12 @@ pub type AreaLoader = dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync;
 pub enum DefinitionsError {
     #[error("no definitions folder at {}", .0.display())]
     NoFolder(PathBuf),
-    #[error("{0}")]
-    Unreadable(String),
+    #[error("could not read {}: {source}", crate::shown(.path))]
+    Unreadable {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
     #[error(transparent)]
     Invalid(#[from] DslError),
 }
@@ -100,35 +104,39 @@ impl Encounters {
         }
     }
 
-    /// Your own on top: `<name>_custom.toml` edits the bosses of `<name>.toml`, any other file replaces its area
+    /// Your own on top, matched by the `area_id` of their `[area]`. An entry whose id is already there changes the
+    /// fields it names, any other is added
     pub fn and_folder(self, path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
         self.add_folder(path.into(), true)
     }
 
     fn add_folder(mut self, path: PathBuf, edits: bool) -> Result<Self, DefinitionsError> {
         let path = existing_folder(path)?;
-        let (index, mut problems) = index_areas(&path).map_err(DefinitionsError::Unreadable)?;
+        let unreadable = |source| DefinitionsError::Unreadable {
+            path: path.clone(),
+            source,
+        };
+        let files = definition_files(&path).map_err(unreadable)?;
         if let Some(hash) = &mut self.hash {
             if edits {
                 hash.add("user", b"");
             }
-            hash.add_folder(&path)
-                .map_err(|e| DefinitionsError::Unreadable(format!("could not read {}: {e}", path.display())))?;
+            hash.add_folder(&path).map_err(unreadable)?;
         }
-        self.files.index.extend(index);
-        problems.extend(skipped_overlays(&self.files.index, &path, edits));
-        if edits
-            && let Some(before) = self.files.user_dir.replace(path.clone())
-            && before != path
-        {
-            problems.extend(skipped_overlays(&self.files.index, &before, false));
+        let mut problems = add_to_index(&mut self.files.index, files, edits);
+        if edits {
+            let areas = self.files.index.values();
+            for area in areas.filter(|area| area.edits.iter().any(|file| file.starts_with(&path))) {
+                problems.extend(Layers::read(area.all_files()).problems);
+            }
+            problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
         }
         problems.iter().for_each(Problem::log);
         self.problems.extend(problems);
         Ok(self)
     }
 
-    /// The files in the folders that are not used, or that replace another one, and why
+    /// The files in the folders and the entries of your own that are not used, and why. [`crate::check`] finds more
     pub fn problems(&self) -> &[Problem] {
         &self.problems
     }
@@ -152,7 +160,7 @@ impl Encounters {
     /// The bosses of every area with a definition file, for [`crate::facts::runs`]. Without those of a `loader` or a
     /// single text
     pub fn catalog(&self) -> AreaCatalog {
-        AreaCatalog::of_index(&self.files.index, self.files.user_dir.as_deref())
+        AreaCatalog::of_index(&self.files.index)
     }
 
     pub fn scope(self, scope: TimerScope) -> Self {
@@ -164,7 +172,6 @@ impl Encounters {
 pub(super) struct EncounterFiles {
     texts: HashMap<i64, AreaDefinitions>,
     index: AreaIndex,
-    user_dir: Option<PathBuf>,
     loader: Option<Arc<AreaLoader>>,
 }
 
@@ -187,7 +194,7 @@ impl EncounterFiles {
                 return found;
             }
         }
-        load_area_definitions(&self.index, area_id, self.user_dir.as_deref())
+        load_area_definitions(&self.index, area_id)
     }
 }
 

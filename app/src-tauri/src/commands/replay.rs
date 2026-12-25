@@ -1,7 +1,7 @@
 use base64::Engine;
 use tauri::{AppHandle, State};
 
-use baras_engine::dsl::{AreaIndex, AreaIndexEntry, build_area_index, load_area_config, load_bosses_with_custom};
+use baras_engine::dsl::{AreaIndex, AreaIndexEntry, Layers, build_area_index, load_area_config};
 use baras_engine::game_data::is_pvp_area;
 use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
@@ -92,12 +92,10 @@ pub async fn get_replay_maps(
     };
 
     let user_dir = user_encounters_dir();
-    let entry = [bundled_encounters_dir(&app_handle), user_dir.clone()]
-        .into_iter()
-        .flatten()
-        .find_map(|dir| area_entry(build_area_index(&dir).ok()?, area_id, area_name.as_deref()));
+    let bundled_dir = bundled_encounters_dir(&app_handle).unwrap_or_default();
+    let index = build_area_index(&bundled_dir, user_dir.as_deref()).map_err(|e| e.to_string())?;
+    let entry = area_entry(index, area_id, area_name.as_deref());
     let area_id = entry.as_ref().map_or(area_id, |e| e.area_id);
-    let file = entry.map(|e| e.file_path);
     if allow {
         handle.set_config(|config| config.replay_map_downloads = true).await?;
     }
@@ -108,8 +106,9 @@ pub async fn get_replay_maps(
     };
 
     // The boss's own maps win; otherwise the area's pages it is fought on
-    let boss = match file {
-        Some(file) => load_bosses_with_custom(&file, user_dir.as_deref())?
+    let boss = match entry {
+        Some(area) => Layers::read(area.all_files())
+            .bosses
             .into_iter()
             .find(|b| Some(&b.name) == boss_name.as_ref()),
         None => None,
@@ -227,7 +226,8 @@ mod tests {
         let entry = AreaIndexEntry {
             name: "Dread Palace".into(),
             area_id: 5,
-            file_path: "dp.toml".into(),
+            files: vec!["dp.toml".into()],
+            edits: Vec::new(),
         };
         let index = AreaIndex::from_iter([(5, entry)]);
         assert_eq!(

@@ -1,14 +1,13 @@
 //! What the encounter definitions say about whole areas: the bosses in operation order, which one is final, and the
 //! timed-run rule
 
-use crate::shown;
 use std::path::Path;
 
 use hashbrown::HashMap;
 
 use baras_types::{AreaType, Tier, difficulty_key_matches};
 
-use crate::dsl::{AreaIndex, build_area_index, load_area_config, load_bosses_with_custom};
+use crate::dsl::{AreaIndex, Layers, build_area_index};
 
 #[derive(Debug, Clone)]
 pub struct CatalogBoss {
@@ -99,32 +98,23 @@ pub struct AreaCatalog {
 }
 
 impl AreaCatalog {
-    /// `user_dir` edits and replaces what is in `bundled_dir`, as `Encounters::and_folder` does. A folder that is not
-    /// there is left out
+    /// `user_dir` lies on top of `bundled_dir`, as `Encounters::and_folder` does it. A folder that is not there is
+    /// left out
     pub fn load(bundled_dir: Option<&Path>, user_dir: Option<&Path>) -> Self {
-        let mut index = AreaIndex::new();
-        for dir in [bundled_dir, user_dir].into_iter().flatten().filter(|d| d.exists()) {
-            match build_area_index(dir) {
-                Ok(i) => index.extend(i),
-                Err(e) => tracing::warn!(dir = %shown(dir), error = %e, "Area index failed"),
-            }
-        }
-        Self::of_index(&index, user_dir)
+        let index = build_area_index(bundled_dir.unwrap_or(Path::new("")), user_dir).unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "Area index failed");
+            AreaIndex::new()
+        });
+        Self::of_index(&index)
     }
 
-    pub(crate) fn of_index(index: &AreaIndex, user_dir: Option<&Path>) -> Self {
+    pub(crate) fn of_index(index: &AreaIndex) -> Self {
         let mut areas = HashMap::with_capacity(index.len());
         for (&area_id, entry) in index {
-            let area = match load_area_config(&entry.file_path) {
-                Ok(Some(a)) => a,
-                Ok(None) => continue,
-                Err(e) => {
-                    tracing::warn!(path = %shown(&entry.file_path), error = %e, "Skipping area");
-                    continue;
-                }
-            };
-            let bosses: Vec<CatalogBoss> = load_bosses_with_custom(&entry.file_path, user_dir)
-                .unwrap_or_default()
+            let layers = Layers::read(entry.all_files());
+            let Some(area) = layers.area else { continue };
+            let bosses: Vec<CatalogBoss> = layers
+                .bosses
                 .into_iter()
                 .map(|b| CatalogBoss {
                     name: b.name,

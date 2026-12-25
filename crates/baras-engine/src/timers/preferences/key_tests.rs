@@ -5,7 +5,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::TimerPreferences;
-use crate::dsl::{BossEncounterDefinition, load_bosses_with_paths};
+use crate::dsl::loader::definition_files;
+use crate::dsl::{BossEncounterDefinition, Layers};
 use crate::timers::definition::{BossRef, LoadedTimer};
 
 /// Area id, boss id, timer id and key of every bundled timer on 2026-12-24
@@ -27,9 +28,13 @@ fn keys(boss: &BossEncounterDefinition) -> Vec<(String, String)> {
 fn bundled_timers_keep_their_keys() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
     let mut now = HashMap::new();
-    for found in load_bosses_with_paths(&dir).unwrap() {
-        for (timer, key) in keys(&found.boss) {
-            now.insert((found.boss.area_id, found.boss.id.clone(), timer), key);
+    for boss in definition_files(&dir)
+        .unwrap()
+        .iter()
+        .flat_map(|file| Layers::read([file]).bosses)
+    {
+        for (timer, key) in keys(&boss) {
+            now.insert((boss.area_id, boss.id.clone(), timer), key);
         }
     }
     let mut compared = 0;

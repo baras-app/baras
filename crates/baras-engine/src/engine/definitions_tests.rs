@@ -49,9 +49,8 @@ fn encounter_files_that_are_not_used_are_named() {
     let expected = [
         ("broken.toml", "unreadable"),
         ("homeless.toml", "no-area"),
-        ("one_custom.toml", "not-used"),
-        ("tree_custom.toml", "not-used"),
-        ("two_custom.toml", "unreadable"),
+        ("tree_custom.toml", "no-area"),
+        ("two_custom.toml", "bad-number"),
     ];
     assert_eq!(
         codes(encounters.problems()),
@@ -93,40 +92,34 @@ fn the_hash_changes_with_every_file_that_makes_rules() {
 }
 
 #[test]
-fn the_last_of_two_files_for_one_area_wins() {
-    let folder = tempfile::tempdir().unwrap();
-    for (name, secs) in [("b", 20), ("c", 30), ("a", 10)] {
-        let area = format!("[area]\nname = \"{name}\"\narea_id = 7\n{TIMER}{secs}.0\n");
-        write(folder.path(), &format!("{name}.toml"), &area);
-    }
-    let encounters = Encounters::folder(folder.path()).unwrap();
-    let replacing = ["b.toml", "c.toml"].map(|name| (name.to_string(), "duplicate-area"));
-    assert_eq!(codes(encounters.problems()), replacing);
-    let load = encounters.files.into_loader();
-    assert_eq!(load(7).unwrap().bosses[0].timers[0].duration_secs, 30.0);
-}
-
-#[test]
-fn edits_in_a_subfolder_reach_definitions_shipped_in_one_folder() {
+fn files_for_one_area_lie_on_top_of_each_other_whatever_their_names() {
     let (bundled, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    for (id, name) in [(7, "one"), (8, "two")] {
-        let area = format!("[area]\nname = \"{name}\"\narea_id = {id}\n{TIMER}30.0\n");
-        write(bundled.path(), &format!("{name}.toml"), &area);
-    }
-    write(user.path(), "operations/one_custom.toml", &format!("{TIMER}10.0\n"));
-    write(user.path(), "operations/two_custom.toml", &format!("{TIMER}10.0\n"));
-    write(user.path(), "two_custom.toml", &format!("{TIMER}20.0\n"));
-
+    let area = |rest: &str| format!("[area]\nname = \"Op\"\narea_id = 7\n{rest}");
+    write(bundled.path(), "op.toml", &area(&format!("{TIMER}30.0\n")));
+    let change = |field: &str| {
+        area(&format!(
+            "[[boss]]\nid = \"rev\"\n[[boss.timer]]\nid = \"mine\"\n{field}\n"
+        ))
+    };
+    write(user.path(), "b.toml", &change("duration_secs = 20.0"));
+    write(
+        user.path(),
+        "sub/a.toml",
+        &change("name = \"Theirs\"\nduration_secs = 10.0"),
+    );
+    write(
+        user.path(),
+        "op_custom.toml",
+        &format!("{TIMER}15.0\n").replace("Mine", "Old Edit"),
+    );
     let encounters = Encounters::folder(bundled.path())
         .unwrap()
         .and_folder(user.path())
         .unwrap();
-    let problems = encounters.problems();
-    assert_eq!(codes(problems), [("two_custom.toml".to_string(), "not-used")]);
-    assert!(problems[0].file.starts_with(user.path().join("operations")));
-    let load = encounters.files.into_loader();
-    let duration = |area| load(area).unwrap().bosses[0].timers[0].duration_secs;
-    assert_eq!((duration(7), duration(8)), (10.0, 20.0));
+    assert!(encounters.problems().is_empty(), "{:?}", encounters.problems());
+    let bosses = encounters.files.into_loader()(7).unwrap().bosses;
+    let timer = &bosses[0].timers[0];
+    assert_eq!((timer.name.as_str(), timer.duration_secs), ("Old Edit", 15.0));
 }
 
 #[test]

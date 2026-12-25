@@ -4,13 +4,12 @@
 use std::path::Path;
 
 use baras_core::timer_prefs_migration::split_timer;
-use baras_engine::dsl::load_bosses_from_file;
 use baras_engine::timers::history::TimerHistory;
 use baras_engine::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
 use baras_types::{BossEncounterDefinition, BossTimerDefinition};
-use tauri::State;
+use tauri::{AppHandle, State};
 
-use super::encounters::{load_file_with_custom, load_timer_preferences, save_timer_preferences};
+use super::encounters::{area_at, load_timer_preferences, save_timer_preferences};
 use crate::service::ServiceHandle;
 
 /// An on/off switch as a preference: only when it differs. Without a `base` the player's own definition holds it
@@ -37,6 +36,7 @@ pub(crate) fn apply_timer_edit_prefs(
 
 #[tauri::command]
 pub async fn reset_timer_preference_fields(
+    app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     boss_id: String,
     file_path: String,
@@ -46,10 +46,8 @@ pub async fn reset_timer_preference_fields(
     if let Some(field) = fields.iter().find(|f| !COSMETIC_FIELDS.contains(&f.as_str())) {
         return Err(format!("Not a timer preference: {field}"));
     }
-    let boss = load_bosses_from_file(Path::new(&file_path))?
-        .into_iter()
-        .find(|b| b.id == boss_id)
-        .ok_or_else(|| format!("Boss '{boss_id}' not found"))?;
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
     let key = boss_timer_key(&boss.area_name, &boss.name, &timer_id);
     let mut prefs = load_timer_preferences()?;
     let Some(mut pref) = prefs.get(&key).cloned() else {
@@ -68,19 +66,16 @@ pub async fn reset_timer_preference_fields(
 /// Returns how many timers changed
 #[tauri::command]
 pub async fn set_timer_sounds(
+    app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     file_path: String,
     boss_id: Option<String>,
     on: bool,
 ) -> Result<usize, String> {
-    let bosses = load_file_with_custom(Path::new(&file_path))?;
+    let bosses = area_at(&app_handle, &file_path)?.bosses;
     let mut prefs = load_timer_preferences()?;
     let mut changed = 0;
-    for boss in bosses
-        .iter()
-        .map(|b| &b.boss)
-        .filter(|b| boss_id.as_ref().is_none_or(|id| b.id == *id))
-    {
+    for boss in bosses.iter().filter(|b| boss_id.as_ref().is_none_or(|id| b.id == *id)) {
         for timer in &boss.timers {
             let key = boss_timer_key(&boss.area_name, &boss.name, &timer.id);
             let mut shown = timer.clone();

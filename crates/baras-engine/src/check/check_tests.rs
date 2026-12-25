@@ -21,7 +21,7 @@ fn shipped_definitions_have_no_errors() {
 }
 
 #[test]
-fn a_number_no_timer_can_use_refuses_the_file() {
+fn a_number_no_timer_can_use_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("op.toml");
     let file = |duration: &str, elapsed: &str| {
@@ -122,15 +122,85 @@ conditions = [
     assert_eq!(
         codes(&report),
         [
-            (Some(3), "ignored-field"),
             (Some(8), "unknown-field"),
             (Some(9), "never-fires"),
             (Some(12), "unknown-reference"),
         ]
     );
     assert!(
-        report.notes[0].ends_with("merged into rev: +1 timer"),
+        report.notes[0].ends_with("merged into rev: +1 timer, difficulties changed"),
         "{:?}",
         report.notes
+    );
+}
+
+#[test]
+fn broken_references_are_found_in_every_kind_of_item() {
+    let dir = tempfile::tempdir().unwrap();
+    let (ours, mine) = (dir.path().join("ours"), dir.path().join("mine"));
+    std::fs::create_dir_all(&ours).unwrap();
+    std::fs::create_dir_all(&mine).unwrap();
+    let area = "[area]\nname = \"Op\"\narea_id = 7\n";
+    let boss = r#"[[boss]]
+id = "rev"
+name = "Rev"
+[[boss.timer]]
+id = "leap"
+name = "Leap"
+trigger = { type = "combat_start" }
+duration_secs = 5.0
+[[boss.phases]]
+id = "p1"
+name = "P1"
+start_trigger = { type = "combat_start" }
+"#;
+    std::fs::write(ours.join("op.toml"), format!("{area}{boss}")).unwrap();
+    let edits = r#"[[boss]]
+id = "rev"
+[[boss.timer]]
+id = "broken"
+duration_secs = "fast"
+[[boss.timer]]
+id = "leap"
+chains_to = "gone"
+[[boss.phases]]
+id = "p1"
+preceded_by = "p0"
+[[boss.counters]]
+id = "c"
+name = "C"
+increment_on = { type = "timer_expires", timer_id = "leep" }
+[[boss.challenges]]
+id = "ch"
+name = "Ch"
+metric = "damage"
+conditions = [{ type = "phase", phase_ids = ["from_the_other_file", "p9"] }]
+[[boss.entities]]
+name = "Rev"
+ids = [1]
+hp_markers = [{ hp_percent = 50.0, label = "x", conditions = [{ type = "counter_compare", counter_id = "nope", value = 1 }] }]
+"#;
+    std::fs::write(mine.join("a.toml"), format!("{area}{edits}")).unwrap();
+    let phase = "[[boss]]\nid = \"rev\"\n[[boss.phases]]\nid = \"from_the_other_file\"\nname = \"X\"\nstart_trigger = { type = \"combat_start\" }\n";
+    std::fs::write(mine.join("b.toml"), format!("{area}{phase}")).unwrap();
+
+    let report = check_path(&mine, Some(&ours)).unwrap();
+    let broken: Vec<_> = report
+        .problems
+        .iter()
+        .filter(|p| p.code == "unknown-reference")
+        .map(|p| (p.line.unwrap(), p.item.as_str()))
+        .collect();
+    assert_eq!(
+        broken,
+        [
+            (11, "rev timer leap"),
+            (14, "rev phase p1"),
+            (18, "rev counter c"),
+            (23, "rev challenge ch"),
+            (27, "rev entity Rev"),
+        ],
+        "{:#?}",
+        report.problems
     );
 }

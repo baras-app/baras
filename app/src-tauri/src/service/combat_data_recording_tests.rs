@@ -147,8 +147,8 @@ fn record_combat_data() {
     let log = PathBuf::from(std::env::var("BARAS_COMBAT_DATA_LOG").expect("BARAS_COMBAT_DATA_LOG"));
     let out = std::env::var("BARAS_COMBAT_DATA_OUT").expect("BARAS_COMBAT_DATA_OUT");
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
-    let index = baras_engine::dsl::build_area_index(&encounters).expect("bundled definitions");
-    let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id, None);
+    let index = baras_engine::dsl::build_area_index(&encounters, None).expect("bundled definitions");
+    let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id);
     let engine = Engine::new().with_encounters(Encounters::loader(loader));
     let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine);
     let mut recording = Recording {

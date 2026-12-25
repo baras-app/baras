@@ -11,8 +11,8 @@ pub fn DefinitionProblems(problems: Vec<DefinitionProblem>) -> Element {
         return rsx! {};
     }
     let summary = match problems.len() {
-        1 => "Something in your definition files is not used".to_string(),
-        n => format!("{n} things in your definition files are not used"),
+        1 => "Something in your definition files doesn't work".to_string(),
+        n => format!("{n} things in your definition files don't work"),
     };
 
     rsx! {

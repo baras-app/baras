@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use baras_types::EntityDefinition;
+use baras_engine::dsl::{load_area_config, load_bosses_from_file};
 
 use super::*;
 use crate::commands::timer_prefs_edit::apply_timer_edit_prefs;
@@ -20,50 +20,6 @@ fn setup(name: &str) -> (PathBuf, PathBuf) {
 
 fn bundled_timer(bundled: &Path) -> BossTimerDefinition {
     load_bosses_from_file(bundled).unwrap()[0].timers[0].clone()
-}
-
-fn custom_timer(custom: &Path, id: &str) -> Option<BossTimerDefinition> {
-    load_bosses_for_edit(custom)
-        .ok()?
-        .into_iter()
-        .flat_map(|b| b.timers)
-        .find(|t| t.id == id)
-}
-
-#[test]
-fn cosmetic_only_edit_writes_no_custom_copy() {
-    let (bundled, custom) = setup("cosmetic");
-    let mut t = bundled_timer(&bundled);
-    t.color = [0, 0, 255, 255];
-    t.audio.file = Some("mine.mp3".into());
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
-    assert!(custom_timer(&custom, "t").is_none());
-}
-
-#[test]
-fn structural_edit_writes_copy_without_cosmetic_fields() {
-    let (bundled, custom) = setup("structural");
-    let mut t = bundled_timer(&bundled);
-    t.duration_secs = 99.0;
-    t.color = [0, 0, 255, 255];
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
-    let saved = custom_timer(&custom, "t").unwrap();
-    assert_eq!(saved.duration_secs, 99.0);
-    assert_eq!(
-        saved.color,
-        [255, 0, 0, 255],
-        "the color is a preference, not part of the copy"
-    );
-}
-
-#[test]
-fn custom_only_timer_keeps_cosmetic_fields() {
-    let (bundled, custom) = setup("own");
-    let mut t = bundled_timer(&bundled);
-    t.id = "mine".into();
-    t.color = [0, 0, 255, 255];
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Timer(t)).unwrap();
-    assert_eq!(custom_timer(&custom, "mine").unwrap().color, [0, 0, 255, 255]);
 }
 
 #[test]
@@ -117,51 +73,6 @@ fn preferences_with_a_mistake_are_never_overwritten() {
     fs::write(&path, broken).unwrap();
     assert!(TimerPreferences::new().save(&path).is_err());
     assert_eq!(fs::read_to_string(&path).unwrap(), broken);
-}
-
-// ─── Entities ──────────────────────────────────────────────────────────────
-
-const BUNDLED_ENTITY: &str = "\n[[boss.entities]]\nname = \"Boss\"\nids = [1]\nis_boss = true\nis_kill_target = true\n";
-
-fn setup_entity(name: &str) -> (PathBuf, PathBuf, EntityDefinition) {
-    let (bundled, custom) = setup(name);
-    fs::write(&bundled, format!("{BUNDLED}{BUNDLED_ENTITY}")).unwrap();
-    let entity = load_bosses_from_file(&bundled).unwrap()[0].entities[0].clone();
-    (bundled, custom, entity)
-}
-
-fn merged_entity(bundled: &Path, custom: &Path) -> EntityDefinition {
-    let mut boss = load_bosses_from_file(bundled).unwrap().remove(0);
-    merge_boss_definition(&mut boss, load_bosses_from_file(custom).unwrap().remove(0));
-    boss.entities.remove(0)
-}
-
-#[test]
-fn an_unchanged_entity_is_not_copied_and_an_old_copy_goes() {
-    let (bundled, custom, entity) = setup_entity("entity_same");
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Entity(entity.clone())).unwrap();
-    assert!(!custom.exists());
-
-    let mut edited = entity.clone();
-    edited.ids.push(2);
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Entity(edited.clone())).unwrap();
-    assert_eq!(merged_entity(&bundled, &custom), edited);
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Entity(entity)).unwrap();
-    assert!(!custom.exists());
-}
-
-#[test]
-fn an_old_entity_copy_takes_the_bundled_kill_target() {
-    let (bundled, custom, entity) = setup_entity("entity_old");
-    let old = "[[boss]]\nid = \"b\"\n\n[[boss.entities]]\nname = \"Boss\"\nids = [1, 2]\nis_boss = true\n";
-    fs::write(&custom, old).unwrap();
-    assert!(merged_entity(&bundled, &custom).is_kill_target());
-
-    // Unticked by the player: an explicit false, also over the old copy
-    let mut unticked = entity;
-    unticked.is_kill_target = Some(false);
-    save_item_to_custom_file(&custom, &bundled, "b", &EncounterItem::Entity(unticked)).unwrap();
-    assert_eq!(merged_entity(&bundled, &custom).is_kill_target, Some(false));
 }
 
 // ─── New areas ─────────────────────────────────────────────────────────────

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use baras_engine::dsl::{find_custom_file, load_bosses_from_file};
+use baras_engine::dsl::load_bosses_from_file;
 use baras_engine::internals::refuse_newer;
 use baras_engine::timers::history::{TimerHistory, preference_values, structural_hash};
 use baras_engine::timers::{TimerPreference, TimerPreferences, boss_timer_key};
@@ -84,6 +84,23 @@ struct FileSplit {
     rewritten: Option<toml::Table>,
     removed: usize,
     pinned: Vec<(String, String, String)>,
+}
+
+/// `<stem>_custom.toml`, in the folder of the same name first. The app ships its definitions in one folder, so any
+/// subfolder will do
+fn find_custom_file(bundled: &Path, user_dir: &Path) -> Option<PathBuf> {
+    let name = format!("{}_custom.toml", bundled.file_stem()?.to_str()?);
+    let category = bundled.parent()?.file_name()?;
+    let mut subfolders: Vec<PathBuf> = fs::read_dir(user_dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path().join(&name))
+        .collect();
+    subfolders.sort();
+    [user_dir.join(category).join(&name), user_dir.join(&name)]
+        .into_iter()
+        .chain(subfolders)
+        .find(|path| path.is_file())
 }
 
 /// With `dry_run` nothing is written. An unreadable preferences file aborts before anything is written.
