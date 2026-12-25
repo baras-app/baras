@@ -210,9 +210,9 @@ name = "Kolto Overload Cooldown"
 mirror_name = "Adrenaline Rush Cooldown"
 display_text = "{ability}"
 display_target = "cooldowns"
-trigger = { type = "effect_removed", effects = [
-  2264285283615002,
-  801251918872844,
+trigger = { type = "effect_applied", effects = [
+  2264285283614720,
+  801251918872576,
 ], source = "local_player", target = "any" }
 disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 modifiers = [
@@ -280,7 +280,7 @@ trigger = { type = "effect_applied", effects = [
 ], source = "local_player", target = "any" }
 disciplines = ["AdvancedPrototype", "Tactics"]
 modifiers = [
-  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 10.0, trigger = { type = "damage_dealt", abilities = [2029831608860672, 2029878853500928] }, conditions = [{ type = "talent", id = "advanced_yield" }] },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 10.0, trigger = { type = "damage_dealt", abilities = [2029831608860928, 2029878853501184] }, conditions = [{ type = "talent", id = "advanced_yield" }] },
 ]
 duration_secs = 60.0
 is_affected_by_alacrity = false
