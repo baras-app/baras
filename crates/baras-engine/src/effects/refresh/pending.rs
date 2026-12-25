@@ -3,7 +3,7 @@ use crate::game_time::GameTime;
 use crate::name::Name;
 
 #[derive(Debug, Clone)]
-pub(super) struct PendingAoeRefresh {
+pub(in crate::effects) struct PendingAoeRefresh {
     pub ability_id: i64,
     pub source_id: i64,
     pub timestamp: GameTime,
@@ -12,7 +12,7 @@ pub(super) struct PendingAoeRefresh {
 
 /// Consumed by the next DamageTaken event from the same ability.
 #[derive(Debug, Clone)]
-pub(super) struct PendingDotRefresh {
+pub(in crate::effects) struct PendingDotRefresh {
     pub ability_id: i64,
     pub source_id: i64,
     pub timestamp: GameTime,
@@ -21,7 +21,7 @@ pub(super) struct PendingDotRefresh {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct AoeRefreshCollecting {
+pub(in crate::effects) struct AoeRefreshCollecting {
     pub ability_id: i64,
     /// Its name, for refresh abilities selected by name
     pub ability_name: Name,

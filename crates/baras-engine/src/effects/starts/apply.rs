@@ -1,7 +1,14 @@
-use super::*;
+use crate::cue::FiredAlert;
+use crate::effects::active::LogNames;
+use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker, alerts};
+use crate::fight::Fight;
+use crate::game_time::GameTime;
+use crate::log::EntityKind;
+use crate::name::Name;
+use crate::signal::{EntityRef, Party};
 
 impl EffectTracker {
-    pub(super) fn handle_effect_applied(
+    pub(in crate::effects) fn handle_effect_applied(
         &mut self,
         effect_id: i64,
         effect_name: Name,
@@ -154,7 +161,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn handle_effect_removed(
+    pub(in crate::effects) fn handle_effect_removed(
         &mut self,
         effect_id: i64,
         effect_name: Name,
@@ -236,7 +243,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn handle_entity_death(&mut self, entity_id: i64) {
+    pub(in crate::effects) fn handle_entity_death(&mut self, entity_id: i64) {
         for (key, effect) in self.active_effects.iter_mut() {
             if effect.target_entity_id != entity_id {
                 continue;
@@ -247,7 +254,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn handle_combat_ended(&mut self) {
+    pub(in crate::effects) fn handle_combat_ended(&mut self) {
         self.pending_aoe_refresh = None;
         self.aoe_collecting = None;
         self.pending_dot_refresh = None;
@@ -259,7 +266,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn handle_area_change(&mut self) {
+    pub(in crate::effects) fn handle_area_change(&mut self) {
         self.pending_aoe_refresh = None;
         self.aoe_collecting = None;
         self.pending_dot_refresh = None;

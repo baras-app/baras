@@ -23,7 +23,7 @@ mod tests;
 use crate::game_time::GameTime;
 
 use crate::cue::Cue;
-use crate::effects::tracker::EffectView;
+use crate::effects::EffectView;
 use crate::effects::{DisplayTarget, EffectTracker};
 use crate::fight::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::fight::mechanics::{react_to_time, react_to_timer_events};

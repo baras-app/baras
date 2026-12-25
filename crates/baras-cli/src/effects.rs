@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use baras_engine::effects::tracker::{EffectState, EffectView};
+use baras_engine::effects::{EffectState, EffectView};
 use baras_engine::{Engine, GameTime, TimerScope};
 use baras_types::DisplayTarget;
 

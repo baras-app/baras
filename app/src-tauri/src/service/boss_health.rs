@@ -1,4 +1,4 @@
-use baras_engine::effects::tracker::EffectView;
+use baras_engine::effects::EffectView;
 use baras_engine::{Engine, GameTime};
 use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossEffectIcon, BossHealthData};

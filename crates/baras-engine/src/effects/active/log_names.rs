@@ -3,7 +3,7 @@ use crate::name::Name;
 
 /// `{effect}` falls back to the ability's name when no effect was logged
 #[derive(Debug, Clone, Copy)]
-pub(super) struct LogNames {
+pub(in crate::effects) struct LogNames {
     pub source: Name,
     pub target: Name,
     pub ability: Name,

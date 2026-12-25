@@ -5,11 +5,10 @@ use std::time::Duration;
 
 use crate::game_time::GameTime;
 
-use super::log_names::LogNames;
-use super::{DefId, DisplayTarget, EffectDefinition, Lifecycle};
+use super::{Lifecycle, LogNames};
 use crate::cue::CueState;
+use crate::effects::{DisplayTarget, EffectDefinition};
 use crate::name::Name;
-use baras_types::RefreshScope;
 
 #[derive(Debug, Clone)]
 pub struct ActiveEffect {
@@ -26,7 +25,7 @@ pub struct ActiveEffect {
     pub target_entity_id: i64,
     pub target_name: Name,
     /// Set when a cast is held by its caster: the id behind `target_name`
-    pub(super) cast_target_id: Option<i64>,
+    pub(in crate::effects) cast_target_id: Option<i64>,
     pub ability_name: Name,
     pub effect_name: Name,
 
@@ -69,7 +68,7 @@ pub struct ActiveEffect {
 
 impl ActiveEffect {
     /// `game_effect_id` is the icon fallback; `duration` is alacrity-scaled.
-    pub(super) fn from_definition(
+    pub(in crate::effects) fn from_definition(
         def: &EffectDefinition,
         game_effect_id: u64,
         (source_entity_id, target_entity_id): (i64, i64),
@@ -202,7 +201,7 @@ impl ActiveEffect {
         self.display_template = template.contains("{stack}").then(|| template.to_string());
     }
 
-    pub(super) fn log_names(&self) -> LogNames {
+    pub(in crate::effects) fn log_names(&self) -> LogNames {
         LogNames {
             source: self.source_name,
             target: self.target_name,
@@ -321,31 +320,5 @@ impl ActiveEffect {
         }
         let effective_threshold = self.show_at_secs + self.cooldown_ready_secs;
         remaining_total <= effective_threshold
-    }
-}
-
-/// Source is part of the key so two healers' Kolto Shells on one target don't
-/// collide. `None` drops an axis for `RefreshScope`; not 0, since target 0 is
-/// a real log value (AoE / no target).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct EffectKey {
-    pub def: DefId,
-    pub source_entity_id: Option<i64>,
-    pub target_entity_id: Option<i64>,
-}
-
-impl EffectKey {
-    /// Used for both storage and lookup so they always agree.
-    pub(crate) fn for_scope(def: DefId, scope: RefreshScope, source_entity_id: i64, target_entity_id: i64) -> Self {
-        let (s, t) = match scope {
-            RefreshScope::Both => (Some(source_entity_id), Some(target_entity_id)),
-            RefreshScope::Source => (Some(source_entity_id), None),
-            RefreshScope::Target => (None, Some(target_entity_id)),
-        };
-        Self {
-            def,
-            source_entity_id: s,
-            target_entity_id: t,
-        }
     }
 }

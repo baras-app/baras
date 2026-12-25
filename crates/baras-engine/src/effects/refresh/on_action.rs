@@ -1,8 +1,17 @@
-use super::*;
+use std::time::Duration;
+
+use super::PendingDotRefresh;
+use crate::effects::active::LogNames;
+use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker, LoadedEffect, RefreshTrigger};
+use crate::fight::Fight;
+use crate::game_time::GameTime;
+use crate::log::EntityKind;
+use crate::name::Name;
+use crate::signal::{EntityRef, Party};
 
 impl EffectTracker {
     /// Raid frame effects are also created here when the initial application was missed (late registration).
-    pub(super) fn refresh_effects_by_action(
+    pub(in crate::effects) fn refresh_effects_by_action(
         &mut self,
         ability_id: i64,
         ability_name: Name,

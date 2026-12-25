@@ -1,6 +1,7 @@
 //! An effect as the player sees it: all a UI needs to draw one
 
-use super::*;
+use crate::dsl::seconds;
+use crate::effects::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
 

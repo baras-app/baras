@@ -1,7 +1,14 @@
-use super::*;
+use super::adjust::ModifierAdjustment;
+use super::matching;
+use crate::effects::active::LogNames;
+use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker};
+use crate::fight::Fight;
+use crate::game_time::GameTime;
+use crate::name::Name;
+use crate::signal::{Party, Signal};
 
 impl EffectTracker {
-    pub(super) fn handle_charges_changed(
+    pub(in crate::effects) fn handle_charges_changed(
         &mut self,
         effect_id: i64,
         effect_name: Name,
@@ -64,8 +71,7 @@ impl EffectTracker {
                     effect.ensure_modifier_icd(modifier_count);
 
                     for (mod_idx, modifier) in def.modifiers.iter().enumerate() {
-                        if !crate::effects::modifier_match::matches_self_charges(&modifier.trigger, old_stacks, charges)
-                        {
+                        if !matching::matches_self_charges(&modifier.trigger, old_stacks, charges) {
                             continue;
                         }
                         let adj = ModifierAdjustment::new(modifier, mod_idx, timestamp, 1.0, icds[mod_idx]);
@@ -107,7 +113,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn evaluate_modifiers(&mut self, signals: &[Signal]) {
+    pub(in crate::effects) fn evaluate_modifiers(&mut self, signals: &[Signal]) {
         if !self.definitions.has_modifiers() {
             return;
         }
@@ -154,8 +160,8 @@ impl EffectTracker {
             }
 
             for (mod_idx, modifier) in def.modifiers.iter().enumerate() {
-                let mut hits: Vec<crate::effects::modifier_match::Hit> = Vec::new();
-                crate::effects::modifier_match::collect_hits(
+                let mut hits: Vec<matching::Hit> = Vec::new();
+                matching::collect_hits(
                     &modifier.trigger,
                     modifier.requires_crit,
                     effect.target_entity_id,

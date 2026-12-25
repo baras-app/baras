@@ -1,8 +1,7 @@
 use crate::game_time::GameTime;
 use chrono::Local;
 
-use super::definition::EffectDefinition;
-use super::{DefinitionSet, EffectTracker};
+use super::{DefinitionSet, EffectDefinition, EffectTracker};
 use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
 use crate::name::Name;
@@ -511,7 +510,7 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
         },
         Some(180.0),
     );
-    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell.default_charges = Some(7);
     kolto_shell.single_instance_per_target = true;
     kolto_shell.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
@@ -581,7 +580,7 @@ fn test_kolto_shell_others_creates_normally_when_no_local_active() {
         },
         Some(180.0),
     );
-    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell.single_instance_per_target = true;
 
     let mut kolto_shell_others = make_effect(
@@ -636,7 +635,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
         },
         Some(21.0),
     );
-    kolto_probe.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_probe.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_probe.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
     let mut tracker = make_tracker(vec![kolto_probe]);
@@ -799,7 +798,7 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
         },
         Some(180.0),
     );
-    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell_others.single_instance_per_target = true;
     kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
@@ -857,7 +856,7 @@ fn test_single_instance_activation_does_not_late_register() {
         },
         Some(180.0),
     );
-    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell_others.single_instance_per_target = true;
     kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
@@ -898,7 +897,7 @@ fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinit
         },
         Some(180.0),
     );
-    local.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    local.display_targets = vec![super::DisplayTarget::RaidFrames];
     local.default_charges = Some(7);
     local.single_instance_per_target = true;
     local.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
@@ -914,7 +913,7 @@ fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinit
         },
         Some(180.0),
     );
-    others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    others.display_targets = vec![super::DisplayTarget::RaidFrames];
     others.single_instance_per_target = true;
     others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
@@ -1030,7 +1029,7 @@ fn test_non_raid_frame_effect_does_not_register_target() {
         },
         None,
     );
-    stim.display_targets = vec![super::definition::DisplayTarget::Cooldowns];
+    stim.display_targets = vec![super::DisplayTarget::Cooldowns];
 
     let mut hot = make_effect(
         "hot",
@@ -1043,7 +1042,7 @@ fn test_non_raid_frame_effect_does_not_register_target() {
         },
         Some(21.0),
     );
-    hot.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    hot.display_targets = vec![super::DisplayTarget::RaidFrames];
 
     let mut tracker = make_tracker(vec![stim, hot]);
     tracker.set_player_context(local_player_id, 0);
@@ -1333,7 +1332,7 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
         },
         Some(180.0),
     );
-    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
     let mut kolto_shell_others = make_effect(
@@ -1347,7 +1346,7 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
         },
         Some(180.0),
     );
-    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.display_targets = vec![super::DisplayTarget::RaidFrames];
     kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
     let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
@@ -1770,7 +1769,7 @@ fn dot_tracker_with_two_targets(scorch: u64, local: i64, dummy_a: i64, dummy_b: 
         },
         Some(30.0),
     );
-    def.display_targets = vec![super::definition::DisplayTarget::DotTracker];
+    def.display_targets = vec![super::DisplayTarget::DotTracker];
     def.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(scorch))];
 
     let mut tracker = make_tracker(vec![def]);
@@ -1881,7 +1880,7 @@ fn test_view_tells_the_holder_from_the_cast_target() {
         },
         Some(15.0),
     );
-    def.display_targets = vec![super::definition::DisplayTarget::EffectsA];
+    def.display_targets = vec![super::DisplayTarget::EffectsA];
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
     let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);

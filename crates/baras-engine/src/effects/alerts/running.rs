@@ -1,4 +1,6 @@
-use super::*;
+use crate::cue::{Cue, FiredAlert};
+use crate::effects::EffectTracker;
+use crate::game_time::GameTime;
 
 impl EffectTracker {
     /// Everything due since the last call. Asking changes no effect: cues are made on ticks and log lines
@@ -8,7 +10,7 @@ impl EffectTracker {
 
     /// Countdown numbers and offset warnings, off the base time left (without the ready state). Only on ticks:
     /// a later line with the same timestamp may still refresh the effect
-    pub(super) fn cue_running_effects(&mut self, now: GameTime) {
+    pub(in crate::effects) fn cue_running_effects(&mut self, now: GameTime) {
         for effect in self.active_effects.values_mut() {
             // an effect removed by hand says nothing more
             if !effect.audio_enabled || effect.is_removed() {

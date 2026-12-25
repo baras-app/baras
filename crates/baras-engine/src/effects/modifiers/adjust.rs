@@ -3,8 +3,8 @@ use std::time::Duration;
 use crate::game_time::GameTime;
 use baras_types::EffectModifier;
 
-use super::ActiveEffect;
 use crate::dsl::seconds::delta;
+use crate::effects::ActiveEffect;
 
 pub(super) struct ModifierAdjustment {
     pub mod_idx: usize,

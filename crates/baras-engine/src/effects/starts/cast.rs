@@ -1,7 +1,13 @@
-use super::*;
+use crate::effects::active::LogNames;
+use crate::effects::{ActiveEffect, CastHolder, EffectDefinition, EffectKey, EffectTracker, alerts};
+use crate::fight::Fight;
+use crate::game_time::GameTime;
+use crate::log::EntityKind;
+use crate::name::Name;
+use crate::signal::{EntityRef, Party};
 
 impl EffectTracker {
-    pub(super) fn handle_ability_cast(
+    pub(in crate::effects) fn handle_ability_cast(
         &mut self,
         ability_id: i64,
         ability_name: Name,
@@ -99,7 +105,7 @@ impl EffectTracker {
     }
 
     /// No refresh or charge logic: (re)starts the timer on each event.
-    pub(super) fn handle_ability_event_trigger(
+    pub(in crate::effects) fn handle_ability_event_trigger(
         &mut self,
         ability_id: i64,
         ability_name: Name,

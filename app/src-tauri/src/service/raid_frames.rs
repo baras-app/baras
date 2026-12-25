@@ -2,7 +2,7 @@ use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_engine::EntityRef;
-use baras_engine::effects::tracker::EffectView;
+use baras_engine::effects::EffectView;
 use baras_engine::{Engine, GameTime};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
 use baras_types::{Discipline, DisplayTarget, Role};

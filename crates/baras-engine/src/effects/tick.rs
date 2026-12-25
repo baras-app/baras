@@ -1,4 +1,10 @@
-use super::*;
+use super::{AlertTrigger, EffectTracker, alerts};
+use crate::cue::FiredAlert;
+use crate::game_time::GameTime;
+
+/// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
+/// timer is a heuristic and the in-game buff may outlast it. `EffectRemoved` removes immediately.
+const TIMER_EXPIRY_GRACE_MS: i64 = 8000;
 
 impl EffectTracker {
     pub fn tick_at(&mut self, now: GameTime) {

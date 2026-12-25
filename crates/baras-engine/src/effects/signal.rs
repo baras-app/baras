@@ -1,4 +1,9 @@
-use super::*;
+use super::{EffectDefinition, EffectTracker, RefreshTrigger};
+use crate::fight::Fight;
+use crate::game_data::Discipline;
+use crate::game_time::GameTime;
+use crate::log::EntityKind;
+use crate::signal::{Party, Signal};
 
 impl EffectTracker {
     pub fn handle_signals(
@@ -25,7 +30,7 @@ impl EffectTracker {
         }
     }
 
-    pub(in crate::effects) fn on_signal(&mut self, signal: &Signal, encounter: &Fight) {
+    pub(super) fn on_signal(&mut self, signal: &Signal, encounter: &Fight) {
         match signal {
             Signal::EffectApplied {
                 effect_id,

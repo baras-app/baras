@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
-use baras_engine::effects::tracker::EffectState;
+use baras_engine::effects::EffectState;
 use baras_engine::timers::{self, TimerBar};
 use baras_engine::{Cue, CueKind, Engine, GameTime};
 use baras_types::DisplayTarget;

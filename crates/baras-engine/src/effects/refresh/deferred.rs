@@ -1,7 +1,10 @@
-use super::*;
+use super::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
+use crate::effects::{EffectKey, EffectTracker};
+use crate::game_time::GameTime;
+use crate::name::Name;
 
 impl EffectTracker {
-    pub(super) fn setup_pending_aoe_refresh(
+    pub(in crate::effects) fn setup_pending_aoe_refresh(
         &mut self,
         ability_id: i64,
         ability_name: Name,
@@ -25,7 +28,7 @@ impl EffectTracker {
 
     /// Strict (default): only damage within ±10ms of the primary target hit refreshes, so dot ticks can't
     /// false-refresh. Immediate (`aoe_refresh_immediate`): any damage from the ability after activation.
-    pub(super) fn handle_damage_for_aoe_refresh(
+    pub(in crate::effects) fn handle_damage_for_aoe_refresh(
         &mut self,
         ability_id: i64,
         ability_name: Name,
@@ -81,7 +84,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn refresh_aoe_immediate(
+    pub(in crate::effects) fn refresh_aoe_immediate(
         &mut self,
         ability_id: i64,
         ability_name: Name,
@@ -107,7 +110,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn finalize_aoe_refresh(&mut self) {
+    pub(in crate::effects) fn finalize_aoe_refresh(&mut self) {
         let Some(collecting) = self.aoe_collecting.take() else {
             return;
         };
@@ -138,7 +141,7 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn handle_damage_for_dot_refresh(
+    pub(in crate::effects) fn handle_damage_for_dot_refresh(
         &mut self,
         ability_id: i64,
         ability_name: Name,
@@ -198,7 +201,11 @@ impl EffectTracker {
     }
 
     /// Takes the field so it can run while `self.definitions` is borrowed.
-    pub(super) fn clear_pending_dot_refresh(pending: &mut Option<PendingDotRefresh>, ability_id: i64, target_id: i64) {
+    pub(in crate::effects) fn clear_pending_dot_refresh(
+        pending: &mut Option<PendingDotRefresh>,
+        ability_id: i64,
+        target_id: i64,
+    ) {
         if pending
             .as_ref()
             .is_some_and(|p| p.ability_id == ability_id && p.target_id.is_none_or(|t| t == target_id))
