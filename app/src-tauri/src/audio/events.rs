@@ -18,6 +18,13 @@ pub enum AudioEvent {
 }
 
 impl AudioEvent {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Countdown { timer_name, .. } => timer_name,
+            Self::Alert { text, .. } | Self::Speak { text } => text,
+        }
+    }
+
     pub fn of(cue: &baras_engine::Cue) -> Option<Self> {
         use baras_engine::CueKind;
         match &cue.kind {

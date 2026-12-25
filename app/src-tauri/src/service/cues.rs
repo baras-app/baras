@@ -17,6 +17,8 @@ pub(super) fn play(cues: Vec<Cue>, audio_tx: &AudioSender) {
         .into_iter()
         .partition(|cue| matches!(cue.kind, CueKind::Countdown { .. }));
     for event in numbers.iter().chain(&others).filter_map(AudioEvent::of) {
-        let _ = audio_tx.try_send(event);
+        if audio_tx.try_send(event).is_err() {
+            tracing::warn!("Audio cue dropped: too many waiting");
+        }
     }
 }
