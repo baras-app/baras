@@ -351,6 +351,7 @@ column = 2
 id = "flame_dissipation"
 name = "Flame Dissipation"
 slot = "tactical"
+icon = "flamedissipationtac_bountyhunter"
 is_default = true
 
 [[tree.gear]]
@@ -716,6 +717,7 @@ column = 2
 id = "energized_vambrace"
 name = "Energized Vambrace"
 slot = "tactical"
+icon = "tac_bhtr_ptvg_sonic_rebounder"
 
 [[tree.gear]]
 id = "shock_trooper"

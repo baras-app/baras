@@ -4,6 +4,7 @@ use std::rc::Rc;
 use baras_types::{Build, BuildPicks, Condition, Discipline, Gear, GearSlot, Talent, TalentTree};
 use dioxus::prelude::*;
 
+use super::ability_naming::{ICON_EMPIRE, ICON_REPUBLIC};
 use super::class_icons::get_class_icon;
 use super::discipline_selector::ALL_DISCIPLINES;
 use super::talent_picker::TalentIcon;
@@ -321,19 +322,22 @@ pub(crate) fn KitHeader(
                         optgroup { label: "{class}",
                             for d in pairs(names) {
                                 option { value: "{d.name()}", selected: current == Some(d),
-                                    "{on_side(d).name()} / {on_side(d).mirror().name()}"
+                                    "{on_side(d).name()}"
                                 }
                             }
                         }
                     }
                 }
-                if let Some(mirror) = kit.discipline.map(Discipline::mirror) {
-                    button {
-                        class: "btn btn-sm",
-                        title: "Show {mirror.name()} names and icons",
-                        onclick: move |_| on_discipline.call(mirror),
-                        i { class: "fa-solid fa-right-left" }
-                        " Mirror"
+                if let Some(d) = current {
+                    div { class: "filter-pills",
+                        for (side, emblem) in [(d.mirror(), &ICON_REPUBLIC), (d, &ICON_EMPIRE)] {
+                            button {
+                                class: if side.is_republic() == is_republic { "seg active" } else { "seg" },
+                                title: "{side.name()}",
+                                onclick: move |_| on_discipline.call(side),
+                                img { class: "naming-emblem", src: *emblem, alt: "{side.name()}" }
+                            }
+                        }
                     }
                 }
             }
@@ -342,30 +346,19 @@ pub(crate) fn KitHeader(
                     div { class: "kit-picks",
                         for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
                             span { key: "{id}", title: "{face.name}",
-                                TalentIcon { icon: face.icon.clone(), size: 26 }
+                                TalentIcon { icon: face.icon.clone(), size: 28 }
                             }
                         }
                     }
                     button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
                 }
                 for slot in GearSlot::ALL {
-                    if kit.gear(slot).next().is_some() {
-                        KitField { key: "{slot.label()}", label: slot.label(),
-                            for i in 0..slot.limit().min(kit.gear(slot).count()) {
-                                {gear_select(&kit, slot, i, on_pick)}
-                            }
+                    KitField { key: "{slot.label()}", label: slot.label(),
+                        if kit.gear(slot).next().is_none() {
+                            span { class: "text-muted text-sm", {slot.none_label()} }
                         }
-                    }
-                }
-                KitField { label: "Build",
-                    if kit.is_meta() {
-                        span { class: "tag tag-success", "Meta" }
-                    } else {
-                        span { class: "tag", "Yours" }
-                        button {
-                            class: "btn btn-sm",
-                            onclick: move |_| on_pick.call(BuildPicks::default()),
-                            "Use Meta"
+                        for i in 0..slot.limit().min(kit.gear(slot).count()) {
+                            {gear_select(&kit, slot, i, on_pick)}
                         }
                     }
                 }
@@ -381,15 +374,20 @@ fn gear_select(kit: &KitBuild, slot: GearSlot, index: usize, on_pick: EventHandl
         .filter(|g| current.as_ref() == Some(&g.id) || !kit.is_picked(&g.id))
         .map(|g| (g.id.clone(), g.name.clone()))
         .collect();
+    let icon = worn.get(index).and_then(|g| g.icon.clone()).unwrap_or_default();
     let (label, kit, replaced) = (slot.label(), kit.clone(), current.clone());
     rsx! {
-        select {
-            key: "{label}-{index}",
-            title: label,
-            onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
-            option { value: "", selected: current.is_none(), "Other" }
-            for (id, name) in options {
-                option { key: "{id}", value: "{id}", selected: current.as_ref() == Some(&id), "{name}" }
+        div { key: "{label}-{index}", class: "kit-gear",
+            if slot == GearSlot::Tactical {
+                TalentIcon { icon, size: 28 }
+            }
+            select {
+                title: label,
+                onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
+                option { value: "", selected: current.is_none(), "Other" }
+                for (id, name) in options {
+                    option { key: "{id}", value: "{id}", selected: current.as_ref() == Some(&id), "{name}" }
+                }
             }
         }
     }

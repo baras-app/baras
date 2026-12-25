@@ -4,8 +4,8 @@ use crate::components::mirror_names::ABILITY_NAMING;
 use crate::types::AbilityNaming;
 
 // The 64px emblems resampled to 36px: WebKit's own 4x downscale to the button size is jagged
-static ICON_REPUBLIC: Asset = asset!("/assets/icons/faction/republic-36.png");
-static ICON_EMPIRE: Asset = asset!("/assets/icons/faction/empire-36.png");
+pub(crate) static ICON_REPUBLIC: Asset = asset!("/assets/icons/faction/republic-36.png");
+pub(crate) static ICON_EMPIRE: Asset = asset!("/assets/icons/faction/empire-36.png");
 
 /// Naming, emblem (none: "Log"), tooltip
 const NAMINGS: [(AbilityNaming, Option<&Asset>, &str); 3] = [

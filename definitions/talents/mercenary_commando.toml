@@ -698,6 +698,7 @@ column = 3
 id = "continuous_fire"
 name = "Continuous Fire"
 slot = "tactical"
+icon = "tac_bhtr_meco_burst_mode"
 is_default = true
 
 [[tree]]

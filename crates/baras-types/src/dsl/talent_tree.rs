@@ -51,6 +51,9 @@ pub struct Gear {
     pub id: String,
     pub name: String,
     pub slot: GearSlot,
+    /// Implants share one per color, so only tacticals have it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_default: bool,
 }
@@ -77,6 +80,13 @@ impl GearSlot {
         match self {
             Self::Tactical => "Tactical",
             Self::Implant => "Implants",
+        }
+    }
+
+    pub fn none_label(self) -> &'static str {
+        match self {
+            Self::Tactical => "No Relevant Tacticals",
+            Self::Implant => "No Relevant Implants",
         }
     }
 }
@@ -119,6 +129,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             slot: GearSlot::Implant,
+            icon: None,
             is_default,
         };
         let tree = TalentTree {

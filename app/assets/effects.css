@@ -31,12 +31,34 @@
 .kit-build {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-lg);
   margin-bottom: var(--space-md);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+}
+
+/* The dividers of the first field in a row fall outside the card */
+.kit-field {
+  flex: 1 1 auto;
+  margin: -1px 0 0 -1px;
+  padding: var(--space-sm) var(--space-md);
+  border: solid var(--border-light);
+  border-width: 1px 0 0 1px;
+}
+
+.kit-field:first-child {
+  background: var(--bg-card-header);
 }
 
 .kit-field > .form-label {
+  margin-bottom: var(--space-xs);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-align: left;
+  text-transform: uppercase;
 }
 
 .kit-field-controls {
@@ -44,20 +66,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 30px;
+  min-height: 34px;
 }
 
 /* Wins over the form selects of the panel, which fill their row */
 .kit-panel .kit-build select {
   flex: 0 1 auto;
   width: auto;
-  padding-right: 2em;
+  padding-right: 1.9em;
+  font-size: 0.88em;
   background: var(--bg-input) var(--select-caret) no-repeat right 0.5em center;
 }
 
 .kit-build .discipline-icon {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
+}
+
+.kit-gear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
 .kit-picks {
