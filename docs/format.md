@@ -3,13 +3,14 @@
 BARAS reads the combat logs of Star Wars: The Old Republic. `baras-cli` runs its engine on a log and writes files any
 language can read: Parquet for the events, JSON for the fights. You need no Rust and no parser of your own.
 
-> **Status:** `baras-cli` is not in the BARAS releases yet. Build it from this repository with
-> `cargo build --release -p baras-cli`. `killing_blow` is always `null` for now.
+Each [BARAS release](https://github.com/baras-app/baras/releases) has it for Windows, Linux and macOS, as
+`baras-cli_<version>_<system>`. Unpack it and keep the `definitions` folder beside the program. To build it yourself:
+`cargo build --release -p baras-cli`.
 
 ## Quick start
 
 ```sh
-baras-cli parse combat_2026-01-26_20_00_00_123456.txt --out out --definitions definitions
+baras-cli parse combat_2026-01-26_20_00_00_123456.txt --out out
 duckdb < crates/baras-cli/examples/queries.sql
 ```
 
@@ -29,7 +30,7 @@ print(duckdb.sql(f"""
 """))
 ```
 
-`definitions` is the folder of that name in this repository. Without `--definitions` the program takes the folder named in `BARAS_DEFINITIONS`, or else looks for one beside itself.
+The program reads the `definitions` folder beside itself. `--definitions`, or the `BARAS_DEFINITIONS` variable, names another one: a program you built yourself needs the folder of that name in this repository.
 
 [queries.sql](../crates/baras-cli/examples/queries.sql) has damage per player, healing with shields, a death recap and an ability
 breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
@@ -275,7 +276,7 @@ Each fight:
 | `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
 | `partial` | The log is missing part of the fight |
 | `players` | Totals per player, below. Companions are not in it |
-| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`, `killing_blow` (`source_name`, `ability_id`, `ability_name`, `amount`) |
+| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`, `killing_blow` (`source_name`, `ability_id`, `ability_name`, `amount`; always `null`) |
 | `phases` | `id` and `at_secs`, in the order they were entered |
 | `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |

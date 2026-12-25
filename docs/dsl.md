@@ -83,7 +83,7 @@ alert_text = "Pipe Smash"
 ## Check your file
 
 ```text
-baras-cli check my_grobthok.toml --definitions definitions
+baras-cli check my_grobthok.toml
 ```
 
 Many mistakes don't stop a file from loading. A misspelled field is skipped, and a trigger in the wrong place never fires.
@@ -106,8 +106,9 @@ files and shows what it finds in the Encounter Builder.
 `check` does not read a log, so it cannot say whether an item ever fires. Try your file on one:
 
 ```text
-baras-cli parse <combat log> --out out --with fights,signals --definitions definitions --user-definitions <user folder>
-baras-cli live --replay <combat log> --speed 10 --definitions definitions --user-definitions <user folder>
+baras-cli parse <combat log> --out out --with fights,signals --user-definitions <user folder>
+baras-cli timers <combat log> --fight <n> --user-definitions <user folder>
+baras-cli live --replay <combat log> --speed 10 --user-definitions <user folder>
 ```
 
 `out/signals.ndjson` then has every phase and counter that changed, and `live` prints the timers and alerts
