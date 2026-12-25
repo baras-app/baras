@@ -10,7 +10,7 @@ use baras_engine::effects::{
 };
 use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
-use crate::service::{ServiceHandle, load_bundled_effects};
+use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -22,15 +22,19 @@ const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
     let user = match baras_core::paths::user_effects_file() {
-        Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
+        Some(p) => load_user_effects(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
     Ok((bundled, user))
 }
 
-fn save_user_effects(user: &UserEffects) -> Result<(), String> {
+fn edit_effects<T>(
+    app_handle: &AppHandle,
+    change: impl FnOnce(&mut UserEffects, &DefinitionSet) -> Result<T, String>,
+) -> Result<T, String> {
     let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
-    user.save(&path).map_err(|e| e.to_string())
+    let bundled = load_bundled_effects(app_handle);
+    edit_user_effects(&path, &bundled, |user| change(user, &bundled))
 }
 
 fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSet) -> Result<(), String> {
@@ -66,9 +70,9 @@ pub async fn update_effect_definition(
         return Err(NO_TRIGGER_ERR.to_string());
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    upsert(&mut user, &effect.to_definition(), &bundled)?;
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -83,21 +87,22 @@ pub async fn set_effect_toggles(
     enabled: Option<bool>,
     audio: Option<bool>,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    let merged = user.apply(&bundled);
-    for id in &effect_ids {
-        let Some(mut def) = merged.get(id).cloned() else {
-            continue;
-        };
-        if let Some(v) = enabled {
-            def.enabled = v;
+    edit_effects(&app_handle, |user, bundled| {
+        let merged = user.apply(bundled);
+        for id in &effect_ids {
+            let Some(mut def) = merged.get(id).cloned() else {
+                continue;
+            };
+            if let Some(v) = enabled {
+                def.enabled = v;
+            }
+            if let Some(v) = audio {
+                def.audio.enabled = v;
+            }
+            upsert(user, &def, bundled)?;
         }
-        if let Some(v) = audio {
-            def.audio.enabled = v;
-        }
-        upsert(&mut user, &def, &bundled)?;
-    }
-    save_user_effects(&user)?;
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -117,13 +122,12 @@ pub async fn create_effect_definition(
         effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
-        return Err(format!("Effect with ID '{}' already exists", effect.id));
-    }
-
-    upsert(&mut user, &effect.to_definition(), &bundled)?;
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
+            return Err(format!("Effect with ID '{}' already exists", effect.id));
+        }
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
     effect.is_user_override = true;
 
     let _ = service.reload_effect_definitions().await;
@@ -137,11 +141,12 @@ pub async fn delete_effect_definition(
     service: State<'_, ServiceHandle>,
     effect_id: String,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
-        return Err(format!("Effect '{}' not found", effect_id));
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
+            return Err(format!("Effect '{}' not found", effect_id));
+        }
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -234,11 +239,12 @@ pub async fn import_effects_toml(
     toml_content: String,
 ) -> Result<(), String> {
     let config = parse_import(&toml_content)?;
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    for imported in &config.effects {
-        upsert(&mut user, imported, &bundled)?;
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        config
+            .effects
+            .iter()
+            .try_for_each(|imported| upsert(user, imported, bundled))
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())

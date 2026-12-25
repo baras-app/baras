@@ -1,7 +1,7 @@
-use super::{CombatService, OverlayUpdate, ServiceHandle};
+use super::{CombatService, OverlayUpdate, ServiceHandle, load_user_effects};
 use baras_core::talent_picks::TalentPicks;
 use baras_engine::dsl::LoadedBoss;
-use baras_engine::effects::{DefinitionSet, UserEffects};
+use baras_engine::effects::DefinitionSet;
 use baras_engine::timers::TimerPreferences;
 use baras_engine::{Effects, Encounters, Talents, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
@@ -214,7 +214,7 @@ impl CombatService {
         let Some(path) = baras_core::paths::user_effects_file() else {
             return bundled;
         };
-        match UserEffects::load(&path, &bundled) {
+        match load_user_effects(&path, &bundled) {
             Ok(user) => user.apply(&bundled),
             Err(e) => {
                 error!(error = %e, "Failed to load user effects");

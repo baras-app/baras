@@ -35,6 +35,7 @@ mod raid_frames;
 mod summary_card;
 mod tailing;
 mod timer_data;
+mod user_effects;
 mod watcher;
 
 use crate::mailbox;
@@ -54,6 +55,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
+pub(crate) use user_effects::{edit_user_effects, load_user_effects};
 use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::config::AppConfigExt;
