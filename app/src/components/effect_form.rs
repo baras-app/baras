@@ -2,7 +2,7 @@ use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTar
 use dioxus::prelude::*;
 
 use super::effect_editor::effect_origin;
-use super::effect_form_sections::{AlertCard, BasicsCard, DisplayCard, DisplayOptionsCard, DurationCard};
+use super::effect_form_sections::{AlertCard, BasicsCard, DefinitionCard, DisplayCard, DurationCard};
 use super::effect_form_trigger::{RefreshCard, TriggerCard};
 use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
@@ -43,6 +43,8 @@ pub(crate) fn EffectEditForm(
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
             DisplayCard { draft }
+            AlertCard { draft }
+            BasicsCard { draft }
             details { class: "kit-advanced", open: is_draft,
                 summary { class: "collapsible-summary", "Advanced" }
                 div { class: "edit-grid form-grid-2",
@@ -50,8 +52,7 @@ pub(crate) fn EffectEditForm(
                         if tracked {
                             DurationCard { draft, kit, is_own_duration }
                         }
-                        DisplayOptionsCard { draft }
-                        AlertCard { draft }
+                        DefinitionCard { draft, is_draft, effect_id: effect.id.clone() }
                     }
                     div { class: "edit-grid-right",
                         TriggerCard { draft }
@@ -62,7 +63,6 @@ pub(crate) fn EffectEditForm(
                             modifiers: draft().modifiers.clone(),
                             on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
                         }
-                        BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
                     }
                 }
             }

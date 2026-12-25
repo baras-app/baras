@@ -5,7 +5,7 @@ use super::effect_editor::slug_id;
 use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::effect_icon_id;
 use crate::components::ability_icon::use_icon_url;
-use crate::components::alert_sound_card::{AlertFields, AlertSound, SoundFields};
+use crate::components::alert_sound_card::{AlertSound, AlertSoundCard};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
     CheckField, Field, Help, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
@@ -39,15 +39,27 @@ fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Basics: what it is and who it is for
+// Basics and definition: the name and note, and what the effect is
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// `effect_id` is the saved id; a draft types its own
 #[component]
-pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effect_id: String) -> Element {
+pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
+            TextField { label: "Name", value: d.name.clone(), on_input: move |v| draft.write().name = v }
+            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
+            CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
+        }
+    }
+}
+
+/// `effect_id` is the saved id; a draft types its own
+#[component]
+pub(super) fn DefinitionCard(mut draft: Signal<EffectListItem>, is_draft: bool, effect_id: String) -> Element {
+    let d = draft.read().clone();
+    rsx! {
+        FormCard { icon: "fa-fingerprint", title: "Definition",
             Field { label: "Type", help: "Tracked shows the effect on its overlays for its duration; Instant alert only fires alert text and audio on trigger",
                 for (label, alert) in [("Tracked", false), ("Instant Alert", true)] {
                     TogglePill {
@@ -57,7 +69,6 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
                     }
                 }
             }
-            TextField { label: "Name", value: d.name.clone(), on_input: move |v| draft.write().name = v }
             // Drafts pick their ID (blank = made from the name); saved IDs are fixed
             if is_draft {
                 Field { label: "Effect ID", help: "Unique ID, lowercase snake_case. Leave blank to make one from the name.",
@@ -81,14 +92,12 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
                     on_change: move |v: Vec<String>| draft.write().disciplines = v,
                 }
             }
-            CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
-            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
         }
     }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Display: what most players change
+// Display: everything about how it looks
 // ─────────────────────────────────────────────────────────────────────────────
 
 const COUNTDOWN_HELP: &str = "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.";
@@ -110,12 +119,15 @@ fn ShowCheck(
     }
 }
 
-/// An instant alert shows on no overlay: only its color, icon and sound apply
+/// An instant alert shows on no overlay: only its color and icon apply
 #[component]
 pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
     let color_hex = color_to_hex(&d.color.unwrap_or([128, 128, 128, 255]));
+    let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
     let targets = d.display_targets.clone();
+    let on_effects = !d.is_alert && on_effects_overlay(&targets);
+    let cooldown = !d.is_alert && on_cooldowns(&targets);
 
     rsx! {
         FormCard { icon: "fa-display", title: "Display",
@@ -156,9 +168,25 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                 }
             }
+            Field { label: "Icon ID", help: "Ability ID to use for the icon. Leave blank to auto-detect from trigger.",
+                if let Some(ref url) = icon_preview_url() {
+                    img { src: "{url}", class: "icon-preview", width: "24", height: "24", alt: "Icon preview" }
+                } else if !icon_loaded() {
+                    span { class: "icon-preview pending" }
+                }
+                input {
+                    r#type: "text",
+                    placeholder: "(auto)",
+                    value: "{d.icon_ability_id.map(|id| id.to_string()).unwrap_or_default()}",
+                    oninput: move |e| draft.write().icon_ability_id = e.value().parse::<u64>().ok(),
+                }
+                if icon_loaded() && icon_preview_url().is_none() && d.icon_ability_id.is_some() {
+                    span { class: "field-unit", "(not found)" }
+                }
+            }
             Field { label: "Show",
                 ShowCheck { label: "Icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
-                if !d.is_alert && on_effects_overlay(&targets) {
+                if on_effects {
                     ShowCheck {
                         label: "Countdown",
                         help: COUNTDOWN_HELP,
@@ -177,78 +205,71 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                             }
                         },
                     }
-                }
-            }
-            SubSection { title: "Sound",
-                SoundFields {
-                    value: alert_sound(&d),
-                    on_change: move |a: AlertSound| draft.write().audio = a.audio,
-                }
-            }
-        }
-    }
-}
-
-#[component]
-pub(super) fn DisplayOptionsCard(mut draft: Signal<EffectListItem>) -> Element {
-    let d = draft.read().clone();
-    let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
-    let targets = d.display_targets.clone();
-
-    rsx! {
-        FormCard { icon: "fa-sliders", title: "Display Options",
-            Field { label: "Icon ID", help: "Ability ID to use for the icon. Leave blank to auto-detect from trigger.",
-                if let Some(ref url) = icon_preview_url() {
-                    img { src: "{url}", class: "icon-preview", width: "24", height: "24", alt: "Icon preview" }
-                } else if !icon_loaded() {
-                    span { class: "icon-preview pending" }
-                }
-                input {
-                    r#type: "text",
-                    placeholder: "(auto)",
-                    value: "{d.icon_ability_id.map(|id| id.to_string()).unwrap_or_default()}",
-                    oninput: move |e| draft.write().icon_ability_id = e.value().parse::<u64>().ok(),
-                }
-                if icon_loaded() && icon_preview_url().is_none() && d.icon_ability_id.is_some() {
-                    span { class: "field-unit", "(not found)" }
-                }
-            }
-            if !d.is_alert && (on_effects_overlay(&targets) || on_cooldowns(&targets)) {
-                CheckField {
-                    label: "Display Source",
-                    help: "Show who applied this effect on the overlay",
-                    checked: d.display_source,
-                    on_change: move |v| draft.write().display_source = v,
-                }
-                CheckField {
-                    label: "Display Target",
-                    help: "Show who this effect targets (hidden when the target is the source)",
-                    checked: d.show_target,
-                    on_change: move |v| draft.write().show_target = v,
-                }
-            }
-            if !d.is_alert && (on_effects_overlay(&targets) || targets.contains(&DisplayTarget::RaidFrames)) {
-                CheckField {
-                    label: "Show Stack Count at 1",
-                    help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
-                    checked: d.show_single_stack,
-                    on_change: move |v| draft.write().show_single_stack = v,
-                }
-            }
-            if !d.is_alert && on_effects_overlay(&targets) {
-                CheckField {
-                    label: "Emphasize Stacks",
-                    help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
-                    checked: d.stack_priority,
-                    on_change: move |v| draft.write().stack_priority = v,
-                }
-                if d.track_uptime {
-                    CheckField {
-                        label: "Only Show After First Appearance",
-                        help: "Hide the grayed-out icon until this effect has been applied at least once this session. After that, it persists as usual while the effect is inactive.",
-                        checked: d.track_uptime_after_first,
-                        on_change: move |v| draft.write().track_uptime_after_first = v,
+                    if d.track_uptime {
+                        ShowCheck {
+                            label: "Only After First Appearance",
+                            help: "Hide the grayed-out icon until this effect has been applied at least once this session. After that, it persists as usual while the effect is inactive.",
+                            checked: d.track_uptime_after_first,
+                            on_change: move |v| draft.write().track_uptime_after_first = v,
+                        }
                     }
+                }
+                if on_effects || cooldown {
+                    ShowCheck {
+                        label: "Source",
+                        help: "Show who applied this effect on the overlay",
+                        checked: d.display_source,
+                        on_change: move |v| draft.write().display_source = v,
+                    }
+                    ShowCheck {
+                        label: "Target",
+                        help: "Show who this effect targets (hidden when the target is the source)",
+                        checked: d.show_target,
+                        on_change: move |v| draft.write().show_target = v,
+                    }
+                }
+            }
+            if on_effects || (!d.is_alert && targets.contains(&DisplayTarget::RaidFrames)) {
+                Field { label: "Stacks",
+                    ShowCheck {
+                        label: "Show Count at 1",
+                        help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
+                        checked: d.show_single_stack,
+                        on_change: move |v| draft.write().show_single_stack = v,
+                    }
+                    if on_effects {
+                        ShowCheck {
+                            label: "Emphasize",
+                            help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
+                            checked: d.stack_priority,
+                            on_change: move |v| draft.write().stack_priority = v,
+                        }
+                    }
+                }
+            }
+            if !d.is_alert {
+                NumberField {
+                    label: "Show at",
+                    help: "Only display the effect when this many seconds remain. 0 = always visible",
+                    value: d.show_at_secs.to_string(),
+                    unit: "sec remaining",
+                    min: "0",
+                    max: d.duration_secs.unwrap_or(999.0).to_string(),
+                    on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
+                        let mut d = draft.write();
+                        d.show_at_secs = v.min(d.duration_secs.unwrap_or(f32::MAX)).max(0.0);
+                    },
+                }
+            }
+            if cooldown {
+                NumberField {
+                    label: "Ready State",
+                    help: "Seconds before expiration to show the cooldown as ready",
+                    value: d.cooldown_ready_secs.to_string(),
+                    unit: "sec",
+                    min: "0",
+                    step: "0.1",
+                    on_input: move |v: String| if let Ok(v) = v.parse::<f32>() { draft.write().cooldown_ready_secs = v.max(0.0) },
                 }
             }
         }
@@ -301,29 +322,6 @@ pub(super) fn DurationCard(
                     on_change: move |v| draft.write().ignore_effect_removed = v,
                 }
             }
-            NumberField {
-                label: "Show at",
-                help: "Only display the effect when this many seconds remain. 0 = always visible",
-                value: d.show_at_secs.to_string(),
-                unit: "sec remaining",
-                min: "0",
-                max: d.duration_secs.unwrap_or(999.0).to_string(),
-                on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
-                    let mut d = draft.write();
-                    d.show_at_secs = v.min(d.duration_secs.unwrap_or(f32::MAX)).max(0.0);
-                },
-            }
-            if cooldown {
-                NumberField {
-                    label: "Ready State",
-                    help: "Seconds before expiration to show the cooldown as ready",
-                    value: d.cooldown_ready_secs.to_string(),
-                    unit: "sec",
-                    min: "0",
-                    step: "0.1",
-                    on_input: move |v: String| if let Ok(v) = v.parse::<f32>() { draft.write().cooldown_ready_secs = v.max(0.0) },
-                }
-            }
             SubSection { title: "Tracking",
                 CheckField {
                     label: "Persist Past Death",
@@ -343,36 +341,31 @@ pub(super) fn DurationCard(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Alert
+// Alert & Sound
 // ─────────────────────────────────────────────────────────────────────────────
-
-fn alert_sound(d: &EffectListItem) -> AlertSound {
-    AlertSound {
-        is_alert: d.is_alert,
-        alert_text: d.alert_text.clone(),
-        alert_on: d.alert_on,
-        alert_countdown_secs: d.alert_countdown_secs,
-        audio: d.audio.clone(),
-    }
-}
 
 #[component]
 pub(super) fn AlertCard(mut draft: Signal<EffectListItem>) -> Element {
-    let value = alert_sound(&draft.read());
+    let d = draft.read().clone();
     rsx! {
-        FormCard { icon: "fa-bell", title: "Alert",
-            AlertFields {
-                value,
-                noun: "Effect",
-                text_help: ALERT_TEXT_HELP,
-                text_placeholder: "(none)",
-                on_change: move |a: AlertSound| {
-                    let mut d = draft.write();
-                    d.alert_text = a.alert_text;
-                    d.alert_on = a.alert_on;
-                    d.alert_countdown_secs = a.alert_countdown_secs;
-                },
-            }
+        AlertSoundCard {
+            value: AlertSound {
+                is_alert: d.is_alert,
+                alert_text: d.alert_text,
+                alert_on: d.alert_on,
+                alert_countdown_secs: d.alert_countdown_secs,
+                audio: d.audio,
+            },
+            noun: "Effect",
+            text_help: ALERT_TEXT_HELP,
+            text_placeholder: "(none)",
+            on_change: move |a: AlertSound| {
+                let mut d = draft.write();
+                d.alert_text = a.alert_text;
+                d.alert_on = a.alert_on;
+                d.alert_countdown_secs = a.alert_countdown_secs;
+                d.audio = a.audio;
+            },
         }
     }
 }
