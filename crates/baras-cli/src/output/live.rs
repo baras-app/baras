@@ -1,12 +1,36 @@
 use serde::{Deserialize, Serialize};
 
-use super::{LiveFight, SignalMessage};
+use super::{FightReport, LiveFight, SignalMessage};
 
 /// One line of `baras-cli live`. Signals and cues are events; fight, timers and effects are the whole current state,
 /// replacing the one sent before.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum LiveMessage {
+    /// First of all, and before anything of each log after that
+    Log {
+        schema_version: u32,
+        rules_version: u32,
+        engine_version: String,
+        /// None without encounters
+        definitions_hash: Option<String>,
+        /// None while there is no log, and when names are hidden: it can have one in it
+        path: Option<String>,
+        /// Whole seconds
+        started: Option<String>,
+    },
+    /// Nothing changes it anymore
+    FightEnded {
+        fight: FightReport,
+    },
+    Problem {
+        code: ProblemCode,
+        text: String,
+        /// Of `UnparsedLines`, all so far
+        count: Option<u64>,
+    },
+    /// Nothing else was sent for a while
+    Alive,
     /// Never has a `pull`: the end of the running fight is not known yet
     Signal {
         signal: SignalMessage,
@@ -24,6 +48,14 @@ pub enum LiveMessage {
     Effects {
         effects: Vec<LiveEffect>,
     },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemCode {
+    LogUnreadable,
+    LogGone,
+    UnparsedLines,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

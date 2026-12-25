@@ -1,11 +1,12 @@
 mod feed;
+mod followed_log;
 mod messages;
+mod stream;
 
-use std::io::{self, BufWriter, Write};
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use crate::output::LiveMessage;
 use baras_engine::encounter::summary::FinishedFight;
 use baras_engine::log::default_folder;
 use baras_engine::{Checkpoint, Live, Log};
@@ -17,6 +18,8 @@ use crate::definitions::Definitions;
 use crate::error::CliError;
 
 use feed::Feed;
+use followed_log::{FollowedLog, Trouble};
+use stream::Stream;
 
 const UPDATE_EVERY: Duration = Duration::from_millis(50);
 const RETRY_AFTER: Duration = Duration::from_secs(1);
@@ -30,7 +33,7 @@ pub struct LiveArgs {
     #[arg(long, value_name = "LOG")]
     replay: Option<PathBuf>,
     /// How much faster than the game to play it
-    #[arg(long, requires = "replay", value_parser = parse_speed)]
+    #[arg(long, requires = "replay", allow_negative_numbers = true, value_parser = parse_speed)]
     speed: Option<f64>,
     /// What the parse worker of this version wrote about the newest log: goes on from there
     #[arg(long, value_name = "FILE", conflicts_with = "replay", hide = true)]
@@ -49,7 +52,7 @@ pub struct LiveArgs {
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Part {
-    /// The fight going on and its players
+    /// The fight going on and its players, and the result of each that ended
     Fights,
     /// Bosses, phases and boss timers
     Encounters,
@@ -57,7 +60,7 @@ pub enum Part {
     Effects,
     /// What happens, as it happens
     Signals,
-    /// Sounds, countdowns and alert texts of timers and effects
+    /// Sounds, countdowns and alert texts of timers and effects: needs encounters or effects
     Cues,
 }
 
@@ -90,6 +93,20 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
     if !is_replay && (date.is_some() || names.is_some()) {
         return Err(CliError::OnlyReplay);
     }
+    let (encounters, effects) = (
+        args.with.contains(&Part::Encounters),
+        args.with.contains(&Part::Effects),
+    );
+    if args.with.contains(&Part::Cues) && !encounters && !effects {
+        return Err(CliError::CuesAlone);
+    }
+    let mut log = FollowedLog {
+        replayed: args.replay.clone(),
+        date,
+        names_hidden: names.is_some(),
+        definitions_hash: None,
+        trouble: Trouble::default(),
+    };
     let mut folder = None;
     let mut live = match args.replay {
         Some(path) => {
@@ -103,8 +120,8 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             Live::replay(log, args.speed.unwrap_or(1.0))
         }
         None => {
-            let game_folder = || default_folder().unwrap_or_default();
-            Live::follow(folder.insert(args.log_dir.unwrap_or_else(game_folder)).clone())
+            let logs = args.log_dir.or_else(default_folder).ok_or(CliError::NoGameFolder)?;
+            Live::follow(folder.insert(logs).clone())
         }
     };
     if let Some(path) = args.resume {
@@ -116,14 +133,12 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             live = live.resume_from(checkpoint, parsed.encounters);
         }
     }
-    let (encounters, effects) = (
-        args.with.contains(&Part::Encounters),
-        args.with.contains(&Part::Effects),
-    );
     if encounters || effects {
         let definitions = Definitions::load(&args.log)?;
         if encounters {
-            live = live.with_encounters(definitions.encounters()?);
+            let encounters = definitions.encounters()?;
+            log.definitions_hash = encounters.hash();
+            live = live.with_encounters(encounters);
         }
         if effects {
             live = live.with_effects(definitions.effects()?);
@@ -132,19 +147,22 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
 
     let mut live = live.start()?;
     let mut feed = Feed::new(&args.with);
-    let mut out = BufWriter::new(io::stdout().lock());
+    let mut stream = Stream::new();
     let mut messages = Vec::new();
     let mut log_number = live.log_number();
-    let mut last_error = None;
-    if let Some(folder) = &folder {
-        say_which_log(&live, folder);
+    if let Some(folder) = folder.filter(|_| live.log().is_none()) {
+        eprintln!(
+            "no log yet in {}, waiting for one. The game writes it with combat logging turned on",
+            folder.display()
+        );
     }
+    log.introduce(&live, &mut messages);
     let mut was_catching_up = live.is_catching_up();
     if !was_catching_up {
         feed.where_it_stands(live.engine(), &mut messages);
         feed.changes(live.engine(), Instant::now(), &mut messages);
-        write(&mut out, &mut messages).map_err(CliError::Messages)?;
     }
+    stream.send(&mut messages)?;
     while !live.is_over() {
         if !live.is_catching_up() {
             std::thread::sleep(UPDATE_EVERY);
@@ -154,54 +172,34 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
             Err(e) if is_replay => return Err(e.into()),
             Err(e) => {
                 // A virus scanner or a sync program can hold the file for a moment
-                let error = e.to_string();
-                if last_error.as_ref() != Some(&error) {
-                    eprintln!("{error}, trying again");
-                    last_error = Some(error);
-                }
+                log.trouble.unreadable(&e, &mut messages);
+                stream.send(&mut messages)?;
                 std::thread::sleep(RETRY_AFTER);
                 continue;
             }
         };
-        last_error = None;
+        if !steps.is_empty() {
+            log.trouble.readable();
+        }
         if live.log_number() != log_number {
             log_number = live.log_number();
             feed = Feed::new(&args.with);
-            if let Some(folder) = &folder {
-                say_which_log(&live, folder);
-            }
+            log.introduce(&live, &mut messages);
         }
         // Lines from before the log was opened are not news
         if live.is_catching_up() {
             was_catching_up = true;
+            stream.send(&mut messages)?;
             continue;
         }
+        log.trouble.look(&live, Instant::now(), &mut messages);
         if std::mem::take(&mut was_catching_up) {
             feed.where_it_stands(live.engine(), &mut messages);
         }
-        feed.signals(&steps, &mut messages);
+        feed.steps(live.engine(), &steps, &mut messages);
         feed.cues(live.take_cues(), &mut messages);
         feed.changes(live.engine(), Instant::now(), &mut messages);
-        write(&mut out, &mut messages).map_err(CliError::Messages)?;
+        stream.send(&mut messages)?;
     }
     Ok(())
-}
-
-fn say_which_log(live: &Live, folder: &Path) {
-    if let Some(log) = live.log() {
-        eprintln!("following {}", log.display());
-    } else {
-        eprintln!(
-            "no log yet in {}, waiting for one. The game writes it with combat logging turned on",
-            folder.display()
-        );
-    }
-}
-
-fn write(out: &mut impl Write, messages: &mut Vec<LiveMessage>) -> io::Result<()> {
-    for message in messages.drain(..) {
-        serde_json::to_writer(&mut *out, &message)?;
-        out.write_all(b"\n")?;
-    }
-    out.flush()
 }
