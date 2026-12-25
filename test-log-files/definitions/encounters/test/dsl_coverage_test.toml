@@ -3,12 +3,6 @@
 # This definition tests ALL trigger types, filters, and timer options
 # against the nim_ec_zorn_toth.txt log file.
 #
-# Run with:
-#   cargo run --release --package baras-validate -- \
-#     --definitions test-definitions/encounters \
-#     --log test-log-files/operations/nim_ec_zorn_toth.txt \
-#     --boss dsl_coverage_test --all-abilities
-#
 # Expected: All timers should fire at least once
 
 [area]

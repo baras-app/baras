@@ -165,16 +165,16 @@ effects-diff defs="definitions":
 _effects-timelines kind defs:
   #!/usr/bin/env bash
   set -euo pipefail
-  cargo build -q --release -p baras-validate
+  cargo build -q --release -p xtask
   out=target/effects-timeline/{{kind}}/$(basename {{defs}})
   rm -rf "$out" && mkdir -p "$out"
   find test-log-files -name '*.txt' -print0 | xargs -0 -P "$(nproc)" -I{} sh -c \
-    'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/baras-validate -l "{}" -d "{{defs}}" --effects-timeline "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
+    'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/xtask effects-timeline "{}" -d "{{defs}}" --out "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
   echo "✓ $(ls "$out" | grep -vc coverage) timelines in $out"
 
-# Rebuild definitions/encounters/timer_history.json (every shipped version of each boss timer, all tags)
+# Rebuild definitions/encounters/timer_history.json (every shipped version of each boss timer, all release tags)
 timer-history:
-  cargo run -q -p baras-validate --bin timer_history
+  cargo xtask timer-history
 
 # ─────────────────────────────────────────────────────────────────────────
 # Releasing
@@ -249,8 +249,8 @@ extract-maps:
 
 # Bake the map pages each boss is fought on into the operation definitions, from the logs in test-log-files/operations (env: BARAS_MAPS_DIR)
 bake-boss-maps:
-  cargo build -q --release -p baras-validate
-  python3 scripts/bake_boss_map_pages.py --validate target/release/baras-validate --index "{{maps_repo}}/pages.v2.toml" \
+  cargo build -q --release -p xtask
+  python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask --index "{{maps_repo}}/pages.v2.toml" \
     --encounters definitions/encounters/operations --logs test-log-files/operations
 
 # Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into assets/game-data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
