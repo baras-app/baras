@@ -33,6 +33,13 @@ pub use live::Live;
 pub use log::{CombatEvent, Log};
 pub use signal::{GameSignal, Party};
 
+/// Of the BARAS release this engine is from
+pub const VERSION: &str = env!("BARAS_VERSION");
+
+/// Of what other programs read, files and messages: raised when a field is renamed, removed or changes meaning. A new
+/// field does not raise it
+pub const SCHEMA_VERSION: u32 = 1;
+
 /// Raised when the same log and definitions give other numbers than before: read a log again when it changes
 pub const RULES_VERSION: u32 = 1;
 
