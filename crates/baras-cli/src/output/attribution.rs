@@ -1,5 +1,9 @@
+use super::signal::SignalRecord;
 use super::{SignalConverter, SignalMessage};
-use baras_engine::{GameTime, Signal};
+use baras_engine::{CombatEvent, GameTime, Signal};
+
+/// As the engine takes it for a death's own line
+const DEATH_LINE_DELAY_SECS: i64 = 3;
 
 /// Gives signals the fight they belong to. That is known only once the fight has ended: its end is often dated back,
 /// and by then the run back and the seconds after it have been read too.
@@ -49,6 +53,26 @@ impl FightAttribution {
         out
     }
 
+    /// The log names the killer in a line of its own, after the 0 HP that already was the death
+    pub fn death_line(&mut self, line: &CombatEvent) {
+        let (dead, by) = (line.target.id, line.source.id);
+        let Some(open) = self.open.as_mut().filter(|_| by != 0 && by != dead) else {
+            return;
+        };
+        let mut lately = open.held.iter_mut().rev();
+        let death = lately.find_map(|m| match &mut m.signal {
+            SignalRecord::EntityDeath {
+                entity_id, killer_id, ..
+            } if *entity_id == dead => Some((m.t, killer_id)),
+            _ => None,
+        });
+        if let Some((at, killer_id)) = death
+            && (line.timestamp - at).num_seconds() <= DEATH_LINE_DELAY_SECS
+        {
+            killer_id.get_or_insert(by);
+        }
+    }
+
     /// What a fight that never ended still holds, without a fight
     pub fn finish(&mut self) -> Vec<SignalMessage> {
         self.open.take().map(|open| open.held).unwrap_or_default()
@@ -71,7 +95,6 @@ impl OpenPull {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output::signal::SignalRecord;
     use baras_engine::Name;
     use baras_engine::log::{Entity, EntityKind};
 

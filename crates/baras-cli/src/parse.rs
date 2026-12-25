@@ -11,6 +11,7 @@ use std::sync::Mutex;
 use crate::output::{FightAttribution, FightReport, LogArea, LogPlayer, LogReport, RunReport, SignalMessage};
 use baras_analysis::storage::{FightRecorder, FightRows, StorageError, fight_filename};
 use baras_engine::atomic_write::write_atomic;
+use baras_engine::game_data::effect_id;
 use baras_engine::log::{Events, LogError};
 use baras_engine::{Encounters, Engine, Log, RULES_VERSION, SCHEMA_VERSION, TimerScope, VERSION};
 use clap::{Args, ValueEnum};
@@ -38,7 +39,7 @@ pub struct ParseArgs {
     /// How to write events and fights. summary.json comes with both
     #[arg(long, value_enum, default_value = "parquet")]
     format: Format,
-    /// Threads to parse with [default: one per core]
+    /// Threads to parse with, at most one per core [default: one per core]
     #[arg(long)]
     threads: Option<NonZeroUsize>,
     /// Refuse logs larger than this
@@ -88,10 +89,8 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
     }
 
     let encounters = Definitions::load(&args.log)?.encounters()?;
-    let threads = args
-        .threads
-        .or_else(|| std::thread::available_parallelism().ok())
-        .map_or(1, NonZeroUsize::get);
+    let cores = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
+    let threads = args.threads.map_or(cores, |threads| threads.get().min(cores));
     let job = Job {
         args,
         definitions_hash: encounters.hash().unwrap_or_default(),
@@ -135,14 +134,22 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
     }
 }
 
-/// Without the empty ones the game leaves behind
+/// Without the empty ones the game leaves behind, and without links: an unpacked upload could point anywhere
 fn logs_in(folder: &Path) -> io::Result<Vec<PathBuf>> {
     let mut logs = Vec::new();
     for entry in std::fs::read_dir(folder)? {
-        let path = entry?.path();
+        let entry = entry?;
+        let path = entry.path();
         if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
             && std::fs::metadata(&path).is_ok_and(|file| file.is_file() && file.len() > 0)
         {
+            if entry.file_type()?.is_symlink() {
+                stderr::warning(format_args!(
+                    "skipped {}: it is a link. Pass it alone to read it",
+                    shown(&path)
+                ));
+                continue;
+            }
             logs.push(path);
         }
     }
@@ -212,6 +219,9 @@ impl Job<'_> {
                 if let Some(signals) = &mut signals {
                     let is_boss_fight = |id| engine.finished_fight(id).is_some_and(|fight| fight.boss_id.is_some());
                     messages.extend(signals.push(&step.signals, is_boss_fight));
+                    if let Some(line) = step.event.as_ref().filter(|line| line.effect.id == effect_id::DEATH) {
+                        signals.death_line(line);
+                    }
                 }
                 if let Some(recorder) = &mut recorder
                     && let Some(rows) = recorder.record(engine, step)

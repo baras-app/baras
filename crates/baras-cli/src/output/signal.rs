@@ -267,7 +267,7 @@ impl SignalConverter {
                 name: entity.name.as_str().to_string(),
                 kind: entity.kind.into(),
                 npc_id: nonzero(entity.npc_id),
-                killer_id: *killer_id,
+                killer_id: killer_id.filter(|killer| *killer != entity.id),
             },
             Signal::EntityRevived { entity, .. } => SignalRecord::EntityRevived {
                 entity_id: entity.id,

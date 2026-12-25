@@ -43,7 +43,7 @@ The examples are damage per player, healing with shields, a death recap and an a
 
 | Command | What it does |
 | --- | --- |
-| `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log. `-` reads one log from standard input and needs `--date` |
+| `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log; links in it are skipped. `-` reads one log from standard input and needs `--date` |
 | `fights <log>` | Prints one line per fight, for people: number, start, length, result, players, deaths, name, difficulty. Programs read `summary.json` |
 | `timers <log> --fight <n>` | Prints every boss timer of one fight as JSON, see [One fight's timers and effects](#one-fights-timers-and-effects) |
 | `effects <log> --fight <n>` | Prints every tracked effect of one fight as JSON |
@@ -69,7 +69,7 @@ Options of `parse` only:
 | --- | --- |
 | `--with events,fights,signals` | What to write. Default: `events,fights` |
 | `--format parquet` or `--format csv` | How to write events and fights, see [CSV](#csv). Default: `parquet` |
-| `--threads <n>` | Default: one per core |
+| `--threads <n>` | At most, and by default, one per core |
 | `--max-bytes <n>` | Refuses larger logs. For servers that take uploads, which should also run one process per upload with a limit on its time and memory |
 
 Options of `live` only:
@@ -287,7 +287,6 @@ Each fight:
 | `players` | Totals per player, below. Companions are not in it |
 | `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`. `killer_id` is `null` when the log names no killer, or the player themselves. It is an entity id: its name is in the events, not here |
 | `phases` | `id` and `at_secs`, in the order they were entered. Names are in the definitions and in the [live fight](#the-fight-going-on) |
-| `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
 | `counters` | Final values, by counter id. One that never changed is missing |
 | `challenges` | `name`, `metric`, `value`, `duration_secs`, `per_second`, and `players` with `id`, `name`, `value`, `percent` and `per_second`. `metric` is `damage`, `healing`, `effective_healing`, `damage_taken`, `healing_taken`, `ability_count`, `effect_count`, `effect_stacks`, `damage_absorbed` or `interrupt_count` |
@@ -339,8 +338,9 @@ belongs to and is left out when there is none, as for a death on the run back or
 
 - `percent` is rounded up and sent once per whole percent: 50 is the moment "below 50%" becomes true, 0 is dead.
 - `kind` is `player`, `npc`, `companion` or `unknown`.
-- These can be `null`: `npc_id` for a player, `killer_id` when the log names none, `from` for a boss's first phase, and
+- These can be `null`: `npc_id` for a player, `killer_id` when the log names none or the player themselves, `from` for a boss's first phase, and
   `difficulty_id` and `difficulty` outside instances.
+- In `live` most deaths have no `killer_id` yet: the log names the killer after the death. `fight_ended` has those of players.
 - `combat_ended` has the time the fight ended, which can be earlier than lines before it. Sort by `t` if you need order.
 
 ## Live

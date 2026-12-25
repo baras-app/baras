@@ -71,8 +71,6 @@ pub struct FightReport {
     pub deaths: Vec<DeathReport>,
     /// In the order entered
     pub phases: Vec<PhaseReport>,
-    /// The latest one in the boss's own order
-    pub furthest_phase: Option<String>,
     pub bosses: Vec<BossReport>,
     pub counters: BTreeMap<String, u32>,
     pub challenges: Vec<ChallengeReport>,
@@ -113,7 +111,6 @@ impl FightReport {
                 .into_iter()
                 .map(|(id, at_secs)| PhaseReport { id, at_secs })
                 .collect(),
-            furthest_phase: progress.phase_reached.map(|p| p.id),
             bosses: progress
                 .bosses
                 .into_iter()

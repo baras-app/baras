@@ -13,7 +13,7 @@ use serde::Serialize;
 use serde_json::value::RawValue;
 
 /// Of FightReport. Its players have a file of their own.
-const FIGHT_COLUMNS: [&str; 20] = [
+const FIGHT_COLUMNS: [&str; 19] = [
     "name",
     "kind",
     "boss_id",
@@ -30,7 +30,6 @@ const FIGHT_COLUMNS: [&str; 20] = [
     "partial",
     "deaths",
     "phases",
-    "furthest_phase",
     "bosses",
     "counters",
     "challenges",
