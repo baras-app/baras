@@ -706,7 +706,8 @@ modifiers = [
 | Trigger | Fires when the holder |
 | --- | --- |
 | `ability_cast` | Uses an ability |
-| `damage_taken`, `damage_dealt` | Is hit, or hits |
+| `damage_taken` | Is hit, by anyone |
+| `damage_dealt` | Hits something, or is hit by whoever cast the effect: your DoT refilled by your own attacks |
 | `healing_taken`, `healing_dealt` | Is healed, or heals |
 | `effect_applied`, `effect_removed` | Gains or loses another effect |
 | `charges_changed` | Has stacks of another effect change. `direction`: `increased`, `decreased`, `neutral` |
@@ -716,8 +717,7 @@ modifiers = [
 | `any_of` | Does any of these |
 
 Here an empty list of abilities means any ability, for casts and healing too. An empty list of effects never fires for
-`effect_applied` and `effect_removed`, and means any effect for `charges_changed`. `source` and `target` are not checked: it is
-always about the holder.
+`effect_applied` and `effect_removed`, and means any effect for `charges_changed`. `source` and `target` are not checked.
 
 ## Mistakes that fail silently
 

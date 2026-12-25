@@ -3,6 +3,8 @@ use dioxus::prelude::*;
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection};
 
+use super::effect_conditions::NeedsFields;
+use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
 use crate::types::{AbilitySelector, ChargeDirection, EffectModifier, EffectSelector, MitigationType, Trigger};
 
@@ -200,6 +202,7 @@ fn TriggerTypeSelect(props: TriggerTypeSelectProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 pub struct ModifierListEditorProps {
     pub modifiers: Vec<EffectModifier>,
+    pub kit: KitBuild,
     pub on_change: EventHandler<Vec<EffectModifier>>,
 }
 
@@ -252,6 +255,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                         SingleModifierEditor {
                             key: "{idx}",
                             modifier: modifier.clone(),
+                            kit: props.kit.clone(),
                             index: idx,
                             on_update: {
                                 let all_modifiers = all_modifiers.clone();
@@ -284,6 +288,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 struct SingleModifierEditorProps {
     modifier: EffectModifier,
+    kit: KitBuild,
     index: usize,
     on_update: EventHandler<EffectModifier>,
     on_remove: EventHandler<()>,
@@ -327,6 +332,16 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                     },
                     i { class: "fa-solid fa-trash" }
                 }
+            }
+
+            NeedsFields {
+                conditions: modifier.conditions.clone(),
+                kit: props.kit.clone(),
+                with_disciplines: true,
+                on_change: {
+                    let modifier = modifier.clone();
+                    move |c| update(&modifier, on_update, |m| m.conditions = c)
+                },
             }
 
             if let Some(trigger) = &modifier.trigger {

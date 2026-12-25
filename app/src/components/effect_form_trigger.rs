@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
+use super::effect_conditions::NeedsFields;
+use super::effect_kit::KitBuild;
 use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
 use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
 use crate::components::editor_common::FormCard;
@@ -108,7 +110,7 @@ fn refresh_scope_label(scope: RefreshScope) -> &'static str {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
+pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
     let d = draft.read().clone();
     let kind = TriggerKind::of(&d.trigger);
     let (source, target) = trigger_filters(&d.trigger);
@@ -166,6 +168,12 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                         }
                     }
                 }
+            }
+
+            NeedsFields {
+                conditions: d.conditions.clone(),
+                kit,
+                on_change: move |c| draft.write().conditions = c,
             }
 
             SubSection { title: "Only from / on these disciplines", help: DISCIPLINE_FILTER_HELP,

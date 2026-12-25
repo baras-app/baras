@@ -20,6 +20,7 @@ pub mod editor_common;
 pub mod editor_drawer;
 pub mod editor_sort;
 pub mod effect_bulk;
+mod effect_conditions;
 pub mod effect_editor;
 pub mod effect_form;
 pub mod effect_form_sections;

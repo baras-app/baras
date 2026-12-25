@@ -16,37 +16,45 @@ pub(super) struct Hit {
     pub scale: f32,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct Holders {
+    pub caster: i64,
+    /// Who has the effect
+    pub holder: i64,
+}
+
 pub(super) fn collect_hits(
     trigger: &Trigger,
     requires_crit: bool,
-    eid: i64,
+    holders: Holders,
     signals: &[Signal],
     charge_snapshots: &[ChargeSnapshot],
     out: &mut Vec<Hit>,
 ) {
     if let Trigger::AnyOf { conditions } = trigger {
         for c in conditions {
-            collect_hits(c, requires_crit, eid, signals, charge_snapshots, out);
+            collect_hits(c, requires_crit, holders, signals, charge_snapshots, out);
         }
         return;
     }
     out.extend(signals.iter().filter_map(|signal| {
         Some(Hit {
             at: signal.timestamp(),
-            scale: hit_scale(trigger, requires_crit, eid, signal, charge_snapshots)?,
+            scale: hit_scale(trigger, requires_crit, holders, signal, charge_snapshots)?,
         })
     }));
 }
 
-/// `None` for no hit on `eid`. `SelfChargesChanged` is handled on the ModifyCharges path, not here.
+/// `None` for no hit on the holder. `SelfChargesChanged` is handled on the ModifyCharges path, not here.
 fn hit_scale(
     trigger: &Trigger,
     requires_crit: bool,
-    eid: i64,
+    holders: Holders,
     signal: &Signal,
     charge_snapshots: &[ChargeSnapshot],
 ) -> Option<f32> {
     use Signal as S;
+    let Holders { caster, holder: eid } = holders;
 
     // Unlike everywhere else, a cast or heal without abilities means any
     let any_ability = trigger.abilities().is_empty();
@@ -81,9 +89,12 @@ fn hit_scale(
                 ..
             },
         ) => {
-            let dealt = matches!(trigger, Trigger::DamageDealt { .. });
-            let holder = if dealt { source } else { target };
-            holder.id == eid
+            let is_hit = if matches!(trigger, Trigger::DamageDealt { .. }) {
+                source.id == eid || (source.id == caster && target.id == eid)
+            } else {
+                target.id == eid
+            };
+            is_hit
                 && trigger.matches_damage_taken(*ability_id as u64, Some(ability_name.as_str()), *defense_type_id)
                 && (!requires_crit || *is_crit)
         }

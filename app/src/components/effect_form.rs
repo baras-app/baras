@@ -53,17 +53,18 @@ pub(crate) fn EffectEditForm(
                 div { class: "edit-grid form-grid-2",
                     div { class: "edit-grid-left",
                         if tracked {
-                            DurationCard { draft, kit, is_own_duration }
+                            DurationCard { draft, kit: kit.clone(), is_own_duration }
                         }
                         DefinitionCard { draft, is_draft, effect_id: effect.id.clone() }
                     }
                     div { class: "edit-grid-right",
-                        TriggerCard { draft }
+                        TriggerCard { draft, kit: kit.clone() }
                         if tracked {
                             RefreshCard { draft }
                         }
                         super::modifier_editor::ModifierListEditor {
                             modifiers: draft().modifiers.clone(),
+                            kit: kit.clone(),
                             on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
                         }
                     }

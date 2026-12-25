@@ -147,6 +147,23 @@ impl KitBuild {
             .collect()
     }
 
+    /// Everything the discipline can pick, as a condition with its name
+    pub fn pick_options(&self) -> Vec<(Condition, String)> {
+        let Some(tree) = &self.tree else { return Vec::new() };
+        let talents = (tree.talents.iter()).map(|t| {
+            (
+                Condition::Talent { id: t.id.clone() },
+                t.face(self.is_republic).name.clone(),
+            )
+        });
+        let gear = (tree.gear.iter()).map(|g| (Condition::Gear { id: g.id.clone() }, g.name.clone()));
+        gear.chain(talents).collect()
+    }
+
+    pub fn meets(&self, conditions: &[Condition]) -> bool {
+        self.build().meets_all(conditions)
+    }
+
     /// Text of the build column
     pub fn because(&self, effect: &EffectListItem) -> String {
         if self.is_locked(effect) {

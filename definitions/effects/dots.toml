@@ -186,7 +186,7 @@ refresh_abilities = [
   { ability = 3391477975613440, on_first_damage = true },
 ]
 modifiers = [
-  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_dealt", abilities = [
     814201245270016,
     2296252725198848,
     2292571938226176,
@@ -213,7 +213,7 @@ refresh_abilities = [
   { ability = 3394707791020032, on_first_damage = true },
 ]
 modifiers = [
-  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_dealt", abilities = [
     814201245270016,
     2296252725198848,
     2292571938226176,

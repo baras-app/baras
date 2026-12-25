@@ -63,7 +63,10 @@ impl EffectTracker {
                 matching::collect_hits(
                     trigger,
                     modifier.requires_crit,
-                    effect.target_entity_id,
+                    matching::Holders {
+                        caster: effect.source_entity_id,
+                        holder: effect.target_entity_id,
+                    },
                     signals,
                     &charge_snapshots,
                     &mut hits,

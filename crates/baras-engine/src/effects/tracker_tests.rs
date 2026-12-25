@@ -2149,3 +2149,28 @@ fn the_length_of_a_group_members_bar_follows_their_discipline() {
     assert_eq!(length(2), 45, "theirs, talents unknown");
     assert_eq!(length(3), 60, "unknown discipline");
 }
+
+#[test]
+fn damage_dealt_on_a_dot_counts_only_the_casters_hits_on_its_target() {
+    let (dot, local, other, a, b, ability) = (7u64, 1i64, 2i64, 10i64, 20i64, 99i64);
+    let ts = now();
+    let trigger = Trigger::EffectApplied {
+        effects: vec![EffectSelector::Id(dot)],
+        source: EntityFilter::LocalPlayer,
+        target: EntityFilter::Any,
+        position: vec![],
+    };
+    let mut def = make_effect("dot", "DoT", trigger, Some(15.0));
+    let modifier = "refill_duration = true\ntrigger = { type = \"damage_dealt\", abilities = [99] }";
+    def.modifiers = vec![toml::from_str(modifier).unwrap()];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(local, 0);
+    tracker.handle_signal(&effect_applied_signal_with_source(dot as i64, local, a, ts), &idle());
+
+    let s = |secs| ts + chrono::Duration::seconds(secs);
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, other, a, s(5))]);
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, b, s(6))]);
+    assert_eq!(expires_at(&tracker, a), s(15));
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, a, s(7))]);
+    assert_eq!(expires_at(&tracker, a), s(22));
+}
