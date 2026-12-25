@@ -22,7 +22,7 @@ use baras_engine::encounter::summary::FinishedFight;
 
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport};
 pub use meta::LibraryMeta;
-pub use resume::{area_resume_for, entry_before};
+pub use resume::{area_resume_for, entry_at_start, entry_before};
 pub use store::{
     HISTORY_VERSION, HistoryHeader, LogHistory, PullRecord, TrashRecord, history_file_for, history_file_name,
     mtime_secs,

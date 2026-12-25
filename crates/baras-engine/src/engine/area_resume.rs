@@ -6,6 +6,7 @@
 //! open-world area it was roaming) and who was playing; once the new log
 //! shows that player and an NPC carrying the area's id prefix, both lines can be replayed.
 
+use std::borrow::Borrow;
 use std::path::Path;
 
 use baras_types::history::{InstanceVisit, NPC_COUNTER_SPAN};
@@ -58,16 +59,20 @@ impl AreaResume {
 
     /// For a finished log, read whole: the lines it never got, dated like its first one. None when it has its own area
     /// entry, or nothing before that proves the player still was there.
-    pub fn entry_before(mut self, events: &[CombatEvent]) -> Option<[CombatEvent; 2]> {
-        let first = events.first()?;
+    pub fn entry_before<E: Borrow<CombatEvent>>(
+        mut self,
+        events: impl IntoIterator<Item = E>,
+    ) -> Option<[CombatEvent; 2]> {
+        let mut events = events.into_iter().peekable();
+        let first = events.peek()?.borrow();
+        let (line_number, timestamp) = (first.line_number, first.timestamp);
         let entry = events
-            .iter()
-            .take_while(|event| event.effect.type_id != effect_type_id::AREAENTERED)
-            .find_map(|event| self.entry_events(event))?
+            .take_while(|event| event.borrow().effect.type_id != effect_type_id::AREAENTERED)
+            .find_map(|event| self.entry_events(event.borrow()))?
             .ok()?;
         Some(entry.map(|line| CombatEvent {
-            line_number: first.line_number,
-            timestamp: first.timestamp,
+            line_number,
+            timestamp,
             ..line
         }))
     }

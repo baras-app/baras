@@ -7,7 +7,7 @@ use super::{LiveSession, MetricsTrigger, ServiceCommand, SessionEvent};
 use crate::audio::AudioSender;
 use baras_analysis::storage::FinishedPull;
 use baras_engine::log::{Follower, LogLine, Read};
-use baras_engine::{Engine, Step};
+use baras_engine::{CombatEvent, Engine, Step};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -52,8 +52,19 @@ impl LogLoop {
 
     /// They play no cue, and of their messages and those in `out` only what still holds goes out. A log that is not
     /// `live` ends here.
-    pub async fn catch_up(&mut self, opened: Instant, live: bool, mut out: Vec<Outgoing>) {
+    /// `entry`: the lines a disconnect kept out of the log, read before its first one.
+    pub async fn catch_up(
+        &mut self,
+        opened: Instant,
+        live: bool,
+        entry: Option<[CombatEvent; 2]>,
+        mut out: Vec<Outgoing>,
+    ) {
         self.signals.old_lines = true;
+        if let Some(entry) = entry {
+            let entry = entry.into_iter().map(|event| LogLine { event, byte: 0 }).collect();
+            self.old_lines(entry, live, &mut out).await;
+        }
         let mut lines = Vec::new();
         let mut count = 0;
         let mut failed = 0;
