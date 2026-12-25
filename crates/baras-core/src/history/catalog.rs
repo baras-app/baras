@@ -6,7 +6,7 @@ use std::path::Path;
 use hashbrown::HashMap;
 
 use baras_engine::dsl::{build_area_index, load_area_config, load_bosses_with_custom};
-use baras_types::AreaType;
+use baras_types::{AreaType, Tier, difficulty_key_matches};
 
 #[derive(Debug, Clone)]
 pub(crate) struct CatalogBoss {
@@ -18,8 +18,8 @@ pub(crate) struct CatalogBoss {
 }
 
 impl CatalogBoss {
-    pub(crate) fn exists_at(&self, tier: &str, size: u8) -> bool {
-        self.difficulties.is_empty() || self.difficulties.iter().any(|k| key_matches(k, tier, size))
+    fn exists_at(&self, tier: Option<Tier>, size: u8) -> bool {
+        self.difficulties.is_empty() || names_mode(&self.difficulties, tier, size)
     }
 }
 
@@ -27,28 +27,27 @@ impl CatalogBoss {
 /// highest difficulty. The clock starts at that region, or the first pull when none was logged.
 #[derive(Debug, Clone)]
 pub(crate) struct TimerRule {
-    tiers: Vec<String>,
+    difficulties: Vec<String>,
     pub limit_secs: Option<u32>,
     pub title: Option<String>,
 }
 
-impl TimerRule {
-    pub(crate) fn applies_to(&self, tier: &str, size: u8) -> bool {
-        self.tiers.iter().any(|k| key_matches(k, tier, size))
-    }
+/// Never for a mode that is not known
+fn names_mode(difficulties: &[String], tier: Option<Tier>, size: u8) -> bool {
+    tier.is_some_and(|tier| difficulties.iter().any(|d| difficulty_key_matches(d, tier, size)))
 }
 
 /// Optional encounters are skipped: a bonus boss says nothing about the operation's own modes.
-fn highest_tier(bosses: &[CatalogBoss]) -> String {
-    let required = || bosses.iter().filter(|b| !b.optional);
-    let has = |t: &str| {
-        required().any(|b| b.difficulties.is_empty() || b.difficulties.iter().any(|k| k.split('_').next() == Some(t)))
-    };
-    ["master", "veteran", "story"]
-        .into_iter()
-        .find(|t| has(t))
-        .unwrap_or("master")
-        .to_string()
+fn highest_tier(bosses: &[CatalogBoss]) -> Tier {
+    bosses
+        .iter()
+        .filter(|b| !b.optional)
+        .filter_map(|b| match b.difficulties.is_empty() {
+            true => Some(Tier::Master),
+            false => b.difficulties.iter().filter_map(|d| Tier::of_key(d)).max(),
+        })
+        .max()
+        .unwrap_or(Tier::Master)
 }
 
 #[derive(Debug, Clone)]
@@ -60,7 +59,7 @@ pub(crate) struct AreaDef {
 }
 
 impl AreaDef {
-    pub(crate) fn bosses_at<'a>(&'a self, tier: &'a str, size: u8) -> impl Iterator<Item = &'a CatalogBoss> + 'a {
+    pub(crate) fn bosses_at(&self, tier: Option<Tier>, size: u8) -> impl Iterator<Item = &CatalogBoss> {
         self.bosses
             .iter()
             .filter(move |b| !b.optional && b.exists_at(tier, size))
@@ -76,26 +75,18 @@ impl AreaDef {
     }
 
     /// Those some required boss names; bosses naming none exist at every mode.
-    pub(crate) fn tiers(&self) -> Vec<&'static str> {
+    pub(crate) fn tiers(&self) -> Vec<Tier> {
         let required = || self.bosses.iter().filter(|b| !b.optional);
         let explicit = required().any(|b| !b.difficulties.is_empty());
-        ["story", "veteran", "master"]
+        let named = |b: &CatalogBoss, t| [8, 16].iter().any(|size| names_mode(&b.difficulties, Some(t), *size));
+        Tier::ALL
             .into_iter()
-            .filter(|t| {
-                !explicit || required().any(|b| !b.difficulties.is_empty() && (b.exists_at(t, 8) || b.exists_at(t, 16)))
-            })
+            .filter(|t| !explicit || required().any(|b| named(b, *t)))
             .collect()
     }
 
-    pub(crate) fn timer_at(&self, tier: &str, size: u8) -> Option<&TimerRule> {
-        self.timer.as_ref().filter(|t| t.applies_to(tier, size))
-    }
-}
-
-fn key_matches(key: &str, tier: &str, size: u8) -> bool {
-    match key.split_once('_') {
-        Some((k, s)) => k.eq_ignore_ascii_case(tier) && s.parse::<u8>().is_ok_and(|n| n == size),
-        None => key.eq_ignore_ascii_case(tier),
+    pub(crate) fn timer_at(&self, tier: Option<Tier>, size: u8) -> Option<&TimerRule> {
+        self.timer.as_ref().filter(|t| names_mode(&t.difficulties, tier, size))
     }
 }
 
@@ -156,12 +147,12 @@ impl AreaCatalog {
                 })
                 .collect();
             let timer = area.timed_run_minutes.map(|m| {
-                let tiers = match area.timer_start.as_ref().map(|t| &t.difficulties) {
+                let difficulties = match area.timer_start.as_ref().map(|t| &t.difficulties) {
                     Some(d) if !d.is_empty() => d.clone(),
-                    _ => vec![highest_tier(&bosses)],
+                    _ => vec![highest_tier(&bosses).key().to_string()],
                 };
                 TimerRule {
-                    tiers,
+                    difficulties,
                     limit_secs: Some(m * 60),
                     title: area.timed_run_title.clone(),
                 }

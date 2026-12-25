@@ -3,15 +3,13 @@
 
 use hashbrown::{HashMap, HashSet};
 
-use baras_types::history::{
-    PlayerSpec, PullRow, RunBoss, RunDetail, RunPlayer, RunSummary, Totals, TrashFight, difficulty_parts,
-};
+use baras_types::history::{PlayerSpec, PullRow, RunBoss, RunDetail, RunPlayer, RunSummary, Totals, TrashFight};
 
 use super::end_ms;
 use crate::history::catalog::AreaCatalog;
 use crate::history::store::{PullRecord, TrashRecord};
 use crate::history::time::iso_of;
-use baras_types::Discipline;
+use baras_types::{Discipline, difficulty_parts};
 
 #[derive(Default)]
 struct Acc {
@@ -174,10 +172,9 @@ pub(in crate::history) fn run_detail(
 /// Definition order first, then anything pulled that the definition lacks
 fn bosses(run: &RunSummary, rows: &[PullRow], catalog: &AreaCatalog) -> Vec<RunBoss> {
     let (tier, size) = difficulty_parts(&run.difficulty);
-    let tier_key = tier.to_lowercase();
     let mut names: Vec<String> = catalog
         .area(run.area_id)
-        .map(|a| a.bosses_at(&tier_key, size).map(|b| b.name.clone()).collect())
+        .map(|a| a.bosses_at(tier, size).map(|b| b.name.clone()).collect())
         .unwrap_or_default();
     for r in rows {
         if !names.contains(&r.boss) {

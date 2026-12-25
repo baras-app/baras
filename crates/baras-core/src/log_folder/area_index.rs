@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use encoding_rs::WINDOWS_1252;
 use serde::{Deserialize, Serialize};
 
-use baras_engine::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
+use baras_engine::game_data::{Difficulty, PvpAreaKind, Tier, pvp_area_kind};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileAreaEntry {
@@ -20,42 +20,11 @@ pub struct FileAreaEntry {
 impl FileAreaEntry {
     /// Shorthand for 8/16 player content: "8 Player Master" -> "Dread Palace NiM 8"; 4-player kept as-is.
     pub fn display_name(&self) -> String {
-        if let Some(diff) = Difficulty::from_difficulty_id(self.difficulty_id) {
-            let size = diff.group_size();
-            if size == 8 || size == 16 {
-                let short = match diff.config_key() {
-                    "master" => "NiM",
-                    "veteran" => "HM",
-                    _ => "SM",
-                };
-                return format!("{} {} {}", self.area_name, short, size);
-            }
+        match Difficulty::of_log(self.difficulty_id, &self.difficulty_name) {
+            Some(d) if d.group_size() != 4 => format!("{} {} {}", self.area_name, d.tier().short(), d.group_size()),
+            _ if self.difficulty_name.is_empty() => self.area_name.clone(),
+            _ => format!("{} {}", self.area_name, self.difficulty_name),
         }
-
-        if self.difficulty_name.is_empty() {
-            return self.area_name.clone();
-        }
-
-        let parts: Vec<&str> = self.difficulty_name.split_whitespace().collect();
-
-        if parts.len() >= 3
-            && parts[1].eq_ignore_ascii_case("Player")
-            && let Ok(player_count) = parts[0].parse::<u8>()
-        {
-            let difficulty_word = parts[2..].join(" ");
-
-            if player_count == 8 || player_count == 16 {
-                let short = match difficulty_word.to_lowercase().as_str() {
-                    "master" => "NiM",
-                    "veteran" => "HM",
-                    "story" => "SM",
-                    _ => return format!("{} {}", self.area_name, self.difficulty_name),
-                };
-                return format!("{} {} {}", self.area_name, short, player_count);
-            }
-        }
-
-        format!("{} {}", self.area_name, self.difficulty_name)
     }
 
     /// Language-independent: "arena"/"warzone" for PvP maps, "fp" for 4-player, "nim"/"hm"/"sm" for 8/16.
@@ -65,15 +34,12 @@ impl FileAreaEntry {
             Some(PvpAreaKind::Warzone) => return Some("warzone"),
             None => {}
         }
-        let diff = Difficulty::from_difficulty_id(self.difficulty_id)?;
-        Some(if diff.group_size() == 4 {
-            "fp"
-        } else {
-            match diff.config_key() {
-                "master" => "nim",
-                "veteran" => "hm",
-                _ => "sm",
-            }
+        let difficulty = Difficulty::of_log(self.difficulty_id, &self.difficulty_name)?;
+        Some(match difficulty.tier() {
+            _ if difficulty.group_size() == 4 => "fp",
+            Tier::Master => "nim",
+            Tier::Veteran => "hm",
+            Tier::Story => "sm",
         })
     }
 }

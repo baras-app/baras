@@ -21,7 +21,6 @@ use std::path::PathBuf;
 use baras_engine::encounter::PhaseType;
 use baras_engine::encounter::summary::FinishedFight;
 
-pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport, Rename};
 pub use meta::LibraryMeta;

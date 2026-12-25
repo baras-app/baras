@@ -25,8 +25,7 @@ pub use pull_challenge::{BestOccurrence, PullChallenge, challenge_is_neutral};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
-    RunMeta, RunPlayer, RunSummary, RunTimer, TIERS, TimerStart, TrashFight, difficulty_parts, iso_to_ms,
-    short_difficulty,
+    RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, TrashFight, iso_to_ms,
 };
 pub use totals::Totals;
 
@@ -123,7 +122,7 @@ pub struct BossNode {
     pub release: Option<u16>,
     #[serde(default)]
     pub operation_name: Option<String>,
-    /// Pulls per difficulty, in `TIERS` order
+    /// Pulls per tier, in `Tier::ALL` order
     #[serde(default)]
     pub tier_pulls: [u32; 3],
 }

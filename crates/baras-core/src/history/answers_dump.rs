@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use baras_types::characters::{ManualLock, character_key};
-use baras_types::history::{PullFilter, PullRow, short_difficulty};
+use baras_types::history::{PullFilter, PullRow};
+use baras_types::{Tier, difficulty_parts, short_difficulty};
 
-use super::{AreaCatalog, LibraryMeta, PullIndex, difficulty_parts};
+use super::{AreaCatalog, LibraryMeta, PullIndex};
 use crate::characters::{CharacterStore, lockouts, to_utc_ms};
 use crate::library::content_tags;
 use crate::log_folder::FileAreaEntry;
@@ -153,7 +154,10 @@ fn difficulties(index: &PullIndex) -> Value {
         .collect();
     logged
         .into_iter()
-        .map(|d| json!([d, difficulty_parts(d), short_difficulty(d)]))
+        .map(|d| {
+            let (tier, size) = difficulty_parts(d);
+            json!([d, (tier.map_or("", Tier::name), size), short_difficulty(d)])
+        })
         .collect()
 }
 
@@ -166,14 +170,16 @@ fn definitions(index: &PullIndex, catalog: &AreaCatalog) -> Value {
     let mut out = BTreeMap::new();
     for (id, area) in ids.into_iter().filter_map(|id| Some((id, catalog.area(id)?))) {
         let mut modes = BTreeMap::new();
-        for tier in ["", "story", "veteran", "master"] {
+        for key in ["", "story", "veteran", "master"] {
+            let tier = Tier::from_name(key);
             for size in [0, 4, 8, 16] {
                 let bosses: Vec<&str> = area.bosses_at(tier, size).map(|b| b.name.as_str()).collect();
                 let limit = area.timer_at(tier, size).map(|t| t.limit_secs);
-                modes.insert(format!("{tier} {size}"), json!({ "bosses": bosses, "limit": limit }));
+                modes.insert(format!("{key} {size}"), json!({ "bosses": bosses, "limit": limit }));
             }
         }
-        out.insert(id, json!({ "name": area.name, "tiers": area.tiers(), "modes": modes }));
+        let tiers: Vec<&str> = area.tiers().into_iter().map(Tier::key).collect();
+        out.insert(id, json!({ "name": area.name, "tiers": tiers, "modes": modes }));
     }
     json!(out)
 }

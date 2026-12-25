@@ -7,7 +7,7 @@ use baras_engine::Engine;
 use baras_engine::dsl::LoadedBoss;
 use baras_engine::encounter::PhaseType;
 use baras_engine::encounter::summary::{ChallengeSummary, FinishedFight};
-use baras_engine::game_data::{Difficulty, is_live_patch};
+use baras_engine::game_data::{Difficulty, Tier, is_live_patch};
 
 use super::RatingsCache;
 use crate::state::MutexExt;
@@ -67,10 +67,10 @@ impl FightTables {
 
 /// `{slug}/{mode}/{size}`
 pub(in crate::service) fn boss_table(slug: &str, difficulty: Difficulty) -> String {
-    let mode = match difficulty.config_key() {
-        "story" => "sm",
-        "veteran" => "hm",
-        _ => "mm",
+    let mode = match difficulty.tier() {
+        Tier::Story => "sm",
+        Tier::Veteran => "hm",
+        Tier::Master => "mm",
     };
     format!("{slug}/{mode}/{}", difficulty.group_size())
 }

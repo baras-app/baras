@@ -1,4 +1,5 @@
-use baras_types::history::{PullRow, RunSummary, RunTimer, TimerStart, difficulty_parts};
+use baras_types::history::{PullRow, RunSummary, RunTimer, TimerStart};
+use baras_types::{Tier, difficulty_parts};
 
 use super::end_ms;
 use crate::history::catalog::AreaCatalog;
@@ -14,13 +15,12 @@ pub(super) fn summarize(
 ) -> RunSummary {
     let first = g[0];
     let (tier, size) = difficulty_parts(&first.difficulty);
-    let tier_key = tier.to_lowercase();
     let def = catalog.area(first.area_id);
     let final_kill = g.iter().find(|r| r.success && def.is_some_and(|a| a.is_final(&r.boss)));
     let last_end = g.iter().map(|r| end_ms(r)).max().unwrap_or(first.start_ms);
     // The in-game timed run needs every required boss down, not just the last one
     let full_clear = def.is_some_and(|a| {
-        a.bosses_at(&tier_key, size)
+        a.bosses_at(tier, size)
             .all(|b| g.iter().any(|r| r.success && r.boss == b.name))
     });
 
@@ -34,7 +34,7 @@ pub(super) fn summarize(
         .max();
     let started = start.unwrap_or(first.start_ms);
     let elapsed_secs = (final_kill.map_or(last_end, |k| end_ms(k)) - started) / 1000;
-    let limit_secs = def.and_then(|a| a.timer_at(&tier_key, size)).and_then(|r| r.limit_secs);
+    let limit_secs = def.and_then(|a| a.timer_at(tier, size)).and_then(|r| r.limit_secs);
     let timer = RunTimer {
         started: iso_of(started),
         from_first_pull: start.is_none(),
@@ -61,7 +61,7 @@ pub(super) fn summarize(
         is_flashpoint: first.is_flashpoint,
         is_uprising: def.is_some_and(|a| a.area_type == baras_types::AreaType::Uprising),
         difficulty: first.difficulty.clone(),
-        tier: tier.to_string(),
+        tier: tier.map_or("", Tier::name).to_string(),
         group_size: size,
         started: first.timestamp.clone(),
         ended: iso_of(last_end),
@@ -71,7 +71,7 @@ pub(super) fn summarize(
             .iter()
             .filter(|r| r.success && !def.is_some_and(|a| a.is_optional(&r.boss)))
             .count() as u32,
-        bosses_total: def.map_or(0, |a| a.bosses_at(&tier_key, size).count() as u32),
+        bosses_total: def.map_or(0, |a| a.bosses_at(tier, size).count() as u32),
         // A last-boss lockout ends an operation without clearing it. Flashpoint
         // definitions list bonus bosses, so there the final kill still decides.
         cleared: final_kill.is_some() && (first.is_flashpoint || full_clear),
