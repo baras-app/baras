@@ -9,6 +9,7 @@ use std::io::{self, BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
+use baras_engine::log::{LogContents, LogDate, LogEntry, LogError};
 use baras_types::history::ArchiveReport;
 
 use super::LibraryMut;
@@ -107,6 +108,14 @@ impl ArchivedLog {
         self.original_size.is_some_and(|len| header.matches(len, self.mtime))
     }
 
+    pub fn contents(&self) -> Result<LogContents, LogError> {
+        let date = LogDate::find(None, Some(&self.filename))?;
+        let log = File::open(&self.path)
+            .and_then(zstd::stream::Decoder::new)
+            .map_err(|e| LogError::Open(self.path.clone(), e))?;
+        LogContents::from_reader(log, date)
+    }
+
     /// Keeps the archive's mtime, so a history written from the copy has the original's header.
     pub fn extract(&self, dir: &Path) -> io::Result<PathBuf> {
         let dest = dir.join(&self.filename);
@@ -199,9 +208,11 @@ pub fn commit(lib: &mut LibraryMut<'_>, c: Compressed, report: &mut ArchiveRepor
     report.archived += 1;
     report.bytes_before += c.before;
     report.bytes_after += c.after;
-    if let Some(areas) = lib.areas.get(&c.src).cloned() {
-        lib.areas.insert(c.dest, areas);
-    }
+    let contents = lib.logs.folder.get(&c.src).and_then(|log| log.contents.clone());
+    match contents.filter(|contents| contents.size == c.before) {
+        Some(contents) => lib.logs.archived.insert(filename.to_owned(), contents),
+        None => lib.logs.archived.remove(filename),
+    };
     lib.forget(&c.src, filename);
 }
 
@@ -217,11 +228,11 @@ fn restore_in(lib: &mut LibraryMut<'_>, archive: &Path, log_dir: &Path, filename
     }
     decompress(&src, &dest)?;
     let _ = fs::remove_file(&src);
-    if let Some(areas) = lib.areas.get(&src).cloned() {
-        lib.areas.remove(&src);
-        lib.areas.insert(dest.clone(), areas);
+    let contents = lib.logs.archived.remove(filename);
+    if let Some(mut log) = LogEntry::at(&dest) {
+        log.contents = contents;
+        lib.logs.folder.put(log);
     }
-    lib.directory.add_file(&dest);
     Ok(dest)
 }
 

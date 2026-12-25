@@ -27,6 +27,7 @@ pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
 pub use engine::{
     AreaLoader, AreaResume, AreaView, Checkpoint, ClosedPull, DefinitionsError, EffectStacks, Effects, Encounters,
     Engine, EventContext, FightView, Opening, PlayerView, PvpView, SeenPhase, Settings, Status, Step, TimerScope,
+    fights_of,
 };
 pub use game_time::GameTime;
 pub use intern::{IStr, empty_istr, intern, resolve};

@@ -11,8 +11,9 @@ use tokio::sync::RwLock;
 use baras_analysis::query::QueryContext;
 use baras_core::characters::CharacterStore;
 use baras_core::history::{LibraryMeta, PullIndex};
-use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
+use baras_core::log_folder::KnownLogs;
 use baras_engine::Settings;
+use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
 use baras_types::{AppConfig, OverlayType};
 
@@ -63,7 +64,7 @@ impl AutoHideState {
 
 pub struct SharedState {
     pub config: RwLock<AppConfig>,
-    pub directory_index: RwLock<DirectoryIndex>,
+    pub logs: RwLock<KnownLogs>,
     pub session: RwLock<Option<Arc<RwLock<LiveSession>>>>,
     pub in_combat: AtomicBool,
     pub watching: AtomicBool,
@@ -76,14 +77,12 @@ pub struct SharedState {
     pub character_store: Mutex<CharacterStore>,
     pub area_catalog: std::sync::OnceLock<Arc<baras_engine::facts::AreaCatalog>>,
     pub history_backfill_running: AtomicBool,
-    /// So a folder rescan can trust its diff
+    /// `logs` has the whole folder and what was remembered, not just the newest log: a rescan can trust its diff
     pub index_ready: AtomicBool,
     /// Running / asked to run again meanwhile
-    pub area_indexing: AtomicBool,
-    pub area_index_rerun: AtomicBool,
-    /// Skipped until they change
-    pub area_index_failed: Mutex<baras_core::log_folder::FailedScans>,
-    /// Cleanup waits, pruning keeps archive entries
+    pub reading_logs: AtomicBool,
+    pub read_logs_again: AtomicBool,
+    /// Cleanup waits, what is known of archives stays
     pub archive_busy: AtomicBool,
     pub history_backfill_cancel: AtomicBool,
     /// So repeated clicks on a slow file do not pile up re-parses
@@ -123,7 +122,6 @@ pub struct SharedState {
     pub compare_parse: tokio::sync::Mutex<()>,
     /// A request queued behind a parse skips its own once another log is wanted on its side
     pub compare_wanted: [Mutex<Option<PathBuf>>; 2],
-    pub area_cache: RwLock<LogAreaCache>,
     pub operation_timer: Mutex<crate::service::OperationTimerState>,
     pub preview: Mutex<Option<crate::preview::ActivePreview>>,
 }
@@ -135,12 +133,12 @@ impl SharedState {
         self.parsely_ratings.forget_areas();
     }
 
-    pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {
+    pub fn new(config: AppConfig) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
         let profile_context = config.last_profile_context.clone();
         Self {
             config: RwLock::new(config),
-            directory_index: RwLock::new(directory_index),
+            logs: RwLock::new(KnownLogs::default()),
             session: RwLock::new(None),
             in_combat: AtomicBool::new(false),
             watching: AtomicBool::new(false),
@@ -153,9 +151,8 @@ impl SharedState {
             area_catalog: std::sync::OnceLock::new(),
             history_backfill_running: AtomicBool::new(false),
             index_ready: AtomicBool::new(false),
-            area_indexing: AtomicBool::new(false),
-            area_index_rerun: AtomicBool::new(false),
-            area_index_failed: Mutex::new(Default::default()),
+            reading_logs: AtomicBool::new(false),
+            read_logs_again: AtomicBool::new(false),
             archive_busy: AtomicBool::new(false),
             history_backfill_cancel: AtomicBool::new(false),
             pending_opens: Mutex::new(HashSet::new()),
@@ -179,7 +176,6 @@ impl SharedState {
             compare_logs: [Mutex::new(None), Mutex::new(None)],
             compare_parse: tokio::sync::Mutex::new(()),
             compare_wanted: [Mutex::new(None), Mutex::new(None)],
-            area_cache: RwLock::new(LogAreaCache::new()),
             operation_timer: Mutex::new(crate::service::OperationTimerState::default()),
             preview: Mutex::new(None),
         }
@@ -217,8 +213,19 @@ impl SharedState {
         }
 
         // Only stale if the newest log file is blank (SWTOR created a new empty file: logout/restart)
-        let index = self.directory_index.read().await;
-        index.newest_file().is_some_and(|f| f.is_empty)
+        self.is_newest_log_empty().await
+    }
+
+    pub async fn is_newest_log_empty(&self) -> bool {
+        let logs = self.logs.read().await;
+        logs.folder.newest().is_some_and(LogEntry::is_empty)
+    }
+
+    /// Not before the whole folder is in them: that would forget the rest
+    pub fn save_logs(&self, logs: &KnownLogs) {
+        if self.index_ready.load(Ordering::SeqCst) {
+            logs.save();
+        }
     }
 
     pub async fn with_session<F, T>(&self, f: F) -> Option<T>

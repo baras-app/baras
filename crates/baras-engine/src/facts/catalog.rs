@@ -156,6 +156,11 @@ impl AreaCatalog {
         Self { areas }
     }
 
+    /// No definitions could be read
+    pub fn is_empty(&self) -> bool {
+        self.areas.is_empty()
+    }
+
     pub fn area(&self, area_id: i64) -> Option<&AreaDef> {
         self.areas.get(&area_id)
     }

@@ -20,6 +20,7 @@ mod history;
 mod info;
 mod live_session;
 mod log_loop;
+mod log_reader;
 pub mod map_store;
 mod operation_timer;
 mod operation_timer_driver;
@@ -59,7 +60,6 @@ use tokio::sync::mpsc;
 use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::config::AppConfigExt;
-use baras_core::log_folder::DirectoryIndex;
 use baras_engine::effects::DefinitionSet;
 pub use baras_engine::encounter::metrics::IncomingDamageRow;
 use baras_engine::{Cue, Encounters};
@@ -185,15 +185,13 @@ impl CombatService {
         apply_runtime_settings(&config);
         // Set before anything lists the archives
         baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
-        // start_watcher() quick-loads the newest file, then backfills the rest from a disk cache
-        let directory_index = DirectoryIndex::new();
 
         let definitions = Self::load_effect_definitions(&app_handle);
 
         let encounters = Self::load_encounters(&app_handle);
         let area_index = Arc::new(encounters.areas().clone());
 
-        let shared = Arc::new(SharedState::new(config, directory_index));
+        let shared = Arc::new(SharedState::new(config));
 
         let user_sounds_dir = baras_core::paths::user_sounds_dir();
         let bundled_sounds_dir = crate::audio::resolve_bundled_sounds_dir(&app_handle);
@@ -347,8 +345,8 @@ impl CombatService {
             .emit("session-updated", SessionEvent::TailingModeChanged);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         let newest = {
-            let index = self.shared.directory_index.read().await;
-            index.newest_file().map(|f| f.path.clone())
+            let logs = self.shared.logs.read().await;
+            logs.folder.newest().map(|log| log.path.clone())
         };
         if let Some(path) = newest {
             self.start_tailing(path).await;

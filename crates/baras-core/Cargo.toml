@@ -14,9 +14,7 @@ baras-types = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
 confy = { version = "2.0.0", features = ["toml_conf"] }
 dirs = { workspace = true }
-encoding_rs = { workspace = true }
 hashbrown = { workspace = true }
-memchr = { workspace = true }
 notify = "8.2"
 serde = { workspace = true }
 serde_json = { workspace = true }

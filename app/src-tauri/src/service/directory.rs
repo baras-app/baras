@@ -25,6 +25,5 @@ pub fn translate_event(event: DirectoryEvent) -> Option<ServiceCommand> {
             error!(error = %err, "Directory watcher error");
             None
         }
-        DirectoryEvent::DirectoryIndexed { .. } => None,
     }
 }

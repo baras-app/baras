@@ -146,12 +146,10 @@ impl ServiceHandle {
             None
         };
         let mut logs: Vec<String> = {
-            let directory = self.shared.directory_index.read().await;
-            directory
-                .entries()
-                .iter()
-                .filter(|e| !e.is_empty && live.as_deref() != Some(e.path.as_path()))
-                .map(|e| e.filename.clone())
+            let known = self.shared.logs.read().await;
+            let logs = known.folder.logs().iter();
+            logs.filter(|log| !log.is_empty() && live.as_deref() != Some(log.path.as_path()))
+                .map(|log| log.file_name().to_owned())
                 .collect()
         };
         logs.extend(baras_core::library::archived_logs().into_iter().map(|a| a.filename));

@@ -1,6 +1,7 @@
-use crate::log_folder::DirectoryIndex;
+use baras_engine::log::{LogIndex, game_log_started};
 use notify::event::{ModifyKind, RenameMode};
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use tokio::sync::mpsc::{self, Receiver};
 
@@ -10,10 +11,6 @@ pub enum DirectoryEvent {
     /// Grew in size; re-checks the character on empty files
     FileModified(PathBuf),
     FileRemoved(PathBuf),
-    DirectoryIndexed {
-        file_count: usize,
-        newest: Option<PathBuf>,
-    },
     Message(String),
     Error(String),
 }
@@ -130,23 +127,27 @@ pub fn classify_event(event: Event) -> Option<DirectoryEvent> {
     None
 }
 
-pub(crate) fn is_combat_log(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .map(|n| n.starts_with("combat_") && n.ends_with(".txt"))
-        .unwrap_or(false)
+fn is_combat_log(path: &Path) -> bool {
+    game_log_started(path).is_some()
 }
 
-pub fn build_index_cached(dir: &Path, cache_path: &Path) -> Result<(DirectoryIndex, Option<PathBuf>), String> {
-    let index = DirectoryIndex::build_index_cached(dir, cache_path)
-        .map_err(|e| format!("Failed to build cached file index: {}", e))?;
-
-    let newest = index.newest_file().map(|f| f.path.clone());
-    Ok((index, newest))
-}
-
-pub fn build_index_newest(dir: &Path) -> Result<(DirectoryIndex, Option<PathBuf>), String> {
-    DirectoryIndex::build_index_newest(dir).map_err(|e| format!("Failed to quick-index newest file: {}", e))
+/// (new logs, indexed logs no longer listed). Nothing until the full index is `ready` (every log but the newest
+/// would look new), nor for an empty listing while logs are indexed (a mount/sync hiccup).
+pub fn diff_listing(index: &LogIndex, listing: &[PathBuf], ready: bool) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let logs: HashSet<&Path> = listing
+        .iter()
+        .map(PathBuf::as_path)
+        .filter(|path| is_combat_log(path))
+        .collect();
+    if !ready || (logs.is_empty() && !index.logs().is_empty()) {
+        return (Vec::new(), Vec::new());
+    }
+    let new = listing
+        .iter()
+        .filter(|path| logs.contains(path.as_path()) && index.get(path).is_none());
+    let indexed = index.logs().iter().map(|log| &log.path);
+    let gone = indexed.filter(|path| !logs.contains(path.as_path()));
+    (new.cloned().collect(), gone.cloned().collect())
 }
 
 #[cfg(test)]

@@ -3,11 +3,33 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDateTime;
 
-use super::from_game_name;
+use super::{LogDate, from_game_name};
 
-/// Only for a name exactly as the game writes it: a copy keeps the date of its original, but nothing is added to it
-pub(crate) fn game_log_started(path: &Path) -> Option<NaiveDateTime> {
-    path.file_name()?.to_str().and_then(from_game_name)
+/// Only for a name exactly as the game writes it: a copy keeps the date of its original, but nothing is added to it, and
+/// it is the player's own
+pub fn game_log_started(path: &Path) -> Option<NaiveDateTime> {
+    let name = path.file_name()?.to_str()?;
+    from_game_name(name).filter(|_| name.ends_with(".txt"))
+}
+
+/// Whether the game wrote no log with lines between the one named `previous` and `log`, in `log`'s folder. After a crash
+/// it goes on in a new log without saying where the player is: only a log that comes right before can tell
+/// (`AreaResume`)
+pub fn comes_right_after(log: &Path, previous: &str) -> bool {
+    let name = log.file_name().map(|name| name.to_string_lossy());
+    let started = |name: &str| match LogDate::from_name(name) {
+        Some(LogDate::Started(at)) => Some(at),
+        _ => None,
+    };
+    let (Some(from), Some(to), Some(folder)) = (started(previous), name.as_deref().and_then(started), log.parent())
+    else {
+        return false;
+    };
+    let is_between = |path: &Path| {
+        game_log_started(path).is_some_and(|at| from < at && at < to)
+            && std::fs::metadata(path).is_ok_and(|found| found.len() > 0)
+    };
+    from < to && std::fs::read_dir(folder).is_ok_and(|logs| !logs.flatten().any(|log| is_between(&log.path())))
 }
 
 pub(crate) struct NewestLog {

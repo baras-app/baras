@@ -1,6 +1,6 @@
 use super::*;
 use crate::history::{HISTORY_VERSION, LibraryMeta};
-use crate::log_folder::{DirectoryIndex, LogAreaCache};
+use crate::log_folder::KnownLogs;
 use std::time::{Duration, SystemTime};
 
 const LOG: &str = "combat_2026-11-01_10_00_00_000001.txt";
@@ -103,10 +103,9 @@ fn restore_refuses_to_overwrite_existing_log() {
     let archive = tempfile::tempdir().unwrap();
     let zst = archived(archive.path(), logs.path());
     fs::write(logs.path().join(LOG), b"newer").unwrap();
-    let (mut directory, mut areas, mut meta) = (DirectoryIndex::new(), LogAreaCache::new(), LibraryMeta::default());
+    let (mut known, mut meta) = (KnownLogs::default(), LibraryMeta::default());
     let mut lib = LibraryMut {
-        directory: &mut directory,
-        areas: &mut areas,
+        logs: &mut known,
         meta: &mut meta,
         live: None,
     };
@@ -114,6 +113,26 @@ fn restore_refuses_to_overwrite_existing_log() {
     assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
     assert_eq!(fs::read(logs.path().join(LOG)).unwrap(), b"newer");
     assert!(zst.exists());
+}
+
+#[test]
+fn a_restored_log_is_listed_with_what_was_known_of_it() {
+    let logs = tempfile::tempdir().unwrap();
+    let archive = tempfile::tempdir().unwrap();
+    let zst = archived(archive.path(), logs.path());
+    fs::remove_file(logs.path().join(LOG)).unwrap();
+    let archived = ArchivedLog::from_path(zst).unwrap();
+    let (mut known, mut meta) = (KnownLogs::default(), LibraryMeta::default());
+    known.archived.insert(LOG.to_owned(), archived.contents().unwrap());
+    assert!(known.archived_contents(&archived).is_some());
+    let mut lib = LibraryMut {
+        logs: &mut known,
+        meta: &mut meta,
+        live: None,
+    };
+    let restored = restore_in(&mut lib, archive.path(), logs.path(), LOG).unwrap();
+    assert!(known.archived.is_empty());
+    assert!(known.folder.get(&restored).unwrap().current_contents().is_some());
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

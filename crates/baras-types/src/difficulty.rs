@@ -198,8 +198,8 @@ mod tests {
         assert_eq!(german, Difficulty::from_difficulty_id(difficulty_id::MASTER_8));
         assert_eq!(difficulty_parts("16 Player Veteran"), (Some(Tier::Veteran), 16));
         assert_eq!(difficulty_parts("-"), (None, 0));
-        assert_eq!(Difficulty::of_log(0, "8 Jugadores Veterano"), None);
-        assert_eq!(short_difficulty("8 Jugadores Veterano"), "8 Jugadores Veterano");
+        assert_eq!(Difficulty::of_log(0, "8 Unknown"), None);
+        assert_eq!(short_difficulty("8 Unknown"), "8 Unknown");
         assert_eq!(short_difficulty("4 Player Master"), "Master 4");
     }
 

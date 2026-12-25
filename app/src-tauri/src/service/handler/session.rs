@@ -67,8 +67,7 @@ impl ServiceHandle {
             if !self.shared.game_running.load(Ordering::SeqCst) {
                 true
             } else {
-                let index = self.shared.directory_index.read().await;
-                index.newest_file().map(|f| f.is_empty).unwrap_or(false)
+                self.shared.is_newest_log_empty().await
             }
         } else {
             false
