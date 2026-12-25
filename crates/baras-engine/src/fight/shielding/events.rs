@@ -6,18 +6,18 @@ use crate::session::Session;
 pub fn track_shields(event: &CombatEvent, cache: &mut Session) {
     let source_rating = cache
         .player_disciplines
-        .get(&event.source_entity.log_id)
+        .get(&event.source.id)
         .and_then(|p| p.gear.item_rating);
     let shields = &mut cache.shields;
     shields.clear_credits();
     shields.resolve_recast(event.timestamp);
-    let (source, target) = (event.source_entity.log_id, event.target_entity.log_id);
+    let (source, target) = (event.source.id, event.target.id);
     match event.effect.type_id {
-        effect_type_id::EVENT if event.effect.effect_id == effect_id::ABILITYACTIVATE => {
-            shields.recast(source, event.action.action_id, event.timestamp);
+        effect_type_id::EVENT if event.effect.id == effect_id::ABILITYACTIVATE => {
+            shields.recast(source, event.ability.id, event.timestamp);
         }
-        effect_type_id::APPLYEFFECT if event.target_entity.entity_type != EntityKind::Empty => {
-            if event.effect.effect_id == effect_id::DAMAGE {
+        effect_type_id::APPLYEFFECT if event.target.kind != EntityKind::Empty => {
+            if event.effect.id == effect_id::DAMAGE {
                 let d = &event.details;
                 let natural = d.defense_type_id == defense_type::SHIELD && d.damage_effective == d.damage;
                 if d.damage_absorbed > 0 && !natural {
@@ -37,7 +37,7 @@ pub fn track_shields(event: &CombatEvent, cache: &mut Session) {
             } else {
                 shields.apply(
                     target,
-                    event.effect.effect_id,
+                    event.effect.id,
                     source,
                     event.details.charges,
                     source_rating,
@@ -45,8 +45,8 @@ pub fn track_shields(event: &CombatEvent, cache: &mut Session) {
                 );
             }
         }
-        effect_type_id::REMOVEEFFECT if event.source_entity.entity_type != EntityKind::Empty => {
-            shields.remove(target, event.effect.effect_id, source, event.timestamp);
+        effect_type_id::REMOVEEFFECT if event.source.kind != EntityKind::Empty => {
+            shields.remove(target, event.effect.id, source, event.timestamp);
         }
         _ => {}
     }

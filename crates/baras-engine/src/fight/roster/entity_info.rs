@@ -63,9 +63,9 @@ impl Default for PlayerInfo {
 #[derive(Debug, Clone)]
 pub struct NpcInfo {
     pub name: IStr,
-    pub entity_type: EntityKind,
-    pub log_id: i64,
-    pub class_id: i64,
+    pub kind: EntityKind,
+    pub id: i64,
+    pub npc_id: i64,
     pub is_dead: bool,
     pub is_boss: bool,
     pub first_seen_at: Option<NaiveDateTime>,
@@ -85,9 +85,9 @@ impl Default for NpcInfo {
     fn default() -> Self {
         NpcInfo {
             name: empty_istr(),
-            entity_type: EntityKind::Npc,
-            log_id: 0,
-            class_id: 0,
+            kind: EntityKind::Npc,
+            id: 0,
+            npc_id: 0,
             is_dead: false,
             is_boss: false,
             first_seen_at: None,

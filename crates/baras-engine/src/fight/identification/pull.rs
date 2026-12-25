@@ -7,18 +7,18 @@ const TRASH_PULL_MIN_MS: i64 = 2000;
 
 /// A single_instance boss (of a fight that doesn't hold until victory) targeting a player
 pub fn detect_boss_pull(enc: &Fight, event: &CombatEvent) -> bool {
-    let npc = &event.source_entity;
-    event.effect.effect_id == crate::game_data::effect_id::TARGETSET
-        && npc.entity_type == EntityKind::Npc
-        && event.target_entity.entity_type == EntityKind::Player
+    let npc = &event.source;
+    event.effect.id == crate::game_data::effect_id::TARGETSET
+        && npc.kind == EntityKind::Npc
+        && event.target.kind == EntityKind::Player
         && npc.health.0 != 0
-        && !enc.roster.prior_dead_npc_log_ids.contains(&npc.log_id)
+        && !enc.roster.prior_dead_npc_log_ids.contains(&npc.id)
         && enc.boss_definitions().iter().any(|def| {
             !def.hold_combat_until_victory
                 && def
                     .entities
                     .iter()
-                    .any(|e| e.single_instance && e.ids.contains(&npc.class_id))
+                    .any(|e| e.single_instance && e.ids.contains(&npc.npc_id))
         })
 }
 
@@ -33,38 +33,38 @@ pub fn detect_boss_reset(enc: &Fight, event: &CombatEvent) -> bool {
     };
     if !enc.ident.holds_until_victory() {
         // ExitCombat isn't suppressed here, so no EnterCombat follows: split on the pull itself
-        let npc = &event.source_entity;
+        let npc = &event.source;
         return detect_boss_pull(enc, event)
             && enc
                 .roster
                 .npcs
-                .get(&npc.log_id)
+                .get(&npc.id)
                 .is_some_and(|n| n.first_seen_at == Some(event.timestamp))
             && enc
                 .roster
                 .npcs
                 .values()
-                .any(|n| n.class_id == npc.class_id && n.log_id != npc.log_id && !n.is_dead);
+                .any(|n| n.npc_id == npc.npc_id && n.id != npc.id && !n.is_dead);
     }
 
-    for entity in [&event.source_entity, &event.target_entity] {
-        if entity.entity_type != EntityKind::Npc
+    for entity in [&event.source, &event.target] {
+        if entity.kind != EntityKind::Npc
             || entity.health.0 == 0
-            || enc.roster.npcs.contains_key(&entity.log_id)
-            || enc.roster.prior_dead_npc_log_ids.contains(&entity.log_id)
+            || enc.roster.npcs.contains_key(&entity.id)
+            || enc.roster.prior_dead_npc_log_ids.contains(&entity.id)
         {
             continue;
         }
         let flagged = boss
             .entities
             .iter()
-            .any(|e| e.single_instance && e.ids.contains(&entity.class_id));
+            .any(|e| e.single_instance && e.ids.contains(&entity.npc_id));
         if flagged
             && enc
                 .roster
                 .npcs
                 .values()
-                .any(|npc| npc.class_id == entity.class_id && !npc.is_dead)
+                .any(|npc| npc.npc_id == entity.npc_id && !npc.is_dead)
         {
             return true;
         }
@@ -81,7 +81,7 @@ pub fn detect_pull_during_trash(enc: &Fight, event: &CombatEvent) -> bool {
     let first_seen = enc
         .roster
         .npcs
-        .get(&event.source_entity.log_id)
+        .get(&event.source.id)
         .and_then(|n| n.first_seen_at)
         .unwrap_or(event.timestamp);
     !enc.ident.boss_engaged

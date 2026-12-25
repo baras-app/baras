@@ -5,7 +5,7 @@ use crate::game_data::{effect_id, effect_type_id};
 
 impl CombatEvent {
     pub fn kind(&self) -> EventKind {
-        event_kind(self.effect.type_id, self.effect.effect_id)
+        event_kind(self.effect.type_id, self.effect.id)
     }
 }
 

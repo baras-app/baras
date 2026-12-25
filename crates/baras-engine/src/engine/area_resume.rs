@@ -80,18 +80,16 @@ impl AreaResume {
     /// Once the remembered player showed and `event` involves an NPC of the remembered area (any event when the
     /// area showed no NPC). `Err` when an NPC proves it is another place, or too much time has passed.
     pub(crate) fn entry_events(&mut self, event: &CombatEvent) -> Option<Result<[CombatEvent; 2], ()>> {
-        let sides = [&event.source_entity, &event.target_entity];
+        let sides = [&event.source, &event.target];
         self.player_seen |= sides
             .iter()
-            .any(|e| e.entity_type == EntityKind::Player && e.log_id == self.player.id);
+            .any(|e| e.kind == EntityKind::Player && e.id == self.player.id);
         if !(0..=MAX_RESUME_GAP_SECS).contains(&(event.timestamp - self.last_seen.naive()).num_seconds()) {
             return Some(Err(()));
         }
         if self.visit.prefix != 0 {
-            let npc = sides
-                .into_iter()
-                .find(|e| e.entity_type == EntityKind::Npc && e.log_id != 0)?;
-            if npc.log_id / NPC_COUNTER_SPAN != self.visit.prefix {
+            let npc = sides.into_iter().find(|e| e.kind == EntityKind::Npc && e.id != 0)?;
+            if npc.id / NPC_COUNTER_SPAN != self.visit.prefix {
                 return Some(Err(()));
             }
         }
@@ -101,22 +99,22 @@ impl AreaResume {
         let line = |effect| CombatEvent {
             line_number: event.line_number,
             timestamp: event.timestamp,
-            source_entity: Entity {
+            source: Entity {
                 name: self.player.name,
-                log_id: self.player.id,
-                entity_type: EntityKind::Player,
+                id: self.player.id,
+                kind: EntityKind::Player,
                 ..Default::default()
             },
-            target_entity: Entity::default(),
-            action: Default::default(),
+            target: Entity::default(),
+            ability: Default::default(),
             effect,
             details: Default::default(),
         };
         Some(Ok([
             line(Effect {
                 type_id: effect_type_id::AREAENTERED,
-                effect_name: intern(&self.visit.area_name),
-                effect_id: self.visit.area_id,
+                name: intern(&self.visit.area_name),
+                id: self.visit.area_id,
                 difficulty_name: intern(&self.visit.difficulty),
                 difficulty_id: self.visit.difficulty_id,
                 server: intern(&self.visit.server),
@@ -124,8 +122,8 @@ impl AreaResume {
             }),
             line(Effect {
                 type_id: effect_type_id::DISCIPLINECHANGED,
-                effect_name: intern(&self.player.class_name),
-                effect_id: self.player.class_id,
+                name: intern(&self.player.class_name),
+                id: self.player.class_id,
                 discipline_name: intern(&self.player.discipline_name),
                 discipline_id: self.player.discipline_id,
                 ..Default::default()

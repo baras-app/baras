@@ -44,7 +44,7 @@ pub(crate) fn classify_encounter(
             .roster
             .npcs
             .values()
-            .filter_map(|npc| lookup_boss(npc.class_id).map(|info| (npc, info)))
+            .filter_map(|npc| lookup_boss(npc.npc_id).map(|info| (npc, info)))
             .collect();
         boss_npcs.sort_by_key(|(npc, _)| npc.first_seen_at);
         boss_npcs.first().map(|(_, info)| *info)
@@ -144,7 +144,7 @@ pub(crate) fn finished_fight(
             .unwrap_or_default()
             .into_iter()
             .filter(|m| {
-                if m.entity_type == EntityKind::Npc {
+                if m.kind == EntityKind::Npc {
                     return false;
                 }
                 // Players not seen during combat (character switches)
@@ -188,7 +188,7 @@ pub(crate) fn finished_fight(
     // Companions are friendly NPCs, not enemies; counts shown only if > 1
     let mut npc_counts: HashMap<String, u32> = HashMap::new();
     for npc in encounter.roster.npcs.values() {
-        if npc.entity_type != EntityKind::Companion {
+        if npc.kind != EntityKind::Companion {
             *npc_counts.entry(resolve(npc.name).to_string()).or_insert(0) += 1;
         }
     }
@@ -226,18 +226,14 @@ pub(crate) fn finished_fight(
             .roster
             .npcs
             .values()
-            .filter(|n| n.max_hp > 0 && boss_ids.contains(&n.class_id))
+            .filter(|n| n.max_hp > 0 && boss_ids.contains(&n.npc_id))
             .collect();
-        boss_npcs.sort_by(|a, b| {
-            a.lowest_hp_pct
-                .total_cmp(&b.lowest_hp_pct)
-                .then(a.log_id.cmp(&b.log_id))
-        });
+        boss_npcs.sort_by(|a, b| a.lowest_hp_pct.total_cmp(&b.lowest_hp_pct).then(a.id.cmp(&b.id)));
         let bosses: Vec<BossHpRecord> = boss_npcs
             .into_iter()
             .map(|n| BossHpRecord {
                 name: resolve(n.name).to_string(),
-                npc_id: n.class_id,
+                npc_id: n.npc_id,
                 lowest_pct: n.lowest_hp_pct,
                 lowest_at_secs: n.lowest_hp_at_secs,
                 last_pct: n.hp_percent(),

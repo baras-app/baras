@@ -36,7 +36,7 @@ impl Engine {
             area_name: &area.area_name,
             boss_name: boss.map(|boss| boss.name.as_str()),
             difficulty: Some(area.difficulty_name.as_str()).filter(|name| !name.is_empty()),
-            target_is_boss: encounter.is_boss_npc(event.target_entity.class_id),
+            target_is_boss: encounter.is_boss_npc(event.target.npc_id),
             shield_credits: self.cache.shields.credits(),
         }
     }

@@ -85,9 +85,9 @@ mod tests {
 
     fn death(sec: u32) -> Signal {
         let player = Entity {
-            log_id: sec as i64,
+            id: sec as i64,
             name: intern("Vexa"),
-            entity_type: EntityKind::Player,
+            kind: EntityKind::Player,
             ..Default::default()
         };
         Signal::EntityDeath {

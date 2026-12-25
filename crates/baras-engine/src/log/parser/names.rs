@@ -182,9 +182,9 @@ mod tests {
         log.lines()
             .flat_map(|line| {
                 let event = parser.parse_line(1, line).unwrap();
-                [event.source_entity, event.target_entity]
+                [event.source, event.target]
             })
-            .map(|e| (e.entity_type, resolve(e.name).to_string(), e.log_id))
+            .map(|e| (e.kind, resolve(e.name).to_string(), e.id))
             .collect()
     }
 

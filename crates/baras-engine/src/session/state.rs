@@ -135,7 +135,7 @@ impl Session {
         self.finalize_current_encounter();
 
         let npcs = self.current.roster.npcs.values();
-        let dead_npc_ids = npcs.filter(|npc| npc.is_dead).map(|npc| npc.log_id).collect();
+        let dead_npc_ids = npcs.filter(|npc| npc.is_dead).map(|npc| npc.id).collect();
 
         let id = self.current.id + 1;
         let encounter = self.new_encounter(id, dead_npc_ids);

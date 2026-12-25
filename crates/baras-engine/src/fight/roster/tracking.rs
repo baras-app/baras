@@ -13,7 +13,7 @@ impl Roster {
     pub fn training_dummies(&self) -> impl Iterator<Item = &NpcInfo> {
         self.npcs
             .values()
-            .filter(|npc| lookup_boss(npc.class_id).is_some_and(|b| b.content_type == ContentType::TrainingDummy))
+            .filter(|npc| lookup_boss(npc.npc_id).is_some_and(|b| b.content_type == ContentType::TrainingDummy))
     }
 
     /// Excluded from registration in this encounter.
@@ -40,17 +40,17 @@ impl Roster {
 
     /// Once per event, before any trigger evaluation.
     pub fn update_entity_positions(&mut self, event: &CombatEvent) {
-        let src = event.source_entity.position.filter(|_| event.source_entity.log_id != 0);
-        let tgt = event.target_entity.position.filter(|_| event.target_entity.log_id != 0);
+        let src = event.source.position.filter(|_| event.source.id != 0);
+        let tgt = event.target.position.filter(|_| event.target.id != 0);
         if src.is_none() && tgt.is_none() {
             return;
         }
         let map = &mut self.entity_positions;
         if let Some(pos) = src {
-            map.insert(event.source_entity.log_id, pos);
+            map.insert(event.source.id, pos);
         }
         if let Some(pos) = tgt {
-            map.insert(event.target_entity.log_id, pos);
+            map.insert(event.target.id, pos);
         }
     }
 
@@ -73,7 +73,7 @@ impl Roster {
         if self.players.contains_key(&id) {
             Some(EntityKind::Player)
         } else {
-            self.npcs.get(&id).map(|e| e.entity_type)
+            self.npcs.get(&id).map(|e| e.kind)
         }
     }
 
@@ -151,13 +151,13 @@ pub fn track_event_entities(enc: &mut Fight, event: &CombatEvent) {
     }
 
     // TARGETSET/TARGETCLEARED: track the source so its target can be set before the entity lookup
-    if event.effect.effect_id == effect_id::TARGETSET || event.effect.effect_id == effect_id::TARGETCLEARED {
-        try_track_entity(enc, &event.source_entity, event.timestamp);
+    if event.effect.id == effect_id::TARGETSET || event.effect.id == effect_id::TARGETCLEARED {
+        try_track_entity(enc, &event.source, event.timestamp);
         return;
     }
 
-    try_track_entity(enc, &event.source_entity, event.timestamp);
-    try_track_entity(enc, &event.target_entity, event.timestamp);
+    try_track_entity(enc, &event.source, event.timestamp);
+    try_track_entity(enc, &event.target, event.timestamp);
 }
 
 #[inline]
@@ -165,8 +165,8 @@ fn try_track_entity(enc: &mut Fight, entity: &Entity, timestamp: NaiveDateTime) 
     // Don't register zero health entities. A known player at 0 HP is still an observation (the killing blow): record
     // it so their last-seen HP reads dead until next seen alive.
     if entity.health.0 == 0 {
-        if entity.entity_type == EntityKind::Player
-            && let Some(p) = enc.roster.players.get_mut(&entity.log_id)
+        if entity.kind == EntityKind::Player
+            && let Some(p) = enc.roster.players.get_mut(&entity.id)
         {
             p.last_seen_at = Some(timestamp);
             p.current_hp = 0;
@@ -174,18 +174,18 @@ fn try_track_entity(enc: &mut Fight, entity: &Entity, timestamp: NaiveDateTime) 
         return;
     }
 
-    match entity.entity_type {
+    match entity.kind {
         EntityKind::Player => {
             enc.roster
                 .players
-                .entry(entity.log_id)
+                .entry(entity.id)
                 .and_modify(|p| {
                     p.last_seen_at = Some(timestamp);
                     p.current_hp = entity.health.0;
                     p.max_hp = entity.health.1;
                 })
                 .or_insert_with(|| PlayerInfo {
-                    id: entity.log_id,
+                    id: entity.id,
                     name: entity.name,
                     first_seen_at: Some(timestamp),
                     last_seen_at: Some(timestamp),
@@ -202,22 +202,22 @@ fn try_track_entity(enc: &mut Fight, entity: &Entity, timestamp: NaiveDateTime) 
             }
 
             // Prior-encounter dead NPCs must not bleed into a quick repull
-            if enc.roster.prior_dead_npc_log_ids.contains(&entity.log_id) {
-                tracing::trace!(npc = entity.log_id, "NPC not tracked: it died in the fight before");
+            if enc.roster.prior_dead_npc_log_ids.contains(&entity.id) {
+                tracing::trace!(npc = entity.id, "NPC not tracked: it died in the fight before");
                 return;
             }
 
-            let pending_target = enc.roster.pending_npc_targets.remove(&entity.log_id).unwrap_or(0);
-            let npc = enc.roster.npcs.entry(entity.log_id).or_insert_with(|| {
-                let is_boss = enc.ident.is_boss_npc(entity.class_id);
+            let pending_target = enc.roster.pending_npc_targets.remove(&entity.id).unwrap_or(0);
+            let npc = enc.roster.npcs.entry(entity.id).or_insert_with(|| {
+                let is_boss = enc.ident.is_boss_npc(entity.npc_id);
                 if is_boss {
-                    enc.roster.new_boss_ids.push(entity.log_id);
+                    enc.roster.new_boss_ids.push(entity.id);
                 }
                 NpcInfo {
                     name: entity.name,
-                    entity_type: entity.entity_type,
-                    log_id: entity.log_id,
-                    class_id: entity.class_id,
+                    kind: entity.kind,
+                    id: entity.id,
+                    npc_id: entity.npc_id,
                     first_seen_at: Some(timestamp),
                     current_hp: entity.health.0,
                     max_hp: entity.health.1,

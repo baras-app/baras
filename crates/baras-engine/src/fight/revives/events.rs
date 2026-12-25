@@ -8,10 +8,10 @@ use crate::session::Session;
 /// `local_player_revived` reads the pending casters to tell a battle rez (combat continues) from an OOC revive
 /// (combat ends).
 pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
-    let eid = event.effect.effect_id;
+    let eid = event.effect.id;
 
-    if eid == effect_id::ABILITYACTIVATE && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id) {
-        let caster = event.source_entity.log_id;
+    if eid == effect_id::ABILITYACTIVATE && BATTLE_REZ_ABILITY_IDS.contains(&event.ability.id) {
+        let caster = event.source.id;
         let local = cache.player.id;
         let enc = cache.current_fight_mut();
         if enc.roster.get_current_target(caster) == Some(local) || battle_rez_implies_local(enc, caster, local) {
@@ -26,9 +26,9 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
     // Interrupted or canceled: drop that caster only; another caster's rez may still be pending (the game cancels the
     // redundant cast)
     if (eid == effect_id::ABILITYINTERRUPT || eid == effect_id::ABILITYCANCEL)
-        && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id)
+        && BATTLE_REZ_ABILITY_IDS.contains(&event.ability.id)
     {
-        let caster = event.source_entity.log_id;
+        let caster = event.source.id;
         let enc = cache.current_fight_mut();
         if let Some(idx) = enc.revives.battle_rez_casters.iter().position(|&c| c == caster) {
             enc.revives.battle_rez_casters.swap_remove(idx);
@@ -40,7 +40,7 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
     // Scripted revive effect on the local player (e.g. Boon of the Spirit on Revan)
     if event.effect.type_id == effect_type_id::APPLYEFFECT
         && SCRIPTED_REVIVE_EFFECT_IDS.contains(&eid)
-        && event.source_entity.log_id == cache.player.id
+        && event.source.id == cache.player.id
     {
         let enc = cache.current_fight_mut();
         // Scripted revives have no caster to cancel; key them by the effect id
@@ -80,10 +80,10 @@ pub fn local_player_revived(enc: &mut Fight, timestamp: NaiveDateTime) {
 /// scripted safe-fall drops (alive, any HP). Only a medcenter revive applies it at full HP on a player marked dead
 /// (Revived follows ~3ms later).
 pub fn is_medcenter_revive(event: &CombatEvent, cache: &Session) -> bool {
-    event.effect.effect_id == effect_id::RECENTLY_REVIVED
+    event.effect.id == effect_id::RECENTLY_REVIVED
         && event.effect.type_id == effect_type_id::APPLYEFFECT
-        && event.source_entity.entity_type == EntityKind::Player
-        && event.source_entity.health.0 == event.source_entity.health.1
+        && event.source.kind == EntityKind::Player
+        && event.source.health.0 == event.source.health.1
         // A medcenter respawn is routine in PvP (a warzone is one encounter); the permanent-death latch is a PvE wipe
         // rule
         && !cache.current_fight().is_pvp()
@@ -91,13 +91,13 @@ pub fn is_medcenter_revive(event: &CombatEvent, cache: &Session) -> bool {
             .current_fight()
             .roster
             .players
-            .get(&event.source_entity.log_id)
+            .get(&event.source.id)
             .is_some_and(|p| p.is_dead)
 }
 
 /// For the local player, also starts the soft-timeout wipe detection.
 pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut Session) {
-    let player_id = event.source_entity.log_id;
+    let player_id = event.source.id;
     let is_local_player = player_id == cache.player.id;
     tracing::debug!(at = %event.timestamp, player = player_id, is_local_player, "Medcenter revive");
     // Only during active combat: a medcenter revive after a wipe must not leak a stale timestamp into the next pull

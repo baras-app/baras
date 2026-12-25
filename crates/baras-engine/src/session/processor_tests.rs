@@ -52,9 +52,9 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
         if let Some(event) = parser.parse_line(line_num as u64, line) {
             if debug && line.contains("EnterCombat") {
                 eprintln!("Line {}: EnterCombat event parsed", line_num);
-                eprintln!("  effect_id: {}", event.effect.effect_id);
+                eprintln!("  effect_id: {}", event.effect.id);
                 eprintln!("  type_id: {}", event.effect.type_id);
-                eprintln!("  source: {:?}", crate::intern::resolve(event.source_entity.name));
+                eprintln!("  source: {:?}", crate::intern::resolve(event.source.name));
             }
             let (signals, _) = read_line(&event, &mut cache);
             if debug && !signals.is_empty() {
@@ -220,7 +220,7 @@ fn test_effect_applied_has_source_info() {
         eprintln!(
             "EffectApplied: source={} ({:?}), target={} ({:?})",
             source.name(),
-            source.entity_type,
+            source.kind,
             target.name(),
             target.id
         );
@@ -251,7 +251,7 @@ fn test_target_changed_signals() {
 
     let npc_targets: Vec<_> = target_signals
         .iter()
-        .filter(|target| target.entity_type == crate::log::EntityKind::Npc)
+        .filter(|target| target.kind == crate::log::EntityKind::Npc)
         .collect();
     assert!(!npc_targets.is_empty(), "Expected at least one target to be an NPC");
     eprintln!("  - {} targets are NPCs", npc_targets.len());
@@ -316,7 +316,7 @@ fn test_entity_death_target_cleared_and_revive() {
         .iter()
         .filter_map(|s| {
             if let Signal::EntityDeath { entity, .. } = s {
-                Some((entity.name(), entity.entity_type, entity.npc_id))
+                Some((entity.name(), entity.kind, entity.npc_id))
             } else {
                 None
             }
@@ -370,7 +370,7 @@ fn test_counter_phase_entered_trigger() {
     use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
+    use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -494,8 +494,8 @@ fn test_counter_phase_entered_trigger() {
         ADD_NPC_LOG_ID,
         NpcInfo {
             name: intern("Add"),
-            log_id: ADD_NPC_LOG_ID,
-            class_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            npc_id: ADD_NPC_CLASS_ID,
             current_hp: 1000,
             max_hp: 1000,
             ..Default::default()
@@ -506,16 +506,16 @@ fn test_counter_phase_entered_trigger() {
     let npc_seen_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
-        source_entity: Entity {
+        source: Entity {
             name: intern("Add"),
-            class_id: ADD_NPC_CLASS_ID,
-            log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (1000, 1000),
             position: None,
         },
-        target_entity: Entity::default(),
-        action: Action::default(),
+        target: Entity::default(),
+        ability: Ability::default(),
         effect: Effect::default(),
         details: Details::default(),
     };
@@ -524,18 +524,18 @@ fn test_counter_phase_entered_trigger() {
     let death_event = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(10),
-        source_entity: Entity::default(),
-        target_entity: Entity {
+        source: Entity::default(),
+        target: Entity {
             name: intern("Add"),
-            class_id: ADD_NPC_CLASS_ID,
-            log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (0, 1000),
             position: None,
         },
-        action: Action::default(),
+        ability: Ability::default(),
         effect: Effect {
-            effect_id: effect_id::DEATH,
+            id: effect_id::DEATH,
             ..Default::default()
         },
         details: Details::default(),
@@ -606,7 +606,7 @@ fn test_phase_cascade_in_single_event() {
     use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
+    use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -731,8 +731,8 @@ fn test_phase_cascade_in_single_event() {
         ADD_NPC_LOG_ID,
         NpcInfo {
             name: intern("Add"),
-            log_id: ADD_NPC_LOG_ID,
-            class_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            npc_id: ADD_NPC_CLASS_ID,
             current_hp: 1000,
             max_hp: 1000,
             ..Default::default()
@@ -742,16 +742,16 @@ fn test_phase_cascade_in_single_event() {
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
-        source_entity: Entity {
+        source: Entity {
             name: intern("Add"),
-            class_id: ADD_NPC_CLASS_ID,
-            log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (1000, 1000),
             position: None,
         },
-        target_entity: Entity::default(),
-        action: Action::default(),
+        target: Entity::default(),
+        ability: Ability::default(),
         effect: Effect::default(),
         details: Details::default(),
     };
@@ -760,18 +760,18 @@ fn test_phase_cascade_in_single_event() {
     let death_event = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(10),
-        source_entity: Entity::default(),
-        target_entity: Entity {
+        source: Entity::default(),
+        target: Entity {
             name: intern("Add"),
-            class_id: ADD_NPC_CLASS_ID,
-            log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: ADD_NPC_CLASS_ID,
+            id: ADD_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (0, 1000),
             position: None,
         },
-        action: Action::default(),
+        ability: Ability::default(),
         effect: Effect {
-            effect_id: effect_id::DEATH,
+            id: effect_id::DEATH,
             ..Default::default()
         },
         details: Details::default(),
@@ -838,7 +838,7 @@ fn test_counter_reaches_enables_phase() {
     use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
+    use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -954,8 +954,8 @@ fn test_counter_reaches_enables_phase() {
             log_id,
             NpcInfo {
                 name: intern("Add"),
-                log_id,
-                class_id: ADD_NPC_CLASS_ID,
+                id: log_id,
+                npc_id: ADD_NPC_CLASS_ID,
                 current_hp: 1000,
                 max_hp: 1000,
                 ..Default::default()
@@ -965,16 +965,16 @@ fn test_counter_reaches_enables_phase() {
         let seen = CombatEvent {
             line_number: i as u64 * 2,
             timestamp: event_ts,
-            source_entity: Entity {
+            source: Entity {
                 name: intern("Add"),
-                class_id: ADD_NPC_CLASS_ID,
-                log_id,
-                entity_type: EntityKind::Npc,
+                npc_id: ADD_NPC_CLASS_ID,
+                id: log_id,
+                kind: EntityKind::Npc,
                 health: (1000, 1000),
                 position: None,
             },
-            target_entity: Entity::default(),
-            action: Action::default(),
+            target: Entity::default(),
+            ability: Ability::default(),
             effect: Effect::default(),
             details: Details::default(),
         };
@@ -983,18 +983,18 @@ fn test_counter_reaches_enables_phase() {
         let death = CombatEvent {
             line_number: i as u64 * 2 + 1,
             timestamp: event_ts,
-            source_entity: Entity::default(),
-            target_entity: Entity {
+            source: Entity::default(),
+            target: Entity {
                 name: intern("Add"),
-                class_id: ADD_NPC_CLASS_ID,
-                log_id,
-                entity_type: EntityKind::Npc,
+                npc_id: ADD_NPC_CLASS_ID,
+                id: log_id,
+                kind: EntityKind::Npc,
                 health: (0, 1000),
                 position: None,
             },
-            action: Action::default(),
+            ability: Ability::default(),
             effect: Effect {
-                effect_id: effect_id::DEATH,
+                id: effect_id::DEATH,
                 ..Default::default()
             },
             details: Details::default(),
@@ -1044,7 +1044,7 @@ fn test_phase_ended_counter_no_double_increment() {
     use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_type_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
+    use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -1146,8 +1146,8 @@ fn test_phase_ended_counter_no_double_increment() {
         BOSS_NPC_LOG_ID,
         NpcInfo {
             name: intern("Boss"),
-            log_id: BOSS_NPC_LOG_ID,
-            class_id: BOSS_NPC_CLASS_ID,
+            id: BOSS_NPC_LOG_ID,
+            npc_id: BOSS_NPC_CLASS_ID,
             current_hp: 100_000,
             max_hp: 100_000,
             ..Default::default()
@@ -1157,16 +1157,16 @@ fn test_phase_ended_counter_no_double_increment() {
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
-        source_entity: Entity {
+        source: Entity {
             name: intern("Boss"),
-            class_id: BOSS_NPC_CLASS_ID,
-            log_id: BOSS_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: BOSS_NPC_CLASS_ID,
+            id: BOSS_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (100_000, 100_000),
             position: None,
         },
-        target_entity: Entity::default(),
-        action: Action::default(),
+        target: Entity::default(),
+        ability: Ability::default(),
         effect: Effect::default(),
         details: Details::default(),
     };
@@ -1175,19 +1175,19 @@ fn test_phase_ended_counter_no_double_increment() {
     let shield_removed = CombatEvent {
         line_number: 2,
         timestamp: ts + chrono::Duration::seconds(25),
-        source_entity: Entity::default(),
-        target_entity: Entity {
+        source: Entity::default(),
+        target: Entity {
             name: intern("Boss"),
-            class_id: BOSS_NPC_CLASS_ID,
-            log_id: BOSS_NPC_LOG_ID,
-            entity_type: EntityKind::Npc,
+            npc_id: BOSS_NPC_CLASS_ID,
+            id: BOSS_NPC_LOG_ID,
+            kind: EntityKind::Npc,
             health: (100_000, 100_000),
             position: None,
         },
-        action: Action::default(),
+        ability: Ability::default(),
         effect: Effect {
             type_id: effect_type_id::REMOVEEFFECT,
-            effect_id: SHIELD_EFFECT_ID,
+            id: SHIELD_EFFECT_ID,
             ..Default::default()
         },
         details: Details::default(),
@@ -1269,9 +1269,7 @@ fn test_damage_signal_emitted_for_empty_source() {
     let (signals, _) = read_line(&event, &mut cache);
 
     let damage = signals.iter().find_map(|s| match s {
-        Signal::DamageTaken { source, ability_id, .. } => {
-            Some((source.entity_type, source.npc_id, source.id, *ability_id))
-        }
+        Signal::DamageTaken { source, ability_id, .. } => Some((source.kind, source.npc_id, source.id, *ability_id)),
         _ => None,
     });
     assert_eq!(

@@ -55,12 +55,12 @@ impl EffectTracker {
 
     pub(super) fn source_ok(&self, ctx: &FilterContext, def: &EffectDefinition, party: Party) -> bool {
         def.source_filter().matches(ctx, party)
-            && self.matches_entity_disciplines(&def.source_disciplines, party.id, party.entity_type)
+            && self.matches_entity_disciplines(&def.source_disciplines, party.id, party.kind)
     }
 
     pub(super) fn target_ok(&self, ctx: &FilterContext, def: &EffectDefinition, party: Party) -> bool {
         def.target_filter().matches(ctx, party)
-            && self.matches_entity_disciplines(&def.target_disciplines, party.id, party.entity_type)
+            && self.matches_entity_disciplines(&def.target_disciplines, party.id, party.kind)
     }
 
     pub(super) fn matches_filters(

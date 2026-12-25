@@ -9,7 +9,7 @@ pub struct Party {
     pub id: i64,
     /// Of its kind; 0 for players
     pub npc_id: i64,
-    pub entity_type: EntityKind,
+    pub kind: EntityKind,
     pub(crate) name: IStr,
 }
 
@@ -23,9 +23,9 @@ impl Party {
 impl From<&Entity> for Party {
     fn from(entity: &Entity) -> Self {
         Self {
-            id: entity.log_id,
-            npc_id: entity.class_id,
-            entity_type: entity.entity_type,
+            id: entity.id,
+            npc_id: entity.npc_id,
+            kind: entity.kind,
             name: entity.name,
         }
     }
@@ -37,7 +37,7 @@ impl Party {
         Self {
             id,
             npc_id: 0,
-            entity_type: EntityKind::Player,
+            kind: EntityKind::Player,
             name: crate::intern::empty_istr(),
         }
     }
@@ -45,7 +45,7 @@ impl Party {
     pub(crate) fn npc(id: i64, npc_id: i64) -> Self {
         Self {
             npc_id,
-            entity_type: EntityKind::Npc,
+            kind: EntityKind::Npc,
             ..Self::player(id)
         }
     }
@@ -90,8 +90,8 @@ pub enum Signal {
     EffectApplied {
         effect_id: i64,
         effect_name: IStr,
-        action_id: i64,
-        action_name: IStr,
+        ability_id: i64,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -101,8 +101,8 @@ pub enum Signal {
         effect_id: i64,
         effect_name: IStr,
         /// May be blank
-        action_id: i64,
-        action_name: IStr,
+        ability_id: i64,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -110,8 +110,8 @@ pub enum Signal {
     EffectChargesChanged {
         effect_id: i64,
         effect_name: IStr,
-        action_id: i64,
-        action_name: IStr,
+        ability_id: i64,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,

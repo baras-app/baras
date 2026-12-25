@@ -15,17 +15,17 @@ pub fn accumulate_data(enc: &mut Fight, event: &CombatEvent, local_player_id: i6
     // before that damage count as actions.
     let after_exit = enc.lifecycle.exit_combat_time.is_some_and(|t| event.timestamp > t);
     if after_exit
-        && event.source_entity.log_id == local_player_id
+        && event.source.id == local_player_id
         && event.details.damage > 0
-        && event.source_entity.log_id != event.target_entity.log_id
+        && event.source.id != event.target.id
         && is_training_dummy_fight(enc)
     {
         enc.lifecycle.grace_damage_end = Some(event.timestamp);
         for source_id in std::mem::take(&mut enc.metrics.grace_actions) {
             enc.metrics.accumulated_data.entry(source_id).or_default().actions += 1;
         }
-    } else if after_exit && event.effect.effect_id == effect_id::ABILITYACTIVATE && is_training_dummy_fight(enc) {
-        enc.metrics.grace_actions.push(event.source_entity.log_id);
+    } else if after_exit && event.effect.id == effect_id::ABILITYACTIVATE && is_training_dummy_fight(enc) {
+        enc.metrics.grace_actions.push(event.source.id);
     }
 
     let is_defense = matches!(
@@ -34,13 +34,9 @@ pub fn accumulate_data(enc: &mut Fight, event: &CombatEvent, local_player_id: i6
     );
 
     {
-        let source = enc
-            .metrics
-            .accumulated_data
-            .entry(event.source_entity.log_id)
-            .or_default();
+        let source = enc.metrics.accumulated_data.entry(event.source.id).or_default();
 
-        if event.details.damage > 0 && event.source_entity.log_id != event.target_entity.log_id {
+        if event.details.damage > 0 && event.source.id != event.target.id {
             source.damage_dealt += event.details.damage as i64;
             source.damage_dealt_effective += event.details.damage_effective as i64;
             source.damage_hit_count += 1;
@@ -48,7 +44,7 @@ pub fn accumulate_data(enc: &mut Fight, event: &CombatEvent, local_player_id: i6
                 source.damage_crit_count += 1;
                 source.damage_crit_total += event.details.damage as i64;
             }
-            if enc.ident.is_boss_npc(event.target_entity.class_id) {
+            if enc.ident.is_boss_npc(event.target.npc_id) {
                 source.damage_dealt_boss += event.details.damage as i64;
             }
         }
@@ -65,27 +61,23 @@ pub fn accumulate_data(enc: &mut Fight, event: &CombatEvent, local_player_id: i6
         // Floored at 0, like the in-game threat table (cloak-outs, threat drops)
         source.threat_generated = (source.threat_generated + event.details.threat as f64).max(0.0);
 
-        if event.effect.effect_id == effect_id::ABILITYACTIVATE
+        if event.effect.id == effect_id::ABILITYACTIVATE
             && enc.lifecycle.enter_combat_time.is_some_and(|t| event.timestamp >= t)
             && enc.lifecycle.exit_combat_time.is_none_or(|t| t >= event.timestamp)
         {
             source.actions += 1;
-            if crate::game_data::INTERRUPT_ABILITIES.contains(&event.action.action_id) {
+            if crate::game_data::INTERRUPT_ABILITIES.contains(&event.ability.id) {
                 source.interrupt_casts += 1;
             }
         }
 
-        if event.effect.effect_id == effect_id::TAUNT {
+        if event.effect.id == effect_id::TAUNT {
             source.taunt_count += 1;
         }
     }
 
     {
-        let target = enc
-            .metrics
-            .accumulated_data
-            .entry(event.target_entity.log_id)
-            .or_default();
+        let target = enc.metrics.accumulated_data.entry(event.target.id).or_default();
 
         if is_defense || event.details.damage > 0 {
             target.attacks_received += 1;
@@ -115,21 +107,16 @@ pub fn accumulate_data(enc: &mut Fight, event: &CombatEvent, local_player_id: i6
 
     // Target fallback for players without TargetSet coverage (enemy frames)
     if event.details.damage > 0
-        && event.source_entity.log_id != event.target_entity.log_id
-        && let Some(p) = enc.roster.players.get_mut(&event.source_entity.log_id)
+        && event.source.id != event.target.id
+        && let Some(p) = enc.roster.players.get_mut(&event.source.id)
     {
-        p.last_offensive_target_id = event.target_entity.log_id;
+        p.last_offensive_target_id = event.target.id;
     }
 
-    if event.details.damage > 0
-        && event.target_entity.log_id == local_player_id
-        && event.source_entity.log_id != local_player_id
-    {
-        enc.metrics.incoming_damage.record(
-            event.timestamp,
-            event.source_entity.log_id,
-            event.details.damage_effective,
-        );
+    if event.details.damage > 0 && event.target.id == local_player_id && event.source.id != local_player_id {
+        enc.metrics
+            .incoming_damage
+            .record(event.timestamp, event.source.id, event.details.damage_effective);
     }
 }
 

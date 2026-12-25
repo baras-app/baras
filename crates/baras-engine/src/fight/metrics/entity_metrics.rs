@@ -5,7 +5,7 @@ use super::PlayerMetrics;
 /// What a player, companion or NPC did in a fight
 #[derive(Debug, Clone)]
 pub struct EntityMetrics {
-    pub entity_type: EntityKind,
+    pub kind: EntityKind,
     /// The part a summary keeps
     pub numbers: PlayerMetrics,
     pub taunt_count: u32,

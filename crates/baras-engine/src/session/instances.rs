@@ -132,8 +132,8 @@ impl InstanceLog {
             .roster
             .npcs
             .values()
-            .filter(|n| n.is_dead && n.entity_type == EntityKind::Npc && n.is_boss == is_boss)
-            .map(|n| n.class_id)
+            .filter(|n| n.is_dead && n.kind == EntityKind::Npc && n.is_boss == is_boss)
+            .map(|n| n.npc_id)
             .collect();
         dead.sort_unstable();
         dead.dedup();

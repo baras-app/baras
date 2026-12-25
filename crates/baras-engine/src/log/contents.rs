@@ -154,7 +154,7 @@ impl LogContents {
         if self.player.is_none() {
             self.player = lines_with(log, ENTER_COMBAT)
                 .filter_map(parse)
-                .filter(|event| event.effect.effect_id == effect_id::ENTERCOMBAT)
+                .filter(|event| event.effect.id == effect_id::ENTERCOMBAT)
                 .find_map(|event| LogOwner::of(&event));
         }
         let last = log.rsplit(|b| *b == b'\n').find_map(parse);
@@ -173,11 +173,11 @@ impl LogContents {
         let is_known = self
             .areas
             .iter()
-            .any(|seen| seen.area_id == area.effect_id && seen.difficulty_id == area.difficulty_id);
-        if area.effect_id != 0 && !is_known {
+            .any(|seen| seen.area_id == area.id && seen.difficulty_id == area.difficulty_id);
+        if area.id != 0 && !is_known {
             self.areas.push(AreaSeen {
-                area_id: area.effect_id,
-                area_name: resolve(area.effect_name).to_owned(),
+                area_id: area.id,
+                area_name: resolve(area.name).to_owned(),
                 difficulty_id: area.difficulty_id,
                 difficulty: resolve(area.difficulty_name).to_owned(),
             });
@@ -188,9 +188,9 @@ impl LogContents {
 impl LogOwner {
     /// Of a line only the player who logs gets
     fn of(event: &CombatEvent) -> Option<Self> {
-        let source = &event.source_entity;
-        (source.entity_type == EntityKind::Player && source.log_id != 0).then(|| Self {
-            id: source.log_id,
+        let source = &event.source;
+        (source.kind == EntityKind::Player && source.id != 0).then(|| Self {
+            id: source.id,
             name: resolve(source.name).to_owned(),
         })
     }

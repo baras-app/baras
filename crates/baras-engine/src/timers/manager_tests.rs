@@ -146,8 +146,8 @@ fn test_effect_applied_triggers_timer() {
     let signal = Signal::EffectApplied {
         effect_id: 999999,
         effect_name: crate::intern::empty_istr(),
-        action_id: 0,
-        action_name: crate::intern::empty_istr(),
+        ability_id: 0,
+        ability_name: crate::intern::empty_istr(),
         source: Party::npc(1, 12345),
         target: Party::player(2),
         timestamp: now(),
@@ -214,8 +214,8 @@ fn test_npc_appears_position_constraint() {
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
-            source_entity: Entity {
-                log_id: 555,
+            source: Entity {
+                id: 555,
                 position: Some(Position {
                     x,
                     y: 0.0,
@@ -224,8 +224,8 @@ fn test_npc_appears_position_constraint() {
                 }),
                 ..Default::default()
             },
-            target_entity: Entity::default(),
-            action: Default::default(),
+            target: Entity::default(),
+            ability: Default::default(),
             effect: Default::default(),
             details: Default::default(),
         });
@@ -260,7 +260,7 @@ fn test_ability_cast_position_constraint_live_path() {
     use crate::dsl::triggers::{PositionAxis, PositionConstraint, PositionEntity, PositionOp};
     use crate::game_data::{effect_id, effect_type_id};
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Effect, Entity, EntityKind};
+    use crate::log::{Ability, CombatEvent, Effect, Entity, EntityKind};
     use crate::session::{Session, read_line};
     use baras_types::Position;
 
@@ -286,8 +286,8 @@ fn test_ability_cast_position_constraint_live_path() {
 
     let caster = Entity {
         name: intern("Player One"),
-        log_id: 42,
-        entity_type: EntityKind::Player,
+        id: 42,
+        kind: EntityKind::Player,
         health: (100, 100),
         position: Some(Position {
             x: 400.0,
@@ -300,15 +300,15 @@ fn test_ability_cast_position_constraint_live_path() {
     let event = CombatEvent {
         line_number: 1,
         timestamp: now(),
-        source_entity: caster.clone(),
-        target_entity: caster,
-        action: Action {
+        source: caster.clone(),
+        target: caster,
+        ability: Ability {
             name: intern("Dark Ward"),
-            action_id: 970702276980736,
+            id: 970702276980736,
         },
         effect: Effect {
             type_id: effect_type_id::EVENT,
-            effect_id: effect_id::ABILITYACTIVATE,
+            id: effect_id::ABILITYACTIVATE,
             ..Default::default()
         },
         details: Default::default(),
@@ -351,9 +351,9 @@ fn test_entity_death_position_constraint() {
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
-            source_entity: Entity::default(),
-            target_entity: Entity {
-                log_id: 777,
+            source: Entity::default(),
+            target: Entity {
+                id: 777,
                 position: Some(Position {
                     x: 0.0,
                     y,
@@ -362,7 +362,7 @@ fn test_entity_death_position_constraint() {
                 }),
                 ..Default::default()
             },
-            action: Default::default(),
+            ability: Default::default(),
             effect: Default::default(),
             details: Default::default(),
         });

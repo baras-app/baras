@@ -134,8 +134,8 @@ impl ChallengeConditionExt for ChallengeCondition {
                 // that land after the kill.
                 let candidates = || {
                     ctx.npcs.values().filter(move |npc| match npc_id {
-                        Some(id) => npc.class_id == *id,
-                        None => ctx.boss_npc_ids.contains(&npc.class_id),
+                        Some(id) => npc.npc_id == *id,
+                        None => ctx.boss_npc_ids.contains(&npc.npc_id),
                     })
                 };
                 let any_alive = candidates().any(|npc| !npc.is_dead);

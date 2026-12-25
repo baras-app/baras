@@ -44,7 +44,7 @@ pub fn check_shield_triggers(signals: &[Signal], cache: &mut Session) {
         match signal {
             // ── Damage absorption: deplete shields on the specific NPC instance ──
             Signal::DamageTaken { target, absorbed, .. }
-                if *absorbed > 0 && target.npc_id != 0 && target.entity_type == EntityKind::Npc =>
+                if *absorbed > 0 && target.npc_id != 0 && target.kind == EntityKind::Npc =>
             {
                 changes.push(ShieldChange::Absorb(target.id, *absorbed as i64));
             }
@@ -64,13 +64,13 @@ pub fn check_shield_triggers(signals: &[Signal], cache: &mut Session) {
                                 // case-insensitive name for entities without ids
                                 for npc in enc.roster.npcs.values().filter(|n| !n.is_dead) {
                                     let matches = if !entity.ids.is_empty() {
-                                        entity.ids.contains(&npc.class_id)
+                                        entity.ids.contains(&npc.npc_id)
                                     } else {
                                         resolve(npc.name).eq_ignore_ascii_case(&entity.name)
                                     };
                                     if matches {
                                         changes.push(ShieldChange::Activate(
-                                            npc.log_id,
+                                            npc.id,
                                             entity.name.clone(),
                                             shield_idx,
                                             total,
@@ -131,7 +131,7 @@ fn signal_npc_log_id(signal: &Signal) -> Option<i64> {
         Signal::EffectApplied { target, .. }
         | Signal::EffectRemoved { target, .. }
         | Signal::EffectChargesChanged { target, .. }
-            if target.entity_type == EntityKind::Npc =>
+            if target.kind == EntityKind::Npc =>
         {
             Some(target.id)
         }
@@ -139,11 +139,11 @@ fn signal_npc_log_id(signal: &Signal) -> Option<i64> {
         Signal::AbilityActivated { source, .. }
         | Signal::DamageTaken { source, .. }
         | Signal::HealingDone { source, .. }
-            if source.entity_type == EntityKind::Npc =>
+            if source.kind == EntityKind::Npc =>
         {
             Some(source.id)
         }
-        Signal::EntityDeath { entity, .. } if entity.entity_type == EntityKind::Npc => Some(entity.id),
+        Signal::EntityDeath { entity, .. } if entity.kind == EntityKind::Npc => Some(entity.id),
         Signal::NpcFirstSeen { entity, .. } | Signal::BossHpChanged { entity, .. } => Some(entity.id),
         _ => None,
     }
@@ -174,8 +174,8 @@ mod tests {
         let applied_to = |target_npc_id: i64| Signal::EffectApplied {
             effect_id: 7,
             effect_name: empty_istr(),
-            action_id: 0,
-            action_name: empty_istr(),
+            ability_id: 0,
+            ability_name: empty_istr(),
             source: Party::npc(1, 300),
             target: Party::npc(2, target_npc_id),
             timestamp: Default::default(),

@@ -30,8 +30,8 @@ impl EffectTracker {
             Signal::EffectApplied {
                 effect_id,
                 effect_name,
-                action_id,
-                action_name,
+                ability_id,
+                ability_name,
                 source,
                 target,
                 timestamp,
@@ -40,8 +40,8 @@ impl EffectTracker {
                 self.handle_effect_applied(
                     *effect_id,
                     *effect_name,
-                    *action_id,
-                    *action_name,
+                    *ability_id,
+                    *ability_name,
                     *source,
                     *target,
                     *timestamp,
@@ -52,7 +52,7 @@ impl EffectTracker {
             Signal::EffectRemoved {
                 effect_id,
                 effect_name,
-                action_name,
+                ability_name,
                 source,
                 target,
                 timestamp,
@@ -61,7 +61,7 @@ impl EffectTracker {
                 self.handle_effect_removed(
                     *effect_id,
                     *effect_name,
-                    *action_name,
+                    *ability_name,
                     *source,
                     *target,
                     *timestamp,
@@ -71,7 +71,7 @@ impl EffectTracker {
             Signal::EffectChargesChanged {
                 effect_id,
                 effect_name,
-                action_name,
+                ability_name,
                 source,
                 target,
                 timestamp,
@@ -81,7 +81,7 @@ impl EffectTracker {
                 self.handle_charges_changed(
                     *effect_id,
                     *effect_name,
-                    *action_name,
+                    *ability_name,
                     *source,
                     *target,
                     *timestamp,
@@ -235,7 +235,7 @@ impl EffectTracker {
         Party {
             id,
             npc_id: 0,
-            entity_type: match player {
+            kind: match player {
                 Some(_) => EntityKind::Player,
                 None => EntityKind::Npc,
             },

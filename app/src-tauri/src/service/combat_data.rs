@@ -66,7 +66,7 @@ fn live_data(
     let metrics: Vec<PlayerMetrics> = fight
         .metrics()
         .into_iter()
-        .filter(|m| m.entity_type != EntityKind::Npc)
+        .filter(|m| m.kind != EntityKind::Npc)
         .map(|m| m.numbers)
         .collect();
     let pvp = fight.pvp();

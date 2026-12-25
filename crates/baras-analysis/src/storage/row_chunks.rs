@@ -102,12 +102,12 @@ mod tests {
         let event = |position| CombatEvent {
             line_number: 1,
             timestamp: chrono::NaiveDateTime::default(),
-            source_entity: Entity {
+            source: Entity {
                 position,
                 ..Default::default()
             },
-            target_entity: Entity::default(),
-            action: Default::default(),
+            target: Entity::default(),
+            ability: Default::default(),
             effect: Default::default(),
             details: Default::default(),
         };

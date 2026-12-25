@@ -5,8 +5,8 @@ impl EffectTracker {
         &mut self,
         effect_id: i64,
         effect_name: IStr,
-        action_id: i64,
-        action_name: IStr,
+        ability_id: i64,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -41,7 +41,7 @@ impl EffectTracker {
         let names = LogNames {
             source: source.name,
             target: target.name,
-            ability: action_name,
+            ability: ability_name,
             effect: effect_name,
         };
         let mut should_register = false;
@@ -69,7 +69,7 @@ impl EffectTracker {
                     existing.set_stacks(c);
                 }
                 if def.display_targets.contains(&DisplayTarget::RaidFrames)
-                    && target.entity_type == EntityKind::Player
+                    && target.kind == EntityKind::Player
                     && Self::can_register_target(local_player_id, source.id, target.id, encounter)
                 {
                     self.new_targets.push(NewTargetInfo {
@@ -85,7 +85,7 @@ impl EffectTracker {
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, duration);
-                        Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target.id);
+                        Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, ability_id, target.id);
                     } else {
                         // Duration waits for a DamageTaken confirming a real hit; touching
                         // last_refreshed_at lets the 1s stale-removal guard cover the old
@@ -120,7 +120,7 @@ impl EffectTracker {
                 // A logged application is authoritative: drop any deferred refresh for
                 // this cast so a bystander's tick can't claim it afterwards.
                 if def.display_targets.contains(&DisplayTarget::DotTracker) {
-                    Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target.id);
+                    Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, ability_id, target.id);
                 }
                 let mut effect = ActiveEffect::from_definition(
                     def,
@@ -146,7 +146,7 @@ impl EffectTracker {
 
         // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
         // zone-in) must not claim a slot. Players only.
-        if should_register && is_from_local && target.entity_type == EntityKind::Player {
+        if should_register && is_from_local && target.kind == EntityKind::Player {
             self.new_targets.push(NewTargetInfo {
                 entity_id: target.id,
                 name: target.name,
@@ -158,7 +158,7 @@ impl EffectTracker {
         &mut self,
         effect_id: i64,
         effect_name: IStr,
-        action_name: IStr,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -190,7 +190,7 @@ impl EffectTracker {
         let names = LogNames {
             source: source.name,
             target: target.name,
-            ability: action_name,
+            ability: ability_name,
             effect: effect_name,
         };
         for &(def_id, def) in &matching_defs {

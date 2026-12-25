@@ -202,10 +202,10 @@ impl EffectTracker {
     }
 
     /// Takes the field so it can run while `self.definitions` is borrowed.
-    pub(super) fn clear_pending_dot_refresh(pending: &mut Option<PendingDotRefresh>, action_id: i64, target_id: i64) {
+    pub(super) fn clear_pending_dot_refresh(pending: &mut Option<PendingDotRefresh>, ability_id: i64, target_id: i64) {
         if pending
             .as_ref()
-            .is_some_and(|p| p.ability_id == action_id && p.target_id.is_none_or(|t| t == target_id))
+            .is_some_and(|p| p.ability_id == ability_id && p.target_id.is_none_or(|t| t == target_id))
         {
             *pending = None;
         }

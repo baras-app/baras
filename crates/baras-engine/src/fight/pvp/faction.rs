@@ -29,24 +29,24 @@ pub struct PvpFactionTracker {
 
 impl PvpFactionTracker {
     pub fn observe(&mut self, event: &CombatEvent, local_player_id: i64) {
-        let is_damage = event.effect.effect_id == effect_id::DAMAGE;
-        if !is_damage && event.effect.effect_id != effect_id::HEAL {
+        let is_damage = event.effect.id == effect_id::DAMAGE;
+        if !is_damage && event.effect.id != effect_id::HEAL {
             return;
         }
 
-        let src = &event.source_entity;
-        let tgt = &event.target_entity;
-        if src.entity_type != EntityKind::Player
-            || tgt.entity_type != EntityKind::Player
-            || src.log_id == tgt.log_id
-            || src.log_id == 0
-            || tgt.log_id == 0
+        let src = &event.source;
+        let tgt = &event.target;
+        if src.kind != EntityKind::Player
+            || tgt.kind != EntityKind::Player
+            || src.id == tgt.id
+            || src.id == 0
+            || tgt.id == 0
             || local_player_id == 0
         {
             return;
         }
 
-        self.observe_pair(src.log_id, tgt.log_id, is_damage, local_player_id);
+        self.observe_pair(src.id, tgt.id, is_damage, local_player_id);
     }
 
     /// When exactly one endpoint is known, the other is classified. Also used by the query layer to replay stored

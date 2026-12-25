@@ -84,7 +84,7 @@ pub(crate) fn calculate_entity_metrics(
             let healing_effective = acc.healing_effective + acc.shielding_given;
 
             Some(EntityMetrics {
-                entity_type,
+                kind: entity_type,
                 numbers: PlayerMetrics {
                     entity_id: *id,
                     name: resolve(name).to_string(),

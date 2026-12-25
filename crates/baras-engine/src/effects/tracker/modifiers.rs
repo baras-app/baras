@@ -5,7 +5,7 @@ impl EffectTracker {
         &mut self,
         effect_id: i64,
         effect_name: IStr,
-        action_name: IStr,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -95,7 +95,7 @@ impl EffectTracker {
                     LogNames {
                         source: source.name,
                         target: target.name,
-                        ability: action_name,
+                        ability: ability_name,
                         effect: effect_name,
                     },
                     timestamp,

@@ -7,20 +7,12 @@ use crate::signal::{Party, Signal};
 use super::{check_all_players_dead, set_entity_death, track_event_entities};
 
 pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    if event.effect.effect_id == effect_id::DEATH {
+    if event.effect.id == effect_id::DEATH {
         // Already dead (e.g. a synthetic 0 HP death on an earlier event): no second EntityDeath signal
         let enc = cache.current_fight();
-        let already_dead = match event.target_entity.entity_type {
-            EntityKind::Player => enc
-                .roster
-                .players
-                .get(&event.target_entity.log_id)
-                .is_some_and(|p| p.is_dead),
-            EntityKind::Npc | EntityKind::Companion => enc
-                .roster
-                .npcs
-                .get(&event.target_entity.log_id)
-                .is_some_and(|n| n.is_dead),
+        let already_dead = match event.target.kind {
+            EntityKind::Player => enc.roster.players.get(&event.target.id).is_some_and(|p| p.is_dead),
+            EntityKind::Npc | EntityKind::Companion => enc.roster.npcs.get(&event.target.id).is_some_and(|n| n.is_dead),
             _ => false,
         };
 
@@ -29,10 +21,10 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
         let enc = cache.current_fight_mut();
         set_entity_death(
             enc,
-            event.target_entity.log_id,
-            &event.target_entity.entity_type,
+            event.target.id,
+            &event.target.kind,
             event.timestamp,
-            event.source_entity.log_id,
+            event.source.id,
         );
         if check_all_players_dead(enc) {
             lifecycle::revoke_victory_on_wipe(enc);
@@ -42,13 +34,13 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
 
         if !already_dead {
             out.push(Signal::EntityDeath {
-                entity: (&event.target_entity).into(),
-                killer_id: event.source_entity.log_id,
+                entity: (&event.target).into(),
+                killer_id: event.source.id,
                 timestamp: event.timestamp,
             });
         }
-    } else if event.effect.effect_id == effect_id::REVIVED {
-        if event.source_entity.log_id == cache.player.id {
+    } else if event.effect.id == effect_id::REVIVED {
+        if event.source.id == cache.player.id {
             let enc = cache.current_fight_mut();
             revives::local_player_revived(enc, event.timestamp);
         }
@@ -56,14 +48,13 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
         let enc = cache.current_fight_mut();
         // No revives after a definitive wipe: post-wipe UI revives must not reset is_dead
         if !enc.roster.all_players_dead {
-            enc.roster
-                .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
+            enc.roster.set_entity_alive(event.source.id, &event.source.kind);
             if check_all_players_dead(enc) {
                 lifecycle::revoke_victory_on_wipe(enc);
             }
         }
         out.push(Signal::EntityRevived {
-            entity: (&event.source_entity).into(),
+            entity: (&event.source).into(),
             timestamp: event.timestamp,
         });
     } else if revives::is_medcenter_revive(event, cache) {
@@ -74,19 +65,19 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
 /// SWTOR sometimes fails to log deaths, particularly in 16-man content. An entity at 0 HP with a valid max HP gets a
 /// synthetic `EntityDeath`; `is_dead` latches so later 0 HP events are no-ops.
 pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    for entity in [&event.source_entity, &event.target_entity] {
+    for entity in [&event.source, &event.target] {
         if entity.health.0 != 0 || entity.health.1 <= 0 {
             continue;
         }
 
-        if entity.log_id == 0 {
+        if entity.id == 0 {
             continue;
         }
 
-        match entity.entity_type {
+        match entity.kind {
             EntityKind::Npc | EntityKind::Companion => {
                 let enc = cache.current_fight_mut();
-                let Some(npc) = enc.roster.npcs.get(&entity.log_id) else {
+                let Some(npc) = enc.roster.npcs.get(&entity.id) else {
                     continue;
                 };
                 if npc.is_dead {
@@ -94,11 +85,11 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
                 }
 
                 let dead = Party {
-                    npc_id: npc.class_id,
+                    npc_id: npc.npc_id,
                     name: npc.name,
                     ..entity.into()
                 };
-                set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
+                set_entity_death(enc, entity.id, &entity.kind, event.timestamp, 0);
 
                 out.push(Signal::EntityDeath {
                     entity: dead,
@@ -109,7 +100,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
             EntityKind::Player => {
                 let local_player_id = cache.player.id;
                 let enc = cache.current_fight_mut();
-                let Some(player) = enc.roster.players.get(&entity.log_id) else {
+                let Some(player) = enc.roster.players.get(&entity.id) else {
                     continue;
                 };
                 if player.is_dead {
@@ -121,7 +112,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
                     name: player.name,
                     ..entity.into()
                 };
-                set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
+                set_entity_death(enc, entity.id, &entity.kind, event.timestamp, 0);
                 if check_all_players_dead(enc) {
                     lifecycle::revoke_victory_on_wipe(enc);
                 }
@@ -140,25 +131,15 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
 
 /// Per instance (log_id), so each spawn of an NPC type fires it.
 pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    for entity in [&event.source_entity, &event.target_entity] {
-        if entity.entity_type != EntityKind::Npc || entity.class_id == 0 || entity.log_id == 0 {
+    for entity in [&event.source, &event.target] {
+        if entity.kind != EntityKind::Npc || entity.npc_id == 0 || entity.id == 0 {
             continue;
         }
 
-        if cache
-            .current_fight_mut()
-            .roster
-            .seen_npc_instances
-            .insert(entity.log_id)
-        {
-            cache.observe_npc(entity.log_id);
+        if cache.current_fight_mut().roster.seen_npc_instances.insert(entity.id) {
+            cache.observe_npc(entity.id);
             // A corpse from the pull before
-            if cache
-                .current_fight()
-                .roster
-                .prior_dead_npc_log_ids
-                .contains(&entity.log_id)
-            {
+            if cache.current_fight().roster.prior_dead_npc_log_ids.contains(&entity.id) {
                 continue;
             }
             out.push(Signal::NpcFirstSeen {
@@ -177,26 +158,25 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut Session, out: &mut
 }
 
 pub fn handle_target_changed(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    match event.effect.effect_id {
+    match event.effect.id {
         effect_id::TARGETSET => {
             out.push(Signal::TargetChanged {
-                source: (&event.source_entity).into(),
-                target: (&event.target_entity).into(),
+                source: (&event.source).into(),
+                target: (&event.target).into(),
                 timestamp: event.timestamp,
             });
             let enc = cache.current_fight_mut();
             track_event_entities(enc, event);
-            enc.roster
-                .set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
+            enc.roster.set_entity_target(event.source.id, event.target.id);
         }
         effect_id::TARGETCLEARED => {
             out.push(Signal::TargetCleared {
-                source_id: event.source_entity.log_id,
+                source_id: event.source.id,
                 timestamp: event.timestamp,
             });
             let enc = cache.current_fight_mut();
             track_event_entities(enc, event);
-            enc.roster.clear_entity_target(event.source_entity.log_id);
+            enc.roster.clear_entity_target(event.source.id);
         }
         _ => {}
     }

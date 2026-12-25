@@ -225,8 +225,8 @@ fn effect_on(entity: i64, effect: i64, secs: f64) -> Signal {
     Signal::EffectApplied {
         effect_id: effect,
         effect_name: empty_istr(),
-        action_id: effect,
-        action_name: empty_istr(),
+        ability_id: effect,
+        ability_name: empty_istr(),
         source: Party::player(1),
         target: Party::npc(entity, NPC),
         timestamp: at(secs),

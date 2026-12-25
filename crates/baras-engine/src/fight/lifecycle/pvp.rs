@@ -16,7 +16,7 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut Session) -> (Ve
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
 
-    let match_ended = event.effect.effect_id == effect_id::HEAL && event.action.action_id == REBIRTH_ABILITY_ID;
+    let match_ended = event.effect.id == effect_id::HEAL && event.ability.id == REBIRTH_ABILITY_ID;
     if match_ended {
         cache.pvp_match_over = true;
         end_pvp_match(cache, &mut signals, timestamp, true, "Warzone match ended");
@@ -49,12 +49,12 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut Session) -> (Vec<
 
     // Require damage before a round-end heal: arenas also fire a "Heal Target" prep burst ~30s before the barrier
     // drops, and a backfilling local player starts the encounter (via Deserter Detection) before it.
-    let round_ended = event.effect.effect_id == effect_id::HEAL
-        && ARENA_ROUND_END_ABILITY_IDS.contains(&event.action.action_id)
+    let round_ended = event.effect.id == effect_id::HEAL
+        && ARENA_ROUND_END_ABILITY_IDS.contains(&event.ability.id)
         && cache.current_fight().lifecycle.last_damage_time.is_some();
     if round_ended {
         let success = round_success();
-        if event.action.action_id == REBIRTH_ABILITY_ID {
+        if event.ability.id == REBIRTH_ABILITY_ID {
             cache.current_fight_mut().pvp.match_end = true;
             cache.pvp_match_over = true;
         }
@@ -85,7 +85,7 @@ fn zoned_out(event: &CombatEvent, cache: &Session) -> bool {
             .current_fight()
             .ident
             .area_id
-            .is_some_and(|id| id != event.effect.effect_id)
+            .is_some_and(|id| id != event.effect.id)
 }
 
 /// Warzones always report success (win/loss isn't derivable from the log); arena rounds fail when the friendly team
@@ -110,16 +110,16 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut Session) -> bool {
 
     enc.pvp.factions.observe(event, local_player_id);
 
-    if event.effect.effect_id == effect_id::DAMAGE {
+    if event.effect.id == effect_id::DAMAGE {
         enc.lifecycle.last_damage_time = Some(event.timestamp);
-        let target_id = event.target_entity.log_id;
-        if event.source_entity.log_id == local_player_id
-            && event.target_entity.entity_type == EntityKind::Player
+        let target_id = event.target.id;
+        if event.source.id == local_player_id
+            && event.target.kind == EntityKind::Player
             && enc.pvp.factions.faction_of(target_id, local_player_id) == Some(PvpFaction::Enemy)
         {
             enc.pvp.score.record_hit(target_id, event.timestamp);
         }
-    } else if event.effect.effect_id == effect_id::EXITCOMBAT {
+    } else if event.effect.id == effect_id::EXITCOMBAT {
         // Doesn't end the match, but is the backdate anchor when the player zones out
         enc.lifecycle.last_exit_combat_time = Some(event.timestamp);
     }

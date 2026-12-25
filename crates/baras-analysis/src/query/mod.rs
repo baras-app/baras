@@ -74,7 +74,7 @@ fn entity_match_sql(prefix: &str, selector: &str) -> String {
 
 const ENTITIES_CTE: &str = "entities AS (\
         SELECT source_id, MIN(source_name) AS source_name, MIN(source_entity_type) AS entity_type, \
-               MIN(source_npc_id) AS class_id \
+               MIN(source_npc_id) AS npc_id \
         FROM events WHERE source_name != '' GROUP BY source_id)";
 
 fn shield_credits_sql(cols: &str, filter: &str) -> String {

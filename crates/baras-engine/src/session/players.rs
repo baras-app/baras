@@ -7,14 +7,14 @@ use crate::signal::Signal;
 
 pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut Session) {
     let identifies_local_player =
-        event.effect.type_id == effect_type_id::AREAENTERED || event.effect.effect_id == effect_id::ENTERCOMBAT;
+        event.effect.type_id == effect_type_id::AREAENTERED || event.effect.id == effect_id::ENTERCOMBAT;
     if !cache.player_confirmed
         && identifies_local_player
-        && event.source_entity.entity_type == EntityKind::Player
-        && event.source_entity.log_id != 0
+        && event.source.kind == EntityKind::Player
+        && event.source.id != 0
     {
-        cache.player.name = event.source_entity.name;
-        cache.player.id = event.source_entity.log_id;
+        cache.player.name = event.source.name;
+        cache.player.id = event.source.id;
     }
 }
 
@@ -25,7 +25,7 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut Session, out: &m
 
     // A discipline batch is sorted by entity ID, not raid position or local player first: only update the identity
     // from AreaEntered or EnterCombat
-    if event.source_entity.log_id == cache.player.id {
+    if event.source.id == cache.player.id {
         update_primary_player(event, cache);
         out.push(Signal::PlayerInitialized {
             entity_id: cache.player.id,
@@ -38,8 +38,8 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut Session, out: &m
 
     if event.effect.discipline_id != 0 {
         out.push(Signal::DisciplineChanged {
-            entity_id: event.source_entity.log_id,
-            class_id: event.effect.effect_id,
+            entity_id: event.source.id,
+            class_id: event.effect.id,
             discipline_id: event.effect.discipline_id,
             timestamp: event.timestamp,
         });
@@ -48,26 +48,26 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut Session, out: &m
 
 pub fn update_primary_player(event: &CombatEvent, cache: &mut Session) {
     if !cache.player_confirmed {
-        cache.player.name = event.source_entity.name;
-        cache.player.id = event.source_entity.log_id;
+        cache.player.name = event.source.name;
+        cache.player.id = event.source.id;
         cache.player_confirmed = true;
     }
-    cache.player.class_name = resolve(event.effect.effect_name).to_string();
-    cache.player.class_id = event.effect.effect_id;
+    cache.player.class_name = resolve(event.effect.name).to_string();
+    cache.player.class_id = event.effect.id;
     cache.player.discipline_id = event.effect.discipline_id;
     cache.player.discipline_name = resolve(event.effect.discipline_name).to_string();
 }
 
 pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {
-    if event.source_entity.entity_type != EntityKind::Player {
+    if event.source.kind != EntityKind::Player {
         return;
     }
 
-    let player = cache.player_disciplines.entry(event.source_entity.log_id).or_default();
-    player.id = event.source_entity.log_id;
-    player.name = event.source_entity.name;
-    player.class_id = event.effect.effect_id;
-    player.class_name = resolve(event.effect.effect_name).to_string();
+    let player = cache.player_disciplines.entry(event.source.id).or_default();
+    player.id = event.source.id;
+    player.name = event.source.name;
+    player.class_id = event.effect.id;
+    player.class_name = resolve(event.effect.name).to_string();
     player.discipline_id = event.effect.discipline_id;
     player.discipline_name = resolve(event.effect.discipline_name).to_string();
     player.discipline_inferred = false;
@@ -76,9 +76,9 @@ pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {
     player.received_revive_immunity = false;
     player.current_target_id = 0;
     player.last_seen_at = Some(event.timestamp);
-    if event.source_entity.health.1 > 0 {
-        player.current_hp = event.source_entity.health.0;
-        player.max_hp = event.source_entity.health.1;
+    if event.source.health.1 > 0 {
+        player.current_hp = event.source.health.0;
+        player.max_hp = event.source.health.1;
     }
 }
 
@@ -88,11 +88,11 @@ pub fn record_player_gear(event: &CombatEvent, cache: &mut Session) {
     let is_rating = event.effect.type_id == effect_type_id::DISCIPLINECHANGED;
     if !(is_rating || event.effect.type_id == effect_type_id::AVERAGE_DURABILITY)
         || amount <= 0.0
-        || event.source_entity.entity_type != EntityKind::Player
+        || event.source.kind != EntityKind::Player
     {
         return;
     }
-    let id = event.source_entity.log_id;
+    let id = event.source.id;
     let set = |gear: &mut PlayerGear| {
         if is_rating {
             gear.item_rating = Some(amount as u16);
@@ -112,34 +112,31 @@ pub fn record_player_gear(event: &CombatEvent, cache: &mut Session) {
 /// are excluded: RemoveEffect names the *affected* entity as source with the caster's ability, which would
 /// misattribute HoT/DoT recipients.
 pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    let is_activation = event.effect.effect_id == effect_id::ABILITYACTIVATE;
+    let is_activation = event.effect.id == effect_id::ABILITYACTIVATE;
     let is_damage_or_heal = event.effect.type_id == effect_type_id::APPLYEFFECT
-        && matches!(event.effect.effect_id, effect_id::DAMAGE | effect_id::HEAL);
-    if !(is_activation || is_damage_or_heal)
-        || event.source_entity.entity_type != EntityKind::Player
-        || event.source_entity.log_id == 0
-    {
+        && matches!(event.effect.id, effect_id::DAMAGE | effect_id::HEAL);
+    if !(is_activation || is_damage_or_heal) || event.source.kind != EntityKind::Player || event.source.id == 0 {
         return;
     }
     if cache
         .player_disciplines
-        .get(&event.source_entity.log_id)
+        .get(&event.source.id)
         .is_some_and(|p| p.discipline_id != 0)
     {
         return;
     }
     let candidates = cache
         .player_disciplines
-        .get(&event.source_entity.log_id)
+        .get(&event.source.id)
         .map_or(0, |p| p.discipline_candidates);
-    let narrowed = narrow_disciplines(candidates, event.action.action_id, is_activation);
+    let narrowed = narrow_disciplines(candidates, event.ability.id, is_activation);
     if narrowed == candidates {
         return;
     }
 
-    let player = cache.player_disciplines.entry(event.source_entity.log_id).or_default();
-    player.id = event.source_entity.log_id;
-    player.name = event.source_entity.name;
+    let player = cache.player_disciplines.entry(event.source.id).or_default();
+    player.id = event.source.id;
+    player.name = event.source.name;
     player.discipline_candidates = narrowed;
     let Some(discipline_id) = resolved_discipline(narrowed) else {
         return;
@@ -150,13 +147,13 @@ pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut Session, 
         .unwrap_or_default();
     player.discipline_inferred = true;
     player.last_seen_at = Some(event.timestamp);
-    if event.source_entity.health.1 > 0 {
-        player.current_hp = event.source_entity.health.0;
-        player.max_hp = event.source_entity.health.1;
+    if event.source.health.1 > 0 {
+        player.current_hp = event.source.health.0;
+        player.max_hp = event.source.health.1;
     }
 
     out.push(Signal::DisciplineChanged {
-        entity_id: event.source_entity.log_id,
+        entity_id: event.source.id,
         class_id: player.class_id,
         discipline_id,
         timestamp: event.timestamp,
@@ -165,11 +162,11 @@ pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut Session, 
 
 /// Never changes roster membership: only events carrying a real health payload count.
 pub fn update_registered_player_health(event: &CombatEvent, cache: &mut Session) {
-    for entity in [&event.source_entity, &event.target_entity] {
-        if entity.entity_type != EntityKind::Player || entity.health.1 <= 0 {
+    for entity in [&event.source, &event.target] {
+        if entity.kind != EntityKind::Player || entity.health.1 <= 0 {
             continue;
         }
-        if let Some(player) = cache.player_disciplines.get_mut(&entity.log_id) {
+        if let Some(player) = cache.player_disciplines.get_mut(&entity.id) {
             player.current_hp = entity.health.0;
             player.max_hp = entity.health.1;
             player.last_seen_at = Some(event.timestamp);

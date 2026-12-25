@@ -39,7 +39,7 @@ fn holds(enc: &Fight, condition: &Condition, timers_left: &HashMap<String, f32>)
 
         Condition::EntitiesSeen { selector } => {
             let ids = boss_entity_class_ids(enc, selector);
-            enc.roster.npcs.values().any(|npc| ids.contains(&npc.class_id))
+            enc.roster.npcs.values().any(|npc| ids.contains(&npc.npc_id))
         }
 
         Condition::EntitiesDead { selector } => {
@@ -48,7 +48,7 @@ fn holds(enc: &Fight, condition: &Condition, timers_left: &HashMap<String, f32>)
                 .roster
                 .npcs
                 .values()
-                .filter(|npc| ids.contains(&npc.class_id))
+                .filter(|npc| ids.contains(&npc.npc_id))
                 .peekable();
             instances.peek().is_some() && instances.all(|npc| npc.is_down())
         }

@@ -13,18 +13,18 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: 
     };
 
     // Prefer the target's HP snapshot; the source's only for an NPC with no HP yet (source snapshots are often stale)
-    for (entity, is_target) in [(&event.target_entity, true), (&event.source_entity, false)] {
-        if entity.entity_type != EntityKind::Npc || entity.class_id == 0 {
+    for (entity, is_target) in [(&event.target, true), (&event.source, false)] {
+        if entity.kind != EntityKind::Npc || entity.npc_id == 0 {
             continue;
         }
 
         let enc = cache.current_fight();
         let def = &enc.boss_definitions()[def_idx];
-        if !def.matches_npc_id(entity.class_id) {
+        if !def.matches_npc_id(entity.npc_id) {
             continue;
         }
 
-        if !is_target && enc.roster.npc_has_hp(entity.log_id) {
+        if !is_target && enc.roster.npc_has_hp(entity.id) {
             continue;
         }
 
@@ -34,9 +34,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: 
         }
 
         let enc = cache.current_fight_mut();
-        if let Some((old_hp, new_hp)) =
-            roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp, event.timestamp)
-        {
+        if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.id, current_hp, max_hp, event.timestamp) {
             out.push(Signal::BossHpChanged {
                 entity: entity.into(),
                 current_hp,
@@ -50,7 +48,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: 
                 cache,
                 old_hp,
                 new_hp,
-                entity.class_id,
+                entity.npc_id,
                 resolve(entity.name),
                 event.timestamp,
             ));

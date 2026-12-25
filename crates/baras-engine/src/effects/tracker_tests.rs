@@ -83,8 +83,8 @@ fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Si
     Signal::EffectApplied {
         effect_id,
         effect_name: empty_istr(),
-        action_id: 0,
-        action_name: empty_istr(),
+        ability_id: 0,
+        ability_name: empty_istr(),
         source: Party::player(1),
         target: Party::player(2),
         timestamp,
@@ -445,8 +445,8 @@ fn effect_applied_signal_with_source(
     Signal::EffectApplied {
         effect_id,
         effect_name: empty_istr(),
-        action_id: 0,
-        action_name: empty_istr(),
+        ability_id: 0,
+        ability_name: empty_istr(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -463,8 +463,8 @@ fn effect_removed_signal_with_source(
     Signal::EffectRemoved {
         effect_id,
         effect_name: empty_istr(),
-        action_id: 0,
-        action_name: empty_istr(),
+        ability_id: 0,
+        ability_name: empty_istr(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -496,8 +496,8 @@ fn charges_changed_signal(
     Signal::EffectChargesChanged {
         effect_id,
         effect_name: empty_istr(),
-        action_id: 0,
-        action_name: empty_istr(),
+        ability_id: 0,
+        ability_name: empty_istr(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -1856,8 +1856,8 @@ fn test_logged_apply_clears_deferred_refresh() {
         &idle(),
     );
     let mut apply = effect_applied_signal_with_source(scorch as i64, local, a, s(305));
-    if let Signal::EffectApplied { action_id, .. } = &mut apply {
-        *action_id = scorch as i64;
+    if let Signal::EffectApplied { ability_id, .. } = &mut apply {
+        *ability_id = scorch as i64;
     }
     tracker.handle_signal(&apply, &idle());
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(311)), &idle());

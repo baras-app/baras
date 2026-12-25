@@ -268,13 +268,13 @@ impl SignalConverter {
             Signal::EntityDeath { entity, killer_id, .. } => SignalRecord::EntityDeath {
                 entity_id: entity.id,
                 name: entity.name().to_string(),
-                kind: entity.entity_type.into(),
+                kind: entity.kind.into(),
                 npc_id: nonzero(entity.npc_id),
                 killer_id: nonzero(*killer_id),
             },
             Signal::EntityRevived { entity, .. } => SignalRecord::EntityRevived {
                 entity_id: entity.id,
-                kind: entity.entity_type.into(),
+                kind: entity.kind.into(),
                 npc_id: nonzero(entity.npc_id),
             },
             _ => return None,

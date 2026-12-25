@@ -15,7 +15,7 @@ use super::{
 
 /// `was_accumulated`: whether the event was added to accumulated_data (for parquet write filtering).
 pub fn advance_combat_state(event: &CombatEvent, cache: &mut Session) -> (Vec<Signal>, bool) {
-    let effect_id = event.effect.effect_id;
+    let effect_id = event.effect.id;
 
     match cache.current_fight().lifecycle.state.clone() {
         FightState::NotStarted => handle_not_started(event, cache, effect_id),
@@ -40,9 +40,7 @@ fn handle_not_started(event: &CombatEvent, cache: &mut Session, effect_id: i64) 
     // mid-match also get it. EnterCombat stays the fallback (logging started mid-match).
     let pvp_round_started = event.effect.type_id == effect_type_id::APPLYEFFECT
         && DESERTER_DETECTION_EFFECT_IDS.contains(&effect_id)
-        && cache
-            .local_player()
-            .is_some_and(|player| player.id == event.target_entity.log_id)
+        && cache.local_player().is_some_and(|player| player.id == event.target.id)
         && enc.is_pvp();
 
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
@@ -89,7 +87,7 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<Signal>, b
         enc.ident.boss_engaged = true;
     }
 
-    if event.effect.effect_id == effect_id::ENTERCOMBAT {
+    if event.effect.id == effect_id::ENTERCOMBAT {
         return enter_combat_during_combat(event, cache);
     }
 
@@ -108,7 +106,7 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<Signal>, b
     let enc = cache.current_fight_mut();
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
-    if event.effect.effect_id == effect_id::DAMAGE {
+    if event.effect.id == effect_id::DAMAGE {
         enc.lifecycle.last_damage_time = Some(timestamp);
     }
     (signals, true)
@@ -138,7 +136,7 @@ fn split_on_boss_pull(event: &CombatEvent, cache: &mut Session, reason: EndReaso
     // Reset first noticed mid-combat: the re-pull's EnterCombat was already swallowed, so start immediately. Otherwise
     // detected pre-pull (usually a TargetSet on the fresh instance): the upcoming EnterCombat starts combat with an
     // accurate timestamp.
-    let starts_combat = matches!(event.effect.effect_id, effect_id::DAMAGE | effect_id::ENTERCOMBAT)
+    let starts_combat = matches!(event.effect.id, effect_id::DAMAGE | effect_id::ENTERCOMBAT)
         || identification::detect_boss_pull(cache.current_fight(), event);
     signals.extend(open_with(event, cache, starts_combat));
     (signals, true)
@@ -178,7 +176,7 @@ fn enter_combat_during_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<
 
 fn exit_condition_met(event: &CombatEvent, cache: &Session) -> bool {
     let enc = cache.current_fight();
-    let effect_id = event.effect.effect_id;
+    let effect_id = event.effect.id;
     let applied = event.effect.type_id == effect_type_id::APPLYEFFECT;
     let victory_triggered = enc.lifecycle.victory_triggered;
 
@@ -198,14 +196,14 @@ fn exit_condition_met(event: &CombatEvent, cache: &Session) -> bool {
         // RECENTLY_REVIVED before other players' DEATH events, so boss fights rely on the wipe or the kill targets.
         || (applied
             && effect_id == effect_id::RECENTLY_REVIVED
-            && cache.local_player().is_some_and(|player| player.id == event.source_entity.log_id)
+            && cache.local_player().is_some_and(|player| player.id == event.source.id)
             && !is_boss_encounter(enc))
         || enc.revives.ooc_revive_time.is_some()
         // A conversation after the victory trigger is a definitive end: no conversations in combat
         || (victory_triggered
             && applied
             && effect_id == effect_id::CONVERSATION
-            && cache.local_player().is_some_and(|player| player.id == event.target_entity.log_id))
+            && cache.local_player().is_some_and(|player| player.id == event.target.id))
 }
 
 fn is_boss_encounter(enc: &Fight) -> bool {
@@ -230,7 +228,7 @@ fn exit_or_open_grace(cache: &mut Session, signals: &mut Vec<Signal>, timestamp:
 fn trash_combat_over(event: &CombatEvent, cache: &Session) -> bool {
     use crate::log::EntityKind;
 
-    if event.effect.effect_id != effect_id::DEATH {
+    if event.effect.id != effect_id::DEATH {
         return false;
     }
     let Some(rule) = cache.combat_end() else {
@@ -238,7 +236,7 @@ fn trash_combat_over(event: &CombatEvent, cache: &Session) -> bool {
     };
     let enc = cache.current_fight();
     if enc.active_boss_idx().is_some()
-        || !rule.final_kills.contains(&event.target_entity.class_id)
+        || !rule.final_kills.contains(&event.target.npc_id)
         || !rule.applies_to(enc.ident.difficulty)
     {
         return false;
@@ -247,9 +245,9 @@ fn trash_combat_over(event: &CombatEvent, cache: &Session) -> bool {
         .roster
         .npcs
         .values()
-        .filter(|n| n.entity_type == EntityKind::Npc && !n.is_down())
+        .filter(|n| n.kind == EntityKind::Npc && !n.is_down())
         .peekable();
-    alive.peek().is_some() && alive.all(|n| rule.lingering.contains(&n.class_id))
+    alive.peek().is_some() && alive.all(|n| rule.lingering.contains(&n.npc_id))
 }
 
 fn handle_post_combat(

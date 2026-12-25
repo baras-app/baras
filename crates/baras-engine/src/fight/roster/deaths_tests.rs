@@ -106,7 +106,7 @@ fn lowest_hp_counts_only_in_combat() {
     enc.roster.npcs.insert(
         50,
         NpcInfo {
-            log_id: 50,
+            id: 50,
             max_hp: 100,
             current_hp: 100,
             ..Default::default()

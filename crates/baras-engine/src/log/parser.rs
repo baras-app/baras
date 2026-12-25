@@ -165,14 +165,14 @@ impl LogParser {
         let details_segment = _line.get(end_brackets[4] + 1..).unwrap_or("");
 
         let timestamp = self.parse_timestamp(time_segment)?;
-        let source_entity = self.parse_entity(source_entity_segment)?;
-        let target_entity = self.parse_entity(target_entity_segment)?;
-        let action = LogParser::parse_action(action_segment)?;
+        let source = self.parse_entity(source_entity_segment)?;
+        let target = self.parse_entity(target_entity_segment)?;
+        let action = LogParser::parse_ability(action_segment)?;
 
-        let target_entity = if target_entity.entity_type == EntityKind::SelfReference {
-            source_entity.clone()
+        let target = if target.kind == EntityKind::SelfReference {
+            source.clone()
         } else {
-            target_entity
+            target
         };
 
         let mut effect = LogParser::parse_effect(effect_segment)?;
@@ -183,14 +183,14 @@ impl LogParser {
         {
             effect.server = intern_name(&details_segment[open + 1..open + len])?;
         }
-        let details = LogParser::parse_details(details_segment, effect.effect_id, effect.type_id)?;
+        let details = LogParser::parse_details(details_segment, effect.id, effect.type_id)?;
 
         let event = CombatEvent {
             line_number,
             timestamp,
-            source_entity,
-            target_entity,
-            action,
+            source,
+            target,
+            ability: action,
             effect,
             details,
         };
@@ -215,7 +215,7 @@ impl LogParser {
 
         if self_target_pos.is_some() {
             return Some(Entity {
-                entity_type: EntityKind::SelfReference,
+                kind: EntityKind::SelfReference,
                 ..Default::default()
             });
         }
@@ -245,9 +245,9 @@ impl LogParser {
 
         Some(Entity {
             name,
-            class_id,
-            log_id,
-            entity_type,
+            npc_id: class_id,
+            id: log_id,
+            kind: entity_type,
             health,
             position,
         })
@@ -362,22 +362,22 @@ impl LogParser {
         Some((npc_name, npc_char_id, npc_log_id, EntityKind::Npc))
     }
 
-    fn parse_action(segment: &str) -> Option<Action> {
+    fn parse_ability(segment: &str) -> Option<Ability> {
         let bytes = segment.as_bytes();
 
         let brace = memchr(b'{', bytes);
         let end_brace = memchr(b'}', bytes);
 
         if segment.is_empty() {
-            return Some(Action { ..Default::default() });
+            return Some(Ability { ..Default::default() });
         }
 
-        let action_name = segment.get(..brace?).unwrap_or("").trim();
-        let action_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
+        let ability_name = segment.get(..brace?).unwrap_or("").trim();
+        let ability_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
 
-        Some(Action {
-            name: intern_name(named(action_name, action_id))?,
-            action_id,
+        Some(Ability {
+            name: intern_name(named(ability_name, ability_id))?,
+            id: ability_id,
         })
     }
 
@@ -443,8 +443,8 @@ impl LogParser {
         Some(Effect {
             type_name,
             type_id,
-            effect_name,
-            effect_id,
+            name: effect_name,
+            id: effect_id,
             difficulty_name,
             difficulty_id,
             discipline_name,

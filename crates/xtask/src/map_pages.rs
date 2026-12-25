@@ -84,11 +84,8 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
         .enumerate()
         .filter_map(|(line_num, line)| parser.parse_line(line_num as u64, line))
     {
-        let positions = [&event.source_entity, &event.target_entity].map(|e| {
-            e.position
-                .filter(|_| e.entity_type == EntityKind::Player)
-                .map(|at| (e.log_id, at))
-        });
+        let positions = [&event.source, &event.target]
+            .map(|e| e.position.filter(|_| e.kind == EntityKind::Player).map(|at| (e.id, at)));
         engine.push(event);
         let Some(going_on) = engine.fight().filter(|fight| fight.is_in_combat()) else {
             continue;

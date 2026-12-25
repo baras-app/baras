@@ -47,7 +47,7 @@ impl EffectTracker {
             // Procs and cooldowns stay on the caster.
             let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
             let on_target = if on_raid_frames {
-                target.entity_type == EntityKind::Player
+                target.kind == EntityKind::Player
             } else {
                 def.display_targets.contains(&DisplayTarget::DotTracker)
                     || def.display_targets.contains(&DisplayTarget::BossHealth)

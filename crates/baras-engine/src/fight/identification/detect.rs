@@ -9,7 +9,7 @@ use super::line_trigger::line_fires;
 
 /// Entity-based detection runs first; encounter_trigger is a fallback.
 pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
-    let entities_to_check = [&event.source_entity, &event.target_entity];
+    let entities_to_check = [&event.source, &event.target];
     // Only NPCs registered in the encounter (engaged in combat) count
     let registered = {
         let enc = cache.current_fight();
@@ -19,16 +19,16 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signa
         {
             return;
         }
-        entities_to_check.map(|e| enc.roster.npcs.contains_key(&e.log_id))
+        entities_to_check.map(|e| enc.roster.npcs.contains_key(&e.id))
     };
 
     // ─── Entity-based detection ───────────────────────────────────────────
     for (entity, is_registered) in entities_to_check.into_iter().zip(registered) {
-        if entity.entity_type != EntityKind::Npc || entity.class_id == 0 || !is_registered {
+        if entity.kind != EntityKind::Npc || entity.npc_id == 0 || !is_registered {
             continue;
         }
-        if let Some(idx) = detect_boss_encounter(cache, entity.class_id) {
-            activate_boss(idx, entity.log_id, entity.class_id, cache, out, event);
+        if let Some(idx) = detect_boss_encounter(cache, entity.npc_id) {
+            activate_boss(idx, entity.id, entity.npc_id, cache, out, event);
             return;
         }
     }
@@ -78,7 +78,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signa
     if let Some(idx) = immediate_idx
         && activate_boss_by_idx(cache, idx)
     {
-        let (entity_id, npc_id) = (event.source_entity.log_id, event.source_entity.class_id);
+        let (entity_id, npc_id) = (event.source.id, event.source.npc_id);
         activate_boss(idx, entity_id, npc_id, cache, out, event);
         return;
     }
@@ -105,7 +105,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signa
     if let Some(idx) = fallback_idx
         && activate_boss_by_idx(cache, idx)
     {
-        let (entity_id, npc_id) = (event.source_entity.log_id, event.source_entity.class_id);
+        let (entity_id, npc_id) = (event.source.id, event.source.npc_id);
         activate_boss(idx, entity_id, npc_id, cache, out, event);
     }
 }

@@ -262,38 +262,38 @@ impl Columns {
             .append_value(event.timestamp.and_utc().timestamp_millis());
         self.line_number.append_value(event.line_number);
 
-        self.source_id.append_value(event.source_entity.log_id);
-        self.source_name.append_value(resolve(event.source_entity.name));
-        self.source_npc_id.append_value(event.source_entity.class_id);
+        self.source_id.append_value(event.source.id);
+        self.source_name.append_value(resolve(event.source.name));
+        self.source_npc_id.append_value(event.source.npc_id);
         self.source_entity_type
-            .append_value(entity_type_str(&event.source_entity.entity_type));
-        self.source_hp.append_value(event.source_entity.health.0);
-        self.source_max_hp.append_value(event.source_entity.health.1);
-        let src_pos = event.source_entity.position;
+            .append_value(entity_type_str(&event.source.kind));
+        self.source_hp.append_value(event.source.health.0);
+        self.source_max_hp.append_value(event.source.health.1);
+        let src_pos = event.source.position;
         self.source_x.append_option(src_pos.map(|p| p.x));
         self.source_y.append_option(src_pos.map(|p| p.y));
         self.source_z.append_option(src_pos.map(|p| p.z));
         self.source_facing.append_option(src_pos.map(|p| p.facing));
 
-        self.target_id.append_value(event.target_entity.log_id);
-        self.target_name.append_value(resolve(event.target_entity.name));
-        self.target_npc_id.append_value(event.target_entity.class_id);
+        self.target_id.append_value(event.target.id);
+        self.target_name.append_value(resolve(event.target.name));
+        self.target_npc_id.append_value(event.target.npc_id);
         self.target_entity_type
-            .append_value(entity_type_str(&event.target_entity.entity_type));
+            .append_value(entity_type_str(&event.target.kind));
         self.target_is_boss.append_value(context.target_is_boss);
-        self.target_hp.append_value(event.target_entity.health.0);
-        self.target_max_hp.append_value(event.target_entity.health.1);
-        let tgt_pos = event.target_entity.position;
+        self.target_hp.append_value(event.target.health.0);
+        self.target_max_hp.append_value(event.target.health.1);
+        let tgt_pos = event.target.position;
         self.target_x.append_option(tgt_pos.map(|p| p.x));
         self.target_y.append_option(tgt_pos.map(|p| p.y));
         self.target_z.append_option(tgt_pos.map(|p| p.z));
         self.target_facing.append_option(tgt_pos.map(|p| p.facing));
 
-        self.ability_id.append_value(event.action.action_id);
-        self.ability_name.append_value(resolve(event.action.name));
+        self.ability_id.append_value(event.ability.id);
+        self.ability_name.append_value(resolve(event.ability.name));
 
-        self.effect_id.append_value(event.effect.effect_id);
-        self.effect_name.append_value(resolve(event.effect.effect_name));
+        self.effect_id.append_value(event.effect.id);
+        self.effect_name.append_value(resolve(event.effect.name));
         self.effect_type_id.append_value(event.effect.type_id);
         self.effect_type_name.append_value(resolve(event.effect.type_name));
 

@@ -30,16 +30,16 @@ struct Builder {
 }
 
 impl Builder {
-    fn new(id: i64, name: &str, kind: ReplayEntityKind, class_id: i64, order: usize) -> Self {
+    fn new(id: i64, name: &str, kind: ReplayEntityKind, npc_id: i64, order: usize) -> Self {
         Self {
             entity: ReplayEntity {
                 id,
                 name: name.to_string(),
                 kind,
-                class_id,
+                npc_id,
                 is_boss: false,
                 radius: if kind == ReplayEntityKind::Npc {
-                    npc_radius(class_id)
+                    npc_radius(npc_id)
                 } else {
                     0.0
                 },
@@ -264,7 +264,7 @@ impl FightQuery<'_> {
         let entities: Vec<ReplayEntity> = builders
             .into_iter()
             .map(|mut b| {
-                b.entity.is_boss = b.entity.kind == ReplayEntityKind::Npc && boss_classes.contains(&b.entity.class_id);
+                b.entity.is_boss = b.entity.kind == ReplayEntityKind::Npc && boss_classes.contains(&b.entity.npc_id);
                 if let Some(start) = b.died_at.take() {
                     b.entity.dead.push((start, duration));
                 }

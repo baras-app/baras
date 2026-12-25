@@ -25,7 +25,7 @@ pub struct ReplayEntity {
     pub id: i64,
     pub name: String,
     pub kind: ReplayEntityKind,
-    pub class_id: i64,
+    pub npc_id: i64,
     pub is_boss: bool,
     /// Meters from the center to the edge the game measures range to; 0 for players
     #[serde(default)]

@@ -263,7 +263,7 @@ impl Engine {
         if event.effect.type_id == effect_type_id::AREAENTERED
             && let Some(part) = &mut self.encounters
         {
-            part.enter_area(event.effect.effect_id, &mut self.cache);
+            part.enter_area(event.effect.id, &mut self.cache);
         }
         if let Some(now) = now {
             let now = self.clock.advance(now.naive());

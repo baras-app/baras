@@ -205,8 +205,8 @@ mod tests {
             let signal = Signal::EffectRemoved {
                 effect_id: 7,
                 effect_name: empty_istr(),
-                action_id: 8,
-                action_name: empty_istr(),
+                ability_id: 8,
+                ability_name: empty_istr(),
                 source: Party::npc(1, 300),
                 target: Party::npc(1, 300),
                 timestamp: Default::default(),

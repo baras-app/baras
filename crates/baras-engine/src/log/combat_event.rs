@@ -2,16 +2,16 @@ use crate::intern::{IStr, empty_istr};
 use chrono::NaiveDateTime;
 
 #[derive(Debug, Clone)]
-pub struct Action {
+pub struct Ability {
     pub name: IStr,
-    pub action_id: i64,
+    pub id: i64,
 }
 
-impl Default for Action {
+impl Default for Ability {
     fn default() -> Self {
         Self {
             name: empty_istr(),
-            action_id: 0,
+            id: 0,
         }
     }
 }
@@ -31,9 +31,11 @@ pub enum EntityKind {
 #[derive(Debug, Clone)]
 pub struct Entity {
     pub name: IStr,
-    pub class_id: i64,
-    pub log_id: i64,
-    pub entity_type: EntityKind,
+    /// Of this one player, companion or NPC
+    pub id: i64,
+    /// Of its kind, the same in every log; 0 for players
+    pub npc_id: i64,
+    pub kind: EntityKind,
     pub health: (i32, i32),
     pub position: Option<Position>,
 }
@@ -42,9 +44,9 @@ impl Default for Entity {
     fn default() -> Self {
         Self {
             name: empty_istr(),
-            class_id: 0,
-            log_id: 0,
-            entity_type: EntityKind::default(),
+            id: 0,
+            npc_id: 0,
+            kind: EntityKind::default(),
             health: (0, 0),
             position: None,
         }
@@ -55,9 +57,9 @@ impl Default for Entity {
 pub struct CombatEvent {
     pub line_number: u64,
     pub timestamp: NaiveDateTime,
-    pub source_entity: Entity,
-    pub target_entity: Entity,
-    pub action: Action,
+    pub source: Entity,
+    pub target: Entity,
+    pub ability: Ability,
     pub effect: Effect,
     pub details: Details,
 }
@@ -66,8 +68,8 @@ pub struct CombatEvent {
 pub struct Effect {
     pub type_name: IStr,
     pub type_id: i64,
-    pub effect_name: IStr,
-    pub effect_id: i64,
+    pub name: IStr,
+    pub id: i64,
     pub difficulty_name: IStr,
     pub difficulty_id: i64,
     pub discipline_name: IStr,
@@ -81,8 +83,8 @@ impl Default for Effect {
         Self {
             type_name: empty_istr(),
             type_id: 0,
-            effect_name: empty_istr(),
-            effect_id: 0,
+            name: empty_istr(),
+            id: 0,
             difficulty_name: empty_istr(),
             difficulty_id: 0,
             discipline_name: empty_istr(),

@@ -484,7 +484,7 @@ impl ServiceHandle {
             .unwrap_or_default();
         for data in [&mut ra, &mut rb] {
             for entity in data.entities.iter_mut().filter(|e| e.kind == ReplayEntityKind::Npc) {
-                entity.is_boss |= boss_ids.contains(&entity.class_id);
+                entity.is_boss |= boss_ids.contains(&entity.npc_id);
             }
             data.activations.clear();
             data.casts.clear();

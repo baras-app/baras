@@ -50,7 +50,7 @@ pub(super) fn kill_targets(enc: &Fight) -> KillTargets {
         .roster
         .npcs
         .values()
-        .filter(|npc| boss.kill_targets().any(|e| e.ids.contains(&npc.class_id)))
+        .filter(|npc| boss.kill_targets().any(|e| e.ids.contains(&npc.npc_id)))
         .peekable();
     if seen.peek().is_none() {
         KillTargets::None

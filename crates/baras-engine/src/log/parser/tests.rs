@@ -17,9 +17,9 @@ fn test_parse_entity_npc() {
     let entity = result.unwrap();
 
     assert_eq!(resolve(entity.name), "Dread Master Bestia");
-    assert_eq!(entity.class_id, 3273941900591104);
-    assert_eq!(entity.log_id, 5320000112163);
-    assert_eq!(entity.entity_type, EntityKind::Npc);
+    assert_eq!(entity.npc_id, 3273941900591104);
+    assert_eq!(entity.id, 5320000112163);
+    assert_eq!(entity.kind, EntityKind::Npc);
     assert_eq!(entity.health, (0, 19129210));
 
     let pos = entity.position.unwrap();
@@ -39,9 +39,9 @@ fn test_parse_entity_player() {
     let entity = result.unwrap();
 
     assert_eq!(resolve(entity.name), "Galen Ayder");
-    assert_eq!(entity.class_id, 0);
-    assert_eq!(entity.log_id, 690129185314118);
-    assert_eq!(entity.entity_type, EntityKind::Player);
+    assert_eq!(entity.npc_id, 0);
+    assert_eq!(entity.id, 690129185314118);
+    assert_eq!(entity.kind, EntityKind::Player);
     assert_eq!(entity.health, (1, 414851));
 
     let pos = entity.position.unwrap();
@@ -60,9 +60,9 @@ fn test_parse_entity_companion() {
 
     let entity = result.unwrap();
     assert_eq!(resolve(entity.name), "Raina Temple");
-    assert_eq!(entity.class_id, 493328533553152);
-    assert_eq!(entity.log_id, 87481369009487);
-    assert_eq!(entity.entity_type, EntityKind::Companion);
+    assert_eq!(entity.npc_id, 493328533553152);
+    assert_eq!(entity.id, 87481369009487);
+    assert_eq!(entity.kind, EntityKind::Companion);
     assert_eq!(entity.health, (288866, 288866));
 }
 
@@ -74,7 +74,7 @@ fn test_parse_entity_self_reference() {
     assert!(result.is_some());
 
     let entity = result.unwrap();
-    assert_eq!(entity.entity_type, EntityKind::SelfReference);
+    assert_eq!(entity.kind, EntityKind::SelfReference);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn test_parse_entity_empty() {
 
     let entity = result.unwrap();
 
-    assert_eq!(entity.entity_type, EntityKind::Empty);
+    assert_eq!(entity.kind, EntityKind::Empty);
     assert!(entity.position.is_none());
 }
 
@@ -379,9 +379,9 @@ fn test_parse_bracketed_effect_name() {
     let parser = test_parser();
     let line = "[23:35:51.353] [Pirate Cannoneer {3429844918468608}:1175000005252|(1361.20,187.92,356.51,30.49)|(0/403023)] [@Pretzel Man#690142277152030|(1356.93,198.26,356.49,-22.32)|(443782/443782)] [Concussive Round {3497868610502656}] [ApplyEffect {836045448945477}: Asleep [Any] {3497868610502926}]";
     let event = parser.parse_line(1, line).expect("bracketed effect name should parse");
-    assert_eq!(event.effect.effect_id, 3497868610502926);
-    assert_eq!(resolve(event.effect.effect_name), "Asleep [Any]");
-    assert_eq!(event.action.action_id, 3497868610502656);
+    assert_eq!(event.effect.id, 3497868610502926);
+    assert_eq!(resolve(event.effect.name), "Asleep [Any]");
+    assert_eq!(event.ability.id, 3497868610502656);
 }
 
 #[test]

@@ -72,7 +72,7 @@ fn states_where<'a>(
     wanted: impl Fn(&NpcInfo) -> bool,
 ) -> Vec<NpcState<'a>> {
     let mut npcs: Vec<_> = enc.roster.npcs.values().filter(|npc| wanted(npc)).collect();
-    npcs.sort_unstable_by_key(|npc| (npc.first_seen_at, npc.log_id));
+    npcs.sort_unstable_by_key(|npc| (npc.first_seen_at, npc.id));
     npcs.into_iter().map(|npc| state(enc, registry, npc)).collect()
 }
 
@@ -93,12 +93,12 @@ pub(super) fn target<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>,
 fn state<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>, npc: &'a NpcInfo) -> NpcState<'a> {
     let entity = enc
         .active_boss_definition()
-        .and_then(|boss| boss.def.entity_for_id(npc.class_id));
+        .and_then(|boss| boss.def.entity_for_id(npc.npc_id));
     NpcState {
-        entity_id: npc.log_id,
-        npc_id: npc.class_id,
+        entity_id: npc.id,
+        npc_id: npc.npc_id,
         name: resolve(npc.name),
-        is_companion: npc.entity_type == EntityKind::Companion,
+        is_companion: npc.kind == EntityKind::Companion,
         hp: npc.current_hp,
         max_hp: npc.max_hp,
         is_dead: npc.is_dead,
@@ -106,7 +106,7 @@ fn state<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>, npc: &'a Np
         lowest_hp_pct: npc.lowest_hp_pct,
         lowest_hp_at_secs: npc.lowest_hp_at_secs,
         target: target(enc, registry, npc.current_target_id),
-        position: enc.roster.entity_position(npc.log_id),
+        position: enc.roster.entity_position(npc.id),
         first_seen_at: npc.first_seen_at.map(GameTime::from_log),
         last_seen_at: npc.last_seen_at.map(GameTime::from_log),
         is_boss: npc.is_boss,
@@ -122,7 +122,7 @@ fn state<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>, npc: &'a Np
             .into_iter()
             .flat_map(|e| e.shields.iter().enumerate().map(move |(idx, shield)| (e, idx, shield)))
             .filter_map(|(e, idx, shield)| {
-                let key = (npc.log_id, e.name.clone(), idx);
+                let key = (npc.id, e.name.clone(), idx);
                 let &(remaining, total) = enc.mechanics.boss_shields.get(&key)?;
                 Some(ActiveShield {
                     label: shield.label.clone(),
@@ -140,7 +140,7 @@ fn state<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>, npc: &'a Np
 fn shows_on_hp_overlay(enc: &Fight, npc: &NpcInfo) -> bool {
     enc.active_boss_definition().is_some_and(|boss| {
         let mut entities = boss.def.entities.iter();
-        entities.any(|e| e.shows_on_hp_overlay() && e.ids.contains(&npc.class_id))
+        entities.any(|e| e.shows_on_hp_overlay() && e.ids.contains(&npc.npc_id))
     })
 }
 
@@ -148,7 +148,7 @@ fn shows_on_hp_overlay(enc: &Fight, npc: &NpcInfo) -> bool {
 fn in_boss_health(enc: &Fight, npc: &NpcInfo) -> bool {
     let stays_pushed = || {
         enc.active_boss_definition()
-            .and_then(|boss| boss.def.entity_for_id(npc.class_id))
+            .and_then(|boss| boss.def.entity_for_id(npc.npc_id))
             .is_some_and(|e| e.stays_pushed(npc.lowest_hp_pct))
     };
     npc.is_displayed && shows_on_hp_overlay(enc, npc) && !stays_pushed()

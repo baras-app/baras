@@ -23,9 +23,9 @@ pub(crate) trait EntityFilterMatching {
 impl EntityFilterMatching for EntityFilter {
     fn matches(&self, ctx: &FilterContext, party: Party) -> bool {
         let is_local = ctx.local_player_id == Some(party.id);
-        let is_player = party.entity_type == EntityKind::Player;
-        let is_companion = party.entity_type == EntityKind::Companion;
-        let is_npc = party.entity_type == EntityKind::Npc;
+        let is_player = party.kind == EntityKind::Player;
+        let is_companion = party.kind == EntityKind::Companion;
+        let is_npc = party.kind == EntityKind::Npc;
         // None in PvE or if not yet classified; the local player is always friendly.
         let faction = ctx.pvp_factions.and_then(|factions| {
             if is_local {

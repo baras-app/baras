@@ -1120,7 +1120,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             let src_label = if src_val.starts_with("id:") { "this instance".to_string() } else { r.source_name.clone() };
                             let tgt_label = if tgt_val.starts_with("id:") { "this instance".to_string() } else { r.target_name.clone() };
                             // NPCs by their template id (what definitions match on), players by instance
-                            let entity_id = |class_id: i64, id: i64| if class_id != 0 { class_id } else { id };
+                            let entity_id = |npc_id: i64, id: i64| if npc_id != 0 { npc_id } else { id };
                             let copy_ids: Vec<(&str, i64)> = [
                                 ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_npc_id, r.source_id) }),
                                 ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_npc_id, r.target_id) }),

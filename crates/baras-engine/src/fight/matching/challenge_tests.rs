@@ -34,7 +34,7 @@ fn test_state() -> TestState {
     state.npcs.insert(
         1,
         NpcInfo {
-            class_id: 1001,
+            npc_id: 1001,
             current_hp: 25,
             max_hp: 100,
             ..Default::default()
@@ -60,22 +60,22 @@ fn entity_to_info(entity: &crate::log::Entity, local_player_id: i64) -> EntityIn
     use crate::intern::resolve;
     use crate::log::EntityKind;
 
-    match entity.entity_type {
+    match entity.kind {
         EntityKind::Player => EntityInfo {
-            entity_id: entity.log_id,
+            entity_id: entity.id,
             name: resolve(entity.name),
             is_player: true,
-            is_local_player: entity.log_id == local_player_id,
+            is_local_player: entity.id == local_player_id,
             is_current_target: false,
             npc_id: None,
         },
         EntityKind::Npc | EntityKind::Companion => EntityInfo {
-            entity_id: entity.log_id,
+            entity_id: entity.id,
             name: resolve(entity.name),
             is_player: false,
             is_local_player: false,
             is_current_target: false,
-            npc_id: Some(entity.class_id),
+            npc_id: Some(entity.npc_id),
         },
         _ => EntityInfo::default(),
     }
@@ -361,13 +361,13 @@ fn test_real_log_challenge_matching() {
         };
         parsed_lines += 1;
 
-        if event.effect.effect_id != effect_id::DAMAGE {
+        if event.effect.id != effect_id::DAMAGE {
             continue;
         }
         damage_events += 1;
 
-        let source_info = entity_to_info(&event.source_entity, 0);
-        let target_info = entity_to_info(&event.target_entity, 0);
+        let source_info = entity_to_info(&event.source, 0);
+        let target_info = entity_to_info(&event.target, 0);
 
         let damage = event.details.damage_effective as i64;
 
@@ -376,7 +376,7 @@ fn test_real_log_challenge_matching() {
             &[],
             Some(&source_info),
             Some(&target_info),
-            Some(event.action.action_id as u64),
+            Some(event.ability.id as u64),
             None,
         ) {
             if damage > 0 {
@@ -393,7 +393,7 @@ fn test_real_log_challenge_matching() {
                 &[],
                 Some(&source_info),
                 Some(&target_info),
-                Some(event.action.action_id as u64),
+                Some(event.ability.id as u64),
                 None,
             )
         {
@@ -499,15 +499,15 @@ fn test_phase_transition_and_counters() {
             continue;
         };
 
-        let target_npc_id = if event.target_entity.entity_type == crate::log::EntityKind::Npc {
-            Some(event.target_entity.class_id)
+        let target_npc_id = if event.target.kind == crate::log::EntityKind::Npc {
+            Some(event.target.npc_id)
         } else {
             None
         };
 
-        if target_npc_id == Some(BESTIA_NPC_ID) && event.target_entity.health.1 > 0 {
-            let current_hp = event.target_entity.health.0 as i64;
-            let max_hp = event.target_entity.health.1 as i64;
+        if target_npc_id == Some(BESTIA_NPC_ID) && event.target.health.1 > 0 {
+            let current_hp = event.target.health.0 as i64;
+            let max_hp = event.target.health.1 as i64;
             boss_hp_percent = (current_hp as f32 / max_hp as f32) * 100.0;
             state.npcs.insert(
                 BESTIA_NPC_ID,
@@ -528,17 +528,15 @@ fn test_phase_transition_and_counters() {
             }
         }
 
-        if event.effect.effect_id == effect_id::ABILITYACTIVATE
-            && event.action.action_id as u64 == DREAD_SCREAM_ABILITY_ID
-        {
+        if event.effect.id == effect_id::ABILITYACTIVATE && event.ability.id as u64 == DREAD_SCREAM_ABILITY_ID {
             dread_scream_count += 1;
         }
 
-        if event.effect.effect_id == effect_id::DAMAGE {
+        if event.effect.id == effect_id::DAMAGE {
             let damage = event.details.damage_effective as i64;
             if damage > 0 {
-                let source_info = entity_to_info(&event.source_entity, 0);
-                let target_info = entity_to_info(&event.target_entity, 0);
+                let source_info = entity_to_info(&event.source, 0);
+                let target_info = entity_to_info(&event.target, 0);
 
                 if target_info.npc_id == Some(BESTIA_NPC_ID) {
                     if state.current_phase.as_deref() == Some("burn") {
@@ -553,7 +551,7 @@ fn test_phase_transition_and_counters() {
                     &[],
                     Some(&source_info),
                     Some(&target_info),
-                    Some(event.action.action_id as u64),
+                    Some(event.ability.id as u64),
                     None,
                 ) {
                     assert_eq!(

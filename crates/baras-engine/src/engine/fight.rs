@@ -305,7 +305,7 @@ impl<'a> FightView<'a> {
     pub fn players(&self) -> Vec<PlayerMetrics> {
         self.metrics()
             .into_iter()
-            .filter(|m| m.entity_type == EntityKind::Player)
+            .filter(|m| m.kind == EntityKind::Player)
             .map(|m| m.numbers)
             .collect()
     }

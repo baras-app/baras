@@ -4,8 +4,8 @@ impl EffectTracker {
     /// Raid frame effects are also created here when the initial application was missed (late registration).
     pub(super) fn refresh_effects_by_action(
         &mut self,
-        action_id: i64,
-        action_name: IStr,
+        ability_id: i64,
+        ability_name: IStr,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -20,7 +20,7 @@ impl EffectTracker {
         } = source;
         let Party {
             id: target_id,
-            entity_type: target_entity_type,
+            kind: target_entity_type,
             name: target_name,
             ..
         } = target;
@@ -32,10 +32,10 @@ impl EffectTracker {
 
         let is_player = target_entity_type == EntityKind::Player;
 
-        let action_name_str = crate::intern::resolve(action_name);
+        let action_name_str = crate::intern::resolve(ability_name);
         let candidates = self
             .definitions
-            .find_refreshable_by(action_id as u64, Some(action_name_str));
+            .find_refreshable_by(ability_id as u64, Some(action_name_str));
         if candidates.is_empty() {
             return;
         }
@@ -92,7 +92,7 @@ impl EffectTracker {
                 Some((def_id, def, self_only))
             })
             .filter_map(|(def_id, def, self_only)| {
-                let refresh_ability = def.find_refresh_ability(action_id as u64, Some(action_name_str))?;
+                let refresh_ability = def.find_refresh_ability(ability_id as u64, Some(action_name_str))?;
 
                 if refresh_ability.trigger() != trigger_type {
                     return None;
@@ -127,7 +127,7 @@ impl EffectTracker {
             // separate AoE damage correlation path.
             if trigger_type == RefreshTrigger::Activation && r.defer_to_first_damage && !r.self_only {
                 self.pending_dot_refresh = Some(PendingDotRefresh {
-                    ability_id: action_id,
+                    ability_id: ability_id,
                     source_id,
                     timestamp,
                     // The game logs a TargetSet on self alongside a fresh application,
@@ -207,13 +207,13 @@ impl EffectTracker {
                 }
                 let mut effect = ActiveEffect::from_definition(
                     r.def,
-                    action_id as u64,
+                    ability_id as u64,
                     (source_id, target_id),
                     LogNames {
                         source: source_name,
                         target: target_name,
-                        ability: action_name,
-                        effect: action_name,
+                        ability: ability_name,
+                        effect: ability_name,
                     },
                     timestamp,
                     r.duration,

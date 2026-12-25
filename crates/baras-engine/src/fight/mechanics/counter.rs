@@ -206,14 +206,14 @@ fn aggregate_effect_stacks(enc: &Fight, config: &EffectStackConfig, ctx: &Filter
             let (entity_type, name, npc_id) = if let Some(p) = roster.players.get(&entity_id) {
                 (EntityKind::Player, p.name, 0)
             } else if let Some(n) = roster.npcs.get(&entity_id) {
-                (EntityKind::Npc, n.name, n.class_id)
+                (EntityKind::Npc, n.name, n.npc_id)
             } else {
                 (EntityKind::Npc, empty_istr(), 0)
             };
             let holder = Party {
                 id: entity_id,
                 npc_id,
-                entity_type,
+                kind: entity_type,
                 name,
             };
             config.target.matches(ctx, holder)

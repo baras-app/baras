@@ -160,7 +160,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
         } => {
             let ctx = manager.filter_context(encounter);
             let source = Party {
-                entity_type: EntityKind::Npc,
+                kind: EntityKind::Npc,
                 ..*source
             };
             let matches = |t: &TimerTrigger| {

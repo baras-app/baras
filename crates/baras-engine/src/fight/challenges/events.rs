@@ -30,26 +30,26 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
             return;
         }
         let boss_ids = enc.challenges.boss_npc_ids();
-        let is_boss = |e: &Entity| e.entity_type == EntityKind::Npc && boss_ids.contains(&e.class_id);
-        let is_dead = |e: &Entity| enc.roster.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
+        let is_boss = |e: &Entity| e.kind == EntityKind::Npc && boss_ids.contains(&e.npc_id);
+        let is_dead = |e: &Entity| enc.roster.npcs.get(&e.id).is_some_and(|n| n.is_dead);
         let killed = enc
             .roster
             .npcs
             .values()
-            .any(|n| n.is_dead && boss_ids.contains(&n.class_id));
+            .any(|n| n.is_dead && boss_ids.contains(&n.npc_id));
         let tracker = &mut enc.challenges;
         let counts = if !killed {
             false
         } else if !tracker.is_boss_death_logged() {
-            if event.effect.effect_id == effect_id::DEATH && is_boss(&event.target_entity) {
+            if event.effect.id == effect_id::DEATH && is_boss(&event.target) {
                 tracker.set_boss_death_logged();
             }
             true
         } else {
-            event.effect.effect_id == effect_id::DAMAGE
-                && event.source_entity.entity_type == EntityKind::Player
-                && is_boss(&event.target_entity)
-                && is_dead(&event.target_entity)
+            event.effect.id == effect_id::DAMAGE
+                && event.source.kind == EntityKind::Player
+                && is_boss(&event.target)
+                && is_dead(&event.target)
         };
         if !counts {
             return;
@@ -58,8 +58,8 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
     }
     let current_target_id = enc.roster.get_current_target(local_player_id);
 
-    let source = entity_to_info(&event.source_entity, local_player_id, current_target_id);
-    let target = entity_to_info(&event.target_entity, local_player_id, current_target_id);
+    let source = entity_to_info(&event.source, local_player_id, current_target_id);
+    let target = entity_to_info(&event.target, local_player_id, current_target_id);
 
     // The tracker is a disjoint field, so it can be mutated alongside the borrowed context
     let boss_npc_ids = enc.challenges.boss_npc_ids();
@@ -74,12 +74,12 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
     let hit = Hit {
         source: &source,
         target: Some(&target),
-        ability_id: Some(event.action.action_id as u64),
+        ability_id: Some(event.ability.id as u64),
         effect_id: None,
         at: event.timestamp,
     };
     let details = &event.details;
-    match event.effect.effect_id {
+    match event.effect.id {
         effect_id::DAMAGE => {
             tracker.process_damage(&ctx, &hit, details.damage as i64, details.damage_absorbed as i64);
             for credit in &shield_credits {
@@ -117,7 +117,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
             if let Some(change) = change {
                 let hit = Hit {
                     ability_id: None,
-                    effect_id: Some(event.effect.effect_id as u64),
+                    effect_id: Some(event.effect.id as u64),
                     ..hit
                 };
                 tracker.process_effect(&ctx, &hit, change);
@@ -145,23 +145,23 @@ pub(crate) fn update_windows(cache: &mut Session, at: NaiveDateTime) {
 }
 
 fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
-    let is_current_target = current_target_id == Some(entity.log_id);
-    match entity.entity_type {
+    let is_current_target = current_target_id == Some(entity.id);
+    match entity.kind {
         EntityKind::Player => EntityInfo {
-            entity_id: entity.log_id,
+            entity_id: entity.id,
             name: resolve(entity.name),
             is_player: true,
-            is_local_player: entity.log_id == local_player_id,
+            is_local_player: entity.id == local_player_id,
             is_current_target,
             npc_id: None,
         },
         EntityKind::Npc | EntityKind::Companion => EntityInfo {
-            entity_id: entity.log_id,
+            entity_id: entity.id,
             name: resolve(entity.name),
             is_player: false,
             is_local_player: false,
             is_current_target,
-            npc_id: Some(entity.class_id),
+            npc_id: Some(entity.npc_id),
         },
         _ => EntityInfo::default(),
     }
