@@ -165,5 +165,5 @@ fn applies(enc: &CombatEncounter, marker: &HpMarker) -> bool {
         && marker
             .group_size
             .is_none_or(|size| difficulty.is_none_or(|d| d.group_size() == size))
-        && mechanics::evaluate_conditions(enc, &marker.conditions)
+        && mechanics::evaluate_conditions(enc, &marker.conditions, &enc.mechanics.timer_remaining)
 }

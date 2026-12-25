@@ -9,14 +9,12 @@ mod victory;
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
 
-use crate::dsl::{CounterCondition, CounterDefinition};
+use crate::dsl::CounterDefinition;
 use crate::game_data::Difficulty;
 use crate::intern::IStr;
 
 pub use boss_shields::{activate_shield, check_shield_triggers};
-pub use conditions::{
-    evaluate_condition, evaluate_conditions, evaluate_merged_conditions, evaluate_merged_conditions_with_timer_snapshot,
-};
+pub use conditions::evaluate_conditions;
 pub use events::handle_boss_hp_and_phases;
 pub use phase::{refresh_eval_caches, set_phase};
 pub(crate) use timer_events::react_to_time;
@@ -112,11 +110,6 @@ impl MechanicsState {
                 .unwrap_or(0);
             self.counters.insert(id.clone(), initial);
         }
-    }
-
-    pub fn check_counter_condition(&self, cond: &CounterCondition) -> bool {
-        let value = self.get_counter(&cond.counter_id);
-        cond.operator.evaluate(value, cond.value)
     }
 
     // ─── Effect stacks ──────────────────────────────────────────────────────

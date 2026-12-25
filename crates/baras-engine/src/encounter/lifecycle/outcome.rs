@@ -79,7 +79,7 @@ pub fn victory_trigger_armed(enc: &CombatEncounter) -> bool {
     if boss.wipe_revokes_victory && enc.roster.all_players_dead {
         return false;
     }
-    boss.victory_conditions.is_empty() || mechanics::evaluate_conditions(enc, &boss.victory_conditions)
+    mechanics::evaluate_conditions(enc, &boss.victory_conditions, &enc.mechanics.timer_remaining)
 }
 
 /// A `combat_end` branch counts as firing when the pull ends with the trigger armed (e.g. every attractor dead). Only

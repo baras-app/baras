@@ -1,20 +1,19 @@
-use hashbrown::HashSet;
+use hashbrown::{HashMap, HashSet};
 
-use crate::dsl::CounterCondition;
+use crate::dsl::Condition;
 use crate::encounter::CombatEncounter;
 
-pub fn evaluate_condition(enc: &CombatEncounter, condition: &crate::dsl::Condition) -> bool {
-    evaluate_condition_with_timer_snapshot(enc, condition, &enc.mechanics.timer_remaining)
+/// AND'd; empty = true. `timers_left` answers `TimerTimeRemaining`: `enc.mechanics.timer_remaining`, or a fresh list
+/// while timers expire.
+pub fn evaluate_conditions(
+    enc: &CombatEncounter,
+    conditions: &[Condition],
+    timers_left: &HashMap<String, f32>,
+) -> bool {
+    conditions.iter().all(|c| holds(enc, c, timers_left))
 }
 
-/// For `process_expirations`: fresh timer state instead of the snapshot cached on the encounter before signal
-/// dispatch.
-pub fn evaluate_condition_with_timer_snapshot(
-    enc: &CombatEncounter,
-    condition: &crate::dsl::Condition,
-    timer_snapshot: &hashbrown::HashMap<String, f32>,
-) -> bool {
-    use crate::dsl::Condition;
+fn holds(enc: &CombatEncounter, condition: &Condition, timers_left: &HashMap<String, f32>) -> bool {
     match condition {
         Condition::PhaseActive { phase_ids } => enc.mechanics.is_in_any_phase(phase_ids),
 
@@ -22,10 +21,7 @@ pub fn evaluate_condition_with_timer_snapshot(
             counter_id,
             operator,
             value,
-        } => {
-            let current = enc.mechanics.get_counter(counter_id);
-            operator.evaluate(current, *value)
-        }
+        } => operator.evaluate(enc.mechanics.get_counter(counter_id), *value),
 
         Condition::CounterCompareCounter {
             counter_id,
@@ -41,13 +37,9 @@ pub fn evaluate_condition_with_timer_snapshot(
             timer_id,
             operator,
             value,
-        } => {
-            // The overridden snapshot, not enc.mechanics.timer_remaining
-            match timer_snapshot.get(timer_id) {
-                Some(&remaining) => operator.evaluate_f32(remaining, *value),
-                None => false,
-            }
-        }
+        } => timers_left
+            .get(timer_id)
+            .is_some_and(|&left| operator.evaluate_f32(left, *value)),
 
         Condition::EntitiesSeen { selector } => {
             let ids = boss_entity_class_ids(enc, selector);
@@ -65,73 +57,17 @@ pub fn evaluate_condition_with_timer_snapshot(
             instances.peek().is_some() && instances.all(|npc| npc.is_down())
         }
 
-        Condition::AllOf { conditions } => conditions
-            .iter()
-            .all(|c| evaluate_condition_with_timer_snapshot(enc, c, timer_snapshot)),
-
-        Condition::AnyOf { conditions } => conditions
-            .iter()
-            .any(|c| evaluate_condition_with_timer_snapshot(enc, c, timer_snapshot)),
-
-        Condition::Not { condition } => !evaluate_condition_with_timer_snapshot(enc, condition, timer_snapshot),
+        Condition::AllOf { conditions } => evaluate_conditions(enc, conditions, timers_left),
+        Condition::AnyOf { conditions } => conditions.iter().any(|c| holds(enc, c, timers_left)),
+        Condition::Not { condition } => !holds(enc, condition, timers_left),
     }
 }
 
-pub fn boss_entity_class_ids(enc: &CombatEncounter, names: &[String]) -> HashSet<i64> {
+fn boss_entity_class_ids(enc: &CombatEncounter, names: &[String]) -> HashSet<i64> {
     enc.active_boss_definition()
         .into_iter()
         .flat_map(|def| def.entities.iter())
         .filter(|e| names.contains(&e.name))
         .flat_map(|e| e.ids.iter().copied())
         .collect()
-}
-
-/// AND'd; empty = true.
-pub fn evaluate_conditions(enc: &CombatEncounter, conditions: &[crate::dsl::Condition]) -> bool {
-    conditions.iter().all(|c| evaluate_condition(enc, c))
-}
-
-/// The `conditions` field plus legacy `phases` and `counter_condition`.
-pub fn evaluate_merged_conditions(
-    enc: &CombatEncounter,
-    conditions: &[crate::dsl::Condition],
-    phases: &[String],
-    counter_condition: Option<&CounterCondition>,
-) -> bool {
-    evaluate_merged_conditions_with_timer_snapshot(
-        enc,
-        conditions,
-        phases,
-        counter_condition,
-        &enc.mechanics.timer_remaining,
-    )
-}
-
-/// For `process_expirations`: `TimerTimeRemaining` sees fresh timer state, not the snapshot cached before signal
-/// dispatch.
-pub fn evaluate_merged_conditions_with_timer_snapshot(
-    enc: &CombatEncounter,
-    conditions: &[crate::dsl::Condition],
-    phases: &[String],
-    counter_condition: Option<&CounterCondition>,
-    timer_snapshot: &hashbrown::HashMap<String, f32>,
-) -> bool {
-    if !conditions
-        .iter()
-        .all(|c| evaluate_condition_with_timer_snapshot(enc, c, timer_snapshot))
-    {
-        return false;
-    }
-
-    if !phases.is_empty() && !enc.mechanics.is_in_any_phase(phases) {
-        return false;
-    }
-
-    if let Some(cond) = counter_condition
-        && !enc.mechanics.check_counter_condition(cond)
-    {
-        return false;
-    }
-
-    true
 }
