@@ -192,7 +192,8 @@ line. Without an area there are no definitions: no boss, no phases and no timers
 player still in the place where the previous log ended, it carries over the area and the discipline. `Live` knows that from
 the log it followed until then, the app from what it saved for the previous log. If anything doesn't fit, it leaves the area
 unknown, because a wrong area is worse than none. `Live` cannot help when it is started after the disconnect.
-Files: `crates/baras-engine/src/engine/area_resume.rs`, `crates/baras-core/src/history/resume.rs`.
+Files: `crates/baras-engine/src/engine/area_resume.rs`, `crates/baras-engine/src/log/newest.rs`,
+`crates/baras-core/src/history/resume.rs`.
 
 Two related details:
 

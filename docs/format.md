@@ -40,6 +40,7 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 | --- | --- |
 | `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log. `-` reads one log from standard input and needs `--date` |
 | `cut <log> --pull <n> --out <file or folder>` | Writes one pull as a log of its own |
+| `logs <folder>` | Prints who played, when and where in each log of a folder, see [Listing a folder](#listing-a-folder) |
 | `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
 | `check <file or folder>` | Reports mistakes in definition files |
 | `schema encounter` or `schema effect` | Prints the JSON Schema of a definition file, for editor completion |
@@ -86,6 +87,19 @@ Lines in a combat log carry a time of day and no date. The date comes from the f
 3. Otherwise it is an error that asks for `--date`. The file's modified time is never used.
 
 A time earlier than the log's first line is the next day. `--date` with a folder is an error.
+
+### Listing a folder
+
+`logs <folder>` prints one JSON object with `schema_version`, `engine_version` and `logs`, oldest first. It needs no
+definitions. Only names exactly as the game writes them are listed, so copies and renamed logs are not.
+
+| Field | Meaning |
+| --- | --- |
+| `file`, `size` | Its name, and its size in bytes |
+| `start` | Local time, from the name |
+| `last_event` | Local time of the last line. `null` for an empty log |
+| `player` | `id` and `name` of the player who logged. `null` when the log has no area line and no fight of theirs |
+| `areas` | Each area and difficulty once, in the order they were entered, with the fields of `area` in [summary.json](#summaryjson). Empty for a log that goes on after a crash, until the player enters another area |
 
 ### Cutting a pull
 

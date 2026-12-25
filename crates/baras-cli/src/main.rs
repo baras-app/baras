@@ -3,6 +3,7 @@ mod cut;
 mod definitions;
 mod error;
 mod live;
+mod logs;
 mod output;
 mod parse;
 
@@ -36,6 +37,8 @@ enum Command {
     Parse(parse::ParseArgs),
     /// Write one pull of a log as a log of its own
     Cut(cut::CutArgs),
+    /// Print what is in a folder of logs: who played, when and where
+    Logs { folder: std::path::PathBuf },
     /// Look for mistakes in definition files
     Check(check::CheckArgs),
     /// Print the JSON Schema of a definition file
@@ -106,6 +109,7 @@ fn run(command: Command) -> Result<(), CliError> {
     match command {
         Command::Parse(args) => parse::run(&args),
         Command::Cut(args) => cut::run(&args),
+        Command::Logs { folder } => logs::run(&folder),
         Command::Check(args) => check::run(&args),
         Command::Schema { kind } => {
             let schema = match kind {
