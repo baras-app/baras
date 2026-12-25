@@ -117,6 +117,7 @@ impl LiveBuilder {
     /// `start` with the time given and each step of the lines already there, see `Live::update_with`
     pub fn start_with(self, at: Instant, mut on_step: impl FnMut(&Engine, Step)) -> Result<Live, LogError> {
         let mut runner = Runner::new(self.encounters, self.effects, self.settings);
+        runner.engine.say_versions();
         let source = match self.input {
             Input::Replay(log, speed) if speed.is_finite() && speed > 0.0 => {
                 Source::Replay(Replay::new(log.events()?, speed))

@@ -5,6 +5,7 @@ use hashbrown::HashMap;
 use serde::Deserialize;
 
 use crate::game_data::Difficulty;
+use crate::shown;
 use crate::timers::TimerError;
 
 pub(crate) type AreaModels = HashMap<i64, Arc<NpcData>>;
@@ -410,11 +411,17 @@ pub(crate) fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
         path: path.to_path_buf(),
         source,
     })?;
-    Ok(file
+    let listed = file.npcs.len();
+    let models: AreaModels = file
         .npcs
         .into_iter()
         .filter_map(|(id, npc)| Some((id.parse().ok()?, Arc::new(npc))))
-        .collect())
+        .collect();
+    if models.len() < listed {
+        let left_out = listed - models.len();
+        tracing::warn!(path = %shown(path), left_out, "NPCs of the boss model left out: their id is not a number");
+    }
+    Ok(models)
 }
 
 #[cfg(test)]
