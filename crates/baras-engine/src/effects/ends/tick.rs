@@ -1,5 +1,5 @@
-use super::{AlertTrigger, EffectTracker, alerts};
 use crate::cue::FiredAlert;
+use crate::effects::{AlertTrigger, EffectTracker, alerts};
 use crate::game_time::GameTime;
 
 /// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the

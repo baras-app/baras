@@ -1,14 +1,13 @@
 mod active;
 mod alerts;
 mod definitions;
+mod ends;
 mod modifiers;
 mod players;
 mod refresh;
 mod signal;
 mod starts;
-mod tick;
 mod timing;
-mod uptime;
 
 #[cfg(test)]
 mod tracker_tests;
@@ -117,24 +116,6 @@ impl EffectTracker {
         let now = last_line + age;
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
-    }
-
-    /// For `single_instance_per_target` groups (e.g. `kolto_shell` + `kolto_shell_others`), any source; the
-    /// game keeps one instance per target. An ended one, kept until the next tick, only when none is live. Takes
-    /// the map so callers can hold definition borrows.
-    fn find_single_instance_effect<'a>(
-        active_effects: &'a mut HashMap<EffectKey, ActiveEffect>,
-        group: &[DefId],
-        target_id: i64,
-    ) -> Option<&'a mut ActiveEffect> {
-        active_effects
-            .iter_mut()
-            .filter(|(k, e)| e.target_entity_id == target_id && group.contains(&k.def))
-            .max_by_key(|(k, e)| {
-                let newest = (e.last_refreshed_at, e.applied_at);
-                (!e.is_removed(), newest, e.source_entity_id, k.def)
-            })
-            .map(|(_, e)| e)
     }
 
     pub fn set_definitions(&mut self, definitions: DefinitionSet) {

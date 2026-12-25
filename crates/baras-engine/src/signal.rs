@@ -10,6 +10,15 @@ pub struct EntityRef {
     pub name: Name,
 }
 
+impl From<Party> for EntityRef {
+    fn from(party: Party) -> Self {
+        Self {
+            id: party.id,
+            name: party.name,
+        }
+    }
+}
+
 /// One side of what happened
 #[derive(Debug, Clone, Copy)]
 pub struct Party {

@@ -1,0 +1,71 @@
+mod tick;
+
+use crate::effects::active::{keyed_or_single_instance, single_instance_group};
+use crate::effects::refresh::PendingRefreshes;
+use crate::effects::{EffectKey, EffectTracker};
+use crate::game_time::GameTime;
+use crate::name::Name;
+use crate::signal::Party;
+
+impl EffectTracker {
+    pub(in crate::effects) fn handle_effect_removed(
+        &mut self,
+        effect_id: i64,
+        effect_name: Name,
+        source: Party,
+        target: Party,
+        timestamp: GameTime,
+    ) {
+        if self.players.local_id == Some(target.id) {
+            self.timing.buffs.on_removed(effect_id);
+        }
+
+        let matching = self
+            .definitions
+            .find_matching(effect_id as u64, Some(effect_name.as_str()));
+        let group = single_instance_group(&matching);
+        for (def_id, def) in matching {
+            if !def.is_effect_applied_trigger() || def.tracking.outlives_removal {
+                continue;
+            }
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
+            if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
+                // DOT reapplication logs the old instance's RemoveEffect up to ~1s after ApplyEffect: ignore it.
+                let since_refresh_ms = (timestamp - effect.last_refreshed_at).num_milliseconds();
+                if since_refresh_ms > 1000 {
+                    effect.confirm_removed();
+                }
+            }
+        }
+    }
+
+    pub(in crate::effects) fn handle_entity_death(&mut self, entity_id: i64) {
+        for (key, effect) in self.active_effects.iter_mut() {
+            if effect.target_entity_id != entity_id {
+                continue;
+            }
+            if !self.definitions.def(key.def).persist_past_death {
+                effect.discard();
+            }
+        }
+    }
+
+    pub(in crate::effects) fn handle_combat_ended(&mut self) {
+        self.pending = PendingRefreshes::default();
+
+        for (key, effect) in self.active_effects.iter_mut() {
+            if !self.definitions.def(key.def).track_outside_combat {
+                effect.discard();
+            }
+        }
+    }
+
+    pub(in crate::effects) fn handle_area_change(&mut self) {
+        self.pending = PendingRefreshes::default();
+        self.timing.buffs.clear();
+
+        for effect in self.active_effects.values_mut() {
+            effect.discard();
+        }
+    }
+}

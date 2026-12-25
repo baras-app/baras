@@ -61,7 +61,8 @@ impl EffectTracker {
                 timestamp,
                 ..
             } => {
-                self.handle_effect_removed(
+                self.handle_effect_removed(*effect_id, *effect_name, *source, *target, *timestamp);
+                self.start_on_removal(
                     *effect_id,
                     *effect_name,
                     *ability_name,
@@ -159,7 +160,7 @@ impl EffectTracker {
                     RefreshTrigger::Damage,
                     is_immune_or_resist,
                 );
-                self.handle_ability_event_trigger(
+                self.handle_hit(
                     *ability_id,
                     *ability_name,
                     *source,
@@ -194,7 +195,7 @@ impl EffectTracker {
                     RefreshTrigger::Heal,
                     false,
                 );
-                self.handle_ability_event_trigger(
+                self.handle_hit(
                     *ability_id,
                     *ability_name,
                     *source,

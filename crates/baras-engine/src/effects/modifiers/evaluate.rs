@@ -1,7 +1,8 @@
 use super::adjust::ModifierAdjustment;
 use super::matching;
-use crate::effects::active::LogNames;
-use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker};
+use crate::effects::active::{keyed_or_single_instance, single_instance_group};
+use crate::effects::starts::{Start, StartedBy};
+use crate::effects::{DefId, EffectKey, EffectTracker};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::name::Name;
@@ -25,21 +26,14 @@ impl EffectTracker {
 
         let ctx = self.players.filter_ctx(encounter);
 
-        let effect_name_str = effect_name.as_str();
-        let matching_defs: Vec<_> = self
+        let matching = self
             .definitions
-            .find_matching(effect_id as u64, Some(effect_name_str))
-            .into_iter()
-            .collect();
+            .find_matching(effect_id as u64, Some(effect_name.as_str()));
+        let group = single_instance_group(&matching);
+        let matching: Vec<DefId> = matching.into_iter().map(|(id, _)| id).collect();
 
-        // A merged single-instance keeps the original caster's key, which may not match this signal's source.
-        let single_instance_ids: Vec<DefId> = matching_defs
-            .iter()
-            .filter(|(_, d)| d.single_instance_per_target)
-            .map(|(id, _)| *id)
-            .collect();
-
-        for (def_id, def) in matching_defs {
+        for def_id in matching {
+            let def = self.definitions.def(def_id);
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
             let needs_duration = def.is_refreshed_on_modify || def.modifiers.iter().any(|m| m.refill_duration);
@@ -50,13 +44,7 @@ impl EffectTracker {
             };
             let icds: Vec<Option<f32>> = def.modifiers.iter().map(|m| self.timing.icd(m, timestamp)).collect();
 
-            if let Some(effect) = if self.active_effects.contains_key(&key) {
-                self.active_effects.get_mut(&key)
-            } else if def.single_instance_per_target {
-                Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target.id)
-            } else {
-                None
-            } {
+            if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 let old_stacks = effect.stacks;
                 effect.set_stacks(charges);
 
@@ -93,22 +81,20 @@ impl EffectTracker {
                 // Untracked: the apply predates the log. ModifyCharges carries the true caster, so create the instance
                 // here with correct credit and a full duration for refreshes/RemoveEffect to correct. matches_filters
                 // picks the local vs `_others` def, so the pair creates at most one instance.
-                let duration = self.timing.duration(def, timestamp);
-                let mut effect = ActiveEffect::from_definition(
-                    def,
-                    effect_id as u64,
-                    (source.id, target.id),
-                    LogNames {
-                        source: source.name,
-                        target: target.name,
+                self.start(
+                    def_id,
+                    Start {
+                        by: StartedBy::Missed,
+                        game_id: effect_id,
+                        source: source.into(),
+                        holder: target.into(),
+                        cast_target_id: None,
                         ability: ability_name,
                         effect: effect_name,
+                        at: timestamp,
+                        charges: Some(charges),
                     },
-                    timestamp,
-                    duration,
                 );
-                effect.set_stacks(charges);
-                self.active_effects.insert(key, effect);
             }
         }
     }

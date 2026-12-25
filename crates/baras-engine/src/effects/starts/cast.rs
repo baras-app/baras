@@ -1,5 +1,5 @@
-use crate::effects::active::LogNames;
-use crate::effects::{ActiveEffect, CastHolder, EffectDefinition, EffectKey, EffectTracker, alerts};
+use super::{Start, StartedBy};
+use crate::effects::{CastHolder, DefId, EffectTracker};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::log::EntityKind;
@@ -16,160 +16,51 @@ impl EffectTracker {
         timestamp: GameTime,
         encounter: &Fight,
     ) {
-        let ability_name_str = ability_name.as_str();
-
-        let matching_defs: Vec<_> = self
-            .definitions
-            .find_ability_cast_matching(ability_id as u64, Some(ability_name_str));
-
-        if matching_defs.is_empty() {
-            return;
-        }
-
         let ctx = self.players.filter_ctx(encounter);
-        let names = LogNames {
-            source: source.name,
-            target: target.name,
-            ability: ability_name,
-            effect: ability_name,
-        };
-        for (def_id, def) in matching_defs {
-            // The index also contains DamageTaken/HealingTaken
-            if !def.is_ability_cast_trigger() {
-                continue;
-            }
+        // The index also contains DamageTaken/HealingTaken
+        let matching: Vec<DefId> = self
+            .definitions
+            .find_ability_cast_matching(ability_id as u64, Some(ability_name.as_str()))
+            .into_iter()
+            .filter(|(_, def)| def.is_ability_cast_trigger())
+            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
+            .map(|(id, _)| id)
+            .collect();
 
-            if !self.players.matches_filters(&ctx, def, source, target) {
-                continue;
-            }
-
-            if def.is_alert {
-                self.cues.push(alerts::instant(def, timestamp, names, 1));
-                continue;
-            }
-
-            let (holder_id, holder_name, cast_target_id) = match def.tracking.cast_holder {
-                CastHolder::Caster => (source.id, target.name, Some(target.id)),
-                CastHolder::PlayerElseCaster if target.kind != EntityKind::Player => (source.id, source.name, None),
-                CastHolder::Target | CastHolder::PlayerElseCaster => (target.id, target.name, None),
-            };
-            let names = LogNames {
-                target: holder_name,
-                ..names
-            };
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, holder_id);
-
-            let duration = self.timing.duration(def, timestamp);
-
-            if let Some(existing) = self.active_effects.get_mut(&key) {
-                // Only while in base duration: in the ready state a trigger is a fresh activation.
-                if def.ignore_refreshes && existing.is_in_base_duration(timestamp) {
-                    continue;
+        for def_id in matching {
+            let def = self.definitions.def(def_id);
+            let on_raid_frames = def.tracking.on_raid_frames;
+            let (holder, cast_target_id) = match def.tracking.cast_holder {
+                // Its text names whom the cast was on
+                _ if def.is_alert => (target.into(), None),
+                // Still shows the name of the cast target
+                CastHolder::Caster => {
+                    let holder = EntityRef {
+                        id: source.id,
+                        name: target.name,
+                    };
+                    (holder, Some(target.id))
                 }
-
-                existing.refresh(timestamp, duration);
-
-                // Recast on a different target: a source-scoped effect moves with it
-                if existing.target_name != holder_name {
-                    existing.target_entity_id = holder_id;
-                    existing.target_name = holder_name;
-                    existing.set_display_template(def.display_text());
-                }
-                existing.cast_target_id = cast_target_id;
-
-                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
-            } else {
-                // Caster-held effects keep the cast target as their displayed name
-                let mut effect = ActiveEffect::from_definition(
-                    def,
-                    ability_id as u64,
-                    (source.id, holder_id),
-                    names,
-                    timestamp,
-                    duration,
-                );
-                effect.cast_target_id = cast_target_id;
-                self.active_effects.insert(key, effect);
-
-                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
-            }
-
+                CastHolder::PlayerElseCaster if target.kind != EntityKind::Player => (source.into(), None),
+                CastHolder::Target | CastHolder::PlayerElseCaster => (target.into(), None),
+            };
+            let started = self.start(
+                def_id,
+                Start {
+                    by: StartedBy::Cast,
+                    game_id: ability_id,
+                    source: source.into(),
+                    holder,
+                    cast_target_id,
+                    ability: ability_name,
+                    effect: ability_name,
+                    at: timestamp,
+                    charges: None,
+                },
+            );
             // Same raid-frame registration rule as a logged application
-            if def.tracking.on_raid_frames && self.players.local_id == Some(source.id) {
-                self.new_targets.push(EntityRef {
-                    id: holder_id,
-                    name: holder_name,
-                });
-            }
-        }
-    }
-
-    /// No refresh or charge logic: (re)starts the timer on each event.
-    pub(in crate::effects) fn handle_ability_event_trigger(
-        &mut self,
-        ability_id: i64,
-        ability_name: Name,
-        source: Party,
-        target: Party,
-        timestamp: GameTime,
-        encounter: &Fight,
-        trigger_check: impl Fn(&EffectDefinition) -> bool,
-    ) {
-        let ability_name_str = ability_name.as_str();
-
-        let matching_defs: Vec<_> = self
-            .definitions
-            .find_ability_cast_matching(ability_id as u64, Some(ability_name_str));
-
-        if matching_defs.is_empty() {
-            return;
-        }
-
-        let ctx = self.players.filter_ctx(encounter);
-
-        let names = LogNames {
-            source: source.name,
-            target: target.name,
-            ability: ability_name,
-            effect: ability_name,
-        };
-        for (def_id, def) in matching_defs {
-            if !trigger_check(def) {
-                continue;
-            }
-            if !self.players.matches_filters(&ctx, def, source, target) {
-                continue;
-            }
-
-            if def.is_alert {
-                self.cues.push(alerts::instant(def, timestamp, names, 1));
-                continue;
-            }
-
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
-            let duration = self.timing.duration(def, timestamp);
-
-            if let Some(existing) = self.active_effects.get_mut(&key) {
-                // Only while in base duration: in the ready state a trigger is a fresh activation.
-                if def.ignore_refreshes && existing.is_in_base_duration(timestamp) {
-                    continue;
-                }
-
-                existing.refresh(timestamp, duration);
-
-                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
-            } else {
-                let effect = ActiveEffect::from_definition(
-                    def,
-                    ability_id as u64,
-                    (source.id, target.id),
-                    names,
-                    timestamp,
-                    duration,
-                );
-                self.active_effects.insert(key, effect);
-
-                self.cues.extend(alerts::on_apply(def, timestamp, names, 1));
+            if started && on_raid_frames && self.players.local_id == Some(source.id) {
+                self.new_targets.push(holder);
             }
         }
     }

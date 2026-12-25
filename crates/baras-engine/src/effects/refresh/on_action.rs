@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use super::PendingDotRefresh;
-use crate::effects::active::LogNames;
-use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker, LoadedEffect, RefreshTrigger};
+use crate::effects::active::{single_instance, single_instance_group};
+use crate::effects::starts::{Start, StartedBy};
+use crate::effects::{DefId, EffectKey, EffectTracker, RefreshScope, RefreshTrigger};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::log::EntityKind;
@@ -22,17 +23,9 @@ impl EffectTracker {
         trigger_type: RefreshTrigger,
         is_immune_or_resist: bool,
     ) {
-        let Party {
-            id: source_id,
-            name: source_name,
-            ..
-        } = source;
-        let Party {
-            id: target_id,
-            kind: target_entity_type,
-            name: target_name,
-            ..
-        } = target;
+        let source_id = source.id;
+        let target_id = target.id;
+        let target_entity_type = target.kind;
         // AoE casts (target 0): ongoing DOT ticks on other targets look identical to first ticks from the new
         // cast, so skip refresh detection; new applications still come through ApplyEffect.
         if target_id == 0 {
@@ -55,9 +48,12 @@ impl EffectTracker {
 
         let can_register = is_player && self.players.may_need_frame(source_id, target_id, encounter);
 
-        struct RefreshableEffect<'a> {
+        struct RefreshableEffect {
             def_id: DefId,
-            def: &'a LoadedEffect,
+            scope: RefreshScope,
+            on_raid_frames: bool,
+            single_instance: bool,
+            default_charges: Option<u8>,
             duration: Option<Duration>,
             min_stacks: Option<u8>,
             defer_to_first_damage: bool,
@@ -68,11 +64,7 @@ impl EffectTracker {
 
         // Single-instance defs refreshable by this ability (local and `_others`), collected before source
         // filters keep only one.
-        let single_instance_ids: Vec<DefId> = candidates
-            .iter()
-            .filter(|(_, d)| d.single_instance_per_target)
-            .map(|(id, _)| *id)
-            .collect();
+        let group = single_instance_group(&candidates);
 
         let refreshable_defs: Vec<_> = candidates
             .into_iter()
@@ -113,7 +105,10 @@ impl EffectTracker {
 
                 Some(RefreshableEffect {
                     def_id,
-                    def,
+                    scope: def.refresh_scope,
+                    on_raid_frames: def.tracking.on_raid_frames,
+                    single_instance: def.single_instance_per_target,
+                    default_charges: def.default_charges,
                     duration: self.timing.duration(def, timestamp),
                     min_stacks: refresh_ability.min_stacks(),
                     defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
@@ -125,11 +120,7 @@ impl EffectTracker {
         for r in refreshable_defs {
             // A self-only match keys on the caster; the fallback key below then
             // collapses to the primary key and late creation is skipped.
-            let (target_id, target_name) = if r.self_only {
-                (source_id, source_name)
-            } else {
-                (target_id, target_name)
-            };
+            let holder: EntityRef = if r.self_only { source.into() } else { target.into() };
 
             // Deferred refreshes are consumed when this ability's damage lands; AoE refreshes go through the
             // separate AoE damage correlation path.
@@ -148,9 +139,8 @@ impl EffectTracker {
             // Single-instance buffs (Kolto Shell, Trauma Probe): the recast may refresh any caster's instance.
             // Untracked: the instance may predate the log, so don't fabricate one with wrong credit; only register
             // the target. ApplyEffect or ModifyCharges creates the real instance.
-            if r.def.single_instance_per_target {
-                let existing =
-                    Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target_id);
+            if r.single_instance {
+                let existing = single_instance(&mut self.active_effects, &group, holder.id);
                 if let Some(effect) = existing.filter(|e| !e.is_removed()) {
                     if let Some(min_stacks) = r.min_stacks
                         && effect.stacks < min_stacks
@@ -159,25 +149,17 @@ impl EffectTracker {
                     }
                     effect.refresh(timestamp, r.duration);
                 }
-                if r.def.tracking.on_raid_frames && can_register {
-                    self.new_targets.push(EntityRef {
-                        id: target_id,
-                        name: target_name,
-                    });
+                if r.on_raid_frames && can_register {
+                    self.new_targets.push(holder);
                 }
                 continue;
             }
 
-            let key = EffectKey::for_scope(r.def_id, r.def.refresh_scope, source_id, target_id);
+            let key = EffectKey::for_scope(r.def_id, r.scope, source_id, holder.id);
             // NPC target: also try source_id, for self-cast abilities (e.g. Dark Ward) resolved to the combat
             // target. Player targets are intentional (heals).
-            let fallback_key = if target_id != source_id && target_entity_type != EntityKind::Player {
-                Some(EffectKey::for_scope(
-                    r.def_id,
-                    r.def.refresh_scope,
-                    source_id,
-                    source_id,
-                ))
+            let fallback_key = if holder.id != source_id && target_entity_type != EntityKind::Player {
+                Some(EffectKey::for_scope(r.def_id, r.scope, source_id, source_id))
             } else {
                 None
             };
@@ -202,42 +184,31 @@ impl EffectTracker {
 
                 effect.refresh(timestamp, r.duration);
 
-                if r.def.tracking.on_raid_frames && can_register {
-                    self.new_targets.push(EntityRef {
-                        id: target_id,
-                        name: target_name,
-                    });
+                if r.on_raid_frames && can_register {
+                    self.new_targets.push(holder);
                 }
-            } else if r.def.tracking.on_raid_frames && !r.self_only {
+            } else if r.on_raid_frames && !r.self_only {
                 // No existing effect means 0 stacks, which can't satisfy min_stacks: no late registration.
                 if r.min_stacks.is_some() {
                     continue;
                 }
-                let mut effect = ActiveEffect::from_definition(
-                    r.def,
-                    ability_id as u64,
-                    (source_id, target_id),
-                    LogNames {
-                        source: source_name,
-                        target: target_name,
+                self.start(
+                    r.def_id,
+                    Start {
+                        by: StartedBy::Missed,
+                        game_id: ability_id,
+                        source: source.into(),
+                        holder,
+                        cast_target_id: None,
                         ability: ability_name,
                         effect: ability_name,
+                        at: timestamp,
+                        charges: r.default_charges,
                     },
-                    timestamp,
-                    r.duration,
                 );
 
-                if let Some(charges) = r.def.default_charges {
-                    effect.set_stacks(charges);
-                }
-
-                self.active_effects.insert(key, effect);
-
-                if r.def.tracking.on_raid_frames && can_register {
-                    self.new_targets.push(EntityRef {
-                        id: target_id,
-                        name: target_name,
-                    });
+                if can_register {
+                    self.new_targets.push(holder);
                 }
             }
         }

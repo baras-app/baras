@@ -1,4 +1,4 @@
-use super::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
+use crate::effects::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
 
 impl EffectTracker {
     /// Cheap check before full iteration
