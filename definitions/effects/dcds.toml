@@ -73,6 +73,7 @@ trigger = { type = "effect_applied", effects = [
 disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 modifiers = [
   { adjust_duration_secs = -3.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
+  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "energy_rebounder" }] },
 ]
 duration_secs = 120.0
 is_affected_by_alacrity = false
@@ -216,6 +217,10 @@ trigger = { type = "effect_removed", effects = [
 disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 modifiers = [
   { adjust_duration_secs = -6.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["Plasmatech", "Pyrotech"] }] },
+  { adjust_duration_secs = -5.0, trigger = { type = "any_of", conditions = [
+    { type = "ability_cast", abilities = [3401291975884800, 4056536481529856, 3408202578264064, 4056545071464448] },
+    { type = "effect_applied", effects = [5046431953977344, 5046419069075456, 5047467041095680, 5047454156193792] },
+  ] }, conditions = [{ type = "talent", id = "tag_and_bag" }] },
 ]
 duration_secs = 180.0
 is_affected_by_alacrity = false
