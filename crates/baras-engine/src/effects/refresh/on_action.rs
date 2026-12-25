@@ -49,11 +49,11 @@ impl EffectTracker {
             return;
         }
 
-        let local_player_id = self.local_player_id;
-        let current_target_id = self.local_target_id();
-        let ctx = self.filter_ctx(encounter);
+        let local_player_id = self.players.local_id;
+        let current_target_id = self.players.local_target_id();
+        let ctx = self.players.filter_ctx(encounter);
 
-        let can_register = is_player && Self::can_register_target(local_player_id, source_id, target_id, encounter);
+        let can_register = is_player && self.players.may_need_frame(source_id, target_id, encounter);
 
         struct RefreshableEffect<'a> {
             def_id: DefId,
@@ -64,7 +64,7 @@ impl EffectTracker {
             self_only: bool,
         }
 
-        let local_discipline = self.local_player_discipline;
+        let local_discipline = self.players.local_discipline;
 
         // Single-instance defs refreshable by this ability (local and `_others`), collected before source
         // filters keep only one.
@@ -78,21 +78,21 @@ impl EffectTracker {
             .into_iter()
             .filter(|(_, def)| def.matches_discipline(local_discipline.as_ref()))
             .filter_map(|(def_id, def)| {
-                if !self.source_ok(&ctx, def, source) {
+                if !self.players.source_ok(&ctx, def, source) {
                     return None;
                 }
                 // Explicit self-buffs (target filter `local_player`) live on the caster, whoever the ability hit; else
                 // the hit target's own instance. A friendly cast with an NPC targeted lands on the caster (tab-target).
                 let self_only = if def.target_filter().is_local_player() {
-                    if !self.target_ok(&ctx, def, source) {
+                    if !self.players.target_ok(&ctx, def, source) {
                         return None;
                     }
                     target_id != source_id
-                } else if self.target_ok(&ctx, def, target) {
+                } else if self.players.target_ok(&ctx, def, target) {
                     false
                 } else if target_id != source_id
                     && target_entity_type != EntityKind::Player
-                    && self.target_ok(&ctx, def, source)
+                    && self.players.target_ok(&ctx, def, source)
                 {
                     true
                 } else {
@@ -114,7 +114,7 @@ impl EffectTracker {
                 Some(RefreshableEffect {
                     def_id,
                     def,
-                    duration: self.effective_duration(def, timestamp),
+                    duration: self.timing.duration(def, timestamp),
                     min_stacks: refresh_ability.min_stacks(),
                     defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
                     self_only,
@@ -134,7 +134,7 @@ impl EffectTracker {
             // Deferred refreshes are consumed when this ability's damage lands; AoE refreshes go through the
             // separate AoE damage correlation path.
             if trigger_type == RefreshTrigger::Activation && r.defer_to_first_damage && !r.self_only {
-                self.pending_dot_refresh = Some(PendingDotRefresh {
+                self.pending.dot = Some(PendingDotRefresh {
                     ability_id,
                     source_id,
                     timestamp,

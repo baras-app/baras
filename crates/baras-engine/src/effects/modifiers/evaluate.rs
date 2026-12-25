@@ -19,11 +19,11 @@ impl EffectTracker {
         charges: u8,
         encounter: &Fight,
     ) {
-        if self.local_player_id == Some(target.id) {
-            self.alacrity_buffs.on_charges_changed(effect_id, charges, timestamp);
+        if self.players.local_id == Some(target.id) {
+            self.timing.buffs.on_charges_changed(effect_id, charges, timestamp);
         }
 
-        let ctx = self.filter_ctx(encounter);
+        let ctx = self.players.filter_ctx(encounter);
 
         let effect_name_str = effect_name.as_str();
         let matching_defs: Vec<_> = self
@@ -44,11 +44,11 @@ impl EffectTracker {
 
             let needs_duration = def.is_refreshed_on_modify || def.modifiers.iter().any(|m| m.refill_duration);
             let duration = if needs_duration {
-                self.effective_duration(def, timestamp)
+                self.timing.duration(def, timestamp)
             } else {
                 None
             };
-            let icds: Vec<Option<f32>> = def.modifiers.iter().map(|m| self.effective_icd(m, timestamp)).collect();
+            let icds: Vec<Option<f32>> = def.modifiers.iter().map(|m| self.timing.icd(m, timestamp)).collect();
 
             if let Some(effect) = if self.active_effects.contains_key(&key) {
                 self.active_effects.get_mut(&key)
@@ -88,12 +88,12 @@ impl EffectTracker {
             } else if def.single_instance_per_target
                 && def.is_effect_applied_trigger()
                 && !def.is_alert
-                && self.matches_filters(&ctx, def, source, target)
+                && self.players.matches_filters(&ctx, def, source, target)
             {
                 // Untracked: the apply predates the log. ModifyCharges carries the true caster, so create the instance
                 // here with correct credit and a full duration for refreshes/RemoveEffect to correct. matches_filters
                 // picks the local vs `_others` def, so the pair creates at most one instance.
-                let duration = self.effective_duration(def, timestamp);
+                let duration = self.timing.duration(def, timestamp);
                 let mut effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
@@ -171,7 +171,7 @@ impl EffectTracker {
                 );
 
                 for hit in hits {
-                    let icd = self.effective_icd(modifier, hit.at);
+                    let icd = self.timing.icd(modifier, hit.at);
                     adjustments.push((*key, ModifierAdjustment::new(modifier, mod_idx, hit.at, hit.scale, icd)));
                 }
             }
@@ -179,7 +179,7 @@ impl EffectTracker {
 
         for (key, adj) in adjustments {
             let refill_dur = if adj.refill_duration {
-                self.effective_duration(self.definitions.def(key.def), adj.at)
+                self.timing.duration(self.definitions.def(key.def), adj.at)
             } else {
                 None
             };

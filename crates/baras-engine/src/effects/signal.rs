@@ -1,9 +1,7 @@
 use super::{EffectDefinition, EffectTracker, RefreshTrigger};
 use crate::fight::Fight;
-use crate::game_data::Discipline;
 use crate::game_time::GameTime;
-use crate::log::EntityKind;
-use crate::signal::{Party, Signal};
+use crate::signal::Signal;
 
 impl EffectTracker {
     pub fn handle_signals(
@@ -13,17 +11,17 @@ impl EffectTracker {
         local_player_id: Option<i64>,
         now: GameTime,
     ) {
-        self.local_player_id = local_player_id;
+        self.players.local_id = local_player_id;
         for signal in signals {
             self.on_signal(signal, encounter);
         }
         // Drop alacrity buffs that outlived their duration (missed removes); log time, see `effective_duration`.
         if let Some(last) = signals.last() {
-            self.alacrity_buffs.prune_expired(last.timestamp());
+            self.timing.buffs.prune_expired(last.timestamp());
         }
         self.evaluate_modifiers(signals);
         // Past the 10ms window only, so secondary targets arriving across batches are still collected.
-        if let Some(ref collecting) = self.aoe_collecting
+        if let Some(ref collecting) = self.pending.collecting
             && (now - collecting.anchor_timestamp).num_milliseconds() > 10
         {
             self.finalize_aoe_refresh();
@@ -112,15 +110,7 @@ impl EffectTracker {
                 discipline_id,
                 ..
             } => {
-                let discipline = Discipline::from_guid(*discipline_id);
-                if let Some(d) = discipline {
-                    self.player_disciplines.insert(*entity_id, d);
-                } else {
-                    self.player_disciplines.remove(entity_id);
-                }
-                if self.local_player_id == Some(*entity_id) {
-                    self.local_player_discipline = discipline;
-                }
+                self.players.set_discipline(*entity_id, *discipline_id);
             }
             Signal::AbilityActivated {
                 ability_id,
@@ -129,7 +119,7 @@ impl EffectTracker {
                 target,
                 timestamp,
             } => {
-                let target = self.cast_target(*source, *target, encounter);
+                let target = self.players.cast_target(*source, *target, encounter);
                 self.handle_ability_cast(*ability_id, *ability_name, *source, target, *timestamp, encounter);
 
                 self.refresh_effects_by_action(
@@ -215,36 +205,12 @@ impl EffectTracker {
                 );
             }
             Signal::TargetChanged { source, target, .. } => {
-                self.current_targets.insert(source.id, *target);
+                self.players.targets.insert(source.id, *target);
             }
             Signal::TargetCleared { source_id, .. } => {
-                self.current_targets.remove(source_id);
+                self.players.targets.remove(source_id);
             }
             _ => {}
-        }
-    }
-
-    /// `current_targets` may be more up to date than the engine's (works outside combat) when the signal still reports
-    /// the caster as target. A target found this way counts as one without an NPC class id.
-    fn cast_target(&self, source: Party, target: Party, encounter: &Fight) -> Party {
-        if target.id != 0 && target.id != source.id {
-            return target;
-        }
-        if let Some(current) = self.current_targets.get(&source.id) {
-            return Party { npc_id: 0, ..*current };
-        }
-        let Some(id) = encounter.roster.get_current_target(source.id) else {
-            return source;
-        };
-        let player = encounter.roster.players.get(&id);
-        Party {
-            id,
-            npc_id: 0,
-            kind: match player {
-                Some(_) => EntityKind::Player,
-                None => EntityKind::Npc,
-            },
-            name: player.map_or(source.name, |player| player.name),
         }
     }
 }

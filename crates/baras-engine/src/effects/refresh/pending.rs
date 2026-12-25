@@ -2,6 +2,21 @@ use crate::game_time::GameTime;
 
 use crate::name::Name;
 
+/// Casts that refresh only once their damage lands
+#[derive(Debug, Default)]
+pub(in crate::effects) struct PendingRefreshes {
+    pub(in crate::effects) aoe: Option<PendingAoeRefresh>,
+    pub(in crate::effects) collecting: Option<AoeRefreshCollecting>,
+    pub(in crate::effects) dot: Option<PendingDotRefresh>,
+}
+
+impl PendingRefreshes {
+    pub(in crate::effects) fn clear_dot(&mut self, ability_id: i64, target_id: i64) {
+        self.dot
+            .take_if(|dot| dot.ability_id == ability_id && dot.target_id.is_none_or(|target| target == target_id));
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(in crate::effects) struct PendingAoeRefresh {
     pub ability_id: i64,

@@ -131,6 +131,8 @@ impl EffectTracker {
         self.active_effects
             .iter()
             .filter(|(_, effect)| effect.is_displayed())
-            .map(move |(key, effect)| EffectView::new(effect, self.definitions.def(key.def), self.local_player_id, now))
+            .map(move |(key, effect)| {
+                EffectView::new(effect, self.definitions.def(key.def), self.players.local_id, now)
+            })
     }
 }

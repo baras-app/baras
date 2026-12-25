@@ -17,7 +17,7 @@ impl EffectTracker {
 
     /// Fail-closed: empty until the local discipline is known, so placeholders never show for the wrong class.
     pub fn uptime_definitions(&self, target: DisplayTarget) -> Vec<&EffectDefinition> {
-        let Some(discipline) = self.local_player_discipline.as_ref() else {
+        let Some(discipline) = self.players.local_discipline.as_ref() else {
             return Vec::new();
         };
         let mut defs: Vec<_> = self
@@ -54,7 +54,7 @@ impl EffectTracker {
     /// On player logout (new blank log or game exit): clears the discipline so placeholders stop, and re-arms
     /// `track_uptime_after_first`.
     pub fn clear_uptime_tracking(&mut self) {
-        self.local_player_discipline = None;
+        self.players.local_discipline = None;
         self.uptime_last_icons.clear();
     }
 

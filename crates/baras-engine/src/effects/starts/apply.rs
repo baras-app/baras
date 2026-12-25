@@ -1,5 +1,6 @@
 use crate::cue::FiredAlert;
 use crate::effects::active::LogNames;
+use crate::effects::refresh::PendingRefreshes;
 use crate::effects::{ActiveEffect, DefId, EffectKey, EffectTracker, alerts};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
@@ -20,13 +21,13 @@ impl EffectTracker {
         charges: Option<u8>,
         encounter: &Fight,
     ) {
-        let local_player_id = self.local_player_id;
+        let local_player_id = self.players.local_id;
 
         if local_player_id == Some(target.id) {
-            self.alacrity_buffs.on_applied(effect_id, charges, timestamp);
+            self.timing.buffs.on_applied(effect_id, charges, timestamp);
         }
 
-        let ctx = self.filter_ctx(encounter);
+        let ctx = self.players.filter_ctx(encounter);
 
         let effect_name_str = effect_name.as_str();
 
@@ -41,7 +42,7 @@ impl EffectTracker {
         let matching_defs: Vec<_> = all_matches
             .into_iter()
             .filter(|(_, def)| def.is_effect_applied_trigger())
-            .filter(|(_, def)| self.matches_filters(&ctx, def, source, target))
+            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .collect();
 
         let is_from_local = local_player_id == Some(source.id);
@@ -62,7 +63,7 @@ impl EffectTracker {
 
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
-            let duration = self.effective_duration(def, timestamp);
+            let duration = self.timing.duration(def, timestamp);
 
             // Single-instance buffs (Kolto Shell, Trauma Probe): one instance per target across all sources; a second
             // caster's apply refreshes it and the original caster keeps credit. Looked up in both directions.
@@ -77,7 +78,7 @@ impl EffectTracker {
                 }
                 if def.tracking.on_raid_frames
                     && target.kind == EntityKind::Player
-                    && Self::can_register_target(local_player_id, source.id, target.id, encounter)
+                    && self.players.may_need_frame(source.id, target.id, encounter)
                 {
                     self.new_targets.push(EntityRef {
                         id: target.id,
@@ -92,7 +93,7 @@ impl EffectTracker {
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, duration);
-                        Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, ability_id, target.id);
+                        self.pending.clear_dot(ability_id, target.id);
                     } else {
                         // Duration waits for a DamageTaken confirming a real hit; touching
                         // last_refreshed_at lets the 1s stale-removal guard cover the old
@@ -127,7 +128,7 @@ impl EffectTracker {
                 // A logged application is authoritative: drop any deferred refresh for
                 // this cast so a bystander's tick can't claim it afterwards.
                 if def.tracking.refreshes_on_hit {
-                    Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, ability_id, target.id);
+                    self.pending.clear_dot(ability_id, target.id);
                 }
                 let mut effect = ActiveEffect::from_definition(
                     def,
@@ -171,13 +172,13 @@ impl EffectTracker {
         timestamp: GameTime,
         encounter: &Fight,
     ) {
-        let local_player_id = self.local_player_id;
+        let local_player_id = self.players.local_id;
 
         if local_player_id == Some(target.id) {
-            self.alacrity_buffs.on_removed(effect_id);
+            self.timing.buffs.on_removed(effect_id);
         }
 
-        let ctx = self.filter_ctx(encounter);
+        let ctx = self.players.filter_ctx(encounter);
 
         let effect_name_str = effect_name.as_str();
 
@@ -221,13 +222,13 @@ impl EffectTracker {
                         effect.confirm_removed();
                     }
                 }
-            } else if def.is_effect_removed_trigger() && self.matches_filters(&ctx, def, source, target) {
+            } else if def.is_effect_removed_trigger() && self.players.matches_filters(&ctx, def, source, target) {
                 if def.is_alert {
                     self.cues.push(alerts::instant(def, timestamp, names, 1));
                     continue;
                 }
 
-                let duration = self.effective_duration(def, timestamp);
+                let duration = self.timing.duration(def, timestamp);
                 let effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
@@ -255,9 +256,7 @@ impl EffectTracker {
     }
 
     pub(in crate::effects) fn handle_combat_ended(&mut self) {
-        self.pending_aoe_refresh = None;
-        self.aoe_collecting = None;
-        self.pending_dot_refresh = None;
+        self.pending = PendingRefreshes::default();
 
         for (key, effect) in self.active_effects.iter_mut() {
             if !self.definitions.def(key.def).track_outside_combat {
@@ -267,10 +266,8 @@ impl EffectTracker {
     }
 
     pub(in crate::effects) fn handle_area_change(&mut self) {
-        self.pending_aoe_refresh = None;
-        self.aoe_collecting = None;
-        self.pending_dot_refresh = None;
-        self.alacrity_buffs.clear();
+        self.pending = PendingRefreshes::default();
+        self.timing.buffs.clear();
 
         for effect in self.active_effects.values_mut() {
             effect.discard();

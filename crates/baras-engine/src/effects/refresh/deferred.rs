@@ -1,4 +1,4 @@
-use super::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
+use super::{AoeRefreshCollecting, PendingAoeRefresh};
 use crate::effects::{EffectKey, EffectTracker};
 use crate::game_time::GameTime;
 use crate::name::Name;
@@ -16,13 +16,13 @@ impl EffectTracker {
             .definitions
             .is_aoe_refresh(ability_id as u64, ability_name.as_str())
         {
-            self.pending_aoe_refresh = Some(PendingAoeRefresh {
+            self.pending.aoe = Some(PendingAoeRefresh {
                 ability_id,
                 source_id,
                 timestamp,
                 primary_target,
             });
-            self.aoe_collecting = None;
+            self.pending.collecting = None;
         }
     }
 
@@ -39,7 +39,7 @@ impl EffectTracker {
         const PENDING_TIMEOUT_MS: i64 = 2000;
         const COLLECT_WINDOW_MS: i64 = 10;
 
-        if let Some(ref mut collecting) = self.aoe_collecting
+        if let Some(ref mut collecting) = self.pending.collecting
             && collecting.ability_id == ability_id
         {
             let diff_ms = (timestamp - collecting.anchor_timestamp).num_milliseconds().abs();
@@ -53,7 +53,7 @@ impl EffectTracker {
             }
         }
 
-        let Some(ref pending) = self.pending_aoe_refresh else {
+        let Some(ref pending) = self.pending.aoe else {
             return;
         };
 
@@ -63,7 +63,7 @@ impl EffectTracker {
 
         let elapsed_ms = (timestamp - pending.timestamp).num_milliseconds();
         if elapsed_ms > PENDING_TIMEOUT_MS {
-            self.pending_aoe_refresh = None;
+            self.pending.aoe = None;
             return;
         }
 
@@ -73,14 +73,14 @@ impl EffectTracker {
         self.refresh_aoe_immediate(ability_id, ability_name, source_id, target_id, timestamp);
 
         if target_id == primary_target {
-            self.aoe_collecting = Some(AoeRefreshCollecting {
+            self.pending.collecting = Some(AoeRefreshCollecting {
                 ability_id,
                 ability_name,
                 source_id,
                 anchor_timestamp: timestamp,
                 targets: vec![target_id],
             });
-            self.pending_aoe_refresh = None;
+            self.pending.aoe = None;
         }
     }
 
@@ -97,7 +97,7 @@ impl EffectTracker {
             .find_refreshable_by(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
             .filter(|(_, def)| def.aoe_refresh_immediate)
-            .map(|(id, def)| (id, def.refresh_scope, self.effective_duration(def, timestamp)))
+            .map(|(id, def)| (id, def.refresh_scope, self.timing.duration(def, timestamp)))
             .collect();
 
         for (def_id, scope, duration) in &refreshable {
@@ -111,7 +111,7 @@ impl EffectTracker {
     }
 
     pub(in crate::effects) fn finalize_aoe_refresh(&mut self) {
-        let Some(collecting) = self.aoe_collecting.take() else {
+        let Some(collecting) = self.pending.collecting.take() else {
             return;
         };
 
@@ -124,7 +124,7 @@ impl EffectTracker {
                 (
                     id,
                     def.refresh_scope,
-                    self.effective_duration(def, collecting.anchor_timestamp),
+                    self.timing.duration(def, collecting.anchor_timestamp),
                 )
             })
             .collect();
@@ -150,7 +150,7 @@ impl EffectTracker {
     ) {
         const PENDING_TIMEOUT_MS: i64 = 2000;
 
-        let Some(ref pending) = self.pending_dot_refresh else {
+        let Some(ref pending) = self.pending.dot else {
             return;
         };
 
@@ -159,13 +159,13 @@ impl EffectTracker {
         }
 
         // Lifesteal heals on the caster share the DOT's ability ID; leave pending for the enemy hit.
-        if Some(target_id) == self.local_player_id {
+        if Some(target_id) == self.players.local_id {
             return;
         }
 
         let elapsed_ms = (timestamp - pending.timestamp).num_milliseconds();
         if elapsed_ms > PENDING_TIMEOUT_MS {
-            self.pending_dot_refresh = None;
+            self.pending.dot = None;
             return;
         }
 
@@ -175,7 +175,7 @@ impl EffectTracker {
         }
 
         let source_id = pending.source_id;
-        self.pending_dot_refresh = None;
+        self.pending.dot = None;
 
         // `on_first_damage` defaults to DotTracker effects, but any display target can opt in.
         let name = Some(ability_name.as_str());
@@ -187,7 +187,7 @@ impl EffectTracker {
                 def.find_refresh_ability(ability_id as u64, name)
                     .is_some_and(|ra| ra.refresh_on_first_damage(def.tracking.refreshes_on_hit))
             })
-            .map(|(id, def)| (id, def.refresh_scope, self.effective_duration(def, timestamp)))
+            .map(|(id, def)| (id, def.refresh_scope, self.timing.duration(def, timestamp)))
             .collect();
 
         for (def_id, scope, duration) in &refreshable_def_ids {
@@ -197,20 +197,6 @@ impl EffectTracker {
             {
                 effect.refresh(timestamp, *duration);
             }
-        }
-    }
-
-    /// Takes the field so it can run while `self.definitions` is borrowed.
-    pub(in crate::effects) fn clear_pending_dot_refresh(
-        pending: &mut Option<PendingDotRefresh>,
-        ability_id: i64,
-        target_id: i64,
-    ) {
-        if pending
-            .as_ref()
-            .is_some_and(|p| p.ability_id == ability_id && p.target_id.is_none_or(|t| t == target_id))
-        {
-            *pending = None;
         }
     }
 }

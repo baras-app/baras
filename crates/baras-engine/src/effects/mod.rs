@@ -18,10 +18,11 @@ use std::collections::HashMap;
 use crate::cue::{CueQueue, CueSource};
 use crate::game_data::Discipline;
 use crate::game_time::GameTime;
-use crate::signal::{EntityRef, Party};
+use crate::signal::EntityRef;
 
-use refresh::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
-use timing::AlacrityBuffTracker;
+use players::Players;
+use refresh::PendingRefreshes;
+use timing::Timing;
 
 pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, Lifecycle};
 pub use definitions::{
@@ -46,30 +47,15 @@ pub struct EffectTracker {
     /// Opened after its session timed out: no-duration effects last seen by then drop with it
     session_ended_at: Option<GameTime>,
 
-    pub(super) local_player_id: Option<i64>,
+    players: Players,
 
-    local_player_discipline: Option<Discipline>,
+    timing: Timing,
 
-    player_disciplines: HashMap<i64, Discipline>,
-
-    alacrity_percent: f32,
-
-    alacrity_buffs: AlacrityBuffTracker,
-
-    /// Milliseconds, may be negative; corrects a consistent discrepancy in alacrity-scaled durations
-    latency_ms: i16,
+    pending: PendingRefreshes,
 
     new_targets: Vec<EntityRef>,
 
-    pending_aoe_refresh: Option<PendingAoeRefresh>,
-
-    aoe_collecting: Option<AoeRefreshCollecting>,
-
-    pending_dot_refresh: Option<PendingDotRefresh>,
-
     cues: CueQueue,
-
-    current_targets: HashMap<i64, Party>,
 
     last_seen_charges: HashMap<(i64, i64), u8>,
 
@@ -95,45 +81,44 @@ impl EffectTracker {
             active_effects: HashMap::new(),
             opened_at: None,
             session_ended_at: None,
-            local_player_id: None,
-            local_player_discipline: None,
-            player_disciplines: HashMap::new(),
-            alacrity_percent: 0.0,
-            alacrity_buffs: AlacrityBuffTracker::default(),
-            latency_ms: 0,
+            players: Players::default(),
+            timing: Timing::default(),
+            pending: PendingRefreshes::default(),
             new_targets: Vec::new(),
-            pending_aoe_refresh: None,
-            aoe_collecting: None,
-            pending_dot_refresh: None,
             cues: CueQueue::new(CueSource::Effect),
-            current_targets: HashMap::new(),
             last_seen_charges: HashMap::new(),
             uptime_last_icons: HashMap::new(),
             last_area_id: None,
         }
     }
+
     pub fn set_player_context(&mut self, player_id: i64, discipline_id: i64) {
-        self.local_player_id = Some(player_id);
-        self.local_player_discipline = Discipline::from_guid(discipline_id);
+        self.players.local_id = Some(player_id);
+        self.players.local_discipline = Discipline::from_guid(discipline_id);
     }
+
     /// For a log read from the middle on: what its lines before that said
     pub(crate) fn resume_in(&mut self, area_id: i64, disciplines: impl Iterator<Item = (i64, i64)>) {
         self.last_area_id = (area_id != 0).then_some(area_id);
-        self.player_disciplines = disciplines
+        self.players.disciplines = disciplines
             .filter_map(|(player_id, discipline_id)| Some((player_id, Discipline::from_guid(discipline_id)?)))
             .collect();
     }
+
     pub(crate) fn set_alacrity(&mut self, alacrity_percent: f32) {
-        self.alacrity_percent = alacrity_percent;
+        self.timing.alacrity_percent = alacrity_percent;
     }
+
     pub(crate) fn set_latency(&mut self, latency_ms: i16) {
-        self.latency_ms = latency_ms;
+        self.timing.latency_ms = latency_ms;
     }
+
     pub(crate) fn set_opened_at(&mut self, last_line: GameTime, age: chrono::Duration) {
         let now = last_line + age;
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
     }
+
     /// For `single_instance_per_target` groups (e.g. `kolto_shell` + `kolto_shell_others`), any source; the
     /// game keeps one instance per target. An ended one, kept until the next tick, only when none is live. Takes
     /// the map so callers can hold definition borrows.
@@ -151,6 +136,7 @@ impl EffectTracker {
             })
             .map(|(_, e)| e)
     }
+
     pub fn set_definitions(&mut self, definitions: DefinitionSet) {
         let old = std::mem::take(&mut self.active_effects);
         self.active_effects = old

@@ -16,7 +16,7 @@ impl EffectTracker {
     /// Log lines read the moment they were written
     fn handle_batch(&mut self, signals: &[Signal], encounter: &crate::fight::Fight) {
         let now = signals.iter().map(Signal::timestamp).max().unwrap();
-        self.handle_signals(signals, encounter, self.local_player_id, now);
+        self.handle_signals(signals, encounter, self.players.local_id, now);
     }
 }
 

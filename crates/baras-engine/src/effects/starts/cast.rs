@@ -26,7 +26,7 @@ impl EffectTracker {
             return;
         }
 
-        let ctx = self.filter_ctx(encounter);
+        let ctx = self.players.filter_ctx(encounter);
         let names = LogNames {
             source: source.name,
             target: target.name,
@@ -39,7 +39,7 @@ impl EffectTracker {
                 continue;
             }
 
-            if !self.matches_filters(&ctx, def, source, target) {
+            if !self.players.matches_filters(&ctx, def, source, target) {
                 continue;
             }
 
@@ -59,7 +59,7 @@ impl EffectTracker {
             };
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, holder_id);
 
-            let duration = self.effective_duration(def, timestamp);
+            let duration = self.timing.duration(def, timestamp);
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 // Only while in base duration: in the ready state a trigger is a fresh activation.
@@ -95,7 +95,7 @@ impl EffectTracker {
             }
 
             // Same raid-frame registration rule as a logged application
-            if def.tracking.on_raid_frames && self.local_player_id == Some(source.id) {
+            if def.tracking.on_raid_frames && self.players.local_id == Some(source.id) {
                 self.new_targets.push(EntityRef {
                     id: holder_id,
                     name: holder_name,
@@ -125,7 +125,7 @@ impl EffectTracker {
             return;
         }
 
-        let ctx = self.filter_ctx(encounter);
+        let ctx = self.players.filter_ctx(encounter);
 
         let names = LogNames {
             source: source.name,
@@ -137,7 +137,7 @@ impl EffectTracker {
             if !trigger_check(def) {
                 continue;
             }
-            if !self.matches_filters(&ctx, def, source, target) {
+            if !self.players.matches_filters(&ctx, def, source, target) {
                 continue;
             }
 
@@ -147,7 +147,7 @@ impl EffectTracker {
             }
 
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
-            let duration = self.effective_duration(def, timestamp);
+            let duration = self.timing.duration(def, timestamp);
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 // Only while in base duration: in the ready state a trigger is a fresh activation.
