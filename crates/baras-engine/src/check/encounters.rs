@@ -8,10 +8,12 @@ use super::fields::ENCOUNTER_FILE;
 use super::files::Files;
 use super::overlay::{self, base_name, find_base};
 use super::shape::check_shape;
+use crate::dsl::loader::read_boss_config;
 use crate::dsl::rules::{Finding, Known, Source, Spot, check_boss, dynamic_timers, hint, in_boss, repeated};
+use crate::dsl::version::parse_unchecked;
 use crate::dsl::{
     ANY_AREA_ID, AreaConfig, AreaType, BossConfig, DslError, ENCOUNTER_DSL_VERSION, Level, Problem, ShieldDefinition,
-    newer_version, read_boss_config,
+    newer_version,
 };
 
 impl Files {

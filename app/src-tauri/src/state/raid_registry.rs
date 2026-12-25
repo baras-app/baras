@@ -65,7 +65,7 @@ impl RaidSlotRegistry {
             return None;
         }
 
-        let normalized = baras_raid_ocr::raid_detect::edit_distance(&name);
+        let normalized = baras_raid_ocr::raid_detect::normalize(&name);
         let provisional_slot = self
             .provisionals()
             .filter_map(|(slot, provisional)| {
@@ -113,7 +113,7 @@ impl RaidSlotRegistry {
         let mut seen_names = HashSet::new();
         let registered: Vec<_> = self
             .players()
-            .map(|(_, player)| baras_raid_ocr::raid_detect::edit_distance(&player.name))
+            .map(|(_, player)| baras_raid_ocr::raid_detect::normalize(&player.name))
             .collect();
 
         for (slot, name) in assignments {

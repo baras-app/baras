@@ -27,7 +27,7 @@ pub fn ocr_only_names(observations: &[RowObservation]) -> Vec<(u8, String)> {
         .iter()
         .filter_map(|row| {
             let name = clean_for_display(row.name_text.as_deref()?);
-            if crate::raid_detect::edit_distance(&name).len() < MIN_OCR_NAME_CHARS {
+            if raid_detect::normalize(&name).len() < MIN_OCR_NAME_CHARS {
                 return None;
             }
             Some((u8::try_from(row.row).ok()?, name))

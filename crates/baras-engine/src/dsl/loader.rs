@@ -95,7 +95,7 @@ pub(super) fn definition_exists(path: &Path) -> bool {
     path.exists()
 }
 
-pub(super) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
+pub(crate) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
     let content = read_definition(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
     parse_boss_config(&content).map_err(|e| match e {
         DslError::Newer { .. } => format!("{}: {e}", path.display()),

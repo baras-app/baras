@@ -10,7 +10,7 @@ mod definition;
 mod edit;
 mod error;
 mod loaded_boss;
-mod loader;
+pub(crate) mod loader;
 mod phase;
 mod placeholders;
 pub(crate) mod rules;

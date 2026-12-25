@@ -2,6 +2,7 @@ use super::*;
 use crate::game_data::{defense_type, effect_id, effect_type_id};
 use crate::intern::{IStr, empty_istr, intern};
 use crate::log::LogDate;
+use baras_types::Position;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
 use memchr::{memchr, memmem};
