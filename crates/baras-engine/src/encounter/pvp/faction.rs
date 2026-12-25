@@ -2,8 +2,6 @@
 //! and healing (stays within one), seeded by the local player. Once classified, a player stays classified for the
 //! match.
 
-use std::sync::Arc;
-
 use hashbrown::HashMap;
 
 pub use baras_types::PvpFaction;
@@ -22,12 +20,11 @@ pub enum PvpOutcome {
     Unknown,
 }
 
-/// Arc-shared so FilterContexts can hold a cheap clone across mutable-cache borrows.
 pub type PvpFactionMap = HashMap<i64, PvpFaction>;
 
 #[derive(Debug, Clone, Default)]
 pub struct PvpFactionTracker {
-    factions: Arc<PvpFactionMap>,
+    factions: PvpFactionMap,
 }
 
 impl PvpFactionTracker {
@@ -61,11 +58,11 @@ impl PvpFactionTracker {
         match (src, tgt) {
             (Some(known), None) => {
                 let f = if is_damage { known.opposite() } else { known };
-                Arc::make_mut(&mut self.factions).insert(tgt_id, f);
+                self.factions.insert(tgt_id, f);
             }
             (None, Some(known)) => {
                 let f = if is_damage { known.opposite() } else { known };
-                Arc::make_mut(&mut self.factions).insert(src_id, f);
+                self.factions.insert(src_id, f);
             }
             // Both known (nothing to learn) or both unknown (no anchor yet)
             _ => {}
@@ -82,10 +79,6 @@ impl PvpFactionTracker {
 
     pub fn map(&self) -> &PvpFactionMap {
         &self.factions
-    }
-
-    pub fn share(&self) -> Arc<PvpFactionMap> {
-        Arc::clone(&self.factions)
     }
 }
 

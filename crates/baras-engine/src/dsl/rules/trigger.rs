@@ -67,22 +67,11 @@ impl<'a> TriggerCheck<'a> {
 
     fn empty_list(&self, trigger: &Trigger, spot: &Spot, in_any_of: bool, out: &mut Vec<Finding>) {
         let Some(field) = empty_field(trigger) else { return };
-        // An empty selector means any source here
-        let any_npc_target = matches!(
-            self.place,
-            Place::PhaseStart
-                | Place::PhaseEnd
-                | Place::CounterChange
-                | Place::CounterReset
-                | Place::Victory
-                | Place::EncounterStart
-        );
         let never = match (self.place, trigger) {
             (Place::Effect, _) => true,
             (Place::EffectModifier, _) => {
                 matches!(trigger, Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. })
             }
-            (_, Trigger::TargetSet { .. }) => !any_npc_target,
             (_, trigger) => matches!(
                 trigger,
                 Trigger::AbilityCast { .. }

@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{AreaInfo, InstanceLog};
 use crate::encounter::ShieldTracker;
+use crate::encounter::history::PullCounts;
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::PullCounts;
 
 /// What a session knows between two pulls, all of it in every checkpoint
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

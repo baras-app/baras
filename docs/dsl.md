@@ -132,7 +132,7 @@ version = 1
 
 A file named `<bundled name>_custom.toml` is merged into the bundled file. The engine looks in the user folder's
 subfolder of the same name as the bundled one (`operations/`, `flashpoints/`, `uprisings/`, `other/`), then in the user
-folder itself, then in its other subfolders. It uses the first match. Code: `crates/baras-engine/src/dsl/loader.rs`.
+folder itself, then in its other subfolders. It uses the first match. Code: `crates/baras-engine/src/dsl/loader/load.rs`.
 
 | In your file | What happens |
 | --- | --- |
@@ -342,7 +342,7 @@ trigger = { type = "effect_applied", effects = [3294703772500224], target = "loc
 | `boss_hp_above` | Health rises past a value | `hp_percent`, `selector` | **any entity of the boss** |
 | `npc_appears` | An NPC is first seen | `selector`, position | never fires |
 | `entity_death` | Something dies | `selector`, position | **any death, players too** |
-| `target_set` | An NPC picks a target | `selector` (the NPC), `target` | never fires in timers and shields, **anyone** elsewhere |
+| `target_set` | An NPC picks a target | `selector` (the NPC), `target` | **anyone** |
 | `phase_entered`, `phase_ended` | A phase starts or ends | `phase_id` | |
 | `any_phase_change` | Any phase starts | | |
 | `counter_reaches` | A counter arrives at a value | `counter_id`, `value` | |
@@ -382,14 +382,13 @@ A trigger in a place marked "no" loads without an error and never fires.
 | `boss_hp_below` | yes | yes | yes | yes | yes | yes | no |
 | `boss_hp_above` | yes | yes | yes | yes | yes | yes | no |
 | `npc_appears`, `entity_death` | yes | yes | yes | yes | yes | yes | no |
-| `target_set` | yes | yes (2) | yes (2) | yes (2) | yes (2) | yes | no |
+| `target_set` | yes | yes | yes | yes | yes | yes | no |
 | `phase_*`, `any_phase_change`, `counter_*` | yes | yes | yes | yes | yes | yes | no |
 | `timer_*` | yes | yes | yes | yes | no | yes | no |
 | `any_of` | yes | yes | yes | yes | yes | yes | no |
 
 1. Counters are fresh on every pull, so they need neither. `combat_end` is the default of `reset_on` and can be left there.
    For a starting value, use `initial_value`.
-2. Without a `selector` it fires when *anyone* changes target.
 
 "Timer" is the `trigger` field. `encounter_trigger` takes `ability_cast`, `effect_applied`, `effect_removed`, `damage_taken`
 and `threat_modified`.

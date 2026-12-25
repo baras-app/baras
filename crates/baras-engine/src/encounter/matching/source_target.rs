@@ -16,7 +16,7 @@ pub(crate) fn in_position(trigger: &Trigger, ctx: &FilterContext, source_id: i64
         || matches_position_constraints(constraints, ctx.position_of(source_id), ctx.position_of(target_id))
 }
 
-pub(super) fn filters_match(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
+pub(crate) fn filters_match(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
     trigger.source_filter().is_none_or(|filter| filter.matches(ctx, source))
         && trigger.target_filter().is_none_or(|filter| filter.matches(ctx, target))
 }

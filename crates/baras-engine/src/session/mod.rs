@@ -21,6 +21,6 @@ mod state_tests;
 pub(crate) use info::AreaInfo;
 pub(crate) use instances::InstanceLog;
 pub(crate) use lineage::InstanceLineage;
-pub(crate) use processor::EventProcessor;
+pub(crate) use processor::read_line;
 pub(crate) use saved::SessionState;
 pub(crate) use state::Session;

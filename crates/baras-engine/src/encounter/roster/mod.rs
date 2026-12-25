@@ -9,8 +9,6 @@ pub mod player_gear;
 mod player_state;
 mod tracking;
 
-use std::sync::Arc;
-
 use hashbrown::{HashMap, HashSet};
 
 use baras_types::Position;
@@ -27,7 +25,7 @@ pub use player_state::PlayerState;
 pub(crate) use player_state::player_states;
 pub(crate) use tracking::{track_event_entities, update_entity_hp};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Roster {
     pub players: HashMap<i64, PlayerInfo>,
     /// Logged at this pull's start, by player log id
@@ -37,34 +35,15 @@ pub struct Roster {
     pub seen_npc_instances: std::collections::HashSet<i64>,
     /// TargetSet events that arrived before InCombat
     pub(in crate::encounter) pending_npc_targets: HashMap<i64, i64>,
-    /// Updated every event. Arc so FilterContexts can hold a cheap clone across mutable-cache borrows;
-    /// `Arc::make_mut` never copies in practice since clones are transient.
-    pub(in crate::encounter) entity_positions: Arc<HashMap<i64, Position>>,
+    /// Updated every event
+    pub(in crate::encounter) entity_positions: HashMap<i64, Position>,
     /// Dead at the end of the prior encounter, so a quick next pull does not register them again
     pub(in crate::encounter) prior_dead_npc_log_ids: HashSet<i64>,
     /// Sticky: once true, stays true
     pub all_players_dead: bool,
     /// `(player id, combat secs, killer id)` in order; killer is 0 when inferred from 0 HP
     pub deaths: Vec<(i64, f32, i64)>,
-    boss_ids_cache: Arc<std::collections::HashSet<i64>>,
+    boss_ids: std::collections::HashSet<i64>,
     /// Registered since the last `refresh_boss_ids`: filters see a new boss only from there on
     new_boss_ids: Vec<i64>,
-}
-
-impl Default for Roster {
-    fn default() -> Self {
-        Self {
-            players: HashMap::new(),
-            gear: HashMap::new(),
-            npcs: HashMap::new(),
-            seen_npc_instances: std::collections::HashSet::new(),
-            pending_npc_targets: HashMap::new(),
-            entity_positions: Arc::new(HashMap::new()),
-            prior_dead_npc_log_ids: HashSet::new(),
-            all_players_dead: false,
-            deaths: Vec::new(),
-            boss_ids_cache: Arc::new(std::collections::HashSet::new()),
-            new_boss_ids: Vec::new(),
-        }
-    }
 }

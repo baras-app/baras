@@ -1,4 +1,5 @@
 pub mod challenges;
+pub mod history;
 pub mod identification;
 pub mod lifecycle;
 pub mod matching;
@@ -8,6 +9,7 @@ pub mod pvp;
 pub mod revives;
 pub mod roster;
 pub mod shielding;
+pub(crate) mod summarize;
 pub mod summary;
 
 use std::sync::Arc;
@@ -105,11 +107,6 @@ impl CombatEncounter {
     /// None in PvE, where friendly-player filters fall back to any player.
     pub fn pvp_faction_context(&self) -> Option<&PvpFactionMap> {
         self.is_pvp().then(|| self.pvp.factions.map())
-    }
-
-    /// Arc-shared for FilterContext (held across cache borrows)
-    pub fn pvp_faction_share(&self) -> Option<Arc<PvpFactionMap>> {
-        self.is_pvp().then(|| self.pvp.factions.share())
     }
 }
 

@@ -5,7 +5,7 @@ use crate::dsl::{CounterDefinition, Trigger};
 use crate::encounter::CombatEncounter;
 use crate::encounter::matching::EntityFilterMatching;
 use crate::intern::empty_istr;
-use crate::log::{CombatEvent, EntityType};
+use crate::log::EntityType;
 use crate::session::Session;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
@@ -38,18 +38,7 @@ fn counter_changed(
 // Trigger Counter Evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Called once per event at the start of the counter↔phase loop.
-pub fn check_counter_increments(
-    event: &CombatEvent,
-    cache: &mut Session,
-    current_signals: &[GameSignal],
-) -> Vec<GameSignal> {
-    apply_fired_triggers(cache, event.timestamp, |trigger, ctx| {
-        trigger_eval::check_line_trigger(trigger, event, current_signals, ctx)
-    })
-}
-
-/// New signals only, on each iteration of the counter↔phase loop, so nothing is counted twice.
+/// Each signal once, or it is counted twice: the counter↔phase loop passes only new ones.
 pub fn check_counter_signal_triggers(
     cache: &mut Session,
     new_signals: &[GameSignal],

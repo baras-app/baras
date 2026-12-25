@@ -1,9 +1,11 @@
 use crate::dsl::BossEncounterDefinitionExt;
-use crate::encounter::matching::trigger_eval;
+use crate::encounter::matching::trigger_eval::FilterContext;
 use crate::encounter::{EncounterState, mechanics};
 use crate::log::{CombatEvent, EntityType};
 use crate::session::Session;
 use crate::signal::GameSignal;
+
+use super::line_trigger::line_fires;
 
 /// Entity-based detection runs first; encounter_trigger is a fallback.
 pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
@@ -48,15 +50,15 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameS
             if !def.enabled {
                 continue;
             }
-            let filter_ctx = trigger_eval::FilterContext {
+            let filter_ctx = FilterContext {
                 entities: &def.entities,
                 local_player_id,
                 current_target_id: None,
                 boss_entity_ids: &empty_boss_ids,
                 entity_positions: enc.roster.entity_positions(),
-                pvp_factions: enc.pvp_faction_share(),
+                pvp_factions: enc.pvp_faction_context(),
             };
-            if trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)) {
+            if line_fires(trigger, event, &filter_ctx) {
                 if def.encounter_trigger_fallback_secs.is_some() {
                     pending = Some(idx);
                 } else {

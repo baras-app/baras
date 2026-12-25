@@ -2,17 +2,10 @@ use chrono::NaiveDateTime;
 
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
-use crate::log::CombatEvent;
 use crate::session::Session;
 use crate::signal::GameSignal;
 
-/// `event` is None for what a timer or combat time caused between two lines
-pub fn check_victory_trigger(
-    event: Option<&CombatEvent>,
-    signals: &[GameSignal],
-    at: NaiveDateTime,
-    cache: &mut Session,
-) {
+pub fn check_victory_trigger(signals: &[GameSignal], at: NaiveDateTime, cache: &mut Session) {
     let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {
         return;
@@ -35,16 +28,8 @@ pub fn check_victory_trigger(
 
     let filter_ctx = trigger_eval::FilterContext::of(enc, cache.local_player_id());
 
-    let trigger_fired = if let Some(ref trigger) = boss_def.victory_trigger {
-        match event {
-            Some(event) => trigger_eval::check_line_trigger(trigger, event, signals, &filter_ctx),
-            None => trigger_eval::check_signal_trigger(trigger, signals, &filter_ctx),
-        }
-    } else {
-        false
-    };
-
-    if trigger_fired {
+    let trigger = boss_def.victory_trigger.as_ref();
+    if trigger.is_some_and(|trigger| trigger_eval::check_signal_trigger(trigger, signals, &filter_ctx)) {
         let enc = cache.current_encounter_mut();
         enc.lifecycle.victory_triggered = true;
         enc.lifecycle.victory_triggered_at = Some(exit_time.unwrap_or(at));

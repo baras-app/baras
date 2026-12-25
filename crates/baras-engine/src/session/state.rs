@@ -8,9 +8,11 @@ use hashbrown::HashSet;
 use super::area_rules::AreaRules;
 use super::saved::{SavedSession, SessionState};
 use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
-use crate::encounter::summary::{EncounterHistory, FinishedFight, finished_fight};
+use crate::encounter::history::EncounterHistory;
+use crate::encounter::summarize::finished_fight;
+use crate::encounter::summary::FinishedFight;
 use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
-use crate::game_data::{Difficulty, instance_context};
+use crate::game_data::instance_context;
 use crate::game_time::GameTime;
 
 /// Reads and writes like the `SavedSession` in it. A new field goes in there, or here if no checkpoint needs it
@@ -156,17 +158,7 @@ impl Session {
             encounter.roster.set_prior_dead_npcs(dead_npc_ids);
         }
 
-        let area = &self.current_area;
-        let known = |id: i64| Some(id).filter(|id| *id != 0);
-        let named = |name: &str| Some(name.to_string()).filter(|name| !name.is_empty());
-        encounter.ident.set_difficulty_info(
-            Difficulty::from_difficulty_id(area.difficulty_id),
-            known(area.difficulty_id),
-            named(&area.difficulty_name),
-        );
-        encounter
-            .ident
-            .set_area(known(area.area_id), named(&area.area_name), area.entered_at_line);
+        encounter.ident.set_area(&self.current_area);
         encounter.ident.load_boss_definitions(Arc::clone(&self.rules.bosses));
 
         tracing::info!(
