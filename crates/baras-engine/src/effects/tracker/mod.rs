@@ -179,7 +179,8 @@ impl EffectTracker {
         })
     }
     /// For `single_instance_per_target` groups (e.g. `kolto_shell` + `kolto_shell_others`), any source; the
-    /// game keeps one instance per target. Takes the map so callers can hold definition borrows.
+    /// game keeps one instance per target. An ended one, kept until the next tick, only when none is live. Takes
+    /// the map so callers can hold definition borrows.
     fn find_single_instance_effect<'a>(
         active_effects: &'a mut HashMap<EffectKey, ActiveEffect>,
         group: &[DefId],
@@ -187,7 +188,11 @@ impl EffectTracker {
     ) -> Option<&'a mut ActiveEffect> {
         active_effects
             .iter_mut()
-            .find(|(k, e)| e.target_entity_id == target_id && group.contains(&k.def))
+            .filter(|(k, e)| e.target_entity_id == target_id && group.contains(&k.def))
+            .max_by_key(|(k, e)| {
+                let newest = (e.last_refreshed_at, e.applied_at);
+                (!e.is_removed(), newest, e.source_entity_id, k.def)
+            })
             .map(|(_, e)| e)
     }
     pub fn set_definitions(&mut self, definitions: DefinitionSet) {

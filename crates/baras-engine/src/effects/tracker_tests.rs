@@ -958,6 +958,34 @@ fn test_single_instance_local_apply_refreshes_others_instance() {
 }
 
 #[test]
+fn test_single_instance_refreshes_the_live_instance_beside_an_ended_one() {
+    let effect_id: u64 = 985226842996736;
+    let (first, second, third, target_id): (i64, i64, i64, i64) = (97, 98, 99, 2);
+
+    // The map's order is random: once could pass by luck
+    for _ in 0..20 {
+        let (local, others) = make_single_instance_pair(effect_id);
+        let mut tracker = make_tracker(vec![local, others]);
+        tracker.set_player_context(1, 0);
+
+        let ts = now();
+        let applied = |source, secs| {
+            let at = ts + chrono::Duration::seconds(secs);
+            effect_applied_signal_with_source(effect_id as i64, source, target_id, at)
+        };
+        let removed =
+            effect_removed_signal_with_source(effect_id as i64, first, target_id, ts + chrono::Duration::seconds(5));
+        for signal in [applied(first, 0), removed, applied(second, 5), applied(third, 6)] {
+            tracker.handle_signal(&signal, &idle());
+        }
+
+        let live: Vec<_> = tracker.active_effects().filter(|e| !e.is_removed()).collect();
+        assert_eq!(live.len(), 1);
+        assert_eq!(live[0].source_entity_id, second);
+    }
+}
+
+#[test]
 fn test_single_instance_local_activation_registers_target_without_instance() {
     // Cast on a target with no tracked instance (applied before we zoned in): no instance, but
     // registered for raid frames.
