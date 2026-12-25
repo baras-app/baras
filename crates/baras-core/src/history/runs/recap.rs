@@ -3,14 +3,12 @@
 
 use hashbrown::{HashMap, HashSet};
 
-use baras_types::history::{
-    PlayerSpec, PullRow, RunBoss, RunDetail, RunPlayer, RunSummary, Totals, TrashFight, difficulty_parts,
-};
+use baras_types::history::{PlayerSpec, PullRow, RunBoss, RunDetail, RunPlayer, RunSummary, Totals, TrashFight};
 
 use super::end_ms;
-use crate::history::catalog::AreaCatalog;
 use crate::history::store::{PullRecord, TrashRecord};
-use crate::history::time::iso_of;
+use crate::history::time::{game_time, iso_of, ms_of};
+use baras_engine::facts::{AreaCatalog, Run};
 use baras_types::Discipline;
 
 #[derive(Default)]
@@ -37,15 +35,11 @@ fn entry<'a, 'n>(acc: &'a mut HashMap<&'n str, Acc>, name: &'n str, bosses: usiz
     })
 }
 
-fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a TrashRecord]) -> Vec<&'a TrashRecord> {
-    let Some((start, end)) = window else {
-        return Vec::new();
-    };
+fn run_trash<'a>(run: &Run, trash: &[&'a TrashRecord]) -> Vec<&'a TrashRecord> {
     let mut out: Vec<&TrashRecord> = trash
         .iter()
         .copied()
-        .filter(|t| t.area_id == run.area_id && t.difficulty == run.difficulty)
-        .filter(|t| t.start_ms >= start && t.start_ms < end)
+        .filter(|t| run.holds(t.area_id, &t.difficulty, game_time(t.start_ms)))
         .collect();
     out.sort_by_key(|t| t.start_ms);
     out.dedup_by_key(|t| t.start_ms);
@@ -54,14 +48,14 @@ fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a Tras
 
 /// `records` and `trash` cover every log the run touches; only the run's own are read.
 pub(in crate::history) fn run_detail(
-    run: RunSummary,
+    summary: RunSummary,
+    run: &Run,
     rows: Vec<PullRow>,
     records: &[&PullRecord],
     trash: &[&TrashRecord],
-    window: Option<(i64, i64)>,
     catalog: &AreaCatalog,
 ) -> RunDetail {
-    let bosses = bosses(&run, &rows, catalog);
+    let bosses = bosses(run, &rows, catalog);
     let boss_of: HashMap<i64, usize> = rows
         .iter()
         .filter_map(|r| Some((r.start_ms, bosses.iter().position(|b| b.name == r.boss)?)))
@@ -96,7 +90,7 @@ pub(in crate::history) fn run_detail(
             }
         }
     }
-    let fights = run_trash(&run, window, trash);
+    let fights = run_trash(run, trash);
     for t in &fights {
         for line in &t.roster {
             let a = entry(&mut acc, &line.name, n);
@@ -153,7 +147,7 @@ pub(in crate::history) fn run_detail(
         .unzip();
 
     RunDetail {
-        entered_ms: window.map(|(start, _)| start),
+        entered_ms: run.in_instance.map(|(entered, _)| ms_of(entered)),
         trash: fights
             .iter()
             .map(|t| TrashFight {
@@ -162,7 +156,7 @@ pub(in crate::history) fn run_detail(
                 deaths: t.deaths.len() as u32,
             })
             .collect(),
-        run,
+        run: summary,
         bosses,
         players,
         pulls: rows,
@@ -172,18 +166,17 @@ pub(in crate::history) fn run_detail(
 }
 
 /// Definition order first, then anything pulled that the definition lacks
-fn bosses(run: &RunSummary, rows: &[PullRow], catalog: &AreaCatalog) -> Vec<RunBoss> {
-    let (tier, size) = difficulty_parts(&run.difficulty);
-    let tier_key = tier.to_lowercase();
+fn bosses(run: &Run, rows: &[PullRow], catalog: &AreaCatalog) -> Vec<RunBoss> {
     let mut names: Vec<String> = catalog
         .area(run.area_id)
-        .map(|a| a.bosses_at(&tier_key, size).map(|b| b.name.clone()).collect())
+        .map(|a| a.bosses_at(run.tier, run.group_size).map(|b| b.name.clone()).collect())
         .unwrap_or_default();
     for r in rows {
         if !names.contains(&r.boss) {
             names.push(r.boss.clone());
         }
     }
+    let first_ms = rows.first().map_or(0, |r| r.start_ms);
     names
         .into_iter()
         .map(|name| {
@@ -198,7 +191,7 @@ fn bosses(run: &RunSummary, rows: &[PullRow], catalog: &AreaCatalog) -> Vec<RunB
                 pulls: pulls.len() as u32,
                 killed: kill.is_some(),
                 kill_time: kill.map(|k| iso_of(end_ms(k))),
-                kill_secs: kill.map(|k| (end_ms(k) - run.start_ms) / 1000),
+                kill_secs: kill.map(|k| (end_ms(k) - first_ms) / 1000),
                 best_hp_pct: best.map(|(p, _)| p),
                 phase: best
                     .and_then(|(_, r)| r.phase.clone())

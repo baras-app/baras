@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
 
 use baras_types::formatting;
-use baras_types::history::{BossNode, PullEnd, PullFilter, PullRow, PullSortKey as SortKey, difficulty_parts};
+use baras_types::history::{BossNode, PullEnd, PullFilter, PullRow, PullSortKey as SortKey};
+use baras_types::{Tier, difficulty_parts};
 
 use super::Backfill;
 use super::charts::{ChartPick, PullCharts};
@@ -396,6 +397,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                 td {
                                                     {
                                                         let (tier, size) = difficulty_parts(&row.difficulty);
+                                                        let tier = tier.map_or("", Tier::name);
                                                         rsx! { span { class: "{tier_class(tier)}", {tier_label(tier, size, &row.difficulty)} } }
                                                     }
                                                 }

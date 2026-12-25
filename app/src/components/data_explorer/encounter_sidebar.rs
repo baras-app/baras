@@ -169,7 +169,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             } else {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
-                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::history::short_difficulty(&diff)} • " }
+                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::short_difficulty(&diff)} • " }
                                                 }
                                                 if let Some(secs) = instance_secs {
                                                     span { class: "section-difficulty", title: "Time in this instance",

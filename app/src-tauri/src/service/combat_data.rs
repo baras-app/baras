@@ -310,7 +310,7 @@ fn pvp_scorecard(
 /// `None` when the raw game string is empty (open world).
 fn short_difficulty(difficulty_id: i64, fallback: &str) -> Option<String> {
     Difficulty::from_difficulty_id(difficulty_id)
-        .map(|d| d.short_label().to_string())
+        .map(|d| d.short_label())
         .or_else(|| (!fallback.is_empty()).then(|| fallback.to_string()))
 }
 

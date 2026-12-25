@@ -2,7 +2,7 @@ use baras_types::history::PullRow;
 
 use crate::history::DUMMY_GROUP;
 use crate::history::store::{LogHistory, PullRecord, RosterLine};
-use crate::history::time::iso_of_naive;
+use baras_engine::GameTime;
 use baras_engine::encounter::PhaseType;
 use baras_engine::game_data::{game_version_at, server_name};
 
@@ -26,7 +26,7 @@ pub(super) fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         encounter_id: p.encounter_id,
         start_ms: p.start_ms,
         timestamp: if p.start_time.is_empty() {
-            log.started_at.map(iso_of_naive).unwrap_or_default()
+            log.started_at.map(|t| GameTime::from_log(t).iso()).unwrap_or_default()
         } else {
             p.start_time.clone()
         },

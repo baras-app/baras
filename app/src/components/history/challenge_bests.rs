@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting;
-use baras_types::history::{PullRow, difficulty_parts};
+use baras_types::history::PullRow;
+use baras_types::{Tier, difficulty_parts};
 
 use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
@@ -64,7 +65,7 @@ fn pick<'a>(candidates: impl Iterator<Item = Best<'a>>) -> Option<Best<'a>> {
 }
 
 /// (tier, group size); bests only compare like with like
-type Difficulty = (&'static str, u8);
+type Difficulty = (Option<Tier>, u8);
 
 fn difficulty_of(r: &PullRow) -> Difficulty {
     difficulty_parts(&r.difficulty)
@@ -72,25 +73,15 @@ fn difficulty_of(r: &PullRow) -> Difficulty {
 
 fn short_label((tier, size): Difficulty) -> String {
     let t = match tier {
-        "Master" => "MM",
-        "Veteran" => "VM",
-        "Story" => "SM",
-        other => other,
+        Some(Tier::Master) => "MM",
+        Some(Tier::Veteran) => "VM",
+        Some(Tier::Story) => "SM",
+        None => "",
     };
     match size {
         0 => t.to_string(),
         n => format!("{t} {n}"),
     }
-}
-
-fn rank((tier, size): Difficulty) -> (u8, u8) {
-    let t = match tier {
-        "Master" => 3,
-        "Veteran" => 2,
-        "Story" => 1,
-        _ => 0,
-    };
-    (t, size)
 }
 
 #[component]
@@ -107,7 +98,7 @@ pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>) -> Element {
         .filter(|r| !r.hidden && !r.challenges.is_empty())
         .collect();
     let mut tiers: Vec<Difficulty> = rows.iter().map(|r| difficulty_of(r)).collect();
-    tiers.sort_by_key(|d| rank(*d));
+    tiers.sort();
     tiers.dedup();
     // Starts on the highest 8-man difficulty (else the highest); a pick no
     // longer present (filters changed) falls back the same way
@@ -127,7 +118,7 @@ pub(super) fn ChallengeBests(pulls: Resource<Option<Vec<PullRow>>>) -> Element {
                 div { class: "filter-pills challenge-bests-tiers",
                     for t in tiers.iter().rev().copied() {
                         button {
-                            key: "{t.0}{t.1}",
+                            key: "{t:?}",
                             class: if tier == Some(t) { "seg active" } else { "seg" },
                             onclick: move |_| picked.set(Some(t)),
                             {short_label(t)}

@@ -2,14 +2,14 @@ use std::borrow::Cow;
 
 use hashbrown::{HashMap, HashSet};
 
-use baras_types::history::{BossNode, DummyRow, PullFilter, PullHistoryOverview, PullRow, PvpMatchRow, TIERS};
+use baras_types::history::{BossNode, DummyRow, PullFilter, PullHistoryOverview, PullRow, PvpMatchRow};
 
 use super::filter::pull_matches;
 use super::{IndexedLog, PullIndex};
-use crate::history::catalog::AreaCatalog;
+use crate::history::DUMMY_GROUP;
 use crate::history::meta::LibraryMeta;
-use crate::history::{DUMMY_GROUP, difficulty_parts};
-use baras_types::AreaType;
+use baras_engine::facts::AreaCatalog;
+use baras_types::{AreaType, difficulty_parts};
 
 impl PullIndex {
     pub fn overview(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> PullHistoryOverview {
@@ -28,9 +28,8 @@ impl PullIndex {
             e.2 = e.2.max(r.area_id);
             e.3 |= r.is_operation;
             e.4 |= r.is_flashpoint;
-            let tier = difficulty_parts(&r.difficulty).0;
-            if let Some(t) = TIERS.iter().position(|t| *t == tier) {
-                e.5[t] += 1;
+            if let Some(tier) = difficulty_parts(&r.difficulty).0 {
+                e.5[tier as usize] += 1;
             }
         }
         // Operation order from the definition; bosses it does not know go last, by name

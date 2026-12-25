@@ -1,12 +1,13 @@
 //! Boss pulls and dummy parses are persisted as one JSON file per combat log
 //! under `~/.config/baras/history/` (`store`), so the History tab can compare
 //! pulls across nights without re-parsing logs. `index` holds compact rows
-//! over every file and answers the History views; `runs` stitches those rows
-//! into operation runs on every query; `meta` is the separate user-owned
+//! over every file and answers the History views; `runs` shows the operation
+//! runs those rows make; `meta` is the separate user-owned
 //! store (favorites, tags, notes, Parsely links) that a re-parse never
 //! rewrites.
 
-mod catalog;
+#[cfg(test)]
+mod answers_dump;
 mod index;
 mod meta;
 mod resume;
@@ -19,9 +20,7 @@ use std::path::PathBuf;
 use baras_engine::encounter::PhaseType;
 use baras_engine::encounter::summary::FinishedFight;
 
-pub use baras_types::history::difficulty_parts;
-pub use catalog::AreaCatalog;
-pub use index::{LogFacts, LogRef, PullIndex, RefreshReport, Rename};
+pub use index::{LogFacts, LogRef, PullIndex, RefreshReport};
 pub use meta::LibraryMeta;
 pub use resume::{area_resume_for, entry_before};
 pub use store::{

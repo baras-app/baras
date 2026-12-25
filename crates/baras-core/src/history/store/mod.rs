@@ -23,8 +23,9 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use super::{history_dir, is_recordable};
 use crate::log_folder::parse_log_filename;
 use crate::worker::WorkerPlayerDiscipline;
+use baras_engine::Engine;
 use baras_engine::encounter::summary::FinishedFight;
-use baras_engine::{Engine, GameTime};
+use baras_engine::facts::close_open_visit;
 use legacy::LegacyLogHistory;
 use trash::trash_records;
 
@@ -65,24 +66,6 @@ pub struct LogHistory {
     pub continuity: LogContinuity,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub areas: Vec<AreaSeen>,
-}
-
-/// A still-open last visit is closed at the last combat end (a log ending inside the instance logs no
-/// exit), or at its own entry when no fight came after it.
-fn close_open_visit(visits: &[InstanceVisit], fights: &[FinishedFight]) -> Vec<InstanceVisit> {
-    let mut out = visits.to_vec();
-    if let Some(last) = out.last_mut()
-        && last.left.is_empty()
-    {
-        last.left = fights
-            .iter()
-            .filter_map(|fight| fight.ended_at)
-            .max()
-            .map(GameTime::iso)
-            .filter(|end| *end >= last.entered)
-            .unwrap_or_else(|| last.entered.clone());
-    }
-    out
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -293,30 +276,5 @@ mod tests {
         let header = HistoryHeader::read(&path).unwrap();
         assert!(header.matches(1234, 1700000000));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn open_visit_left_falls_back_to_last_combat_end() {
-        let visit = |entered: &str, left: &str| InstanceVisit {
-            entered: entered.into(),
-            left: left.into(),
-            ..Default::default()
-        };
-        let fight = |end: &str| FinishedFight {
-            ended_at: Some(GameTime::from_log(end.parse().unwrap())),
-            ..Default::default()
-        };
-        let fights = [fight("2026-11-27T20:30:00"), fight("2026-11-27T21:10:00")];
-        let out = close_open_visit(
-            &[
-                visit("2026-11-27T19:00:00", "2026-11-27T19:50:00"),
-                visit("2026-11-27T20:00:00", ""),
-            ],
-            &fights,
-        );
-        assert_eq!(out[0].left, "2026-11-27T19:50:00");
-        assert_eq!(out[1].left, "2026-11-27T21:10:00");
-        let out = close_open_visit(&[visit("2026-11-27T22:00:00", "")], &fights);
-        assert_eq!(out[0].left, "2026-11-27T22:00:00");
     }
 }

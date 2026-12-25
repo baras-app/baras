@@ -8,8 +8,9 @@ use hashbrown::HashMap;
 
 use baras_types::characters::{Lockout, ManualLock, operation_key};
 use baras_types::history::PullRow;
+use baras_types::{Tier, difficulty_parts};
 
-use crate::history::{AreaCatalog, difficulty_parts};
+use baras_engine::facts::AreaCatalog;
 
 pub(crate) fn now_utc_ms() -> i64 {
     Utc::now().timestamp_millis()
@@ -17,10 +18,6 @@ pub(crate) fn now_utc_ms() -> i64 {
 
 pub(crate) fn to_utc_ms(local_ms: i64) -> i64 {
     local_ms - i64::from(chrono::Local::now().offset().local_minus_utc()) * 1000
-}
-
-fn is_weekly(tier: &str) -> bool {
-    tier != "Story"
 }
 
 /// First reset strictly after `after_ms` (true UTC): Tuesday at `hour` UTC for weekly, daily otherwise.
@@ -52,26 +49,26 @@ pub(crate) fn last_weekly_reset(now_ms: i64, hour: u8) -> i64 {
 struct Group {
     operation: String,
     area_id: i64,
-    tier: &'static str,
+    tier: Option<Tier>,
     size: u8,
     kills: Vec<String>,
     expires_ms: i64,
     manual: bool,
 }
 
-type Groups = HashMap<(String, &'static str), Group>;
+type Groups = HashMap<(String, Option<Tier>), Group>;
 
 fn touch<'g>(
     groups: &'g mut Groups,
     operation: &str,
     area_id: i64,
-    tier: &'static str,
+    tier: Option<Tier>,
     size: u8,
     at_ms: i64,
     hour: u8,
     now_ms: i64,
 ) -> Option<&'g mut Group> {
-    let expires = next_reset(at_ms, is_weekly(tier), hour);
+    let expires = next_reset(at_ms, tier.is_none_or(Tier::locks_for_a_week), hour);
     if expires <= now_ms {
         return None;
     }
@@ -91,13 +88,6 @@ fn touch<'g>(
         g.area_id = area_id;
     }
     Some(g)
-}
-
-fn tier_of(name: &str) -> &'static str {
-    ["Story", "Veteran", "Master"]
-        .into_iter()
-        .find(|t| t.eq_ignore_ascii_case(name))
-        .unwrap_or("")
 }
 
 /// Only operation kills count; an expired window contributes nothing.
@@ -135,7 +125,7 @@ pub(crate) fn lockouts(
             &mut groups,
             &m.operation,
             m.area_id,
-            tier_of(&m.tier),
+            Tier::from_name(&m.tier),
             8,
             m.marked_ms,
             hour,
@@ -150,11 +140,7 @@ pub(crate) fn lockouts(
         .map(|g| {
             let order: Vec<String> = catalog
                 .area(g.area_id)
-                .map(|a| {
-                    a.bosses_at(&g.tier.to_lowercase(), g.size)
-                        .map(|b| b.name.clone())
-                        .collect()
-                })
+                .map(|a| a.bosses_at(g.tier, g.size).map(|b| b.name.clone()).collect())
                 .unwrap_or_default();
             let locked = if g.manual {
                 if order.is_empty() {
@@ -172,7 +158,7 @@ pub(crate) fn lockouts(
             Lockout {
                 operation: g.operation,
                 area_id: g.area_id,
-                tier: g.tier.to_string(),
+                tier: g.tier.map_or("", Tier::name).to_string(),
                 locked,
                 total: order.len() as u8,
                 expires_ms: g.expires_ms,

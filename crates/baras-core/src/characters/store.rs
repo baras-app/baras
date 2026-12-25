@@ -8,7 +8,7 @@ use baras_types::characters::{
     MAX_CLASSES, MAX_CREW_SKILLS, ManualLock, character_key,
 };
 
-use crate::history::Rename;
+use baras_engine::facts::Rename;
 use baras_types::Class;
 
 pub(crate) const CHARACTERS_VERSION: u32 = 1;

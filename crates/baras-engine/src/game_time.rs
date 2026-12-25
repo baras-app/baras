@@ -1,4 +1,6 @@
-use chrono::{NaiveDateTime, Timelike};
+use chrono::{NaiveDateTime, TimeDelta, Timelike};
+
+const ISO: &str = "%Y-%m-%dT%H:%M:%S";
 
 /// A moment on the game's own clock (local time, no zone). Never made from the system clock
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -20,7 +22,22 @@ impl GameTime {
 
     /// ISO 8601 in whole seconds, without a zone
     pub fn iso(self) -> String {
-        self.0.format("%Y-%m-%dT%H:%M:%S").to_string()
+        self.0.format(ISO).to_string()
+    }
+
+    /// Inverse of [`Self::iso`]
+    pub fn from_iso(iso: &str) -> Option<Self> {
+        NaiveDateTime::parse_from_str(iso, ISO).ok().map(Self)
+    }
+
+    pub(crate) fn plus_secs(self, secs: i64) -> Self {
+        let sum = TimeDelta::try_seconds(secs).and_then(|by| self.0.checked_add_signed(by));
+        Self(sum.unwrap_or(self.0))
+    }
+
+    /// Cut to whole seconds, negative when `earlier` is the later one
+    pub(crate) fn whole_secs_since(self, earlier: GameTime) -> i64 {
+        (self.0 - earlier.0).num_seconds()
     }
 
     /// Negative when `earlier` is the later one

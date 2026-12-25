@@ -17,7 +17,7 @@ pub struct AreaVisitInfo {
     pub display: String,
     pub area_name: String,
     pub difficulty: String,
-    /// Language-independent, from area and difficulty IDs: "arena"/"warzone"/"fp"/"nim"/"hm"/"sm"
+    /// "arena"/"warzone"/"fp"/"nim"/"hm"/"sm"
     #[serde(default)]
     pub difficulty_tier: Option<String>,
 }

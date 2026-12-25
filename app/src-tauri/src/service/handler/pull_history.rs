@@ -116,7 +116,7 @@ impl ServiceHandle {
         self.edit_library_meta(|m| m.set_run(filename, start_ms, meta))
     }
 
-    pub(in crate::service) fn area_catalog(&self) -> Arc<baras_core::history::AreaCatalog> {
+    pub(in crate::service) fn area_catalog(&self) -> Arc<baras_engine::facts::AreaCatalog> {
         cleanup::area_catalog(&self.shared, &self.app_handle)
     }
 

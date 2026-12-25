@@ -22,9 +22,10 @@ pub use archive::{
 };
 pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 
-use crate::history::{AreaCatalog, DUMMY_GROUP, LibraryMeta, LogFacts, PullIndex, history_file_for};
+use crate::history::{DUMMY_GROUP, LibraryMeta, LogFacts, PullIndex, history_file_for};
 use crate::log_folder::{DirectoryIndex, FileAreaEntry, FileAreaIndex, LogAreaCache, parse_log_filename};
 use crate::session_folders::data_dir;
+use baras_engine::facts::AreaCatalog;
 use baras_engine::game_data::{Difficulty, is_pvp_area};
 
 /// None when nothing has looked at it yet. The history's list wins over the `LogAreaCache` scan; only

@@ -10,7 +10,8 @@ use baras_types::history::{PullFilter, PullRow};
 
 use super::lockouts::{last_weekly_reset, lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
-use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
+use crate::history::{LibraryMeta, PullIndex, history_file_name};
+use baras_engine::facts::AreaCatalog;
 use baras_engine::game_data::{level_floor, release_rank};
 use baras_types::{Class, Discipline, Role};
 
@@ -293,11 +294,10 @@ pub fn roster(
                     a.tiers()
                         .into_iter()
                         .map(|t| TierBosses {
-                            // Config keys are lowercase; rows and lockouts use the capitalized word
-                            tier: capitalize(t),
+                            tier: t.name().to_string(),
                             bosses: a
-                                .bosses_at(t, 8)
-                                .chain(a.bosses_at(t, 16))
+                                .bosses_at(Some(t), 8)
+                                .chain(a.bosses_at(Some(t), 16))
                                 .map(|b| b.name.clone())
                                 .fold(Vec::new(), |mut v, n| {
                                     if !v.contains(&n) {
@@ -336,13 +336,6 @@ pub fn roster(
         next_weekly_reset_ms: next_reset(now_ms, true, store.reset_hour_utc),
         next_daily_reset_ms: next_reset(now_ms, false, store.reset_hour_utc),
     }
-}
-
-fn capitalize(s: &str) -> String {
-    let mut chars = s.chars();
-    chars
-        .next()
-        .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
 #[cfg(test)]

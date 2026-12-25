@@ -2,7 +2,8 @@
 //! character, spec, difficulty, server, patch and date checks; role and
 //! discipline are the ones the logging character played.
 
-use baras_types::history::{PullFilter, PullRow, RunSummary, difficulty_parts, keeps};
+use baras_types::history::{PullFilter, PullRow, RunSummary, keeps};
+use baras_types::{Tier, difficulty_parts};
 
 struct Keys<'a> {
     character: &'a str,
@@ -40,7 +41,7 @@ pub(super) fn pull_matches(r: &PullRow, f: &PullFilter) -> bool {
         character: &r.character,
         role: r.role.as_deref(),
         discipline: r.discipline.as_ref(),
-        tier,
+        tier: tier.map_or("", Tier::name),
         group_size,
         is_flashpoint: r.is_flashpoint,
         server: &r.server,

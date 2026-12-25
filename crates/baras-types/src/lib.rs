@@ -12,6 +12,7 @@ mod appearance;
 mod audio;
 mod commands;
 mod config;
+mod difficulty;
 mod discipline;
 mod display;
 mod dsl;
@@ -26,6 +27,9 @@ pub use appearance::*;
 pub use audio::*;
 pub use commands::*;
 pub use config::*;
+pub use difficulty::{
+    Difficulty, TIERS, Tier, difficulty_id, difficulty_key_matches, difficulty_parts, short_difficulty,
+};
 pub use discipline::{Class, Discipline, DisciplineFilter};
 pub use display::*;
 pub use dsl::*;

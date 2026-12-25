@@ -1,13 +1,12 @@
 use dioxus::prelude::*;
 
+use baras_types::TIERS;
 use baras_types::characters::{CharacterRow, Lockout, OperationRef, operation_key};
 
 use crate::components::class_icons::get_role_icon;
 
 use super::lockouts::{tier_short, until};
 use super::table::FactionIcon;
-
-const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
 fn lock_at<'a>(row: &'a CharacterRow, op_key: &str, tier: &str) -> Option<&'a Lockout> {
     row.lockouts

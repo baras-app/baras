@@ -258,7 +258,7 @@ fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
         Some(Ok(c)) => format!(
             "{} · {}",
             c.a.row.boss,
-            baras_types::history::short_difficulty(&c.a.row.difficulty)
+            baras_types::short_difficulty(&c.a.row.difficulty)
         ),
         _ => String::new(),
     };

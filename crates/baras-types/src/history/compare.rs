@@ -1,10 +1,11 @@
-use super::{PullRow, difficulty_parts};
+use super::PullRow;
+use crate::difficulty_parts;
 
 impl PullRow {
     /// Size is read from the difficulty, never `raid_size` (a head count), so an undermanned pull stays comparable
     pub fn is_compare_candidate_for(&self, a: &PullRow) -> bool {
         let same_difficulty = match (difficulty_parts(&self.difficulty), difficulty_parts(&a.difficulty)) {
-            (("", _), _) | (_, ("", _)) => self.difficulty == a.difficulty,
+            ((None, _), _) | (_, (None, _)) => self.difficulty == a.difficulty,
             (mine, theirs) => mine == theirs,
         };
         self.path.is_some()
