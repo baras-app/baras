@@ -39,7 +39,7 @@ pub use interrupt_abilities::CLEANSE_ABILITIES;
 pub use interrupt_abilities::INTERRUPT_ABILITIES;
 pub use level_floor::level_floor;
 pub use long_cooldowns::is_long_cooldown;
-pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};
+pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility, on_side};
 pub use npc_radius::npc_radius;
 pub use off_gcd_abilities::{is_conditional_off_gcd, is_off_gcd};
 pub use pvp_instance::{

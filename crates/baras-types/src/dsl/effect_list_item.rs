@@ -10,6 +10,8 @@ use crate::{
 pub struct EffectListItem {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub mirror_name: Option<String>,
     pub display_text: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
@@ -93,6 +95,7 @@ impl EffectListItem {
         Self {
             id: def.id.clone(),
             name: def.name.clone(),
+            mirror_name: def.mirror_name.clone(),
             display_text: def.display_text.clone(),
             note: def.note.clone(),
             is_user_override,
@@ -148,6 +151,7 @@ impl EffectListItem {
         EffectDefinition {
             id: self.id.clone(),
             name: self.name.clone(),
+            mirror_name: self.mirror_name.clone(),
             display_text: self.display_text.clone(),
             note: self.note.clone(),
             enabled: self.enabled,
@@ -204,6 +208,18 @@ impl EffectListItem {
             show_countdown: self.show_countdown,
             show_single_stack: self.show_single_stack,
             modifiers: self.modifiers.clone(),
+        }
+    }
+
+    pub fn name_for(&self, is_republic: bool) -> &str {
+        super::effect_definition::side_name(&self.name, self.mirror_name.as_deref(), is_republic)
+    }
+
+    /// Of the side it is shown for; the other keeps its name
+    pub fn rename(&mut self, name: String, is_republic: bool) {
+        match &mut self.mirror_name {
+            Some(mirror) if is_republic => *mirror = name,
+            _ => self.name = name,
         }
     }
 

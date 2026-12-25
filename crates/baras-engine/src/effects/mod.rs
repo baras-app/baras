@@ -140,7 +140,7 @@ impl EffectTracker {
                 if def.alert_on == AlertTrigger::OnExpire && !was_on_expire {
                     effect.on_end_alert_fired = true;
                 }
-                effect.set_display_template(def.display_text());
+                effect.set_display_template(def);
                 Some((EffectKey { def: def_id, ..key }, effect))
             })
             .collect();

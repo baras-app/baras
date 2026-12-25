@@ -59,20 +59,34 @@ def talent_ids(gd: GameData, imperial: str) -> dict[str, str]:
     return out
 
 
-def tree(gd: GameData, name: str, ids: dict[str, str], gear: list[dict]) -> str:
-    disc, body = gd.disciplines[name], [table("[[tree]]", {"discipline": name})]
+def faces(gd: GameData, name: str, ids: dict[str, str]) -> dict[str, tuple[int, bool, dict]]:
+    """Talent id → level, default, and what this discipline's side sees of it"""
+    disc, out = gd.disciplines[name], {}
     for level, row in disc.choices.items():
         for column, fqn in enumerate(row, 1):
             ability = gd.abilities[fqn]
-            body.append(table("[[tree.talent]]", {
-                "id": ids[fqn], "name": ability["name"], "icon": ability["icon"], "description": gd.description(fqn),
-                "level": level, "column": column, "is_default": disc.defaults.get(level) == fqn or None,
-            }))
+            out[ids[fqn]] = (level, disc.defaults.get(level) == fqn, {
+                "name": ability["name"], "icon": ability["icon"], "description": gd.description(fqn), "column": column,
+            })
+    return out
+
+
+def tree(gd: GameData, imperial: str, ids: dict[str, str], gear: list[dict]) -> str:
+    body = [table("[[tree]]", {"discipline": imperial})]
+    theirs = faces(gd, DISC_MIRROR[imperial], ids)
+    for talent, (level, is_default, face) in faces(gd, imperial, ids).items():
+        mirror = theirs.pop(talent, None)
+        if mirror is None or mirror[:2] != (level, is_default):
+            sys.exit(f"{imperial}: {talent} is not the same talent on the Republic side")
+        body.append(table("[[tree.talent]]", {"id": talent, "level": level, "is_default": is_default or None})
+                    + table("[tree.talent.imperial]", face) + table("[tree.talent.republic]", mirror[2]))
+    if theirs:
+        sys.exit(f"{imperial}: only on the Republic side: {', '.join(theirs)}")
     return "\n".join([*body, *(table("[[tree.gear]]", g) for g in gear)])
 
 
 def curated_gear(path: Path) -> dict[str, list[dict]]:
-    """Discipline → the tacticals and implants listed by hand"""
+    """Imperial discipline → the tacticals and implants listed by hand"""
     if not path.exists():
         return {}
     return {t["discipline"]: t.get("gear", []) for t in tomllib.loads(path.read_text(encoding="utf-8"))["tree"]}
@@ -170,6 +184,12 @@ class Drafts:
     def is_tracked(self, kind: str, ids: list[int]) -> bool:
         return any((kind, i) in self.tracked for i in ids)
 
+    def mirror_name(self, fqn: str, name: str, suffix: str) -> str | None:
+        row = self.gd.abilities.get(self.gd.mirror(fqn) or "")
+        if not row or row["name"] == name:
+            return None
+        return row["name"] + (" Cooldown" if suffix else "")
+
     def entry(self, fqn: str, name: str, suffix: str, secs: float | None, stats: list, fields: dict,
               notes: list[str]) -> str:
         owners, modifiers = self.owners[fqn], []
@@ -185,7 +205,8 @@ class Drafts:
                 modifiers.append((amount, {"type": "discipline", "disciplines": both(theirs)}))
         conditions = [{"type": "talent", "id": self.needs[fqn]}] if fqn in self.needs else []
         return table("[[effect]]", {
-            "id": slug(name) + suffix, "name": name + (" Cooldown" if suffix else ""), "display_text": name,
+            "id": slug(name) + suffix, "name": name + (" Cooldown" if suffix else ""),
+            "mirror_name": self.mirror_name(fqn, name, suffix), "display_text": "{ability}" if suffix else "{effect}",
             "enabled": False, "duration_secs": secs, **fields, "disciplines": both(owners), "conditions": conditions,
             "modifiers": [{"adjust_duration_secs": a, "conditions": [c]} for a, c in modifiers],
         }, notes)
@@ -210,7 +231,7 @@ def main():
     drafts.write(out / f"{args.pair}.toml")
     path = DEFINITIONS / "talents" / f"{args.pair}.toml"
     gear = curated_gear(path)
-    trees = [tree(gd, d, ids, gear.get(d, [])) for i, ids in drafts.ids.items() for d in (i, DISC_MIRROR[i])]
+    trees = [tree(gd, d, ids, gear.get(d, [])) for d, ids in drafts.ids.items()]
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(["version = 1\n", *trees]), encoding="utf-8")
     print(f"{path}: {len(trees)} trees")

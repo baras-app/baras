@@ -68,7 +68,7 @@ impl<'a> EffectView<'a> {
         Self {
             id: &def.id,
             game_id: effect.game_effect_id,
-            name: &def.name,
+            name: def.name_for(effect.is_republic),
             display_text: &effect.display_text,
             source,
             holder: if effect.cast_target_id.is_some() {

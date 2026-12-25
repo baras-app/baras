@@ -8,6 +8,7 @@ use super::toggle_switch::ToggleSwitch;
 use crate::components::ability_icon::ColorIcon;
 use crate::components::def_list::{Column, NoteMark};
 use crate::components::editor_common::{Origin, OriginBadge};
+use crate::components::mirror_names::on_side;
 use crate::types::{DisplayTarget, EffectListItem, EntityFilter};
 use crate::utils::color_to_hex;
 
@@ -58,7 +59,7 @@ pub(crate) fn sort_text(column: Column, e: &EffectListItem, kit: &KitBuild) -> S
         ON => party(&target).to_string(),
         CAST_BY => party(&source).to_string(),
         SHOWN_ON => shown_on(e),
-        _ => e.name.clone(),
+        _ => e.name_for(kit.is_republic).to_string(),
     }
 }
 
@@ -96,6 +97,8 @@ pub(crate) fn EffectRow(
     let overlays = shown_on(&effect);
     let origin = effect_origin(is_draft, effect.is_bundled, effect.is_user_override);
     let (cols, _) = columns(tab);
+    let name = effect.name_for(kit.is_republic);
+    let icon = effect_icon_id(effect.icon_ability_id, &effect.trigger).filter(|_| effect.show_icon);
 
     rsx! {
         div {
@@ -122,10 +125,10 @@ pub(crate) fn EffectRow(
                 }
                 span { class: "col-name", title: if is_draft { "" } else { "{effect.id}" },
                     ColorIcon {
-                        icon_id: effect.show_icon.then(|| effect_icon_id(effect.icon_ability_id, &effect.trigger)).flatten(),
+                        icon_id: icon.map(|id| on_side(id, kit.is_republic)),
                         color: color_to_hex(&color),
                     }
-                    span { class: "effect-name def-name truncate", "{effect.name}" }
+                    span { class: "effect-name def-name truncate", "{name}" }
                     if origin == Origin::Modified {
                         OriginBadge { origin, kind: "effect" }
                     }

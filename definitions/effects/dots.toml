@@ -153,34 +153,26 @@ color = [148, 114, 34, 255]
 [[effect]]
 id = "scorch"
 name = "Scorch"
+mirror_name = "Plasmatize"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3384812186370048,
+  3391666954174464,
 ], source = "local_player", target = "any" }
-disciplines = ["Pyrotech"]
-refresh_abilities = [{ ability = 3384812186370048, on_first_damage = true }]
+disciplines = ["Pyrotech", "Plasmatech"]
+refresh_abilities = [
+  { ability = 3384812186370048, on_first_damage = true },
+  { ability = 3391666954174464, on_first_damage = true },
+]
 duration_secs = 30.0
 is_affected_by_alacrity = true
 color = [173, 46, 3, 255]
 
 [[effect]]
-id = "plasmatize"
-name = "Plasmatize"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3391666954174464,
-], source = "local_player", target = "any" }
-disciplines = ["Plasmatech"]
-refresh_abilities = [{ ability = 3391666954174464, on_first_damage = true }]
-duration_secs = 30.0
-is_affected_by_alacrity = true
-color = [173, 3, 171, 255]
-
-[[effect]]
 id = "incendiary_missile_continuous_fire"
-name = "Incendiary Missile / Incendiary Round"
+name = "Incendiary Missile"
+mirror_name = "Incendiary Round"
 display_text = "{ability}"
 display_target = "dot_tracker"
 track_outside_combat = false
@@ -199,7 +191,7 @@ modifiers = [
     2296252725198848,
     2292571938226176,
     801294868545536,
-  ] }, conditions = [{ type = "gear", id = "sweeping_carnage" }] },
+  ] }, conditions = [{ type = "gear", id = "continuous_fire" }] },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -207,8 +199,8 @@ color = [204, 145, 37, 255]
 
 [[effect]]
 id = "serrated_bolt_continuous_fire"
-name = "Serrated Bolt"
-display_text = "Serrated Bolt"
+name = "Serrated Shot"
+mirror_name = "Serrated Bolt"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
@@ -226,7 +218,7 @@ modifiers = [
     2296252725198848,
     2292571938226176,
     801294868545536,
-  ] }, conditions = [{ type = "gear", id = "sweeping_carnage" }] },
+  ] }, conditions = [{ type = "gear", id = "continuous_fire" }] },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -773,7 +765,8 @@ target = "any"
 [[effect]]
 id = "retractable_blade"
 name = "Retractable Blade"
-disciplines = ["AdvancedPrototype"]
+mirror_name = "Gut"
+disciplines = ["AdvancedPrototype", "Tactics"]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [194, 8, 29, 255]
@@ -783,24 +776,6 @@ refresh_abilities = [
   { ability = 2029831608860672, on_first_damage = true },
   { ability = 814278554681344, on_first_damage = true },
   { ability = 3915725978730496, on_first_damage = true },
-]
-
-[effect.trigger]
-type = "effect_applied"
-effects = [2029831608860928]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "gut"
-name = "Gut"
-disciplines = ["Tactics"]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [194, 8, 29, 255]
-display_targets = ["dot_tracker"]
-icon_ability_id = 2029878853501184
-refresh_abilities = [
   { ability = 2029878853500928, on_first_damage = true },
   { ability = 2021194429628416, on_first_damage = true },
   { ability = 3963988526235648, on_first_damage = true },
@@ -808,7 +783,7 @@ refresh_abilities = [
 
 [effect.trigger]
 type = "effect_applied"
-effects = [2029878853501184]
+effects = [2029831608860928, 2029878853501184]
 source = "local_player"
 target = "any"
 

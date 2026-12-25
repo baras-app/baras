@@ -1,5 +1,5 @@
-//! The talents, tactical and implants a player picked by hand (`definitions/talents.toml`). A discipline they never changed is not in it: it
-//! has the build we ship. A file that cannot be read is an error and stays as it is, never an empty one.
+//! The talents, tactical and implants a player picked by hand (`definitions/talents.toml`), kept under the Imperial
+//! discipline for both sides. One they never changed is not in it: it has the build we ship. A file that cannot be read is an error and stays as it is, never an empty one.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -81,7 +81,7 @@ impl TalentPicks {
     /// The default when the player never changed them
     pub fn get(&self, discipline: Discipline) -> BuildPicks {
         (self.builds.iter())
-            .find(|build| build.discipline == discipline)
+            .find(|build| build.discipline == discipline.imperial())
             .map(|build| BuildPicks {
                 talents: build.talents.clone(),
                 gear: build.gear.clone(),
@@ -91,6 +91,7 @@ impl TalentPicks {
 
     /// The default = back to the build we ship
     pub fn set(&mut self, discipline: Discipline, picks: BuildPicks) {
+        let discipline = discipline.imperial();
         self.builds.retain(|build| build.discipline != discipline);
         if picks != BuildPicks::default() {
             let BuildPicks { talents, gear } = picks;
@@ -125,6 +126,7 @@ mod tests {
         picks.save(&path).unwrap();
         let mut read = TalentPicks::load(&path).unwrap();
         assert_eq!(read, picks);
+        assert_eq!(read.get(Discipline::AdvancedPrototype), read.get(Discipline::Tactics));
         assert_eq!(read.get(Discipline::Pyrotech), picked(&[], Some(&[])));
 
         read.set(Discipline::Pyrotech, BuildPicks::default());

@@ -160,6 +160,23 @@ pub enum Discipline {
 }
 
 impl Discipline {
+    /// The same discipline of the other faction
+    pub fn mirror(self) -> Self {
+        let name = self.name();
+        crate::history::discipline_mirror(name)
+            .and_then(|(imperial, republic)| Self::from_name(if imperial == name { republic } else { imperial }))
+            .unwrap_or(self)
+    }
+
+    pub fn is_republic(self) -> bool {
+        crate::history::discipline_mirror(self.name()).is_some_and(|(_, republic)| republic == self.name())
+    }
+
+    /// Stands for the mirror pair
+    pub fn imperial(self) -> Self {
+        if self.is_republic() { self.mirror() } else { self }
+    }
+
     /// Get the role for this discipline
     pub const fn role(&self) -> Role {
         use Discipline::*;

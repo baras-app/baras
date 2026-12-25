@@ -31,6 +31,10 @@ impl Players {
         }
     }
 
+    pub(in crate::effects) fn is_republic(&self, player_id: i64) -> bool {
+        self.disciplines.get(&player_id).is_some_and(|d| d.is_republic())
+    }
+
     /// `targets` may be more up to date than the engine's (works outside combat) when the signal still reports
     /// the caster as target. A target found this way counts as one without an NPC class id.
     pub(in crate::effects) fn cast_target(&self, source: Party, target: Party, encounter: &Fight) -> Party {

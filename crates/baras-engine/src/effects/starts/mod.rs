@@ -46,11 +46,13 @@ impl EffectTracker {
             ability: start.ability,
             effect: start.effect,
         };
+        let is_republic = self.players.is_republic(start.source.id);
         let announced = by != StartedBy::Missed;
         let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         if def.is_alert && announced {
             if self.timing.may_start(key, def, at) {
-                self.cues.push(alerts::instant(def, at, names, charges.unwrap_or(1)));
+                self.cues
+                    .push(alerts::instant(def, is_republic, at, names, charges.unwrap_or(1)));
             }
             return false;
         }
@@ -69,11 +71,12 @@ impl EffectTracker {
             if let Some(charges) = charges {
                 existing.set_stacks(charges);
             }
-            existing.move_to(start.holder, def.display_text());
+            existing.move_to(start.holder, def);
             existing.cast_target_id = start.cast_target_id;
         } else {
             let holders = (start.source.id, start.holder.id);
-            let mut effect = ActiveEffect::from_definition(def, start.game_id as u64, holders, names, at, duration);
+            let game_id = start.game_id as u64;
+            let mut effect = ActiveEffect::from_definition(def, game_id, is_republic, holders, names, at, duration);
             effect.cast_target_id = start.cast_target_id;
             if let Some(charges) = charges {
                 effect.set_stacks(charges);
@@ -81,7 +84,8 @@ impl EffectTracker {
             self.active_effects.insert(key, effect);
         }
         if announced {
-            self.cues.extend(alerts::on_apply(def, at, names, charges.unwrap_or(1)));
+            self.cues
+                .extend(alerts::on_apply(def, is_republic, at, names, charges.unwrap_or(1)));
         }
         true
     }

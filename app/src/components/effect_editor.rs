@@ -18,6 +18,7 @@ use crate::components::definition_problems::DefinitionProblems;
 use crate::components::editor_common::Origin;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
+use crate::components::mirror_names;
 use crate::components::toast::{ToastManager, use_toast};
 use crate::types::{
     AlertTrigger, AudioConfig, DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui,
@@ -27,6 +28,7 @@ fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
         id: String::new(),
         name,
+        mirror_name: None,
         display_text: None,
         note: None,
         is_user_override: false,
@@ -147,6 +149,7 @@ pub struct EffectEditorProps {
 
 #[component]
 pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
+    mirror_names::ensure_loaded();
     let guard = provide_drawer_guard();
     let toast = use_toast();
     let mut effects = use_signal(Vec::<EffectListItem>::new);
@@ -227,27 +230,34 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
     // ─── The list ────────────────────────────────────────────────────────────
     // A–Z first (the backend order is arbitrary); a rename keeps its row in place
-    let rank = use_stable_rank(effects.read().iter().map(|e| (e.id.as_str(), e.name.as_str())), true);
+    let [imperial_rank, republic_rank] = [false, true]
+        .map(|side| use_stable_rank(effects.read().iter().map(|e| (e.id.as_str(), e.name_for(side))), true));
     let tab_effects = use_memo(move || {
         let (tab, kit) = (tab(), kit.read());
         let mut list: Vec<EffectListItem> = (effects.read().iter())
             .filter(|e| e.list == tab && (tab != EffectList::Kit || kit.has_effect(e)))
             .cloned()
             .collect();
+        let rank = if kit.is_republic { republic_rank } else { imperial_rank };
         apply_rank(&mut list, &rank.read(), |e| &e.id);
         list.sort_by_key(|e| e.kind);
         list
     });
     // Whoever casts a group effect has a build we do not know
     let row_kit = if tab() == EffectList::Group {
-        KitBuild::default()
+        kit().without_build()
     } else {
         kit()
     };
     let query = search_query().trim().to_lowercase();
     let hit = |s: &str| s.to_lowercase().contains(&query);
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
-        .filter(|e| query.is_empty() || hit(&e.name) || hit(&e.id) || e.display_text.as_deref().is_some_and(hit))
+        .filter(|e| {
+            query.is_empty()
+                || [false, true].iter().any(|s| hit(e.name_for(*s)))
+                || hit(&e.id)
+                || e.display_text.as_deref().is_some_and(hit)
+        })
         .cloned()
         .collect();
     let (cols, columns) = effect_row::columns(tab());
@@ -317,6 +327,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             let mut copy = EffectListItem {
                 id: String::new(),
                 name: format!("{} (Copy)", effect.name),
+                mirror_name: effect.mirror_name.as_ref().map(|name| format!("{name} (Copy)")),
                 is_bundled: false,
                 is_user_override: false,
                 list: EffectList::Custom,

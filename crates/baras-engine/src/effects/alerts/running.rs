@@ -46,7 +46,7 @@ fn sound_only(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> F
         alert_text_enabled: false,
         audio_enabled: true,
         audio_file: def.audio.file.clone(),
-        ..text_alert(def, effect.display_text.clone(), now)
+        ..text_alert(def, effect.is_republic, effect.display_text.clone(), now)
     }
 }
 
@@ -63,7 +63,12 @@ fn ended(def: &EffectDefinition, effect: &mut ActiveEffect, now: GameTime) -> Op
         Some(text) if def.alert_on == AlertTrigger::OnExpire => Some(FiredAlert {
             audio_enabled: play_audio,
             audio_file: def.audio.file.clone(),
-            ..text_alert(def, effect.log_names().format(text, effect.stacks), now)
+            ..text_alert(
+                def,
+                effect.is_republic,
+                effect.log_names().format(text, effect.stacks),
+                now,
+            )
         }),
         _ => play_audio.then(|| sound_only(def, effect, now)),
     }
@@ -80,9 +85,17 @@ fn countdown_text(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) 
     if remaining_base <= 0.0 || remaining_base > window {
         return None;
     }
-    let text = def.alert_text.as_deref().unwrap_or(&def.name);
+    let text = def
+        .alert_text
+        .as_deref()
+        .unwrap_or_else(|| def.name_for(effect.is_republic));
     Some(FiredAlert {
         remaining_secs: Some(remaining_base),
-        ..text_alert(def, effect.log_names().format(text, effect.stacks), now)
+        ..text_alert(
+            def,
+            effect.is_republic,
+            effect.log_names().format(text, effect.stacks),
+            now,
+        )
     })
 }

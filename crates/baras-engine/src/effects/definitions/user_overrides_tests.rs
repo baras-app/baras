@@ -465,3 +465,36 @@ fn effects_merged_or_turned_off_since_keep_what_the_player_had() {
     let shown = "[[effect]]\nid = \"kolto_overload_buff\"\ndisplay_targets = [\"effects_b\"]\nreset = []\n";
     assert_eq!(on(&file(shown)), [whole, "kolto_overload_buff_custom"]);
 }
+
+/// Mirrored halves became one entry: what the player set for one of them stays with that one
+#[test]
+fn mirrored_effects_keep_what_the_player_set_for_each_side() {
+    let mut now = DefinitionSet::new();
+    now.add_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects"));
+    let load = |entries: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        std::fs::write(&path, format!("version = 2\n{entries}")).unwrap();
+        UserEffects::load(&path, &now).unwrap().apply(&now)
+    };
+    let on = |entries: &str| {
+        let mut ids: Vec<String> = (load(entries).enabled().map(|e| e.id.clone()))
+            .filter(|id| id.starts_with("scorch") || id.starts_with("plasmatize"))
+            .collect();
+        ids.sort();
+        ids
+    };
+    let off = |id: &str| format!("[[effect]]\nid = \"{id}\"\nenabled = false\nreset = []\n");
+    let colored = |id: &str| format!("[[effect]]\nid = \"{id}\"\ncolor = [1, 2, 3, 255]\nreset = []\n");
+
+    assert_eq!(on(""), ["scorch"]);
+    assert_eq!(on(&off("scorch")), ["plasmatize_custom"]);
+    assert_eq!(on(&off("plasmatize")), ["scorch_custom"]);
+    assert!(on(&(off("scorch") + &off("plasmatize"))).is_empty());
+    assert_eq!(on(&colored("plasmatize")), ["plasmatize_custom", "scorch_custom"]);
+
+    let effects = load(&colored("plasmatize"));
+    let color = |id: &str| effects.get(id).unwrap().color;
+    assert_eq!(color("plasmatize_custom"), Some([1, 2, 3, 255]));
+    assert_ne!(color("scorch_custom"), color("plasmatize_custom"));
+}

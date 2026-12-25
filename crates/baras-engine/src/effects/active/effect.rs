@@ -8,12 +8,15 @@ use crate::game_time::GameTime;
 use super::{Lifecycle, LogNames};
 use crate::cue::CueState;
 use crate::effects::EffectDefinition;
+use crate::game_data::on_side;
 use crate::name::Name;
 use crate::signal::EntityRef;
 
 #[derive(Debug, Clone)]
 pub struct ActiveEffect {
     pub game_effect_id: u64,
+    /// The caster's side
+    pub(in crate::effects) is_republic: bool,
     pub display_text: String,
     /// Kept only when it contains `{stack}`, to re-resolve on stack change
     display_template: Option<String>,
@@ -51,6 +54,7 @@ impl ActiveEffect {
     pub(in crate::effects) fn from_definition(
         def: &EffectDefinition,
         game_effect_id: u64,
+        is_republic: bool,
         (source_entity_id, target_entity_id): (i64, i64),
         names: LogNames,
         event_timestamp: GameTime,
@@ -59,6 +63,7 @@ impl ActiveEffect {
         let expires_at = duration.map(|d| event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
         let mut effect = Self {
             game_effect_id,
+            is_republic,
             display_text: String::new(),
             display_template: None,
             source_entity_id,
@@ -78,7 +83,7 @@ impl ActiveEffect {
             on_end_alert_fired: false,
             max_expires_at: None,
         };
-        effect.set_display_template(def.display_text());
+        effect.set_display_template(def);
         effect
     }
 
@@ -107,11 +112,11 @@ impl ActiveEffect {
     }
 
     /// One instance per caster: the newest target holds it
-    pub(in crate::effects) fn move_to(&mut self, holder: EntityRef, template: &str) {
+    pub(in crate::effects) fn move_to(&mut self, holder: EntityRef, def: &EffectDefinition) {
         if (self.target_entity_id, self.target_name) != (holder.id, holder.name) {
             self.target_entity_id = holder.id;
             self.target_name = holder.name;
-            self.set_display_template(template);
+            self.set_display_template(def);
         }
     }
 
@@ -128,7 +133,8 @@ impl ActiveEffect {
         self.display_template.is_some()
     }
 
-    pub(crate) fn set_display_template(&mut self, template: &str) {
+    pub(crate) fn set_display_template(&mut self, def: &EffectDefinition) {
+        let template = def.display_text_for(self.is_republic);
         self.display_text = self.log_names().format(template, self.stacks);
         self.display_template = template.contains("{stack}").then(|| template.to_string());
     }
@@ -202,7 +208,7 @@ impl ActiveEffect {
     }
 
     pub(in crate::effects) fn icon_ability_id(&self, def: &EffectDefinition) -> u64 {
-        def.icon_ability_id.unwrap_or(self.game_effect_id)
+        (def.icon_ability_id).map_or(self.game_effect_id, |id| on_side(id, self.is_republic))
     }
 
     pub fn is_displayed(&self) -> bool {

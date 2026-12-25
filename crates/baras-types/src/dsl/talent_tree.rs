@@ -4,9 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::Discipline;
 
-/// The choices of one discipline, from `definitions/talents/`
+/// The choices of a discipline and its mirror, from `definitions/talents/`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TalentTree {
+    /// The Imperial one
     pub discipline: Discipline,
     #[serde(rename = "talent")]
     pub talents: Vec<Talent>,
@@ -15,21 +16,33 @@ pub struct TalentTree {
     pub gear: Vec<Gear>,
 }
 
-/// Mirror talents share one id
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Talent {
     pub id: String,
+    /// One talent per level is picked
+    pub level: u8,
+    /// In the build we assume until the player picks their own
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub is_default: bool,
+    pub imperial: TalentFace,
+    pub republic: TalentFace,
+}
+
+/// What one faction sees of a talent
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TalentFace {
     pub name: String,
     /// File name in icons.zip without `.png`
     pub icon: String,
     pub description: String,
-    /// One talent per level is picked
-    pub level: u8,
     /// 1 to 3
     pub column: u8,
-    /// In the build we assume until the player picks their own
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
-    pub is_default: bool,
+}
+
+impl Talent {
+    pub fn face(&self, is_republic: bool) -> &TalentFace {
+        if is_republic { &self.republic } else { &self.imperial }
+    }
 }
 
 /// A tactical or legendary implant. No id is also a talent's
@@ -63,12 +76,12 @@ impl GearSlot {
     pub fn label(self) -> &'static str {
         match self {
             Self::Tactical => "Tactical",
-            Self::Implant => "Implant",
+            Self::Implant => "Implants",
         }
     }
 }
 
-/// What a player picked for a discipline. The default is the build we ship
+/// What a player picked for a discipline and its mirror. The default is the build we ship
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct BuildPicks {
     #[serde(default)]

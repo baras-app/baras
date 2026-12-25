@@ -572,6 +572,7 @@ static EFFECTS: Shape = Shape::Items(
     &[
         f("id", &LEAF),
         f("name", &LEAF),
+        f("mirror_name", &LEAF),
         f("display_text", &LEAF),
         f("note", &LEAF),
         f("enabled", &LEAF),

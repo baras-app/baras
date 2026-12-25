@@ -13,6 +13,8 @@ use crate::types::EffectListItem;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct KitBuild {
     pub discipline: Option<Discipline>,
+    /// Which names and icons are shown
+    pub is_republic: bool,
     /// None also while it loads: no effect is locked then
     pub tree: Option<Rc<TalentTree>>,
     picked: HashSet<String>,
@@ -32,11 +34,20 @@ pub(crate) fn secs_text(secs: f32) -> String {
 impl KitBuild {
     pub fn new(discipline: Option<Discipline>, talents: Option<&(Rc<TalentTree>, BuildPicks)>) -> Self {
         // The previous discipline's tree stays loaded until the new one arrives
-        let talents = talents.filter(|(tree, _)| Some(tree.discipline) == discipline);
+        let talents = talents.filter(|(tree, _)| Some(tree.discipline) == discipline.map(Discipline::imperial));
         Self {
             discipline,
+            is_republic: discipline.is_some_and(Discipline::is_republic),
             picked: talents.map(|(tree, picks)| tree.resolve(picks)).unwrap_or_default(),
             tree: talents.map(|(tree, _)| tree.clone()),
+        }
+    }
+
+    /// For effects of others: their build is not known
+    pub fn without_build(&self) -> Self {
+        Self {
+            is_republic: self.is_republic,
+            ..Self::default()
         }
     }
 
@@ -124,7 +135,11 @@ impl KitBuild {
 
     /// Names of those of `ids` that are in the tree, in its order
     fn names(&self, ids: &[&str]) -> Vec<&str> {
-        let talents = self.tree.iter().flat_map(|t| &t.talents).map(|t| (&t.id, &t.name));
+        let talents = self
+            .tree
+            .iter()
+            .flat_map(|t| &t.talents)
+            .map(|t| (&t.id, &t.face(self.is_republic).name));
         let gear = self.tree.iter().flat_map(|t| &t.gear).map(|g| (&g.id, &g.name));
         (talents.chain(gear))
             .filter(|(id, _)| ids.contains(&id.as_str()))
@@ -142,9 +157,7 @@ impl KitBuild {
                     [] => "Not in your build".to_string(),
                     picked => format!("Not with {}", picked.join(", ")),
                 },
-                [name] if *name == effect.name || effect.display_text.as_deref() == Some(*name) => {
-                    "Not picked".to_string()
-                }
+                [name] if effect.name_for(self.is_republic).starts_with(name) => "Not picked".to_string(),
                 names => format!("Needs {}", names.join(", ")),
             };
         }
@@ -169,7 +182,8 @@ impl KitBuild {
         }
         let mut ids: Vec<&str> = Vec::new();
         for id in flat.iter().flat_map(|m| pick_ids(&m.conditions)) {
-            if !ids.contains(&id) {
+            // Only what the shown discipline can pick has a name here
+            if !ids.contains(&id) && !self.names(&[id]).is_empty() {
                 ids.push(id);
             }
         }
@@ -195,8 +209,10 @@ impl KitBuild {
                 .filter_map(|d| Discipline::from_name(d))
                 .collect()
         };
+        // Mirrors have the same lengths: one side is enough where the effect has the shown one
+        let has_side = disciplines.iter().any(|d| d.is_republic() == self.is_republic);
         let mut groups: Vec<(Vec<Discipline>, Vec<f32>)> = Vec::new();
-        for d in disciplines {
+        for d in (disciplines.into_iter()).filter(|d| !has_side || d.is_republic() == self.is_republic) {
             let lengths = lengths_of(Some(d));
             match groups.iter_mut().find(|(_, l)| *l == lengths) {
                 Some((group, _)) => group.push(d),
@@ -220,7 +236,7 @@ impl KitBuild {
                 if talent.is_some() && secs == lengths[0] {
                     continue;
                 }
-                let label = match (talent.map(|id| self.talent_name(id)), is_split) {
+                let label = match (talent.map(|id| self.names(&[id]).concat()), is_split) {
                     (None, true) => who.clone(),
                     (None, false) => "Base".to_string(),
                     (Some(name), true) => format!("{who} with {name}"),
@@ -235,20 +251,6 @@ impl KitBuild {
         }
         lines
     }
-
-    /// Other disciplines' trees are not loaded: their talents are named after their id
-    fn talent_name(&self, id: &str) -> String {
-        if let [name] = self.names(&[id]).as_slice() {
-            return name.to_string();
-        }
-        id.split('_')
-            .map(|word| {
-                let (first, rest) = word.split_at(word.chars().next().map_or(0, char::len_utf8));
-                first.to_uppercase() + rest
-            })
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
 }
 
 fn pick_ids(conditions: &[Condition]) -> Vec<&str> {
@@ -262,56 +264,92 @@ pub(crate) fn is_changed_by(effect: &EffectListItem, talent_id: &str) -> bool {
 }
 
 #[component]
+fn KitField(label: &'static str, children: Element) -> Element {
+    rsx! {
+        div { class: "kit-field",
+            span { class: "form-label", "{label}" }
+            div { class: "kit-field-controls", {children} }
+        }
+    }
+}
+
+#[component]
 pub(crate) fn KitHeader(
     kit: KitBuild,
     on_discipline: EventHandler<Discipline>,
     on_change_talents: EventHandler<()>,
     on_pick: EventHandler<BuildPicks>,
 ) -> Element {
-    let name = kit.discipline.map_or("", |d| d.name());
+    let is_republic = kit.is_republic;
+    let current = kit.discipline.map(Discipline::imperial);
+    let on_side = move |d: Discipline| if is_republic { d.mirror() } else { d };
+    let pairs = move |names: &[&str]| -> Vec<Discipline> {
+        (names.iter().filter_map(|n| Discipline::from_name(n)))
+            .filter(|d| !d.is_republic())
+            .collect()
+    };
     rsx! {
         div { class: "kit-build",
-            if let Some(src) = kit.discipline.and_then(|d| get_class_icon(d.icon_name())) {
-                img { class: "discipline-icon", src: *src, alt: "" }
-            }
-            select {
-                title: "Discipline",
-                onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(d) },
-                if kit.discipline.is_none() {
-                    option { value: "", selected: true, "Select a Discipline" }
+            KitField { label: "Discipline",
+                if let Some(src) = kit.discipline.and_then(|d| get_class_icon(d.icon_name())) {
+                    img { class: "discipline-icon", src: *src, alt: "" }
                 }
-                for (class, names) in ALL_DISCIPLINES {
-                    optgroup { label: "{class}",
-                        for n in names.iter() {
-                            option { value: "{n}", selected: *n == name, "{n}" }
+                select {
+                    title: "Discipline",
+                    onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(on_side(d)) },
+                    if current.is_none() {
+                        option { value: "", selected: true, "Select a Discipline" }
+                    }
+                    for (class, names) in ALL_DISCIPLINES {
+                        optgroup { label: "{class}",
+                            for d in pairs(names) {
+                                option { value: "{d.name()}", selected: current == Some(d),
+                                    "{on_side(d).name()} / {on_side(d).mirror().name()}"
+                                }
+                            }
                         }
+                    }
+                }
+                if let Some(mirror) = kit.discipline.map(Discipline::mirror) {
+                    button {
+                        class: "btn btn-sm",
+                        title: "Show {mirror.name()} names and icons",
+                        onclick: move |_| on_discipline.call(mirror),
+                        i { class: "fa-solid fa-right-left" }
+                        " Mirror"
                     }
                 }
             }
             if kit.tree.is_some() {
-                div { class: "kit-picks",
-                    for t in kit.picked_talents() {
-                        span { key: "{t.id}", title: "{t.name}",
-                            TalentIcon { icon: t.icon.clone(), size: 26 }
+                KitField { label: "Talents",
+                    div { class: "kit-picks",
+                        for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
+                            span { key: "{id}", title: "{face.name}",
+                                TalentIcon { icon: face.icon.clone(), size: 26 }
+                            }
+                        }
+                    }
+                    button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
+                }
+                for slot in GearSlot::ALL {
+                    if kit.gear(slot).next().is_some() {
+                        KitField { key: "{slot.label()}", label: slot.label(),
+                            for i in 0..slot.limit().min(kit.gear(slot).count()) {
+                                {gear_select(&kit, slot, i, on_pick)}
+                            }
                         }
                     }
                 }
-                button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change Talents" }
-                for slot in GearSlot::ALL {
-                    for i in 0..slot.limit().min(kit.gear(slot).count()) {
-                        {gear_select(&kit, slot, i, on_pick)}
-                    }
-                }
-                if kit.is_meta() {
-                    span { class: "tag tag-success", "Meta Build" }
-                } else {
-                    span { class: "tag", "Your Build" }
-                }
-                if !kit.is_meta() {
-                    button {
-                        class: "btn btn-sm",
-                        onclick: move |_| on_pick.call(BuildPicks::default()),
-                        "Use Meta Build"
+                KitField { label: "Build",
+                    if kit.is_meta() {
+                        span { class: "tag tag-success", "Meta" }
+                    } else {
+                        span { class: "tag", "Yours" }
+                        button {
+                            class: "btn btn-sm",
+                            onclick: move |_| on_pick.call(BuildPicks::default()),
+                            "Use Meta"
+                        }
                     }
                 }
             }
@@ -332,7 +370,7 @@ fn gear_select(kit: &KitBuild, slot: GearSlot, index: usize, on_pick: EventHandl
             key: "{label}-{index}",
             title: label,
             onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
-            option { value: "", selected: current.is_none(), "Other {label}" }
+            option { value: "", selected: current.is_none(), "Other" }
             for (id, name) in options {
                 option { key: "{id}", value: "{id}", selected: current.as_ref() == Some(&id), "{name}" }
             }

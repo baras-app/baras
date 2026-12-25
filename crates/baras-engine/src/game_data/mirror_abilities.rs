@@ -17,4 +17,12 @@ pub struct MirrorAbility {
     pub is_imperial: bool,
 }
 
+/// The ability or effect as that faction has it
+pub fn on_side(id: u64, is_republic: bool) -> u64 {
+    MIRROR_ABILITIES
+        .get(&(id as i64))
+        .filter(|m| m.is_imperial == is_republic)
+        .map_or(id, |m| m.mirror_id as u64)
+}
+
 include!(concat!(env!("OUT_DIR"), "/mirror_abilities.rs"));

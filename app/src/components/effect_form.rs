@@ -8,6 +8,7 @@ use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
 use crate::components::editor_common::{ItemActions, PreviewButton, preview_audio, use_item_draft};
 use crate::components::editor_drawer::EditorDrawer;
+use crate::components::mirror_names::on_side;
 use crate::types::{AlertTrigger, DisplayTarget, EffectListItem};
 
 #[component]
@@ -40,11 +41,13 @@ pub(crate) fn EffectEditForm(
     // A changed length of a built-in is the player's own once saved
     let is_own_duration =
         effect.is_bundled && (effect.is_duration_from_player || draft.read().duration_secs != effect.duration_secs);
+    let is_republic = kit.is_republic;
+    let name = effect.name_for(is_republic);
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
-            DisplayCard { draft }
+            DisplayCard { draft, is_republic }
             AlertCard { draft }
-            BasicsCard { draft }
+            BasicsCard { draft, is_republic }
             details { class: "kit-advanced", open: is_draft,
                 summary { class: "collapsible-summary", "Advanced" }
                 div { class: "edit-grid form-grid-2",
@@ -71,7 +74,7 @@ pub(crate) fn EffectEditForm(
 
     rsx! {
         EditorDrawer {
-            title: if effect.name.is_empty() { "New effect".to_string() } else { effect.name.clone() },
+            title: if name.is_empty() { "New effect".to_string() } else { name.to_string() },
             dirty: has_changes(),
             on_close: on_close,
             actions: rsx! {
@@ -94,7 +97,7 @@ pub(crate) fn EffectEditForm(
                         }
                     }),
                     PreviewButton {
-                        request: preview_request(&draft()),
+                        request: preview_request(&draft(), is_republic),
                     }
                 }
             },
@@ -103,7 +106,7 @@ pub(crate) fn EffectEditForm(
     }
 }
 
-fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
+fn preview_request(effect: &EffectListItem, is_republic: bool) -> OverlayPreviewRequest {
     let mut targets = Vec::new();
     if !effect.is_alert {
         targets.extend(effect.display_targets.iter().filter_map(|t| match t {
@@ -122,7 +125,10 @@ fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
         targets.push(PreviewTarget::Alerts);
     }
     OverlayPreviewRequest {
-        text: effect.display_text.clone().unwrap_or_else(|| effect.name.clone()),
+        text: effect
+            .display_text
+            .clone()
+            .unwrap_or_else(|| effect.name_for(is_republic).to_string()),
         alert_text: effect.alert_text.clone(),
         alert_timing: match effect.alert_on {
             _ if effect.is_alert => PreviewAlertTiming::Start,
@@ -132,7 +138,7 @@ fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
         },
         duration_secs: effect.duration_secs.unwrap_or(0.0),
         color: effect.color.unwrap_or([128, 128, 128, 255]),
-        icon_ability_id: effect_icon_id(effect.icon_ability_id, &effect.trigger),
+        icon_ability_id: effect_icon_id(effect.icon_ability_id, &effect.trigger).map(|id| on_side(id, is_republic)),
         show_icon: effect.show_icon,
         display_source: effect.display_source,
         show_target: effect.show_target,

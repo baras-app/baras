@@ -14,6 +14,10 @@ pub struct EffectDefinition {
 
     pub name: String,
 
+    /// The name on the Republic side of a mirror pair; `name` is the Imperial one then
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirror_name: Option<String>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_text: Option<String>,
 
@@ -201,6 +205,10 @@ pub struct EffectDefinition {
     pub modifiers: Vec<EffectModifier>,
 }
 
+pub(crate) fn side_name<'a>(name: &'a str, mirror_name: Option<&'a str>, is_republic: bool) -> &'a str {
+    mirror_name.filter(|_| is_republic).unwrap_or(name)
+}
+
 impl EffectDefinition {
     pub fn effective_color(&self) -> [u8; 4] {
         self.color.unwrap_or(DEFAULT_EFFECT_COLOR)
@@ -210,8 +218,12 @@ impl EffectDefinition {
         self.display_targets.contains(&target)
     }
 
-    pub fn display_text(&self) -> &str {
-        self.display_text.as_deref().unwrap_or(&self.name)
+    pub fn name_for(&self, is_republic: bool) -> &str {
+        side_name(&self.name, self.mirror_name.as_deref(), is_republic)
+    }
+
+    pub fn display_text_for(&self, is_republic: bool) -> &str {
+        (self.display_text.as_deref()).unwrap_or_else(|| self.name_for(is_republic))
     }
 
     pub fn is_effect_applied_trigger(&self) -> bool {

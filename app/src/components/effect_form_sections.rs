@@ -10,6 +10,7 @@ use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
     CheckField, Field, Help, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
 };
+use crate::components::mirror_names::on_side;
 use crate::types::{DisplayTarget, EffectListItem};
 use crate::utils::{color_to_hex, parse_hex_color};
 
@@ -43,11 +44,11 @@ fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>) -> Element {
+pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
-            TextField { label: "Name", value: d.name.clone(), on_input: move |v| draft.write().name = v }
+            TextField { label: "Name", value: d.name_for(is_republic).to_string(), on_input: move |v| draft.write().rename(v, is_republic) }
             NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
             CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
         }
@@ -121,10 +122,11 @@ fn ShowCheck(
 
 /// An instant alert shows on no overlay: only its color and icon apply
 #[component]
-pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
+pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>, is_republic: bool) -> Element {
     let d = draft.read().clone();
     let color_hex = color_to_hex(&d.color.unwrap_or([128, 128, 128, 255]));
-    let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
+    let icon = effect_icon_id(d.icon_ability_id, &d.trigger);
+    let (icon_preview_url, icon_loaded) = use_icon_url(icon.map(|id| on_side(id, is_republic)));
     let targets = d.display_targets.clone();
     let on_effects = !d.is_alert && on_effects_overlay(&targets);
     let cooldown = !d.is_alert && on_cooldowns(&targets);
@@ -147,7 +149,7 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                 Field { label: "Display Text", help: DISPLAY_TEXT_HELP,
                     input {
                         r#type: "text",
-                        placeholder: "{d.name}",
+                        placeholder: "{d.name_for(is_republic)}",
                         value: "{d.display_text.clone().unwrap_or_default()}",
                         oninput: move |e| {
                             let v = e.value();

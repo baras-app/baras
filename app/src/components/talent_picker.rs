@@ -45,12 +45,17 @@ pub(crate) fn TalentPicker(
     on_close: EventHandler<()>,
 ) -> Element {
     let Some(tree) = &kit.tree else { return rsx! {} };
+    let name = kit.discipline.map_or("", |d| d.name());
     let levels: BTreeSet<u8> = tree.talents.iter().map(|t| t.level).collect();
-    let at = |level: u8, column: u8| tree.talents.iter().find(|t| t.level == level && t.column == column);
+    let at = |level: u8, column: u8| {
+        tree.talents
+            .iter()
+            .find(|t| t.level == level && t.face(kit.is_republic).column == column)
+    };
 
     rsx! {
         Modal {
-            title: "{tree.discipline.name()} Talents",
+            title: "{name} Talents",
             class: "kit-talents",
             close_button: true,
             on_close,
@@ -82,16 +87,17 @@ fn talent_button(
     effects: &[EffectListItem],
     on_pick: EventHandler<BuildPicks>,
 ) -> Element {
+    let face = talent.face(kit.is_republic);
     let is_picked = kit.is_picked(&talent.id);
     let picks = kit.picks_with(talent);
     let changed: Vec<&str> = (effects.iter())
         .filter(|e| is_changed_by(e, &talent.id))
-        .map(|e| e.name.as_str())
+        .map(|e| e.name_for(kit.is_republic))
         .collect();
     let title = if changed.is_empty() {
-        talent.description.clone()
+        face.description.clone()
     } else {
-        format!("{}\n\nChanges {}", talent.description, changed.join(", "))
+        format!("{}\n\nChanges {}", face.description, changed.join(", "))
     };
     rsx! {
         button {
@@ -99,8 +105,8 @@ fn talent_button(
             title,
             "aria-pressed": "{is_picked}",
             onclick: move |_| if !is_picked { on_pick.call(picks.clone()) },
-            TalentIcon { icon: talent.icon.clone(), size: 28 }
-            span { "{talent.name}" }
+            TalentIcon { icon: face.icon.clone(), size: 28 }
+            span { "{face.name}" }
             if !changed.is_empty() {
                 span { class: "kit-mark" }
             }

@@ -61,6 +61,7 @@ pub(super) fn effects_data(
     target: DisplayTarget,
 ) -> Option<EffectsData> {
     let uptime_defs = engine.uptime_effects(target);
+    let is_republic = engine.is_republic();
     if !engine.has_active_effects() && uptime_defs.is_empty() {
         return None;
     }
@@ -78,8 +79,8 @@ pub(super) fn effects_data(
             .unwrap_or_else(|| EffectEntry {
                 effect_id: icon_id,
                 icon_ability_id: icon_id,
-                name: def.name.clone(),
-                display_text: def.display_text().to_string(),
+                name: def.name_for(is_republic).to_string(),
+                display_text: def.display_text_for(is_republic).to_string(),
                 remaining_secs: 0.0,
                 total_secs: 0.0,
                 color: def.effective_color(),

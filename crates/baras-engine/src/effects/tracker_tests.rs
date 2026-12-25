@@ -39,6 +39,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
     EffectDefinition {
         id: id.to_string(),
         name: name.to_string(),
+        mirror_name: None,
         display_text: None,
         note: None,
         enabled: true,

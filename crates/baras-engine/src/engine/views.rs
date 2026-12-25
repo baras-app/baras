@@ -27,6 +27,10 @@ impl Engine {
         self.effects.as_ref()
     }
 
+    pub fn is_republic(&self) -> bool {
+        self.effects.as_ref().is_some_and(EffectTracker::is_local_republic)
+    }
+
     /// Effects to show on `target` even while they are off, each with the icon it had last
     pub fn uptime_effects(&self, target: DisplayTarget) -> Vec<(&EffectDefinition, u64)> {
         let Some(effects) = &self.effects else {

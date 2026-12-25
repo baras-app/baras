@@ -5,36 +5,6 @@
 version = 3
 
 [[effect]]
-id = "adrenaline_rush_cd"
-name = "Adrenaline Rush Cooldown"
-display_text = "Adrenaline Rush"
-display_target = "cooldowns"
-trigger = { type = "effect_removed", effects = [
-  801251918872844,
-], source = "local_player", target = "any" }
-disciplines = ["Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
-modifiers = [
-  { adjust_duration_secs = -6.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["Plasmatech", "Pyrotech"] }] },
-]
-duration_secs = 180.0
-is_affected_by_alacrity = false
-cooldown_ready_secs = 10
-color = [252, 186, 3, 255]
-
-[[effect]]
-id = "adrenaline_rush_buff"
-name = "Adrenaline Rush"
-enabled = false
-display_targets = ["effects_a"]
-trigger = { type = "effect_applied", effects = [
-  801251918872844,
-], source = "local_player", target = "any" }
-disciplines = ["Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
-duration_secs = 60.0
-is_affected_by_alacrity = false
-color = [252, 186, 3, 255]
-
-[[effect]]
 id = "battle_readiness_cd"
 name = "Battle Readiness Cooldown"
 display_text = "Battle Readiness"
@@ -93,12 +63,14 @@ color = [235, 64, 52, 255]
 [[effect]]
 id = "energy_shield_cd"
 name = "Energy Shield Cooldown"
-display_text = "Energy Shield"
+mirror_name = "Reactive Shield Cooldown"
+display_text = "{effect}"
 display_target = "cooldowns"
 trigger = { type = "effect_applied", effects = [
   814218425139459,
+  801329228284194,
 ], source = "local_player", target = "any" }
-disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech"]
+disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 modifiers = [
   { adjust_duration_secs = -3.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
 ]
@@ -110,10 +82,12 @@ color = [3, 207, 252, 255]
 [[effect]]
 id = "energy_shield_buff"
 name = "Energy Shield"
+mirror_name = "Reactive Shield"
 enabled = false
 display_targets = ["effects_a"]
 trigger = { type = "effect_applied", effects = [
   814218425139459,
+  801329228284194,
 ], source = "local_player", target = "any" }
 duration_secs = 12.0
 is_affected_by_alacrity = false
@@ -232,12 +206,14 @@ color = [87, 29, 94, 255]
 [[effect]]
 id = "kolto_overload_cd"
 name = "Kolto Overload Cooldown"
-display_text = "Kolto Overload"
+mirror_name = "Adrenaline Rush Cooldown"
+display_text = "{ability}"
 display_target = "cooldowns"
 trigger = { type = "effect_removed", effects = [
   2264285283615002,
+  801251918872844,
 ], source = "local_player", target = "any" }
-disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech"]
+disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 modifiers = [
   { adjust_duration_secs = -6.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["Plasmatech", "Pyrotech"] }] },
 ]
@@ -249,12 +225,14 @@ color = [252, 186, 3, 255]
 [[effect]]
 id = "kolto_overload_buff"
 name = "Kolto Overload"
+mirror_name = "Adrenaline Rush"
 enabled = false
 display_targets = ["effects_a"]
 trigger = { type = "effect_applied", effects = [
   2264285283615002,
+  801251918872844,
 ], source = "local_player", target = "any" }
-disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech"]
+disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "AdvancedPrototype", "Pyrotech", "ShieldTech", "Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 color = [252, 186, 3, 255]
@@ -317,37 +295,6 @@ disciplines = ["AdvancedPrototype", "Tactics"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [235, 207, 52, 255]
-
-[[effect]]
-id = "reactive_shield_cd"
-name = "Reactive Shield Cooldown"
-display_text = "Reactive Shield"
-display_target = "cooldowns"
-trigger = { type = "effect_applied", effects = [
-  801329228284194,
-], source = "local_player", target = "any" }
-disciplines = ["Gunnery", "AssaultSpecialist", "CombatMedic", "Tactics", "Plasmatech", "ShieldSpecialist"]
-modifiers = [
-  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
-]
-duration_secs = 120.0
-is_affected_by_alacrity = false
-cooldown_ready_secs = 10
-color = [89, 106, 117, 255]
-
-[[effect]]
-id = "reactive_shield_buff"
-name = "Reactive Shield"
-enabled = false
-display_targets = ["effects_a"]
-trigger = { type = "effect_applied", effects = [
-  801329228284194,
-], source = "local_player", target = "any" }
-duration_secs = 12.0
-is_affected_by_alacrity = false
-color = [89, 106, 117, 255]
-# Vanguard's 15 s version is energy_shield_pt_buff (powertech_vanguard.toml)
-disciplines = ["Arsenal", "InnovativeOrdnance", "Bodyguard", "Gunnery", "AssaultSpecialist", "CombatMedic"]
 
 [[effect]]
 id = "resilience_cd"

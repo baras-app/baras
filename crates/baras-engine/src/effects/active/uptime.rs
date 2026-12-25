@@ -1,4 +1,5 @@
 use crate::effects::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
+use crate::game_data::on_side;
 
 impl EffectTracker {
     /// Cheap check before full iteration
@@ -66,6 +67,10 @@ impl EffectTracker {
         self.uptime_last_icons
             .get(&def.id)
             .copied()
-            .unwrap_or_else(|| def.uptime_icon_id())
+            .unwrap_or_else(|| on_side(def.uptime_icon_id(), self.is_local_republic()))
+    }
+
+    pub fn is_local_republic(&self) -> bool {
+        self.players.local_discipline.is_some_and(|d| d.is_republic())
     }
 }

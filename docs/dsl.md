@@ -615,6 +615,9 @@ color = [38, 181, 81, 255]
 
 `id`, `name` and `trigger` are required.
 
+**Mirror classes.** One effect covers both factions: put the ids of both in the trigger. `name` is the Imperial name then and
+`mirror_name` the Republic one. The app shows the one of the caster's side, and swaps the icon with it.
+
 **Trigger.** One of `effect_applied`, `effect_removed`, `ability_cast`, `damage_taken` or `healing_taken`. Nothing else works
 here, `any_of` included. List several ids in one trigger instead. An empty list never fires, for `damage_taken` too.
 

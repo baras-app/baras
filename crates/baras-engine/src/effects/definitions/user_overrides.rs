@@ -337,6 +337,16 @@ const MERGED: [(&str, &str); 3] = [
     ("serrated_bolt", "serrated_bolt_continuous_fire"),
 ];
 
+/// Republic effects of version 2 that share an entry with their Imperial mirror since
+const MIRRORED: [(&str, &str); 6] = [
+    ("plasmatize", "scorch"),
+    ("gut", "retractable_blade"),
+    ("reactive_shield_cd", "energy_shield_cd"),
+    ("reactive_shield_buff", "energy_shield_buff"),
+    ("adrenaline_rush_cd", "kolto_overload_cd"),
+    ("adrenaline_rush_buff", "kolto_overload_buff"),
+];
+
 /// What the entries of an old file change. An id only we have now is taken as it is
 fn shipped_then(bundled: &DefinitionSet) -> DefinitionSet {
     let mut set = bundled.clone();
@@ -355,6 +365,7 @@ fn split_overrides(entries: Vec<Table>, shipped: &DefinitionSet, bundled: &Defin
         .chain(entries.iter().filter_map(entry_id))
         .map(str::to_string)
         .collect();
+    let (pairs, entries) = split_pairs(entries, shipped, bundled, &mut ids);
     let merged_away = merged_away(&entries, shipped, bundled);
     // Of several entries with one id only the last counts
     let mut last: HashMap<String, usize> = HashMap::new();
@@ -366,7 +377,7 @@ fn split_overrides(entries: Vec<Table>, shipped: &DefinitionSet, bundled: &Defin
         }
     }
 
-    let mut out = Vec::with_capacity(entries.len());
+    let mut out = pairs;
     for (i, entry) in entries.into_iter().enumerate() {
         let counts = entry_id(&entry).is_some_and(|id| last.get(id) == Some(&i));
         let split = if counts {
@@ -385,6 +396,50 @@ fn split_overrides(entries: Vec<Table>, shipped: &DefinitionSet, bundled: &Defin
         out.extend(to_table(&effect));
     }
     out
+}
+
+/// What the player did to one half of a mirror pair does not reach the other: unless both halves have the same switches
+/// and nothing else, each lives on as an effect of their own. Also returns the entries of no pair
+fn split_pairs(
+    entries: Vec<Table>,
+    shipped: &DefinitionSet,
+    bundled: &DefinitionSet,
+    ids: &mut HashSet<String>,
+) -> (Vec<Table>, Vec<Table>) {
+    let before = UserEffects::from_entries(entries.clone()).apply(shipped);
+    let (mut out, mut rest) = (Vec::new(), entries);
+    for (republic, imperial) in MIRRORED {
+        let is_half = |entry: &Table| entry_id(entry).is_some_and(|id| id == republic || id == imperial);
+        let mut changed = rest.iter().filter(|entry| is_half(entry)).peekable();
+        if changed.peek().is_none() || !changed.all(|entry| resolve_entry(entry, shipped).is_ok()) {
+            continue;
+        }
+        let (Some(now), None) = (bundled.get(imperial), bundled.get(republic)) else {
+            continue;
+        };
+        let halves: Vec<(&EffectDefinition, bool)> = [imperial, republic]
+            .into_iter()
+            .filter_map(|id| Some((before.get(id)?, eq_ignoring_toggles(before.get(id)?, shipped.get(id)?))))
+            .collect();
+        let [(ours, ours_same), (theirs, theirs_same)] = halves.as_slice() else {
+            continue;
+        };
+        let same_switches = (ours.enabled, ours.audio.enabled) == (theirs.enabled, theirs.audio.enabled);
+        let pair = if *ours_same && *theirs_same && same_switches {
+            let mut whole = now.clone();
+            whole.enabled = ours.enabled;
+            whole.audio.enabled = ours.audio.enabled;
+            diff(&whole, now).into_iter().collect()
+        } else {
+            let kept = halves.iter().filter(|(effect, is_same)| effect.enabled || !is_same);
+            let copies: Option<Vec<Table>> = kept.map(|(effect, _)| own_copy(effect, bundled, ids)).collect();
+            let Some(copies) = copies else { continue };
+            [switched_off(imperial)].into_iter().chain(copies).collect::<Vec<_>>()
+        };
+        out.extend(pair);
+        rest.retain(|entry| !is_half(entry));
+    }
+    (out, rest)
 }
 
 /// Effects that were on with the one they are part of now switched off: without them the player would lose a bar.
@@ -408,7 +463,7 @@ fn split_override(
 ) -> Option<Vec<Table>> {
     let before = shipped.get(entry_id(entry)?)?;
     let is_own = overridden(entry, shipped).is_none();
-    let mut effect = resolve_entry(entry, shipped).ok()?;
+    let effect = resolve_entry(entry, shipped).ok()?;
     let now = bundled.get(&before.id);
     if is_own && now.is_none() {
         return None;
@@ -422,28 +477,37 @@ fn split_override(
         }
     }
 
-    if effect.is_duration_from_player {
-        effect.modifiers.retain(|m| m.trigger.is_some());
+    let copy = own_copy(&effect, bundled, ids)?;
+    let off = now.map(|now| switched_off(&now.id));
+    Some(off.into_iter().chain([copy]).collect())
+}
+
+/// The effect under an id of its own
+fn own_copy(effect: &EffectDefinition, bundled: &DefinitionSet, ids: &mut HashSet<String>) -> Option<Table> {
+    let mut own = effect.clone();
+    if own.is_duration_from_player {
+        own.modifiers.retain(|m| m.trigger.is_some());
     }
-    effect.id = free_id(&before.id, ids);
-    let copy = to_table(&effect)?;
+    own.id = free_id(&effect.id, ids);
+    let copy = to_table(&own)?;
     let is_whole = resolve_entry(&copy, bundled).is_ok_and(|read| to_table(&read).as_ref() == Some(&copy));
     if !is_whole {
         tracing::warn!(
-            id = before.id,
+            id = effect.id,
             "A changed effect could not be copied and is kept as it is"
         );
         return None;
     }
-    ids.insert(effect.id);
-    let off = now.map(|now| {
-        Table::from_iter([
-            ("id".to_string(), Value::String(now.id.clone())),
-            ("enabled".to_string(), Value::Boolean(false)),
-            (RESET_KEY.to_string(), Value::Array(Vec::new())),
-        ])
-    });
-    Some(off.into_iter().chain([copy]).collect())
+    ids.insert(own.id);
+    Some(copy)
+}
+
+fn switched_off(id: &str) -> Table {
+    Table::from_iter([
+        ("id".to_string(), Value::String(id.to_string())),
+        ("enabled".to_string(), Value::Boolean(false)),
+        (RESET_KEY.to_string(), Value::Array(Vec::new())),
+    ])
 }
 
 fn free_id(id: &str, taken: &HashSet<String>) -> String {

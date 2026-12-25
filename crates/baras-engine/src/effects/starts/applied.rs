@@ -91,7 +91,7 @@ impl EffectTracker {
                     if existing.is_removed() && !self.timing.may_start(key, def, timestamp) {
                         continue;
                     }
-                    existing.move_to(target.into(), def.display_text());
+                    existing.move_to(target.into(), def);
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(

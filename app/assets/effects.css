@@ -31,9 +31,20 @@
 .kit-build {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.kit-field > .form-label {
+  text-align: left;
+}
+
+.kit-field-controls {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  min-height: 30px;
 }
 
 /* Wins over the form selects of the panel, which fill their row */

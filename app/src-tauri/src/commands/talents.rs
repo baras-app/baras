@@ -9,7 +9,7 @@ use crate::state::MutexExt;
 #[tauri::command]
 pub async fn get_talent_tree(app_handle: AppHandle, discipline: Discipline) -> Option<TalentTree> {
     (talent_trees(&app_handle).iter())
-        .find(|tree| tree.discipline == discipline)
+        .find(|tree| tree.discipline == discipline.imperial())
         .cloned()
 }
 

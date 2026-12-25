@@ -55,10 +55,13 @@ fn read_talent_trees(dir: &Path) -> Vec<TalentTree> {
 
 /// Of every discipline with a tree: what the player picked, else the build we ship
 pub(crate) fn picked_talents(trees: &[TalentTree], picks: &TalentPicks) -> Talents {
-    trees
-        .iter()
-        .map(|tree| (tree.discipline, tree.resolve(&picks.get(tree.discipline))))
-        .collect()
+    let mut talents = Talents::default();
+    for tree in trees {
+        let picked = tree.resolve(&picks.get(tree.discipline));
+        talents.insert(tree.discipline.mirror(), picked.clone());
+        talents.insert(tree.discipline, picked);
+    }
+    talents
 }
 
 /// In the config dir after the timer preference migration changed something, until the notice shows
