@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use clap::{ArgGroup, Parser, Subcommand};
 
 #[derive(Parser, Debug)]
-#[command(name = "baras-validate")]
+#[command(name = "xtask")]
 #[command(about = "Replay combat logs for effect timelines and boss map pages")]
 #[command(version)]
 #[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
