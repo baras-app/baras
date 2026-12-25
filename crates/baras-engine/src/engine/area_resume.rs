@@ -56,6 +56,22 @@ impl AreaResume {
         &self.previous
     }
 
+    /// For a finished log, read whole: the lines it never got, dated like its first one. None when it has its own area
+    /// entry, or nothing before that proves the player still was there.
+    pub fn entry_before(mut self, events: &[CombatEvent]) -> Option<[CombatEvent; 2]> {
+        let first = events.first()?;
+        let entry = events
+            .iter()
+            .take_while(|event| event.effect.type_id != effect_type_id::AREAENTERED)
+            .find_map(|event| self.entry_events(event))?
+            .ok()?;
+        Some(entry.map(|line| CombatEvent {
+            line_number: first.line_number,
+            timestamp: first.timestamp,
+            ..line
+        }))
+    }
+
     /// Once the remembered player showed and `event` involves an NPC of the remembered area (any event when the
     /// area showed no NPC). `Err` when an NPC proves it is another place, or too much time has passed.
     pub fn entry_events(&mut self, event: &CombatEvent) -> Option<Result<[CombatEvent; 2], ()>> {
