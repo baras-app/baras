@@ -1,19 +1,15 @@
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 
-use baras_core::boss::{
-    AreaType, BossEncounterDefinition, BossTimerDefinition, BossWithPath, ChallengeDefinition, CounterDefinition,
-    EncounterItem, EncounterItemKind, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config,
-    load_bosses_for_edit, load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy,
-    load_bosses_with_paths, merge_boss_definition, opted_out_edit_target, save_bosses_to_file,
-    save_bosses_to_file_with_area,
+use baras_engine::dsl::{
+    AreaConfig, AreaEditor, AreaIndex, AreaIndexEntry, BossConfig, EditError, Layers, build_area_index, slugify,
 };
-use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
-use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
+use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
+use baras_engine::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 use baras_types::{
-    AreaListItem, BossEditItem, BossWithPathResponse, ExportResult, ImportBossPreview, ImportItemDiff, ImportPreview,
-    NewAreaRequest,
+    AreaListItem, AreaType, BossEditItem, BossEncounterDefinition, BossTimerDefinition, BossWithPathResponse,
+    CounterDefinition, EncounterItem, EncounterItemKind, ExportResult, ImportBossPreview, ImportItemDiff,
+    ImportPreview, NewAreaRequest, PhaseDefinition,
 };
 
 use crate::paths::bundled_encounters_dir;
@@ -25,12 +21,37 @@ use tracing::debug;
 // Core Types
 // ═══════════════════════════════════════════════════════════════════════════════
 
-fn boss_response(bwp: BossWithPath) -> BossWithPathResponse {
-    BossWithPathResponse {
-        boss: bwp.boss,
-        file_path: bwp.file_path.to_string_lossy().to_string(),
-        category: bwp.category,
-        ..Default::default()
+/// An area with everything in it, ours and the player's
+pub(super) struct LoadedArea {
+    entry: AreaIndexEntry,
+    own_dir: PathBuf,
+    pub(super) bosses: Vec<BossEncounterDefinition>,
+    category: String,
+}
+
+impl LoadedArea {
+    pub(super) fn boss(&self, boss_id: &str) -> Result<&BossEncounterDefinition, String> {
+        let boss = self.bosses.iter().find(|b| b.id == boss_id);
+        boss.ok_or_else(|| format!("Boss '{boss_id}' not found"))
+    }
+
+    pub(super) fn bundled(&self) -> Vec<BossEncounterDefinition> {
+        Layers::read(&self.entry.files).bosses
+    }
+
+    fn is_bundled(&self) -> bool {
+        !self.entry.files.is_empty()
+    }
+
+    /// What the player saves, into their own files
+    fn edit<T>(&self, change: impl FnOnce(AreaEditor) -> Result<T, EditError>) -> Result<T, String> {
+        change(AreaEditor::new(&self.entry, &self.own_dir)).map_err(|e| {
+            let text = e.to_string();
+            let mut letters = text.chars();
+            letters
+                .next()
+                .map_or(String::new(), |c| c.to_uppercase().chain(letters).collect())
+        })
     }
 }
 
@@ -46,132 +67,49 @@ pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
+fn area_index(app_handle: &AppHandle) -> Result<AreaIndex, String> {
     let bundled_dir = bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
-    let user_dir = ensure_user_dir()?;
-
-    let mut results = load_bosses_with_paths(&bundled_dir)?;
-
-    // Pass 1: merge custom overlays into bundled bosses, remembering each overlay's bundled path + category
-    let mut custom_overlay_sources: Vec<(PathBuf, PathBuf, String)> = Vec::new(); // (custom_path, bundled_path, category)
-    let mut seen_custom_files = std::collections::HashSet::new();
-
-    for bwp in &mut results {
-        if let Some(custom_path) = find_custom_file(&bwp.file_path, &user_dir) {
-            if seen_custom_files.insert(custom_path.clone()) {
-                custom_overlay_sources.push((custom_path.clone(), bwp.file_path.clone(), bwp.category.clone()));
-            }
-
-            if let Ok(custom_bosses) = load_bosses_from_file(&custom_path) {
-                for custom in custom_bosses {
-                    if custom.id == bwp.boss.id {
-                        merge_boss_definition(&mut bwp.boss, custom);
-                    }
-                }
-            }
-        }
-    }
-
-    // Pass 2: custom-only bosses keep the bundled file_path so saves route back to _custom.toml
-    let bundled_ids: std::collections::HashSet<String> = results.iter().map(|b| b.boss.id.clone()).collect();
-
-    for (custom_path, bundled_path, category) in &custom_overlay_sources {
-        if let Ok(custom_bosses) = load_bosses_from_file(custom_path) {
-            for boss in custom_bosses {
-                if !bundled_ids.contains(&boss.id) {
-                    results.push(BossWithPath {
-                        boss,
-                        file_path: bundled_path.clone(),
-                        category: category.clone(),
-                    });
-                }
-            }
-        }
-    }
-
-    if user_dir.exists() {
-        for bwp in load_bosses_with_paths(&user_dir)? {
-            let filename = bwp.file_path.file_name().unwrap_or_default().to_string_lossy();
-            if filename.ends_with("_custom.toml") {
-                continue;
-            }
-            if let Ok(rel) = bwp.file_path.strip_prefix(&user_dir)
-                && bundled_dir.join(rel).exists()
-            {
-                continue;
-            }
-            results.push(bwp);
-        }
-    }
-
-    Ok(results)
+    build_area_index(&bundled_dir, Some(&ensure_user_dir()?))
+        .map_err(|e| format!("Failed to read the definitions: {e}"))
 }
 
-/// Dynamic boss timers are off: the editor shows and edits the bosses as they were before them
-pub(super) fn opted_out(service: &ServiceHandle) -> bool {
-    !service.shared.dynamic_timers.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-/// The custom file an edit to `boss_id` is saved in, None for a user file. Opted out, edits to a
-/// reworked boss go to its legacy custom file so they never land on the new timers
-fn custom_target(file_path: &Path, app_handle: &AppHandle, boss_id: &str, legacy: bool) -> Option<PathBuf> {
-    let custom = get_custom_path_if_bundled(file_path, app_handle)?;
-    Some(match legacy {
-        true => opted_out_edit_target(file_path, custom, boss_id),
-        false => custom,
+fn load_area(entry: AreaIndexEntry) -> Result<LoadedArea, String> {
+    let layers = Layers::read(entry.all_files());
+    let area_type = layers.area.map(|a| a.area_type).unwrap_or(AreaType::OpenWorld);
+    Ok(LoadedArea {
+        entry,
+        own_dir: ensure_user_dir()?,
+        bosses: layers.bosses,
+        category: area_type.to_category().to_string(),
     })
 }
 
-fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Option<PathBuf> {
-    let bundled_dir = bundled_encounters_dir(app_handle)?;
-    let user_dir = user_encounters_dir()?;
-
-    let canonical_file = file_path.canonicalize().unwrap_or_else(|_| file_path.to_path_buf());
-    let canonical_bundled = bundled_dir.canonicalize().unwrap_or_else(|_| bundled_dir.clone());
-
-    if canonical_file.starts_with(&canonical_bundled) {
-        let relative = file_path.strip_prefix(&bundled_dir).ok()?;
-        let stem = file_path.file_stem()?.to_string_lossy();
-        let custom_name = format!("{}_custom.toml", stem);
-        let custom_path = if let Some(parent) = relative.parent() {
-            user_dir.join(parent).join(custom_name)
-        } else {
-            user_dir.join(custom_name)
-        };
-        Some(custom_path)
-    } else {
-        None
-    }
+/// `file_path` is the area's as in the area list
+pub(super) fn area_at(app_handle: &AppHandle, file_path: &str) -> Result<LoadedArea, String> {
+    let entry = area_index(app_handle)?
+        .into_values()
+        .find(|area| area.path() == Path::new(file_path))
+        .ok_or_else(|| format!("Area file not found: {file_path}"))?;
+    load_area(entry)
 }
 
 /// All 3 roles → None (no preference override)
-fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_core::game_data::Role>> {
+fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_types::Role>> {
     let parsed: Vec<_> = roles.iter().filter_map(|s| s.parse().ok()).collect();
     (parsed.len() < 3).then_some(parsed)
 }
 
 fn generate_dsl_id(boss_id: &str, name: &str) -> String {
-    format!("{}_{}", boss_id, baras_core::dsl::slugify(name))
+    format!("{}_{}", boss_id, slugify(name))
 }
 
 /// Refuse a timer edit that would let a dynamic timer (one with a Follow ability) feed other timers:
-/// the loader rejects such a file, which would hide every edit in it
-fn ensure_dynamic_timers_valid(
-    file_path: &Path,
-    boss_id: &str,
-    item: &EncounterItem,
-    legacy: bool,
-) -> Result<(), String> {
+/// the timer manager would make it a fixed one
+fn ensure_dynamic_timers_valid(boss: &BossEncounterDefinition, item: &EncounterItem) -> Result<(), String> {
     let EncounterItem::Timer(timer) = item else {
         return Ok(());
     };
-    let user_dir = user_encounters_dir();
-    let Some(mut boss) = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?
-        .into_iter()
-        .find(|b| b.id == boss_id)
-    else {
-        return Ok(());
-    };
+    let mut boss = boss.clone();
     match boss.timers.iter_mut().find(|t| t.id == timer.id) {
         Some(existing) => *existing = timer.clone(),
         None => boss.timers.push(timer.clone()),
@@ -184,160 +122,29 @@ fn ensure_dynamic_timers_valid(
     }
 }
 
-/// `legacy`: show the bosses as before dynamic boss timers (user opted out)
-pub(super) fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
-    let user_dir = user_encounters_dir();
-    debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
-
-    let bosses = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?;
-    debug!(count = bosses.len(), "Loaded boss definitions");
-    for boss in &bosses {
-        debug!(
-            name = %boss.name,
-            id = %boss.id,
-            timer_count = boss.timers.len(),
-            "Boss loaded"
-        );
-    }
-
-    let category = load_area_config(file_path)
-        .ok()
-        .flatten()
-        .map(|a| a.area_type.to_category())
-        .unwrap_or(AreaType::OpenWorld.to_category())
-        .to_string();
-
-    Ok(bosses
-        .into_iter()
-        .map(|boss| BossWithPath {
-            boss,
-            file_path: file_path.to_path_buf(),
-            category: category.clone(),
-        })
-        .collect())
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Generic Item Operations
-// ═══════════════════════════════════════════════════════════════════════════════
-
-fn item_exists_in_custom(custom_path: &Path, boss_id: &str, kind: EncounterItemKind, item_id: &str) -> bool {
-    if !custom_path.exists() {
-        return false;
-    }
-
-    load_bosses_from_file(custom_path)
-        .ok()
-        .map(|bosses| bosses.iter().any(|b| b.id == boss_id && b.has_item(kind, item_id)))
-        .unwrap_or(false)
-}
-
-fn delete_item_from_custom(
-    custom_path: &Path,
-    boss_id: &str,
-    kind: EncounterItemKind,
-    item_id: &str,
-) -> Result<(), String> {
-    let mut bosses = load_bosses_for_edit(custom_path)?;
-
-    for boss in bosses.iter_mut().filter(|b| b.id == boss_id) {
-        boss.remove_item(kind, item_id);
-    }
-
-    // Drop the edited boss's entry once nothing is left in it; other entries are never touched
-    bosses.retain(|b| b.id != boss_id || !is_bare_boss_entry(b));
-
-    // The file goes only when this delete removed its last custom entry
-    if bosses.is_empty() {
-        std::fs::remove_file(custom_path).map_err(|e| format!("Failed to delete empty custom file: {}", e))?;
-    } else {
-        save_bosses_to_file(&bosses, custom_path)?;
-    }
-
-    Ok(())
-}
-
-/// Pref fields are reset to bundled values first so `_custom.toml` only stores real definition
-/// changes; an item byte-equal to bundled is removed instead.
-fn save_item_to_custom_file(
-    custom_path: &Path,
-    bundled_path: &Path,
-    boss_id: &str,
-    item: &EncounterItem,
-    legacy: bool,
-) -> Result<(), String> {
-    let bundled_boss = load_bosses_with_custom_legacy(bundled_path, None, legacy)
-        .ok()
-        .and_then(|bs| bs.into_iter().find(|b| b.id == boss_id));
-
-    let mut item_for_save = item.clone();
-    match &mut item_for_save {
-        EncounterItem::Timer(t) => match bundled_boss
-            .as_ref()
-            .and_then(|b| b.timers.iter().find(|x| x.id == t.id))
-        {
-            // cosmetic fields, enabled, audio on/off and roles are preferences
-            Some(b) => baras_core::timers::reset_cosmetic(t, b),
-            // Custom-only timer — roles still belong in prefs.
-            None => t.roles = vec![],
-        },
-        EncounterItem::Phase(p) => {
-            if let Some(b) = bundled_boss
-                .as_ref()
-                .and_then(|b| b.phases.iter().find(|x| x.id == p.id))
-            {
-                p.enabled = b.enabled;
-            }
-        }
-        EncounterItem::Counter(c) => {
-            if let Some(b) = bundled_boss
-                .as_ref()
-                .and_then(|b| b.counters.iter().find(|x| x.id == c.id))
-            {
-                c.enabled = b.enabled;
-            }
-        }
-        EncounterItem::Challenge(_) | EncounterItem::Entity(_) => {}
-    }
-
-    let matches_bundled = !matches!(item_for_save, EncounterItem::Entity(_))
-        && bundled_boss.as_ref().is_some_and(|b| b.contains_item(&item_for_save));
-    if matches_bundled {
-        let kind = item_for_save.kind();
-        if item_exists_in_custom(custom_path, boss_id, kind, item.id()) {
-            return delete_item_from_custom(custom_path, boss_id, kind, item.id());
-        }
-        return Ok(());
-    }
-
-    let mut bosses = load_bosses_for_edit(custom_path)?;
-
-    let mut temp = BossEncounterDefinition {
-        id: boss_id.to_string(),
-        ..Default::default()
-    };
-    temp.upsert_item(item_for_save);
-
-    if let Some(boss) = bosses.iter_mut().find(|b| b.id == boss_id) {
-        merge_boss_definition(boss, temp);
-    } else {
-        bosses.push(temp);
-    }
-
-    if let Some(parent) = custom_path.parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
-    save_bosses_to_file(&bosses, custom_path)
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // Timer Preferences
 // ═══════════════════════════════════════════════════════════════════════════════
 
-pub(super) fn load_timer_preferences() -> TimerPreferences {
-    timer_preferences_file()
-        .and_then(|p| TimerPreferences::load(&p).ok())
-        .unwrap_or_default()
+/// For edits: a file with a mistake refuses them instead of being replaced
+pub(super) fn load_timer_preferences() -> Result<TimerPreferences, String> {
+    let path = timer_preferences_file().ok_or("Could not determine preferences path")?;
+    TimerPreferences::load(&path).map_err(|e| {
+        let reason = std::error::Error::source(&e).map_or_else(|| e.to_string(), |source| source.to_string());
+        format!(
+            "{} could not be read, so BARAS leaves it as it is. Fix it, or delete it to start over. {}",
+            path.display(),
+            super::file_problems::without_quote(&reason)
+        )
+    })
+}
+
+/// To show timers: one mistake in the preferences must not hide them
+fn shown_timer_preferences() -> TimerPreferences {
+    load_timer_preferences().unwrap_or_else(|e| {
+        tracing::warn!("{e}");
+        TimerPreferences::default()
+    })
 }
 
 pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), String> {
@@ -348,26 +155,55 @@ pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), Str
 /// Prefs live in `timer_preferences.toml`, so they don't mark a timer modified
 fn timer_eq_ignoring_prefs(a: &BossTimerDefinition, b: &BossTimerDefinition) -> bool {
     let mut a_norm = a.clone();
-    baras_core::timers::reset_cosmetic(&mut a_norm, b);
+    baras_engine::timers::reset_cosmetic(&mut a_norm, b);
     a_norm == *b
 }
 
-/// The legacy version when opted out; none for the player's own files
-fn bundled_timer(
-    app_handle: &AppHandle,
-    file_path: &Path,
-    boss_id: &str,
-    timer_id: &str,
-    legacy: bool,
-) -> Option<BossTimerDefinition> {
-    get_custom_path_if_bundled(file_path, app_handle)?;
-    load_bosses_with_custom_legacy(file_path, None, legacy)
-        .ok()?
-        .into_iter()
-        .find(|b| b.id == boss_id)?
-        .timers
-        .into_iter()
-        .find(|t| t.id == timer_id)
+/// The preferences with this edit in them. None for items that have none
+fn preferences_after_edit(
+    boss: &BossEncounterDefinition,
+    bundled: Option<&BossEncounterDefinition>,
+    item_id: &str,
+    item: &EncounterItem,
+) -> Result<Option<TimerPreferences>, String> {
+    use super::timer_prefs_edit::{apply_timer_edit_prefs, switch};
+
+    if matches!(item, EncounterItem::Entity(_) | EncounterItem::Challenge(_)) {
+        return Ok(None);
+    }
+    let mut prefs = load_timer_preferences()?;
+    match item {
+        EncounterItem::Timer(t) => {
+            let key = boss_timer_key(&boss.area_name, &boss.name, &t.id);
+            // A definition with default roles needs an explicit "all roles" pref to widen it.
+            let has_default_roles = boss.timers.iter().any(|x| x.id == item_id && !x.roles.is_empty());
+            let roles_option = roles_from_strings(&t.roles).or_else(|| {
+                use baras_types::Role;
+                has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
+            });
+            prefs.update_roles(&key, roles_option);
+            let base = bundled.and_then(|b| b.timers.iter().find(|x| x.id == t.id));
+            apply_timer_edit_prefs(&mut prefs, &key, base, t);
+        }
+        EncounterItem::Phase(p) => {
+            let key = boss_phase_key(&boss.area_name, &boss.name, &p.id);
+            let base = bundled.and_then(|b| b.phases.iter().find(|x| x.id == p.id));
+            match switch(p.enabled, base.map(|b| b.enabled)) {
+                Some(enabled) => prefs.update_phase_enabled(&key, enabled),
+                None => _ = prefs.phases.remove(&key),
+            }
+        }
+        EncounterItem::Counter(c) => {
+            let key = boss_counter_key(&boss.area_name, &boss.name, &c.id);
+            let base = bundled.and_then(|b| b.counters.iter().find(|x| x.id == c.id));
+            match switch(c.enabled, base.map(|b| b.enabled)) {
+                Some(enabled) => prefs.update_counter_enabled(&key, enabled),
+                None => _ = prefs.counters.remove(&key),
+            }
+        }
+        EncounterItem::Entity(_) | EncounterItem::Challenge(_) => {}
+    }
+    Ok(Some(prefs))
 }
 
 fn phase_eq_ignoring_prefs(a: &PhaseDefinition, b: &PhaseDefinition) -> bool {
@@ -387,53 +223,22 @@ fn counter_eq_ignoring_prefs(a: &CounterDefinition, b: &CounterDefinition) -> bo
 // ═══════════════════════════════════════════════════════════════════════════════
 
 #[tauri::command]
-pub async fn fetch_area_bosses(
-    app_handle: AppHandle,
-    service: State<'_, ServiceHandle>,
-    file_path: String,
-) -> Result<Vec<BossWithPathResponse>, String> {
-    let path = PathBuf::from(&file_path);
+pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Result<Vec<BossWithPathResponse>, String> {
+    let area = area_at(&app_handle, &file_path)?;
+    debug!(count = area.bosses.len(), %file_path, "Loaded bosses for area");
+    let originals = area.bundled();
+    let category = area.category;
+    let mut bosses = area.bosses;
 
-    debug!(file_path = %file_path, path_exists = path.exists(), "fetch_area_bosses called");
-
-    if !path.exists() {
-        return Err(format!("File not found: {}", file_path));
-    }
-
-    let legacy = opted_out(&service);
-    let (bundled_timers, bundled_phases, bundled_counters, bundled_challenges): (
-        std::collections::HashMap<String, Vec<BossTimerDefinition>>,
-        std::collections::HashMap<String, Vec<PhaseDefinition>>,
-        std::collections::HashMap<String, Vec<CounterDefinition>>,
-        std::collections::HashMap<String, Vec<ChallengeDefinition>>,
-    ) = if get_custom_path_if_bundled(&path, &app_handle).is_some() {
-        let originals = load_bosses_with_custom_legacy(&path, None, legacy).unwrap_or_default();
-        let timers = originals.iter().map(|b| (b.id.clone(), b.timers.clone())).collect();
-        let phases = originals.iter().map(|b| (b.id.clone(), b.phases.clone())).collect();
-        let counters = originals.iter().map(|b| (b.id.clone(), b.counters.clone())).collect();
-        let challenges = originals.iter().map(|b| (b.id.clone(), b.challenges.clone())).collect();
-        (timers, phases, counters, challenges)
-    } else {
-        (
-            std::collections::HashMap::new(),
-            std::collections::HashMap::new(),
-            std::collections::HashMap::new(),
-            std::collections::HashMap::new(),
-        )
-    };
-
-    let mut bosses = load_file_with_custom(&path, legacy)?;
-    debug!(count = bosses.len(), "Loaded bosses for area");
-
-    let prefs = load_timer_preferences();
+    let prefs = shown_timer_preferences();
 
     // Explicit roles prefs are tracked so an intentional empty vec (hidden for all roles) isn't normalized
     let mut has_roles_pref: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut pref_fields: std::collections::HashMap<String, std::collections::HashMap<String, Vec<&'static str>>> =
         std::collections::HashMap::new();
-    for bwp in &mut bosses {
-        for timer in &mut bwp.boss.timers {
-            let key = boss_timer_key(&bwp.boss.area_name, &bwp.boss.name, &timer.id);
+    for boss in &mut bosses {
+        for timer in &mut boss.timers {
+            let key = boss_timer_key(&boss.area_name, &boss.name, &timer.id);
             if let Some(p) = prefs.get(&key) {
                 if let Some(v) = p.enabled {
                     timer.enabled = v;
@@ -449,22 +254,22 @@ pub async fn fetch_area_bosses(
                 let fields = p.cosmetic_fields();
                 if !fields.is_empty() {
                     pref_fields
-                        .entry(bwp.boss.id.clone())
+                        .entry(boss.id.clone())
                         .or_default()
                         .insert(timer.id.clone(), fields);
                 }
             }
         }
-        for phase in &mut bwp.boss.phases {
-            let key = boss_phase_key(&bwp.boss.area_name, &bwp.boss.name, &phase.id);
+        for phase in &mut boss.phases {
+            let key = boss_phase_key(&boss.area_name, &boss.name, &phase.id);
             if let Some(p) = prefs.get_phase(&key)
                 && let Some(v) = p.enabled
             {
                 phase.enabled = v;
             }
         }
-        for counter in &mut bwp.boss.counters {
-            let key = boss_counter_key(&bwp.boss.area_name, &bwp.boss.name, &counter.id);
+        for counter in &mut boss.counters {
+            let key = boss_counter_key(&boss.area_name, &boss.name, &counter.id);
             if let Some(p) = prefs.get_counter(&key)
                 && let Some(v) = p.enabled
             {
@@ -475,7 +280,8 @@ pub async fn fetch_area_bosses(
 
     Ok(bosses
         .into_iter()
-        .map(|mut bwp| {
+        .map(|mut boss| {
+            let original = originals.iter().find(|b| b.id == boss.id);
             let mut builtin_timer_ids = Vec::new();
             let mut modified_timer_ids = Vec::new();
             let mut builtin_phase_ids = Vec::new();
@@ -485,8 +291,8 @@ pub async fn fetch_area_bosses(
             let mut builtin_challenge_ids: Vec<String> = Vec::new();
             let mut modified_challenge_ids: Vec<String> = Vec::new();
 
-            if let Some(original_timers) = bundled_timers.get(&bwp.boss.id) {
-                for timer in &bwp.boss.timers {
+            if let Some(original_timers) = original.map(|b| &b.timers) {
+                for timer in &boss.timers {
                     if let Some(original) = original_timers.iter().find(|t| t.id == timer.id) {
                         if timer_eq_ignoring_prefs(original, timer) {
                             builtin_timer_ids.push(timer.id.clone());
@@ -497,8 +303,8 @@ pub async fn fetch_area_bosses(
                 }
             }
 
-            if let Some(original_phases) = bundled_phases.get(&bwp.boss.id) {
-                for phase in &bwp.boss.phases {
+            if let Some(original_phases) = original.map(|b| &b.phases) {
+                for phase in &boss.phases {
                     if let Some(original) = original_phases.iter().find(|p| p.id == phase.id) {
                         if phase_eq_ignoring_prefs(original, phase) {
                             builtin_phase_ids.push(phase.id.clone());
@@ -509,8 +315,8 @@ pub async fn fetch_area_bosses(
                 }
             }
 
-            if let Some(original_counters) = bundled_counters.get(&bwp.boss.id) {
-                for counter in &bwp.boss.counters {
+            if let Some(original_counters) = original.map(|b| &b.counters) {
+                for counter in &boss.counters {
                     if let Some(original) = original_counters.iter().find(|c| c.id == counter.id) {
                         if counter_eq_ignoring_prefs(original, counter) {
                             builtin_counter_ids.push(counter.id.clone());
@@ -521,8 +327,8 @@ pub async fn fetch_area_bosses(
                 }
             }
 
-            if let Some(original_challenges) = bundled_challenges.get(&bwp.boss.id) {
-                for challenge in &bwp.boss.challenges {
+            if let Some(original_challenges) = original.map(|b| &b.challenges) {
+                for challenge in &boss.challenges {
                     if let Some(original) = original_challenges.iter().find(|c| c.id == challenge.id) {
                         if *original == *challenge {
                             builtin_challenge_ids.push(challenge.id.clone());
@@ -534,15 +340,20 @@ pub async fn fetch_area_bosses(
             }
 
             // After comparison so it doesn't affect modified detection; an explicit empty roles pref means hidden
-            for timer in &mut bwp.boss.timers {
+            for timer in &mut boss.timers {
                 if timer.roles.is_empty() && !has_roles_pref.contains(&timer.id) {
                     timer.roles = vec!["Tank".into(), "Healer".into(), "Dps".into()];
                 }
             }
 
-            let is_builtin = bundled_timers.contains_key(&bwp.boss.id);
-            let timer_pref_fields = pref_fields.remove(&bwp.boss.id).unwrap_or_default();
-            let mut resp = boss_response(bwp);
+            let is_builtin = original.is_some();
+            let timer_pref_fields = pref_fields.remove(&boss.id).unwrap_or_default();
+            let mut resp = BossWithPathResponse {
+                boss,
+                file_path: file_path.clone(),
+                category: category.clone(),
+                ..Default::default()
+            };
             resp.timer_pref_fields = timer_pref_fields
                 .into_iter()
                 .map(|(id, f)| (id, f.into_iter().map(String::from).collect()))
@@ -569,13 +380,8 @@ pub async fn create_encounter_item(
     file_path: String,
     mut item: EncounterItem,
 ) -> Result<EncounterItem, String> {
-    let file_path_buf = PathBuf::from(&file_path);
-    let mut bosses = load_all_bosses(&app_handle)?;
-
-    let boss_with_path = bosses
-        .iter_mut()
-        .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
-        .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
 
     let generated_id = match &mut item {
         EncounterItem::Timer(t) => Some((&mut t.id, &t.name)),
@@ -589,24 +395,11 @@ pub async fn create_encounter_item(
     {
         *id = generate_dsl_id(&boss_id, name);
     }
-    if boss_with_path.boss.has_item(item.kind(), item.id()) {
+    if boss.has_item(item.kind(), item.id()) {
         return Err(format!("{} '{}' already exists", item.kind().label(), item.id()));
     }
-    boss_with_path.boss.upsert_item(item.clone());
-
-    let legacy = opted_out(&service);
-    ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
-
-    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
-        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
-    } else {
-        let file_bosses: Vec<_> = bosses
-            .iter()
-            .filter(|b| b.file_path == file_path_buf)
-            .map(|b| b.boss.clone())
-            .collect();
-        save_bosses_to_file(&file_bosses, &file_path_buf)?;
-    }
+    ensure_dynamic_timers_valid(boss, &item)?;
+    area.edit(|area| area.set_item(&boss_id, &item, None))?;
 
     let _ = service.reload_timer_definitions().await;
     Ok(item)
@@ -621,77 +414,17 @@ pub async fn update_encounter_item(
     item: EncounterItem,
     original_id: Option<String>, // For entity rename (name is the ID)
 ) -> Result<EncounterItem, String> {
-    let file_path_buf = PathBuf::from(&file_path);
-    let bosses = load_all_bosses(&app_handle)?;
-
-    let boss_with_path = bosses
-        .iter()
-        .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
-        .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
-
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
     let item_id = original_id.as_deref().unwrap_or_else(|| item.id());
 
-    match &item {
-        EncounterItem::Timer(t) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &t.id);
-            prefs.update_enabled(&key, t.enabled);
-            prefs.update_audio_enabled(&key, t.audio.enabled);
-            // A definition with default roles needs an explicit "all roles" pref to widen it.
-            let has_default_roles = boss_with_path
-                .boss
-                .timers
-                .iter()
-                .any(|x| x.id == item_id && !x.roles.is_empty());
-            let roles_option = roles_from_strings(&t.roles).or_else(|| {
-                use baras_core::game_data::Role;
-                has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
-            });
-            prefs.update_roles(&key, roles_option);
-            let base = bundled_timer(&app_handle, &file_path_buf, &boss_id, &t.id, opted_out(&service));
-            super::timer_prefs_edit::apply_timer_edit_prefs(&mut prefs, &key, base.as_ref(), t);
-            save_timer_preferences(&prefs)?;
-            super::timer_prefs_edit::push_to_session(&service, prefs).await;
-        }
-        EncounterItem::Phase(p) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_phase_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &p.id);
-            prefs.update_phase_enabled(&key, p.enabled);
-            save_timer_preferences(&prefs)?;
-        }
-        EncounterItem::Counter(c) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_counter_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &c.id);
-            prefs.update_counter_enabled(&key, c.enabled);
-            save_timer_preferences(&prefs)?;
-        }
-        _ => {}
-    }
+    ensure_dynamic_timers_valid(boss, &item)?;
+    let bundled = area.bundled().into_iter().find(|b| b.id == boss_id);
+    let prefs = preferences_after_edit(boss, bundled.as_ref(), item_id, &item)?;
+    area.edit(|area| area.set_item(&boss_id, &item, Some(item_id)))?;
 
-    let legacy = opted_out(&service);
-    ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
-
-    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
-        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
-    } else {
-        let mut bosses = load_all_bosses(&app_handle)?;
-        let boss = bosses
-            .iter_mut()
-            .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
-            .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
-
-        let mut item_for_save = item.clone();
-        if let EncounterItem::Timer(t) = &mut item_for_save {
-            t.roles = vec![]; // roles are stored in preferences, not definitions
-        }
-        boss.boss.replace_item(item_id, item_for_save);
-
-        let file_bosses: Vec<_> = bosses
-            .iter()
-            .filter(|b| b.file_path == file_path_buf)
-            .map(|b| b.boss.clone())
-            .collect();
-        save_bosses_to_file(&file_bosses, &file_path_buf)?;
+    if let Some(prefs) = prefs {
+        save_timer_preferences(&prefs)?;
     }
 
     let _ = service.reload_timer_definitions().await;
@@ -706,31 +439,17 @@ pub async fn set_all_timer_roles(
     file_path: String,
     roles: Vec<String>,
 ) -> Result<(), String> {
-    let file_path_buf = PathBuf::from(&file_path);
-    let bosses = load_all_bosses(&app_handle)?;
-
-    let boss_with_path = bosses
-        .iter()
-        .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
-        .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
 
     let roles_option = roles_from_strings(&roles);
-    let mut prefs = load_timer_preferences();
+    let mut prefs = load_timer_preferences()?;
 
-    for timer in &boss_with_path.boss.timers {
-        let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &timer.id);
+    for timer in &boss.timers {
+        let key = boss_timer_key(&boss.area_name, &boss.name, &timer.id);
         prefs.update_roles(&key, roles_option.clone());
     }
     save_timer_preferences(&prefs)?;
-
-    if let Some(session) = service.shared.session.read().await.as_ref() {
-        let session = session.read().await;
-        if let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-        {
-            mgr.set_preferences(prefs);
-        }
-    }
 
     let _ = service.reload_timer_definitions().await;
     Ok(())
@@ -746,30 +465,12 @@ pub async fn delete_encounter_item(
     file_path: String,
 ) -> Result<(), String> {
     let kind: EncounterItemKind = item_type.parse()?;
-    let file_path_buf = PathBuf::from(&file_path);
-    let legacy = opted_out(&service);
-
-    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
-        if item_exists_in_custom(&custom_path, &boss_id, kind, &item_id) {
-            delete_item_from_custom(&custom_path, &boss_id, kind, &item_id)?;
-        } else {
-            return Err(format!("Cannot delete bundled {kind}s. Disable them instead."));
-        }
-    } else {
-        let mut bosses = load_file_with_custom(&file_path_buf, false)?;
-        let boss = bosses
-            .iter_mut()
-            .find(|b| b.boss.id == boss_id)
-            .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
-
-        let removed = boss.boss.remove_item(kind, &item_id);
-
-        if !removed {
-            return Err(format!("{kind} '{item_id}' not found"));
-        }
-
-        let file_bosses: Vec<_> = bosses.iter().map(|b| b.boss.clone()).collect();
-        save_bosses_to_file(&file_bosses, &file_path_buf)?;
+    let area = area_at(&app_handle, &file_path)?;
+    if !area.edit(|area| area.remove_item(&boss_id, kind, &item_id))? {
+        return Err(match area.boss(&boss_id)?.has_item(kind, &item_id) {
+            true => format!("Cannot delete bundled {kind}s. Disable them instead."),
+            false => format!("{kind} '{item_id}' not found"),
+        });
     }
 
     let _ = service.reload_timer_definitions().await;
@@ -785,8 +486,7 @@ pub async fn get_timer_overlay_counts(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
 ) -> Result<baras_types::TimerOverlayCounts, String> {
-    use baras_core::timers::TimerDisplayTarget;
-    use baras_types::TimerTargetCount;
+    use baras_types::{TimerDisplayTarget, TimerTargetCount};
 
     if let Some(counts) = service
         .shared
@@ -797,18 +497,17 @@ pub async fn get_timer_overlay_counts(
     {
         return Ok(counts);
     }
-    // Through the area index, as the Timers tab loads them: legacy copies only stand in when opted out
-    let legacy = opted_out(&service);
-    let mut bosses = Vec::new();
-    for area in get_area_index(app_handle, service.clone()).await? {
-        bosses.extend(load_file_with_custom(Path::new(&area.file_path), legacy).unwrap_or_default());
-    }
-    let prefs = load_timer_preferences();
+    let index = area_index(&app_handle)?;
+    let mut bosses: Vec<BossEncounterDefinition> = index
+        .values()
+        .flat_map(|area| Layers::read(area.all_files()).bosses)
+        .collect();
+    let prefs = shown_timer_preferences();
     let mut counts = baras_types::TimerOverlayCounts::default();
-    for bwp in &mut bosses {
+    for boss in &mut bosses {
         let (mut on_a, mut on_b) = (false, false);
-        for timer in &mut bwp.boss.timers {
-            if let Some(p) = prefs.get(&boss_timer_key(&bwp.boss.area_name, &bwp.boss.name, &timer.id)) {
+        for timer in &mut boss.timers {
+            if let Some(p) = prefs.get(&boss_timer_key(&boss.area_name, &boss.name, &timer.id)) {
                 if let Some(v) = p.enabled {
                     timer.enabled = v;
                 }
@@ -859,128 +558,46 @@ pub async fn get_area_index(
 }
 
 fn scan_area_list(app_handle: &AppHandle) -> Result<Vec<AreaListItem>, String> {
-    let bundled_dir = bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
-    let user_dir = user_encounters_dir();
-
     let mut areas = Vec::new();
-
-    scan_areas_recursive(&bundled_dir, user_dir.as_deref(), &mut areas)?;
-
-    if let Some(ref user_dir) = user_dir
-        && user_dir.exists()
-    {
-        scan_user_only_areas(user_dir, &bundled_dir, &mut areas)?;
+    for entry in area_index(app_handle)?.into_values() {
+        let area = load_area(entry)?;
+        areas.push(AreaListItem {
+            boss_count: area.bosses.len(),
+            timer_count: area.bosses.iter().map(|b| b.timers.len()).sum(),
+            is_user: !area.is_bundled(),
+            file_path: area.entry.path().to_string_lossy().to_string(),
+            category: area.category,
+            name: area.entry.name,
+            area_id: area.entry.area_id,
+        });
     }
-
     areas.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(areas)
 }
 
-fn scan_areas_recursive(dir: &Path, user_dir: Option<&Path>, areas: &mut Vec<AreaListItem>) -> Result<(), String> {
-    if !dir.exists() {
-        return Ok(());
+fn area_file_name(area_name: &str) -> Result<String, String> {
+    let mut slug = slugify(area_name);
+    if slug.is_empty() {
+        return Err("The area name needs a letter or a digit".to_string());
     }
-
-    let entries = std::fs::read_dir(dir).map_err(|e| format!("Failed to read directory: {}", e))?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        if path.is_dir() {
-            scan_areas_recursive(&path, user_dir, areas)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") {
-            let filename = path.file_name().unwrap_or_default().to_string_lossy();
-            if filename.ends_with("_custom.toml") {
-                continue;
-            }
-
-            if let Ok(Some(area_config)) = load_area_config(&path) {
-                let bosses = load_bosses_with_custom(&path, user_dir).unwrap_or_default();
-                let boss_count = bosses.len();
-                let timer_count: usize = bosses.iter().map(|b| b.timers.len()).sum();
-
-                let category = area_config.area_type.to_category().to_string();
-
-                areas.push(AreaListItem {
-                    name: area_config.name,
-                    area_id: area_config.area_id,
-                    file_path: path.to_string_lossy().to_string(),
-                    category,
-                    boss_count,
-                    timer_count,
-                    is_user: false,
-                });
-            }
-        }
+    if slug.ends_with("_custom") {
+        slug.push_str("_area");
     }
-
-    Ok(())
+    Ok(format!("{slug}.toml"))
 }
 
-fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<AreaListItem>) -> Result<(), String> {
-    let entries = std::fs::read_dir(user_dir).map_err(|e| format!("Failed to read user directory: {}", e))?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        if path.is_dir() {
-            scan_user_only_areas(&path, bundled_dir, areas)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") {
-            let filename = path.file_name().unwrap_or_default().to_string_lossy();
-
-            if filename.ends_with("_custom.toml") {
-                continue;
-            }
-
-            if let Ok(rel) = path.strip_prefix(user_dir)
-                && bundled_dir.join(rel).exists()
-            {
-                continue;
-            }
-
-            if let Ok(Some(area_config)) = load_area_config(&path) {
-                let bosses = load_bosses_from_file(&path).unwrap_or_default();
-                let boss_count = bosses.len();
-                let timer_count: usize = bosses.iter().map(|b| b.timers.len()).sum();
-                let category = area_config.area_type.to_category().to_string();
-
-                areas.push(AreaListItem {
-                    name: area_config.name,
-                    area_id: area_config.area_id,
-                    file_path: path.to_string_lossy().to_string(),
-                    category,
-                    boss_count,
-                    timer_count,
-                    is_user: true,
-                });
-            }
-        }
-    }
-
-    Ok(())
+fn write_file(path: &Path, text: &str) -> Result<(), String> {
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    folder
+        .and_then(|()| baras_engine::atomic_write::write_atomic(path, text.as_bytes()))
+        .map_err(|e| format!("Failed to write {}: {e}", path.display()))
 }
 
-#[tauri::command]
-pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest) -> Result<String, String> {
-    let user_dir = ensure_user_dir()?;
-
-    let filename: String = area
-        .name
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { '_' })
-        .collect::<String>()
-        .split('_')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("_");
-
-    let file_path = user_dir.join(format!("{}.toml", filename));
-
+fn write_new_area(user_dir: &Path, area: NewAreaRequest) -> Result<PathBuf, String> {
+    let file_path = user_dir.join(area_file_name(&area.name)?);
     if file_path.exists() {
         return Err(format!("Area file already exists: {}", file_path.display()));
     }
-
     let area_type = match area.area_type.as_str() {
         "operation" => AreaType::Operation,
         "flashpoint" => AreaType::Flashpoint,
@@ -989,76 +606,50 @@ pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest
         "training_dummy" => AreaType::TrainingDummy,
         _ => AreaType::OpenWorld,
     };
+    let header = AreaConfig {
+        name: area.name,
+        area_id: area.area_id,
+        area_type,
+        ..Default::default()
+    };
+    let config = BossConfig {
+        area: Some(header),
+        ..Default::default()
+    };
+    let text = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {e}"))?;
+    write_file(&file_path, &text)?;
+    Ok(file_path)
+}
 
-    let content = format!(
-        r#"[area]
-name = "{}"
-area_id = {}
-area_type = "{}"
-"#,
-        area.name,
-        area.area_id,
-        area_type
-            .to_category()
-            .replace("ies", "y")
-            .replace("es", "")
-            .replace("s", "")
-    );
-
-    baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
-        .map_err(|e| format!("Failed to write area file: {}", e))?;
-
+#[tauri::command]
+pub async fn create_area(
+    app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
+    area: NewAreaRequest,
+) -> Result<String, String> {
+    if let Some(existing) = area_index(&app_handle)?.get(&area.area_id) {
+        return Err(format!("There already is an area with this ID: {}", existing.name));
+    }
+    let file_path = write_new_area(&ensure_user_dir()?, area)?;
     let _ = service.reload_timer_definitions().await;
     Ok(file_path.to_string_lossy().to_string())
 }
 
-/// Bundled areas get the new boss in the `_custom.toml` overlay
 #[tauri::command]
 pub async fn create_boss(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     boss: BossEditItem,
 ) -> Result<BossEditItem, String> {
-    let file_path = PathBuf::from(&boss.file_path);
-
-    if !file_path.exists() {
-        return Err(format!("Area file not found: {}", boss.file_path));
-    }
-
-    let area_config = load_area_config(&file_path).ok().flatten();
-    let area_type = area_config.as_ref().map(|a| a.area_type).unwrap_or_default();
-
+    let area = area_at(&app_handle, &boss.file_path)?;
     let new_boss = BossEncounterDefinition {
         id: boss.id.clone(),
         name: boss.name.clone(),
-        area_name: boss.area_name.clone(),
-        area_id: boss.area_id,
-        area_type,
         difficulties: boss.difficulties.clone(),
         ..Default::default()
     };
 
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path, &app_handle) {
-        let user_dir = user_encounters_dir();
-        let merged = load_bosses_with_custom(&file_path, user_dir.as_deref())?;
-        if merged.iter().any(|b| b.id == boss.id) {
-            return Err(format!("Boss '{}' already exists", boss.id));
-        }
-
-        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
-        custom_bosses.push(new_boss);
-        if let Some(parent) = custom_path.parent() {
-            std::fs::create_dir_all(parent).ok();
-        }
-        save_bosses_to_file_with_area(&custom_bosses, &custom_path, area_config)?;
-    } else {
-        let mut bosses = load_bosses_for_edit(&file_path)?;
-        if bosses.iter().any(|b| b.id == boss.id) {
-            return Err(format!("Boss '{}' already exists", boss.id));
-        }
-        bosses.push(new_boss);
-        save_bosses_to_file(&bosses, &file_path)?;
-    }
+    area.edit(|area| area.add_boss(&new_boss))?;
 
     let _ = service.reload_timer_definitions().await;
     Ok(boss)
@@ -1072,110 +663,38 @@ pub async fn delete_boss(
     boss_id: String,
     file_path: String,
 ) -> Result<(), String> {
-    let path = PathBuf::from(&file_path);
-    if !path.exists() {
-        return Err(format!("Area file not found: {}", file_path));
-    }
-    let not_found = || format!("Boss '{}' not found", boss_id);
-
-    if let Some(custom_path) = get_custom_path_if_bundled(&path, &app_handle) {
-        if load_bosses_from_file(&path)?.iter().any(|b| b.id == boss_id) {
-            return Err("Built-in bosses can't be deleted, only disabled".to_string());
-        }
-        if !custom_path.exists() {
-            return Err(not_found());
-        }
-        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
-        let before = custom_bosses.len();
-        custom_bosses.retain(|b| b.id != boss_id);
-        if custom_bosses.len() == before {
-            return Err(not_found());
-        }
-        save_bosses_to_file_with_area(&custom_bosses, &custom_path, load_area_config(&path).ok().flatten())?;
-    } else {
-        let mut bosses = load_bosses_for_edit(&path)?;
-        let before = bosses.len();
-        bosses.retain(|b| b.id != boss_id);
-        if bosses.len() == before {
-            return Err(not_found());
-        }
-        save_bosses_to_file(&bosses, &path)?;
-    }
+    area_at(&app_handle, &file_path)?.edit(|area| area.remove_boss(&boss_id))?;
 
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
 
-/// Bundled areas and their `_custom.toml` overlays are refused.
+/// Bundled areas are refused.
 #[tauri::command]
 pub async fn delete_area(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     file_path: String,
 ) -> Result<(), String> {
-    let path = PathBuf::from(&file_path)
-        .canonicalize()
-        .map_err(|_| format!("Area file not found: {}", file_path))?;
-    let user_dir = ensure_user_dir()?
-        .canonicalize()
-        .map_err(|e| format!("Failed to resolve user directory: {}", e))?;
-    let is_user_area = path.starts_with(&user_dir)
-        && path.extension().is_some_and(|ext| ext == "toml")
-        && !path.to_string_lossy().ends_with("_custom.toml")
-        && get_custom_path_if_bundled(&path, &app_handle).is_none();
-    if !is_user_area {
+    let area = area_at(&app_handle, &file_path)?;
+    if area.is_bundled() {
         return Err("Only areas you created can be deleted".to_string());
     }
-
-    std::fs::remove_file(&path).map_err(|e| format!("Failed to delete area file: {}", e))?;
+    for path in &area.entry.edits {
+        std::fs::remove_file(path).map_err(|e| format!("Failed to delete area file: {}", e))?;
+    }
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
 
-/// Bundled bosses get the change in their custom overlay (stub entry if needed).
 async fn patch_boss(
     app_handle: &AppHandle,
     service: &ServiceHandle,
     boss_id: String,
     file_path: String,
-    patch: impl Fn(&mut BossEncounterDefinition),
+    patch: impl FnOnce(&mut BossEncounterDefinition),
 ) -> Result<(), String> {
-    let file_path_buf = PathBuf::from(&file_path);
-
-    if !file_path_buf.exists() {
-        return Err(format!("Area file not found: {}", file_path));
-    }
-
-    if let Some(custom_path) = custom_target(&file_path_buf, app_handle, &boss_id, opted_out(service)) {
-        let area_config = load_area_config(&file_path_buf).ok().flatten();
-
-        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
-
-        if let Some(boss) = custom_bosses.iter_mut().find(|b| b.id == boss_id) {
-            patch(boss);
-        } else {
-            let mut stub = BossEncounterDefinition {
-                id: boss_id.clone(),
-                ..Default::default()
-            };
-            patch(&mut stub);
-            custom_bosses.push(stub);
-        }
-
-        if let Some(parent) = custom_path.parent() {
-            std::fs::create_dir_all(parent).ok();
-        }
-        save_bosses_to_file_with_area(&custom_bosses, &custom_path, area_config)?;
-    } else {
-        let mut bosses = load_bosses_for_edit(&file_path_buf)?;
-        let boss = bosses
-            .iter_mut()
-            .find(|b| b.id == boss_id)
-            .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
-        patch(boss);
-        save_bosses_to_file(&bosses, &file_path_buf)?;
-    }
-
+    area_at(app_handle, &file_path)?.edit(|area| area.change_boss(&boss_id, patch))?;
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
@@ -1188,10 +707,7 @@ pub async fn update_boss_notes(
     file_path: String,
     notes: Option<String>,
 ) -> Result<(), String> {
-    // An absent key in the custom file means "keep the bundled note", so clearing one is stored as ""
-    let bundled = get_custom_path_if_bundled(&PathBuf::from(&file_path), &app_handle).is_some();
-    let notes = notes.or_else(|| bundled.then(String::new));
-    patch_boss(&app_handle, &service, boss_id, file_path, |b| b.notes = notes.clone()).await
+    patch_boss(&app_handle, &service, boss_id, file_path, |b| b.notes = notes).await
 }
 
 #[tauri::command]
@@ -1208,7 +724,7 @@ pub async fn update_boss_maps(
         }
         crate::service::map_store::image_mime(&map.image)?;
     }
-    patch_boss(&app_handle, &service, boss_id, file_path, |b| b.maps = maps.clone()).await
+    patch_boss(&app_handle, &service, boss_id, file_path, |b| b.maps = maps).await
 }
 
 #[tauri::command]
@@ -1240,12 +756,7 @@ pub async fn update_boss_is_final_boss(
 // Boss Notes Selector (for Session tab)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BossNotesInfo {
-    pub id: String,
-    pub name: String,
-    pub has_notes: bool,
-}
+pub use baras_types::BossNotesInfo;
 
 #[tauri::command]
 pub async fn get_area_bosses_for_notes(service: State<'_, ServiceHandle>) -> Result<Vec<BossNotesInfo>, String> {
@@ -1261,56 +772,32 @@ pub async fn select_boss_notes(service: State<'_, ServiceHandle>, boss_id: Strin
 // Export / Import Commands
 // ═══════════════════════════════════════════════════════════════════════════════
 
-use baras_core::boss::BossConfig;
-
-/// Timer preferences are folded in. Bundled areas: `_custom.toml` plus bundled timers with prefs;
-/// user areas: the file.
+/// Timer preferences are folded in. Bundled areas: what the player changed, whole, plus bundled timers with prefs;
+/// user areas: everything.
 #[tauri::command]
 pub async fn export_encounter_toml(
     app_handle: AppHandle,
-    service: State<'_, ServiceHandle>,
     boss_id: Option<String>,
     file_path: String,
 ) -> Result<ExportResult, String> {
-    let path = PathBuf::from(&file_path);
-    if !path.exists() {
-        return Err(format!("File not found: {}", file_path));
-    }
-
-    let is_bundled = get_custom_path_if_bundled(&path, &app_handle).is_some();
-
-    let prefs = load_timer_preferences();
-    let mut bosses = if let Some(custom_path) = get_custom_path_if_bundled(&path, &app_handle) {
-        let mut bosses = match custom_path.exists() {
-            true => load_bosses_from_file(&custom_path)?,
-            false => Vec::new(),
-        };
-        let bundled = load_bosses_with_custom_legacy(&path, None, opted_out(&service)).unwrap_or_default();
-        super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &bundled, &prefs, boss_id.as_deref());
-        bosses
-    } else {
-        let mut bosses = load_bosses_from_file(&path)?;
-        let own = bosses.clone();
-        super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &own, &prefs, None);
-        bosses
+    let area = area_at(&app_handle, &file_path)?;
+    let is_bundled = area.is_bundled();
+    let prefs = load_timer_preferences()?;
+    let mut bosses = area.edit(|area| area.own_items())?;
+    let (base, only) = match is_bundled {
+        true => (area.bundled(), boss_id.as_deref()),
+        false => (bosses.clone(), None),
     };
+    super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &base, &prefs, only);
 
-    if let Some(ref id) = boss_id {
+    if let Some(id) = &boss_id {
         bosses.retain(|b| b.id == *id);
-        if bosses.is_empty() {
-            return Err("No custom definitions to export for this boss".to_string());
-        }
     }
-
-    if bosses.is_empty() {
-        return Err("No custom definitions to export".to_string());
+    match area.edit(|area| area.share(&bosses))? {
+        Some(toml) => Ok(ExportResult { toml, is_bundled }),
+        None if boss_id.is_some() => Err("No custom definitions to export for this boss".to_string()),
+        None => Err("No custom definitions to export".to_string()),
     }
-
-    let area = load_area_config(&path).ok().flatten();
-    let config = BossConfig { area, bosses };
-
-    let toml = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
-    Ok(ExportResult { toml, is_bundled })
 }
 
 fn toml_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
@@ -1342,7 +829,7 @@ pub async fn save_export_file(app: AppHandle, default_name: String, content: Str
             return Ok(false);
         };
         let path = path.into_path().map_err(|e| e.to_string())?;
-        baras_core::atomic_write::write_atomic(&path, content.as_bytes())
+        baras_engine::atomic_write::write_atomic(&path, content.as_bytes())
             .map(|()| true)
             .map_err(|e| format!("Failed to write file: {e}"))
     })
@@ -1352,53 +839,46 @@ pub async fn save_export_file(app: AppHandle, default_name: String, content: Str
 
 #[tauri::command]
 pub async fn preview_import_encounter(
+    app_handle: AppHandle,
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<ImportPreview, String> {
-    let config: BossConfig = toml::from_str(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
+    let target = target_file_path.map(|path| area_at(&app_handle, &path)).transpose()?;
+    let is_new_area = target.is_none();
+    let existing = target
+        .as_ref()
+        .map(|area| Layers::read(area.entry.all_files()))
+        .unwrap_or_default();
+    let config = existing
+        .on_top(&toml_content)
+        .map_err(|e| format!("Invalid TOML: {}", e))?;
 
     let source_area_name = config.area.as_ref().map(|a| a.name.clone());
 
-    let mut errors = Vec::new();
-    if config.bosses.is_empty() {
+    let mut errors: Vec<String> = config
+        .problems
+        .iter()
+        .map(|p| match p.line {
+            Some(line) => format!("Line {line}, {}: {}", p.item, p.message),
+            None => format!("{}: {}", p.item, p.message),
+        })
+        .collect();
+    if config.bosses.is_empty() && errors.is_empty() {
         errors.push("No boss definitions found in file".to_string());
     }
-    for boss in &config.bosses {
-        if boss.id.is_empty() {
-            errors.push(format!("Boss missing ID: '{}'", boss.name));
-        }
+
+    if let Some(source_area) = config.area.as_ref()
+        && let Some(target_area) = existing.area.as_ref()
+        && source_area.area_id != 0
+        && target_area.area_id != 0
+        && source_area.area_id != target_area.area_id
+    {
+        errors.push(format!(
+            "Area mismatch: source is \"{}\" (ID {}) but target is \"{}\" (ID {})",
+            source_area.name, source_area.area_id, target_area.name, target_area.area_id,
+        ));
     }
-
-    if let Some(ref tp) = target_file_path {
-        let target_path = PathBuf::from(tp);
-        if let Some(source_area) = config.area.as_ref()
-            && let Ok(Some(target_area)) = load_area_config(&target_path)
-            && source_area.area_id != 0
-            && target_area.area_id != 0
-            && source_area.area_id != target_area.area_id
-        {
-            errors.push(format!(
-                "Area mismatch: source is \"{}\" (ID {}) but target is \"{}\" (ID {})",
-                source_area.name, source_area.area_id, target_area.name, target_area.area_id,
-            ));
-        }
-    }
-
-    let is_new_area = target_file_path.is_none();
-
-    let existing_bosses: Vec<BossEncounterDefinition> = if let Some(ref tp) = target_file_path {
-        let path = PathBuf::from(tp);
-        if path.exists() {
-            load_file_with_custom(&path, false)?
-                .into_iter()
-                .map(|b| b.boss)
-                .collect()
-        } else {
-            Vec::new()
-        }
-    } else {
-        Vec::new()
-    };
+    let existing_bosses = existing.bosses;
 
     let boss_previews: Vec<ImportBossPreview> = config
         .bosses
@@ -1580,76 +1060,60 @@ pub async fn import_encounter_toml(
     toml_content: String,
     target_file_path: Option<String>,
 ) -> Result<(), String> {
-    let config: BossConfig = toml::from_str(&toml_content).map_err(|e| format!("Invalid TOML: {}", e))?;
-
-    if config.bosses.is_empty() {
+    let target = target_file_path.map(|path| area_at(&app_handle, &path)).transpose()?;
+    let existing = target
+        .as_ref()
+        .map(|area| Layers::read(area.entry.all_files()))
+        .unwrap_or_default();
+    let mut imported = existing
+        .on_top(&toml_content)
+        .map_err(|e| format!("Invalid TOML: {}", e))?;
+    if let Some(problem) = imported.problems.first() {
+        return Err(format!("{}: {}", problem.item, problem.message));
+    }
+    if imported.bosses.is_empty() {
         return Err("No boss definitions found".to_string());
     }
 
-    match target_file_path {
+    match target {
         None => {
-            let area = config
+            let area = imported
                 .area
                 .as_ref()
                 .ok_or("Import file has no [area] header, so a new area cannot be created")?;
-            let user_dir = ensure_user_dir()?;
-            let filename: String = area
-                .name
-                .to_lowercase()
-                .chars()
-                .map(|c| if c.is_alphanumeric() { c } else { '_' })
-                .collect::<String>()
-                .split('_')
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("_");
-            let file_path = user_dir.join(format!("{}.toml", filename));
-
-            let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
-            baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
-                .map_err(|e| format!("Failed to write file: {}", e))?;
+            if let Some(existing) = area_index(&app_handle)?.get(&area.area_id) {
+                return Err(format!(
+                    "{} is already there. Import into that area instead.",
+                    existing.name
+                ));
+            }
+            let filename = area_file_name(&area.name)?;
+            let file_path = ensure_user_dir()?.join(&filename);
+            if file_path.exists() {
+                return Err(format!("{filename} already exists. Import into that area instead."));
+            }
+            write_file(&file_path, &toml_content)?;
         }
-        Some(ref tp) => {
-            let file_path = PathBuf::from(tp);
-            let custom_path = get_custom_path_if_bundled(&file_path, &app_handle);
-            let mut imported = config.bosses;
-            if custom_path.is_some() {
-                // Bundled area: cosmetic values become preferences, structural edits merge below
-                let bundled = load_bosses_with_custom_legacy(&file_path, None, opted_out(&service)).unwrap_or_default();
+        Some(area) => {
+            if area.is_bundled() {
+                // Bundled area: cosmetic values become preferences, structural edits are laid on top below
                 let history = bundled_encounters_dir(&app_handle)
                     .and_then(|d| TimerHistory::load(&d.join(TIMER_HISTORY_FILE)).ok())
                     .unwrap_or_default();
-                let mut prefs = load_timer_preferences();
-                if super::timer_prefs_edit::split_import(&mut imported, &bundled, &history, &mut prefs) > 0 {
+                let mut prefs = load_timer_preferences()?;
+                let bundled = area.bundled();
+                if super::timer_prefs_edit::split_import(&mut imported.bosses, &bundled, &history, &mut prefs) > 0 {
                     if let Some(prefs_path) = timer_preferences_file() {
                         super::timer_prefs_edit::backup_before_import(&prefs_path)?;
                     }
                     save_timer_preferences(&prefs)?;
-                    super::timer_prefs_edit::push_to_session(&service, prefs).await;
-                }
-                imported.retain(|b| !is_bare_boss_entry(b));
-            }
-            let write_path = custom_path.unwrap_or_else(|| file_path.clone());
-            if imported.is_empty() {
-                let _ = service.reload_timer_definitions().await;
-                return Ok(());
-            }
-            super::timer_prefs_edit::backup_before_import(&write_path)?;
-
-            let mut existing_bosses = load_bosses_for_edit(&write_path)?;
-
-            for imported_boss in imported {
-                if let Some(existing) = existing_bosses.iter_mut().find(|b| b.id == imported_boss.id) {
-                    merge_boss_definition(existing, imported_boss);
-                } else {
-                    existing_bosses.push(imported_boss);
                 }
             }
-
-            if let Some(parent) = write_path.parent() {
-                std::fs::create_dir_all(parent).ok();
-            }
-            save_bosses_to_file(&existing_bosses, &write_path)?;
+            area.edit(|area| {
+                let path = area.import_file();
+                Ok(super::timer_prefs_edit::backup_before_import(&path))
+            })??;
+            area.edit(|area| area.add(&imported.bosses))?;
         }
     }
 

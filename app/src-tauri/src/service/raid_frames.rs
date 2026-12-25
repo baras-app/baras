@@ -1,11 +1,11 @@
-use super::effect_data::calculate_base_remaining_secs;
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_core::context::resolve;
-use baras_core::game_data::{Discipline, Role};
-use baras_core::{ActiveEffect, DisplayTarget};
+use baras_engine::EntityRef;
+use baras_engine::effects::tracker::EffectView;
+use baras_engine::{Engine, GameTime};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
+use baras_types::{Discipline, DisplayTarget, Role};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tracing::{debug, info};
@@ -28,19 +28,19 @@ pub(super) async fn promote_provisional_slots(shared: &Arc<SharedState>) {
     }
 
     // Name only, as health total and percentage are not reliable at this stage.
-    let observations: Vec<baras_core::raid_detect::RowObservation> = provisional
+    let observations: Vec<baras_raid_ocr::raid_detect::RowObservation> = provisional
         .into_iter()
-        .map(|(slot, name)| baras_core::raid_detect::RowObservation {
+        .map(|(slot, name)| baras_raid_ocr::raid_detect::RowObservation {
             row: slot as usize,
             name_text: Some(name),
             ..Default::default()
         })
         .collect();
 
-    let assignments = baras_core::raid_detect::assign_rows(
+    let assignments = baras_raid_ocr::raid_detect::assign_rows(
         &observations,
         &candidates,
-        &baras_core::raid_detect::MatchConfig::default(),
+        &baras_raid_ocr::raid_detect::MatchConfig::default(),
     );
     // Event-driven now, so silence must differ from not running.
     if assignments.is_empty() {
@@ -85,7 +85,7 @@ fn provisional_raid_frame(slot: u8, name: &str, ambiguous: bool) -> RaidFrame {
     }
 }
 
-fn provisional_raid_frame_data(shared: &Arc<SharedState>) -> Option<RaidFrameData> {
+pub(super) fn provisional_raid_frame_data(shared: &SharedState) -> Option<RaidFrameData> {
     let registry = shared.raid_registry.locked();
     let frames: Vec<_> = (0..registry.max_slots())
         .filter_map(|slot| {
@@ -97,85 +97,66 @@ fn provisional_raid_frame_data(shared: &Arc<SharedState>) -> Option<RaidFrameDat
     (!frames.is_empty()).then_some(RaidFrameData { frames })
 }
 
+/// Players who just received an effect from the local player. try_register rejects duplicates
+pub(super) fn register_targets(shared: &SharedState, targets: Vec<EntityRef>, last_line: Option<GameTime>) {
+    let Some(at) = last_line.filter(|_| !targets.is_empty()) else {
+        return;
+    };
+    let mut registry = shared.raid_registry.locked();
+    // Remember these players past a frame clear: a re-run OCR pass can only rebind names it still has
+    // candidates for, and out-of-combat targets never reach the discipline roster.
+    let mut roster = shared.ability_roster.locked();
+    for target in targets {
+        let name = target.name.as_str().to_string();
+        roster.observe_raw(target.id, &name, (0, 0), at.naive());
+        // A new player is the only thing that can settle a provisional slot, so
+        // it is what schedules the match rather than a timer.
+        if registry.try_register(target.id, name).is_some() {
+            shared.roster_changed.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// `rearranging` always shows frames
 pub(crate) async fn build_raid_frame_data(
-    shared: &Arc<SharedState>,
+    shared: &SharedState,
     rearranging: bool,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<RaidFrameData> {
-    let session_guard = shared.session.read().await;
-    let Some(session) = session_guard.as_ref() else {
+    shared
+        .read_session(|session| raid_frame_data(shared, session, rearranging, icon_cache))
+        .await
+        .unwrap_or_else(|| provisional_raid_frame_data(shared))
+}
+
+pub(super) fn raid_frame_data(
+    shared: &SharedState,
+    engine: &Engine,
+    rearranging: bool,
+    icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
+) -> Option<RaidFrameData> {
+    if !engine.tracks_effects() {
         return provisional_raid_frame_data(shared);
-    };
-    let session = session.read().await;
+    }
+    let registry = shared.raid_registry.locked();
 
-    let Some(effect_tracker) = session.effect_tracker() else {
-        return provisional_raid_frame_data(shared);
-    };
-    let mut tracker = effect_tracker.lock().unwrap_or_else(|poisoned| {
-        tracing::warn!("Effect tracker mutex was poisoned, recovering");
-        poisoned.into_inner()
-    });
-
-    let mut registry = shared.raid_registry.lock().unwrap_or_else(|poisoned| {
-        tracing::warn!("Raid registry mutex was poisoned, recovering");
-        poisoned.into_inner()
-    });
-
-    // Keep sending while effects exist OR players are registered so removals/clears are reflected;
-    // rearrange mode always shows frames.
-    if !rearranging && !tracker.has_active_effects() && registry.is_empty() {
+    // Keep sending while effects exist OR players are registered so removals/clears are reflected
+    if !rearranging && !engine.has_active_effects() && registry.is_empty() {
         return None;
     }
 
-    let interp_time = tracker.interpolated_game_time();
-
-    let local_player_id = session.session_cache.as_ref().map(|c| c.player.id).unwrap_or(0);
-
-    // These just received an effect from the local player; try_register rejects duplicates
-    let new_targets = tracker.take_new_targets();
-    if !new_targets.is_empty() {
-        // Remember these players past a frame clear: a re-run OCR pass can
-        // only rebind names it still has candidates for, and out-of-combat
-        // targets never reach the discipline roster.
-        let mut roster = shared.ability_roster.locked();
-        for target in new_targets {
-            let name = resolve(target.name).to_string();
-            if let Some(at) = session.last_event_time {
-                roster.observe_raw(target.entity_id, &name, (0, 0), at);
-            }
-            // A new player is the only thing that can settle a provisional slot, so
-            // it is what schedules the match rather than a timer.
-            if registry.try_register(target.entity_id, name).is_some() {
-                shared.roster_changed.store(true, Ordering::Relaxed);
-            }
-        }
-    }
+    let local_player_id = engine.player().map_or(0, |player| player.id);
 
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
-    for effect in tracker.active_effects() {
-        if !effect.display_targets.contains(&DisplayTarget::RaidFrames)
-            || effect.is_removed()
-            || effect.is_timer_expired()
-        {
-            continue;
-        }
-
-        let target_id = effect.target_entity_id;
-
-        if registry.is_registered(target_id) {
-            let show_single_stack = tracker
-                .definition(&effect.definition_id)
-                .is_some_and(|d| d.show_single_stack);
-            effects_by_target
-                .entry(target_id)
-                .or_default()
-                .push(convert_to_raid_effect(
-                    effect,
-                    icon_cache,
-                    interp_time,
-                    show_single_stack,
-                ));
+    if let Some(now) = engine.now() {
+        for effect in engine.effects_on(DisplayTarget::RaidFrames) {
+            if registry.is_registered(effect.holder.id) {
+                effects_by_target
+                    .entry(effect.holder.id)
+                    .or_default()
+                    .push(convert_to_raid_effect(&effect, icon_cache, now));
+            }
         }
     }
 
@@ -223,31 +204,28 @@ pub(crate) async fn build_raid_frame_data(
 /// Remaining seconds from interpolated game time, then a monotonic `Instant` expiry for the
 /// overlay's own countdown rendering.
 fn convert_to_raid_effect(
-    effect: &ActiveEffect,
+    effect: &EffectView,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
-    interp_time: Option<chrono::NaiveDateTime>,
-    show_single_stack: bool,
+    now: GameTime,
 ) -> RaidEffect {
-    let charges = if show_single_stack {
+    let charges = if effect.show_single_stack {
         effect.stacks.max(1)
     } else {
         effect.stacks
     };
-    let mut raid_effect = RaidEffect::new(effect.game_effect_id, effect.name.clone())
+    let mut raid_effect = RaidEffect::new(effect.game_id, effect.name)
         .with_charges(charges)
-        .with_show_single_stack(show_single_stack)
+        .with_show_single_stack(effect.show_single_stack)
         .with_color_rgba(effect.color)
         .with_show_icon(effect.show_icon);
 
-    // Base duration only: the cooldown ready-state tail is a cooldowns-overlay concept
-    if let Some(dur) = effect.duration {
-        let remaining_secs = calculate_base_remaining_secs(effect, interp_time).unwrap_or(0.0);
-        if remaining_secs > 0.0 {
-            let base_dur = dur.saturating_sub(std::time::Duration::from_secs_f32(effect.cooldown_ready_secs));
-            let remaining_dur = std::time::Duration::from_secs_f32(remaining_secs);
-            let expires_at = std::time::Instant::now() + remaining_dur;
-            raid_effect = raid_effect.with_duration(base_dur).with_expiry(expires_at);
-        }
+    // Without the ready state, a cooldowns-overlay concept
+    if let (Some(total), Some(remaining)) = (effect.total_secs, effect.remaining(now))
+        && remaining > 0.0
+    {
+        raid_effect = raid_effect
+            .with_duration(std::time::Duration::from_secs_f32(total))
+            .with_expiry(std::time::Instant::now() + std::time::Duration::from_secs_f32(remaining));
     }
 
     if let Some(cache) = icon_cache

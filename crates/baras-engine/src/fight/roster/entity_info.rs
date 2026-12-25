@@ -1,0 +1,94 @@
+use crate::game_time::GameTime;
+use crate::log::EntityKind;
+use crate::name::Name;
+use serde::{Deserialize, Serialize};
+
+use super::PlayerGear;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PlayerInfo {
+    pub name: Name,
+    pub id: i64,
+    pub class_id: i64,
+    pub class_name: String,
+    pub discipline_id: i64,
+    pub discipline_name: String,
+    /// Inferred from a signature ability rather than DisciplineChanged; evicted on area change (players can respec
+    /// between PvP matches).
+    pub discipline_inferred: bool,
+    /// Disciplines still consistent with the abilities seen (see `narrow_disciplines`); 0 = nothing seen yet.
+    pub discipline_candidates: u64,
+    pub is_dead: bool,
+    pub death_time: Option<GameTime>,
+    pub received_revive_immunity: bool,
+    pub current_target_id: i64,
+    /// Target fallback when TargetSet events don't cover them (enemy players in PvP)
+    pub last_offensive_target_id: i64,
+    /// Stable slot ordering
+    pub first_seen_at: Option<GameTime>,
+    /// For filtering stale players
+    pub last_seen_at: Option<GameTime>,
+    pub current_hp: i32,
+    pub max_hp: i32,
+    /// Session-wide; pulls keep their own in `Fight::gear`
+    pub gear: PlayerGear,
+}
+
+#[derive(Debug, Clone)]
+pub struct NpcInfo {
+    pub name: Name,
+    pub kind: EntityKind,
+    pub id: i64,
+    pub npc_id: i64,
+    pub is_dead: bool,
+    pub is_boss: bool,
+    pub first_seen_at: Option<GameTime>,
+    pub last_seen_at: Option<GameTime>,
+    pub death_time: Option<GameTime>,
+    pub current_hp: i32,
+    pub max_hp: i32,
+    /// And the combat second it happened (pull progress for the History tab)
+    pub lowest_hp_pct: f32,
+    pub lowest_hp_at_secs: f32,
+    pub current_target_id: i64,
+    /// Once qualified for the boss HP overlay (took damage or gained a shield), keep showing it even at full HP.
+    pub is_displayed: bool,
+}
+
+impl Default for NpcInfo {
+    fn default() -> Self {
+        NpcInfo {
+            name: Name::default(),
+            kind: EntityKind::Npc,
+            id: 0,
+            npc_id: 0,
+            is_dead: false,
+            is_boss: false,
+            first_seen_at: None,
+            last_seen_at: None,
+            death_time: None,
+            current_hp: 0,
+            max_hp: 0,
+            lowest_hp_pct: 100.0,
+            lowest_hp_at_secs: 0.0,
+            current_target_id: 0,
+            is_displayed: false,
+        }
+    }
+}
+
+impl NpcInfo {
+    /// 0 HP counts: the game sometimes never logs the death
+    pub(crate) fn is_down(&self) -> bool {
+        self.is_dead || self.current_hp <= 0
+    }
+
+    #[inline]
+    pub(crate) fn hp_percent(&self) -> f32 {
+        if self.max_hp > 0 {
+            (self.current_hp as f32 / self.max_hp as f32) * 100.0
+        } else {
+            100.0
+        }
+    }
+}

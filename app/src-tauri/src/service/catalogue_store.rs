@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Duration;
 
-use baras_core::effects::catalogue::{CATALOGUE_VERSION, Catalogue};
+use baras_engine::effects::catalogue::{CATALOGUE_VERSION, Catalogue};
 use baras_types::catalogue::CatalogueRefresh;
 use reqwest::{Client, Response, StatusCode, Url, header};
 use serde::{Deserialize, Serialize};
@@ -190,7 +190,7 @@ fn save_cache(path: &std::path::Path, snapshot: &Snapshot) -> Result<(), String>
     if text.len() > CACHE_LIMIT {
         return Err("Catalogue snapshot exceeds the cache size limit".into());
     }
-    baras_core::atomic_write::write_atomic(path, text.as_bytes()).map_err(|e| e.to_string())
+    baras_engine::atomic_write::write_atomic(path, text.as_bytes()).map_err(|e| e.to_string())
 }
 
 fn read_cache(url: &Url) -> Option<(Snapshot, Catalogue)> {

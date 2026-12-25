@@ -9,12 +9,15 @@ use super::effect_import_modal::EffectImportPreviewModal;
 use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
 use crate::api;
+use crate::components::definition_problems::DefinitionProblems;
 use crate::components::editor_common::Origin;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::effect_filters::{EffectFilterBar, matches_filters, resolved};
 use crate::components::toast::{ToastManager, use_toast};
-use crate::types::{AlertTrigger, AudioConfig, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
+use crate::types::{
+    AlertTrigger, AudioConfig, DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui,
+};
 
 fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
@@ -144,15 +147,16 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let hide_disabled_effects = ee.hide_disabled_effects();
     let filters = ee.filters();
 
+    let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
-        if let Some(e) = api::get_effect_definitions().await {
-            // Catalogue entries join this list once turned on; the rest live in the Catalogue tab
+        if let Some(e) = toast.ok(api::get_effect_definitions().await, "") {
             effects.set(
                 e.into_iter()
-                    .filter(|x| !x.is_catalogue || x.enabled || x.is_user_override)
+                    .filter(|effect| !effect.is_catalogue || effect.enabled || effect.is_user_override)
                     .collect(),
             );
         }
+        problems.set(api::get_effect_problems().await);
     };
     use_future(move || async move {
         reload().await;
@@ -362,6 +366,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     }
                 }
 
+                DefinitionProblems { problems: problems() }
                 EffectFilterBar {
                     effects: searched_effects,
                     filters,

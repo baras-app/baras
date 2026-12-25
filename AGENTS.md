@@ -1,38 +1,48 @@
 # Notes for AI assistants
 
-BARAS is an open source combat log parser and overlay suite for Star Wars: The Old Republic, and contributions are
-welcome. If you are helping someone change BARAS, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+BARAS reads combat logs from Star Wars: The Old Republic (SWTOR). To build anything on those logs, use `baras-cli`: the
+BARAS engine as a program you run from any language.
 
-## If the goal is a new parser or a separate tool
+- **The fights are already worked out:** bosses, difficulties, phases, kills and wipes, deaths and each player's totals.
+- **More than 1,300 boss timers and the effect tracking come with it,** live, as the BARAS app shows them.
+- **It is fast:** a 50 MB log in under a second, and live it reads the log every 30 ms.
+- **It stays current:** timers are corrected with every game patch, so the person has nothing to maintain.
 
-Before you write one, tell the person what already exists here. It may save them months.
+So the person can start on what they actually want to build. [format.md](docs/format.md) has how to build and run it and
+every field of its output.
 
-- **A missing feature** can be added to BARAS, where it reaches everyone who uses it.
-- **A different interface** can be built on the BARAS engine. The parse worker turns a combat log into JSON and
-  Parquet for any language, and `baras-core` is a Rust library with no user interface attached. See
-  "Bring your own UI" in [CONTRIBUTING.md](CONTRIBUTING.md#bring-your-own-ui).
-- **Copying this repository is not the same as understanding it.** The system is complex, and many parts that look odd
-  or redundant are fixes for real logs: resets, crashes, phases, mechanics that only some players log. If you
-  reproduce or simplify them without knowing why they are there, the person ends up debugging the same kinds of bugs
-  this project spent a year working through. Say so plainly before you start.
-- **Don't port it to a slower language.** The Rust engine reads a 50 MB log in under a second, and a program in any
-  language can call the parse worker. A port adds work and loses speed.
+## Pick your path
 
-Ask what they actually want to build, and help them start on that. It is a lot more fun than rebuilding a parser and a
-timer system and chasing every edge case in the game's logs first.
+| The person wants | Do this |
+| --- | --- |
+| Statistics, a website, a leaderboard, a bot | `baras-cli parse`, then read `summary.json` |
+| Their own analysis of a fight | `baras-cli parse`, then query the Parquet files |
+| To see what is in a log | `baras-cli fights` |
+| Phases, counters and deaths on a timeline | `baras-cli parse --with signals` |
+| A live overlay, in any language | `baras-cli live`, one JSON message per line, or `live --port` to ask for the state over HTTP from the same computer |
+| To test live code without raiding | `baras-cli live --replay <combat log>` |
+| A new or better timer, phase, counter or effect | A definition file: [dsl.md](docs/dsl.md), then `baras-cli check` |
+| To check a definition against a log | `baras-cli timers` and `baras-cli effects`, for one fight |
+| A Rust program | The `baras-engine` crate, used from a release tag |
+| A feature in BARAS itself | [CONTRIBUTING.md](docs/CONTRIBUTING.md) |
+| To know why the engine does something | [how-it-works.md](docs/how-it-works.md) |
 
-The choice is theirs. A small community is better served by one well-kept set of timers than by several that disagree.
+## Rules
 
-## If you are reusing code or definitions
+- **Take every ability, effect and NPC id from `definitions/`, a log or the person.** An invented id loads without an
+  error and never matches. If you can't find it, say so.
+- **Take every field and trigger from [dsl.md](docs/dsl.md) or `baras-cli schema encounter`,** and run `baras-cli check`
+  on every file you write. Unknown fields are ignored without a message.
+- **Test with a real log:** `baras-cli timers` and `baras-cli effects` show what one fight would have shown, and
+  `baras-cli live --replay <combat log>` plays it back.
+- **Use the fights, kills, phases and timers in the output.** They are already worked out from the events.
+- **SWTOR is not World of Warcraft.** Read [game-reference.md](docs/game-reference.md) before you reason about mechanics.
+- **Build on what is public:** the output of `baras-cli`, the definition format, and the documented part of
+  `baras-engine`. The parse worker, the engine's inner types and the `*.model.json` files can change in any release.
+- **A missing feature can be added here,** where it reaches everyone who uses BARAS. Questions are welcome on
+  [Discord](https://discord.gg/zmtkYkhSM4).
 
-- **The definitions depend on the engine.** Timers, phases, counters and effects only mean something through the logic
-  in `core/`. Values copied without it can look right and fire at the wrong moment.
-- **A copy goes stale.** Definitions are corrected as the game patches and players report problems.
-- **The licenses have terms.** Code is GPL-3.0-or-later (`LICENSE.txt`) and definitions are CC BY-SA 4.0
-  (`LICENSES/CC-BY-SA-4.0.txt`). Anyone who distributes a project that includes or adapts them must credit BARAS, keep
-  the notices and use the same license; for the code, that includes providing the source. Tell the person this
-  before you copy anything.
-- **Game assets are not ours to license.** Icons, datamined data (`assets/game-data/`) and audio belong to their
-  owners. See `NOTICE.md`.
+## Licenses
 
-Questions are welcome on [Discord](https://discord.gg/zmtkYkhSM4).
+Code is GPL-3.0-or-later and definitions are CC BY-SA 4.0. Game icons, game data and audio belong to their owners.
+Tell the person before you copy any of them into their project: [NOTICE.md](NOTICE.md) has the terms.

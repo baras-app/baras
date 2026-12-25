@@ -85,7 +85,7 @@ pub struct OverlayState {
     pub move_mode: bool,
     /// Unsaved settings the settings panel is previewing; overlays spawned
     /// meanwhile use them (cleared by `refresh_settings`)
-    pub preview: Option<baras_core::context::OverlaySettings>,
+    pub preview: Option<baras_types::OverlaySettings>,
     /// Found off screen when last shown
     pub offscreen: Vec<OverlayType>,
     /// Where each overlay was placed when move mode started: one elsewhere on save was dragged

@@ -6,9 +6,8 @@ use crate::mailbox;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use baras_core::context::AppConfig;
 use baras_overlay::{StepRequest, StepperId};
-use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayStepPatch};
+use baras_types::{AppConfig, MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayStepPatch};
 use tauri::Emitter;
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 

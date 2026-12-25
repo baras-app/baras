@@ -21,13 +21,18 @@ impl Speaker {
         if self.voice != settings.tts_voice {
             self.use_voice(&settings.tts_voice);
         }
-        let Some(tts) = self.engine.as_mut() else { return };
+        let Some(tts) = self.engine.as_mut() else {
+            tracing::warn!("Not spoken: no speech engine");
+            return;
+        };
         // Engines can't amplify past their max, so 100-200 is full engine volume
         let (min, max) = (tts.min_volume(), tts.max_volume());
         let _ = tts.set_volume(min + (max - min) * f32::from(settings.volume.min(100)) / 100.0);
         let rate = tts.normal_rate() * f32::from(settings.tts_rate) / 100.0;
         let _ = tts.set_rate(rate.clamp(tts.min_rate(), tts.max_rate()));
-        let _ = tts.speak(text, false);
+        if let Err(e) = tts.speak(text, false) {
+            tracing::warn!(error = %e, "Not spoken");
+        }
     }
 
     /// The engine can't be set back to the system default voice, so each change starts from a new one
@@ -93,8 +98,10 @@ impl Speaker {
         }
         // Text starting with "-" would otherwise be read as an option
         command.arg("--").arg(text);
-        std::thread::spawn(move || {
-            let _ = command.output();
+        std::thread::spawn(move || match command.output() {
+            Ok(output) if output.status.success() => {}
+            Ok(output) => tracing::warn!(status = %output.status, "Not spoken: espeak failed"),
+            Err(e) => tracing::warn!(error = %e, "Not spoken: espeak did not start"),
         });
     }
 }

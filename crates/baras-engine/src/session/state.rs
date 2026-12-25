@@ -1,0 +1,248 @@
+use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
+
+use crate::game_time::GameTime;
+use hashbrown::HashSet;
+
+use super::area_rules::AreaRules;
+use super::saved::{SavedSession, SessionState};
+use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::fight::history::FightHistory;
+use crate::fight::summarize::finished_fight;
+use crate::fight::summary::FinishedFight;
+use crate::fight::{Fight, FightState};
+
+/// Reads and writes like the `SavedSession` in it. A new field goes in there, or here if no checkpoint needs it
+#[derive(Debug, Clone)]
+pub struct Session {
+    saved: SavedSession,
+    current: Fight,
+    previous: Option<Fight>,
+    pub fight_history: FightHistory,
+    rules: AreaRules,
+}
+
+impl Deref for Session {
+    type Target = SavedSession;
+
+    fn deref(&self) -> &SavedSession {
+        &self.saved
+    }
+}
+
+impl DerefMut for Session {
+    fn deref_mut(&mut self) -> &mut SavedSession {
+        &mut self.saved
+    }
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Session {
+    pub fn new() -> Self {
+        Self::waiting(SavedSession::default(), FightHistory::new(), 0, HashSet::new())
+    }
+
+    /// For encounter `id`, still without definitions
+    fn waiting(saved: SavedSession, fight_history: FightHistory, id: u64, dead_npc_ids: HashSet<i64>) -> Self {
+        let mut session = Self {
+            saved,
+            current: Fight::new(id),
+            previous: None,
+            fight_history,
+            rules: AreaRules::default(),
+        };
+        session.current = session.new_encounter(id, dead_npc_ids);
+        session
+    }
+
+    /// Right after a pull ended: nothing of the current encounter is kept but its id and the dead before it
+    pub(crate) fn state(&self) -> SessionState {
+        // Every field by name, so a new one does not compile until it is saved or left out on purpose
+        let Self {
+            saved,
+            current,
+            previous: _,
+            fight_history,
+            // Comes with the area's definitions
+            rules: _,
+        } = self;
+        let mut dead_npcs: Vec<i64> = current.roster.prior_dead_npcs().iter().copied().collect();
+        dead_npcs.sort_unstable();
+        SessionState {
+            saved: saved.clone(),
+            fight_id: current.id,
+            dead_npcs,
+            pull_counts: fight_history.pull_counts().clone(),
+        }
+    }
+
+    /// Still without definitions
+    pub(crate) fn from_state(state: SessionState, fights: Vec<FinishedFight>) -> Self {
+        let SessionState {
+            saved,
+            fight_id,
+            dead_npcs,
+            pull_counts,
+        } = state;
+        let history = FightHistory::restored(fights, pull_counts);
+        Self::waiting(saved, history, fight_id, HashSet::from_iter(dead_npcs))
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Encounters
+    // ═══════════════════════════════════════════════════════════════════════
+
+    fn finalize_current_encounter(&mut self) {
+        let encounter = &self.current;
+        if encounter.lifecycle.state == FightState::NotStarted {
+            return;
+        }
+        let saved = &mut self.saved;
+        let (new_instance, instance_entered) = saved.instances.end_fight(encounter);
+        if let Some(fight) = finished_fight(
+            encounter,
+            &saved.current_area,
+            &mut self.fight_history,
+            &saved.player_disciplines,
+            saved.player.id,
+            new_instance,
+            instance_entered,
+        ) {
+            if fight.success && fight.boss_name.is_some() {
+                saved.instances.record_boss_kill(fight.kind);
+            }
+            self.fight_history.add(fight);
+        }
+    }
+
+    pub fn push_new_fight(&mut self) -> u64 {
+        // A PvP round keeps the match's running medal count (a round without
+        // awards still shows the count carried from earlier rounds)
+        let medals = self.saved.pvp_medals;
+        let enc = &mut self.current;
+        if enc.is_pvp() && enc.lifecycle.state != FightState::NotStarted {
+            enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
+        }
+
+        self.finalize_current_encounter();
+
+        let npcs = self.current.roster.npcs.values();
+        let dead_npc_ids = npcs.filter(|npc| npc.is_dead).map(|npc| npc.id).collect();
+
+        let id = self.current.id + 1;
+        let encounter = self.new_encounter(id, dead_npc_ids);
+        self.previous = Some(std::mem::replace(&mut self.current, encounter));
+        id
+    }
+
+    fn new_encounter(&self, id: u64, dead_npc_ids: HashSet<i64>) -> Fight {
+        let mut encounter = match self.local_player() {
+            Some(player) => Fight::with_player(id, player.clone()),
+            None => Fight::new(id),
+        };
+
+        if !dead_npc_ids.is_empty() {
+            tracing::debug!(
+                fight = id,
+                count = dead_npc_ids.len(),
+                "NPCs that died in the fight before stay dead"
+            );
+            encounter.roster.set_prior_dead_npcs(dead_npc_ids);
+        }
+
+        encounter.ident.set_area(&self.current_area);
+        encounter.ident.load_boss_definitions(Arc::clone(&self.rules.bosses));
+        encounter
+    }
+
+    pub fn current_fight(&self) -> &Fight {
+        &self.current
+    }
+
+    pub fn current_fight_mut(&mut self) -> &mut Fight {
+        &mut self.current
+    }
+
+    pub fn fights(&self) -> impl DoubleEndedIterator<Item = &Fight> {
+        self.previous.iter().chain(std::iter::once(&self.current))
+    }
+
+    pub fn last_fight(&self) -> Option<&Fight> {
+        self.fights().rfind(|e| e.lifecycle.state != FightState::NotStarted)
+    }
+
+    pub(crate) fn is_in_grace_window(&self) -> bool {
+        matches!(self.current.lifecycle.state, FightState::PostCombat { .. })
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Definitions
+    // ═══════════════════════════════════════════════════════════════════════
+
+    pub fn boss_definitions(&self) -> &[LoadedBoss] {
+        &self.rules.bosses
+    }
+
+    /// `force` is a user edit reload: replaces the running encounter's definitions and keeps a start that
+    /// already fired in the same area.
+    pub fn install_area_definitions(&mut self, area_id: i64, defs: AreaDefinitions, force: bool) {
+        let fired = &mut self.saved.instances.timer_start_fired;
+        *fired = force && *fired && self.rules.timer_start(area_id).is_some();
+        self.load_boss_definitions(defs.bosses, force);
+        self.rules.area_id = area_id;
+        self.rules.timer_start = defs.timer_start;
+        self.rules.combat_end = defs.combat_end;
+    }
+
+    /// Without `force`, the current encounter is only updated before combat or when it has none, so a
+    /// mid-fight death and revive in another area doesn't clobber the fight; `force` is hot-reload.
+    pub fn load_boss_definitions(&mut self, definitions: Vec<LoadedBoss>, force: bool) {
+        let definitions = Arc::new(AreaBosses::from(definitions));
+        self.rules.bosses = Arc::clone(&definitions);
+
+        let enc = &mut self.current;
+        if force || enc.boss_definitions().is_empty() || enc.lifecycle.state == FightState::NotStarted {
+            enc.ident.load_boss_definitions(definitions);
+        }
+    }
+
+    pub fn combat_end(&self) -> Option<&TrashCombatEnd> {
+        self.rules.combat_end(self.current_area.area_id)
+    }
+
+    pub fn pending_timer_start(&self) -> Option<&OperationTimerStart> {
+        if self.instances.timer_start_fired {
+            return None;
+        }
+        self.rules.timer_start(self.current_area.area_id)
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Instances
+    // ═══════════════════════════════════════════════════════════════════════
+
+    pub(crate) fn enter_area(&mut self, at: GameTime, instanced: bool) {
+        let saved = &mut self.saved;
+        saved.instances.enter_area(&saved.current_area, at, instanced);
+    }
+
+    pub(crate) fn observe_npc(&mut self, log_id: i64) {
+        let saved = &mut self.saved;
+        saved.instances.observe_npc(&saved.current_area, log_id);
+    }
+
+    pub(crate) fn mark_timer_start_fired(&mut self, at: GameTime) {
+        self.instances.timer_start_fired = true;
+        self.record_timer_start(at);
+    }
+
+    pub(crate) fn record_timer_start(&mut self, at: GameTime) {
+        let saved = &mut self.saved;
+        saved.instances.record_timer_start(&saved.current_area, at);
+    }
+}

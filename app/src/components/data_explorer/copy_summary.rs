@@ -10,16 +10,16 @@ static WITH_PERCENTILES: GlobalSignal<bool> = Signal::global(|| true);
 
 /// `pending` holds the card in flight: one request at a time
 fn share(
-    encounter_idx: u32,
+    fight_id: u32,
     card: SummaryKind,
     output: &'static str,
     pending: Signal<Option<SummaryKind>>,
 ) -> EventHandler<()> {
-    share_as(encounter_idx, card, None, output, pending)
+    share_as(fight_id, card, None, output, pending)
 }
 
 fn share_as(
-    encounter_idx: u32,
+    fight_id: u32,
     card: SummaryKind,
     player: Option<String>,
     output: &'static str,
@@ -38,8 +38,7 @@ fn share_as(
             } else {
                 ("Card copied", "Failed to copy card")
             };
-            match api::copy_encounter_summary(encounter_idx, card, output, WITH_PERCENTILES(), player.as_deref()).await
-            {
+            match api::copy_encounter_summary(fight_id, card, output, WITH_PERCENTILES(), player.as_deref()).await {
                 Ok(copied) if !copied.done => {}
                 Ok(copied) => match copied.link {
                     Some(link) => toast.show_with_copy(done, link),
@@ -57,11 +56,11 @@ fn icon(busy: bool, idle: &'static str) -> &'static str {
 }
 
 #[component]
-pub(super) fn CopySummaryBar(encounter_idx: u32, state: Ui) -> Element {
+pub(super) fn CopySummaryBar(fight_id: u32, state: Ui) -> Element {
     let pending = use_signal(|| None);
     let (group, personal) = (SummaryKind::Group, SummaryKind::Personal);
-    let copy_group = share(encounter_idx, group, "image", pending);
-    let copy_personal = share(encounter_idx, personal, "image", pending);
+    let copy_group = share(fight_id, group, "image", pending);
+    let copy_personal = share(fight_id, personal, "image", pending);
     let percentiles = if WITH_PERCENTILES() {
         (
             "fa-solid fa-eye",
@@ -104,13 +103,13 @@ pub(super) fn CopySummaryBar(encounter_idx: u32, state: Ui) -> Element {
                 actions: vec![
                     percentiles,
                     ("fa-solid fa-align-left", "Copy Group as Text".into(), "A Discord code block of the group's numbers",
-                        share(encounter_idx, group, "text", pending)),
+                        share(fight_id, group, "text", pending)),
                     ("fa-solid fa-align-left", "Copy Personal as Text".into(), "A Discord code block of your own numbers",
-                        share(encounter_idx, personal, "text", pending)),
+                        share(fight_id, personal, "text", pending)),
                     ("fa-solid fa-floppy-disk", "Save Group as PNG".into(), "Save the group's card to a file",
-                        share(encounter_idx, group, "file", pending)),
+                        share(fight_id, group, "file", pending)),
                     ("fa-solid fa-floppy-disk", "Save Personal as PNG".into(), "Save your own card to a file",
-                        share(encounter_idx, personal, "file", pending)),
+                        share(fight_id, personal, "file", pending)),
                 ],
                 state,
             }
@@ -119,14 +118,9 @@ pub(super) fn CopySummaryBar(encounter_idx: u32, state: Ui) -> Element {
 }
 
 #[component]
-pub(super) fn CopyChallengeButton(encounter_idx: u32, index: usize, occurrence: Option<usize>) -> Element {
+pub(super) fn CopyChallengeButton(fight_id: u32, index: usize, occurrence: Option<usize>) -> Element {
     let pending = use_signal(|| None);
-    let copy = share(
-        encounter_idx,
-        SummaryKind::Challenge { index, occurrence },
-        "image",
-        pending,
-    );
+    let copy = share(fight_id, SummaryKind::Challenge { index, occurrence }, "image", pending);
     rsx! {
         button {
             class: "btn btn-xs",
@@ -138,9 +132,9 @@ pub(super) fn CopyChallengeButton(encounter_idx: u32, index: usize, occurrence: 
 }
 
 #[component]
-pub(super) fn CopyDummyButton(encounter_idx: u32, player: String) -> Element {
+pub(super) fn CopyDummyButton(fight_id: u32, player: String) -> Element {
     let pending = use_signal(|| None);
-    let copy = share_as(encounter_idx, SummaryKind::Dummy, Some(player), "image", pending);
+    let copy = share_as(fight_id, SummaryKind::Dummy, Some(player), "image", pending);
     rsx! {
         button {
             class: "btn btn-sm",

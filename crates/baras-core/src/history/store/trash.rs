@@ -1,0 +1,118 @@
+//! Trash fights: the non-boss combats inside an instance, kept small so a
+//! run's recap can total what each player did between boss pulls.
+
+use serde::{Deserialize, Serialize};
+
+use baras_types::history::Totals;
+
+use crate::history::is_recordable;
+use crate::history::time::start_ms;
+use baras_engine::fight::FightKind;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
+
+/// Safety valve on one log's trash records; the first ones are kept
+pub(super) const MAX_TRASH: usize = 2000;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrashRecord {
+    /// Combat start, the same clock as `PullRecord::start_ms`
+    pub start_ms: i64,
+    pub duration_secs: i64,
+    pub area_id: i64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub difficulty: String,
+    pub roster: Vec<TrashLine>,
+    /// Player names in death order
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deaths: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrashLine {
+    pub name: String,
+    pub totals: Totals,
+}
+
+pub(super) fn totals_of(m: &PlayerMetrics) -> Totals {
+    Totals {
+        damage: m.total_damage,
+        healing: m.total_healing_effective,
+        healing_raw: m.total_healing,
+        taken: m.total_damage_taken,
+        received: m.total_healing_received_effective,
+        received_raw: m.total_healing_received,
+        shielding: m.total_shielding,
+    }
+}
+
+/// Instanced non-boss fights with any damage, capped at `MAX_TRASH`; open world, PvP and dummies never kept.
+pub(super) fn trash_records(fights: &[FinishedFight]) -> Vec<TrashRecord> {
+    fights
+        .iter()
+        .filter(|s| !is_recordable(s) && s.instance_entered.is_some())
+        .filter(|s| !matches!(s.kind, FightKind::Pvp | FightKind::Dummy))
+        .filter(|s| s.players.iter().any(|m| m.total_damage > 0 || m.total_damage_taken > 0))
+        .map(|s| TrashRecord {
+            start_ms: start_ms(s),
+            duration_secs: s.duration_seconds,
+            area_id: s.area_id,
+            difficulty: s.difficulty_name.clone().unwrap_or_default(),
+            roster: s
+                .players
+                .iter()
+                .map(|m| TrashLine {
+                    name: m.name.clone(),
+                    totals: totals_of(m),
+                })
+                .collect(),
+            deaths: s.deaths.iter().map(|d| d.name.clone()).collect(),
+        })
+        .take(MAX_TRASH)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::history::start_ms_of;
+    use baras_engine::GameTime;
+
+    fn at(iso: &str) -> GameTime {
+        GameTime::from_iso(iso).unwrap()
+    }
+
+    fn fight(start: &str, damage: i64) -> FinishedFight {
+        FinishedFight {
+            started_at: at(start),
+            instance_entered: Some(at("2026-11-27T20:00:00")),
+            kind: FightKind::Operation,
+            players: vec![PlayerMetrics {
+                total_damage: damage,
+                ..Default::default()
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn keeps_only_instanced_trash() {
+        let boss = FinishedFight {
+            boss_name: Some("Boss".into()),
+            ..fight("2026-11-27T20:01:00", 10)
+        };
+        let open_world = FinishedFight {
+            instance_entered: None,
+            ..fight("2026-11-27T20:02:00", 10)
+        };
+        let idle = fight("2026-11-27T20:03:00", 0);
+        let pvp = FinishedFight {
+            kind: FightKind::Pvp,
+            ..fight("2026-11-27T20:04:00", 10)
+        };
+        let trash = fight("2026-11-27T20:05:00", 100);
+        let out = trash_records(&[boss, open_world, idle, pvp, trash]);
+        let starts: Vec<i64> = out.iter().map(|t| t.start_ms).collect();
+        assert_eq!(starts, [start_ms_of("2026-11-27T20:05:00").unwrap()]);
+    }
+}

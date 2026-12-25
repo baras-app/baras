@@ -1,9 +1,9 @@
 use base64::Engine;
 use tauri::{AppHandle, State};
 
-use baras_core::boss::{AreaIndex, AreaIndexEntry, build_area_index, load_area_config, load_bosses_with_custom};
-use baras_core::game_data::is_pvp_area;
-use baras_core::timers::{ReplayLines, replay_timers};
+use baras_engine::dsl::{AreaIndex, AreaIndexEntry, Layers, build_area_index, load_area_config};
+use baras_engine::game_data::is_pvp_area;
+use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
 use crate::paths::bundled_encounters_dir;
@@ -12,12 +12,12 @@ use baras_core::paths::user_encounters_dir;
 
 /// Replayed with the definitions and timer preferences in use now. Empty for non-boss fights.
 #[tauri::command]
-pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
+pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, fight_id: u32) -> Result<ReplayTimers, String> {
     let (path, session_date, lines, bosses, (preferences, display), local_player_id) = {
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+        let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
         let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)
         else {
             return Ok(ReplayTimers::default());
@@ -25,22 +25,14 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
         let Some(bosses) = session.load_area_definitions(summary.area_id).map(|d| d.bosses) else {
             return Ok(ReplayTimers::default());
         };
-        let fight_start = summary.start_time.as_deref().and_then(|t| t.parse().ok());
-        let local_player_id = session
-            .session_cache
-            .as_ref()
-            .filter(|cache| cache.player_initialized)
-            .map(|cache| cache.player.id);
-        let settings = session
-            .timer_manager()
-            .map(|mgr| {
-                let mgr = mgr.lock().unwrap_or_else(|p| p.into_inner());
-                (mgr.preferences().clone(), mgr.display().clone())
-            })
-            .unwrap_or_default();
+        let fight_start = Some(summary.started_at.whole_second());
+        let player = session.player().filter(|_| session.player_confirmed());
+        let local_player_id = player.map(|player| player.id);
+        let settings = session.settings();
+        let settings = (settings.timers.clone(), settings.timer_display.clone());
         (
-            session.active_file.clone().ok_or("No active log file")?,
-            session.game_session_date.ok_or("Log has no date")?,
+            session.path().to_path_buf(),
+            session.started().ok_or("Log has no date")?,
             (summary.area_entered_line, start, end, fight_start),
             bosses,
             settings,
@@ -57,6 +49,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             end,
             fight_start,
             warm_from: None,
+            hide_names: None,
         };
         // the Replay tab always shows smoothed bars; the rest is the user's setting
         let display = baras_types::TimerDisplay {
@@ -64,7 +57,8 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             ..display
         };
         replay_timers(lines, bosses, preferences, display, local_player_id)
-            .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+            .map(Option::unwrap_or_default)
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -75,7 +69,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
 pub async fn get_replay_maps(
     app_handle: AppHandle,
     handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     area_id: Option<i64>,
     boss: Option<String>,
     area_name: Option<String>,
@@ -84,11 +78,11 @@ pub async fn get_replay_maps(
     let (area_id, boss_name) = if let Some(area_id) = area_id {
         (area_id, boss)
     } else {
-        let encounter_idx = encounter_idx.ok_or("No encounter given")?;
+        let fight_id = fight_id.ok_or("No encounter given")?;
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+        let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
         // A PvP match has no boss: it is replayed on the pages of its zone
         if summary.boss_name.is_none() && !is_pvp_area(summary.area_id) {
             return Ok(ready(Vec::new()));
@@ -97,12 +91,10 @@ pub async fn get_replay_maps(
     };
 
     let user_dir = user_encounters_dir();
-    let entry = [bundled_encounters_dir(&app_handle), user_dir.clone()]
-        .into_iter()
-        .flatten()
-        .find_map(|dir| area_entry(build_area_index(&dir).ok()?, area_id, area_name.as_deref()));
+    let bundled_dir = bundled_encounters_dir(&app_handle).unwrap_or_default();
+    let index = build_area_index(&bundled_dir, user_dir.as_deref()).map_err(|e| e.to_string())?;
+    let entry = area_entry(index, area_id, area_name.as_deref());
     let area_id = entry.as_ref().map_or(area_id, |e| e.area_id);
-    let file = entry.map(|e| e.file_path);
     if allow {
         handle.set_config(|config| config.replay_map_downloads = true).await?;
     }
@@ -113,8 +105,9 @@ pub async fn get_replay_maps(
     };
 
     // The boss's own maps win; otherwise the area's pages it is fought on
-    let boss = match file {
-        Some(file) => load_bosses_with_custom(&file, user_dir.as_deref())?
+    let boss = match entry {
+        Some(area) => Layers::read(area.all_files())
+            .bosses
             .into_iter()
             .find(|b| Some(&b.name) == boss_name.as_ref()),
         None => None,
@@ -183,7 +176,8 @@ pub async fn get_boss_map_pages(
 ) -> Result<BossMapPages, String> {
     let from_area = maps.is_empty();
     let maps = match from_area {
-        true => load_area_config(std::path::Path::new(&file_path))?
+        true => load_area_config(std::path::Path::new(&file_path))
+            .map_err(|e| e.to_string())?
             .map(|area| boss_pages(map_store::area_pages(area.area_id), &pages))
             .unwrap_or_default(),
         false => maps,
@@ -232,7 +226,8 @@ mod tests {
         let entry = AreaIndexEntry {
             name: "Dread Palace".into(),
             area_id: 5,
-            file_path: "dp.toml".into(),
+            files: vec!["dp.toml".into()],
+            edits: Vec::new(),
         };
         let index = AreaIndex::from_iter([(5, entry)]);
         assert_eq!(

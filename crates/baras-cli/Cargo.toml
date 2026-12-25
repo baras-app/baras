@@ -1,0 +1,33 @@
+[package]
+name = "baras-cli"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "baras-cli"
+path = "src/main.rs"
+
+[dependencies]
+arrow = { workspace = true }
+# Without `query`: no DataFusion
+baras-analysis = { workspace = true }
+baras-engine = { workspace = true, features = ["schema"] }
+baras-types = { workspace = true }
+chrono = { workspace = true }
+clap = { workspace = true, features = ["env"] }
+hashbrown = { workspace = true }
+memchr = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

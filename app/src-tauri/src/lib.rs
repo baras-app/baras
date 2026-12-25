@@ -119,10 +119,10 @@ fn setup(
     let (audio_tx, audio_rx) = create_audio_channel();
     app.handle().manage(audio_tx.clone());
 
-    if let Err(e) = baras_core::storage::clear_data_dir() {
+    if let Err(e) = baras_core::session_folders::clear_data_dir() {
         tracing::error!(error = %e, "Failed to clear data directory");
     }
-    if let Err(e) = baras_core::storage::clear_compare_dir() {
+    if let Err(e) = baras_core::session_folders::clear_compare_dir() {
         tracing::error!(error = %e, "Failed to clear compare directory");
     }
 
@@ -229,7 +229,7 @@ pub fn run() {
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
 
-    baras_core::context::environment::init(std::env::args().skip(1));
+    baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     // Guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
@@ -383,6 +383,9 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::set_profile_match,
         commands::set_default_profile,
         commands::get_area_index,
+        commands::get_encounter_problems,
+        commands::get_effect_problems,
+        commands::get_unreadable_files,
         commands::get_timer_overlay_counts,
         commands::fetch_area_bosses,
         commands::create_area,

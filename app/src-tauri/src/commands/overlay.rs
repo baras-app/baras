@@ -1,10 +1,9 @@
-use baras_types::OverlayStatus;
+use baras_types::{OverlaySettings, OverlayStatus};
 use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
-use baras_core::context::OverlaySettings;
 use baras_overlay::RaidGridLayout;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,7 +12,10 @@ use baras_overlay::RaidGridLayout;
 
 #[tauri::command]
 pub async fn enable_screen_capture() -> Result<(), String> {
-    baras_overlay::capture::enable_portal().await.map_err(|e| e.to_string())
+    let token = crate::paths::screen_capture_token();
+    baras_overlay::capture::enable_portal(token.as_deref())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

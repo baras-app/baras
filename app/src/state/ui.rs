@@ -209,7 +209,7 @@ impl DataExplorerState {
 
 #[derive(Debug, Clone, PartialEq, Store)]
 pub struct CombatLogSessionState {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub source_filter: Option<String>,
     pub target_filter: Option<String>,
     pub search_text: String,
@@ -223,7 +223,7 @@ pub struct CombatLogSessionState {
 impl Default for CombatLogSessionState {
     fn default() -> Self {
         Self {
-            encounter_idx: None,
+            fight_id: None,
             source_filter: None,
             target_filter: None,
             search_text: String::new(),
@@ -237,7 +237,7 @@ impl Default for CombatLogSessionState {
 
 impl CombatLogSessionState {
     pub fn reset_session(&mut self) {
-        self.encounter_idx = None;
+        self.fight_id = None;
         self.source_filter = None;
         self.target_filter = None;
         self.search_text = String::new();

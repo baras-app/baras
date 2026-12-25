@@ -39,9 +39,9 @@ pub(super) fn encounter_strip(ctx: ExplorerCtx) -> Element {
                     span { " Live Encounter" }
                 }
             } else if let Some(enc_idx) = *selected_encounter.read() {
-                if let Some(enc) = encounters().iter().find(|e| e.encounter_id as u32 == enc_idx) {
+                if let Some(enc) = encounters().iter().find(|e| e.fight_id as u32 == enc_idx) {
                     div { class: "selected-encounter-strip",
-                        span { class: "enc-strip-name", title: "{enc.display_name}", "{enc.display_name}" }
+                        span { class: "enc-strip-name", title: "{enc.name}", "{enc.name}" }
                         if enc.boss_name.is_some() {
                             span { class: if enc.success { "enc-strip-result kill" } else { "enc-strip-result wipe" },
                                 if enc.success { "Kill" } else { "Wipe" }
@@ -54,7 +54,7 @@ pub(super) fn encounter_strip(ctx: ExplorerCtx) -> Element {
                                 i { class: "fa-regular fa-clock" }
                                 " {formatting::format_duration(enc.duration_seconds)}"
                             }
-                            if let Some(r) = ttk_ratings.read().get(&enc.encounter_id) {
+                            if let Some(r) = ttk_ratings.read().get(&enc.fight_id) {
                                 span {
                                     class: "pct-badge {pct_tier(r.pct)}",
                                     title: "{baras_types::percentile_label(r.pct)}\n~{r.source.total} total kills\n{r.source.updated_note()}",

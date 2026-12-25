@@ -13,9 +13,13 @@ docs/*
 !docs/ui-patterns.md
 !docs/ui-sizing.md
 !docs/game-reference.md
+!docs/dsl.md
+!docs/format.md
+!docs/how-it-works.md
+!docs/CONTRIBUTING.md
+!docs/images/
 .planning/
 *.pkl
 .claude/
 __pycache__/
-core/examples/
 .superpowers/

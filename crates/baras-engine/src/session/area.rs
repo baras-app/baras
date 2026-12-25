@@ -1,0 +1,100 @@
+use crate::fight::FightState;
+use crate::game_data::{Difficulty, effect_type_id, instance_context};
+use crate::log::{CombatEvent, EntityKind};
+use crate::session::Session;
+use crate::signal::Signal;
+use baras_types::InstanceKind;
+
+pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
+    if event.effect.type_id != effect_type_id::AREAENTERED {
+        return;
+    }
+
+    // A different player entering after the local character is established means the file holds several logins (e.g.
+    // hibernation appended a second one)
+    let entering = event.source.id;
+    if entering != 0 && cache.local_player().is_some_and(|player| player.id != entering) {
+        cache.character_mismatch = true;
+    }
+
+    update_area_from_event(event, cache);
+    cache.pvp_match_over = false;
+
+    // 4-player run clocks start on entry rather than at the first pull
+    if instance_context(event.effect.id, event.effect.difficulty_id).0 == InstanceKind::Flashpoint {
+        cache.record_timer_start(event.timestamp);
+    }
+    // The game logs an instance's entry twice; only the line carrying the difficulty opens a visit
+    cache.enter_area(event.timestamp, event.effect.difficulty_id != 0);
+
+    // Only before combat: an encounter in combat keeps its area (e.g. ReturnToMedCenter must not overwrite the raid
+    // area)
+    let local_id = cache.player.id;
+    let mut area = cache.current_area.clone();
+    // As the line says it, also when the session keeps the difficulty it knows
+    if event.effect.difficulty_id == 0 {
+        area.difficulty_id = 0;
+        area.difficulty_name.clear();
+    }
+    let enc = cache.current_fight_mut();
+    if enc.lifecycle.state == FightState::NotStarted {
+        enc.ident.set_area(&area);
+
+        // Evict players leaked in via TargetSet/TargetCleared between encounters; combat re-discovers them
+        enc.roster.players.retain(|&id, _| id == local_id);
+    }
+
+    out.push(Signal::AreaEntered {
+        area_id: event.effect.id,
+        area_name: event.effect.name.to_string(),
+        difficulty_id: Some(event.effect.difficulty_id).filter(|id| *id != 0),
+        difficulty_name: event.effect.difficulty_name.to_string(),
+        timestamp: event.timestamp,
+    });
+}
+
+pub fn update_area_from_event(event: &CombatEvent, cache: &mut Session) {
+    let area_changed = event.effect.id != cache.current_area.area_id;
+    cache.current_area.area_name = event.effect.name.to_string();
+    cache.current_area.area_id = event.effect.id;
+    let server = event.effect.server.as_str();
+    if !server.is_empty() {
+        cache.current_area.server = server.to_string();
+    }
+    // The game sends 0 for open world and as a placeholder before the real value: skip 0 only when staying in the
+    // same area
+    if event.effect.difficulty_id != 0 {
+        cache.current_area.difficulty_id = event.effect.difficulty_id;
+        cache.current_area.difficulty_name = event.effect.difficulty_name.to_string();
+    } else if area_changed {
+        cache.current_area.difficulty_id = 0;
+        cache.current_area.difficulty_name.clear();
+    }
+    if area_changed {
+        // Deferred to the next encounter boundary so the outgoing summary (often finalized by combat timeout well
+        // after this AreaEntered) snapshots them first
+        cache.inferred_discipline_eviction_pending = true;
+    }
+    cache.current_area.entered_at = Some(event.timestamp);
+    cache.current_area.entered_at_line = Some(event.line_number);
+}
+
+/// Cheap: exits on the first `None` until the area has a pending start, then only inspects player entities with
+/// positions.
+pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
+    let Some(timer_start) = cache.pending_timer_start() else {
+        return;
+    };
+    let difficulty = Difficulty::from_difficulty_id(cache.current_area.difficulty_id);
+    let crossed = [&event.source, &event.target]
+        .into_iter()
+        .filter(|e| e.kind == EntityKind::Player && e.id != 0)
+        .find(|e| e.position.is_some_and(|p| timer_start.matches(difficulty, p)));
+    if let Some(player) = crossed {
+        cache.mark_timer_start_fired(event.timestamp);
+        out.push(Signal::OperationTimerStart {
+            entity_id: player.id,
+            timestamp: event.timestamp,
+        });
+    }
+}

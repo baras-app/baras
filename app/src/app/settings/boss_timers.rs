@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 
 use crate::state::{Config, use_config};
 
-use super::rows::{SettingRow, SettingsGroup, SwitchRow};
+use super::rows::{SettingRow, SettingsGroup};
 use crate::components::SoundPicker;
 
 #[component]
@@ -13,15 +13,6 @@ pub(super) fn BossTimersSection() -> Element {
 
     rsx! {
         SettingsGroup { id: "set-timers", title: "Boss Timers",
-            SwitchRow {
-                label: "Dynamic Timers",
-                hint: "Bars follow the boss's actual ability order",
-                checked: current.dynamic_timers,
-                on_change: move |on: bool| {
-                    Config::save("settings", move |cfg| cfg.timer_display.dynamic_timers = on);
-                },
-                span { class: "tag", "Beta" }
-            }
             p { class: "hint app-settings-sub",
                 "When several timers could be the boss's next ability, they are grouped into a priority block. If any timer in the block has audio on, the block plays one countdown and one sound when its turn comes, in place of each timer's own. A block where every timer has audio off stays silent."
             }

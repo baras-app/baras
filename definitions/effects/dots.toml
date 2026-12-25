@@ -297,19 +297,6 @@ is_affected_by_alacrity = true
 color = [8, 157, 194, 255]
 
 [[effect]]
-id = "eviscerate"
-name = "Eviscerate"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3426078232150278,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 2210507998101504, on_first_damage = true }]
-duration_secs = 6.0
-is_affected_by_alacrity = true
-color = [194, 8, 29, 255]
-
-[[effect]]
 id = "burning_purpose"
 name = "Burning Purpose"
 display_target = "dot_tracker"

@@ -1,223 +1,17 @@
 //! Bundled definitions are read-only; user edits live in `definitions/effects.toml`
 //! as sparse overrides of bundled effects or full custom definitions (`UserEffects`).
 
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
-use baras_core::dsl::{AudioConfig, Trigger};
-use baras_core::effects::catalogue::Catalogue;
-use baras_core::effects::{
-    AlertTrigger, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects,
-    eq_ignoring_toggles,
+use baras_engine::effects::catalogue::Catalogue;
+use baras_engine::effects::{
+    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
 };
-use baras_core::game_data::{Discipline, DisciplineFilter};
-use baras_types::{RefreshAbility, RefreshScope};
+use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
 use crate::service::{ServiceHandle, load_bundled_effects, load_catalogue};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types for Frontend
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct EffectListItem {
-    pub id: String,
-    pub name: String,
-    pub display_text: Option<String>,
-    #[serde(default)]
-    pub note: Option<String>,
-    pub is_user_override: bool,
-    pub is_bundled: bool,
-    /// Generated catalogue entry
-    #[serde(default)]
-    pub is_catalogue: bool,
-    pub enabled: bool,
-    pub trigger: Trigger,
-    pub ignore_effect_removed: bool,
-    pub refresh_abilities: Vec<RefreshAbility>,
-    pub is_aoe_refresh: bool,
-    #[serde(default)]
-    pub aoe_refresh_immediate: bool,
-    pub duration_secs: Option<f32>,
-    pub is_refreshed_on_modify: bool,
-    #[serde(default)]
-    pub single_instance_per_target: bool,
-    pub default_charges: Option<u8>,
-    pub color: Option<[u8; 4]>,
-    pub show_at_secs: f32,
-    #[serde(default, alias = "display_target")]
-    pub display_targets: Vec<DisplayTarget>,
-    pub icon_ability_id: Option<u64>,
-    pub show_icon: bool,
-    pub display_source: bool,
-    #[serde(default)]
-    pub show_target: bool,
-    #[serde(default)]
-    pub track_uptime: bool,
-    #[serde(default)]
-    pub track_uptime_after_first: bool,
-    #[serde(default)]
-    pub stack_priority: bool,
-    #[serde(default = "baras_core::serde_defaults::default_true")]
-    pub show_countdown: bool,
-    #[serde(default)]
-    pub show_single_stack: bool,
-    pub is_affected_by_alacrity: bool,
-    pub cooldown_ready_secs: f32,
-    /// Empty = all
-    #[serde(default)]
-    pub disciplines: Vec<String>,
-    /// Empty = no constraint
-    #[serde(default)]
-    pub source_disciplines: Vec<String>,
-    /// Empty = no constraint
-    #[serde(default)]
-    pub target_disciplines: Vec<String>,
-    #[serde(default)]
-    pub ignore_refreshes: bool,
-    #[serde(default)]
-    pub refresh_scope: RefreshScope,
-    pub persist_past_death: bool,
-    pub track_outside_combat: bool,
-    pub on_apply_trigger_timer: Option<String>,
-    pub on_expire_trigger_timer: Option<String>,
-    #[serde(default)]
-    pub is_alert: bool,
-    pub alert_text: Option<String>,
-    pub alert_on: AlertTrigger,
-    #[serde(default)]
-    pub alert_countdown_secs: Option<f32>,
-    pub audio: AudioConfig,
-    #[serde(default)]
-    pub modifiers: Vec<baras_types::EffectModifier>,
-}
-
-impl EffectListItem {
-    fn from_definition(def: &EffectDefinition, is_user_override: bool, is_bundled: bool) -> Self {
-        Self {
-            id: def.id.clone(),
-            name: def.name.clone(),
-            display_text: def.display_text.clone(),
-            note: def.note.clone(),
-            is_user_override,
-            is_bundled,
-            is_catalogue: false,
-            enabled: def.enabled,
-            trigger: def.trigger.clone(),
-            ignore_effect_removed: def.ignore_effect_removed,
-            refresh_abilities: def.refresh_abilities.clone(),
-            is_aoe_refresh: def.is_aoe_refresh,
-            aoe_refresh_immediate: def.aoe_refresh_immediate,
-            duration_secs: def.duration_secs,
-            is_refreshed_on_modify: def.is_refreshed_on_modify,
-            single_instance_per_target: def.single_instance_per_target,
-            default_charges: def.default_charges,
-            color: def.color,
-            show_at_secs: def.show_at_secs,
-            display_targets: def.display_targets.clone(),
-            icon_ability_id: def.icon_ability_id,
-            show_icon: def.show_icon,
-            display_source: def.display_source,
-            show_target: def.show_target,
-            track_uptime: def.track_uptime,
-            track_uptime_after_first: def.track_uptime_after_first,
-            stack_priority: def.stack_priority,
-            show_countdown: def.show_countdown,
-            show_single_stack: def.show_single_stack,
-            is_affected_by_alacrity: def.is_affected_by_alacrity,
-            cooldown_ready_secs: def.cooldown_ready_secs,
-            disciplines: def.disciplines.iter().map(|d| d.name().to_string()).collect(),
-            source_disciplines: def.source_disciplines.iter().map(|d| d.name().to_string()).collect(),
-            target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
-            ignore_refreshes: def.ignore_refreshes,
-            refresh_scope: def.refresh_scope,
-            persist_past_death: def.persist_past_death,
-            track_outside_combat: def.track_outside_combat,
-            on_apply_trigger_timer: def.on_apply_trigger_timer.clone(),
-            on_expire_trigger_timer: def.on_expire_trigger_timer.clone(),
-            is_alert: def.is_alert,
-            alert_text: def.alert_text.clone(),
-            alert_on: def.alert_on,
-            alert_countdown_secs: def.alert_countdown_secs,
-            audio: def.audio.clone(),
-            modifiers: def.modifiers.clone(),
-        }
-    }
-
-    fn to_definition(&self) -> EffectDefinition {
-        EffectDefinition {
-            id: self.id.clone(),
-            name: self.name.clone(),
-            display_text: self.display_text.clone(),
-            note: self.note.clone(),
-            enabled: self.enabled,
-            trigger: self.trigger.clone(),
-            ignore_effect_removed: self.ignore_effect_removed,
-            refresh_abilities: self.refresh_abilities.clone(),
-            is_aoe_refresh: self.is_aoe_refresh,
-            aoe_refresh_immediate: self.aoe_refresh_immediate,
-            duration_secs: self.duration_secs,
-            is_refreshed_on_modify: self.is_refreshed_on_modify,
-            single_instance_per_target: self.single_instance_per_target,
-            default_charges: self.default_charges,
-            color: self.color,
-            show_at_secs: self.show_at_secs,
-            disciplines: self
-                .disciplines
-                .iter()
-                .filter_map(|name| Discipline::from_name(name))
-                .collect(),
-            source_disciplines: self
-                .source_disciplines
-                .iter()
-                .filter_map(|name| DisciplineFilter::from_name(name))
-                .collect(),
-            target_disciplines: self
-                .target_disciplines
-                .iter()
-                .filter_map(|name| DisciplineFilter::from_name(name))
-                .collect(),
-            ignore_refreshes: self.ignore_refreshes,
-            refresh_scope: self.refresh_scope,
-            persist_past_death: self.persist_past_death,
-            track_outside_combat: self.track_outside_combat,
-            on_apply_trigger_timer: self.on_apply_trigger_timer.clone(),
-            on_expire_trigger_timer: self.on_expire_trigger_timer.clone(),
-            is_alert: self.is_alert,
-            alert_text: self.alert_text.clone(),
-            alert_on: self.alert_on,
-            alert_countdown_secs: self.alert_countdown_secs,
-            audio: self.audio.clone(),
-            display_targets: self.display_targets.clone(),
-            icon_ability_id: self.icon_ability_id,
-            is_affected_by_alacrity: self.is_affected_by_alacrity,
-            cooldown_ready_secs: self.cooldown_ready_secs,
-            show_icon: self.show_icon,
-            display_source: self.display_source,
-            show_target: self.show_target,
-            track_uptime: self.track_uptime,
-            track_uptime_after_first: self.track_uptime_after_first,
-            stack_priority: self.stack_priority,
-            show_countdown: self.show_countdown,
-            show_single_stack: self.show_single_stack,
-            modifiers: self.modifiers.clone(),
-        }
-    }
-
-    fn has_valid_trigger(&self) -> bool {
-        match &self.trigger {
-            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
-                !effects.is_empty() || !self.refresh_abilities.is_empty()
-            }
-            Trigger::AbilityCast { abilities, .. }
-            | Trigger::DamageTaken { abilities, .. }
-            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty() || !self.refresh_abilities.is_empty(),
-            _ => false,
-        }
-    }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -226,7 +20,7 @@ impl EffectListItem {
 const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
-pub(crate) fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
+fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     load_effects_with_catalogue(app_handle, &load_catalogue(app_handle))
 }
 
@@ -235,7 +29,7 @@ pub(crate) fn load_effects_with_catalogue(
     catalogue: &Catalogue,
 ) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle, catalogue);
-    let user = match UserEffects::default_path() {
+    let user = match baras_core::paths::user_effects_file() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
@@ -243,8 +37,12 @@ pub(crate) fn load_effects_with_catalogue(
 }
 
 pub(crate) fn save_user_effects(user: &UserEffects) -> Result<(), String> {
-    let path = UserEffects::default_path().ok_or("Cannot determine user effects path")?;
+    let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
+}
+
+fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSet) -> Result<(), String> {
+    user.upsert(def, bundled.get(&def.id)).map_err(|e| e.to_string())
 }
 
 /// A bundled effect only counts as overridden when it differs beyond the toggles
@@ -272,7 +70,6 @@ pub async fn get_effect_definitions(app_handle: AppHandle) -> Result<Vec<EffectL
         .collect())
 }
 
-/// One effect as it stands, for an editor outside the list
 #[tauri::command]
 pub async fn get_effect_definition(app_handle: AppHandle, effect_id: String) -> Result<EffectListItem, String> {
     let catalogue = load_catalogue(&app_handle);
@@ -295,7 +92,7 @@ pub async fn update_effect_definition(
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;
-    user.upsert(&effect.to_definition(), bundled.get(&effect.id));
+    upsert(&mut user, &effect.to_definition(), &bundled)?;
     save_user_effects(&user)?;
 
     let _ = service.reload_effect_definitions().await;
@@ -323,7 +120,7 @@ pub async fn set_effect_toggles(
         if let Some(v) = audio {
             def.audio.enabled = v;
         }
-        user.upsert(&def, bundled.get(id));
+        upsert(&mut user, &def, &bundled)?;
     }
     save_user_effects(&user)?;
 
@@ -342,7 +139,7 @@ pub async fn create_effect_definition(
     }
 
     if effect.id.is_empty() {
-        effect.id = baras_core::dsl::slugify(&effect.name);
+        effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;
@@ -350,7 +147,7 @@ pub async fn create_effect_definition(
         return Err(format!("Effect with ID '{}' already exists", effect.id));
     }
 
-    user.upsert(&effect.to_definition(), None);
+    upsert(&mut user, &effect.to_definition(), &bundled)?;
     save_user_effects(&user)?;
     effect.is_user_override = true;
 
@@ -367,7 +164,6 @@ pub async fn delete_effect_definition(
 ) -> Result<(), String> {
     let catalogue = load_catalogue(&app_handle);
     let (bundled, mut user) = load_effects_with_catalogue(&app_handle, &catalogue)?;
-    // Catalogue entries ship off: a reset drops the edits, not the choice to track one
     let stays_on = catalogue.contains(&effect_id) && user.apply(&bundled).get(&effect_id).is_some_and(|e| e.enabled);
     if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
         return Err(format!("Effect '{}' not found", effect_id));
@@ -375,33 +171,12 @@ pub async fn delete_effect_definition(
     if let Some(entry) = bundled.get(&effect_id).filter(|_| stays_on) {
         let mut on = entry.clone();
         on.enabled = true;
-        user.upsert(&on, Some(entry));
+        upsert(&mut user, &on, &bundled)?;
     }
     save_user_effects(&user)?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Export/Import Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EffectImportDiff {
-    pub id: String,
-    pub name: String,
-    pub display_targets: Vec<DisplayTarget>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EffectImportPreview {
-    pub effects_to_replace: Vec<EffectImportDiff>,
-    pub effects_to_add: Vec<EffectImportDiff>,
-    pub effects_unchanged: usize,
-    pub errors: Vec<String>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -440,18 +215,8 @@ pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<S
     toml::to_string_pretty(&config).map_err(|e| format!("Failed to serialize effects: {}", e))
 }
 
-/// Exports hold full definitions in every version so far, so any known version imports
-fn version_error(version: u32) -> Option<String> {
-    (!(1..=EFFECTS_DSL_VERSION).contains(&version)).then(|| {
-        format!(
-            "Version mismatch: file has version {}, expected 1–{}",
-            version, EFFECTS_DSL_VERSION
-        )
-    })
-}
-
 fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
-    toml::from_str(toml_content).map_err(|e| format!("Failed to parse TOML: {}", e))
+    parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))
 }
 
 #[tauri::command]
@@ -460,7 +225,7 @@ pub async fn preview_import_effects(
     toml_content: String,
 ) -> Result<EffectImportPreview, String> {
     let config = parse_import(&toml_content)?;
-    let mut errors: Vec<String> = version_error(config.version).into_iter().collect();
+    let mut errors = Vec::new();
 
     if config.effects.is_empty() {
         errors.push("No effects found in file".to_string());
@@ -501,13 +266,9 @@ pub async fn import_effects_toml(
     toml_content: String,
 ) -> Result<(), String> {
     let config = parse_import(&toml_content)?;
-    if let Some(e) = version_error(config.version) {
-        return Err(e);
-    }
-
     let (bundled, mut user) = load_effects(&app_handle)?;
     for imported in &config.effects {
-        user.upsert(imported, bundled.get(&imported.id));
+        upsert(&mut user, imported, &bundled)?;
     }
     save_user_effects(&user)?;
 
@@ -581,13 +342,12 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
     icon_data_url(&app_handle, &icon_name)
 }
 
-/// Icon by its game file name (talents have no ability id in the icon map)
+/// Talents have no ability ID in the icon map.
 #[tauri::command]
 pub async fn get_icon_by_name(app_handle: AppHandle, name: String) -> Result<String, String> {
     icon_data_url(&app_handle, &name)
 }
 
-/// PNG from the bundled icon zip as a data URL
 fn icon_data_url(app_handle: &AppHandle, icon_name: &str) -> Result<String, String> {
     let icons_dir = app_handle
         .path()

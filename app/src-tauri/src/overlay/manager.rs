@@ -1,5 +1,4 @@
 use crate::mailbox;
-use baras_core::context::{AppConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::sync::atomic::Ordering;
@@ -9,7 +8,9 @@ use super::spawn::{PendingOverlay, spawn_overlay};
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::ServiceHandle;
-use baras_types::{MetricType, OverlayType};
+use baras_types::{
+    AppConfig, MetricType, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings, OverlayType,
+};
 
 /// The router waits on overlay threads while hiding and showing: a hung one must not stop the rest
 const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(5);

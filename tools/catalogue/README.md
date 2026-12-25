@@ -7,8 +7,8 @@ The catalogue ships with the app and works offline. Nothing is downloaded unless
 | `definitions/catalogue/effects`, `talents` | Generated facts: triggers, durations, tooltips, talent trees |
 | `definitions/catalogue/VERSION` | Dotted version of that data |
 | `definitions/catalogue-presentation.toml` | Colors, overlays and other exceptions per entry |
-| `core/src/effects/catalogue/facts.rs` | Turns facts into effect definitions, with the defaults per category |
-| `core/src/effects/catalogue/moves.rs` | Moves effects people already track over to entries, and back |
+| `crates/baras-engine/src/effects/catalogue/facts.rs` | Turns facts into effect definitions, with the defaults per category |
+| `crates/baras-engine/src/effects/catalogue/moves.rs` | Moves effects people already track over to entries, and back |
 | `{config}/definitions/catalogue.toml` | The user's talent picks, log evidence and moves |
 
 ## Update the data

@@ -4,12 +4,12 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use baras_core::effects::catalogue::{
+use baras_engine::effects::catalogue::{
     Catalogue, CatalogueState, LogFacts, Move, PickOrigin, TalentKind, TalentPatch, apply_move, disc_key,
     patch_definition, patched_meta, plan_moves, resolve_tree, same_effect, scan_logs, trigger_ids, undo_move,
 };
-use baras_core::effects::{DefinitionSet, EffectDefinition, UserEffects, eq_ignoring_toggles};
-use baras_core::game_data::Discipline;
+use baras_engine::effects::{DefinitionSet, EffectDefinition, UserEffects, eq_ignoring_toggles};
+use baras_engine::game_data::Discipline;
 use baras_types::catalogue::{
     CatalogueEffectView, CatalogueRefresh, CatalogueView, EffectMoveView, OverlapChoice, OverlapView, PickSource,
     TalentEvidence, TalentScanSummary, TalentView,
@@ -17,7 +17,9 @@ use baras_types::catalogue::{
 use tauri::{AppHandle, State};
 
 use super::effects::{load_effects_with_catalogue, save_user_effects};
-use crate::service::{ServiceHandle, catalogue_downloads_enabled, load_catalogue, load_catalogue_state};
+use crate::service::{
+    ServiceHandle, catalogue_downloads_enabled, catalogue_state_path, load_catalogue, load_catalogue_state,
+};
 
 // A full log folder can hold years of raids; the newest files say what is played now
 const MAX_SCAN_FILES: usize = 400;
@@ -48,7 +50,7 @@ fn parse_discipline(name: &str) -> Result<Discipline, String> {
 fn update_state<T>(update: impl FnOnce(&mut CatalogueState) -> (T, bool)) -> Result<T, String> {
     static WRITE_LOCK: Mutex<()> = Mutex::new(());
     let _guard = WRITE_LOCK.lock().map_err(|e| e.to_string())?;
-    let path = CatalogueState::default_path().ok_or("Cannot determine the catalogue state path")?;
+    let path = catalogue_state_path().ok_or("Cannot determine the catalogue state path")?;
     let mut state = CatalogueState::load(&path)?;
     let (result, changed) = update(&mut state);
     if changed {
@@ -451,7 +453,7 @@ pub async fn move_effects(
 ) -> Result<Vec<String>, String> {
     let moved = update_effects(&app_handle, |catalogue, bundled, user, state| {
         let wanted = |m: &Move| m.from.iter().any(|id| ids.contains(id));
-        Ok(run_moves(catalogue, bundled, user, state, wanted))
+        run_moves(catalogue, bundled, user, state, wanted)
     })?;
     let _ = service.reload_effect_definitions().await;
     Ok(moved)
@@ -463,19 +465,19 @@ fn run_moves(
     user: &mut UserEffects,
     state: &mut CatalogueState,
     wanted: impl Fn(&Move) -> bool,
-) -> Vec<String> {
+) -> Result<Vec<String>, String> {
     let merged = user.apply(bundled);
     let mut from = Vec::new();
     for m in plan_moves(catalogue, bundled, &merged, user)
         .iter()
         .filter(|m| wanted(m))
     {
-        let record = apply_move(m, bundled, user);
+        let record = apply_move(m, bundled, user).map_err(|e| e.to_string())?;
         from.extend(record.from.iter().cloned());
         state.kept.retain(|id| !record.from.contains(id));
         state.moved.push(record);
     }
-    names(&from, &merged)
+    Ok(names(&from, &merged))
 }
 
 /// Turn the old effects of these moves back on and their entries off
@@ -490,7 +492,9 @@ pub async fn undo_effect_moves(
             .into_iter()
             .partition(|r| r.from.iter().any(|id| ids.contains(id)));
         state.moved = stay;
-        undo.iter().for_each(|record| undo_move(record, bundled, user));
+        for record in &undo {
+            undo_move(record, bundled, user).map_err(|e| e.to_string())?;
+        }
         Ok(())
     })?;
     let _ = service.reload_effect_definitions().await;
@@ -541,7 +545,7 @@ fn resolve_overlap(
     let is_mine = |o: &&EffectDefinition| !catalogue.contains(&o.id) && same_effect(entry, o);
     let moved = match choice {
         OverlapChoice::Catalogue => {
-            let moved = run_moves(catalogue, bundled, user, state, |m| m.to.contains_key(effect_id));
+            let moved = run_moves(catalogue, bundled, user, state, |m| m.to.contains_key(effect_id))?;
             // The plan prefers another entry for the same effect: replace yours with just this one
             let merged = user.apply(bundled);
             let from: Vec<String> = merged.enabled().filter(is_mine).map(|o| o.id.clone()).collect();
@@ -551,7 +555,7 @@ fn resolve_overlap(
                     from,
                     notes: Vec::new(),
                 };
-                let record = apply_move(&m, bundled, user);
+                let record = apply_move(&m, bundled, user).map_err(|e| e.to_string())?;
                 let moved = names(&record.from, &merged);
                 state.moved.push(record);
                 moved
@@ -561,27 +565,30 @@ fn resolve_overlap(
         }
         OverlapChoice::Mine => {
             if let Some(i) = state.moved.iter().position(|r| r.to.contains_key(effect_id)) {
-                undo_move(&state.moved.remove(i), bundled, user);
+                undo_move(&state.moved.remove(i), bundled, user).map_err(|e| e.to_string())?;
             }
             Vec::new()
         }
         OverlapChoice::Both => Vec::new(),
     };
     let merged = user.apply(bundled);
-    let mut set = |def: &EffectDefinition, on: bool| {
+    let mut set = |def: &EffectDefinition, on: bool| -> Result<(), String> {
         if def.enabled != on {
             let mut def = def.clone();
             def.enabled = on;
-            user.upsert(&def, bundled.get(&def.id));
+            user.upsert(&def, bundled.get(&def.id)).map_err(|e| e.to_string())?;
         }
+        Ok(())
     };
     if let Some(now) = merged.get(effect_id) {
-        set(now, choice != OverlapChoice::Mine);
+        set(now, choice != OverlapChoice::Mine)?;
     }
     let mine: Vec<&EffectDefinition> = merged.iter().filter(is_mine).collect();
     // Leave alone what is off on purpose, unless nothing would be on
     if choice != OverlapChoice::Catalogue && !mine.iter().any(|o| o.enabled) {
-        mine.iter().for_each(|o| set(o, true));
+        for effect in &mine {
+            set(effect, true)?;
+        }
     }
     if choice == OverlapChoice::Mine {
         state.kept.extend(mine.iter().map(|o| o.id.clone()));
@@ -599,8 +606,8 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions");
         let catalogue = Catalogue::load_snapshot(&root.join("catalogue")).unwrap();
         let mut bundled = DefinitionSet::new();
-        let fixed = include_str!("../../../../core/src/effects/catalogue/test_built_ins.toml");
-        let fixed: baras_core::effects::DefinitionConfig = toml::from_str(fixed).unwrap();
+        let fixed = include_str!("../../../../crates/baras-engine/src/effects/catalogue/test_built_ins.toml");
+        let fixed: baras_engine::effects::DefinitionConfig = toml::from_str(fixed).unwrap();
         bundled.add_definitions(fixed.effects, false);
         bundled.add_from_dir(&root.join("effects"));
         bundled.add_definitions(catalogue.effects.clone(), false);
@@ -634,8 +641,8 @@ mod tests {
         let (mut user, mut state) = (UserEffects::default(), CatalogueState::default());
         let mut mine = bundled.get("energy_shield_buff").unwrap().clone();
         mine.color = Some([1, 2, 3, 255]);
-        mine.display_targets = vec![baras_core::effects::DisplayTarget::EffectsB];
-        user.upsert(&mine, bundled.get("energy_shield_buff"));
+        mine.display_targets = vec![baras_engine::effects::DisplayTarget::EffectsB];
+        user.upsert(&mine, bundled.get("energy_shield_buff")).unwrap();
         let moved = resolve_overlap(
             &catalogue,
             &bundled,
@@ -657,7 +664,7 @@ mod tests {
         let (mut user, mut state) = (UserEffects::default(), CatalogueState::default());
         let mut off = bundled.get("weaken_mind").unwrap().clone();
         off.enabled = false;
-        user.upsert(&off, bundled.get("weaken_mind"));
+        user.upsert(&off, bundled.get("weaken_mind")).unwrap();
         resolve_overlap(&catalogue, &bundled, &mut user, &mut state, ENTRY, OverlapChoice::Mine).unwrap();
         let merged = user.apply(&bundled);
         assert!(merged.get("affliction").unwrap().enabled && !merged.get("weaken_mind").unwrap().enabled);
@@ -679,7 +686,7 @@ mod tests {
         };
         let before = view(&user, &state);
         assert!(before.movable.len() > 40 && before.moved.is_empty());
-        run_moves(&catalogue, &bundled, &mut user, &mut state, |m| m.notes.is_empty());
+        run_moves(&catalogue, &bundled, &mut user, &mut state, |m| m.notes.is_empty()).unwrap();
         let after = view(&user, &state);
         assert!(after.movable.iter().all(|m| !m.notes.is_empty()), "{:?}", after.movable);
         assert_eq!(before.movable.len(), after.movable.len() + after.moved.len());

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="etc/app-icon.png" alt="BARAS icon" width="130">
+  <img src="docs/images/app-icon.png" alt="BARAS icon" width="130">
 </p>
 
 <h1 align="center">BARAS</h1>
@@ -14,11 +14,11 @@
   <a href="https://baras-app.github.io">Website</a> &nbsp;&middot;&nbsp;
   <a href="https://baras-app.github.io/guides/">Guides</a> &nbsp;&middot;&nbsp;
   <a href="https://discord.gg/zmtkYkhSM4">Discord</a> &nbsp;&middot;&nbsp;
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="docs/CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
-  <img src="etc/screenshot-overview.jpg" alt="The BARAS overview of an Apex Vanguard kill, with each player's damage, healing and threat above a DPS chart" width="860">
+  <img src="docs/images/screenshot-overview.jpg" alt="The BARAS overview of an Apex Vanguard kill, with each player's damage, healing and threat above a DPS chart" width="860">
 </p>
 
 ## Just want to use it?
@@ -32,11 +32,11 @@ the setup steps. You don't need anything from this page.
 
 ## Want to build something?
 
-**[Start with the contributing guide](CONTRIBUTING.md).** It covers setup, how the code fits together and where new
+**[Start with the contributing guide](docs/CONTRIBUTING.md).** It covers setup, how the code fits together and where new
 features go. Timer fixes, new overlays and other improvements are all welcome.
 
 Have your own idea for an interface? You can build it on the BARAS engine and skip writing a parser and timer system.
-See [Bring your own UI](CONTRIBUTING.md#bring-your-own-ui).
+See [Bring your own UI](docs/CONTRIBUTING.md#bring-your-own-ui), and [format.md](docs/format.md) for the data you get.
 
 ## What it does
 
@@ -59,12 +59,8 @@ Reading player names from the raid frames is not available on macOS. For Nix, th
 
 ## Disclaimer
 
-BARAS is a fan-made project and is not affiliated with, endorsed by, or connected to Electronic Arts Inc., Broadsword Online Games Inc., or Lucasfilm Ltd.
-
-Star Wars: The Old Republic and all related properties, including logos, character names, and game assets, are trademarks or registered trademarks of Lucasfilm Ltd. and/or Electronic Arts Inc.
-
-BARAS is free and open source. Game icons, datamined game data, audio clips, fonts and icon sets are the property of
-their respective owners and are not covered by the BARAS licenses.
+BARAS is a fan-made project and is not affiliated with, endorsed by, or connected to Electronic Arts Inc., Broadsword
+Online Games Inc., or Lucasfilm Ltd. See [NOTICE.md](NOTICE.md).
 
 ## License
 

@@ -1,6 +1,7 @@
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use baras_types::ParselyUploadResponse;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use reqwest::multipart::{Form, Part};
@@ -15,18 +16,11 @@ const REFERER: &str = "baras-app";
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
 const PARSELY_TRAILING_SECS: u32 = 5;
 
-#[derive(Debug, serde::Serialize)]
-pub struct ParselyUploadResponse {
-    pub success: bool,
-    pub link: Option<String>,
-    pub error: Option<String>,
-}
-
 /// Uploads take only combat logs (by name), so the webview cannot send any other file
 fn ensure_combat_log(path: &Path) -> Result<(), String> {
     path.file_name()
         .and_then(|n| n.to_str())
-        .and_then(baras_core::context::parse_log_filename)
+        .and_then(baras_core::log_folder::parse_log_filename)
         .map(|_| ())
         .ok_or_else(|| format!("Not a combat log: {}", path.display()))
 }
@@ -406,20 +400,20 @@ pub async fn query_parsely_ttk_ratings(
 
 #[tauri::command]
 pub async fn query_dummy_parse(
-    encounter_idx: u32,
+    fight_id: u32,
     source_name: String,
     time_range: Option<baras_types::TimeRange>,
     handle: State<'_, ServiceHandle>,
 ) -> Result<baras_types::DummyParse, String> {
-    handle.dummy_parse(encounter_idx, source_name, time_range).await
+    handle.dummy_parse(fight_id, source_name, time_range).await
 }
 
 /// With `local_only`, None means the table has to be downloaded first (ask again without it).
 #[tauri::command]
 pub async fn query_parsely_percentiles(
-    encounter_idx: u32,
+    fight_id: u32,
     local_only: bool,
     handle: State<'_, ServiceHandle>,
 ) -> Result<Option<baras_types::EncounterRatings>, String> {
-    Ok(handle.parsely_percentiles(encounter_idx, local_only).await)
+    Ok(handle.parsely_percentiles(fight_id, local_only).await)
 }

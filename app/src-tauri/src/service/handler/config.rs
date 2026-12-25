@@ -1,6 +1,5 @@
-use std::sync::atomic::Ordering;
-
-use baras_core::context::{AppConfig, AppConfigExt};
+use baras_core::config::AppConfigExt;
+use baras_types::AppConfig;
 use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;
@@ -61,28 +60,11 @@ impl ServiceHandle {
             self.shared.raid_registry.locked().set_max_slots(new_slots);
         }
 
-        let alacrity_changed = old.alacrity_percent != new.alacrity_percent;
-        let latency_changed = old.latency_ms != new.latency_ms;
-        let display_changed = old.timer_display != new.timer_display;
-        if (alacrity_changed || latency_changed || display_changed)
-            && let Some(session) = self.shared.session.read().await.as_ref()
+        if old.alacrity_percent != new.alacrity_percent
+            || old.latency_ms != new.latency_ms
+            || old.timer_display != new.timer_display
         {
-            let session = session.read().await;
-            if alacrity_changed {
-                session.set_effect_alacrity(new.alacrity_percent);
-            }
-            if latency_changed {
-                session.set_effect_latency(new.latency_ms);
-            }
-            if display_changed {
-                session.set_timer_display(new.timer_display.clone());
-            }
-        }
-
-        // Turning dynamic timers on or off swaps the reworked bosses' definitions
-        let dynamic = new.timer_display.dynamic_timers;
-        if display_changed && self.shared.dynamic_timers.swap(dynamic, Ordering::Relaxed) != dynamic {
-            self.send(ServiceCommand::ReloadTimerDefinitions)?;
+            self.shared.apply_engine_settings(None).await;
         }
 
         let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);

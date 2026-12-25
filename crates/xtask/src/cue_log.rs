@@ -1,0 +1,46 @@
+//! The cues of a live run in a form that two runs can be compared by
+
+use std::collections::HashSet;
+
+use baras_engine::EntityRef;
+use baras_engine::{Cue, CueKind, GameTime};
+
+#[derive(Default)]
+pub struct CueLog {
+    /// Countdown alerts come again on every tick; written once
+    counting: HashSet<String>,
+    pub lines: Vec<String>,
+}
+
+impl CueLog {
+    pub fn add(&mut self, at: GameTime, cues: Vec<Cue>, targets: Vec<EntityRef>) {
+        let mut heard: Vec<String> = targets
+            .iter()
+            .map(|target| format!("target {} {}", target.id, target.name.as_str()))
+            .collect();
+        let mut counting = HashSet::new();
+        for cue in cues {
+            let what = match &cue.kind {
+                CueKind::Countdown { seconds, .. } => format!("count {seconds}"),
+                CueKind::Sound { file } => format!("sound {file:?} {:?}", cue.speech),
+                CueKind::Text(alert) => {
+                    if alert.remaining_secs.is_some() {
+                        counting.insert(cue.id.clone());
+                        if self.counting.contains(&cue.id) {
+                            continue;
+                        }
+                    }
+                    format!("text {:?}", alert.text)
+                }
+            };
+            let time = cue.time.naive().format("%H:%M:%S%.3f");
+            heard.push(format!("{:?} {} due {time} {what}", cue.source, cue.id));
+        }
+        self.counting = counting;
+
+        // Within one tick the order is that of a hash map
+        heard.sort();
+        let at = at.naive().format("%H:%M:%S%.3f");
+        self.lines.extend(heard.into_iter().map(|line| format!("{at} {line}")));
+    }
+}

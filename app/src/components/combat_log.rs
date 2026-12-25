@@ -10,7 +10,7 @@ use crate::components::id_menu::CopyIdItem;
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::multi_select::{MultiSelect, plain_entries};
 use crate::types::CombatLogSessionState;
-use baras_types::{LogEventCategory, formatting};
+use baras_types::{EventKind, LogEventCategory, MitigationType, formatting};
 
 const ROW_HEIGHT: f64 = 24.0;
 
@@ -75,43 +75,16 @@ static COLUMNS: [LogColumn; 12] = [
 const OVERSCAN: usize = 10;
 const PAGE_SIZE: u64 = 200;
 
-const EFFECT_TYPE_APPLYEFFECT: i64 = 836045448945477;
-const EFFECT_TYPE_REMOVEEFFECT: i64 = 836045448945478;
-const EFFECT_TYPE_EVENT: i64 = 836045448945472;
-const EFFECT_TYPE_SPEND: i64 = 836045448945473;
-const EFFECT_TYPE_RESTORE: i64 = 836045448945476;
-const EFFECT_TYPE_MODIFYCHARGES: i64 = 836045448953666;
-
-const EFFECT_DAMAGE: i64 = 836045448945501;
-const EFFECT_HEAL: i64 = 836045448945500;
-const EFFECT_ABILITYACTIVATE: i64 = 836045448945479;
-const EFFECT_ABILITYDEACTIVATE: i64 = 836045448945480;
-const EFFECT_ABILITYINTERRUPT: i64 = 836045448945482;
-const EFFECT_DEATH: i64 = 836045448945493;
-const EFFECT_REVIVED: i64 = 836045448945494;
-
-/// Damage and heal lines are ApplyEffect too
 fn is_buff_effect(r: &CombatLogRow) -> bool {
     matches!(
-        r.effect_type_id,
-        EFFECT_TYPE_APPLYEFFECT | EFFECT_TYPE_REMOVEEFFECT | EFFECT_TYPE_MODIFYCHARGES
-    ) && !matches!(r.effect_id, EFFECT_DAMAGE | EFFECT_HEAL)
+        r.kind,
+        EventKind::EffectApplied | EventKind::EffectRemoved | EventKind::ChargesChanged
+    )
 }
-
-const DEFENSE_SHIELD: i64 = 836045448945509;
-const DEFENSE_IMMUNE: i64 = 836045448945506;
-const DEFENSE_DEFLECT: i64 = 836045448945508;
-const DEFENSE_PARRY: i64 = 836045448945503;
-const DEFENSE_DODGE: i64 = 836045448945505;
-const DEFENSE_MISS: i64 = 836045448945502;
-const DEFENSE_RESIST: i64 = 836045448945507;
-const DEFENSE_COVER: i64 = 836045448945510;
-const DEFENSE_ABSORBED: i64 = 836045448945511;
-const DEFENSE_REFLECTED: i64 = 836045448953649;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct CombatLogProps {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub time_range: TimeRange,
     #[props(default)]
     pub initial_target: Option<String>,
@@ -146,25 +119,22 @@ fn format_time_absolute(timestamp_ms: i64) -> String {
 }
 
 fn readable_event_type(row: &CombatLogRow) -> &str {
-    match row.effect_type_id {
-        EFFECT_TYPE_APPLYEFFECT => match row.effect_id {
-            EFFECT_DAMAGE => "Damage",
-            EFFECT_HEAL => "Healing",
-            _ => "Effect Gained",
-        },
-        EFFECT_TYPE_REMOVEEFFECT => "Effect Lost",
-        EFFECT_TYPE_EVENT => match row.effect_id {
-            EFFECT_ABILITYACTIVATE => "Activation",
-            EFFECT_ABILITYDEACTIVATE => "Deactivation",
-            EFFECT_ABILITYINTERRUPT => "Interrupt",
-            EFFECT_DEATH => "Death",
-            EFFECT_REVIVED => "Revive",
-            _ => "Event",
-        },
-        EFFECT_TYPE_SPEND => "Spend",
-        EFFECT_TYPE_RESTORE => "Restore",
-        EFFECT_TYPE_MODIFYCHARGES => "Modify Charges",
-        _ => &row.effect_type,
+    use EventKind as K;
+    match row.kind {
+        K::Damage => "Damage",
+        K::Heal => "Healing",
+        K::EffectApplied => "Effect Gained",
+        K::EffectRemoved => "Effect Lost",
+        K::ChargesChanged => "Modify Charges",
+        K::Spend => "Spend",
+        K::Restore => "Restore",
+        K::AbilityActivated => "Activation",
+        K::AbilityDeactivated => "Deactivation",
+        K::AbilityInterrupted => "Interrupt",
+        K::Death => "Death",
+        K::Revive => "Revive",
+        K::AreaEntered | K::DisciplineChanged | K::Durability | K::Other => &row.effect_type,
+        _ => "Event",
     }
 }
 
@@ -234,35 +204,23 @@ fn entity_tooltip(
     parts.join("\n")
 }
 
-fn readable_defense_type(id: i64) -> &'static str {
-    match id {
-        DEFENSE_SHIELD => "shield",
-        DEFENSE_IMMUNE => "immune",
-        DEFENSE_DEFLECT => "deflect",
-        DEFENSE_PARRY => "parry",
-        DEFENSE_DODGE => "dodge",
-        DEFENSE_MISS => "miss",
-        DEFENSE_RESIST => "resist",
-        DEFENSE_COVER => "cover",
-        DEFENSE_ABSORBED => "absorbed",
-        DEFENSE_REFLECTED => "reflected",
-        _ => "",
-    }
+fn mitigation_text(mitigation: Option<MitigationType>) -> String {
+    mitigation.map_or_else(String::new, |kind| kind.display_name().to_lowercase())
 }
 
 fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
     let mut classes = vec!["log-row"];
 
-    if row.effect_id == EFFECT_DAMAGE {
+    if row.kind == EventKind::Damage {
         classes.push("log-damage-row");
-    } else if row.effect_id == EFFECT_HEAL {
+    } else if row.kind == EventKind::Heal {
         classes.push("log-heal-row");
     }
 
     if row.value > 0 {
-        if row.effect_id == EFFECT_DAMAGE {
+        if row.kind == EventKind::Damage {
             classes.push("log-damage");
-        } else if row.effect_id == EFFECT_HEAL {
+        } else if row.kind == EventKind::Heal {
             classes.push("log-heal");
         }
     }
@@ -279,17 +237,19 @@ fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
 }
 
 fn event_type_class(row: &CombatLogRow) -> &'static str {
-    match row.effect_type_id {
-        EFFECT_TYPE_APPLYEFFECT => {
-            if row.effect_id == EFFECT_DAMAGE {
-                "log-type-damage"
-            } else {
-                "log-apply"
-            }
-        }
-        EFFECT_TYPE_REMOVEEFFECT => "log-remove",
-        EFFECT_TYPE_EVENT => "log-event",
-        _ => "",
+    use EventKind as K;
+    match row.kind {
+        K::Damage => "log-type-damage",
+        K::Heal | K::EffectApplied => "log-apply",
+        K::EffectRemoved => "log-remove",
+        K::ChargesChanged
+        | K::Spend
+        | K::Restore
+        | K::AreaEntered
+        | K::DisciplineChanged
+        | K::Durability
+        | K::Other => "",
+        _ => "log-event",
     }
 }
 
@@ -299,13 +259,13 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let format_number = move |n: i32| formatting::format_thousands_eu(&formatting::format_thousands(n), eu);
 
     let mut time_range_signal = use_signal(|| props.time_range);
-    let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
+    let mut encounter_idx_signal = use_signal(|| props.fight_id);
 
     if *time_range_signal.read() != props.time_range {
         time_range_signal.set(props.time_range);
     }
-    if *encounter_idx_signal.read() != props.encounter_idx {
-        encounter_idx_signal.set(props.encounter_idx);
+    if *encounter_idx_signal.read() != props.fight_id {
+        encounter_idx_signal.set(props.fight_id);
     }
 
     // - Filters (source/target, event toggles) persist across encounters
@@ -313,7 +273,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     // - Skip all restore if initial_target override is set (death tracker click)
     let mut state = props.state;
     let should_restore_filters = props.initial_target.is_none();
-    let should_restore_position = props.initial_target.is_none() && state.peek().encounter_idx == props.encounter_idx;
+    let should_restore_position = props.initial_target.is_none() && state.peek().fight_id == props.fight_id;
 
     let mut source_filter = use_signal(|| {
         if should_restore_filters {
@@ -404,7 +364,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
     let mut search_debounce = use_signal(String::new);
 
-    let mut prev_encounter_idx = use_signal(|| props.encounter_idx);
+    let mut prev_encounter_idx = use_signal(|| props.fight_id);
 
     use_effect(move || {
         let current = *encounter_idx_signal.read();
@@ -457,7 +417,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
     let on_ready = props.on_ready;
     // Encounter the painted rows belong to; keys them so a new fight's fade in
-    let mut rows_encounter = use_signal(|| props.encounter_idx);
+    let mut rows_encounter = use_signal(|| props.fight_id);
     use_effect(move || {
         let idx = *encounter_idx_signal.read();
         let tr = *time_range_signal.read();
@@ -630,7 +590,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
         if let Ok(mut s) = state.try_write() {
             *s = CombatLogSessionState {
-                encounter_idx: *encounter_idx_signal.peek(),
+                fight_id: *encounter_idx_signal.peek(),
                 source_filter: source,
                 target_filter: target,
                 search_text: search,
@@ -1061,8 +1021,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-source",
                                     title: "{entity_tooltip(row.source_hp, row.source_max_hp, row.source_x, row.source_y, row.source_z, row.source_facing, row.source_id)}",
-                                    if show_ids_val && row.source_class_id != 0 {
-                                        span { class: "log-id-prefix", "[{row.source_class_id}] " }
+                                    if show_ids_val && row.source_npc_id != 0 {
+                                        span { class: "log-id-prefix", "[{row.source_npc_id}] " }
                                     }
                                     "{row.source_name}"
                                 }
@@ -1071,8 +1031,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-target",
                                     title: "{entity_tooltip(row.target_hp, row.target_max_hp, row.target_x, row.target_y, row.target_z, row.target_facing, row.target_id)}",
-                                    if show_ids_val && row.target_class_id != 0 {
-                                        span { class: "log-id-prefix", "[{row.target_class_id}] " }
+                                    if show_ids_val && row.target_npc_id != 0 {
+                                        span { class: "log-id-prefix", "[{row.target_npc_id}] " }
                                     }
                                     "{row.target_name}"
                                 }
@@ -1104,7 +1064,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-absorbed", "{format_number(row.absorbed)}" }
                                 div { class: "log-cell log-overheal", "{format_number(row.overheal)}" }
-                                div { class: "log-cell log-mitigation", "{readable_defense_type(row.defense_type_id)}" }
+                                div { class: "log-cell log-mitigation", "{mitigation_text(row.mitigation)}" }
                                 div { class: "log-cell log-dmg-type", "{row.damage_type}" }
                                 div { class: "log-cell log-threat",
                                     {
@@ -1160,10 +1120,10 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             let src_label = if src_val.starts_with("id:") { "this instance".to_string() } else { r.source_name.clone() };
                             let tgt_label = if tgt_val.starts_with("id:") { "this instance".to_string() } else { r.target_name.clone() };
                             // NPCs by their template id (what definitions match on), players by instance
-                            let entity_id = |class_id: i64, id: i64| if class_id != 0 { class_id } else { id };
+                            let entity_id = |npc_id: i64, id: i64| if npc_id != 0 { npc_id } else { id };
                             let copy_ids: Vec<(&str, i64)> = [
-                                ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_class_id, r.source_id) }),
-                                ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_class_id, r.target_id) }),
+                                ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_npc_id, r.source_id) }),
+                                ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_npc_id, r.target_id) }),
                                 ("Copy Ability ID", r.ability_id),
                                 // Only buffs and debuffs: other rows carry the generic event's id (Damage, AbilityActivate, …)
                                 ("Copy Effect ID", if is_buff_effect(r) { r.effect_id } else { 0 }),

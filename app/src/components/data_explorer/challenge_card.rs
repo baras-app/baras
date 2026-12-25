@@ -30,8 +30,8 @@ pub(super) fn ChallengeCard(
     ratings: Option<ChallengeRatings>,
 ) -> Element {
     let copy = |occurrence: Option<usize>| match share {
-        Some((encounter_idx, index)) => rsx! {
-            CopyChallengeButton { encounter_idx, index, occurrence }
+        Some((fight_id, index)) => rsx! {
+            CopyChallengeButton { fight_id, index, occurrence }
         },
         None => rsx! {},
     };
@@ -115,10 +115,9 @@ fn card(
     let format_compact = |n: i64| formatting::format_compact(n, eu);
     let duration_str = formatting::format_duration(duration_secs as i64);
     let per_sec_str = per_second.map(|ps| format_compact(ps as i64)).unwrap_or_default();
-    let columns = challenge.columns.as_str();
-    let show_total = matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly");
-    let show_ps = matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly");
-    let show_pct = matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly");
+    let show_total = challenge.columns.shows_total();
+    let show_ps = challenge.columns.shows_per_second();
+    let show_pct = challenge.columns.shows_percent();
     let bar_color = challenge
         .color
         .map(|c| format!("rgba({}, {}, {}, 0.15)", c[0], c[1], c[2]))

@@ -58,7 +58,7 @@ pub fn init() -> Option<tracing_appender::non_blocking::WorkerGuard> {
         .with_span_events(FmtSpan::NONE);
 
     let filter_directive = if debug_logging {
-        "info,app_lib=debug,baras_core=debug,baras_overlay=debug"
+        "info,app_lib=debug,baras_engine=debug,baras_analysis=debug,baras_core=debug,baras_overlay=debug"
     } else {
         "info"
     };
@@ -87,7 +87,7 @@ fn init_stdout_only(debug_logging: bool) {
         .with_span_events(FmtSpan::NONE);
 
     let filter_directive = if debug_logging {
-        "info,app_lib=debug,baras_core=debug,baras_overlay=debug"
+        "info,app_lib=debug,baras_engine=debug,baras_analysis=debug,baras_core=debug,baras_overlay=debug"
     } else {
         "info"
     };

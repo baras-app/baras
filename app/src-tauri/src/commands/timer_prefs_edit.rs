@@ -3,13 +3,19 @@
 
 use std::path::Path;
 
-use baras_core::boss::{BossEncounterDefinition, BossTimerDefinition, load_bosses_from_file, split_timer};
-use baras_core::timers::history::TimerHistory;
-use baras_core::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
-use tauri::State;
+use baras_core::timer_prefs_migration::split_timer;
+use baras_engine::timers::history::TimerHistory;
+use baras_engine::timers::{COSMETIC_FIELDS, TimerPreference, TimerPreferences, boss_timer_key};
+use baras_types::{BossEncounterDefinition, BossTimerDefinition};
+use tauri::{AppHandle, State};
 
-use super::encounters::{load_file_with_custom, load_timer_preferences, opted_out, save_timer_preferences};
+use super::encounters::{area_at, load_timer_preferences, save_timer_preferences};
 use crate::service::ServiceHandle;
+
+/// An on/off switch as a preference: only when it differs. Without a `base` the player's own definition holds it
+pub(super) fn switch(edited: bool, base: Option<bool>) -> Option<bool> {
+    base.is_some_and(|base| base != edited).then_some(edited)
+}
 
 /// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
 /// fields on its own definition
@@ -19,25 +25,18 @@ pub(crate) fn apply_timer_edit_prefs(
     base: Option<&BossTimerDefinition>,
     edited: &BossTimerDefinition,
 ) {
-    let Some(base) = base else { return };
     let mut pref = prefs.get(key).cloned().unwrap_or_default();
-    pref.replace_cosmetic(&TimerPreference::from_diff(base, edited));
-    prefs.set(key.to_string(), pref);
-}
-
-pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPreferences) {
-    if let Some(session) = service.shared.session.read().await.as_ref() {
-        let session = session.read().await;
-        if let Some(timer_mgr) = session.timer_manager()
-            && let Ok(mut mgr) = timer_mgr.lock()
-        {
-            mgr.set_preferences(prefs);
-        }
+    pref.enabled = switch(edited.enabled, base.map(|b| b.enabled));
+    pref.audio_enabled = switch(edited.audio.enabled, base.map(|b| b.audio.enabled));
+    if let Some(base) = base {
+        pref.replace_cosmetic(&TimerPreference::from_diff(base, edited));
     }
+    prefs.set(key.to_string(), pref);
 }
 
 #[tauri::command]
 pub async fn reset_timer_preference_fields(
+    app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     boss_id: String,
     file_path: String,
@@ -47,12 +46,10 @@ pub async fn reset_timer_preference_fields(
     if let Some(field) = fields.iter().find(|f| !COSMETIC_FIELDS.contains(&f.as_str())) {
         return Err(format!("Not a timer preference: {field}"));
     }
-    let boss = load_bosses_from_file(Path::new(&file_path))?
-        .into_iter()
-        .find(|b| b.id == boss_id)
-        .ok_or_else(|| format!("Boss '{boss_id}' not found"))?;
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
     let key = boss_timer_key(&boss.area_name, &boss.name, &timer_id);
-    let mut prefs = load_timer_preferences();
+    let mut prefs = load_timer_preferences()?;
     let Some(mut pref) = prefs.get(&key).cloned() else {
         return Ok(());
     };
@@ -61,7 +58,6 @@ pub async fn reset_timer_preference_fields(
     }
     prefs.set(key, pref);
     save_timer_preferences(&prefs)?;
-    push_to_session(&service, prefs).await;
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
@@ -70,19 +66,16 @@ pub async fn reset_timer_preference_fields(
 /// Returns how many timers changed
 #[tauri::command]
 pub async fn set_timer_sounds(
+    app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     file_path: String,
     boss_id: Option<String>,
     on: bool,
 ) -> Result<usize, String> {
-    let bosses = load_file_with_custom(Path::new(&file_path), opted_out(&service))?;
-    let mut prefs = load_timer_preferences();
+    let bosses = area_at(&app_handle, &file_path)?.bosses;
+    let mut prefs = load_timer_preferences()?;
     let mut changed = 0;
-    for boss in bosses
-        .iter()
-        .map(|b| &b.boss)
-        .filter(|b| boss_id.as_ref().is_none_or(|id| b.id == *id))
-    {
+    for boss in bosses.iter().filter(|b| boss_id.as_ref().is_none_or(|id| b.id == *id)) {
         for timer in &boss.timers {
             let key = boss_timer_key(&boss.area_name, &boss.name, &timer.id);
             let mut shown = timer.clone();
@@ -91,14 +84,15 @@ pub async fn set_timer_sounds(
                 shown.audio.enabled = pref.audio_enabled.unwrap_or(shown.audio.enabled);
             }
             if shown.audio.enabled != on && (!on || shown.audio.file.is_some()) {
-                prefs.update_audio_enabled(&key, on);
+                let mut pref = prefs.get(&key).cloned().unwrap_or_default();
+                pref.audio_enabled = switch(on, Some(timer.audio.enabled));
+                prefs.set(key, pref);
                 changed += 1;
             }
         }
     }
     if changed > 0 {
         save_timer_preferences(&prefs)?;
-        push_to_session(&service, prefs).await;
         let _ = service.reload_timer_definitions().await;
     }
     Ok(changed)
@@ -159,8 +153,8 @@ pub(crate) fn fold_prefs_for_export(
     }
 }
 
-/// Like the migration: cosmetic values become preferences, and only timers with a structural edit
-/// no version ever shipped stay in `imported`. Returns the timers that set preferences
+/// Like the migration: cosmetic values become preferences, and a timer without a structural edit becomes ours, so it
+/// takes the place of an earlier edit. Returns the timers that set preferences
 pub(crate) fn split_import(
     imported: &mut [BossEncounterDefinition],
     bundled: &[BossEncounterDefinition],
@@ -172,9 +166,9 @@ pub(crate) fn split_import(
         let Some(base_boss) = bundled.iter().find(|b| b.id == boss.id) else {
             continue;
         };
-        boss.timers.retain(|t| {
+        for t in &mut boss.timers {
             let Some(base) = base_boss.timers.iter().find(|b| b.id == t.id) else {
-                return true;
+                continue;
             };
             let split = split_timer(&base_boss.id, t, Some(base), history);
             if !split.prefs.is_empty() {
@@ -186,8 +180,10 @@ pub(crate) fn split_import(
                 prefs.set(key, pref);
                 set += 1;
             }
-            split.keep_copy
-        });
+            if !split.keep_copy {
+                *t = base.clone();
+            }
+        }
     }
     set
 }
@@ -208,7 +204,7 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
         })
         .find(|p| !p.exists())
         .expect("unbounded");
-    baras_core::atomic_write::write_atomic(&backup, &bytes)
+    baras_engine::atomic_write::write_atomic(&backup, &bytes)
         .map_err(|e| format!("Failed to back up {}: {e}", path.display()))?;
     Ok(Some(backup))
 }
