@@ -24,6 +24,14 @@ PAIRS = {
     "operative_scoundrel": "Operative", "sniper_gunslinger": "Sniper",
 }
 
+# Mirrors the extractor leaves out, both ways
+_MODS = "abl.{}.skill.mods.tier1.{}"
+MORE_MIRRORS = {
+    _MODS.format("sith_inquisitor", ours): _MODS.format("jedi_consular", theirs)
+    for ours, theirs in (("maul_spike", "shadow_spike"), ("force_magnetism", "force_magnetism"))
+}
+MORE_MIRRORS |= {theirs: ours for ours, theirs in MORE_MIRRORS.items()}
+
 # locTextRetrieverMap entries and the fields of one
 TOOLTIP_KEY = "2806211896052149513"
 STR_ID, STR_BUCKET = "4611686093000569992", "4611686093000569993"
@@ -231,7 +239,7 @@ class GameData:
         return list(dict.fromkeys(int(r["global_combat_id"]) for r in rows if r))
 
     def mirror(self, fqn: str) -> str | None:
-        return (self.abilities.get(fqn) or {}).get("mirror_fqn") or None
+        return MORE_MIRRORS.get(fqn) or (self.abilities.get(fqn) or {}).get("mirror_fqn") or None
 
     def mirror_effect(self, row: dict) -> dict | None:
         rows = self.effects.get(self.mirror(row["ability_fqn"]), [])

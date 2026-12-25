@@ -7,73 +7,40 @@ version = 3
 [[effect]]
 id = "affliction"
 name = "Affliction"
+mirror_name = "Weaken Mind"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808192586022912,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 808192586022912, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-disciplines = ["Corruption", "Madness"]
-color = [62, 173, 28, 255]
-
-[[effect]]
-id = "weaken_mind"
-name = "Weaken Mind"
-display_target = "dot_tracker"
-track_outside_combat = false
-disciplines = ["Balance", "Seer"]
-trigger = { type = "effect_applied", effects = [
   812861215473664,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 812861215473664, on_first_damage = true }]
+refresh_abilities = [
+  { ability = 808192586022912, on_first_damage = true },
+  { ability = 812861215473664, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
-color = [153, 143, 121, 255]
+disciplines = ["Balance", "Corruption", "Madness", "Seer"]
+color = [62, 173, 28, 255]
 
 [[effect]]
 id = "creeping_terror"
 name = "Creeping Terror"
+mirror_name = "Sever Force"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808424514256896,
+  813226287693824,
 ], source = "local_player", target = "any_except_local" }
-disciplines = ["Hatred", "Madness"]
-refresh_abilities = [{ ability = 808424514256896, on_first_damage = true }]
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+refresh_abilities = [
+  { ability = 808424514256896, on_first_damage = true },
+  { ability = 813226287693824, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [145, 66, 9, 255]
-
-[[effect]]
-id = "sever_force"
-name = "Sever Force"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  813226287693824,
-], source = "local_player", target = "any_except_local" }
-disciplines = ["Balance", "Serenity"]
-refresh_abilities = [{ ability = 813226287693824, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [64, 145, 76, 255]
-
-[[effect]]
-id = "force_breach"
-name = "Force Breach"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  964675424485376,
-], source = "local_player", target = "any" }
-disciplines = ["Serenity"]
-refresh_abilities = [{ ability = 964675424485376, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [184, 79, 15, 255]
-
 
 [[effect]]
 id = "vital_shot"
@@ -331,13 +298,18 @@ color = [196, 148, 14, 255]
 [[effect]]
 id = "discharge"
 name = "Discharge"
+mirror_name = "Force Breach"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808235535695872,
+  964675424485376,
 ], source = "local_player", target = "any" }
-disciplines = ["Hatred"]
-refresh_abilities = [{ ability = 808235535695872, on_first_damage = true }]
+disciplines = ["Hatred", "Serenity"]
+refresh_abilities = [
+  { ability = 808235535695872, on_first_damage = true },
+  { ability = 964675424485376, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [126, 14, 196, 255]
@@ -789,39 +761,20 @@ target = "any"
 
 [[effect]]
 id = "affliction_lightning"
-name = "Affliction (Lightning)"
-display_text = "Affliction"
+name = "Affliction"
+mirror_name = "Weaken Mind"
+display_text = "{ability}"
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [62, 173, 28, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Lightning"]
-icon_ability_id = 808192586022912
+disciplines = ["Lightning", "Telekinetics"]
 refresh_abilities = [
   { ability = 808192586022912, on_first_damage = true },
+  { ability = 812861215473664, on_first_damage = true },
   { ability = 863460225187840, trigger = "damage" },
   { ability = 4484383943688192, trigger = "damage" },
   { ability = 808484643799040, trigger = "damage" },
-]
-
-[effect.trigger]
-type = "effect_applied"
-effects = [808192586022912]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "weaken_mind_tk"
-name = "Weaken Mind (Telekinetics)"
-display_text = "Weaken Mind"
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [153, 143, 121, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Telekinetics"]
-icon_ability_id = 812861215473664
-refresh_abilities = [
-  { ability = 812861215473664, on_first_damage = true },
   { ability = 812796790964224, trigger = "damage" },
   { ability = 947130483081216, trigger = "damage" },
   { ability = 4525589859926016, trigger = "damage" },
@@ -829,6 +782,6 @@ refresh_abilities = [
 
 [effect.trigger]
 type = "effect_applied"
-effects = [812861215473664]
+effects = [808192586022912, 812861215473664]
 source = "local_player"
 target = "any"

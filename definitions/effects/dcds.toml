@@ -5,33 +5,6 @@
 version = 3
 
 [[effect]]
-id = "battle_readiness_cd"
-name = "Battle Readiness Cooldown"
-display_text = "Battle Readiness"
-display_target = "cooldowns"
-trigger = { type = "effect_applied", effects = [
-  979849543942144,
-], source = "local_player", target = "any" }
-disciplines = ["KineticCombat", "Infiltration", "Serenity"]
-duration_secs = 120.0
-is_affected_by_alacrity = false
-cooldown_ready_secs = 10
-color = [38, 105, 150, 255]
-
-[[effect]]
-id = "battle_readiness_buff"
-name = "Battle Readiness"
-enabled = false
-display_targets = ["effects_a"]
-trigger = { type = "effect_applied", effects = [
-  979849543942144,
-], source = "local_player", target = "any" }
-disciplines = ["KineticCombat", "Infiltration", "Serenity"]
-duration_secs = 15.0
-is_affected_by_alacrity = false
-color = [38, 105, 150, 255]
-
-[[effect]]
 id = "deflection_cd"
 name = "Deflection Cooldown"
 display_text = "Deflection"
@@ -153,12 +126,17 @@ color = [29, 53, 94, 255]
 [[effect]]
 id = "force_shroud_cd"
 name = "Force Shroud Cooldown"
-display_text = "Force Shroud"
+mirror_name = "Resilience Cooldown"
+display_text = "{effect}"
 display_target = "cooldowns"
 trigger = { type = "effect_applied", effects = [
   954616611078144,
+  812822560768000,
 ], source = "local_player", target = "any" }
-disciplines = ["Darkness", "Deception", "Hatred"]
+disciplines = ["Darkness", "Deception", "Hatred", "KineticCombat", "Infiltration", "Serenity"]
+modifiers = [
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_taken", mitigation = ["shield", "parry", "deflect"] }, conditions = [{ type = "discipline", disciplines = ["Darkness", "KineticCombat"] }] },
+]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10
@@ -167,12 +145,14 @@ color = [140, 71, 11, 255]
 [[effect]]
 id = "force_shroud_buff"
 name = "Force Shroud"
+mirror_name = "Resilience"
 enabled = false
 display_targets = ["effects_a"]
 trigger = { type = "effect_applied", effects = [
   954616611078144,
+  812822560768000,
 ], source = "local_player", target = "any" }
-disciplines = ["Darkness", "Deception", "Hatred"]
+disciplines = ["Darkness", "Deception", "Hatred", "KineticCombat", "Infiltration", "Serenity"]
 duration_secs = 3.0
 is_affected_by_alacrity = false
 color = [140, 71, 11, 255]
@@ -245,26 +225,36 @@ color = [252, 186, 3, 255]
 [[effect]]
 id = "overcharge_saber_cd"
 name = "Overcharge Saber Cooldown"
-display_text = "Overcharge Saber"
+mirror_name = "Battle Readiness Cooldown"
+display_text = "{ability}"
 display_target = "cooldowns"
 trigger = { type = "ability_cast", abilities = [
   975430022594560,
+  975430022594880,
+  975430022594882,
+  975430022594888,
+  979849543942144,
 ], source = "local_player", target = "any" }
-disciplines = ["Darkness", "Deception", "Hatred"]
+disciplines = ["Darkness", "Deception", "Hatred", "KineticCombat", "Infiltration", "Serenity"]
 duration_secs = 120.0
-is_affected_by_alacrity = false
+is_affected_by_alacrity = true
 cooldown_ready_secs = 10
 color = [123, 31, 194, 255]
 
 [[effect]]
 id = "overcharge_saber_buff"
 name = "Overcharge Saber"
+mirror_name = "Battle Readiness"
 enabled = false
 display_targets = ["effects_a"]
 trigger = { type = "ability_cast", abilities = [
   975430022594560,
+  975430022594880,
+  975430022594882,
+  975430022594888,
+  979849543942144,
 ], source = "local_player", target = "any" }
-disciplines = ["Darkness", "Deception", "Hatred"]
+disciplines = ["Darkness", "Deception", "Hatred", "KineticCombat", "Infiltration", "Serenity"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [123, 31, 194, 255]
@@ -297,36 +287,12 @@ trigger = { type = "effect_applied", effects = [
   4543706031980812,
 ], source = "local_player", target = "any" }
 disciplines = ["AdvancedPrototype", "Tactics"]
+modifiers = [
+  { adjust_duration_secs = 5.0, conditions = [{ type = "talent", id = "advanced_shielding" }, { type = "effect_active", effects = [4498488616288256, 4543697442045952] }] },
+]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [235, 207, 52, 255]
-
-[[effect]]
-id = "resilience_cd"
-name = "Resilience Cooldown"
-display_text = "Resilience"
-display_target = "cooldowns"
-trigger = { type = "effect_applied", effects = [
-  812822560768000,
-], source = "local_player", target = "any" }
-disciplines = ["KineticCombat", "Infiltration", "Serenity"]
-duration_secs = 60.0
-is_affected_by_alacrity = false
-cooldown_ready_secs = 10
-color = [168, 149, 54, 255]
-
-[[effect]]
-id = "resilience_buff"
-name = "Resilience"
-enabled = false
-display_targets = ["effects_a"]
-trigger = { type = "effect_applied", effects = [
-  812822560768000,
-], source = "local_player", target = "any" }
-disciplines = ["KineticCombat", "Infiltration", "Serenity"]
-duration_secs = 3.0
-is_affected_by_alacrity = false
-color = [168, 149, 54, 255]
 
 [[effect]]
 id = "saber_ward_cd"

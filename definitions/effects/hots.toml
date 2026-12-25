@@ -100,50 +100,45 @@ disciplines = ["CombatMedic", "Bodyguard"]
 [[effect]]
 id = "resurgence"
 name = "Resurgence"
+mirror_name = "Rejuvenate"
 trigger = { type = "effect_applied", effects = [
   3412162538110976,
+  812809675866112,
 ], source = "local_player", target = "group_members" }
-disciplines = ["Lightning", "Madness", "Corruption"]
-refresh_abilities = [3412162538110976]
+disciplines = ["Lightning", "Madness", "Corruption", "Telekinetics", "Balance", "Seer"]
+refresh_abilities = [3412162538110976, 812809675866112]
+modifiers = [
+  { adjust_duration_secs = -6.0, conditions = [{ type = "discipline", disciplines = ["Lightning", "Madness", "Telekinetics", "Balance"] }] },
+]
 duration_secs = 15.0
 color = [193, 120, 165, 255]
 is_affected_by_alacrity = true
 display_target = "raid_frames"
 
 [[effect]]
-id = "rejuvenate"
-name = "Rejuvenate"
-trigger = { type = "effect_applied", effects = [
-  812809675866112,
-], source = "local_player", target = "group_members" }
-disciplines = ["Telekinetics", "Balance", "Seer"]
-refresh_abilities = [812809675866112]
-duration_secs = 15.0
-color = [34, 156, 12, 255]
-is_affected_by_alacrity = true
-display_target = "raid_frames"
-
-[[effect]]
 id = "static_barrier"
 name = "Static Barrier"
+mirror_name = "Force Armor"
 trigger = { type = "effect_applied", effects = [
+  3411286364782592,
+  3411286364782955,
+  3411286364782957,
   3411286364782959,
-], source = "local_player", target = "group_members" }
-disciplines = ["Lightning", "Madness", "Corruption"]
-refresh_abilities = [3411286364782959]
-duration_secs = 30.0
-color = [168, 96, 171, 255]
-display_target = "raid_frames"
-
-[[effect]]
-id = "force_armor"
-name = "Force Armor"
-trigger = { type = "effect_applied", effects = [
+  812736661422080,
   812736661422605,
+  812736661422607,
 ], source = "local_player", target = "group_members" }
-disciplines = ["Telekinetics", "Balance", "Seer"]
-refresh_abilities = [812736661422605]
+disciplines = ["Lightning", "Madness", "Corruption", "Telekinetics", "Balance", "Seer"]
+refresh_abilities = [
+  3411286364782592,
+  3411286364782955,
+  3411286364782957,
+  3411286364782959,
+  812736661422080,
+  812736661422605,
+  812736661422607,
+]
+icon_ability_id = 3411286364782592
 duration_secs = 30.0
-enabled = true
 color = [168, 96, 171, 255]
 display_target = "raid_frames"
