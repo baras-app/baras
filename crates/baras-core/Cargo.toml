@@ -19,7 +19,7 @@ notify = "8.2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["full"] }
+tokio = { workspace = true, features = ["sync"] }
 toml = { workspace = true, features = ["preserve_order"] }
 tracing = { workspace = true }
 zstd = "0.14"  # Same major as parquet, so only one copy is built
