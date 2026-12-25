@@ -342,7 +342,7 @@ fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
             n += 1;
         }
     }
-    (n > 0).then(|| ((gaps - downtime) / n as f32, downtime))
+    (n > 0).then_some(((gaps - downtime) / n as f32, downtime))
 }
 
 fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {

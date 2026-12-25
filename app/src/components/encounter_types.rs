@@ -54,7 +54,7 @@ pub fn time_in_instance(section: &[FinishedFight]) -> Option<i64> {
         .iter()
         .filter_map(|e| e.end.as_deref().and_then(iso_to_ms))
         .max()?;
-    (end > entered).then(|| (end - entered) / 1000)
+    (end > entered).then_some((end - entered) / 1000)
 }
 
 pub fn group_by_area(encounters: &[FinishedFight]) -> Vec<(String, Option<String>, Vec<&FinishedFight>)> {

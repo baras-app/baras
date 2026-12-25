@@ -41,17 +41,17 @@ impl DefenseCounts {
 
     /// None without any
     pub fn pct_of_attempts(&self, n: u32) -> Option<f64> {
-        (self.attempts > 0).then(|| n as f64 * 100.0 / self.attempts as f64)
+        (self.attempts > 0).then_some(n as f64 * 100.0 / self.attempts as f64)
     }
 
     pub fn shield_pct(&self) -> Option<f64> {
         let hits = self.hits();
-        (hits > 0).then(|| self.shielded as f64 * 100.0 / hits as f64)
+        (hits > 0).then_some(self.shielded as f64 * 100.0 / hits as f64)
     }
 
     pub fn avg_hit(&self) -> Option<f64> {
         let hits = self.hits();
-        (hits > 0).then(|| self.damage / hits as f64)
+        (hits > 0).then_some(self.damage / hits as f64)
     }
 }
 

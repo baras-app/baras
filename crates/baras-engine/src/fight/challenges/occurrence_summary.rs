@@ -22,7 +22,7 @@ pub(in crate::fight) fn occurrence_summary(
 }
 
 pub(in crate::fight) fn rate(value: i64, duration_secs: f32) -> Option<f32> {
-    (value > 0).then(|| value as f32 / duration_secs)
+    (value > 0).then_some(value as f32 / duration_secs)
 }
 
 /// Highest first

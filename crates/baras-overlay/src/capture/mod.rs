@@ -114,43 +114,6 @@ impl CapturedImage {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn crop_clamps_without_overflowing() {
-        let image = CapturedImage {
-            width: 2,
-            height: 2,
-            rgba: vec![255; 16],
-        };
-
-        let crop = image.crop(-1, -1, u32::MAX, u32::MAX).unwrap();
-        assert_eq!((crop.width, crop.height), (2, 2));
-    }
-
-    #[test]
-    fn malformed_image_is_rejected() {
-        let image = CapturedImage {
-            width: 2,
-            height: 2,
-            rgba: vec![255; 3],
-        };
-
-        assert_eq!(image.pixel(0, 0), None);
-        assert!(image.crop(0, 0, 1, 1).is_none());
-    }
-
-    #[test]
-    fn oversized_capture_is_rejected_before_the_backend() {
-        assert!(matches!(
-            capture_region(0, 0, u32::MAX, 1),
-            Err(CaptureError::InvalidRegion(_))
-        ));
-    }
-}
-
 #[derive(Debug)]
 pub enum CaptureError {
     ConnectionFailed(String),
@@ -216,4 +179,41 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
         return Err(CaptureError::InvalidRegion(format!("{width}x{height} is too large")));
     }
     backend::capture_region(x, y, width, height)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crop_clamps_without_overflowing() {
+        let image = CapturedImage {
+            width: 2,
+            height: 2,
+            rgba: vec![255; 16],
+        };
+
+        let crop = image.crop(-1, -1, u32::MAX, u32::MAX).unwrap();
+        assert_eq!((crop.width, crop.height), (2, 2));
+    }
+
+    #[test]
+    fn malformed_image_is_rejected() {
+        let image = CapturedImage {
+            width: 2,
+            height: 2,
+            rgba: vec![255; 3],
+        };
+
+        assert_eq!(image.pixel(0, 0), None);
+        assert!(image.crop(0, 0, 1, 1).is_none());
+    }
+
+    #[test]
+    fn oversized_capture_is_rejected_before_the_backend() {
+        assert!(matches!(
+            capture_region(0, 0, u32::MAX, 1),
+            Err(CaptureError::InvalidRegion(_))
+        ));
+    }
 }

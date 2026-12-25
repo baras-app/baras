@@ -52,7 +52,7 @@ fn value_of(by_player: &[(i64, i64)], owner: i64) -> Option<i64> {
 }
 
 fn rate(value: i64, duration_secs: f32) -> Option<f32> {
-    (duration_secs > 0.0).then(|| value as f32 / duration_secs)
+    (duration_secs > 0.0).then_some(value as f32 / duration_secs)
 }
 
 /// Counts (`metric` is the `{:?}` of `ChallengeMetric`) compare raw; amounts per second

@@ -53,7 +53,7 @@ struct RecapRow {
 
 impl RecapRow {
     fn hp_pct(&self) -> Option<f32> {
-        (self.max_hp > 0).then(|| self.hp as f32 * 100.0 / self.max_hp as f32)
+        (self.max_hp > 0).then_some(self.hp as f32 * 100.0 / self.max_hp as f32)
     }
 
     fn is_damage(&self) -> bool {

@@ -176,7 +176,7 @@ fn amount(n: Option<f64>, eu: bool) -> String {
 }
 
 fn stat_cells(t: &Totals, eu: bool) -> Element {
-    let per_sec = |n: f64| (t.secs > 0.0).then(|| n / t.secs as f64);
+    let per_sec = |n: f64| (t.secs > 0.0).then_some(n / t.secs as f64);
     let (mr, ft) = (&t.mr, &t.ft);
     rsx! {
         td { class: "num", "{formatting::format_duration_f32(t.secs)}" }
