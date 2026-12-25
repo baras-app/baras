@@ -1,5 +1,6 @@
 use baras_overlay::summary_card::Card;
-use serde::{Deserialize, Serialize};
+use baras_types::{CardCopied, SummaryKind};
+use serde::Deserialize;
 use tauri::State;
 
 use super::clipboard::with_clipboard;
@@ -11,27 +12,6 @@ pub enum SummaryOutput {
     Image,
     Text,
     File,
-}
-
-#[derive(Serialize)]
-pub struct CardCopied {
-    /// False when the save dialog was cancelled
-    pub done: bool,
-    pub link: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum SummaryKind {
-    Group,
-    Personal,
-    /// `occurrence` picks one window
-    Challenge {
-        index: usize,
-        occurrence: Option<usize>,
-    },
-    /// `player` names whose
-    Dummy,
 }
 
 #[tauri::command]

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Discipline, PvpFaction};
 
 /// Per second = over the fight's `duration_ms`. History files have these names
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct PlayerMetrics {
     pub entity_id: i64,
     pub name: String,

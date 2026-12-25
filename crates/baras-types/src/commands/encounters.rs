@@ -121,3 +121,10 @@ pub struct ImportPreview {
 fn default_operation() -> String {
     "operation".to_string()
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BossNotesInfo {
+    pub id: String,
+    pub name: String,
+    pub has_notes: bool,
+}

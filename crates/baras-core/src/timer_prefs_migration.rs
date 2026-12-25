@@ -11,30 +11,15 @@ use baras_engine::shown;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
-
 use baras_engine::dsl::{find_custom_file, load_bosses_from_file};
 use baras_engine::internals::refuse_newer;
 use baras_engine::timers::history::{TimerHistory, preference_values, structural_hash};
 use baras_engine::timers::{TimerPreference, TimerPreferences, boss_timer_key};
 use baras_types::BossTimerDefinition;
+pub use baras_types::TimerMigrationReport;
 
 pub const MARKER: &str = ".timer-prefs-migrated";
 const BACKUP_SUFFIX: &str = ".pre-timer-prefs.bak";
-
-#[derive(Debug, Default, Clone, PartialEq, Serialize)]
-pub struct TimerMigrationReport {
-    pub prefs_set: usize,
-    pub copies_removed: usize,
-    pub pinned: Vec<(String, String, String)>,
-    pub skipped_files: Vec<String>,
-}
-
-impl TimerMigrationReport {
-    pub fn is_empty(&self) -> bool {
-        self.prefs_set == 0 && self.copies_removed == 0 && self.pinned.is_empty() && self.skipped_files.is_empty()
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Split {

@@ -1,84 +1,52 @@
 use std::collections::BTreeMap;
 
-use baras_types::ChallengeColumns;
 use baras_types::history::{PullDeath, PullEnd, PullProgress};
+pub use baras_types::{ChallengePlayerSummary, ChallengeSummary};
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::challenges::ChallengeValue;
-use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
+use super::challenges::occurrence_summary::{occurrence_summary, player_summaries, rate};
 use super::metrics::PlayerMetrics;
 use super::{CombatEncounter, PhaseType, PvpOutcome};
-use crate::dsl::{ChallengeDefinition, ChallengeMetric};
+use crate::dsl::ChallengeDefinition;
 use crate::game_time::GameTime;
 use crate::intern::resolve;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChallengeSummary {
-    /// Of its definition
-    pub id: String,
-    pub name: String,
-    pub metric: ChallengeMetric,
-    pub total_value: i64,
-    pub event_count: u32,
-    pub duration_secs: f32,
-    pub per_second: Option<f32>,
-    pub by_player: Vec<ChallengePlayerSummary>,
-    pub columns: ChallengeColumns,
-    /// None = use overlay default
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<[u8; 4]>,
-    /// Per-occurrence challenges only
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub occurrences: Vec<ChallengeOccurrenceSummary>,
-    pub personal_best: bool,
-}
-
-impl ChallengeSummary {
-    /// A window still open is cut off at `now`
-    pub(super) fn of(
-        encounter: &CombatEncounter,
-        def: &ChallengeDefinition,
-        val: ChallengeValue,
-        now: Option<NaiveDateTime>,
-    ) -> Self {
-        let name_of = |entity_id: i64| {
-            encounter
-                .roster
-                .players
-                .get(&entity_id)
-                .map(|p| resolve(p.name).to_string())
-                .unwrap_or_else(|| format!("Player {}", entity_id))
-        };
-        let duration_secs = val.duration_secs.max(1.0);
-        Self {
-            metric: def.metric,
-            personal_best: def.personal_best,
-            total_value: val.value,
-            event_count: val.event_count,
-            duration_secs,
-            per_second: rate(val.value, duration_secs),
-            by_player: player_summaries(&val.by_player, val.value, duration_secs, name_of),
-            occurrences: val
-                .occurrences
-                .iter()
-                .map(|o| ChallengeOccurrenceSummary::new(o, now, name_of))
-                .collect(),
-            columns: val.columns,
-            color: val.color,
-            id: val.id,
-            name: val.name,
-        }
+/// A window still open is cut off at `now`
+pub(super) fn challenge_summary(
+    encounter: &CombatEncounter,
+    def: &ChallengeDefinition,
+    val: ChallengeValue,
+    now: Option<NaiveDateTime>,
+) -> ChallengeSummary {
+    let name_of = |entity_id: i64| {
+        encounter
+            .roster
+            .players
+            .get(&entity_id)
+            .map(|p| resolve(p.name).to_string())
+            .unwrap_or_else(|| format!("Player {}", entity_id))
+    };
+    let duration_secs = val.duration_secs.max(1.0);
+    ChallengeSummary {
+        metric: def.metric,
+        personal_best: def.personal_best,
+        total_value: val.value,
+        event_count: val.event_count,
+        duration_secs,
+        per_second: rate(val.value, duration_secs),
+        by_player: player_summaries(&val.by_player, val.value, duration_secs, name_of),
+        occurrences: val
+            .occurrences
+            .iter()
+            .map(|o| occurrence_summary(o, now, name_of))
+            .collect(),
+        columns: val.columns,
+        color: val.color,
+        id: val.id,
+        name: val.name,
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChallengePlayerSummary {
-    pub entity_id: i64,
-    pub name: String,
-    pub value: i64,
-    pub percent: f32,
-    pub per_second: Option<f32>,
 }
 
 /// A fight that is over: its numbers, and what identifies it

@@ -2,7 +2,7 @@ use chrono::NaiveDateTime;
 
 use crate::dsl::ChallengeDefinition;
 use crate::encounter::CombatEncounter;
-use crate::encounter::summary::ChallengeSummary;
+use crate::encounter::summary::{ChallengeSummary, challenge_summary};
 
 /// A challenge of a fight that may still go on
 #[derive(Debug, Clone)]
@@ -22,7 +22,7 @@ pub(crate) fn live_challenges(enc: &CombatEncounter, now: NaiveDateTime) -> Vec<
             let definition = definitions.iter().find(|d| d.id == value.id)?;
             Some(LiveChallenge {
                 definition,
-                so_far: ChallengeSummary::of(enc, definition, value, Some(now)),
+                so_far: challenge_summary(enc, definition, value, Some(now)),
             })
         })
         .collect()

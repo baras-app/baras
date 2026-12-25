@@ -5,7 +5,7 @@ use super::history::{EncounterHistory, PullCounts};
 use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
-use super::summary::{ChallengeSummary, FinishedFight};
+use super::summary::{ChallengeSummary, FinishedFight, challenge_summary};
 use super::{CombatEncounter, PhaseType, PvpOutcome};
 use crate::game_data::{BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind};
 use crate::game_time::GameTime;
@@ -211,7 +211,7 @@ pub(crate) fn finished_fight(
         .filter(|val| val.event_count > 0)
         .filter_map(|val| {
             let def = encounter.challenges.definitions().iter().find(|d| d.id == val.id)?;
-            Some(ChallengeSummary::of(encounter, def, val, None))
+            Some(challenge_summary(encounter, def, val, None))
         })
         .collect();
 

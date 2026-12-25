@@ -49,17 +49,3 @@ pub struct UpdateInfo {
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub use baras_types::{AlertTrigger, EffectImportDiff, EffectImportPreview, EffectListItem};
-
-/// `TimerMigrationReport`
-#[derive(Debug, Clone, PartialEq, Default, serde::Deserialize)]
-pub struct TimerPrefsNotice {
-    #[serde(default)]
-    pub prefs_set: usize,
-    #[serde(default)]
-    pub copies_removed: usize,
-    /// (custom file, boss id, timer id)
-    #[serde(default)]
-    pub pinned: Vec<(String, String, String)>,
-    #[serde(default)]
-    pub skipped_files: Vec<String>,
-}

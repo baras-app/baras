@@ -1,6 +1,7 @@
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use baras_types::ParselyUploadResponse;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use reqwest::multipart::{Form, Part};
@@ -14,13 +15,6 @@ const REFERER: &str = "baras-app";
 
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
 const PARSELY_TRAILING_SECS: u32 = 5;
-
-#[derive(Debug, serde::Serialize)]
-pub struct ParselyUploadResponse {
-    pub success: bool,
-    pub link: Option<String>,
-    pub error: Option<String>,
-}
 
 /// Uploads take only combat logs (by name), so the webview cannot send any other file
 fn ensure_combat_log(path: &Path) -> Result<(), String> {

@@ -1,4 +1,3 @@
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 
@@ -1214,12 +1213,7 @@ pub async fn update_boss_is_final_boss(
 // Boss Notes Selector (for Session tab)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BossNotesInfo {
-    pub id: String,
-    pub name: String,
-    pub has_notes: bool,
-}
+pub use baras_types::BossNotesInfo;
 
 #[tauri::command]
 pub async fn get_area_bosses_for_notes(service: State<'_, ServiceHandle>) -> Result<Vec<BossNotesInfo>, String> {

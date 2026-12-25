@@ -1,33 +1,23 @@
 use std::collections::HashMap;
 
+pub use baras_types::ChallengeOccurrenceSummary;
+use baras_types::ChallengePlayerSummary;
 use chrono::NaiveDateTime;
-use serde::{Deserialize, Serialize};
 
 use super::ChallengeOccurrence;
-use crate::encounter::summary::ChallengePlayerSummary;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChallengeOccurrenceSummary {
-    pub duration_secs: f32,
-    pub total_value: i64,
-    pub per_second: Option<f32>,
-    pub by_player: Vec<ChallengePlayerSummary>,
-}
-
-impl ChallengeOccurrenceSummary {
-    /// A window still open is cut off at `now`
-    pub(in crate::encounter) fn new(
-        o: &ChallengeOccurrence,
-        now: Option<NaiveDateTime>,
-        name_of: impl Fn(i64) -> String,
-    ) -> Self {
-        let duration_secs = o.duration_secs(now.unwrap_or(o.start)).max(1.0);
-        Self {
-            duration_secs,
-            total_value: o.value,
-            per_second: rate(o.value, duration_secs),
-            by_player: player_summaries(&o.by_player, o.value, duration_secs, name_of),
-        }
+/// A window still open is cut off at `now`
+pub(in crate::encounter) fn occurrence_summary(
+    o: &ChallengeOccurrence,
+    now: Option<NaiveDateTime>,
+    name_of: impl Fn(i64) -> String,
+) -> ChallengeOccurrenceSummary {
+    let duration_secs = o.duration_secs(now.unwrap_or(o.start)).max(1.0);
+    ChallengeOccurrenceSummary {
+        duration_secs,
+        total_value: o.value,
+        per_second: rate(o.value, duration_secs),
+        by_player: player_summaries(&o.by_player, o.value, duration_secs, name_of),
     }
 }
 

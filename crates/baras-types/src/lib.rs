@@ -11,6 +11,7 @@ pub mod serde_defaults;
 mod appearance;
 mod audio;
 mod boss_health;
+mod challenge_summary;
 mod commands;
 mod config;
 mod difficulty;
@@ -28,6 +29,7 @@ mod tips;
 pub use appearance::*;
 pub use audio::*;
 pub use boss_health::{ActiveShield, OverlayHealthEntry};
+pub use challenge_summary::{ChallengeOccurrenceSummary, ChallengePlayerSummary, ChallengeSummary};
 pub use commands::*;
 pub use config::*;
 pub use difficulty::{
