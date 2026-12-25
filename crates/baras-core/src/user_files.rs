@@ -51,24 +51,28 @@ pub(crate) fn is_unreadable(path: &Path) -> bool {
     files.contains_key(path)
 }
 
+fn left_alone(path: &Path) -> String {
+    format!(
+        "{} could not be read, so BARAS leaves it as it is. Fix it and restart BARAS, or delete it to start over",
+        path.display()
+    )
+}
+
 /// Before every write of such a file
 pub(crate) fn may_write(path: &Path) -> io::Result<()> {
     match is_unreadable(path) {
-        true => Err(io::Error::other(format!(
-            "{} could not be read, so BARAS leaves it as it is. Fix it and restart BARAS, or delete it to start over",
-            path.display()
-        ))),
+        true => Err(io::Error::other(left_alone(path))),
         false => Ok(()),
     }
 }
 
-/// With the reason
-pub fn unreadable() -> Vec<(PathBuf, String)> {
+/// What to tell the player about each file, and the reason
+pub fn unreadable() -> Vec<(String, String)> {
     let mut files = unreadable_files();
     files.retain(|path, _| !is_gone(path));
     files
         .iter()
-        .map(|(path, reason)| (path.clone(), reason.clone()))
+        .map(|(path, reason)| (left_alone(path), reason.clone()))
         .collect()
 }
 
@@ -86,7 +90,7 @@ mod tests {
         std::fs::write(&path, "[1,").unwrap();
         assert!(read_json::<Vec<u8>>(&path).is_none());
         assert!(may_write(&path).is_err());
-        assert!(unreadable().iter().any(|(p, _)| *p == path));
+        assert!(unreadable().iter().any(|(told, _)| told.contains("characters.json")));
         // Fixed by hand, but the empty value is still what the app would save
         std::fs::write(&path, "[1, 2]").unwrap();
         assert!(may_write(&path).is_err());

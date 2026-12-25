@@ -131,7 +131,7 @@ folder itself, then in its other subfolders. It uses the first match. Code: `cra
 | A boss id that does not exist | Added as a new boss. A typo in the id does this too |
 | Timer, counter, phase or challenge with an id that exists | **Replaces it completely** |
 | The same with a new id | Added after the bundled ones |
-| Entity with a name that exists | Replaces that entity completely |
+| Entity with a name that exists | Replaces that entity completely, but without `is_kill_target` it keeps the bundled value |
 | `maps` | Replaces the whole list |
 | `notes` | Replaces the notes |
 | `enabled = false` | Turns the boss off. `true` cannot turn a bundled boss back on |
@@ -143,10 +143,12 @@ a bundled timer, copy the whole timer. That also means later fixes to it don't r
 which overlay a timer uses, set them in the app instead. It stores those apart from the definition.
 
 If your file cannot be read, or one of its numbers can't be used, all of it is skipped and the bundled definitions are used
-alone. In Rust, `Encounters::problems()` and `Effects::problems()` list the files that were skipped and why.
+alone. The app's encounter and effect editors show what was skipped and why. In Rust, that is `Encounters::problems()` and
+`Effects::problems()`.
 
 A file for an area BARAS doesn't have needs no `_custom`. Give it an `[area]` with the `area_id`. Only one file per `area_id` is
-used. In the app that is yours, so a file with a bundled area's id and no `_custom` in its name replaces the whole area.
+used: the last one in path order, which `problems()` reports. In the app that is yours, so a file with a bundled area's id and
+no `_custom` in its name replaces the whole area.
 
 ### Effects
 

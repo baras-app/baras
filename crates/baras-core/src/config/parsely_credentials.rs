@@ -34,7 +34,13 @@ pub fn load(parsely: &mut ParselySettings, raw: &toml::Table, config_path: &Path
     if in_config(raw) {
         return;
     }
-    if let Some(c) = user_files::read_toml::<Credentials>(&path(config_path)) {
+    // Without the TOML error: it quotes the line, and the reason is logged and shown
+    let parse = |bytes: &[u8]| {
+        let text = std::str::from_utf8(bytes).ok();
+        text.and_then(|t| toml::from_str::<Credentials>(t).ok())
+            .ok_or_else(|| "not valid TOML".to_string())
+    };
+    if let Some(c) = user_files::read(&path(config_path), parse) {
         (parsely.username, parsely.password) = (c.username, c.password);
     }
 }

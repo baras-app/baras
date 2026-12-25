@@ -13,12 +13,7 @@ use tracing::{debug, error, info, warn};
 
 pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     let mut set = DefinitionSet::new();
-    if let Some(dir) = app_handle
-        .path()
-        .resolve("definitions/effects", tauri::path::BaseDirectory::Resource)
-        .ok()
-        .filter(|p| p.exists())
-    {
+    if let Some(dir) = crate::paths::bundled_effects_dir(app_handle) {
         set.add_from_dir(&dir);
     }
     set

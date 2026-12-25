@@ -321,8 +321,9 @@ pub(super) fn load_timer_preferences() -> Result<TimerPreferences, String> {
     TimerPreferences::load(&path).map_err(|e| {
         let reason = std::error::Error::source(&e).map_or_else(|| e.to_string(), |source| source.to_string());
         format!(
-            "{} cannot be read, so it was left as it is. Fix it, or delete it to start over. {reason}",
-            path.display()
+            "{} could not be read, so BARAS leaves it as it is. Fix it, or delete it to start over. {}",
+            path.display(),
+            super::file_problems::without_quote(&reason)
         )
     })
 }

@@ -4,6 +4,13 @@ use std::path::{Path, PathBuf};
 use super::loader::{AreaIndex, find_custom_file, is_custom_file, load_bosses_from_file, toml_files};
 use super::{Level, Problem};
 
+/// The app once moved edits of the old boss timers into these; nobody has to be told about them
+fn is_retired_copy(path: &Path) -> bool {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.ends_with(".legacy_custom"))
+}
+
 /// The `_custom` files in `dir` that change nothing. They are read when their area is entered, too late to say so
 /// then. `is_merged`: whether `dir` is the one whose edits are merged at all.
 pub(crate) fn skipped_overlays(index: &AreaIndex, dir: &Path, is_merged: bool) -> Vec<Problem> {
@@ -25,7 +32,7 @@ pub(crate) fn skipped_overlays(index: &AreaIndex, dir: &Path, is_merged: bool) -
     };
     files
         .into_iter()
-        .filter(|path| is_custom_file(path))
+        .filter(|path| is_custom_file(path) && !is_retired_copy(path))
         .filter_map(problem)
         .collect()
 }

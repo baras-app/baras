@@ -39,6 +39,7 @@ fn encounter_files_that_are_not_used_are_named() {
     write(user.path(), "one_custom.toml", &format!("{TIMER}20.0\n"));
     write(user.path(), "two_custom.toml", &format!("{TIMER}-5.0\n"));
     write(user.path(), "tree_custom.toml", &format!("{TIMER}10.0\n"));
+    write(user.path(), "one.legacy_custom.toml", &format!("{TIMER}10.0\n"));
     write(user.path(), "broken.toml", "[area\n");
     write(user.path(), "homeless.toml", &format!("{TIMER}10.0\n"));
 

@@ -300,6 +300,13 @@ pub fn App() -> Element {
         }
     });
 
+    let mut files_toast = toast;
+    use_future(move || async move {
+        for message in api::get_unreadable_files().await {
+            files_toast.show(message, ToastSeverity::Critical);
+        }
+    });
+
     use_future(move || async move {
         let Some(response) = api::get_changelog(false).await else {
             return;

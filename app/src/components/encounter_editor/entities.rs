@@ -241,7 +241,7 @@ fn EntityRow(
                                         Ok(_) => {
                                             toast.show("Saved", ToastSeverity::Success);
                                         }
-                                        Err(_) => toast.show("Failed to save", ToastSeverity::Normal),
+                                        Err(e) => toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal),
                                     }
                                 });
                             },

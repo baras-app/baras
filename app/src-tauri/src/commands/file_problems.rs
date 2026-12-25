@@ -1,0 +1,100 @@
+//! What is wrong with the player's files, for the screens where they edit them
+
+use baras_core::paths::{user_effects_file, user_encounters_dir};
+use baras_engine::dsl::Problem;
+use baras_engine::{DefinitionsError, Effects, Encounters};
+use baras_types::DefinitionProblem;
+use tauri::AppHandle;
+
+use super::encounters::load_timer_preferences;
+use crate::paths::{bundled_effects_dir, bundled_encounters_dir};
+
+/// A TOML error quotes the line it is about, which only reads right in a fixed-width font
+pub(super) fn without_quote(message: &str) -> String {
+    message
+        .lines()
+        .map(str::trim)
+        .filter(|line| {
+            let quoted = line.trim_start_matches(|c: char| c.is_ascii_digit()).trim_start();
+            !line.is_empty() && !quoted.starts_with('|')
+        })
+        .collect::<Vec<_>>()
+        .join(": ")
+}
+
+fn shown(problem: &Problem) -> DefinitionProblem {
+    let file = problem.file.display().to_string();
+    let message = without_quote(&problem.message)
+        .replace(&format!("Failed to parse {file}: "), "")
+        .replace(&format!("{file}: "), "");
+    DefinitionProblem {
+        file,
+        line: problem.line,
+        item: Some(problem.item.clone()).filter(|item| item != "file"),
+        message,
+    }
+}
+
+fn whole_failure(error: &DefinitionsError) -> DefinitionProblem {
+    DefinitionProblem {
+        file: String::new(),
+        line: None,
+        item: None,
+        message: error.to_string(),
+    }
+}
+
+/// Read anew each time, so a file fixed by hand is seen without a restart
+#[tauri::command]
+pub async fn get_encounter_problems(app_handle: AppHandle) -> Result<Vec<DefinitionProblem>, String> {
+    let bundled = bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let encounters =
+            Encounters::folder(bundled).and_then(|encounters| match user_encounters_dir().filter(|dir| dir.is_dir()) {
+                Some(dir) => encounters.and_folder(dir),
+                None => Ok(encounters),
+            });
+        match encounters {
+            Ok(encounters) => encounters.problems().iter().map(shown).collect(),
+            Err(e) => vec![whole_failure(&e)],
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn get_effect_problems(app_handle: AppHandle) -> Result<Vec<DefinitionProblem>, String> {
+    let bundled = bundled_effects_dir(&app_handle).ok_or("Could not find bundled effect definitions")?;
+    tauri::async_runtime::spawn_blocking(move || match (Effects::folder(bundled), user_effects_file()) {
+        (Ok(effects), Some(file)) => effects.and_user_file(&file).problems().iter().map(shown).collect(),
+        (Ok(effects), None) => effects.problems().iter().map(shown).collect(),
+        (Err(e), _) => vec![whole_failure(&e)],
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// One message for each settings file that could not be read
+#[tauri::command]
+pub async fn get_unreadable_files() -> Vec<String> {
+    let mut messages: Vec<String> = baras_core::user_files::unreadable()
+        .into_iter()
+        .map(|(told, reason)| format!("{told}. {}", without_quote(&reason)))
+        .collect();
+    messages.extend(load_timer_preferences().err());
+    messages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_toml_error_loses_its_quote() {
+        let error = toml::from_str::<toml::Table>("a = 1\nb = \n").unwrap_err().to_string();
+        let told = without_quote(&error);
+        assert!(told.starts_with("TOML parse error at line 2"), "{told}");
+        assert!(!told.contains('|') && !told.contains('\n'), "{told}");
+    }
+}

@@ -14,8 +14,9 @@ pub use baras_types::{
     TimerDisplayTarget, TimerOverlayConfig, Trigger, WEB_OVERLAY_URL,
 };
 pub use baras_types::{
-    AreaListItem, AreaVisitInfo, BossEditItem, BossWithPathResponse as BossWithPath, ChangelogResponse, ExportResult,
-    ImportItemDiff, ImportPreview, LogFileInfo, NewAreaRequest, OverlayStatus, SessionEvent, SessionInfo,
+    AreaListItem, AreaVisitInfo, BossEditItem, BossWithPathResponse as BossWithPath, ChangelogResponse,
+    DefinitionProblem, ExportResult, ImportItemDiff, ImportPreview, LogFileInfo, NewAreaRequest, OverlayStatus,
+    SessionEvent, SessionInfo,
 };
 pub use baras_types::{
     AudioConfig, BossTimerDefinition, ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp,
