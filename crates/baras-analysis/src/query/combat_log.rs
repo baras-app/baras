@@ -2,7 +2,8 @@ use std::collections::HashMap;
 
 use super::*;
 use baras_engine::game_data::{effect_id, effect_type_id};
-use baras_types::{CombatLogSortColumn, LogEventCategory, NpcSpawn, SortDirection};
+use baras_engine::log::event_kind;
+use baras_types::{CombatLogSortColumn, LogEventCategory, MitigationType, NpcSpawn, SortDirection};
 
 use super::search_parser::build_search_clause;
 
@@ -123,14 +124,6 @@ impl EncounterQuery<'_> {
         let (spend_id, restore_id) = (effect_type_id::SPEND, effect_type_id::RESTORE);
         let fall_id = effect_id::FALLING_DAMAGE;
 
-        // Older parquet files predate the coordinate columns
-        let has_coords = self.has_column("source_x").await;
-        let coord_select = if has_coords {
-            ",\n                source_x, source_y, source_z, source_facing,\n                target_x, target_y, target_z, target_facing"
-        } else {
-            ""
-        };
-
         let batches = self
             .sql(&format!(
                 r#"
@@ -164,7 +157,9 @@ impl EncounterQuery<'_> {
                 target_class_id,
                 source_id,
                 target_id,
-                source_hp, source_max_hp, target_hp, target_max_hp{coord_select}
+                source_hp, source_max_hp, target_hp, target_max_hp,
+                source_x, source_y, source_z, source_facing,
+                target_x, target_y, target_z, target_facing
             FROM log
             WHERE {where_clause}
             ORDER BY {order_col} {order_dir}, combat_time_secs {order_dir}, line_number {order_dir}
@@ -206,22 +201,14 @@ impl EncounterQuery<'_> {
             let target_hps = col_i32(batch, 26)?;
             let target_max_hps = col_i32(batch, 27)?;
 
-            let no_coords = vec![None; num_rows];
-            let coord_col = |idx: usize| -> Result<Vec<Option<f32>>, String> {
-                if has_coords {
-                    col_opt_f32(batch, idx)
-                } else {
-                    Ok(no_coords.clone())
-                }
-            };
-            let source_xs = coord_col(28)?;
-            let source_ys = coord_col(29)?;
-            let source_zs = coord_col(30)?;
-            let source_facings = coord_col(31)?;
-            let target_xs = coord_col(32)?;
-            let target_ys = coord_col(33)?;
-            let target_zs = coord_col(34)?;
-            let target_facings = coord_col(35)?;
+            let source_xs = col_opt_f32(batch, 28)?;
+            let source_ys = col_opt_f32(batch, 29)?;
+            let source_zs = col_opt_f32(batch, 30)?;
+            let source_facings = col_opt_f32(batch, 31)?;
+            let target_xs = col_opt_f32(batch, 32)?;
+            let target_ys = col_opt_f32(batch, 33)?;
+            let target_zs = col_opt_f32(batch, 34)?;
+            let target_facings = col_opt_f32(batch, 35)?;
 
             for i in 0..num_rows {
                 results.push(CombatLogRow {
@@ -232,6 +219,7 @@ impl EncounterQuery<'_> {
                     source_type: source_types[i].clone(),
                     target_name: target_names[i].clone(),
                     target_type: target_types[i].clone(),
+                    kind: event_kind(effect_type_ids[i], effect_ids[i]),
                     effect_type: effect_types[i].clone(),
                     ability_name: ability_names[i].clone(),
                     ability_id: ability_ids[i],
@@ -242,9 +230,9 @@ impl EncounterQuery<'_> {
                     threat: threats[i],
                     is_crit: is_crits[i],
                     damage_type: damage_types[i].clone(),
-                    defense_type_id: defense_type_ids[i],
+                    mitigation: MitigationType::from_defense_type_id(defense_type_ids[i])
+                        .filter(|kind| *kind != MitigationType::Hit),
                     effect_id: effect_ids[i],
-                    effect_type_id: effect_type_ids[i],
                     source_class_id: source_class_ids[i],
                     target_class_id: target_class_ids[i],
                     source_id: source_ids[i],

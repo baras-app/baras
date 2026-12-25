@@ -18,7 +18,7 @@ pub use combat_event::*;
 pub use date::{LogDate, log_started_at};
 pub use dropped::DroppedLines;
 pub use error::LogError;
-pub use event_kind::EventKind;
+pub use event_kind::event_kind;
 pub use events::Events;
 pub use folder::default_folder;
 pub use follower::{Follower, LogLine, Position, Read};

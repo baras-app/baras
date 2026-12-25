@@ -228,20 +228,13 @@ pub struct EncounterQuery<'a> {
 }
 
 impl EncounterQuery<'_> {
-    async fn has_column(&self, name: &str) -> bool {
-        match self.ctx.table("events").await {
-            Ok(df) => df.schema().field_with_unqualified_name(name).is_ok(),
-            Err(_) => false,
-        }
-    }
-
     async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, String> {
         match self.ctx.sql(query).await {
             Ok(df) => df.collect().await.map_err(|e| e.to_string()),
             Err(e) => {
                 let msg = e.to_string();
-                // Missing table (startup, empty encounters) or missing field (older parquet) -> empty results
-                if msg.contains("not found") || msg.contains("does not exist") || msg.contains("No field named") {
+                // Missing table (startup, empty encounters) -> empty results
+                if msg.contains("not found") || msg.contains("does not exist") {
                     Ok(vec![])
                 } else {
                     Err(msg)
