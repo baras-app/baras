@@ -18,22 +18,30 @@ const RENAME_RETRIES: u32 = 5;
 const RENAME_BACKOFF: Duration = Duration::from_millis(20);
 
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_atomic_with(path, |mut file| {
+        file.write_all(bytes)?;
+        file.sync_all()
+    })
+}
+
+/// `write_atomic` for contents written piece by piece. Not synced: `write` does that for a file a power cut must not lose
+pub fn write_atomic_with<E: From<io::Error>>(path: &Path, write: impl FnOnce(&File) -> Result<(), E>) -> Result<(), E> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
     let tmp = tmp_path(path)?;
-    let written = (|| {
-        let mut file = File::create(&tmp)?;
-        file.write_all(bytes)?;
-        file.sync_all()
-    })();
+    let written = File::create(&tmp).map_err(E::from).and_then(|file| write(&file));
     if let Err(e) = written {
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
+    Ok(replace(&tmp, path)?)
+}
+
+fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
     let mut attempt = 0;
     loop {
-        match fs::rename(&tmp, path) {
+        match fs::rename(tmp, path) {
             Ok(()) => return Ok(()),
             Err(e) if e.kind() == io::ErrorKind::PermissionDenied && attempt < RENAME_RETRIES => {
                 attempt += 1;
@@ -42,11 +50,12 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
             Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
                 // Still locked: a direct write beats losing the save
                 tracing::warn!(path = %shown(path), error = %e, "Atomic rename refused; writing in place");
-                let _ = fs::remove_file(&tmp);
-                return fs::write(path, bytes);
+                let copied = fs::copy(tmp, path).map(drop);
+                let _ = fs::remove_file(tmp);
+                return copied;
             }
             Err(e) => {
-                let _ = fs::remove_file(&tmp);
+                let _ = fs::remove_file(tmp);
                 return Err(e);
             }
         }
@@ -109,6 +118,20 @@ mod tests {
         write_atomic(&p, b"1").unwrap();
         write_atomic(&p, b"2").unwrap();
         assert_eq!(names(dir.path()), vec!["a.json".to_string()]);
+    }
+
+    #[test]
+    fn a_write_that_fails_halfway_keeps_the_old_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("0001.parquet");
+        fs::write(&p, b"whole").unwrap();
+        let written: io::Result<()> = write_atomic_with(&p, |mut file| {
+            file.write_all(b"ha")?;
+            Err(io::Error::other("killed"))
+        });
+        assert!(written.is_err());
+        assert_eq!(fs::read(&p).unwrap(), b"whole");
+        assert_eq!(names(dir.path()), vec!["0001.parquet".to_string()]);
     }
 
     #[test]

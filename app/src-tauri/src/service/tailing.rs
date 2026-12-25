@@ -7,11 +7,11 @@ use super::pull_files::write_pulls;
 use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
-use baras_core::history::area_resume_for;
+use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::game_data::instance_context;
 use baras_engine::log::{Follower, LogError, Position};
-use baras_engine::{Effects, Engine, GameTime, Settings};
+use baras_engine::{CombatEvent, Effects, Engine, GameTime, Settings};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -83,7 +83,11 @@ impl CombatService {
         let log = match open_log(path.clone(), from).await {
             Ok(follower) => {
                 let mut log = LogLoop::new(session.clone(), follower, outbox);
-                log.catch_up(opened, live, to_send).await;
+                let entry = match from {
+                    Some(_) => None,
+                    None => self.entry_at_start(&session, path.clone()).await,
+                };
+                log.catch_up(opened, live, entry, to_send).await;
                 // Going on in the same kind of area as before starts no clock of its own
                 if live && from.is_none() {
                     self.backfill_operation_timer(&*session.read().await);
@@ -163,6 +167,14 @@ impl CombatService {
             engine = engine.with_area_resume(resume);
         }
         LiveSession::new(path, encounters_dir, engine)
+    }
+
+    /// For a log read here from its first line: what the parse worker puts before a log that goes on after a crash, so
+    /// both date the area entry alike.
+    async fn entry_at_start(&self, session: &RwLock<LiveSession>, log: PathBuf) -> Option<[CombatEvent; 2]> {
+        let (previous, entry) = tokio::task::spawn_blocking(move || entry_at_start(&log)).await.ok()??;
+        session.write().await.set_resumed_from(previous);
+        Some(entry)
     }
 
     /// Holds only a `Weak`: events still queued when the session ends must not save its history again, over

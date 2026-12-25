@@ -265,13 +265,11 @@ impl Format {
             let path = out.join(self.events_file(pull.file));
             return csv::write_events(pull, &path).map_err(CliError::write(&path));
         }
-        pull.write(out).map_err(|e| match e {
-            StorageError::Create { path, source } => CliError::Write { path, source },
-            StorageError::Write { path, source } => CliError::Write {
+        pull.write(out)
+            .map_err(|StorageError::Write { path, source }| CliError::Write {
                 path,
                 source: io::Error::other(source),
-            },
-        })
+            })
     }
 }
 

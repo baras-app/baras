@@ -11,6 +11,7 @@ use super::columns::encounter_schema;
 use super::pull_file::metadata_of;
 use super::pull_rows::{LiveRows, PullRows};
 use super::{StorageError, encounter_filename};
+use baras_engine::atomic_write::write_atomic_with;
 use baras_engine::encounter::summary::FinishedFight;
 use baras_engine::{Engine, Step};
 
@@ -71,17 +72,13 @@ impl PullRecorder {
 }
 
 impl FinishedPull {
-    /// One file with the rows and, in its metadata, the fight and what it was read with
+    /// One file with the rows and, in its metadata, the fight and what it was read with. It is there whole or not at all
     pub fn write(&self, dir: &Path) -> Result<(), StorageError> {
         let path = dir.join(encounter_filename(self.file));
-        let file = match File::create(&path) {
-            Ok(file) => file,
-            Err(source) => return Err(StorageError::Create { path, source }),
-        };
-        self.encode(file).map_err(|source| StorageError::Write { path, source })
+        write_atomic_with(&path, |file| self.encode(file)).map_err(|source| StorageError::Write { path, source })
     }
 
-    fn encode(&self, file: File) -> Result<(), ParquetError> {
+    fn encode(&self, file: &File) -> Result<(), ParquetError> {
         let properties = WriterProperties::builder()
             .set_compression(Compression::LZ4_RAW)
             .set_key_value_metadata(Some(metadata_of(self)?))

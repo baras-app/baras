@@ -126,6 +126,7 @@ impl Engine {
         events: impl IntoIterator<Item = Result<CombatEvent, E>>,
         mut on_step: impl FnMut(&Self, &Step),
     ) -> Result<(), E> {
+        self.say_versions();
         for event in events {
             let event = event?;
             for line in self.entry_lines(&event).into_iter().flatten() {
@@ -447,6 +448,16 @@ impl Engine {
             (area_id, Some(part)) if part.has_definitions() => Status::Ready { area_id },
             (area_id, _) => Status::NoDefinitions { area_id },
         }
+    }
+
+    /// What a bug report needs first
+    pub(crate) fn say_versions(&self) {
+        tracing::info!(
+            version = crate::VERSION,
+            rules = crate::RULES_VERSION,
+            definitions = self.definitions_hash(),
+            "Engine started"
+        );
     }
 
     /// `Encounters::hash` of the ones in use now
