@@ -151,7 +151,7 @@ impl Encounters {
 
     /// The bosses of every area with a definition file, for [`crate::facts::runs`]. Without those of a `loader` or a
     /// single text
-    pub fn areas(&self) -> AreaCatalog {
+    pub fn catalog(&self) -> AreaCatalog {
         AreaCatalog::of_index(&self.files.index, self.files.user_dir.as_deref())
     }
 
