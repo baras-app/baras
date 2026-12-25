@@ -20,6 +20,8 @@ const PIECE: usize = 64 * 1024;
 /// In one round, so overlays get to read in between
 const MAX_PIECES: usize = 4;
 const MAX_READ_PAUSE: Duration = Duration::from_secs(5);
+/// About 4 s in all
+const CATCH_UP_RETRIES: u32 = 6;
 const SLOW_LOCK: Duration = Duration::from_millis(50);
 
 /// Feeds the open log to its session. Reads without the session's lock, then takes it once for all that was read.
@@ -54,16 +56,27 @@ impl LogLoop {
         self.signals.old_lines = true;
         let mut lines = Vec::new();
         let mut count = 0;
+        let mut failed = 0;
         loop {
             let left = self.follower.behind().min(PIECE as u64) as usize;
             if left == 0 {
                 break;
             }
             match self.follower.read(&mut lines, left) {
-                Ok(Read::Lines(n)) => count += n,
+                Ok(Read::Lines(n)) => {
+                    count += n;
+                    failed = 0;
+                }
                 Ok(Read::Idle | Read::Replaced) => break,
+                // Lines left unread here are read as new ones, with their cues
+                Err(e) if failed < CATCH_UP_RETRIES => {
+                    failed += 1;
+                    debug!(error = %e, failed, "Failed to read the lines already in the log, trying again");
+                    tokio::time::sleep(ROUND * 2u32.pow(failed)).await;
+                    continue;
+                }
                 Err(e) => {
-                    warn!(error = %e, "Failed to read the lines already in the log");
+                    warn!(error = %e, left = self.follower.behind(), "Failed to read the lines already in the log");
                     break;
                 }
             }
