@@ -22,9 +22,3 @@ pub use live_fight::LiveFight;
 pub use log::{LogArea, LogPlayer, LogReport};
 pub use player::{PlayerReport, Team};
 pub use signal::{SignalConverter, SignalMessage};
-
-/// Raised when a field is renamed, removed or changes meaning; a new field does not raise it
-pub const SCHEMA_VERSION: u32 = 1;
-
-/// Of the release
-pub const ENGINE_VERSION: &str = env!("BARAS_VERSION");

@@ -4,12 +4,14 @@ use std::path::Path;
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::ArrowWriter;
 use parquet::basic::Compression;
-use parquet::file::metadata::KeyValue;
+use parquet::errors::ParquetError;
 use parquet::file::properties::WriterProperties;
 
 use super::columns::encounter_schema;
+use super::pull_file::metadata_of;
 use super::pull_rows::{LiveRows, PullRows};
 use super::{StorageError, encounter_filename};
+use baras_engine::encounter::summary::FinishedFight;
 use baras_engine::{Engine, Step};
 
 /// Turns what the engine did into one table per pull
@@ -18,11 +20,15 @@ pub struct PullRecorder {
     next_file: u32,
 }
 
-/// The rows of a pull that is over
+/// A pull that is over: nothing changes it anymore
 pub struct FinishedPull {
     /// How many pulls ended before it
     pub file: u32,
     pub batches: Vec<RecordBatch>,
+    /// None for one that was no real fight
+    pub fight: Option<FinishedFight>,
+    /// `Engine::definitions_hash` as it ended
+    pub definitions_hash: Option<String>,
 }
 
 impl PullRecorder {
@@ -38,7 +44,7 @@ impl PullRecorder {
     /// Right after the step, and for each of its `before` first. Returns the pull it ended.
     pub fn record(&mut self, engine: &Engine, step: &Step) -> Option<FinishedPull> {
         // A recorded line that ended a pull is the first of the next
-        let finished = step.closed.and_then(|_| self.cut());
+        let finished = step.closed.and_then(|closed| self.cut(engine, closed.encounter_id));
         if step.recorded
             && let Some(event) = &step.event
         {
@@ -51,46 +57,39 @@ impl PullRecorder {
         self.rows.live()
     }
 
-    fn cut(&mut self) -> Option<FinishedPull> {
+    fn cut(&mut self, engine: &Engine, encounter_id: u64) -> Option<FinishedPull> {
         let file = self.next_file;
         self.next_file += 1;
         let batches = self.rows.take();
-        (!batches.is_empty()).then_some(FinishedPull { file, batches })
+        (!batches.is_empty()).then(|| FinishedPull {
+            file,
+            batches,
+            fight: engine.finished_fight(encounter_id).cloned(),
+            definitions_hash: engine.definitions_hash().map(str::to_string),
+        })
     }
 }
 
 impl FinishedPull {
+    /// One file with the rows and, in its metadata, the fight and what it was read with
     pub fn write(&self, dir: &Path) -> Result<(), StorageError> {
-        self.write_with(dir, &[])
+        let path = dir.join(encounter_filename(self.file));
+        let file = match File::create(&path) {
+            Ok(file) => file,
+            Err(source) => return Err(StorageError::Create { path, source }),
+        };
+        self.encode(file).map_err(|source| StorageError::Write { path, source })
     }
 
-    /// With names and values for the file's own metadata
-    pub fn write_with(&self, dir: &Path, metadata: &[(&str, String)]) -> Result<(), StorageError> {
-        write_parquet(&dir.join(encounter_filename(self.file)), &self.batches, metadata)
-    }
-}
-
-fn write_parquet(path: &Path, batches: &[RecordBatch], metadata: &[(&str, String)]) -> Result<(), StorageError> {
-    let file = File::create(path).map_err(|source| StorageError::Create {
-        path: path.to_path_buf(),
-        source,
-    })?;
-    let metadata = metadata
-        .iter()
-        .map(|(key, value)| KeyValue::new(key.to_string(), value.clone()));
-    let properties = WriterProperties::builder()
-        .set_compression(Compression::LZ4_RAW)
-        .set_key_value_metadata(Some(metadata.collect()).filter(|all: &Vec<_>| !all.is_empty()))
-        .build();
-    let encode = || {
+    fn encode(&self, file: File) -> Result<(), ParquetError> {
+        let properties = WriterProperties::builder()
+            .set_compression(Compression::LZ4_RAW)
+            .set_key_value_metadata(Some(metadata_of(self)?))
+            .build();
         let mut writer = ArrowWriter::try_new(file, encounter_schema(), Some(properties))?;
-        for batch in batches {
+        for batch in &self.batches {
             writer.write(batch)?;
         }
-        writer.close()
-    };
-    encode().map(drop).map_err(|source| StorageError::Write {
-        path: path.to_path_buf(),
-        source,
-    })
+        writer.close().map(drop)
+    }
 }

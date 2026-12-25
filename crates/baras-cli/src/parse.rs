@@ -7,13 +7,11 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::output::{
-    ENGINE_VERSION, FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SCHEMA_VERSION, SignalMessage,
-};
+use crate::output::{FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SignalMessage};
 use baras_analysis::storage::{FinishedPull, PullRecorder, StorageError, encounter_filename};
 use baras_engine::atomic_write::write_atomic;
 use baras_engine::log::LogError;
-use baras_engine::{Encounters, Engine, Log, RULES_VERSION, TimerScope};
+use baras_engine::{Encounters, Engine, Log, RULES_VERSION, SCHEMA_VERSION, TimerScope, VERSION};
 use clap::{Args, ValueEnum};
 use rayon::prelude::*;
 
@@ -175,15 +173,9 @@ impl Job<'_> {
         folder::prepare(out)?;
 
         let format = self.args.format;
-        let metadata = [
-            ("schema_version", SCHEMA_VERSION.to_string()),
-            ("rules_version", RULES_VERSION.to_string()),
-            ("engine_version", ENGINE_VERSION.to_string()),
-            ("definitions_hash", self.definitions_hash.clone()),
-        ];
         let failed: Mutex<Option<CliError>> = Mutex::new(None);
         let save = &|pull: FinishedPull| {
-            if let Err(e) = format.write_events(&pull, out, &metadata) {
+            if let Err(e) = format.write_events(&pull, out) {
                 failed.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert(e);
             }
         };
@@ -203,10 +195,9 @@ impl Job<'_> {
                 }
                 if let Some(recorder) = &mut recorder
                     && let Some(pull) = recorder.record(engine, step)
-                    && let Some(closed) = step.closed
-                    && engine.finished_fight(closed.encounter_id).is_some()
+                    && let Some(fight) = &pull.fight
                 {
-                    events_files.insert(closed.encounter_id, format.events_file(pull.file));
+                    events_files.insert(fight.encounter_id, format.events_file(pull.file));
                     match self.spread {
                         true => scope.spawn(move |_| save(pull)),
                         false => save(pull),
@@ -244,7 +235,7 @@ impl Job<'_> {
         };
         LogReport {
             schema_version: SCHEMA_VERSION,
-            engine_version: ENGINE_VERSION.to_string(),
+            engine_version: VERSION.to_string(),
             rules_version: RULES_VERSION,
             definitions_hash: self.definitions_hash.clone(),
             player: engine.player().as_ref().map(LogPlayer::from),
@@ -267,13 +258,12 @@ impl Format {
         }
     }
 
-    /// CSV has no place for the metadata
-    fn write_events(self, pull: &FinishedPull, out: &Path, metadata: &[(&str, String)]) -> Result<(), CliError> {
+    fn write_events(self, pull: &FinishedPull, out: &Path) -> Result<(), CliError> {
         if self == Self::Csv {
             let path = out.join(self.events_file(pull.file));
             return csv::write_events(pull, &path).map_err(CliError::write(&path));
         }
-        pull.write_with(out, metadata).map_err(|e| match e {
+        pull.write(out).map_err(|e| match e {
             StorageError::Create { path, source } => CliError::Write { path, source },
             StorageError::Write { path, source } => CliError::Write {
                 path,

@@ -25,9 +25,6 @@ serde_json = { workspace = true, features = ["raw_value"] }
 thiserror = { workspace = true }
 tracing-subscriber = { workspace = true }
 
-[build-dependencies]
-serde_json = { workspace = true }
-
 [dev-dependencies]
 tempfile = { workspace = true }
 
