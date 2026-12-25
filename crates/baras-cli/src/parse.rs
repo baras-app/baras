@@ -1,4 +1,5 @@
 mod csv;
+mod folder;
 
 use std::collections::HashMap;
 use std::io::{self, Read};
@@ -6,12 +7,13 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::output::{FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SCHEMA_VERSION, SignalMessage};
+use crate::output::{
+    ENGINE_VERSION, FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SCHEMA_VERSION, SignalMessage,
+};
 use baras_analysis::storage::{FinishedPull, PullRecorder, StorageError, encounter_filename};
 use baras_engine::atomic_write::write_atomic;
-use baras_engine::dsl::{build_area_index, load_area_definitions};
 use baras_engine::log::LogError;
-use baras_engine::{Encounters, Engine, Log, TimerScope};
+use baras_engine::{Encounters, Engine, Log, RULES_VERSION, TimerScope};
 use clap::{Args, ValueEnum};
 use rayon::prelude::*;
 
@@ -52,8 +54,6 @@ enum Part {
     Fights,
     /// signals.ndjson
     Signals,
-    /// Not available yet
-    Analysis,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -65,16 +65,13 @@ enum Format {
 
 struct Job<'a> {
     args: &'a ParseArgs,
-    definitions: &'a Definitions,
     encounters: Encounters,
+    definitions_hash: String,
     /// Write each pull on another thread while the engine goes on. A folder has its threads busy with other logs
     spread: bool,
 }
 
 pub fn run(args: &ParseArgs) -> Result<(), CliError> {
-    if args.with.contains(&Part::Analysis) {
-        return Err(CliError::NotAvailable("--with analysis"));
-    }
     let is_folder = args.path != Path::new(STANDARD_INPUT)
         && std::fs::metadata(&args.path)
             .map_err(CliError::read(&args.path))?
@@ -90,15 +87,15 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
         return Err(CliError::NoLogs(args.path.clone()));
     }
 
-    let definitions = Definitions::load(&args.log)?;
+    let encounters = Definitions::load(&args.log)?.encounters()?;
     let threads = args
         .threads
         .or_else(|| std::thread::available_parallelism().ok())
         .map_or(1, NonZeroUsize::get);
     let job = Job {
         args,
-        definitions: &definitions,
-        encounters: encounters(&definitions)?,
+        definitions_hash: encounters.hash().unwrap_or_default(),
+        encounters: encounters.scope(TimerScope::ForPhases),
         spread: !is_folder && threads > 1,
     };
     // A single log has the engine on this thread
@@ -143,22 +140,6 @@ fn logs_in(folder: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(logs)
 }
 
-/// Finds which file has which area once, for every log
-fn encounters(definitions: &Definitions) -> Result<Encounters, CliError> {
-    let areas_in = |folder: &Path| {
-        build_area_index(folder)
-            .map_err(io::Error::other)
-            .map_err(CliError::read(folder))
-    };
-    let mut index = areas_in(&definitions.folder)?;
-    let user_folder = definitions.user_folder.clone();
-    if let Some(folder) = &user_folder {
-        index.extend(areas_in(folder)?);
-    }
-    let load = move |area_id| load_area_definitions(&index, area_id, user_folder.as_deref());
-    Ok(Encounters::loader(load).scope(TimerScope::ForPhases))
-}
-
 impl Job<'_> {
     fn wants(&self, part: Part) -> bool {
         self.args.with.contains(&part)
@@ -191,12 +172,18 @@ impl Job<'_> {
 
     fn parse(&self, path: &Path, out: &Path) -> Result<(), CliError> {
         let mut events = self.open(path)?.events()?;
-        std::fs::create_dir_all(out).map_err(CliError::write(out))?;
+        folder::prepare(out)?;
 
         let format = self.args.format;
+        let metadata = [
+            ("schema_version", SCHEMA_VERSION.to_string()),
+            ("rules_version", RULES_VERSION.to_string()),
+            ("engine_version", ENGINE_VERSION.to_string()),
+            ("definitions_hash", self.definitions_hash.clone()),
+        ];
         let failed: Mutex<Option<CliError>> = Mutex::new(None);
         let save = &|pull: FinishedPull| {
-            if let Err(e) = format.write_events(&pull, out) {
+            if let Err(e) = format.write_events(&pull, out, &metadata) {
                 failed.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert(e);
             }
         };
@@ -257,8 +244,9 @@ impl Job<'_> {
         };
         LogReport {
             schema_version: SCHEMA_VERSION,
-            engine_version: env!("CARGO_PKG_VERSION").to_string(),
-            definitions_hash: self.definitions.hash.clone(),
+            engine_version: ENGINE_VERSION.to_string(),
+            rules_version: RULES_VERSION,
+            definitions_hash: self.definitions_hash.clone(),
             player: engine.player().as_ref().map(LogPlayer::from),
             area: engine.area().as_ref().map(LogArea::from),
             unparsed_lines,
@@ -279,12 +267,13 @@ impl Format {
         }
     }
 
-    fn write_events(self, pull: &FinishedPull, out: &Path) -> Result<(), CliError> {
+    /// CSV has no place for the metadata
+    fn write_events(self, pull: &FinishedPull, out: &Path, metadata: &[(&str, String)]) -> Result<(), CliError> {
         if self == Self::Csv {
             let path = out.join(self.events_file(pull.file));
             return csv::write_events(pull, &path).map_err(CliError::write(&path));
         }
-        pull.write(out).map_err(|e| match e {
+        pull.write_with(out, metadata).map_err(|e| match e {
             StorageError::Create { path, source } => CliError::Write { path, source },
             StorageError::Write { path, source } => CliError::Write {
                 path,

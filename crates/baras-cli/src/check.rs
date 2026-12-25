@@ -14,15 +14,9 @@ pub struct CheckArgs {
     /// Definitions these are merged over [default: the definitions folder beside this program, if there is one]
     #[arg(long, value_name = "FOLDER")]
     definitions: Option<PathBuf>,
-    /// Also report what never fires in this log (not available yet)
-    #[arg(long)]
-    log: Option<PathBuf>,
 }
 
 pub fn run(args: &CheckArgs) -> Result<(), CliError> {
-    if args.log.is_some() {
-        return Err(CliError::NotAvailable("check --log"));
-    }
     let bundled = match &args.definitions {
         Some(folder) => Some(definitions::existing(folder)?),
         None => definitions::beside_program().filter(|folder| folder.is_dir()),

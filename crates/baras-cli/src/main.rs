@@ -6,18 +6,25 @@ mod live;
 mod output;
 mod parse;
 
+use std::io::IsTerminal;
 use std::process::ExitCode;
+use std::sync::LazyLock;
 
+use baras_engine::RULES_VERSION;
 use baras_engine::check::{effect_schema, encounter_schema};
 use baras_engine::log::HideNames;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use tracing_subscriber::EnvFilter;
 
 use error::CliError;
+use output::{ENGINE_VERSION, SCHEMA_VERSION};
+
+static VERSION: LazyLock<String> =
+    LazyLock::new(|| format!("{ENGINE_VERSION} (schema {SCHEMA_VERSION}, rules {RULES_VERSION})"));
 
 /// Reads Star Wars: The Old Republic combat logs with the BARAS engine.
 #[derive(Parser)]
-#[command(name = "baras-cli", version)]
+#[command(name = "baras-cli", version = VERSION.as_str())]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -80,12 +87,17 @@ fn main() -> ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn")))
         .with_writer(std::io::stderr)
+        .with_ansi(std::io::stderr().is_terminal())
         .init();
     match run(Cli::parse().command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");
-            ExitCode::FAILURE
+            if e.is_usage() {
+                ExitCode::from(2)
+            } else {
+                ExitCode::FAILURE
+            }
         }
     }
 }
