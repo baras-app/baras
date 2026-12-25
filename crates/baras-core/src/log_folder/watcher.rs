@@ -1,5 +1,4 @@
 use baras_engine::log::{LogIndex, game_log_started};
-use baras_engine::shown;
 use notify::event::{ModifyKind, RenameMode};
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashSet;
@@ -111,7 +110,6 @@ pub fn classify_event(event: Event) -> Option<DirectoryEvent> {
         EventKind::Modify(_) => {
             for path in event.paths {
                 if is_combat_log(&path) {
-                    tracing::debug!(path = %shown(&path), "Log file modified");
                     return Some(DirectoryEvent::FileModified(path));
                 }
             }
