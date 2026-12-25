@@ -1,7 +1,6 @@
 use super::combat_data::calculate_combat_data;
 use super::effects_loop::effects_loop;
 use super::log_loop::LogLoop;
-use super::operation_timer::Now;
 use super::outgoing::{Outbox, Outgoing};
 use super::pull_files::write_pulls;
 use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
@@ -62,7 +61,7 @@ impl CombatService {
         let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
         let mut to_send = Vec::new();
         let from = match parsed {
-            Ok(parsed) => self.import_worker_result(&session, parsed, live, &mut to_send).await,
+            Ok(parsed) => self.import_worker_result(&session, parsed, &mut to_send).await,
             // Any failure, a dev worker failing its build check included: read here from the first line
             Err(e) => {
                 error!(error = %e, "Parse worker failed, falling back to in-process parse");
@@ -91,10 +90,6 @@ impl CombatService {
                     None => self.entry_at_start(&session, path.clone()).await,
                 };
                 log.catch_up(opened, live, entry, to_send).await;
-                // Going on in the same kind of area as before starts no clock of its own
-                if live && from.is_none() {
-                    self.backfill_operation_timer(&*session.read().await);
-                }
                 Some(log)
             }
             Err(e) => {
@@ -163,13 +158,16 @@ impl CombatService {
         // Old logs never show effect overlays
         if live {
             engine = engine.with_effects(Effects::from_definitions(self.definitions.clone()));
+            if let Some(timer) = self.timer_to_go_on().await {
+                engine = engine.with_run_timer(timer);
+            }
         }
         let log = path.clone();
         let resume = tokio::task::spawn_blocking(move || area_resume_for(&log)).await;
         if let Ok(Some(resume)) = resume {
             engine = engine.with_area_resume(resume);
         }
-        LiveSession::new(path, encounters_dir, engine)
+        LiveSession::new(path, encounters_dir, engine, live)
     }
 
     /// For a log read here from its first line: what the parse worker puts before a log that goes on after a crash, so
@@ -211,7 +209,6 @@ impl CombatService {
         &self,
         session: &Arc<RwLock<LiveSession>>,
         parsed: ParseWorkerOutput,
-        live: bool,
         to_send: &mut Vec<Outgoing>,
     ) -> Option<LogPosition> {
         info!(
@@ -240,28 +237,7 @@ impl CombatService {
             self.send_notes_from_bosses(bosses);
         }
 
-        if live {
-            self.backfill_operation_timer(&session);
-        }
         Some(position)
-    }
-
-    /// Resuming live mid-instance (app restart, reconnect): the clock picks up the run so far. Historical opens never
-    /// drive it.
-    fn backfill_operation_timer(&self, engine: &Engine) {
-        let instance = engine
-            .area()
-            .map_or((0, 0), |area| (area.id, area.difficulty_id.unwrap_or(0)));
-        if let Some(at) = engine.run_started_at()
-            && self
-                .shared
-                .operation_timer
-                .locked()
-                .backfill(at, instance, Now::current())
-        {
-            info!(run_started = %at, "Backfilled the operation timer");
-            self.emit_operation_timer_tick();
-        }
     }
 
     /// `AppSignals` never sees the signals the subprocess consumed

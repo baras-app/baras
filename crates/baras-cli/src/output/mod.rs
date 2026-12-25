@@ -21,10 +21,11 @@ pub use death::DeathReport;
 pub use fight::{FightReport, PhaseReport};
 pub use folder::FolderReport;
 pub use live::{
-    BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveMessage, LiveState, LiveTimer, ProblemCode,
+    BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveMessage, LiveRun, LiveState, LiveTimer,
+    ProblemCode,
 };
 pub use live_fight::LiveFight;
-pub use log::{LogArea, LogPlayer, LogReport};
+pub use log::{LogArea, LogPlayer, LogReport, RunReport};
 pub use one_fight::{
     EffectEnd, EffectRun, FightEffects, FightHeader, FightTimers, StackChange, StateChange, TimerAlert, TimerCue,
     TimerEnd, TimerMove, TimerRun,

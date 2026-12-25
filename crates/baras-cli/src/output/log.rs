@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::FightReport;
-use baras_engine::{AreaView, PlayerView};
+use baras_engine::{AreaView, Engine, FinishedRun, PlayerView};
 
 /// summary.json
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -18,6 +18,36 @@ pub struct LogReport {
     /// Lines the parser rejected: more than a handful means the log format changed
     pub unparsed_lines: u64,
     pub fights: Vec<FightReport>,
+    pub runs: Vec<RunReport>,
+}
+
+/// An operation or flashpoint up to its final kill
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunReport {
+    pub area_id: i64,
+    /// From the definitions, always English
+    pub name: String,
+    pub difficulty_id: i64,
+    pub difficulty: Option<String>,
+    pub start: String,
+    pub end: String,
+    pub duration_ms: i64,
+}
+
+impl RunReport {
+    pub fn new(run: &FinishedRun, engine: &Engine) -> Self {
+        let mut areas = engine.areas_seen().iter();
+        let area = areas.find(|a| a.area_id == run.area_id && a.difficulty_id == run.difficulty_id);
+        Self {
+            area_id: run.area_id,
+            name: run.name.clone(),
+            difficulty_id: run.difficulty_id,
+            difficulty: area.map(|a| a.difficulty.clone()),
+            start: run.started_at.iso(),
+            end: run.ended_at.iso(),
+            duration_ms: run.duration_ms,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

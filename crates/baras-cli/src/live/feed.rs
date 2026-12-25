@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{SecondsFormat, Utc};
 
-use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveState, SignalConverter};
+use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, SignalConverter};
 use baras_engine::timers::TimerBar;
 use baras_engine::{Cue, CueKind, Engine, Name, Signal, Step};
 
@@ -20,12 +20,16 @@ fn with_remaining(effect: &LiveEffect, end: EffectEnd, engine: &Engine) -> LiveE
 /// Its numbers change with every hit
 const FIGHT_EVERY: Duration = Duration::from_millis(500);
 
+/// A reader who counts on from the last message may be off by this much
+const RUN_DRIFT_SECS: f32 = 1.5;
+
 /// Remembers what was sent, so the fight, timers and effects go out only when they change
 pub struct Feed {
     parts: Vec<Part>,
     converter: SignalConverter,
     fight: Option<Option<LiveFight>>,
     fight_at: Option<Instant>,
+    run: Option<(Option<LiveRun>, Instant)>,
     timers: Option<Vec<TimerBar>>,
     effects: Option<Vec<(LiveEffect, EffectEnd)>>,
     /// Alerts that count down come again on every tick
@@ -39,6 +43,7 @@ impl Feed {
             converter: SignalConverter::default(),
             fight: None,
             fight_at: None,
+            run: None,
             timers: None,
             effects: None,
             counting: HashSet::new(),
@@ -148,6 +153,7 @@ impl Feed {
             log,
             catching_up,
             fight: fight.as_ref().map(LiveFight::new),
+            run: LiveRun::new(engine).filter(|_| has(Part::Fights)),
             timers: timers.iter().map(|bar| live_timer(engine, bar)).collect(),
             effects: effects
                 .iter()
@@ -159,6 +165,7 @@ impl Feed {
     pub fn changes(&mut self, engine: &Engine, at: Instant, out: &mut Vec<LiveMessage>) {
         if self.sends(Part::Fights) {
             self.fight(engine, at, out);
+            self.run(engine, at, out);
         }
         if self.sends(Part::Encounters) {
             let timers = shown_timers(engine);
@@ -180,6 +187,28 @@ impl Feed {
                 });
                 self.effects = Some(effects);
             }
+        }
+    }
+
+    /// Not while it only counts on
+    fn run(&mut self, engine: &Engine, at: Instant, out: &mut Vec<LiveMessage>) {
+        let run = LiveRun::new(engine);
+        let same = match (&self.run, &run) {
+            (Some((None, _)), None) => true,
+            (Some((Some(sent), sent_at)), Some(now)) => {
+                let counted = match sent.running {
+                    true => at.saturating_duration_since(*sent_at).as_secs_f32(),
+                    false => 0.0,
+                };
+                sent.name == now.name
+                    && sent.running == now.running
+                    && (sent.elapsed_secs + counted - now.elapsed_secs).abs() < RUN_DRIFT_SECS
+            }
+            _ => false,
+        };
+        if !same {
+            out.push(LiveMessage::Run { run: run.clone() });
+            self.run = Some((run, at));
         }
     }
 

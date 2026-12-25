@@ -258,6 +258,7 @@ print(fight["name"], [player["name"] for player in fight["players"]])
 | `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
 | `unparsed_lines` | Lines the parser rejected, those over 4,096 bytes or with a name over 256 included. More than a handful means the game changed its log format |
 | `fights` | In log order |
+| `runs` | Operations and flashpoints up to the kill of the final boss, in log order: `area_id`, `name` (always English when there is a definition), `difficulty_id`, `difficulty`, `start`, `end`, `duration_ms`. An operation starts at its start region, else with the first boss pull, a flashpoint at the entry |
 
 Each fight:
 
@@ -394,6 +395,7 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 | `problem` | `code`, `text`, `count`, see [trouble](#trouble-with-the-log) | When something is wrong with the log | |
 | `alive` | none | After 5 seconds without another message | |
 | `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights` |
+| `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `running`, `elapsed_secs` when sent: count on from there while `running` is `true` | When it starts or stops, or is not where counting on would have it | `fights`, and `encounters` for operations |
 | `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights` |
 | `timers` | `timers`: every [bar](#timers-effects-and-cues) on screen, soonest first | When a bar comes, goes, moves or changes state | `encounters` |
 | `effects` | `effects`: every [buff, debuff and cooldown](#timers-effects-and-cues) shown | When one comes, goes, is refreshed or changes stacks | `effects` |
@@ -408,7 +410,7 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 {"type":"alive","sent_at":"2026-01-26T19:18:45.101Z"}
 ```
 
-- `fight`, `timers` and `effects` are always the whole state: replace what you had.
+- `fight`, `run`, `timers` and `effects` are always the whole state: replace what you had.
 - After the `log` message comes the state as it is, also in the middle of a fight, starting with the signals `local_player`,
   `area_entered` and `discipline_changed` for what is known by then.
 - Lines a log already had when `live` opened it are never sent as signals or cues, and a fight that ended in them gets no
@@ -429,7 +431,7 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 | `schema_version`, `rules_version`, `engine_version` | See [versions](#versions) |
 | `definitions_hash` | See [versions](#versions). `null` without `encounters` in `--with` |
 
-A `log` message means that everything before it is over: forget the fight, timers and effects you had. `fight_id` starts
+A `log` message means that everything before it is over: forget the fight, timers and effects you had. A run can go on in the next log: its `run` message follows. `fight_id` starts
 again with each log, so `started` and `fight_id` together identify a fight.
 
 ### Trouble with the log
@@ -540,8 +542,9 @@ curl http://127.0.0.1:47611/
 | --- | --- |
 | `sent_at` | As in the messages |
 | `log` | The last `log` message |
-| `catching_up` | `true` while lines the log already had are read: `fight`, `timers` and `effects` are empty until then |
+| `catching_up` | `true` while lines the log already had are read: `fight`, `run`, `timers` and `effects` are empty until then |
 | `fight` | The [fight going on](#the-fight-going-on), or `null` |
+| `run` | As in the `run` message |
 | `timers`, `effects` | As in the [messages](#timers-effects-and-cues) |
 
 - `--with` decides what is filled in, as for the messages. Signals, cues and `fight_ended` are only on standard output.

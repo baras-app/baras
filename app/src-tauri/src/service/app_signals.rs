@@ -1,5 +1,4 @@
-use super::operation_timer::Now;
-use super::operation_timer_driver::{OperationTimerDriver, detected_in};
+use super::operation_timer::timer_data;
 use super::outgoing::Outgoing;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
@@ -7,9 +6,9 @@ use crate::state::SharedState;
 use baras_core::config::ProfileContextTracker;
 use baras_engine::game_data::effect_id::CONVERSATION;
 use baras_engine::game_data::is_pvp_area;
-use baras_engine::{Engine, GameTime, Name, Signal, Step};
+use baras_engine::{Engine, GameTime, Name, RunTimer, Signal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
-use baras_types::{Discipline, InstanceKind, OverlayType, ProfileContext};
+use baras_types::{Discipline, OverlayType, ProfileContext};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tracing::info;
@@ -23,9 +22,7 @@ pub(super) struct AppSignals {
     /// Sent when combat ends
     deferred_profile_context: Option<ProfileContext>,
     monitor_requested: bool,
-    timer: OperationTimerDriver,
-    /// The lines were there before the log was opened: the operation timer goes by their own time
-    pub(super) old_lines: bool,
+    run_timer: RunTimer,
 }
 
 impl AppSignals {
@@ -43,16 +40,21 @@ impl AppSignals {
             profile_context,
             deferred_profile_context: None,
             monitor_requested: false,
-            timer: OperationTimerDriver::default(),
-            old_lines: false,
+            run_timer: RunTimer::default(),
         }
     }
 
     /// `engine` is after the step
     pub(super) fn on_step(&mut self, step: &Step, engine: &Engine, out: &mut Vec<Outgoing>) {
-        for (i, signal) in step.signals.iter().enumerate() {
-            let fight = detected_in(&step.signals[i..], engine.fight_id());
-            self.on_signal(signal, engine, fight, out);
+        for signal in &step.signals {
+            self.on_signal(signal, engine, out);
+        }
+        if !step.signals.is_empty()
+            && *engine.run_timer() != self.run_timer
+            && self.shared.is_live_tailing.load(Ordering::SeqCst)
+        {
+            self.run_timer = engine.run_timer().clone();
+            out.push(Outgoing::OperationTimer(timer_data(engine)));
         }
     }
 
@@ -67,12 +69,6 @@ impl AppSignals {
             *self.shared.profile_context.locked() = Some(context.clone());
             out.push(Outgoing::Command(ServiceCommand::AutoSwitchProfile { context }));
         }
-    }
-
-    /// From the profile context: it is also seeded from the parse-worker restore, so it stays right
-    /// when the app attached mid-instance
-    fn current_area_kind(&self) -> InstanceKind {
-        self.profile_context.instance().unwrap_or(InstanceKind::OpenWorld)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -181,15 +177,13 @@ impl AppSignals {
         out.push(Outgoing::Command(ServiceCommand::AreaChanged(area_id)));
     }
 
-    /// `fight`: the id of the one going on at the signal
-    fn on_signal(&mut self, signal: &Signal, engine: &Engine, fight: u64, out: &mut Vec<Outgoing>) {
+    fn on_signal(&mut self, signal: &Signal, engine: &Engine, out: &mut Vec<Outgoing>) {
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
             self.monitor_requested = true;
             out.push(Outgoing::Command(ServiceCommand::StartProcessMonitor));
         }
 
-        let timer_prev_kind = OperationTimerDriver::wants(signal).then(|| self.current_area_kind());
         match signal {
             Signal::CombatStarted { .. } => self.on_combat_started(out),
             Signal::CombatEnded { .. } => self.on_combat_ended(out),
@@ -247,24 +241,6 @@ impl AppSignals {
                 }));
             }
             _ => {}
-        }
-        if let Some(prev) = timer_prev_kind {
-            let kind = self.current_area_kind();
-            let live = self.shared.is_live_tailing.load(Ordering::SeqCst);
-            if let Some(transition) = self.timer.forward(signal, engine, fight, prev, kind, live) {
-                let mut timer = self.shared.operation_timer.locked();
-                let now = if self.old_lines {
-                    let now = Now::at(signal.timestamp());
-                    // The exit timeout that ran out by then
-                    timer.tick(now);
-                    now
-                } else {
-                    Now::current()
-                };
-                if timer.apply(transition, now) {
-                    out.push(Outgoing::OperationTimerTick);
-                }
-            }
         }
     }
 }

@@ -23,7 +23,6 @@ mod log_loop;
 mod log_reader;
 pub mod map_store;
 mod operation_timer;
-mod operation_timer_driver;
 mod outgoing;
 mod overlay_frame;
 pub mod parsely_ratings;
@@ -48,8 +47,6 @@ pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 pub use live_session::LiveSession;
-use operation_timer::Now;
-pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
 use std::mem::{Discriminant, discriminant};
 use std::path::PathBuf;
@@ -62,7 +59,7 @@ use watcher::LOG_RESCAN_INTERVAL;
 use baras_core::config::AppConfigExt;
 use baras_engine::effects::DefinitionSet;
 pub use baras_engine::fight::metrics::IncomingDamageRow;
-use baras_engine::{Cue, Encounters};
+use baras_engine::{Cue, Encounters, RunTimer};
 use baras_overlay::{NotesData, OverlayData};
 use baras_types::AppConfig;
 
@@ -170,6 +167,7 @@ pub struct CombatService {
     /// Create+Modify into a single Create).
     pending_file_interval: Option<tokio::time::Interval>,
     process_monitor_handle: Option<tokio::task::JoinHandle<()>>,
+    shown_operation_timer: baras_overlay::OperationTimerData,
 }
 
 impl CombatService {
@@ -219,6 +217,7 @@ impl CombatService {
             pending_file: None,
             pending_file_interval: None,
             process_monitor_handle: None,
+            shown_operation_timer: Default::default(),
         };
 
         let handle = ServiceHandle {
@@ -269,14 +268,7 @@ impl CombatService {
                 _ = rescan_interval.tick() => {
                     self.rescan_log_dir().await;
                 }
-                // Historical replays must not drive the timer
-                _ = op_timer_interval.tick() => {
-                    if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                        && self.shared.operation_timer.locked().tick(Now::current())
-                    {
-                        self.emit_operation_timer_tick();
-                    }
-                }
+                _ = op_timer_interval.tick() => self.show_operation_timer().await,
             }
         }
     }
@@ -313,9 +305,9 @@ impl CombatService {
             }
             ServiceCommand::StartProcessMonitor => self.start_process_monitor(),
             ServiceCommand::AreaChanged(area_id) => self.on_area_changed(area_id).await,
-            ServiceCommand::StartOperationTimer => self.manual_operation_timer(|t| t.manual_start(Now::current())),
-            ServiceCommand::StopOperationTimer => self.manual_operation_timer(|t| t.manual_stop(Now::current())),
-            ServiceCommand::ResetOperationTimer => self.manual_operation_timer(OperationTimerState::reset),
+            ServiceCommand::StartOperationTimer => self.change_operation_timer(RunTimer::start).await,
+            ServiceCommand::StopOperationTimer => self.change_operation_timer(RunTimer::pause).await,
+            ServiceCommand::ResetOperationTimer => self.change_operation_timer(|timer, _| timer.reset()).await,
             ServiceCommand::ApplyAlacrityPreset => self.apply_alacrity_preset().await,
             ServiceCommand::AutoSwitchProfile { context } => self.auto_switch_profile(context).await,
         }
@@ -327,9 +319,7 @@ impl CombatService {
             .app_handle
             .emit("session-updated", SessionEvent::TailingModeChanged);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
-        // A historical file is a different session: zero out the operation timer
-        self.shared.operation_timer.locked().reset();
-        self.emit_operation_timer_tick();
+        self.show_operation_timer().await;
         // Parse is awaited inline, so "FileLoaded" has fired by now
         self.start_tailing(path.clone()).await;
         self.shared.pending_opens.locked().remove(&path);
@@ -377,13 +367,6 @@ impl CombatService {
                 .collect();
             let shared = Arc::clone(&self.shared);
             tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });
-        }
-    }
-
-    fn manual_operation_timer(&self, apply: impl FnOnce(&mut OperationTimerState) -> bool) {
-        if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-            let _ = apply(&mut self.shared.operation_timer.locked());
-            self.emit_operation_timer_tick();
         }
     }
 

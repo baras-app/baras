@@ -1,6 +1,6 @@
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
-use super::Engine;
+use super::{Engine, RunTimer};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::fight::roster::PlayerInfo;
 use crate::fight::{AbsorbShield, PlayerGear};
@@ -156,9 +156,14 @@ impl Engine {
             .find(|def| def.id == id)
     }
 
-    /// When the run going on began: at the entry, or for an operation at its start region, else its first boss pull
-    pub fn run_started_at(&self) -> Option<GameTime> {
-        self.cache.recorded_run_start()
+    /// The clock of the operation, flashpoint or PvP match
+    pub fn run_timer(&self) -> &RunTimer {
+        &self.run_timer
+    }
+
+    /// To start, pause or reset it by hand
+    pub fn run_timer_mut(&mut self) -> &mut RunTimer {
+        &mut self.run_timer
     }
 
     /// Start regions crossed

@@ -217,30 +217,4 @@ impl InstanceLog {
                 .and_then(|t| GameTime::from_iso(&t.time)),
         )
     }
-
-    /// The lineage's first entry while in its area and difficulty (an unjudged reset is corrected by
-    /// `Signal::InstanceReset` at the first fight), else the area's entry. ISO 8601.
-    fn entered(&self, area: &AreaInfo) -> Option<String> {
-        if let Some(live) = &self.lineage
-            && let judged = &self.visits[live.judged]
-            && area.difficulty_id != 0
-            && judged.area_id == area.area_id
-            && judged.difficulty_id == area.difficulty_id
-        {
-            return Some(live.entered.clone());
-        }
-        area.entered_at.map(GameTime::iso)
-    }
-
-    /// The first start in the instance being played, or the first of `pulls` in it
-    pub(super) fn run_start(&self, area: &AreaInfo, pulls: impl Iterator<Item = GameTime>) -> Option<GameTime> {
-        let entered = self.entered(area)?;
-        let entered_at = GameTime::from_iso(&entered);
-        self.timer_starts
-            .iter()
-            .filter(|t| t.area_id == area.area_id && t.time >= entered)
-            .filter_map(|t| GameTime::from_iso(&t.time))
-            .chain(pulls.filter(|pull| entered_at.is_some_and(|entered| *pull >= entered)))
-            .min()
-    }
 }

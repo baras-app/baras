@@ -391,7 +391,7 @@ async fn toggle_operation_timer_hotkey(service: ServiceHandle) {
         return;
     }
 
-    let is_running = service.is_operation_timer_running();
+    let is_running = service.is_operation_timer_running().await;
 
     if is_running {
         if let Err(e) = service.stop_operation_timer().await {

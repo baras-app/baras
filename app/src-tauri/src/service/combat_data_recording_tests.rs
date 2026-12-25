@@ -150,7 +150,7 @@ fn record_combat_data() {
     let index = baras_engine::dsl::build_area_index(&encounters, None).expect("bundled definitions");
     let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id);
     let engine = Engine::new().with_encounters(Encounters::from_loader(loader));
-    let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine);
+    let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine, true);
     let mut recording = Recording {
         out: BufWriter::new(File::create(out).expect("output file")),
         shown: BTreeMap::new(),

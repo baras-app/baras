@@ -122,7 +122,6 @@ pub struct SharedState {
     pub compare_parse: tokio::sync::Mutex<()>,
     /// A request queued behind a parse skips its own once another log is wanted on its side
     pub compare_wanted: [Mutex<Option<PathBuf>>; 2],
-    pub operation_timer: Mutex<crate::service::OperationTimerState>,
     pub preview: Mutex<Option<crate::preview::ActivePreview>>,
 }
 
@@ -176,7 +175,6 @@ impl SharedState {
             compare_logs: [Mutex::new(None), Mutex::new(None)],
             compare_parse: tokio::sync::Mutex::new(()),
             compare_wanted: [Mutex::new(None), Mutex::new(None)],
-            operation_timer: Mutex::new(crate::service::OperationTimerState::default()),
             preview: Mutex::new(None),
         }
     }

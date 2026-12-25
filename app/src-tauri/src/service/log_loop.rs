@@ -60,7 +60,6 @@ impl LogLoop {
         entry: Option<[CombatEvent; 2]>,
         mut out: Vec<Outgoing>,
     ) {
-        self.signals.old_lines = true;
         if let Some(entry) = entry {
             let entry = entry.into_iter().map(|event| LogLine { event, byte: 0 }).collect();
             self.old_lines(entry, live, &mut out).await;
@@ -112,7 +111,6 @@ impl LogLoop {
             keep_lasting(&mut out);
             self.write(ended).await;
         }
-        self.signals.old_lines = false;
         info!(lines = count, live, "Read the lines already in the log");
 
         self.outbox.send(out);

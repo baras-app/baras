@@ -28,8 +28,8 @@ pub use baras_types::EventKind;
 pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
 pub use engine::{
     AreaLoader, AreaResume, AreaView, Checkpoint, ClosedFight, DefinitionsError, EffectStacks, Effects, Encounters,
-    Engine, EventContext, FightView, Opening, PlayerView, PvpView, SeenPhase, Settings, Status, Step, TimerScope,
-    fights_of,
+    Engine, EventContext, FightView, FinishedRun, Opening, PlayerView, PvpView, RunTimer, SeenPhase, Settings, Status,
+    Step, TimerScope, fights_of,
 };
 pub use game_time::GameTime;
 pub use live::Live;

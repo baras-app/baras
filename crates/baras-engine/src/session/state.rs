@@ -2,7 +2,6 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
 use crate::game_time::GameTime;
-use baras_types::InstanceKind;
 use hashbrown::HashSet;
 
 use super::area_rules::AreaRules;
@@ -11,8 +10,7 @@ use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, T
 use crate::fight::history::FightHistory;
 use crate::fight::summarize::finished_fight;
 use crate::fight::summary::FinishedFight;
-use crate::fight::{Fight, FightKind, FightState};
-use crate::game_data::instance_context;
+use crate::fight::{Fight, FightState};
 
 /// Reads and writes like the `SavedSession` in it. A new field goes in there, or here if no checkpoint needs it
 #[derive(Debug, Clone)]
@@ -246,22 +244,5 @@ impl Session {
     pub(crate) fn record_timer_start(&mut self, at: GameTime) {
         let saved = &mut self.saved;
         saved.instances.record_timer_start(&saved.current_area, at);
-    }
-
-    /// A flashpoint or warzone runs from its entry, an operation from its start-region crossing,
-    /// else its first boss pull.
-    pub fn recorded_run_start(&self) -> Option<GameTime> {
-        let area = &self.current_area;
-        match instance_context(area.area_id, area.difficulty_id).0 {
-            InstanceKind::Flashpoint | InstanceKind::Pvp => area.entered_at,
-            InstanceKind::Operation => {
-                let fights = self.fight_history.summaries().iter();
-                let pulls = fights
-                    .filter(|f| f.kind == FightKind::Operation && f.area_id == area.area_id)
-                    .map(|f| f.started_at.whole_second());
-                self.instances.run_start(area, pulls)
-            }
-            InstanceKind::OpenWorld => None,
-        }
     }
 }

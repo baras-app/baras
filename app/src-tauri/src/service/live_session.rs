@@ -22,6 +22,7 @@ pub struct LiveSession {
     pulls: Pulls,
     path: PathBuf,
     encounters_dir: PathBuf,
+    live: bool,
 }
 
 struct Pulls {
@@ -47,14 +48,20 @@ impl DerefMut for LiveSession {
 }
 
 impl LiveSession {
-    pub(super) fn new(path: PathBuf, encounters_dir: PathBuf, engine: Engine) -> Self {
+    pub(super) fn new(path: PathBuf, encounters_dir: PathBuf, engine: Engine, live: bool) -> Self {
         Self {
             engine,
             ticks: LiveTicks::default(),
             pulls: Pulls::from_file(0),
             path,
             encounters_dir,
+            live,
         }
+    }
+
+    /// Opened as the log being written
+    pub(super) fn is_live(&self) -> bool {
+        self.live
     }
 
     pub fn path(&self) -> &Path {

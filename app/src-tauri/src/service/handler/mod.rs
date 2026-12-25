@@ -135,11 +135,10 @@ impl ServiceHandle {
         self.send(ServiceCommand::ResetOperationTimer)
     }
 
-    pub fn is_operation_timer_running(&self) -> bool {
-        self.shared
-            .operation_timer
-            .lock()
-            .map(|t| t.is_running())
-            .unwrap_or(false)
+    pub async fn is_operation_timer_running(&self) -> bool {
+        match self.shared.session.read().await.as_ref() {
+            Some(session) => session.read().await.run_timer().is_running(),
+            None => false,
+        }
     }
 }

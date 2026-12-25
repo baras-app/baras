@@ -11,6 +11,7 @@ mod event_context;
 mod fight;
 mod fights;
 mod pvp;
+mod run_timer;
 mod session;
 mod settings;
 mod step;
@@ -46,6 +47,7 @@ pub use event_context::EventContext;
 pub use fight::{EffectStacks, FightView, SeenPhase};
 pub use fights::fights_of;
 pub use pvp::PvpView;
+pub use run_timer::{FinishedRun, RunTimer};
 pub use session::{AreaView, PlayerView};
 pub use settings::Settings;
 pub use step::{ClosedFight, Opening, Step};
@@ -64,6 +66,7 @@ pub struct Engine {
     effects: Option<EffectTracker>,
     settings: Settings,
     resume: Option<AreaResume>,
+    run_timer: RunTimer,
     /// The next line ended a pull before the checkpoint this engine goes on from, and is the first of the next one:
     /// whether it starts its combat
     reopens: Option<bool>,
@@ -106,6 +109,12 @@ impl Engine {
     /// read the lines that follow from it; whoever calls `push` itself asks `entry_lines` before each line.
     pub fn with_area_resume(mut self, resume: AreaResume) -> Self {
         self.resume = Some(resume);
+        self
+    }
+
+    /// For a log that comes after another: that one's timer, whose run can go on in this one
+    pub fn with_run_timer(mut self, before: RunTimer) -> Self {
+        self.run_timer = before.into_next_log();
         self
     }
 
@@ -213,6 +222,7 @@ impl Engine {
             effects.set_opened_at(last_line, age);
             effects.tick_at(now);
         }
+        self.run_timer.caught_up(last_line, opened_at);
         self.take_cues();
     }
 
@@ -428,6 +438,11 @@ impl Engine {
     fn finished(&mut self, mut step: Step) -> Step {
         if let Some(part) = &mut self.encounters {
             part.end_step();
+        }
+        let current = self.cache.current_fight().id;
+        self.run_timer.on_signals(&step.signals, &self.cache, current);
+        if let Some(now) = self.clock.now() {
+            self.run_timer.tick(now);
         }
         step.closed = ClosedFight::find(&step.signals, step.recorded);
         step

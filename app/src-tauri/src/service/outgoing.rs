@@ -1,8 +1,8 @@
-use super::operation_timer::emit_tick;
+use super::operation_timer;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent};
 use crate::mailbox;
 use crate::state::SharedState;
-use baras_overlay::OverlayData;
+use baras_overlay::{OperationTimerData, OverlayData};
 use std::mem::discriminant;
 use std::sync::Arc;
 use tauri::AppHandle;
@@ -14,7 +14,7 @@ pub(super) enum Outgoing {
     Session(SessionEvent),
     Overlay(OverlayUpdate),
     Command(ServiceCommand),
-    OperationTimerTick,
+    OperationTimer(OperationTimerData),
 }
 
 /// For lines from before the log was opened: leaves the last of each command, the last notes and one timer tick
@@ -24,7 +24,7 @@ pub(super) fn keep_lasting(messages: &mut Vec<Outgoing>) {
     messages.retain(|message| {
         let command = match message {
             Outgoing::Command(command) => Some(discriminant(command)),
-            Outgoing::Overlay(OverlayUpdate::Data(OverlayData::Notes(_))) | Outgoing::OperationTimerTick => None,
+            Outgoing::Overlay(OverlayUpdate::Data(OverlayData::Notes(_))) | Outgoing::OperationTimer(_) => None,
             Outgoing::Metrics(_) | Outgoing::Session(_) | Outgoing::Overlay(_) => return false,
         };
         let kind = (discriminant(message), command);
@@ -60,8 +60,8 @@ impl Outbox {
                 Outgoing::Command(command) => {
                     let _ = self.cmd_tx.send(command);
                 }
-                Outgoing::OperationTimerTick => {
-                    emit_tick(&self.shared.operation_timer, &self.app_handle, &self.overlay_tx);
+                Outgoing::OperationTimer(data) => {
+                    operation_timer::send(data, &self.app_handle, &self.overlay_tx);
                 }
             }
         }

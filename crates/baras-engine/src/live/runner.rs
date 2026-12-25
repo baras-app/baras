@@ -34,6 +34,10 @@ impl Runner {
     pub fn restart(&mut self, previous: Option<&Path>) {
         let resume = previous.and_then(|log| AreaResume::after(&self.engine, log));
         let engine = engine(&self.encounters, &self.effects, self.engine.settings().clone());
+        let engine = match previous {
+            Some(_) => engine.with_run_timer(self.engine.run_timer().clone()),
+            None => engine,
+        };
         self.engine = match resume {
             Some(resume) => engine.with_area_resume(resume),
             None => engine,

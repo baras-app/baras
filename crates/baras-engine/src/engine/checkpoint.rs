@@ -2,7 +2,7 @@ use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 use super::clock::EngineClock;
-use super::{Engine, Opening};
+use super::{Engine, Opening, RunTimer};
 use crate::fight::summary::FinishedFight;
 use crate::log::LogPosition;
 use crate::session::{Session, SessionState};
@@ -19,6 +19,7 @@ pub struct Checkpoint {
     clock: EngineClock,
     /// The area whose definitions are loaded: one without any keeps those of the area before it
     loaded_area: i64,
+    run_timer: RunTimer,
     session: SessionState,
 }
 
@@ -42,6 +43,7 @@ impl Engine {
             },
             clock: self.clock.clone(),
             loaded_area: self.encounters.as_ref().map_or(0, |part| part.loaded_area()),
+            run_timer: self.run_timer.clone(),
             session: self.cache.state(),
         }
     }
@@ -55,8 +57,11 @@ impl Engine {
             reopens,
             clock,
             loaded_area,
+            run_timer,
             session,
         } = checkpoint;
+        let before = std::mem::replace(&mut self.run_timer, run_timer);
+        self.run_timer.go_on_from(before);
         self.reopens = reopens;
         self.clock = clock;
         self.cache = Session::from_state(session, fights);

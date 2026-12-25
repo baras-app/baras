@@ -1,3 +1,4 @@
+use baras_engine::Engine;
 use baras_types::DisplayTarget;
 use serde::{Deserialize, Serialize};
 
@@ -43,6 +44,10 @@ pub enum LiveMessage {
     Fight {
         fight: Option<LiveFight>,
     },
+    /// None before the first one
+    Run {
+        run: Option<LiveRun>,
+    },
     Timers {
         timers: Vec<LiveTimer>,
     },
@@ -62,8 +67,30 @@ pub struct LiveState {
     pub catching_up: bool,
     /// None between fights
     pub fight: Option<LiveFight>,
+    pub run: Option<LiveRun>,
     pub timers: Vec<LiveTimer>,
     pub effects: Vec<LiveEffect>,
+}
+
+/// The clock of the operation, flashpoint or PvP match
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LiveRun {
+    pub name: Option<String>,
+    pub running: bool,
+    /// When the message was sent: count up from here while it runs
+    pub elapsed_secs: f32,
+}
+
+impl LiveRun {
+    pub fn new(engine: &Engine) -> Option<Self> {
+        let timer = engine.run_timer();
+        timer.began_at()?;
+        Some(Self {
+            name: timer.name().map(str::to_string),
+            running: timer.is_running(),
+            elapsed_secs: timer.elapsed_ms(engine.now()?) as f32 / 1000.0,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

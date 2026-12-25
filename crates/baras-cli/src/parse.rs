@@ -8,7 +8,7 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::output::{FightAttribution, FightReport, LogArea, LogPlayer, LogReport, SignalMessage};
+use crate::output::{FightAttribution, FightReport, LogArea, LogPlayer, LogReport, RunReport, SignalMessage};
 use baras_analysis::storage::{FightRecorder, FightRows, StorageError, fight_filename};
 use baras_engine::atomic_write::write_atomic;
 use baras_engine::log::LogError;
@@ -247,6 +247,12 @@ impl Job<'_> {
                 .fights()
                 .iter()
                 .map(|fight| FightReport::new(fight, parquet_file(fight.fight_id)))
+                .collect(),
+            runs: engine
+                .run_timer()
+                .finished()
+                .iter()
+                .map(|run| RunReport::new(run, engine))
                 .collect(),
         }
     }

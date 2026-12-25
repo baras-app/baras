@@ -1,13 +1,8 @@
-//! Area definitions install in one step, and an operation runs from its start in the instance being played
+//! Area definitions install in one step
 
-use crate::game_time::GameTime;
-use baras_types::history::{InstanceVisit, TimerStart};
-
-use super::instances::LiveInstance;
-use super::{InstanceLineage, Session};
+use super::Session;
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
-use crate::fight::FightKind;
-use crate::fight::summary::FinishedFight;
+use crate::game_time::GameTime;
 
 const AREA: i64 = 833571547775792;
 
@@ -30,14 +25,6 @@ fn cache_in(area_id: i64) -> Session {
     let mut cache = Session::default();
     cache.current_area.area_id = area_id;
     cache
-}
-
-fn start(area_id: i64, time: &str) -> TimerStart {
-    TimerStart {
-        area_id,
-        difficulty_id: 0,
-        time: time.to_string(),
-    }
 }
 
 #[test]
@@ -80,98 +67,4 @@ fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
 
     cache.install_area_definitions(AREA, defs(), false);
     assert!(cache.pending_timer_start().is_some(), "area entry kept the old start");
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Run clock start
-// ═══════════════════════════════════════════════════════════════════════════
-
-const HM: i64 = crate::game_data::difficulty_id::VETERAN_8;
-
-fn time(iso: &str) -> GameTime {
-    GameTime::from_iso(iso).unwrap()
-}
-
-fn visit(area_id: i64, entered: &str) -> InstanceVisit {
-    InstanceVisit {
-        area_id,
-        difficulty_id: HM,
-        entered: entered.to_string(),
-        ..Default::default()
-    }
-}
-
-fn pull(area_id: i64, instance_entered: &str, start: &str) -> FinishedFight {
-    FinishedFight {
-        kind: FightKind::Operation,
-        area_id,
-        instance_entered: Some(time(instance_entered)),
-        started_at: time(start),
-        ..Default::default()
-    }
-}
-
-/// `judged`: index of the visit the instance being played was last seen in
-fn in_op(
-    entered: &str,
-    visits: Vec<InstanceVisit>,
-    judged: Option<usize>,
-    pulls: Vec<FinishedFight>,
-    starts: Vec<TimerStart>,
-) -> Session {
-    let mut cache = cache_in(AREA);
-    cache.current_area.difficulty_id = HM;
-    cache.current_area.entered_at = Some(time(entered));
-    cache.instances.lineage = judged.map(|judged| LiveInstance {
-        judged,
-        facts: InstanceLineage::default(),
-        entered: visits[judged].entered.clone(),
-        opens_section: false,
-    });
-    cache.instances.visits = visits;
-    for summary in pulls {
-        cache.fight_history.add(summary);
-    }
-    cache.instances.timer_starts = starts;
-    cache
-}
-
-#[test]
-fn operation_runs_from_its_crossing_in_this_instance() {
-    let cache = in_op(
-        "2026-12-18T20:00:00",
-        vec![visit(AREA, "2026-12-18T19:00:00"), visit(AREA, "2026-12-18T20:00:00")],
-        Some(1),
-        vec![
-            pull(AREA, "2026-12-18T19:00:00", "2026-12-18T19:10:00"),
-            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00"),
-        ],
-        vec![start(AREA, "2026-12-18T19:01:00"), start(AREA, "2026-12-18T20:02:00")],
-    );
-    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:02:00")));
-}
-
-#[test]
-fn operation_crossed_and_restarted_before_any_fight() {
-    let cache = in_op(
-        "2026-12-18T21:00:00",
-        vec![visit(AREA, "2026-12-18T21:00:00")],
-        None,
-        Vec::new(),
-        vec![start(AREA, "2026-12-18T21:02:00")],
-    );
-    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T21:02:00")));
-}
-
-#[test]
-fn operation_return_before_any_fight_since() {
-    // Nothing judged the return yet: same area and difficulty reads as a return
-    let cache = in_op(
-        "2026-12-18T20:30:00",
-        vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T20:30:00")],
-        Some(0),
-        vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
-        vec![start(AREA, "2026-12-18T20:01:00")],
-    );
-    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
 }
