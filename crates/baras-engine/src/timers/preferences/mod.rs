@@ -9,6 +9,8 @@ pub mod history;
 mod fields_tests;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod key_tests;
 
 pub use fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 
