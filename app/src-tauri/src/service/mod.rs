@@ -94,6 +94,7 @@ pub enum ServiceCommand {
     AreaChanged(i64),
     /// Triggered on first live event
     StartProcessMonitor,
+    ShowOperationTimer,
     StartOperationTimer,
     StopOperationTimer,
     ResetOperationTimer,
@@ -305,6 +306,7 @@ impl CombatService {
             }
             ServiceCommand::StartProcessMonitor => self.start_process_monitor(),
             ServiceCommand::AreaChanged(area_id) => self.on_area_changed(area_id).await,
+            ServiceCommand::ShowOperationTimer => self.show_operation_timer().await,
             ServiceCommand::StartOperationTimer => self.change_operation_timer(RunTimer::start).await,
             ServiceCommand::StopOperationTimer => self.change_operation_timer(RunTimer::pause).await,
             ServiceCommand::ResetOperationTimer => self.change_operation_timer(|timer, _| timer.reset()).await,

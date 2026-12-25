@@ -1,4 +1,3 @@
-use super::operation_timer::timer_data;
 use super::outgoing::Outgoing;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
@@ -66,7 +65,7 @@ impl AppSignals {
             && self.shared.is_live_tailing.load(Ordering::SeqCst)
         {
             self.run_timer = engine.run_timer().clone();
-            out.push(Outgoing::OperationTimer(timer_data(engine)));
+            out.push(Outgoing::Command(ServiceCommand::ShowOperationTimer));
         }
     }
 

@@ -11,7 +11,7 @@ fn now(engine: &Engine) -> GameTime {
     engine.now().map_or(wall, |now| now.max(wall))
 }
 
-pub(super) fn timer_data(engine: &Engine) -> OperationTimerData {
+fn timer_data(engine: &Engine) -> OperationTimerData {
     let timer = engine.run_timer();
     OperationTimerData {
         elapsed_secs: timer.elapsed_ms(now(engine)) as u64 / 1000,
@@ -20,7 +20,7 @@ pub(super) fn timer_data(engine: &Engine) -> OperationTimerData {
     }
 }
 
-pub(super) fn send(data: OperationTimerData, app_handle: &AppHandle, overlay_tx: &mailbox::Sender<OverlayUpdate>) {
+fn send(data: OperationTimerData, app_handle: &AppHandle, overlay_tx: &mailbox::Sender<OverlayUpdate>) {
     let _ = app_handle.emit(
         "operation-timer-tick",
         serde_json::json!({

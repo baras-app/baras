@@ -79,7 +79,6 @@ impl CombatService {
             session_event_tx,
             overlay_tx: self.overlay_tx.clone(),
             cmd_tx: self.cmd_tx.clone(),
-            app_handle: self.app_handle.clone(),
         };
         let opened = Instant::now();
         let log = match open_log(path.clone(), from).await {

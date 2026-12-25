@@ -160,12 +160,7 @@ impl LogLoop {
     /// Until the task is aborted or the file is replaced
     pub async fn run(mut self, audio_tx: AudioSender, writer_tx: mpsc::UnboundedSender<Arc<FightRows>>) {
         loop {
-            let at = Instant::now();
-            let (lines, read) = self.read(at);
-            // The lines still to come are older than now
-            let all_read = !matches!(read, Progress::Lines(_));
-            self.round(lines, all_read, at, &audio_tx, &writer_tx).await;
-            match read {
+            match self.go_on(Instant::now(), &audio_tx, &writer_tx).await {
                 Progress::Lines(_) => tokio::task::yield_now().await,
                 Progress::Idle => tokio::time::sleep(ROUND).await,
                 Progress::Replaced => {
@@ -177,6 +172,19 @@ impl LogLoop {
                 }
             }
         }
+    }
+
+    async fn go_on(
+        &mut self,
+        at: Instant,
+        audio_tx: &AudioSender,
+        writer_tx: &mpsc::UnboundedSender<Arc<FightRows>>,
+    ) -> Progress {
+        let (lines, read) = self.read(at);
+        // The lines still to come are older than now
+        let all_read = !matches!(read, Progress::Lines(_));
+        self.round(lines, all_read, at, audio_tx, writer_tx).await;
+        read
     }
 
     /// `Progress::Lines` when there may be more. After an error the next one waits, while the bars go on.
@@ -256,3 +264,7 @@ impl LogLoop {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "log_loop_tests.rs"]
+mod tests;

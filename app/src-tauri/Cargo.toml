@@ -55,6 +55,9 @@ baras-raid-ocr = { workspace = true }
 futures-util = { workspace = true, default-features = true }
 sha2 = { workspace = true }
 
+[dev-dependencies]
+tempfile = { workspace = true }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { workspace = true, features = ["global_shortcuts", "open_uri"] }
 
