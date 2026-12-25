@@ -7,36 +7,18 @@ impl EffectTracker {
         effect_name: IStr,
         action_id: i64,
         action_name: IStr,
-        source_id: i64,
-        source_name: IStr,
-        source_entity_type: EntityType,
-        source_npc_id: i64,
-        target_id: i64,
-        target_name: IStr,
-        target_entity_type: EntityType,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
         charges: Option<u8>,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
     ) {
         let local_player_id = self.local_player_id;
 
-        if local_player_id == Some(target_id) {
+        if local_player_id == Some(target.id) {
             self.alacrity_buffs.on_applied(effect_id, charges, timestamp);
         }
 
-        let source_info = EntityInfo {
-            id: source_id,
-            npc_id: source_npc_id,
-            entity_type: source_entity_type,
-            name: source_name,
-        };
-        let target_info = EntityInfo {
-            id: target_id,
-            npc_id: target_npc_id,
-            entity_type: target_entity_type,
-            name: target_name,
-        };
         let ctx = self.filter_ctx(encounter);
 
         let effect_name_str = crate::intern::resolve(effect_name);
@@ -52,13 +34,13 @@ impl EffectTracker {
         let matching_defs: Vec<_> = all_matches
             .into_iter()
             .filter(|(_, def)| def.is_effect_applied_trigger())
-            .filter(|(_, def)| self.matches_filters(&ctx, def, source_info, target_info))
+            .filter(|(_, def)| self.matches_filters(&ctx, def, source, target))
             .collect();
 
-        let is_from_local = local_player_id == Some(source_id);
+        let is_from_local = local_player_id == Some(source.id);
         let names = LogNames {
-            source: source_name,
-            target: target_name,
+            source: source.name,
+            target: target.name,
             ability: action_name,
             effect: effect_name,
         };
@@ -71,7 +53,7 @@ impl EffectTracker {
                 continue;
             }
 
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
             let duration = self.effective_duration(def, timestamp);
 
@@ -79,7 +61,7 @@ impl EffectTracker {
             // caster's apply refreshes it and the original caster keeps credit. Looked up in both directions.
             if def.single_instance_per_target
                 && let Some(existing) =
-                    Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target_id)
+                    Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target.id)
                 && !existing.is_removed()
             {
                 existing.refresh(timestamp, duration);
@@ -87,12 +69,12 @@ impl EffectTracker {
                     existing.set_stacks(c);
                 }
                 if def.display_targets.contains(&DisplayTarget::RaidFrames)
-                    && target_entity_type == EntityType::Player
-                    && Self::can_register_target(local_player_id, source_id, target_id, encounter)
+                    && target.entity_type == EntityType::Player
+                    && Self::can_register_target(local_player_id, source.id, target.id, encounter)
                 {
                     self.new_targets.push(NewTargetInfo {
-                        entity_id: target_id,
-                        name: target_name,
+                        entity_id: target.id,
+                        name: target.name,
                     });
                 }
                 continue;
@@ -103,7 +85,7 @@ impl EffectTracker {
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, duration);
-                        Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target_id);
+                        Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target.id);
                     } else {
                         // Duration waits for a DamageTaken confirming a real hit; touching
                         // last_refreshed_at lets the 1s stale-removal guard cover the old
@@ -138,12 +120,12 @@ impl EffectTracker {
                 // A logged application is authoritative: drop any deferred refresh for
                 // this cast so a bystander's tick can't claim it afterwards.
                 if def.display_targets.contains(&DisplayTarget::DotTracker) {
-                    Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target_id);
+                    Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, action_id, target.id);
                 }
                 let mut effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
-                    (source_id, target_id),
+                    (source.id, target.id),
                     names,
                     timestamp,
                     duration,
@@ -164,10 +146,10 @@ impl EffectTracker {
 
         // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
         // zone-in) must not claim a slot. Players only.
-        if should_register && is_from_local && target_entity_type == EntityType::Player {
+        if should_register && is_from_local && target.entity_type == EntityType::Player {
             self.new_targets.push(NewTargetInfo {
-                entity_id: target_id,
-                name: target_name,
+                entity_id: target.id,
+                name: target.name,
             });
         }
     }
@@ -177,35 +159,17 @@ impl EffectTracker {
         effect_id: i64,
         effect_name: IStr,
         action_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
     ) {
         let local_player_id = self.local_player_id;
 
-        if local_player_id == Some(target_id) {
+        if local_player_id == Some(target.id) {
             self.alacrity_buffs.on_removed(effect_id);
         }
 
-        let source_info = EntityInfo {
-            id: source_id,
-            npc_id: source_npc_id,
-            entity_type: source_entity_type,
-            name: source_name,
-        };
-        let target_info = EntityInfo {
-            id: target_id,
-            npc_id: target_npc_id,
-            entity_type: target_entity_type,
-            name: target_name,
-        };
         let ctx = self.filter_ctx(encounter);
 
         let effect_name_str = crate::intern::resolve(effect_name);
@@ -224,13 +188,13 @@ impl EffectTracker {
             .collect();
 
         let names = LogNames {
-            source: source_name,
-            target: target_name,
+            source: source.name,
+            target: target.name,
             ability: action_name,
             effect: effect_name,
         };
         for &(def_id, def) in &matching_defs {
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
             if def.is_effect_applied_trigger() {
                 let is_cooldown = def.display_targets.contains(&DisplayTarget::Cooldowns)
@@ -241,7 +205,7 @@ impl EffectTracker {
                 let matched = if self.active_effects.contains_key(&key) {
                     self.active_effects.get_mut(&key)
                 } else if def.single_instance_per_target {
-                    Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target_id)
+                    Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target.id)
                 } else {
                     None
                 };
@@ -254,7 +218,7 @@ impl EffectTracker {
                         effect.confirm_removed();
                     }
                 }
-            } else if def.is_effect_removed_trigger() && self.matches_filters(&ctx, def, source_info, target_info) {
+            } else if def.is_effect_removed_trigger() && self.matches_filters(&ctx, def, source, target) {
                 if def.is_alert {
                     self.cues.push(alerts::instant(def, timestamp, names, 1));
                     continue;
@@ -264,7 +228,7 @@ impl EffectTracker {
                 let effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
-                    (source_id, target_id),
+                    (source.id, target.id),
                     names,
                     timestamp,
                     duration,

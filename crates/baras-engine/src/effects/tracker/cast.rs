@@ -5,16 +5,10 @@ impl EffectTracker {
         &mut self,
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_name: IStr,
-        source_entity_type: EntityType,
-        source_npc_id: i64,
-        target_id: i64,
-        target_name: IStr,
-        target_entity_type: EntityType,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
     ) {
         let ability_name_str = crate::intern::resolve(ability_name);
 
@@ -26,23 +20,10 @@ impl EffectTracker {
             return;
         }
 
-        let source_info = EntityInfo {
-            id: source_id,
-            npc_id: source_npc_id,
-            entity_type: source_entity_type,
-            name: source_name,
-        };
-
         let ctx = self.filter_ctx(encounter);
-        let target_info = EntityInfo {
-            id: target_id,
-            npc_id: target_npc_id,
-            entity_type: target_entity_type,
-            name: target_name,
-        };
         let names = LogNames {
-            source: source_name,
-            target: target_name,
+            source: source.name,
+            target: target.name,
             ability: ability_name,
             effect: ability_name,
         };
@@ -52,7 +33,7 @@ impl EffectTracker {
                 continue;
             }
 
-            if !self.matches_filters(&ctx, def, source_info, target_info) {
+            if !self.matches_filters(&ctx, def, source, target) {
                 continue;
             }
 
@@ -66,22 +47,22 @@ impl EffectTracker {
             // Procs and cooldowns stay on the caster.
             let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
             let on_target = if on_raid_frames {
-                target_entity_type == EntityType::Player
+                target.entity_type == EntityType::Player
             } else {
                 def.display_targets.contains(&DisplayTarget::DotTracker)
                     || def.display_targets.contains(&DisplayTarget::BossHealth)
             };
             let (holder_id, holder_name) = if on_target {
-                (target_id, target_name)
+                (target.id, target.name)
             } else {
-                (source_id, if on_raid_frames { source_name } else { target_name })
+                (source.id, if on_raid_frames { source.name } else { target.name })
             };
-            let cast_target_id = (!on_target && !on_raid_frames).then_some(target_id);
+            let cast_target_id = (!on_target && !on_raid_frames).then_some(target.id);
             let names = LogNames {
                 target: holder_name,
                 ..names
             };
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, holder_id);
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, holder_id);
 
             let duration = self.effective_duration(def, timestamp);
 
@@ -107,7 +88,7 @@ impl EffectTracker {
                 let mut effect = ActiveEffect::from_definition(
                     def,
                     ability_id as u64,
-                    (source_id, holder_id),
+                    (source.id, holder_id),
                     names,
                     timestamp,
                     duration,
@@ -119,7 +100,7 @@ impl EffectTracker {
             }
 
             // Same raid-frame registration rule as a logged application
-            if on_raid_frames && self.local_player_id == Some(source_id) {
+            if on_raid_frames && self.local_player_id == Some(source.id) {
                 self.new_targets.push(NewTargetInfo {
                     entity_id: holder_id,
                     name: holder_name,
@@ -133,16 +114,10 @@ impl EffectTracker {
         &mut self,
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_name: IStr,
-        source_entity_type: EntityType,
-        source_npc_id: i64,
-        target_id: i64,
-        target_name: IStr,
-        target_entity_type: EntityType,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
         trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {
         let ability_name_str = crate::intern::resolve(ability_name);
@@ -155,23 +130,11 @@ impl EffectTracker {
             return;
         }
 
-        let source_info = EntityInfo {
-            id: source_id,
-            npc_id: source_npc_id,
-            entity_type: source_entity_type,
-            name: source_name,
-        };
-        let target_info = EntityInfo {
-            id: target_id,
-            npc_id: target_npc_id,
-            entity_type: target_entity_type,
-            name: target_name,
-        };
         let ctx = self.filter_ctx(encounter);
 
         let names = LogNames {
-            source: source_name,
-            target: target_name,
+            source: source.name,
+            target: target.name,
             ability: ability_name,
             effect: ability_name,
         };
@@ -179,7 +142,7 @@ impl EffectTracker {
             if !trigger_check(def) {
                 continue;
             }
-            if !self.matches_filters(&ctx, def, source_info, target_info) {
+            if !self.matches_filters(&ctx, def, source, target) {
                 continue;
             }
 
@@ -188,7 +151,7 @@ impl EffectTracker {
                 continue;
             }
 
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
             let duration = self.effective_duration(def, timestamp);
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
@@ -204,7 +167,7 @@ impl EffectTracker {
                 let effect = ActiveEffect::from_definition(
                     def,
                     ability_id as u64,
-                    (source_id, target_id),
+                    (source.id, target.id),
                     names,
                     timestamp,
                     duration,

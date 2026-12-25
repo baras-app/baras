@@ -9,8 +9,7 @@ use super::{AreaModels, Forecast, ReactiveTracker};
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::intern::empty_istr;
-use crate::log::EntityType;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 use crate::timers::{TimerDefinition, TimerManager};
 
 const NPC: i64 = 500;
@@ -69,14 +68,8 @@ pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> GameSignal {
     GameSignal::AbilityActivated {
         ability_id: ability,
         ability_name: empty_istr(),
-        source_id: entity,
-        source_entity_type: EntityType::Npc,
-        source_name: empty_istr(),
-        source_npc_id: NPC,
-        target_id: 0,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Player,
-        target_npc_id: 0,
+        source: Party::npc(entity, NPC),
+        target: Party::player(0),
         timestamp: at(secs),
     }
 }
@@ -235,14 +228,8 @@ fn effect_on(entity: i64, effect: i64, secs: f64) -> GameSignal {
         effect_name: empty_istr(),
         action_id: effect,
         action_name: empty_istr(),
-        source_id: 1,
-        source_name: empty_istr(),
-        source_entity_type: EntityType::Player,
-        source_npc_id: 0,
-        target_id: entity,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Npc,
-        target_npc_id: NPC,
+        source: Party::player(1),
+        target: Party::npc(entity, NPC),
         timestamp: at(secs),
         charges: None,
     }
@@ -279,8 +266,8 @@ fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts
     let mut other = cast(9, 8, 0.6);
-    if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
-        *source_npc_id = 999; // an NPC without a model
+    if let GameSignal::AbilityActivated { source, .. } = &mut other {
+        source.npc_id = 999; // an NPC without a model
     }
     m.handle_signal(&other, &enc);
     assert_eq!(end_of(&m), Some(at(3.6))); // A is ready, the never-cast H goes first for its 3s
@@ -300,8 +287,8 @@ fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts, stage 1: A not possible
     let mut other = cast(9, 8, 0.6);
-    if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
-        *source_npc_id = 999;
+    if let GameSignal::AbilityActivated { source, .. } = &mut other {
+        source.npc_id = 999;
     }
     m.handle_signal(&other, &enc);
     assert_eq!(end_of(&m), Some(at(30.6)));
@@ -318,14 +305,8 @@ fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_time
         } => GameSignal::AbilityActivated {
             ability_id,
             ability_name: empty_istr(),
-            source_id: 8,
-            source_entity_type: EntityType::Npc,
-            source_name: empty_istr(),
-            source_npc_id: 999, // another difficulty's id, missing from the model
-            target_id: 0,
-            target_name: empty_istr(),
-            target_entity_type: EntityType::Player,
-            target_npc_id: 0,
+            source: Party::npc(8, 999), // another difficulty's id, missing from the model
+            target: Party::player(0),
             timestamp,
         },
         _ => unreachable!(),
@@ -349,19 +330,14 @@ fn an_npc_started_by_deaths_runs_its_clocks_from_the_last_one() {
         .collect();
     let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     let death = |npc_id: i64, secs: f64| GameSignal::EntityDeath {
-        entity_id: npc_id * 10,
-        entity_type: EntityType::Npc,
-        npc_id,
-        entity_name: String::new(),
+        entity: Party::npc(npc_id * 10, npc_id),
         killer_id: 0,
         timestamp: at(secs),
     };
     tracker.observe(&death(70, 196.0), Some(t0()), false);
     tracker.observe(&death(71, 198.5), Some(t0()), false);
     let seen = GameSignal::NpcFirstSeen {
-        entity_id: 7,
-        npc_id: NPC,
-        entity_name: String::new(),
+        entity: Party::npc(7, NPC),
         timestamp: at(200.0),
     };
     tracker.observe(&seen, Some(t0()), false);
@@ -381,9 +357,7 @@ fn an_npc_joining_late_starts_its_clocks_when_first_seen() {
         .collect();
     let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     let seen = GameSignal::NpcFirstSeen {
-        entity_id: 7,
-        npc_id: NPC,
-        entity_name: String::new(),
+        entity: Party::npc(7, NPC),
         timestamp: at(200.0),
     };
     assert!(tracker.observe(&seen, Some(t0()), false));

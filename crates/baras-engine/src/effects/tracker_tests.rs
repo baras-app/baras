@@ -6,8 +6,7 @@ use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
 use crate::game_time::GameTime;
 use crate::intern::empty_istr;
-use crate::log::EntityType;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
 
 impl EffectTracker {
@@ -86,14 +85,8 @@ fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Ga
         effect_name: empty_istr(),
         action_id: 0,
         action_name: empty_istr(),
-        source_id: 1,
-        source_name: empty_istr(),
-        source_entity_type: EntityType::Player,
-        source_npc_id: 0,
-        target_id: 2,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Player,
-        target_npc_id: 0,
+        source: Party::player(1),
+        target: Party::player(2),
         timestamp,
         charges: None,
     }
@@ -103,14 +96,8 @@ fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -
     GameSignal::AbilityActivated {
         ability_id,
         ability_name: empty_istr(),
-        source_id: 1,
-        source_entity_type: EntityType::Player,
-        source_name: empty_istr(),
-        source_npc_id: 0,
-        target_id: 2,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Player,
-        target_npc_id: 0,
+        source: Party::player(1),
+        target: Party::player(2),
         timestamp,
     }
 }
@@ -460,14 +447,8 @@ fn effect_applied_signal_with_source(
         effect_name: empty_istr(),
         action_id: 0,
         action_name: empty_istr(),
-        source_id,
-        source_name: empty_istr(),
-        source_entity_type: EntityType::Player,
-        source_npc_id: 0,
-        target_id,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Player,
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::player(target_id),
         timestamp,
         charges: None,
     }
@@ -484,14 +465,8 @@ fn effect_removed_signal_with_source(
         effect_name: empty_istr(),
         action_id: 0,
         action_name: empty_istr(),
-        source_id,
-        source_entity_type: EntityType::Player,
-        source_name: empty_istr(),
-        source_npc_id: 0,
-        target_id,
-        target_entity_type: EntityType::Player,
-        target_name: empty_istr(),
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::player(target_id),
         timestamp,
     }
 }
@@ -505,14 +480,8 @@ fn ability_activated_signal_with_source(
     GameSignal::AbilityActivated {
         ability_id,
         ability_name: empty_istr(),
-        source_id,
-        source_entity_type: EntityType::Player,
-        source_name: empty_istr(),
-        source_npc_id: 0,
-        target_id,
-        target_name: empty_istr(),
-        target_entity_type: EntityType::Player,
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::player(target_id),
         timestamp,
     }
 }
@@ -529,14 +498,8 @@ fn charges_changed_signal(
         effect_name: empty_istr(),
         action_id: 0,
         action_name: empty_istr(),
-        source_id,
-        source_entity_type: EntityType::Player,
-        source_name: empty_istr(),
-        source_npc_id: 0,
-        target_id,
-        target_entity_type: EntityType::Player,
-        target_name: empty_istr(),
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::player(target_id),
         timestamp,
         charges,
     }
@@ -1418,8 +1381,7 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
 
 fn resource_spent_signal(source_id: i64, amount: f32, timestamp: chrono::NaiveDateTime) -> GameSignal {
     GameSignal::ResourceSpent {
-        source_id,
-        source_entity_type: EntityType::Player,
+        source: Party::player(source_id),
         amount,
         timestamp,
     }
@@ -1528,10 +1490,7 @@ fn test_killing_blow_modifier_extends_effect() {
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
     let death = |killer_id: i64, t| GameSignal::EntityDeath {
-        entity_id: 500,
-        entity_type: EntityType::Npc,
-        npc_id: 123,
-        entity_name: "Add".to_string(),
+        entity: Party::npc(500, 123).named("Add"),
         killer_id,
         timestamp: t,
     };
@@ -1576,10 +1535,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
 
     // Killing blow 1s later is blocked by the ICD shared with the spend
     let death = GameSignal::EntityDeath {
-        entity_id: 500,
-        entity_type: EntityType::Npc,
-        npc_id: 123,
-        entity_name: "Add".to_string(),
+        entity: Party::npc(500, 123).named("Add"),
         killer_id: player,
         timestamp: ts + chrono::Duration::seconds(2),
     };
@@ -1590,10 +1546,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     );
 
     let death = GameSignal::EntityDeath {
-        entity_id: 501,
-        entity_type: EntityType::Npc,
-        npc_id: 123,
-        entity_name: "Add".to_string(),
+        entity: Party::npc(501, 123).named("Add"),
         killer_id: player,
         timestamp: ts + chrono::Duration::seconds(7),
     };
@@ -1778,14 +1731,8 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
 
 fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> GameSignal {
     GameSignal::TargetChanged {
-        source_id,
-        source_entity_type: EntityType::Player,
-        source_npc_id: 0,
-        source_name: empty_istr(),
-        target_id,
-        target_entity_type: EntityType::Npc,
-        target_name: empty_istr(),
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::npc(target_id, 0),
         timestamp,
     }
 }
@@ -1799,14 +1746,8 @@ fn damage_taken_signal(
     GameSignal::DamageTaken {
         ability_id,
         ability_name: empty_istr(),
-        source_id,
-        source_entity_type: EntityType::Player,
-        source_name: empty_istr(),
-        source_npc_id: 0,
-        target_id,
-        target_entity_type: EntityType::Npc,
-        target_name: empty_istr(),
-        target_npc_id: 0,
+        source: Party::player(source_id),
+        target: Party::npc(target_id, 0),
         timestamp,
         absorbed: 0,
         defense_type_id: 0,
@@ -1947,14 +1888,9 @@ fn test_view_tells_the_holder_from_the_cast_target() {
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
     let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);
-    if let GameSignal::AbilityActivated {
-        source_name,
-        target_name,
-        ..
-    } = &mut cast
-    {
-        *source_name = crate::intern::intern("Healer");
-        *target_name = crate::intern::intern("Tank");
+    if let GameSignal::AbilityActivated { source, target, .. } = &mut cast {
+        *source = source.named("Healer");
+        *target = target.named("Tank");
     }
     tracker.handle_signal(&cast, &idle());
 

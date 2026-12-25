@@ -204,14 +204,14 @@ impl AppSignals {
                 discipline_id,
                 ..
             } => self.on_discipline_changed(*entity_id, *class_id, *discipline_id, out),
-            GameSignal::EffectApplied {
-                effect_id, target_id, ..
-            } if *effect_id == CONVERSATION && self.local_player_id == Some(*target_id) => {
+            GameSignal::EffectApplied { effect_id, target, .. }
+                if *effect_id == CONVERSATION && self.local_player_id == Some(target.id) =>
+            {
                 self.set_in_conversation(true, out)
             }
-            GameSignal::EffectRemoved {
-                effect_id, target_id, ..
-            } if *effect_id == CONVERSATION && self.local_player_id == Some(*target_id) => {
+            GameSignal::EffectRemoved { effect_id, target, .. }
+                if *effect_id == CONVERSATION && self.local_player_id == Some(target.id) =>
+            {
                 self.set_in_conversation(false, out)
             }
             GameSignal::AreaEntered {
@@ -242,11 +242,9 @@ impl AppSignals {
             GameSignal::AbilityActivated {
                 ability_id,
                 ability_name,
-                source_id,
+                source,
                 ..
-            } if self.shared.is_overlay_active(OverlayType::AbilityCast)
-                && self.local_player_id == Some(*source_id) =>
-            {
+            } if self.shared.is_overlay_active(OverlayType::AbilityCast) && self.local_player_id == Some(source.id) => {
                 out.push(Outgoing::Overlay(OverlayUpdate::AbilityCast {
                     ability_id: *ability_id as u64,
                     name: resolve(*ability_name).to_string(),

@@ -1,7 +1,8 @@
+use crate::encounter::roster::Roster;
 use crate::game_data::{correct_apply_charges, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityType};
 use crate::session::SessionCache;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 
 pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     match event.effect.type_id {
@@ -22,14 +23,8 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
                 effect_name: event.effect.effect_name,
                 action_id: event.action.action_id,
                 action_name: event.action.name,
-                source_id: event.source_entity.log_id,
-                source_name: event.source_entity.name,
-                source_entity_type: event.source_entity.entity_type,
-                source_npc_id: event.source_entity.class_id,
-                target_id: event.target_entity.log_id,
-                target_name: event.target_entity.name,
-                target_entity_type: event.target_entity.entity_type,
-                target_npc_id: event.target_entity.class_id,
+                source: (&event.source_entity).into(),
+                target: (&event.target_entity).into(),
                 timestamp: event.timestamp,
                 charges,
             });
@@ -43,14 +38,8 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
                 effect_name: event.effect.effect_name,
                 action_id: event.action.action_id,
                 action_name: event.action.name,
-                source_id: event.source_entity.log_id,
-                source_entity_type: event.source_entity.entity_type,
-                source_name: event.source_entity.name,
-                source_npc_id: event.source_entity.class_id,
-                target_id: event.target_entity.log_id,
-                target_entity_type: event.target_entity.entity_type,
-                target_name: event.target_entity.name,
-                target_npc_id: event.target_entity.class_id,
+                source: (&event.source_entity).into(),
+                target: (&event.target_entity).into(),
                 timestamp: event.timestamp,
             });
         }
@@ -63,22 +52,15 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
                 effect_name: event.effect.effect_name,
                 action_id: event.action.action_id,
                 action_name: event.action.name,
-                source_id: event.source_entity.log_id,
-                source_entity_type: event.source_entity.entity_type,
-                source_name: event.source_entity.name,
-                source_npc_id: event.source_entity.class_id,
-                target_id: event.target_entity.log_id,
-                target_entity_type: event.target_entity.entity_type,
-                target_name: event.target_entity.name,
-                target_npc_id: event.target_entity.class_id,
+                source: (&event.source_entity).into(),
+                target: (&event.target_entity).into(),
                 timestamp: event.timestamp,
                 charges: event.details.charges as u8,
             });
         }
         effect_type_id::SPEND => {
             out.push(GameSignal::ResourceSpent {
-                source_id: event.source_entity.log_id,
-                source_entity_type: event.source_entity.entity_type,
+                source: (&event.source_entity).into(),
                 amount: event.details.resource_amount,
                 timestamp: event.timestamp,
             });
@@ -91,54 +73,21 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
     let eid = event.effect.effect_id;
 
     if eid == effect_id::ABILITYACTIVATE {
-        let source_id = event.source_entity.log_id;
-        let raw_target_id = event.target_entity.log_id;
+        let source = Party::from(&event.source_entity);
+        let logged = Party::from(&event.target_entity);
 
         // SWTOR logs self (or 0) as the target for most AbilityActivate lines: use the caster's tracked target
-        let is_self_or_empty = raw_target_id == 0 || raw_target_id == source_id;
-        let (target_id, target_entity_type, target_name, target_npc_id) = if is_self_or_empty {
-            let enc = cache.current_encounter();
-            if let Some(resolved_id) = enc.roster.get_current_target(source_id) {
-                if let Some(player) = enc.roster.players.get(&resolved_id) {
-                    (resolved_id, EntityType::Player, player.name, 0)
-                } else if let Some(npc) = enc.roster.npcs.get(&resolved_id) {
-                    (resolved_id, npc.entity_type, npc.name, npc.class_id)
-                } else {
-                    (
-                        source_id,
-                        event.source_entity.entity_type,
-                        event.source_entity.name,
-                        event.source_entity.class_id,
-                    )
-                }
-            } else {
-                (
-                    source_id,
-                    event.source_entity.entity_type,
-                    event.source_entity.name,
-                    event.source_entity.class_id,
-                )
-            }
+        let target = if logged.id == 0 || logged.id == source.id {
+            tracked_target(&cache.current_encounter().roster, source.id).unwrap_or(source)
         } else {
-            (
-                raw_target_id,
-                event.target_entity.entity_type,
-                event.target_entity.name,
-                event.target_entity.class_id,
-            )
+            logged
         };
 
         out.push(GameSignal::AbilityActivated {
             ability_id: event.action.action_id,
             ability_name: event.action.name,
-            source_id,
-            source_entity_type: event.source_entity.entity_type,
-            source_name: event.source_entity.name,
-            source_npc_id: event.source_entity.class_id,
-            target_id,
-            target_entity_type,
-            target_name,
-            target_npc_id,
+            source,
+            target,
             timestamp: event.timestamp,
         });
     } else if matches!(
@@ -148,11 +97,28 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
     {
         out.push(GameSignal::AbilityFailed {
             ability_id: event.action.action_id,
-            source_id: event.source_entity.log_id,
-            source_npc_id: event.source_entity.class_id,
+            source: (&event.source_entity).into(),
             timestamp: event.timestamp,
         });
     }
+}
+
+fn tracked_target(roster: &Roster, caster_id: i64) -> Option<Party> {
+    let id = roster.get_current_target(caster_id)?;
+    let player = roster.players.get(&id).map(|player| Party {
+        id,
+        npc_id: 0,
+        entity_type: EntityType::Player,
+        name: player.name,
+    });
+    player.or_else(|| {
+        roster.npcs.get(&id).map(|npc| Party {
+            id,
+            npc_id: npc.class_id,
+            entity_type: npc.entity_type,
+            name: npc.name,
+        })
+    })
 }
 
 pub fn emit_damage_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
@@ -169,14 +135,8 @@ pub fn emit_damage_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     out.push(GameSignal::DamageTaken {
         ability_id: event.action.action_id,
         ability_name: event.action.name,
-        source_id: event.source_entity.log_id,
-        source_entity_type: event.source_entity.entity_type,
-        source_name: event.source_entity.name,
-        source_npc_id: event.source_entity.class_id,
-        target_id: event.target_entity.log_id,
-        target_entity_type: event.target_entity.entity_type,
-        target_name: event.target_entity.name,
-        target_npc_id: event.target_entity.class_id,
+        source: (&event.source_entity).into(),
+        target: (&event.target_entity).into(),
         timestamp: event.timestamp,
         absorbed: event.details.dmg_absorbed,
         defense_type_id: event.details.trigger_defense_type(),
@@ -197,14 +157,8 @@ pub fn emit_healing_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     out.push(GameSignal::HealingDone {
         ability_id: event.action.action_id,
         ability_name: event.action.name,
-        source_id: event.source_entity.log_id,
-        source_entity_type: event.source_entity.entity_type,
-        source_name: event.source_entity.name,
-        source_npc_id: event.source_entity.class_id,
-        target_id: event.target_entity.log_id,
-        target_entity_type: event.target_entity.entity_type,
-        target_name: event.target_entity.name,
-        target_npc_id: event.target_entity.class_id,
+        source: (&event.source_entity).into(),
+        target: (&event.target_entity).into(),
         is_crit: event.details.is_crit,
         timestamp: event.timestamp,
     });
@@ -225,14 +179,8 @@ pub fn emit_threat_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     out.push(GameSignal::ThreatModified {
         ability_id: event.action.action_id,
         ability_name: event.action.name,
-        source_id: event.source_entity.log_id,
-        source_entity_type: event.source_entity.entity_type,
-        source_name: event.source_entity.name,
-        source_npc_id: event.source_entity.class_id,
-        target_id: event.target_entity.log_id,
-        target_entity_type: event.target_entity.entity_type,
-        target_name: event.target_entity.name,
-        target_npc_id: event.target_entity.class_id,
+        source: (&event.source_entity).into(),
+        target: (&event.target_entity).into(),
         threat: event.details.threat,
         timestamp: event.timestamp,
     });

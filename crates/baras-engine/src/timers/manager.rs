@@ -1156,9 +1156,9 @@ impl TimerManager {
         known: NaiveDateTime,
     ) {
         self.cast_unmodelled = match signal {
-            GameSignal::AbilityActivated { source_npc_id, .. } => {
+            GameSignal::AbilityActivated { source, .. } => {
                 self.model_combat_start(encounter).is_none()
-                    || !self.reactive.as_ref().is_some_and(|r| r.tracks(*source_npc_id))
+                    || !self.reactive.as_ref().is_some_and(|r| r.tracks(source.npc_id))
             }
             _ => false,
         };

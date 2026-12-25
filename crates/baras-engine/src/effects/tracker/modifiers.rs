@@ -5,36 +5,17 @@ impl EffectTracker {
         &mut self,
         effect_id: i64,
         effect_name: IStr,
-        _action_id: i64,
         action_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
         charges: u8,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
     ) {
-        if self.local_player_id == Some(target_id) {
+        if self.local_player_id == Some(target.id) {
             self.alacrity_buffs.on_charges_changed(effect_id, charges, timestamp);
         }
 
-        let source_info = EntityInfo {
-            id: source_id,
-            npc_id: source_npc_id,
-            entity_type: source_entity_type,
-            name: source_name,
-        };
-        let target_info = EntityInfo {
-            id: target_id,
-            npc_id: target_npc_id,
-            entity_type: target_entity_type,
-            name: target_name,
-        };
         let ctx = self.filter_ctx(encounter);
 
         let effect_name_str = crate::intern::resolve(effect_name);
@@ -52,7 +33,7 @@ impl EffectTracker {
             .collect();
 
         for (def_id, def) in matching_defs {
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
             let needs_duration = def.is_refreshed_on_modify || def.modifiers.iter().any(|m| m.refill_duration);
             let duration = if needs_duration {
@@ -65,7 +46,7 @@ impl EffectTracker {
             if let Some(effect) = if self.active_effects.contains_key(&key) {
                 self.active_effects.get_mut(&key)
             } else if def.single_instance_per_target {
-                Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target_id)
+                Self::find_single_instance_effect(&mut self.active_effects, &single_instance_ids, target.id)
             } else {
                 None
             } {
@@ -101,7 +82,7 @@ impl EffectTracker {
             } else if def.single_instance_per_target
                 && def.is_effect_applied_trigger()
                 && !def.is_alert
-                && self.matches_filters(&ctx, def, source_info, target_info)
+                && self.matches_filters(&ctx, def, source, target)
             {
                 // Untracked: the apply predates the log. ModifyCharges carries the true caster, so create the instance
                 // here with correct credit and a full duration for refreshes/RemoveEffect to correct. matches_filters
@@ -110,10 +91,10 @@ impl EffectTracker {
                 let mut effect = ActiveEffect::from_definition(
                     def,
                     effect_id as u64,
-                    (source_id, target_id),
+                    (source.id, target.id),
                     LogNames {
-                        source: source_name,
-                        target: target_name,
+                        source: source.name,
+                        target: target.name,
                         ability: action_name,
                         effect: effect_name,
                     },
@@ -133,14 +114,14 @@ impl EffectTracker {
         for s in signals {
             if let GameSignal::EffectApplied {
                 effect_id,
-                target_id,
-                charges,
+                target,
+                charges: Some(charges @ 1..),
                 ..
             } = s
-                && let Some(c) = charges
-                && *c > 0
             {
-                self.last_seen_charges.entry((*effect_id, *target_id)).or_insert(*c);
+                self.last_seen_charges
+                    .entry((*effect_id, target.id))
+                    .or_insert(*charges);
             }
         }
 
@@ -148,12 +129,12 @@ impl EffectTracker {
         for s in signals {
             if let GameSignal::EffectChargesChanged {
                 effect_id,
-                target_id,
+                target,
                 charges,
                 ..
             } = s
             {
-                let key = (*effect_id, *target_id);
+                let key = (*effect_id, target.id);
                 let old = self.last_seen_charges.get(&key).copied().unwrap_or(*charges);
                 charge_snapshots.push((key, old, *charges));
                 self.last_seen_charges.insert(key, *charges);

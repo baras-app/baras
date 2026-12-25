@@ -38,9 +38,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
             roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp, event.timestamp)
         {
             out.push(GameSignal::BossHpChanged {
-                entity_id: entity.log_id,
-                npc_id: entity.class_id,
-                entity_name: resolve(entity.name).to_string(),
+                entity: entity.into(),
                 current_hp,
                 max_hp,
                 old_hp_percent: old_hp,

@@ -4,7 +4,6 @@ mod alerts;
 mod def_id;
 mod definition;
 mod definition_set;
-mod filter_ctx;
 mod lifecycle;
 mod log_names;
 mod modifier_adjust;

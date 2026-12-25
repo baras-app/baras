@@ -224,9 +224,7 @@ impl SignalConverter {
                 npc_id: *npc_id,
             },
             GameSignal::BossHpChanged {
-                entity_id,
-                npc_id,
-                entity_name,
+                entity,
                 current_hp,
                 max_hp,
                 old_hp_percent,
@@ -238,9 +236,9 @@ impl SignalConverter {
                     return None;
                 }
                 Signal::BossHpChanged {
-                    entity_id: *entity_id,
-                    npc_id: *npc_id,
-                    name: entity_name.clone(),
+                    entity_id: entity.id,
+                    npc_id: entity.npc_id,
+                    name: entity.name().to_string(),
                     percent,
                     hp: *current_hp,
                     max_hp: *max_hp,
@@ -269,29 +267,17 @@ impl SignalConverter {
                 from: *old_value,
                 to: *new_value,
             },
-            GameSignal::EntityDeath {
-                entity_id,
-                entity_type,
-                npc_id,
-                entity_name,
-                killer_id,
-                ..
-            } => Signal::EntityDeath {
-                entity_id: *entity_id,
-                name: entity_name.clone(),
-                kind: (*entity_type).into(),
-                npc_id: nonzero(*npc_id),
+            GameSignal::EntityDeath { entity, killer_id, .. } => Signal::EntityDeath {
+                entity_id: entity.id,
+                name: entity.name().to_string(),
+                kind: entity.entity_type.into(),
+                npc_id: nonzero(entity.npc_id),
                 killer_id: nonzero(*killer_id),
             },
-            GameSignal::EntityRevived {
-                entity_id,
-                entity_type,
-                npc_id,
-                ..
-            } => Signal::EntityRevived {
-                entity_id: *entity_id,
-                kind: (*entity_type).into(),
-                npc_id: nonzero(*npc_id),
+            GameSignal::EntityRevived { entity, .. } => Signal::EntityRevived {
+                entity_id: entity.id,
+                kind: entity.entity_type.into(),
+                npc_id: nonzero(entity.npc_id),
             },
             _ => return None,
         };

@@ -4,7 +4,7 @@ impl EffectTracker {
     pub fn handle_signals(
         &mut self,
         signals: &[GameSignal],
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
         local_player_id: Option<i64>,
         now: NaiveDateTime,
     ) {
@@ -25,21 +25,15 @@ impl EffectTracker {
         }
     }
 
-    pub(in crate::effects) fn on_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
+    pub(in crate::effects) fn on_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
         match signal {
             GameSignal::EffectApplied {
                 effect_id,
                 effect_name,
                 action_id,
                 action_name,
-                source_id,
-                source_name,
-                source_entity_type,
-                source_npc_id,
-                target_id,
-                target_name,
-                target_entity_type,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
                 charges,
             } => {
@@ -48,14 +42,8 @@ impl EffectTracker {
                     *effect_name,
                     *action_id,
                     *action_name,
-                    *source_id,
-                    *source_name,
-                    *source_entity_type,
-                    *source_npc_id,
-                    *target_id,
-                    *target_name,
-                    *target_entity_type,
-                    *target_npc_id,
+                    *source,
+                    *target,
                     *timestamp,
                     *charges,
                     encounter,
@@ -65,14 +53,8 @@ impl EffectTracker {
                 effect_id,
                 effect_name,
                 action_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
                 ..
             } => {
@@ -80,14 +62,8 @@ impl EffectTracker {
                     *effect_id,
                     *effect_name,
                     *action_name,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
+                    *source,
+                    *target,
                     *timestamp,
                     encounter,
                 );
@@ -95,39 +71,26 @@ impl EffectTracker {
             GameSignal::EffectChargesChanged {
                 effect_id,
                 effect_name,
-                action_id,
                 action_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
                 charges,
+                ..
             } => {
                 self.handle_charges_changed(
                     *effect_id,
                     *effect_name,
-                    *action_id,
                     *action_name,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
+                    *source,
+                    *target,
                     *timestamp,
                     *charges,
                     encounter,
                 );
             }
-            GameSignal::EntityDeath { entity_id, .. } => {
-                self.handle_entity_death(*entity_id);
+            GameSignal::EntityDeath { entity, .. } => {
+                self.handle_entity_death(entity.id);
             }
             GameSignal::CombatEnded { .. } => {
                 self.handle_combat_ended();
@@ -157,74 +120,17 @@ impl EffectTracker {
             GameSignal::AbilityActivated {
                 ability_id,
                 ability_name,
-                source_id,
-                source_name,
-                source_entity_type,
-                source_npc_id,
-                target_id,
-                target_name,
-                target_entity_type,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
             } => {
-                let source = EntityInfo {
-                    id: *source_id,
-                    npc_id: *source_npc_id,
-                    entity_type: *source_entity_type,
-                    name: *source_name,
-                };
-                // The local current_targets cache may be more up to date (works outside combat) when the signal still
-                // reports self-targeting. A target resolved from either cache has no known NPC class id.
-                let is_self_or_empty = *target_id == 0 || *target_id == *source_id;
-                let target = if !is_self_or_empty {
-                    EntityInfo {
-                        id: *target_id,
-                        npc_id: *target_npc_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                    }
-                } else if let Some((id, name, entity_type)) = self.current_targets.get(source_id).copied() {
-                    EntityInfo {
-                        id,
-                        npc_id: 0,
-                        entity_type,
-                        name,
-                    }
-                } else if let Some(id) = encounter.roster.get_current_target(*source_id) {
-                    let player = encounter.roster.players.get(&id);
-                    EntityInfo {
-                        id,
-                        npc_id: 0,
-                        entity_type: if player.is_some() {
-                            EntityType::Player
-                        } else {
-                            EntityType::Npc
-                        },
-                        name: player.map(|p| p.name).unwrap_or(*source_name),
-                    }
-                } else {
-                    source
-                };
-
-                self.handle_ability_cast(
-                    *ability_id,
-                    *ability_name,
-                    *source_id,
-                    *source_name,
-                    *source_entity_type,
-                    *source_npc_id,
-                    target.id,
-                    target.name,
-                    target.entity_type,
-                    target.npc_id,
-                    *timestamp,
-                    encounter,
-                );
+                let target = self.cast_target(*source, *target, encounter);
+                self.handle_ability_cast(*ability_id, *ability_name, *source, target, *timestamp, encounter);
 
                 self.refresh_effects_by_action(
                     *ability_id,
                     *ability_name,
-                    source,
+                    *source,
                     target,
                     *timestamp,
                     encounter,
@@ -232,43 +138,27 @@ impl EffectTracker {
                     false,
                 );
 
-                self.setup_pending_aoe_refresh(*ability_id, *ability_name, *source_id, *timestamp, target.id);
+                self.setup_pending_aoe_refresh(*ability_id, *ability_name, source.id, *timestamp, target.id);
             }
             GameSignal::DamageTaken {
                 ability_id,
                 ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
                 defense_type_id,
                 ..
             } => {
-                self.handle_damage_for_aoe_refresh(*ability_id, *ability_name, *target_id, *timestamp);
-                self.handle_damage_for_dot_refresh(*ability_id, *ability_name, *target_id, *timestamp);
+                self.handle_damage_for_aoe_refresh(*ability_id, *ability_name, target.id, *timestamp);
+                self.handle_damage_for_dot_refresh(*ability_id, *ability_name, target.id, *timestamp);
                 let is_immune_or_resist = *defense_type_id
                     == crate::game_data::defense_type::IMMUNE
                     || *defense_type_id == crate::game_data::defense_type::RESIST;
                 self.refresh_effects_by_action(
                     *ability_id,
                     *ability_name,
-                    EntityInfo {
-                        id: *source_id,
-                        npc_id: *source_npc_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                    },
-                    EntityInfo {
-                        id: *target_id,
-                        npc_id: *target_npc_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                    },
+                    *source,
+                    *target,
                     *timestamp,
                     encounter,
                     RefreshTrigger::Damage,
@@ -277,14 +167,8 @@ impl EffectTracker {
                 self.handle_ability_event_trigger(
                     *ability_id,
                     *ability_name,
-                    *source_id,
-                    *source_name,
-                    *source_entity_type,
-                    *source_npc_id,
-                    *target_id,
-                    *target_name,
-                    *target_entity_type,
-                    *target_npc_id,
+                    *source,
+                    *target,
                     *timestamp,
                     encounter,
                     |def| {
@@ -300,32 +184,16 @@ impl EffectTracker {
             GameSignal::HealingDone {
                 ability_id,
                 ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
+                source,
+                target,
                 timestamp,
                 ..
             } => {
                 self.refresh_effects_by_action(
                     *ability_id,
                     *ability_name,
-                    EntityInfo {
-                        id: *source_id,
-                        npc_id: *source_npc_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                    },
-                    EntityInfo {
-                        id: *target_id,
-                        npc_id: *target_npc_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                    },
+                    *source,
+                    *target,
                     *timestamp,
                     encounter,
                     RefreshTrigger::Heal,
@@ -334,33 +202,44 @@ impl EffectTracker {
                 self.handle_ability_event_trigger(
                     *ability_id,
                     *ability_name,
-                    *source_id,
-                    *source_name,
-                    *source_entity_type,
-                    *source_npc_id,
-                    *target_id,
-                    *target_name,
-                    *target_entity_type,
-                    *target_npc_id,
+                    *source,
+                    *target,
                     *timestamp,
                     encounter,
                     EffectDefinition::is_healing_taken_trigger,
                 );
             }
-            GameSignal::TargetChanged {
-                source_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                ..
-            } => {
-                self.current_targets
-                    .insert(*source_id, (*target_id, *target_name, *target_entity_type));
+            GameSignal::TargetChanged { source, target, .. } => {
+                self.current_targets.insert(source.id, *target);
             }
             GameSignal::TargetCleared { source_id, .. } => {
                 self.current_targets.remove(source_id);
             }
             _ => {}
+        }
+    }
+
+    /// `current_targets` may be more up to date than the engine's (works outside combat) when the signal still reports
+    /// the caster as target. A target found this way counts as one without an NPC class id.
+    fn cast_target(&self, source: Party, target: Party, encounter: &CombatEncounter) -> Party {
+        if target.id != 0 && target.id != source.id {
+            return target;
+        }
+        if let Some(current) = self.current_targets.get(&source.id) {
+            return Party { npc_id: 0, ..*current };
+        }
+        let Some(id) = encounter.roster.get_current_target(source.id) else {
+            return source;
+        };
+        let player = encounter.roster.players.get(&id);
+        Party {
+            id,
+            npc_id: 0,
+            entity_type: match player {
+                Some(_) => EntityType::Player,
+                None => EntityType::Npc,
+            },
+            name: player.map_or(source.name, |player| player.name),
         }
     }
 }

@@ -44,14 +44,10 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     for signal in signals {
         match signal {
             // ── Damage absorption: deplete shields on the specific NPC instance ──
-            GameSignal::DamageTaken {
-                target_id,
-                target_npc_id,
-                target_entity_type,
-                absorbed,
-                ..
-            } if *absorbed > 0 && *target_npc_id != 0 && *target_entity_type == EntityType::Npc => {
-                changes.push(ShieldChange::Absorb(*target_id, *absorbed as i64));
+            GameSignal::DamageTaken { target, absorbed, .. }
+                if *absorbed > 0 && target.npc_id != 0 && target.entity_type == EntityType::Npc =>
+            {
+                changes.push(ShieldChange::Absorb(target.id, *absorbed as i64));
             }
 
             _ => {
@@ -133,42 +129,23 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
 fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
     match signal {
         // Effect signals: the NPC is the target
-        GameSignal::EffectApplied {
-            target_id,
-            target_entity_type,
-            ..
+        GameSignal::EffectApplied { target, .. }
+        | GameSignal::EffectRemoved { target, .. }
+        | GameSignal::EffectChargesChanged { target, .. }
+            if target.entity_type == EntityType::Npc =>
+        {
+            Some(target.id)
         }
-        | GameSignal::EffectRemoved {
-            target_id,
-            target_entity_type,
-            ..
-        }
-        | GameSignal::EffectChargesChanged {
-            target_id,
-            target_entity_type,
-            ..
-        } if *target_entity_type == EntityType::Npc => Some(*target_id),
         // Ability/damage/heal: the source NPC
-        GameSignal::AbilityActivated {
-            source_id,
-            source_entity_type,
-            ..
+        GameSignal::AbilityActivated { source, .. }
+        | GameSignal::DamageTaken { source, .. }
+        | GameSignal::HealingDone { source, .. }
+            if source.entity_type == EntityType::Npc =>
+        {
+            Some(source.id)
         }
-        | GameSignal::DamageTaken {
-            source_id,
-            source_entity_type,
-            ..
-        }
-        | GameSignal::HealingDone {
-            source_id,
-            source_entity_type,
-            ..
-        } if *source_entity_type == EntityType::Npc => Some(*source_id),
-        GameSignal::NpcFirstSeen { entity_id, .. } => Some(*entity_id),
-        GameSignal::EntityDeath {
-            entity_id, entity_type, ..
-        } if *entity_type == EntityType::Npc => Some(*entity_id),
-        GameSignal::BossHpChanged { entity_id, .. } => Some(*entity_id),
+        GameSignal::EntityDeath { entity, .. } if entity.entity_type == EntityType::Npc => Some(entity.id),
+        GameSignal::NpcFirstSeen { entity, .. } | GameSignal::BossHpChanged { entity, .. } => Some(entity.id),
         _ => None,
     }
 }
@@ -190,8 +167,8 @@ fn shield_signal_matches(trigger: &Trigger, signal: &GameSignal, ctx: &FilterCon
         ),
         Trigger::TargetSet { .. } => matches!(
             signal,
-            GameSignal::TargetChanged { source_npc_id, source_name, .. }
-                if trigger.matches_target_set(ctx.entities, *source_npc_id, Some(resolve(*source_name)))
+            GameSignal::TargetChanged { source, .. }
+                if trigger.matches_target_set(ctx.entities, source.npc_id, Some(source.name()))
         ),
 
         // A phase ending counts here, unlike in counters and phases
@@ -215,17 +192,16 @@ fn shield_signal_matches(trigger: &Trigger, signal: &GameSignal, ctx: &FilterCon
     };
 
     matches
-        && signal.parties().is_some_and(|(mut source, mut target)| {
-            source.pos = ctx.position_of(source.id);
-            target.pos = ctx.position_of(target.id);
-            matches_source_target_filters(trigger, ctx, source, target)
-        })
+        && signal
+            .parties()
+            .is_some_and(|(source, target)| matches_source_target_filters(trigger, ctx, source, target))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::intern::empty_istr;
+    use crate::signal::Party;
 
     #[test]
     fn effect_trigger_checks_the_target() {
@@ -238,14 +214,8 @@ mod tests {
             effect_name: empty_istr(),
             action_id: 0,
             action_name: empty_istr(),
-            source_id: 1,
-            source_name: empty_istr(),
-            source_entity_type: EntityType::Npc,
-            source_npc_id: 300,
-            target_id: 2,
-            target_name: empty_istr(),
-            target_entity_type: EntityType::Npc,
-            target_npc_id,
+            source: Party::npc(1, 300),
+            target: Party::npc(2, target_npc_id),
             timestamp: Default::default(),
             charges: None,
         };

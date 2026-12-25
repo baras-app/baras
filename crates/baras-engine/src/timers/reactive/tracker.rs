@@ -105,34 +105,28 @@ impl ReactiveTracker {
         match signal {
             GameSignal::AbilityActivated {
                 ability_id,
-                source_id,
-                source_npc_id,
+                source,
                 timestamp,
                 ..
             } => {
-                let hp = self.hp.get(source_id).copied().unwrap_or(100.0);
-                let Some(model) = self.instance(*source_id, *source_npc_id, master, 0.0) else {
+                let hp = self.hp.get(&source.id).copied().unwrap_or(100.0);
+                let Some(model) = self.instance(source.id, source.npc_id, master, 0.0) else {
                     return false;
                 };
                 model.on_cast(secs(timestamp), *ability_id, hp);
                 self.just_cast = Some(*ability_id);
-                let cast_targets = self.cast_targets.entry(*source_id).or_default();
+                let cast_targets = self.cast_targets.entry(source.id).or_default();
                 cast_targets.clear();
-                cast_targets.extend(self.targets.get(source_id));
+                cast_targets.extend(self.targets.get(&source.id));
                 true
             }
-            GameSignal::TargetChanged {
-                source_id,
-                source_npc_id,
-                target_id,
-                ..
-            } => {
-                if self.models.contains_key(source_npc_id) {
-                    self.targets.insert(*source_id, *target_id);
-                    if let Some(cast_targets) = self.cast_targets.get_mut(source_id)
-                        && !cast_targets.contains(target_id)
+            GameSignal::TargetChanged { source, target, .. } => {
+                if self.models.contains_key(&source.npc_id) {
+                    self.targets.insert(source.id, target.id);
+                    if let Some(cast_targets) = self.cast_targets.get_mut(&source.id)
+                        && !cast_targets.contains(&target.id)
                     {
-                        cast_targets.push(*target_id);
+                        cast_targets.push(target.id);
                     }
                 }
                 false
@@ -143,60 +137,50 @@ impl ReactiveTracker {
             }
             GameSignal::AbilityFailed {
                 ability_id,
-                source_id,
-                source_npc_id,
+                source,
                 timestamp,
             } => self
-                .instance(*source_id, *source_npc_id, master, 0.0)
+                .instance(source.id, source.npc_id, master, 0.0)
                 .is_some_and(|model| model.on_failed(secs(timestamp), *ability_id)),
             GameSignal::EffectApplied {
                 effect_id,
-                target_id,
-                target_npc_id,
+                target,
                 timestamp,
                 ..
-            } => self.effect(*target_id, *target_npc_id, master, secs(timestamp), true, *effect_id),
+            } => self.effect(target.id, target.npc_id, master, secs(timestamp), true, *effect_id),
             GameSignal::EffectRemoved {
                 effect_id,
-                target_id,
-                target_npc_id,
+                target,
                 timestamp,
                 ..
-            } => self.effect(*target_id, *target_npc_id, master, secs(timestamp), false, *effect_id),
+            } => self.effect(target.id, target.npc_id, master, secs(timestamp), false, *effect_id),
             // an NPC that joins later (Ruugar after the bridge crew) starts its clocks when it shows up
-            GameSignal::NpcFirstSeen {
-                entity_id,
-                npc_id,
-                timestamp,
-                ..
-            } => {
-                let fresh = !self.instances.contains_key(entity_id);
-                self.instance(*entity_id, *npc_id, master, secs(timestamp)).is_some() && fresh
+            GameSignal::NpcFirstSeen { entity, timestamp } => {
+                let fresh = !self.instances.contains_key(&entity.id);
+                self.instance(entity.id, entity.npc_id, master, secs(timestamp))
+                    .is_some()
+                    && fresh
             }
             GameSignal::BossHpChanged {
-                entity_id,
-                npc_id,
-                new_hp_percent,
-                ..
+                entity, new_hp_percent, ..
             } => {
-                if self.models.contains_key(npc_id) {
-                    self.hp.insert(*entity_id, f64::from(*new_hp_percent));
+                if self.models.contains_key(&entity.npc_id) {
+                    self.hp.insert(entity.id, f64::from(*new_hp_percent));
                 }
                 false
             }
             GameSignal::EntityDeath {
-                entity_id,
-                npc_id,
+                entity: dead,
                 timestamp,
                 ..
             } => {
                 let t = secs(timestamp);
-                if *npc_id != 0 {
-                    self.deaths.push((*npc_id, t));
+                if dead.npc_id != 0 {
+                    self.deaths.push((dead.npc_id, t));
                 }
-                if self.instances.remove(entity_id).is_some() {
-                    self.targets.remove(entity_id);
-                    self.cast_targets.remove(entity_id);
+                if self.instances.remove(&dead.id).is_some() {
+                    self.targets.remove(&dead.id);
+                    self.cast_targets.remove(&dead.id);
                     return true;
                 }
                 // the target of a channel died: the channel fails where its cooldown hangs on the target
@@ -205,7 +189,7 @@ impl ReactiveTracker {
                     if self
                         .cast_targets
                         .get(entity)
-                        .is_some_and(|targets| targets.contains(entity_id))
+                        .is_some_and(|targets| targets.contains(&dead.id))
                     {
                         failed |= model.on_target_death(t);
                     }
@@ -215,9 +199,9 @@ impl ReactiveTracker {
                 }
                 // an add's death can fire a rule on a tracked NPC
                 for (entity, model) in &mut self.instances {
-                    model.on_npc_death(t, *npc_id, self.hp.get(entity).copied().unwrap_or(100.0));
+                    model.on_npc_death(t, dead.npc_id, self.hp.get(entity).copied().unwrap_or(100.0));
                 }
-                *npc_id != 0 && !self.instances.is_empty()
+                dead.npc_id != 0 && !self.instances.is_empty()
             }
             _ => false,
         }

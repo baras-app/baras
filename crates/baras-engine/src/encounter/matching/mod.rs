@@ -8,4 +8,5 @@ pub mod trigger_eval;
 pub use challenge::ChallengeContext;
 pub(crate) use challenge::{ChallengeConditionExt, ChallengeDefinitionExt, EntityInfo};
 pub(crate) use entity::EntityFilterMatching;
+pub(crate) use source_target::in_position;
 pub use source_target::matches_source_target_filters;

@@ -3,12 +3,12 @@ use std::collections::HashSet;
 use crate::dsl::{EntityDefinition, EntitySelectorExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::game_data::effect_type_id;
-use crate::intern::IStr;
-use crate::log::{CombatEvent, EntityType};
+use crate::intern::resolve;
+use crate::log::CombatEvent;
 use crate::signal::GameSignal;
 use baras_types::Position;
 
-use super::matches_source_target_filters;
+use super::source_target::{filters_match, in_position, matches_source_target_filters};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Filter Context (shared by all systems)
@@ -45,351 +45,127 @@ impl<'a> FilterContext<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct Party {
-    pub id: i64,
-    pub entity_type: EntityType,
-    pub name: IStr,
-    pub npc_id: i64,
-    /// `None` fails position constraints
-    pub pos: Option<Position>,
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // Signal-based trigger evaluation
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Event-only (`check_event_trigger`) and timer triggers (`check_timer_trigger`) return false here.
-pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ctx: &FilterContext) -> bool {
-    match trigger {
-        // ─── Combat State ──────────────────────────────────────────────────
-        Trigger::CombatStart => signals.iter().any(|s| matches!(s, GameSignal::CombatStarted { .. })),
+/// Whether any of the signals fires the trigger
+pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], ctx: &FilterContext) -> bool {
+    signals.iter().any(|signal| signal_fires(trigger, signal, ctx))
+}
 
-        Trigger::CombatEnd => signals.iter().any(|s| matches!(s, GameSignal::CombatEnded { .. })),
+fn signal_fires(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> bool {
+    use GameSignal as S;
 
-        // ─── HP Thresholds ─────────────────────────────────────────────────
-        Trigger::BossHpBelow { .. } => signals.iter().any(|s| {
-            if let GameSignal::BossHpChanged {
-                npc_id,
-                entity_name,
+    // Per branch, so each keeps its own filters
+    if let Trigger::AnyOf { conditions } = trigger {
+        return conditions.iter().any(|c| signal_fires(c, signal, ctx));
+    }
+    let what_happened = match (trigger, signal) {
+        (Trigger::CombatStart, S::CombatStarted { .. })
+        | (Trigger::CombatEnd, S::CombatEnded { .. })
+        | (Trigger::AnyPhaseChange, S::PhaseChanged { .. }) => true,
+
+        // ─── The boss, NPCs ────────────────────────────────────────────────
+        (
+            Trigger::BossHpBelow { .. },
+            S::BossHpChanged {
+                entity,
                 old_hp_percent,
                 new_hp_percent,
                 ..
-            } = s
-            {
-                trigger.matches_boss_hp_below(
-                    filter_ctx.entities,
-                    *npc_id,
-                    entity_name,
-                    *old_hp_percent,
-                    *new_hp_percent,
-                )
-            } else {
-                false
-            }
-        }),
-
-        Trigger::BossHpAbove { .. } => signals.iter().any(|s| {
-            if let GameSignal::BossHpChanged {
-                npc_id,
-                entity_name,
+            },
+        ) => trigger.matches_boss_hp_below(
+            ctx.entities,
+            entity.npc_id,
+            entity.name(),
+            *old_hp_percent,
+            *new_hp_percent,
+        ),
+        (
+            Trigger::BossHpAbove { .. },
+            S::BossHpChanged {
+                entity,
                 old_hp_percent,
                 new_hp_percent,
                 ..
-            } = s
-            {
-                trigger.matches_boss_hp_above(
-                    filter_ctx.entities,
-                    *npc_id,
-                    entity_name,
-                    *old_hp_percent,
-                    *new_hp_percent,
-                )
-            } else {
-                false
-            }
-        }),
+            },
+        ) => trigger.matches_boss_hp_above(
+            ctx.entities,
+            entity.npc_id,
+            entity.name(),
+            *old_hp_percent,
+            *new_hp_percent,
+        ),
+        // The one NPC's position answers both source and target constraints
+        (Trigger::NpcAppears { .. }, S::NpcFirstSeen { entity, .. }) => {
+            trigger.matches_npc_appears(ctx.entities, entity.npc_id, entity.name())
+                && in_position(trigger, ctx, entity.id, entity.id)
+        }
+        (Trigger::EntityDeath { .. }, S::EntityDeath { entity, .. }) => {
+            trigger.matches_entity_death(ctx.entities, entity.npc_id, entity.name())
+                && in_position(trigger, ctx, entity.id, entity.id)
+        }
 
-        // ─── Entity Lifecycle ──────────────────────────────────────────────
-        Trigger::NpcAppears { .. } => signals.iter().any(|s| {
-            if let GameSignal::NpcFirstSeen {
-                entity_id,
-                npc_id,
-                entity_name,
-                ..
-            } = s
-            {
-                // The appearing NPC's position satisfies both source and target constraints
-                let npc_pos = filter_ctx.position_of(*entity_id);
-                trigger.matches_npc_appears(filter_ctx.entities, *npc_id, entity_name)
-                    && crate::dsl::triggers::matches_position_constraints(
-                        trigger.position_constraints(),
-                        npc_pos,
-                        npc_pos,
-                    )
-            } else {
-                false
-            }
-        }),
-
-        Trigger::EntityDeath { .. } => signals.iter().any(|s| {
-            if let GameSignal::EntityDeath {
-                entity_id,
-                npc_id,
-                entity_name,
-                ..
-            } = s
-            {
-                // The dying entity's position satisfies both source and target constraints
-                let death_pos = filter_ctx.position_of(*entity_id);
-                trigger.matches_entity_death(filter_ctx.entities, *npc_id, entity_name)
-                    && crate::dsl::triggers::matches_position_constraints(
-                        trigger.position_constraints(),
-                        death_pos,
-                        death_pos,
-                    )
-            } else {
-                false
-            }
-        }),
-
-        // ─── Phase Events ──────────────────────────────────────────────────
-        Trigger::PhaseEntered { .. } => signals.iter().any(|s| {
-            if let GameSignal::PhaseChanged { new_phase, .. } = s {
-                trigger.matches_phase_entered(new_phase)
-            } else {
-                false
-            }
-        }),
-
-        Trigger::PhaseEnded { .. } => signals.iter().any(|s| {
-            matches!(s, GameSignal::PhaseEndTriggered { phase_id, .. }
-                if trigger.matches_phase_ended(phase_id))
-        }),
-
-        Trigger::AnyPhaseChange => signals.iter().any(|s| matches!(s, GameSignal::PhaseChanged { .. })),
-
-        // ─── Counter Events ────────────────────────────────────────────────
-        Trigger::CounterReaches { .. } => signals.iter().any(|s| {
-            if let GameSignal::CounterChanged {
+        // ─── Phases, counters, timers ──────────────────────────────────────
+        (Trigger::PhaseEntered { .. }, S::PhaseChanged { new_phase, .. }) => trigger.matches_phase_entered(new_phase),
+        (Trigger::PhaseEnded { .. }, S::PhaseEndTriggered { phase_id, .. }) => trigger.matches_phase_ended(phase_id),
+        (
+            Trigger::CounterReaches { .. },
+            S::CounterChanged {
                 counter_id,
                 old_value,
                 new_value,
                 ..
-            } = s
-            {
-                trigger.matches_counter_reaches(counter_id, *old_value, *new_value)
-            } else {
-                false
-            }
-        }),
+            },
+        ) => trigger.matches_counter_reaches(counter_id, *old_value, *new_value),
+        (Trigger::CounterChanges { .. }, S::CounterChanged { counter_id, .. }) => {
+            trigger.matches_counter_changes(counter_id)
+        }
 
-        Trigger::CounterChanges { .. } => signals.iter().any(|s| {
-            if let GameSignal::CounterChanged { counter_id, .. } = s {
-                trigger.matches_counter_changes(counter_id)
-            } else {
-                false
-            }
-        }),
-
-        // ─── Damage/Healing (signal-based with source/target filters) ──────
-        Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. } => signals.iter().any(|s| {
-            if let GameSignal::DamageTaken {
+        // ─── Between a source and a target ─────────────────────────────────
+        (
+            Trigger::AbilityCast { .. },
+            S::AbilityActivated {
                 ability_id,
                 ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
+                ..
+            },
+        ) => trigger.matches_ability(*ability_id as u64, Some(resolve(*ability_name))),
+        (
+            Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. },
+            S::DamageTaken {
+                ability_id,
+                ability_name,
                 defense_type_id,
                 ..
-            } = s
-            {
-                let ability_name_str = crate::intern::resolve(*ability_name);
-
-                if !trigger.matches_damage_taken(*ability_id as u64, Some(ability_name_str), *defense_type_id) {
-                    return false;
-                }
-
-                matches_source_target_filters(
-                    trigger,
-                    filter_ctx,
-                    Party {
-                        id: *source_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                        npc_id: *source_npc_id,
-                        pos: filter_ctx.position_of(*source_id),
-                    },
-                    Party {
-                        id: *target_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                        npc_id: *target_npc_id,
-                        pos: filter_ctx.position_of(*target_id),
-                    },
-                )
-            } else {
-                false
-            }
-        }),
-
-        Trigger::HealingTaken { .. } => signals.iter().any(|s| {
-            if let GameSignal::HealingDone {
+            },
+        ) => trigger.matches_damage_taken(*ability_id as u64, Some(resolve(*ability_name)), *defense_type_id),
+        (
+            Trigger::HealingTaken { .. },
+            S::HealingDone {
                 ability_id,
                 ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
                 ..
-            } = s
-            {
-                let ability_name_str = crate::intern::resolve(*ability_name);
-
-                if !trigger.matches_healing_taken(*ability_id as u64, Some(ability_name_str)) {
-                    return false;
-                }
-
-                matches_source_target_filters(
-                    trigger,
-                    filter_ctx,
-                    Party {
-                        id: *source_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                        npc_id: *source_npc_id,
-                        pos: filter_ctx.position_of(*source_id),
-                    },
-                    Party {
-                        id: *target_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                        npc_id: *target_npc_id,
-                        pos: filter_ctx.position_of(*target_id),
-                    },
-                )
-            } else {
-                false
-            }
-        }),
-
-        // ─── Ability Cast (signal-based with resolved target) ──────────────
-        Trigger::AbilityCast { .. } => signals.iter().any(|s| {
-            if let GameSignal::AbilityActivated {
+            },
+        ) => trigger.matches_healing_taken(*ability_id as u64, Some(resolve(*ability_name))),
+        (
+            Trigger::ThreatModified { .. },
+            S::ThreatModified {
                 ability_id,
                 ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            } = s
-            {
-                let ability_name_str = crate::intern::resolve(*ability_name);
-
-                if !trigger.matches_ability(*ability_id as u64, Some(ability_name_str)) {
-                    return false;
-                }
-
-                matches_source_target_filters(
-                    trigger,
-                    filter_ctx,
-                    Party {
-                        id: *source_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                        npc_id: *source_npc_id,
-                        pos: filter_ctx.position_of(*source_id),
-                    },
-                    Party {
-                        id: *target_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                        npc_id: *target_npc_id,
-                        pos: filter_ctx.position_of(*target_id),
-                    },
-                )
-            } else {
-                false
-            }
-        }),
-
-        // ─── Threat Modified ───────────────────────────────────────────────
-        Trigger::ThreatModified { .. } => signals.iter().any(|s| {
-            if let GameSignal::ThreatModified {
-                ability_id,
-                ability_name,
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
                 threat,
                 ..
-            } = s
-            {
-                let ability_name_str = crate::intern::resolve(*ability_name);
-                if !trigger.matches_threat_modified(*ability_id as u64, Some(ability_name_str), *threat) {
-                    return false;
-                }
-                matches_source_target_filters(
-                    trigger,
-                    filter_ctx,
-                    Party {
-                        id: *source_id,
-                        entity_type: *source_entity_type,
-                        name: *source_name,
-                        npc_id: *source_npc_id,
-                        pos: filter_ctx.position_of(*source_id),
-                    },
-                    Party {
-                        id: *target_id,
-                        entity_type: *target_entity_type,
-                        name: *target_name,
-                        npc_id: *target_npc_id,
-                        pos: filter_ctx.position_of(*target_id),
-                    },
-                )
-            } else {
-                false
-            }
-        }),
+            },
+        ) => trigger.matches_threat_modified(*ability_id as u64, Some(resolve(*ability_name)), *threat),
 
-        // ─── Timer triggers (handled by check_timer_trigger, not signals) ──
-        Trigger::TimerExpires { .. } | Trigger::TimerStarted { .. } | Trigger::TimerCanceled { .. } => false,
-
-        // ─── Event-based triggers (handled by check_event_trigger, not signals)
-        Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. } | Trigger::TargetSet { .. } => false,
-
-        // ─── Modifier-only triggers (handled by EffectTracker) ────────────
-        Trigger::ChargesChanged { .. }
-        | Trigger::SelfChargesChanged { .. }
-        | Trigger::ResourceSpent { .. }
-        | Trigger::HealingDealt { .. }
-        | Trigger::KillingBlow => false,
-
-        // ─── Not signal-based ──────────────────────────────────────────────
-        Trigger::TimeElapsed { .. } | Trigger::Manual | Trigger::Never => false,
-
-        // ─── Composition ───────────────────────────────────────────────────
-        Trigger::AnyOf { conditions } => conditions.iter().any(|c| check_signal_trigger(c, signals, filter_ctx)),
-    }
+        // Combat time, and what only effect modifiers know
+        _ => false,
+    };
+    what_happened
+        && signal
+            .parties()
+            .is_none_or(|(source, target)| matches_source_target_filters(trigger, ctx, source, target))
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -487,23 +263,11 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
         return true;
     };
 
-    matches_source_target_filters(
+    filters_match(
         trigger,
         ctx,
-        Party {
-            id: event.source_entity.log_id,
-            entity_type: event.source_entity.entity_type,
-            name: event.source_entity.name,
-            npc_id: event.source_entity.class_id,
-            pos: event.source_entity.position,
-        },
-        Party {
-            id: event.target_entity.log_id,
-            entity_type: event.target_entity.entity_type,
-            name: event.target_entity.name,
-            npc_id: event.target_entity.class_id,
-            pos: event.target_entity.position,
-        },
+        (&event.source_entity).into(),
+        (&event.target_entity).into(),
     )
 }
 
