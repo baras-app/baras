@@ -31,6 +31,10 @@ pub struct EffectModifier {
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub adjust_duration_secs: f32,
 
+    /// Times the stacks the trigger's effect now has. Only with a trigger that `has_stacks`
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub per_stack: bool,
+
     /// DamageTaken/HealingTaken triggers only
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_crit: bool,
@@ -56,6 +60,12 @@ pub struct EffectModifier {
     /// All must be true
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
+}
+
+impl EffectModifier {
+    pub fn reads_effects(&self) -> bool {
+        self.conditions.iter().any(Condition::reads_effects)
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

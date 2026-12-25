@@ -11,7 +11,7 @@ pub(super) struct Proc {
     /// In the definition's `modifiers`
     pub modifier: usize,
     pub at: GameTime,
-    /// Multiplies the duration adjustment (`ResourceSpent` per amount)
+    /// Multiplies the duration adjustment (`ResourceSpent` per amount, `per_stack`)
     pub scale: f32,
 }
 
@@ -52,7 +52,8 @@ impl ActiveEffect {
         };
         let adjust_secs = modifier.adjust_duration_secs * proc.scale;
         let new_expires = if modifier.refill_duration {
-            let Some(duration) = timing.duration(def, players, self.source_entity_id, proc.at) else {
+            let caster_id = self.source_entity_id;
+            let Some(duration) = timing.duration(def, players, caster_id, proc.at, self.buff_secs) else {
                 return;
             };
             proc.at + duration
@@ -79,6 +80,7 @@ impl ActiveEffect {
             self.cue = Default::default();
             self.on_end_alert_fired = false;
         }
+        self.is_refreshed |= modifier.refill_duration;
         if final_expires > proc.at {
             self.revive();
         }

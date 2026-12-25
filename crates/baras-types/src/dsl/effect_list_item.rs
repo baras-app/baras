@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition, EffectKind,
+    Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectDefinition, EffectKind,
     EffectList, EffectModifier, RefreshAbility, RefreshScope, Trigger,
 };
 
@@ -80,11 +80,9 @@ pub struct EffectListItem {
     pub on_expire_trigger_timer: Option<String>,
     #[serde(default)]
     pub is_alert: bool,
-    pub alert_text: Option<String>,
-    pub alert_on: AlertTrigger,
     #[serde(default)]
-    pub alert_countdown_secs: Option<f32>,
-    pub audio: AudioConfig,
+    pub alerts: Vec<EffectAlert>,
+    pub audio: EffectAudio,
     #[serde(default)]
     pub modifiers: Vec<EffectModifier>,
 }
@@ -139,9 +137,7 @@ impl EffectListItem {
             on_apply_trigger_timer: def.on_apply_trigger_timer.clone(),
             on_expire_trigger_timer: def.on_expire_trigger_timer.clone(),
             is_alert: def.is_alert,
-            alert_text: def.alert_text.clone(),
-            alert_on: def.alert_on,
-            alert_countdown_secs: def.alert_countdown_secs,
+            alerts: def.alerts.clone(),
             audio: def.audio.clone(),
             modifiers: def.modifiers.clone(),
         }
@@ -191,9 +187,7 @@ impl EffectListItem {
             on_apply_trigger_timer: self.on_apply_trigger_timer.clone(),
             on_expire_trigger_timer: self.on_expire_trigger_timer.clone(),
             is_alert: self.is_alert,
-            alert_text: self.alert_text.clone(),
-            alert_on: self.alert_on,
-            alert_countdown_secs: self.alert_countdown_secs,
+            alerts: self.alerts.clone(),
             audio: self.audio.clone(),
             display_targets: self.display_targets.clone(),
             icon_ability_id: self.icon_ability_id,

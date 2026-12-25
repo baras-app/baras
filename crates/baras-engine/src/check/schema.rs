@@ -36,6 +36,20 @@ pub fn effect_schema() -> Value {
     let effect = &mut schema["$defs"]["EffectDefinition"];
     effect["properties"]["reset"] = json!({ "type": "array", "items": { "type": "string" } });
     effect["required"] = json!(["id"]);
+    let old = |kind: &str| json!({ "type": kind, "deprecated": true });
+    effect["properties"]["alert_text"] = old("string");
+    effect["properties"]["alert_on"] =
+        json!({ "enum": ["none", "on_apply", "on_expire", "countdown"], "deprecated": true });
+    effect["properties"]["alert_countdown_secs"] = old("number");
+    let audio = &mut schema["$defs"]["EffectAudio"]["properties"];
+    for (key, kind) in [
+        ("file", "string"),
+        ("offset", "integer"),
+        ("countdown_start", "integer"),
+        ("countdown_voice", "string"),
+    ] {
+        audio[key] = old(kind);
+    }
     schema["if"] = json!({ "required": ["version"], "properties": { "version": { "const": FILE_VERSION } } });
     schema["else"] = json!({ "properties": { "effect": { "items": { "required": ["name", "trigger"] } } } });
     schema

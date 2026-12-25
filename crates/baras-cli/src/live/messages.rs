@@ -97,7 +97,7 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
 /// Alerts that count down come again on every tick: only their first is kept
 #[derive(Default)]
 pub struct NewCues {
-    counting: HashSet<String>,
+    counting: HashSet<(String, usize)>,
 }
 
 impl NewCues {
@@ -108,8 +108,9 @@ impl NewCues {
             if let CueKind::Text(alert) = &cue.kind
                 && alert.remaining_secs.is_some()
             {
-                let again = self.counting.contains(&cue.id) || counting.contains(&cue.id);
-                counting.insert(cue.id.clone());
+                let alert = (cue.id.clone(), alert.nth);
+                let again = self.counting.contains(&alert) || counting.contains(&alert);
+                counting.insert(alert);
                 if again {
                     continue;
                 }

@@ -238,7 +238,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
     rsx! {
         alert_sound_card::AlertSoundCard {
             value,
-            noun: "Timer",
             text_help: ALERT_TEXT_HELP,
             text_placeholder: "(timer name)",
             marks: Callback::new(move |fields| prefs.mark(fields)),

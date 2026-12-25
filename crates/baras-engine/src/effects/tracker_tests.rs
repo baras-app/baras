@@ -3,10 +3,10 @@ use chrono::Local;
 
 use super::{DefinitionSet, EffectDefinition, EffectTracker};
 use crate::cue::{Cue, CueKind};
-use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
+use crate::dsl::{EffectSelector, EntityFilter, Trigger};
 use crate::name::Name;
 use crate::signal::{Party, Signal};
-use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
+use baras_types::{AlertMoment, EffectAlert, RefreshAbility, RefreshScope};
 
 impl EffectTracker {
     fn effects(&self) -> impl Iterator<Item = &super::ActiveEffect> {
@@ -79,10 +79,8 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         on_apply_trigger_timer: None,
         on_expire_trigger_timer: None,
         is_alert: false,
-        alert_text: None,
-        alert_on: AlertTrigger::None,
-        alert_countdown_secs: None,
-        audio: AudioConfig::default(),
+        alerts: vec![],
+        audio: Default::default(),
         modifiers: vec![],
     }
 }
@@ -113,6 +111,21 @@ fn ability_activated_signal(ability_id: i64, timestamp: GameTime) -> Signal {
         source: Party::player(1),
         target: Party::player(2),
         timestamp,
+    }
+}
+
+fn says(on: AlertMoment, text: &str) -> EffectAlert {
+    EffectAlert {
+        text: Some(text.to_string()),
+        ..EffectAlert::new(on)
+    }
+}
+
+/// Speaks without a file
+fn plays(on: AlertMoment, file: Option<&str>) -> EffectAlert {
+    EffectAlert {
+        sound: Some(file.unwrap_or(baras_types::SPEAK_TEXT).to_string()),
+        ..EffectAlert::new(on)
     }
 }
 
@@ -153,7 +166,7 @@ fn test_instant_alert_effect_applied_fires_alert_no_active_effect() {
         None,
     );
     def.is_alert = true;
-    def.alert_text = Some("Danger!".to_string());
+    def.alerts = vec![says(AlertMoment::Start, "Danger!")];
 
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
@@ -181,14 +194,16 @@ fn test_instant_alert_no_text_when_alert_text_is_none() {
     );
     def.is_alert = true;
     def.audio.enabled = true;
-    def.audio.file = Some("beep.mp3".to_string());
-    // alert_text is None — text overlay should NOT fire, but audio should
+    def.alerts = vec![plays(AlertMoment::Start, Some("beep.mp3"))];
 
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
 
     let cues = tracker.take_cues();
-    assert!(shown(&cues).is_empty(), "No text overlay when alert_text is None");
+    assert!(
+        shown(&cues).is_empty(),
+        "No text overlay when the alert has only a sound"
+    );
     assert_eq!(heard(&cues), [("My Alert Name", Some("beep.mp3"))]);
 }
 
@@ -206,9 +221,11 @@ fn test_instant_alert_carries_audio_config() {
         None,
     );
     def.is_alert = true;
-    def.alert_text = Some("Watch out!".to_string());
     def.audio.enabled = true;
-    def.audio.file = Some("warning.mp3".to_string());
+    def.alerts = vec![EffectAlert {
+        sound: Some("warning.mp3".to_string()),
+        ..says(AlertMoment::Start, "Watch out!")
+    }];
 
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
@@ -236,7 +253,7 @@ fn test_instant_alert_ability_cast_fires_alert_no_active_effect() {
         None,
     );
     def.is_alert = true;
-    def.alert_text = Some("Ability fired!".to_string());
+    def.alerts = vec![says(AlertMoment::Start, "Ability fired!")];
 
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
@@ -256,7 +273,7 @@ fn a_trigger_checks_target_mitigation_and_position() {
     let fired = |trigger: &str| {
         let mut def = make_effect("alert", "Alert", toml::from_str(trigger).unwrap(), None);
         def.is_alert = true;
-        def.alert_text = Some("!".to_string());
+        def.alerts = vec![says(AlertMoment::Start, "!")];
         let mut tracker = make_tracker(vec![def]);
         tracker.handle_signal(&ability_activated_signal(7, now()), &idle());
         tracker.handle_signal(&damage_taken_signal(8, 1, 2, now()), &idle());
@@ -292,7 +309,7 @@ fn test_non_instant_effect_creates_active_effect() {
     let active_count = tracker.effects().count();
     assert_eq!(active_count, 1, "Normal effect should create an active effect");
 
-    assert!(tracker.take_cues().is_empty(), "No alert expected for alert_on=None");
+    assert!(tracker.take_cues().is_empty(), "No alert expected without alerts");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -312,8 +329,7 @@ fn test_on_apply_alert_fires_for_ability_cast_trigger() {
         },
         Some(10.0),
     );
-    def.alert_on = AlertTrigger::OnApply;
-    def.alert_text = Some("Proc activated!".to_string());
+    def.alerts = vec![says(AlertMoment::Start, "Proc activated!")];
 
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
@@ -337,8 +353,13 @@ fn voiced_effect(name: &str, duration_secs: f32, offset: u8, file: Option<&str>)
         Some(duration_secs),
     );
     def.audio.enabled = true;
-    def.audio.offset = offset;
-    def.audio.file = file.map(str::to_string);
+    def.alerts = vec![match offset {
+        0 => plays(AlertMoment::End, file),
+        _ => EffectAlert {
+            secs: Some(f32::from(offset)),
+            ..plays(AlertMoment::Countdown, file)
+        },
+    }];
     def
 }
 
@@ -1284,6 +1305,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
             direction: Some(baras_types::ChargeDirection::Increased),
         }),
         adjust_duration_secs: 0.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: true,
         retrigger_lockout_secs: None,
@@ -1434,6 +1456,7 @@ fn test_resource_spent_modifier_scales_by_amount() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 10.0 }),
         adjust_duration_secs: 1.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -1466,6 +1489,7 @@ fn test_resource_spent_modifier_cancels_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 0.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -1498,6 +1522,7 @@ fn test_killing_blow_modifier_extends_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::KillingBlow),
         adjust_duration_secs: 3.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -1536,6 +1561,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
             ],
         }),
         adjust_duration_secs: 2.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: Some(5.0),
@@ -1583,6 +1609,7 @@ fn test_icd_from_application_gates_first_proc() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 2.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: Some(3.0),
@@ -1618,6 +1645,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 5.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -1658,6 +1686,7 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 1.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: Some(10.0),
@@ -1996,6 +2025,7 @@ fn lockouts_outlast_the_bar() {
             position: vec![],
         }),
         adjust_duration_secs: 0.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: Some(8.0),
@@ -2075,6 +2105,7 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
     def.modifiers = vec![baras_types::EffectModifier {
         trigger: None,
         adjust_duration_secs: -30.0,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -2118,6 +2149,7 @@ fn the_length_of_a_group_members_bar_follows_their_discipline() {
     let shorter = |secs: f32, condition| baras_types::EffectModifier {
         trigger: None,
         adjust_duration_secs: -secs,
+        per_stack: false,
         requires_crit: false,
         refill_duration: false,
         retrigger_lockout_secs: None,
@@ -2148,6 +2180,205 @@ fn the_length_of_a_group_members_bar_follows_their_discipline() {
     assert_eq!(length(1), 55, "my discipline, my talents");
     assert_eq!(length(2), 45, "theirs, talents unknown");
     assert_eq!(length(3), 60, "unknown discipline");
+}
+
+#[test]
+fn stack_alerts_fire_when_the_count_crosses() {
+    let (effect, caster) = (7i64, 1i64);
+    let trigger = Trigger::EffectApplied {
+        effects: vec![EffectSelector::Id(effect as u64)],
+        source: EntityFilter::Any,
+        target: EntityFilter::Any,
+        position: vec![],
+    };
+    let mut def = make_effect("stacks", "Stacks", trigger, Some(30.0));
+    let at_three = |on, text| EffectAlert {
+        stacks: Some(3),
+        ..says(on, text)
+    };
+    def.alerts = vec![
+        at_three(AlertMoment::StacksReach, "reached"),
+        at_three(AlertMoment::StacksBelow, "below"),
+        says(AlertMoment::Refreshed, "refreshed"),
+        says(AlertMoment::EndedEarly, "early"),
+    ];
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let mut after = |signal: Signal, secs| {
+        tracker.handle_signal(&signal, &idle());
+        tracker.tick_at(s(secs));
+        shown(&tracker.take_cues()).join(" ")
+    };
+    let charges = |count, secs| charges_changed_signal(effect, caster, caster, count, s(secs));
+    let applied = |secs| effect_applied_signal_with_source(effect, caster, caster, s(secs));
+
+    assert_eq!(after(applied(0), 0), "");
+    assert_eq!(after(charges(2, 1), 1), "");
+    assert_eq!(after(charges(4, 2), 2), "reached");
+    assert_eq!(after(charges(5, 3), 3), "");
+    assert_eq!(after(charges(2, 4), 4), "below");
+    assert_eq!(after(charges(3, 5), 5), "reached");
+    assert_eq!(after(applied(6), 6), "refreshed");
+    let removed = effect_removed_signal_with_source(effect, caster, caster, s(10));
+    assert_eq!(after(removed, 10), "below early");
+}
+
+#[test]
+fn an_alerts_lockout_outlasts_the_bar() {
+    let mut def = voiced_effect("Short", 2.0, 0, None);
+    def.audio.enabled = false;
+    def.alerts = vec![
+        EffectAlert {
+            retrigger_lockout_secs: Some(10.0),
+            ..says(AlertMoment::Start, "start")
+        },
+        says(AlertMoment::Ready, "ready"),
+    ];
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    let mut run = |secs| {
+        let at = ts + chrono::Duration::seconds(secs);
+        tracker.handle_signal(&effect_applied_signal(12345, at), &idle());
+        tracker.tick_at(at + chrono::Duration::seconds(3));
+        shown(&tracker.take_cues()).join(" ")
+    };
+    assert_eq!(run(0), "start ready");
+    assert_eq!(run(5), "ready");
+    assert_eq!(run(11), "start ready");
+}
+
+fn cast_bar(id: &str, secs: f32, modifiers: &str) -> EffectDefinition {
+    #[derive(serde::Deserialize)]
+    struct File {
+        modifiers: Vec<baras_types::EffectModifier>,
+    }
+    let trigger = Trigger::AbilityCast {
+        abilities: vec![baras_types::AbilitySelector::Id(99999)],
+        source: EntityFilter::AnyPlayer,
+        target: EntityFilter::Any,
+        position: vec![],
+    };
+    let mut def = make_effect(id, id, trigger, Some(secs));
+    def.modifiers = toml::from_str::<File>(modifiers).unwrap().modifiers;
+    def
+}
+
+#[test]
+fn per_stack_counts_every_gain_once() {
+    const IRON: i64 = 7;
+    let def = cast_bar(
+        "cooldown",
+        60.0,
+        r#"modifiers = [
+          { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
+            { type = "effect_applied", effects = [7] },
+            { type = "charges_changed", effects = [7], direction = "increased" },
+          ] } },
+        ]"#,
+    );
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let ts = now();
+    let s = |secs| ts + chrono::Duration::seconds(secs);
+    // The second run starts with 3 as the last count seen
+    for start in [0, 100] {
+        let cast = ability_activated_signal_with_source(99999, 1, 1, s(start));
+        tracker.handle_batch(&[cast], &idle());
+        let mut taken_off_by = |line: Signal| {
+            tracker.handle_batch(&[line], &idle());
+            (s(start + 60) - expires_at(&tracker, 1)).num_seconds()
+        };
+        let mut applied = effect_applied_signal_with_source(IRON, 1, 1, s(start + 1));
+        if let Signal::EffectApplied { charges, .. } = &mut applied {
+            *charges = Some(1);
+        }
+        assert_eq!(taken_off_by(applied), 2);
+        let gained = |charges, secs| charges_changed_signal(IRON, 1, 1, charges, s(start + secs));
+        assert_eq!(taken_off_by(gained(1, 1)), 2, "the same gain, logged twice");
+        assert_eq!(taken_off_by(gained(2, 2)), 6);
+        assert_eq!(taken_off_by(gained(3, 3)), 12);
+        assert_eq!(taken_off_by(gained(3, 4)), 12, "no gain at the maximum");
+        assert_eq!(taken_off_by(gained(2, 5)), 12);
+    }
+}
+
+#[test]
+fn a_buff_used_up_at_the_start_still_makes_the_bar_longer() {
+    const BUFF: i64 = 7;
+    const REFRESH: i64 = 8;
+    let mut def = cast_bar(
+        "yield",
+        10.0,
+        r#"modifiers = [{ adjust_duration_secs = 5.0, conditions = [{ type = "effect_active", effects = [7] }] }]"#,
+    );
+    def.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(REFRESH as u64))];
+    let length_after = |lines: &[fn(GameTime) -> Signal]| {
+        let mut tracker = make_tracker(vec![def.clone()]);
+        tracker.set_player_context(1, 0);
+        let at = now();
+        for line in lines {
+            tracker.handle_batch(&[line(at)], &idle());
+        }
+        let cast = |ability, at| ability_activated_signal_with_source(ability, 1, 1, at);
+        tracker.handle_batch(&[cast(99999, at)], &idle());
+        let length = (expires_at(&tracker, 1) - at).num_seconds();
+        let later = at + chrono::Duration::seconds(3);
+        tracker.handle_batch(&[cast(REFRESH, later)], &idle());
+        assert_eq!((expires_at(&tracker, 1) - later).num_seconds(), length, "refreshed");
+        length
+    };
+    fn applied(at: GameTime) -> Signal {
+        effect_applied_signal_with_source(BUFF, 1, 1, at - chrono::Duration::seconds(5))
+    }
+    fn used_up(at: GameTime) -> Signal {
+        effect_removed_signal_with_source(BUFF, 1, 1, at)
+    }
+    fn gone(at: GameTime) -> Signal {
+        effect_removed_signal_with_source(BUFF, 1, 1, at - chrono::Duration::milliseconds(200))
+    }
+    fn died(at: GameTime) -> Signal {
+        Signal::EntityDeath {
+            entity: Party::player(1),
+            killer_id: None,
+            timestamp: at,
+        }
+    }
+    assert_eq!(length_after(&[]), 10);
+    assert_eq!(length_after(&[applied]), 15);
+    assert_eq!(length_after(&[applied, used_up]), 15);
+    assert_eq!(length_after(&[applied, gone]), 10);
+    assert_eq!(length_after(&[applied, died]), 10);
+}
+
+#[test]
+fn leaving_combat_shortens_only_what_the_local_player_cast_before() {
+    let def = cast_bar(
+        "cooldown",
+        90.0,
+        r#"modifiers = [{ adjust_duration_secs = -60.0, trigger = { type = "combat_end" } }]"#,
+    );
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let ts = now();
+    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let cast = |caster, secs| ability_activated_signal_with_source(99999, caster, caster, s(secs));
+    // Reported once the grace period is over, with the time of the exit
+    let left = |secs| Signal::CombatEnded {
+        timestamp: s(secs),
+        end_time: s(secs),
+        fight_id: 1,
+        success: false,
+    };
+    tracker.handle_batch(&[cast(1, 0)], &idle());
+    tracker.handle_batch(&[cast(2, 0)], &idle());
+    tracker.handle_batch(&[left(10)], &idle());
+    assert_eq!(expires_at(&tracker, 1), s(30));
+    assert_eq!(expires_at(&tracker, 2), s(90));
+
+    tracker.handle_batch(&[cast(1, 101)], &idle());
+    tracker.handle_batch(&[left(100)], &idle());
+    assert_eq!(expires_at(&tracker, 1), s(191), "cast after the exit");
 }
 
 #[test]

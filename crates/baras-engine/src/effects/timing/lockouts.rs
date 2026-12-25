@@ -3,17 +3,25 @@ use std::collections::HashMap;
 use crate::effects::{DefId, EffectKey};
 use crate::game_time::GameTime;
 
-/// When a start, or a modifier by its place in the list, last fired. Not on the running effect: it has to outlast it
+/// Modifiers and alerts by their place in the list
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Part {
+    Start,
+    Modifier(usize),
+    Alert(usize),
+}
+
+/// When each part of an effect last fired. Not on the running effect: it has to outlast it
 #[derive(Debug, Default)]
 pub(in crate::effects) struct Lockouts {
-    last_fired: HashMap<(EffectKey, Option<usize>), GameTime>,
+    last_fired: HashMap<(EffectKey, Part), GameTime>,
 }
 
 impl Lockouts {
     /// False while locked out. `since` counts as a firing too
     pub(super) fn fire(
         &mut self,
-        what: (EffectKey, Option<usize>),
+        what: (EffectKey, Part),
         secs: Option<f32>,
         since: Option<GameTime>,
         at: GameTime,
@@ -31,9 +39,9 @@ impl Lockouts {
     pub(in crate::effects) fn renumber(&mut self, new_id: impl Fn(DefId) -> Option<DefId>) {
         self.last_fired = std::mem::take(&mut self.last_fired)
             .into_iter()
-            .filter_map(|((key, modifier), at)| {
+            .filter_map(|((key, part), at)| {
                 let def = new_id(key.def)?;
-                Some(((EffectKey { def, ..key }, modifier), at))
+                Some(((EffectKey { def, ..key }, part), at))
             })
             .collect();
     }

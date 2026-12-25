@@ -363,6 +363,15 @@ impl Trigger {
         }
     }
 
+    /// Its hits come with a stack count, for `EffectModifier::per_stack`
+    pub fn has_stacks(&self) -> bool {
+        match self {
+            Self::EffectApplied { .. } | Self::ChargesChanged { .. } | Self::SelfChargesChanged { .. } => true,
+            Self::AnyOf { conditions } => conditions.iter().any(Self::has_stacks),
+            _ => false,
+        }
+    }
+
     pub fn collect_timer_refs(&self, out: &mut HashSet<String>) {
         match self {
             Self::TimerExpires { timer_id } | Self::TimerStarted { timer_id } | Self::TimerCanceled { timer_id } => {

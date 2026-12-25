@@ -298,6 +298,12 @@ cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["ShieldSpecialist", "ShieldTech"]
+modifiers = [
+  { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
+    { type = "effect_applied", effects = [986266225082653, 1003974375244059] },
+    { type = "charges_changed", effects = [986266225082653, 1003974375244059], direction = "increased" },
+  ] }, conditions = [{ type = "talent", id = "mandalorian_iron" }] },
+]
 
 [[effect]]
 id = "oil_slick_cd"

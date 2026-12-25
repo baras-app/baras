@@ -1,5 +1,7 @@
+mod countdown;
+mod fired;
 mod running;
-mod texts;
+mod start;
 
-use texts::text_alert;
-pub(in crate::effects) use texts::{instant, on_apply};
+pub(in crate::effects) use countdown::CountdownCue;
+use fired::fired;

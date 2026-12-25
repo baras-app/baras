@@ -72,7 +72,8 @@ impl Place {
             ),
             Self::EffectModifier => matches!(
                 trigger,
-                T::AbilityCast { .. }
+                T::CombatEnd
+                    | T::AbilityCast { .. }
                     | T::EffectApplied { .. }
                     | T::EffectRemoved { .. }
                     | T::DamageTaken { .. }

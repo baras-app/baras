@@ -28,6 +28,7 @@ enum ModifierTriggerType {
     SelfChargesChanged,
     ResourceSpent,
     KillingBlow,
+    CombatEnd,
     AnyOf,
 }
 
@@ -46,6 +47,7 @@ impl ModifierTriggerType {
             Self::SelfChargesChanged => "Self Charges Changed",
             Self::ResourceSpent => "Resource Spent",
             Self::KillingBlow => "Killing Blow",
+            Self::CombatEnd => "Combat End",
             Self::AnyOf => "Any Of (OR)",
         }
     }
@@ -68,6 +70,7 @@ impl ModifierTriggerType {
             Self::SelfChargesChanged,
             Self::ResourceSpent,
             Self::KillingBlow,
+            Self::CombatEnd,
             Self::AnyOf,
         ]
     }
@@ -90,6 +93,7 @@ impl ModifierTriggerType {
             Trigger::SelfChargesChanged { .. } => Self::SelfChargesChanged,
             Trigger::ResourceSpent { .. } => Self::ResourceSpent,
             Trigger::KillingBlow => Self::KillingBlow,
+            Trigger::CombatEnd => Self::CombatEnd,
             Trigger::AnyOf { .. } => Self::AnyOf,
             _ => Self::AbilityCast,
         }
@@ -149,6 +153,7 @@ impl ModifierTriggerType {
             Self::SelfChargesChanged => Trigger::SelfChargesChanged { direction: None },
             Self::ResourceSpent => Trigger::ResourceSpent { per_amount: 0.0 },
             Self::KillingBlow => Trigger::KillingBlow,
+            Self::CombatEnd => Trigger::CombatEnd,
             Self::AnyOf => Trigger::AnyOf { conditions: vec![] },
         })
     }
@@ -226,6 +231,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                             mods.push(EffectModifier {
                                 trigger: ModifierTriggerType::DamageTaken.default_trigger(),
                                 adjust_duration_secs: 0.0,
+                                per_stack: false,
                                 requires_crit: false,
                                 refill_duration: false,
                                 retrigger_lockout_secs: None,
@@ -318,7 +324,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                                 (m.max_duration_secs, m.retrigger_lockout_secs) = (None, None);
                                 (m.icd_from_application, m.icd_affected_by_alacrity) = (false, false);
                             }
-                            m.trigger = t;
+                            set_trigger(&mut m, t);
                             on_update.call(m);
                         }
                     }
@@ -348,7 +354,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 SubSection { title: "Trigger",
                     {render_trigger_fields(trigger, EventHandler::new({
                         let modifier = modifier.clone();
-                        move |t: Trigger| update(&modifier, on_update, |m| m.trigger = Some(t))
+                        move |t: Trigger| update(&modifier, on_update, |m| set_trigger(m, Some(t)))
                     }))}
                     NumberField {
                         label: "Retrigger Lockout",
@@ -430,6 +436,16 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                             move |v: String| update(&modifier, on_update, |m| m.adjust_duration_secs = v.parse().unwrap_or(0.0))
                         },
                     }
+                    if !modifier.refill_duration && modifier.trigger.as_ref().is_some_and(Trigger::has_stacks) {
+                        CheckField { nested: true,
+                            label: "Per Stack",
+                            checked: modifier.per_stack,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.per_stack = v)
+                            },
+                        }
+                    }
                     if modifier.trigger.is_some() {
                         NumberField {
                             label: "Max Duration",
@@ -449,6 +465,11 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
             }
         }
     }
+}
+
+fn set_trigger(modifier: &mut EffectModifier, trigger: Option<Trigger>) {
+    modifier.per_stack &= trigger.as_ref().is_some_and(Trigger::has_stacks);
+    modifier.trigger = trigger;
 }
 
 fn update(modifier: &EffectModifier, on_update: EventHandler<EffectModifier>, edit: impl FnOnce(&mut EffectModifier)) {

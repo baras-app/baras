@@ -9,7 +9,7 @@ use crate::effects::{EffectDefinition, EffectKey};
 use crate::game_time::GameTime;
 
 use alacrity::AlacrityBuffTracker;
-use lockouts::Lockouts;
+use lockouts::{Lockouts, Part};
 
 /// What turns a definition's seconds into real ones
 #[derive(Debug, Default)]
@@ -28,7 +28,20 @@ impl Timing {
 
     /// False while the start's lockout runs
     pub(in crate::effects) fn may_start(&mut self, key: EffectKey, def: &EffectDefinition, at: GameTime) -> bool {
-        self.lockouts.fire((key, None), def.retrigger_lockout_secs, None, at)
+        self.lockouts
+            .fire((key, Part::Start), def.retrigger_lockout_secs, None, at)
+    }
+
+    /// False while the lockout of this alert, the effect's `nth`, runs
+    pub(in crate::effects) fn may_alert(
+        &mut self,
+        key: EffectKey,
+        nth: usize,
+        alert: &baras_types::EffectAlert,
+        at: GameTime,
+    ) -> bool {
+        self.lockouts
+            .fire((key, Part::Alert(nth)), alert.retrigger_lockout_secs, None, at)
     }
 
     /// False while the lockout of this modifier runs
@@ -43,7 +56,7 @@ impl Timing {
         let settings = &def.modifiers[modifier];
         let since = settings.icd_from_application.then_some(applied_at);
         let secs = self.modifier_lockout(settings, at);
-        self.lockouts.fire((key, Some(modifier)), secs, since, at)
+        self.lockouts.fire((key, Part::Modifier(modifier)), secs, since, at)
     }
 
     fn modifier_lockout(&self, modifier: &baras_types::EffectModifier, at: GameTime) -> Option<f32> {
@@ -60,20 +73,22 @@ impl Timing {
         })
     }
 
-    /// ((base_duration + modifiers without a trigger) / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
-    /// time; temporary alacrity buffs are evaluated against it, never `now`.
+    /// ((base_duration + modifiers without a trigger) / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the
+    /// triggering event's log time; temporary alacrity buffs are evaluated against it, never `now`. `buff_secs` are
+    /// `ActiveEffect::buff_secs`.
     pub(in crate::effects) fn duration(
         &self,
         def: &EffectDefinition,
         players: &Players,
         caster_id: i64,
         at: GameTime,
+        buff_secs: f32,
     ) -> Option<Duration> {
         def.duration_secs.map(|secs| {
             let base_secs = if def.is_duration_from_player {
                 secs
             } else {
-                players.build_of(caster_id).length_secs(secs, &def.modifiers)
+                (players.build_of(caster_id).length_secs(secs, &def.modifiers) + buff_secs).max(0.0)
             };
             let total_alacrity = self.total_alacrity(at);
             let adjusted = if def.is_affected_by_alacrity && total_alacrity > 0.0 {

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use toml::{Table, Value};
 
-use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_effect_definitions};
+use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, old_alerts, parse_effect_definitions};
 use crate::dsl::rules::refuse_bad_effects;
 use crate::dsl::{DslError, first_version};
 use crate::patch::{self, RESET_KEY};
@@ -245,8 +245,7 @@ impl UserEffects {
     fn migrate_v1(entries: Vec<Table>, bundled: &DefinitionSet) -> Self {
         let mut out = Self::default();
         for table in entries {
-            let upserted = Value::Table(table.clone())
-                .try_into::<EffectDefinition>()
+            let upserted = merge(&table, None)
                 .map_err(DslError::from)
                 .and_then(|def| out.upsert(&def, bundled.get(&def.id)));
             match upserted {
@@ -338,13 +337,23 @@ const MERGED: [(&str, &str); 3] = [
 ];
 
 /// Republic effects of version 2 that share an entry with their Imperial mirror since
-const MIRRORED: [(&str, &str); 6] = [
+const MIRRORED: [(&str, &str); 16] = [
     ("plasmatize", "scorch"),
     ("gut", "retractable_blade"),
     ("reactive_shield_cd", "energy_shield_cd"),
     ("reactive_shield_buff", "energy_shield_buff"),
     ("adrenaline_rush_cd", "kolto_overload_cd"),
     ("adrenaline_rush_buff", "kolto_overload_buff"),
+    ("weaken_mind", "affliction"),
+    ("weaken_mind_tk", "affliction_lightning"),
+    ("sever_force", "creeping_terror"),
+    ("force_breach", "discharge"),
+    ("rejuvenate", "resurgence"),
+    ("force_armor", "static_barrier"),
+    ("resilience_cd", "force_shroud_cd"),
+    ("resilience_buff", "force_shroud_buff"),
+    ("battle_readiness_cd", "overcharge_saber_cd"),
+    ("battle_readiness_buff", "overcharge_saber_buff"),
 ];
 
 /// What the entries of an old file change. An id only we have now is taken as it is
@@ -566,7 +575,9 @@ fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
 
 fn merge(entry: &Table, bundled: Option<&EffectDefinition>) -> Result<EffectDefinition, toml::de::Error> {
     let base = bundled.and_then(to_table).unwrap_or_default();
-    let mut effect: EffectDefinition = Value::Table(patch::merge(entry, base)).try_into()?;
+    let mut changes = entry.clone();
+    old_alerts::upgrade(&mut changes, bundled.is_some_and(|b| b.is_alert))?;
+    let mut effect: EffectDefinition = Value::Table(patch::merge(&changes, base)).try_into()?;
     effect.is_duration_from_player = bundled.is_some() && entry.contains_key("duration_secs");
     Ok(effect)
 }

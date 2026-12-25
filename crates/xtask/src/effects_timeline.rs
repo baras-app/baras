@@ -230,7 +230,9 @@ fn print_coverage(defs: &DefinitionSet, counts: &BTreeMap<String, Counts>) {
         ("dot_tracker", |d| d.displays_on(baras_types::DisplayTarget::DotTracker)),
         ("modifiers", |d| !d.modifiers.is_empty()),
         ("refreshed_on_modify", |d| d.is_refreshed_on_modify),
-        ("alert_on_apply", |d| d.alert_on == baras_types::AlertTrigger::OnApply),
+        ("alert_on_start", |d| {
+            d.alerts.iter().any(|a| a.on == baras_types::AlertMoment::Start)
+        }),
     ];
 
     eprintln!(

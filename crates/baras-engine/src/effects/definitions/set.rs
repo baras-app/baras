@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use baras_types::{AbilitySelector, EffectSelector};
+use baras_types::{AbilitySelector, Condition, EffectSelector};
 
 use super::user_overrides::FILE_NAME as USER_FILE;
 use super::{DefId, EffectDefinition, LoadedEffect, parse_effect_definitions};
@@ -44,6 +44,9 @@ pub struct DefinitionSet {
     aoe_refresh_ability_ids: HashSet<u64>,
     aoe_refresh_ability_names: HashSet<String>,
     has_modifiers: bool,
+    /// Game effects that conditions ask about, disabled definitions included: one switched on in a fight knows them
+    asked_ids: HashSet<u64>,
+    asked_names: Vec<String>,
 }
 
 impl DefinitionSet {
@@ -117,6 +120,8 @@ impl DefinitionSet {
         let (mut effects, mut abilities, mut refresh) = (Index::default(), Index::default(), Index::default());
         self.aoe_refresh_ability_ids.clear();
         self.aoe_refresh_ability_names.clear();
+        self.asked_ids.clear();
+        self.asked_names.clear();
 
         for (i, def) in self.defs.iter().enumerate() {
             let id = DefId(i as u32);
@@ -138,6 +143,17 @@ impl DefinitionSet {
                         AbilitySelector::Id(ability_id) => self.aoe_refresh_ability_ids.insert(*ability_id),
                         AbilitySelector::Name(name) => self.aoe_refresh_ability_names.insert(name.to_lowercase()),
                     };
+                }
+            }
+            let conditions = (def.conditions.iter())
+                .chain(def.modifiers.iter().flat_map(|modifier| &modifier.conditions))
+                .chain(def.alerts.iter().flat_map(|alert| &alert.conditions));
+            for selector in conditions.flat_map(Condition::effect_selectors) {
+                match selector {
+                    EffectSelector::Id(effect_id) => {
+                        self.asked_ids.insert(*effect_id);
+                    }
+                    EffectSelector::Name(name) => self.asked_names.push(name.clone()),
                 }
             }
         }
@@ -198,6 +214,10 @@ impl DefinitionSet {
         ability_name: Option<&str>,
     ) -> Vec<(DefId, &LoadedEffect)> {
         self.lookup(&self.refresh, ability_id, ability_name)
+    }
+
+    pub(crate) fn asks_about(&self, effect_id: u64, effect_name: &str) -> bool {
+        self.asked_ids.contains(&effect_id) || self.asked_names.iter().any(|n| n.eq_ignore_ascii_case(effect_name))
     }
 
     /// Else the per-batch modifier pass is skipped

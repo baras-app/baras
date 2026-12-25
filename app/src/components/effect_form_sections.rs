@@ -5,7 +5,6 @@ use super::effect_editor::slug_id;
 use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::effect_icon_id;
 use crate::components::ability_icon::use_icon_url;
-use crate::components::alert_sound_card::{AlertSound, AlertSoundCard};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
     CheckField, Field, Help, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
@@ -15,7 +14,6 @@ use crate::types::{DisplayTarget, EffectListItem};
 use crate::utils::{color_to_hex, parse_hex_color};
 
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay. Defaults to effect name. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
-const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Leave blank for no alert. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
 
 fn on_effects_overlay(targets: &[DisplayTarget]) -> bool {
     targets.iter().any(|t| {
@@ -338,36 +336,6 @@ pub(super) fn DurationCard(
                     on_change: move |v| draft.write().track_outside_combat = v,
                 }
             }
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Alert & Sound
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[component]
-pub(super) fn AlertCard(mut draft: Signal<EffectListItem>) -> Element {
-    let d = draft.read().clone();
-    rsx! {
-        AlertSoundCard {
-            value: AlertSound {
-                is_alert: d.is_alert,
-                alert_text: d.alert_text,
-                alert_on: d.alert_on,
-                alert_countdown_secs: d.alert_countdown_secs,
-                audio: d.audio,
-            },
-            noun: "Effect",
-            text_help: ALERT_TEXT_HELP,
-            text_placeholder: "(none)",
-            on_change: move |a: AlertSound| {
-                let mut d = draft.write();
-                d.alert_text = a.alert_text;
-                d.alert_on = a.alert_on;
-                d.alert_countdown_secs = a.alert_countdown_secs;
-                d.audio = a.audio;
-            },
         }
     }
 }

@@ -1,15 +1,16 @@
-use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTarget};
+use baras_types::preview::{OverlayPreviewRequest, PreviewTarget};
 use dioxus::prelude::*;
 
+use super::effect_alerts::{AlertsCard, preview_sound, preview_text};
 use super::effect_editor::effect_origin;
-use super::effect_form_sections::{AlertCard, BasicsCard, DefinitionCard, DisplayCard, DurationCard};
+use super::effect_form_sections::{BasicsCard, DefinitionCard, DisplayCard, DurationCard};
 use super::effect_form_trigger::{RefreshCard, TriggerCard};
 use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
-use crate::components::editor_common::{ItemActions, PreviewButton, preview_audio, use_item_draft};
+use crate::components::editor_common::{ItemActions, PreviewButton, use_item_draft};
 use crate::components::editor_drawer::EditorDrawer;
 use crate::components::mirror_names::on_side;
-use crate::types::{AlertTrigger, DisplayTarget, EffectListItem};
+use crate::types::{DisplayTarget, EffectListItem};
 
 #[component]
 pub(crate) fn EffectEditForm(
@@ -46,7 +47,7 @@ pub(crate) fn EffectEditForm(
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
             DisplayCard { draft, is_republic }
-            AlertCard { draft }
+            AlertsCard { draft, is_republic, kit: kit.clone() }
             BasicsCard { draft, is_republic }
             details { class: "kit-advanced", open: is_draft,
                 summary { class: "collapsible-summary", "Advanced" }
@@ -122,21 +123,15 @@ fn preview_request(effect: &EffectListItem, is_republic: bool) -> OverlayPreview
             DisplayTarget::EffectsOverlay | DisplayTarget::None => None,
         }));
     }
-    if effect.alert_text.is_some() && (effect.is_alert || effect.alert_on != AlertTrigger::None) {
+    let name = effect.name_for(is_republic);
+    let (alert_text, alert_timing) = preview_text(effect, name);
+    if alert_text.is_some() {
         targets.push(PreviewTarget::Alerts);
     }
     OverlayPreviewRequest {
-        text: effect
-            .display_text
-            .clone()
-            .unwrap_or_else(|| effect.name_for(is_republic).to_string()),
-        alert_text: effect.alert_text.clone(),
-        alert_timing: match effect.alert_on {
-            _ if effect.is_alert => PreviewAlertTiming::Start,
-            AlertTrigger::OnExpire => PreviewAlertTiming::Expire,
-            AlertTrigger::Countdown => PreviewAlertTiming::Countdown(effect.alert_countdown_secs.unwrap_or(0.0)),
-            _ => PreviewAlertTiming::Start,
-        },
+        text: effect.display_text.clone().unwrap_or_else(|| name.to_string()),
+        alert_text,
+        alert_timing,
         duration_secs: effect.duration_secs.unwrap_or(0.0),
         color: effect.color.unwrap_or([128, 128, 128, 255]),
         icon_ability_id: effect_icon_id(effect.icon_ability_id, &effect.trigger).map(|id| on_side(id, is_republic)),
@@ -148,6 +143,6 @@ fn preview_request(effect: &EffectListItem, is_republic: bool) -> OverlayPreview
         stack_priority: effect.stack_priority,
         stacks: Some(effect.default_charges.unwrap_or(1)),
         targets,
-        audio: preview_audio(&effect.audio, effect.is_alert),
+        audio: preview_sound(effect),
     }
 }

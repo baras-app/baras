@@ -3,10 +3,33 @@
 use serde::{Deserialize, Serialize};
 
 use super::counter::ComparisonOp;
-use crate::Discipline;
+use crate::serde_defaults::is_false;
+use crate::{Discipline, EffectSelector};
 
 fn default_gte() -> ComparisonOp {
     ComparisonOp::Gte
+}
+
+/// Whose effects a condition reads. The player is the caster of the effect on a modifier, else the local player
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum EffectHolder {
+    #[default]
+    Player,
+    /// Whom that player has targeted right now
+    Target,
+}
+
+impl EffectHolder {
+    pub const ALL: [Self; 2] = [Self::Player, Self::Target];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Player => "Player",
+            Self::Target => "Target",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -54,6 +77,28 @@ pub enum Condition {
     Gear { id: String },
     /// The local player's. False while it is unknown
     Discipline { disciplines: Vec<Discipline> },
+    /// The game effect is on, or was removed at this very moment
+    EffectActive {
+        /// Any match = true
+        effects: Vec<EffectSelector>,
+        #[serde(default)]
+        on: EffectHolder,
+        /// Only those the player cast
+        #[serde(default, skip_serializing_if = "is_false")]
+        only_mine: bool,
+    },
+    /// 0 when it is not on
+    EffectStacks {
+        /// The one with the most stacks counts
+        effects: Vec<EffectSelector>,
+        #[serde(default)]
+        on: EffectHolder,
+        #[serde(default, skip_serializing_if = "is_false")]
+        only_mine: bool,
+        #[serde(default = "default_gte")]
+        operator: ComparisonOp,
+        value: u32,
+    },
 
     // ─── Composition ────────────────────────────────────────────────────────
     /// AND
@@ -76,6 +121,8 @@ impl Condition {
             Self::Talent { .. } => "Talent",
             Self::Gear { .. } => "Gear",
             Self::Discipline { .. } => "Discipline",
+            Self::EffectActive { .. } => "Effect Active",
+            Self::EffectStacks { .. } => "Effect Stacks",
             Self::AllOf { .. } => "All Of (AND)",
             Self::AnyOf { .. } => "Any Of (OR)",
             Self::Not { .. } => "Not",
@@ -93,6 +140,8 @@ impl Condition {
             Self::Talent { .. } => "talent",
             Self::Gear { .. } => "gear",
             Self::Discipline { .. } => "discipline",
+            Self::EffectActive { .. } => "effect_active",
+            Self::EffectStacks { .. } => "effect_stacks",
             Self::AllOf { .. } => "all_of",
             Self::AnyOf { .. } => "any_of",
             Self::Not { .. } => "not",
@@ -108,6 +157,33 @@ impl Condition {
             Self::Not { condition } => condition.uses_timer_time_remaining(),
             _ => false,
         }
+    }
+
+    /// Those inside `all_of`, `any_of` and `not`, or itself
+    fn leaves(&self) -> Vec<&Self> {
+        match self {
+            Self::AllOf { conditions } | Self::AnyOf { conditions } => {
+                conditions.iter().flat_map(Self::leaves).collect()
+            }
+            Self::Not { condition } => condition.leaves(),
+            _ => vec![self],
+        }
+    }
+
+    /// Its answer changes with what the log says, not only with the build
+    pub fn reads_effects(&self) -> bool {
+        (self.leaves().iter()).any(|c| matches!(c, Self::EffectActive { .. } | Self::EffectStacks { .. }))
+    }
+
+    /// Every game effect it asks about
+    pub fn effect_selectors(&self) -> Vec<&EffectSelector> {
+        (self.leaves().into_iter())
+            .filter_map(|c| match c {
+                Self::EffectActive { effects, .. } | Self::EffectStacks { effects, .. } => Some(effects),
+                _ => None,
+            })
+            .flatten()
+            .collect()
     }
 
     pub fn entity_names(&self) -> Vec<&str> {

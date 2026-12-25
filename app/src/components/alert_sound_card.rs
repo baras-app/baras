@@ -5,7 +5,7 @@ use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TextField};
 use crate::types::{AlertTrigger, AudioConfig};
 
-/// The alert and sound fields effects and timers share
+/// The alert and sound fields of a timer
 #[derive(Clone, PartialEq)]
 pub struct AlertSound {
     pub is_alert: bool,
@@ -18,22 +18,20 @@ pub struct AlertSound {
 /// Marker after a field's label, from the field names it covers (a timer's preference marker)
 pub type MarkFn = Callback<&'static [&'static str], Option<Element>>;
 
-/// `noun` is "Effect" or "Timer"
 #[component]
 pub fn AlertSoundCard(
     value: AlertSound,
     on_change: EventHandler<AlertSound>,
-    noun: &'static str,
     text_help: &'static str,
     text_placeholder: &'static str,
     #[props(default)] marks: Option<MarkFn>,
 ) -> Element {
     let mark = move |fields: &'static [&'static str]| marks.and_then(|m| m.call(fields));
-    let label = move |t: AlertTrigger| match t {
-        AlertTrigger::None => "None".to_string(),
-        AlertTrigger::OnApply => format!("{noun} Start"),
-        AlertTrigger::OnExpire => format!("{noun} End"),
-        AlertTrigger::Countdown => "Countdown".to_string(),
+    let label = |t: AlertTrigger| match t {
+        AlertTrigger::None => "None",
+        AlertTrigger::OnApply => "Timer Start",
+        AlertTrigger::OnExpire => "Timer End",
+        AlertTrigger::Countdown => "Countdown",
     };
     let v = value.clone();
     // Each edit writes the whole value back

@@ -34,7 +34,7 @@ impl EffectTracker {
                 let since_refresh_ms = (timestamp - effect.last_refreshed_at).num_milliseconds();
                 // One instance per caster that moved on: its old target losing it is not its end
                 if since_refresh_ms > 1000 && effect.target_entity_id == target.id {
-                    effect.confirm_removed();
+                    effect.confirm_removed(timestamp);
                 }
             }
         }
@@ -65,6 +65,7 @@ impl EffectTracker {
         self.pending = PendingRefreshes::default();
         self.timing.buffs.clear();
         self.timing.lockouts.clear();
+        self.players.game_effects.clear();
 
         for effect in self.active_effects.values_mut() {
             effect.discard();

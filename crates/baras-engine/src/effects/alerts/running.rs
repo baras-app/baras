@@ -1,7 +1,61 @@
-use super::text_alert;
+use baras_types::{AlertMoment, EffectAlert};
+
+use super::countdown::is_near;
+use super::fired;
 use crate::cue::{Cue, FiredAlert};
-use crate::effects::{ActiveEffect, AlertTrigger, EffectDefinition, EffectTracker};
+use crate::effects::{ActiveEffect, EffectDefinition, EffectTracker};
 use crate::game_time::GameTime;
+
+/// Durations are estimates: the game removing an effect this close to its end did not cut it short
+const EARLY_SECS: f32 = 1.0;
+
+/// What became of an effect since the last sweep
+struct Changes {
+    is_over: bool,
+    ended: bool,
+    is_ready: bool,
+    ended_early: bool,
+    refreshed: bool,
+    /// 0 once it is over
+    stacks: u8,
+    stacks_before: u8,
+}
+
+impl Changes {
+    fn take(effect: &mut ActiveEffect, def: &EffectDefinition, now: GameTime) -> Self {
+        let base_left = |at| effect.remaining_base_secs(def, at);
+        let is_over = effect.is_removed() || base_left(now).is_some_and(|left| left <= 0.0);
+        let ended = is_over && !effect.on_end_alert_fired;
+        let left = base_left(effect.removed_at.unwrap_or(now));
+        let was_reset = effect.is_removed() && effect.removed_at.is_none();
+        let stacks = if is_over { 0 } else { effect.stacks };
+        let stacks_seen = std::mem::replace(&mut effect.stacks_seen, stacks);
+
+        effect.on_end_alert_fired |= ended;
+        Self {
+            is_over,
+            ended,
+            is_ready: ended && (was_reset || left.is_some_and(|left| left <= EARLY_SECS)),
+            ended_early: ended && effect.is_removed() && left.is_some_and(|left| left > EARLY_SECS),
+            refreshed: std::mem::take(&mut effect.is_refreshed) && !is_over,
+            stacks,
+            // A discarded effect says nothing more
+            stacks_before: if is_over && !ended { 0 } else { stacks_seen },
+        }
+    }
+
+    fn include(&self, alert: &EffectAlert) -> bool {
+        match alert.on {
+            AlertMoment::Start | AlertMoment::Countdown => false,
+            AlertMoment::End => self.ended,
+            AlertMoment::Ready => self.is_ready,
+            AlertMoment::EndedEarly => self.ended_early,
+            AlertMoment::Refreshed => self.refreshed,
+            AlertMoment::StacksReach => alert.stacks.is_some_and(|n| self.stacks_before < n && self.stacks >= n),
+            AlertMoment::StacksBelow => alert.stacks.is_some_and(|n| self.stacks_before >= n && self.stacks < n),
+        }
+    }
+}
 
 impl EffectTracker {
     /// Everything due since the last call. Asking changes no effect: cues are made on ticks and log lines
@@ -10,92 +64,50 @@ impl EffectTracker {
     }
 
     /// The one place effects speak, but for their start. Only on ticks: a later line with the same timestamp may
-    /// still refresh the effect
+    /// still change the effect
     pub(in crate::effects) fn alert_running_effects(&mut self, now: GameTime) {
         for (key, effect) in self.active_effects.iter_mut() {
             let def = self.definitions.def(key.def);
-            self.cues.extend(ended(def, effect, now));
-            // One removed by hand says nothing more
-            if effect.is_removed() {
-                continue;
-            }
-            self.cues.extend(countdown_text(def, effect, now));
+            let changes = Changes::take(effect, def, now);
+            for (nth, alert) in def.live_alerts.iter().enumerate() {
+                let mut may_speak = || {
+                    self.players.local_build().meets_all(&alert.conditions)
+                        && self.timing.may_alert(*key, nth, alert, now)
+                };
+                let say = |effect: &ActiveEffect| {
+                    let (names, stacks) = (effect.log_names(), effect.stacks);
+                    fired(def, alert, effect.is_republic, names, stacks, &effect.display_text, now)
+                };
+                if alert.on != AlertMoment::Countdown {
+                    if changes.include(alert) && may_speak() {
+                        self.cues.push_nth(nth, say(effect));
+                    }
+                    continue;
+                }
 
-            if !def.audio.enabled {
-                continue;
-            }
-            let remaining_base = effect.remaining_base_secs(def, now).unwrap_or(0.0);
-            if let Some(seconds) = effect.cue.countdown_due(def.audio.countdown_start, remaining_base) {
-                let voice = def.audio.countdown_voice.clone();
-                self.cues
-                    .count(def.id.clone(), seconds, voice.unwrap_or_else(|| "Amy".to_string()), now);
-            }
-            if effect.cue.offset_due(def.audio.offset, remaining_base) {
-                self.cues.push(FiredAlert {
-                    color: Some(def.effective_color()),
-                    icon_ability_id: Some(effect.icon_ability_id(def)),
-                    ..sound_only(def, effect, now)
-                });
+                let left = effect.remaining_base_secs(def, now);
+                let Some(left) = left.filter(|left| !changes.is_over && is_near(alert, *left)) else {
+                    continue;
+                };
+                if effect.cue.len() <= nth {
+                    effect.cue.resize(nth + 1, Default::default());
+                }
+                let Some(due) = effect.cue[nth].due(alert, left, may_speak) else {
+                    continue;
+                };
+                if let (Some(seconds), Some(voice)) = (due.number, &alert.countdown_voice) {
+                    self.cues.count(def.id.clone(), seconds, voice.clone(), now);
+                }
+                // Its text comes again every tick, under the same id
+                if due.sound || due.text {
+                    let alert = FiredAlert {
+                        audio_enabled: due.sound,
+                        remaining_secs: Some(left),
+                        ..say(effect)
+                    };
+                    self.cues.push_nth(nth, alert);
+                }
             }
         }
     }
-}
-
-fn sound_only(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> FiredAlert {
-    FiredAlert {
-        alert_text_enabled: false,
-        audio_enabled: true,
-        audio_file: def.audio.file.clone(),
-        ..text_alert(def, effect.is_republic, effect.display_text.clone(), now)
-    }
-}
-
-/// Text and sound of any end but a silent discard, once. A no-duration effect only ends when removed
-fn ended(def: &EffectDefinition, effect: &mut ActiveEffect, now: GameTime) -> Option<FiredAlert> {
-    let base_ended = effect.remaining_base_secs(def, now).is_some_and(|left| left <= 0.0);
-    if effect.on_end_alert_fired || !(base_ended || effect.is_removed()) {
-        return None;
-    }
-    effect.on_end_alert_fired = true;
-    let play_audio = def.audio.enabled && !effect.cue.sound_fired && def.audio.offset == 0;
-    effect.cue.sound_fired |= play_audio;
-    match &def.alert_text {
-        Some(text) if def.alert_on == AlertTrigger::OnExpire => Some(FiredAlert {
-            audio_enabled: play_audio,
-            audio_file: def.audio.file.clone(),
-            ..text_alert(
-                def,
-                effect.is_republic,
-                effect.log_names().format(text, effect.stacks),
-                now,
-            )
-        }),
-        _ => play_audio.then(|| sound_only(def, effect, now)),
-    }
-}
-
-/// Comes again every tick; the alerts overlay dedupes by id and suppresses at zero. Cooldowns count down the BASE
-/// cooldown, not the ready-state tail.
-fn countdown_text(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> Option<FiredAlert> {
-    if def.alert_on != AlertTrigger::Countdown || !effect.is_displayed() {
-        return None;
-    }
-    let window = def.alert_countdown_secs?;
-    let remaining_base = effect.remaining_base_secs(def, now)?;
-    if remaining_base <= 0.0 || remaining_base > window {
-        return None;
-    }
-    let text = def
-        .alert_text
-        .as_deref()
-        .unwrap_or_else(|| def.name_for(effect.is_republic));
-    Some(FiredAlert {
-        remaining_secs: Some(remaining_base),
-        ..text_alert(
-            def,
-            effect.is_republic,
-            effect.log_names().format(text, effect.stacks),
-            now,
-        )
-    })
 }

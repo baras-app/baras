@@ -54,6 +54,19 @@ static ALERT_ON: Shape = Shape::Word {
     values: &["none", "on_apply", "on_expire", "countdown"],
     old: &[],
 };
+static ALERT_MOMENT: Shape = Shape::Word {
+    values: &[
+        "start",
+        "end",
+        "countdown",
+        "ready",
+        "refreshed",
+        "ended_early",
+        "stacks_reach",
+        "stacks_below",
+    ],
+    old: &[],
+};
 static TIMER_DISPLAY: Shape = Shape::Word {
     values: &["timers_a", "timers_b", "none"],
     old: &[("ability_queue", "none")],
@@ -259,6 +272,10 @@ static TRIGGER: Shape = Shape::Tagged(&[
 ]);
 static TRIGGERS: Shape = Shape::List(&TRIGGER);
 
+static EFFECT_HOLDER: Shape = Shape::Word {
+    values: &["player", "target"],
+    old: &[],
+};
 static CONDITION: Shape = Shape::Tagged(&[
     ("phase_active", &[f("phase_ids", &LEAF)]),
     (
@@ -282,6 +299,20 @@ static CONDITION: Shape = Shape::Tagged(&[
     ("talent", &[f("id", &LEAF)]),
     ("gear", &[f("id", &LEAF)]),
     ("discipline", &[f("disciplines", &DISCIPLINES)]),
+    (
+        "effect_active",
+        &[f("effects", &LEAF), f("on", &EFFECT_HOLDER), f("only_mine", &LEAF)],
+    ),
+    (
+        "effect_stacks",
+        &[
+            f("effects", &LEAF),
+            f("on", &EFFECT_HOLDER),
+            f("only_mine", &LEAF),
+            f("operator", &OPERATOR),
+            f("value", &LEAF),
+        ],
+    ),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
     ("not", &[f("condition", &CONDITION)]),
@@ -556,6 +587,7 @@ pub(super) static ENCOUNTER_FILE: Shape = Shape::Table(&[f("version", &LEAF), f(
 static MODIFIER: Shape = Shape::Table(&[
     f("trigger", &TRIGGER),
     f("adjust_duration_secs", &LEAF),
+    f("per_stack", &LEAF),
     f("requires_crit", &LEAF),
     f("refill_duration", &LEAF),
     f("retrigger_lockout_secs", &LEAF).formerly("icd_secs"),
@@ -566,6 +598,27 @@ static MODIFIER: Shape = Shape::Table(&[
     f("conditions", &CONDITIONS),
 ]);
 static MODIFIERS: Shape = Shape::List(&MODIFIER);
+
+static EFFECT_ALERT: Shape = Shape::Table(&[
+    f("on", &ALERT_MOMENT),
+    f("text", &LEAF),
+    f("stacks", &LEAF),
+    f("secs", &LEAF),
+    f("sound", &LEAF),
+    f("countdown_voice", &LEAF),
+    f("conditions", &CONDITIONS),
+    f("retrigger_lockout_secs", &LEAF),
+]);
+static EFFECT_ALERTS: Shape = Shape::List(&EFFECT_ALERT);
+
+static EFFECT_AUDIO: Shape = Shape::Table(&[
+    f("enabled", &LEAF),
+    f("file", &LEAF).deprecated("use `sound` in `alerts`"),
+    f("offset", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("countdown_start", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("countdown_voice", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("alert_text", &LEAF).unread(),
+]);
 
 static EFFECTS: Shape = Shape::Items(
     "",
@@ -611,10 +664,11 @@ static EFFECTS: Shape = Shape::Items(
         f("on_apply_trigger_timer", &LEAF).unread(),
         f("on_expire_trigger_timer", &LEAF).unread(),
         f("is_alert", &LEAF),
-        f("alert_text", &LEAF),
-        f("alert_on", &ALERT_ON),
-        f("alert_countdown_secs", &LEAF),
-        f("audio", &AUDIO),
+        f("alerts", &EFFECT_ALERTS),
+        f("alert_text", &LEAF).deprecated("use `alerts`"),
+        f("alert_on", &ALERT_ON).deprecated("use `alerts`"),
+        f("alert_countdown_secs", &LEAF).deprecated("use `alerts`"),
+        f("audio", &EFFECT_AUDIO),
         f("modifiers", &MODIFIERS),
         f("reset", &LEAF),
     ],

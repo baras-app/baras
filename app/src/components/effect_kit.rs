@@ -56,6 +56,7 @@ impl KitBuild {
         Build {
             discipline: self.discipline,
             picks: self.tree.is_some().then_some(&self.picked),
+            running: None,
         }
     }
 
@@ -122,7 +123,7 @@ impl KitBuild {
 
     /// Its talent or gear is not picked
     pub fn is_locked(&self, effect: &EffectListItem) -> bool {
-        self.tree.is_some() && !self.build().meets_all(&effect.conditions)
+        self.tree.is_some() && !self.build().may_meet_all(&effect.conditions)
     }
 
     pub fn length_secs(&self, effect: &EffectListItem) -> Option<f32> {
@@ -182,7 +183,7 @@ impl KitBuild {
         let build = self.build();
         let ids: Vec<&str> = (effect.modifiers.iter())
             .filter(|m| m.trigger.is_some() || !effect.is_duration_from_player)
-            .filter(|m| build.meets_all(&m.conditions))
+            .filter(|m| build.may_meet_all(&m.conditions))
             .flat_map(|m| pick_ids(&m.conditions))
             .filter(|id| self.is_picked(id))
             .collect();
@@ -194,7 +195,9 @@ impl KitBuild {
         let Some(base) = effect.duration_secs else {
             return Vec::new();
         };
-        let flat: Vec<_> = effect.modifiers.iter().filter(|m| m.trigger.is_none()).collect();
+        let flat: Vec<_> = (effect.modifiers.iter())
+            .filter(|m| m.trigger.is_none() && !m.reads_effects())
+            .collect();
         if flat.is_empty() {
             return Vec::new();
         }
@@ -212,8 +215,12 @@ impl KitBuild {
         let lengths_of = |discipline: Option<Discipline>| -> Vec<f32> {
             (picks.iter())
                 .map(|picks| {
-                    let picks = Some(picks);
-                    Build { discipline, picks }.length_secs(base, &effect.modifiers)
+                    let build = Build {
+                        discipline,
+                        picks: Some(picks),
+                        running: None,
+                    };
+                    build.length_secs(base, &effect.modifiers)
                 })
                 .collect()
         };

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AbilitySelector, AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectModifier,
+    AbilitySelector, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectModifier,
     EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
 };
 
@@ -186,19 +186,12 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_alert: bool,
 
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alert_text: Option<String>,
+    /// With `is_alert` all of them fire with the trigger
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alerts: Vec<EffectAlert>,
 
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_alert_trigger_none")]
-    pub alert_on: AlertTrigger,
-
-    /// With `alert_on == Countdown`: trailing window in seconds (0..10) the live alert shows
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alert_countdown_secs: Option<f32>,
-
-    // ─── Audio ─────────────────────────────────────────────────────────────────
-    #[serde(default, skip_serializing_if = "AudioConfig::is_default")]
-    pub audio: AudioConfig,
+    #[serde(default, skip_serializing_if = "EffectAudio::is_default")]
+    pub audio: EffectAudio,
 
     // ─── Modifiers ────────────────────────────────────────────────────────────
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

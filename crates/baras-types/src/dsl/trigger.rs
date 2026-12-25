@@ -15,7 +15,7 @@ pub enum Trigger {
     // ─── Combat State [TPC] ────────────────────────────────────────────────
     #[default]
     CombatStart,
-    /// Counters only
+    /// Counters, victory and effect modifiers only
     CombatEnd,
 
     // ─── Abilities & Effects [TPC] ─────────────────────────────────────────

@@ -31,6 +31,7 @@ impl EffectTracker {
             }
         }
 
+        self.players.game_effects.now = now;
         self.alert_running_effects(now);
         self.active_effects.retain(|_, effect| !effect.is_removed());
     }

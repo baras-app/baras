@@ -1,3 +1,5 @@
+use baras_types::Build;
+
 use crate::effects::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
 use crate::game_data::on_side;
 
@@ -22,6 +24,11 @@ impl EffectTracker {
         let Some(discipline) = self.players.local_discipline.as_ref() else {
             return Vec::new();
         };
+        // A buff that comes and goes must not make the placeholder blink
+        let build = Build {
+            running: None,
+            ..self.players.local_build()
+        };
         let mut defs: Vec<_> = self
             .definitions
             .enabled()
@@ -29,7 +36,7 @@ impl EffectTracker {
                 def.track_uptime
                     && def.displays_on(target)
                     && (def.disciplines.is_empty() || def.disciplines.contains(discipline))
-                    && self.players.local_build().meets_all(&def.conditions)
+                    && build.may_meet_all(&def.conditions)
                     && (!def.track_uptime_after_first || self.uptime_last_icons.contains_key(&def.id))
             })
             .collect();

@@ -20,13 +20,14 @@ use crate::game_data::Discipline;
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
 
+use modifiers::SeenCharges;
 use players::Players;
 use refresh::PendingRefreshes;
 use timing::Timing;
 
 pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, Lifecycle};
 pub use definitions::{
-    AbilitySelector, AlertTrigger, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION,
+    AbilitySelector, AlertMoment, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION,
     EffectDefinition, EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, UserEffects,
     UserEffectsError, eq_ignoring_toggles, parse_effect_definitions,
 };
@@ -57,7 +58,8 @@ pub struct EffectTracker {
 
     cues: CueQueue,
 
-    last_seen_charges: HashMap<(i64, i64), u8>,
+    /// By game effect and holder
+    last_seen_charges: HashMap<(i64, i64), SeenCharges>,
 
     /// Definition id -> icon ability id, kept after the effect ends so multi-effect definitions keep
     /// their placeholder on the variant the player last used.
@@ -134,10 +136,10 @@ impl EffectTracker {
                 if !def.enabled {
                     return None;
                 }
-                // An effect switched to OnExpire mid-flight must not fire an
-                // unexpected end alert for an instance that started without one
-                let was_on_expire = old_def.alert_on == AlertTrigger::OnExpire;
-                if def.alert_on == AlertTrigger::OnExpire && !was_on_expire {
+                // An end alert added mid-flight must not fire for an instance
+                // that started without one
+                let has_end = |def: &EffectDefinition| def.alerts.iter().any(|alert| alert.on.is_end());
+                if has_end(def) && !has_end(old_def) {
                     effect.on_end_alert_fired = true;
                 }
                 effect.set_display_template(def);

@@ -110,8 +110,12 @@ pub(crate) fn in_effect(effect: &EffectDefinition, index: usize) -> Vec<BadNumbe
     check.seconds(effect.duration_secs, &spot, "duration_secs");
     check.seconds(effect.cooldown_ready_secs, &spot, "cooldown_ready_secs");
     check.seconds(effect.show_at_secs, &spot, "show_at_secs");
-    check.seconds(effect.alert_countdown_secs, &spot, "alert_countdown_secs");
     check.seconds(effect.retrigger_lockout_secs, &spot, "retrigger_lockout_secs");
+    for (i, alert) in effect.alerts.iter().enumerate() {
+        let spot = spot.key("alerts").at(i);
+        check.seconds(alert.secs, &spot, "secs");
+        check.seconds(alert.retrigger_lockout_secs, &spot, "retrigger_lockout_secs");
+    }
     for (i, modifier) in effect.modifiers.iter().enumerate() {
         let spot = spot.key("modifiers").at(i);
         check.signed_seconds(modifier.adjust_duration_secs, &spot, "adjust_duration_secs");

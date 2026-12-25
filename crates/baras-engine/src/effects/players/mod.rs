@@ -1,5 +1,6 @@
 mod conditions;
 mod filters;
+mod game_effects;
 
 use std::collections::HashMap;
 
@@ -9,7 +10,9 @@ use crate::game_data::Discipline;
 use crate::log::EntityKind;
 use crate::signal::Party;
 
-/// Who logs, what everyone plays and whom they have targeted
+use game_effects::GameEffects;
+
+/// Who logs, what everyone plays, whom they have targeted and what is on them
 #[derive(Debug, Default)]
 pub(in crate::effects) struct Players {
     pub(in crate::effects) local_id: Option<i64>,
@@ -17,6 +20,7 @@ pub(in crate::effects) struct Players {
     pub(in crate::effects) disciplines: HashMap<i64, Discipline>,
     pub(in crate::effects) targets: HashMap<i64, Party>,
     pub(in crate::effects) talents: Talents,
+    pub(in crate::effects) game_effects: GameEffects,
 }
 
 impl Players {

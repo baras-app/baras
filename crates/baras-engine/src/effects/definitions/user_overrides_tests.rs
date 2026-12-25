@@ -50,6 +50,70 @@ fn toggle_and_reset_round_trip() {
 }
 
 #[test]
+fn one_old_alert_becomes_the_list() {
+    use baras_types::{AlertMoment, EffectAlert, SPEAK_TEXT};
+
+    let mut set = bundled();
+    let mut probe = set.get("probe").unwrap().clone();
+    let ours = EffectAlert::new(AlertMoment::StacksReach);
+    probe.alerts = vec![ours.clone()];
+    set.add_definitions(vec![probe.clone()], true);
+    let alert = |on, text: Option<&str>, secs, sound: Option<&str>| EffectAlert {
+        text: text.map(str::to_string),
+        secs,
+        sound: sound.map(str::to_string),
+        ..EffectAlert::new(on)
+    };
+    let changed = |fields: &str| {
+        let entry: Table = toml::from_str(&format!("id = \"probe\"\n{fields}")).unwrap();
+        let effect = merge(&entry, set.get("probe")).unwrap();
+        (effect.alerts, effect.audio.enabled)
+    };
+
+    assert_eq!(changed("alert_text = \"Mine\""), (vec![ours.clone()], false));
+    assert_eq!(changed("audio = { enabled = true }"), (vec![ours], true));
+    assert_eq!(
+        changed("alert_on = \"on_apply\"\nalert_text = \"Mine\""),
+        (vec![alert(AlertMoment::Start, Some("Mine"), None, None)], false)
+    );
+    assert_eq!(
+        changed("alert_on = \"on_expire\"\nalert_text = \"Mine\"\naudio = { enabled = true }"),
+        (
+            vec![alert(AlertMoment::End, Some("Mine"), None, Some(SPEAK_TEXT))],
+            true
+        )
+    );
+    let voiced = EffectAlert {
+        countdown_voice: Some("Jim".to_string()),
+        ..alert(AlertMoment::Countdown, None, Some(5.0), None)
+    };
+    let list = vec![
+        alert(AlertMoment::Countdown, Some("Soon"), Some(4.0), None),
+        alert(AlertMoment::Countdown, None, Some(3.0), Some("a.mp3")),
+        voiced,
+    ];
+    let old = r#"alert_on = "countdown"
+alert_text = "Soon"
+alert_countdown_secs = 4.0
+audio = { enabled = true, file = "a.mp3", offset = 3, countdown_start = 5, countdown_voice = "Jim" }
+"#;
+    assert_eq!(changed(old), (list.clone(), true));
+
+    // A whole effect, as a custom one, an import or a version 1 file has it
+    let whole = format!(
+        "[[effect]]\nid = \"own\"\nname = \"Own\"\ntrigger = {{ type = \"effect_applied\", effects = [1] }}\n{old}"
+    );
+    let own = parse_effect_definitions(&whole).unwrap().effects.remove(0);
+    assert_eq!((&own.alerts, own.audio.enabled), (&list, true));
+
+    // Saved, it holds only the list
+    let mut user = UserEffects::default();
+    user.upsert(&own, None).unwrap();
+    assert!(!user.entries[0].contains_key("alert_text"));
+    assert_eq!(user.resolve(&set)[0].alerts, list);
+}
+
+#[test]
 fn a_file_from_a_newer_version_is_refused_and_left_alone() {
     let dir = std::env::temp_dir().join(format!("baras-newer-effects-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

@@ -6,8 +6,8 @@ use std::time::Duration;
 use crate::game_time::GameTime;
 
 use super::{Lifecycle, LogNames};
-use crate::cue::CueState;
 use crate::effects::EffectDefinition;
+use crate::effects::alerts::CountdownCue;
 use crate::game_data::on_side;
 use crate::name::Name;
 use crate::signal::EntityRef;
@@ -41,10 +41,20 @@ pub struct ActiveEffect {
     pub stacks: u8,
 
     // ─── Alerts ─────────────────────────────────────────────────────────────
-    pub cue: CueState,
+    /// By alert, as far as a countdown needed one
+    pub(in crate::effects) cue: Vec<CountdownCue>,
     pub on_end_alert_fired: bool,
+    /// The game removed it. None for one a modifier ended
+    pub(in crate::effects) removed_at: Option<GameTime>,
+    /// Since the last sweep, as is the next one
+    pub(in crate::effects) is_refreshed: bool,
+    pub(in crate::effects) stacks_seen: u8,
+    /// Picked up late: the first count the log gives is no change
+    pub(in crate::effects) is_stack_count_assumed: bool,
 
     // ─── Modifier state ─────────────────────────────────────────────────────
+    /// What running game effects added to its length at the start. A refresh keeps it: they may be gone by then
+    pub(in crate::effects) buff_secs: f32,
     /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
     pub max_expires_at: Option<GameTime>,
 }
@@ -79,8 +89,13 @@ impl ActiveEffect {
             duration,
             lifecycle: Lifecycle::Live,
             stacks: 1,
-            cue: CueState::default(),
+            cue: Vec::new(),
             on_end_alert_fired: false,
+            removed_at: None,
+            is_refreshed: false,
+            stacks_seen: 0,
+            is_stack_count_assumed: false,
+            buff_secs: 0.0,
             max_expires_at: None,
         };
         effect.set_display_template(def);
@@ -94,10 +109,7 @@ impl ActiveEffect {
             self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
             self.duration = Some(d);
         }
-
-        self.lifecycle = Lifecycle::Live;
-        self.on_end_alert_fired = false;
-        self.cue = CueState::default();
+        self.runs_again();
     }
 
     /// Leaves `last_refreshed_at` alone so the stale-removal window that guards
@@ -105,10 +117,21 @@ impl ActiveEffect {
     pub(crate) fn refresh_duration(&mut self, event_timestamp: GameTime, duration: Duration) {
         self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64));
         self.duration = Some(duration);
+        self.runs_again();
+    }
 
+    fn runs_again(&mut self) {
         self.lifecycle = Lifecycle::Live;
         self.on_end_alert_fired = false;
-        self.cue = CueState::default();
+        self.cue.clear();
+        self.removed_at = None;
+        self.is_refreshed = true;
+    }
+
+    /// The refresh was a new start: it had ended, or was in its ready state
+    pub(in crate::effects) fn starts_anew(&mut self) {
+        self.is_refreshed = false;
+        self.stacks_seen = 0;
     }
 
     /// One instance per caster: the newest target holds it
@@ -127,6 +150,9 @@ impl ActiveEffect {
             self.display_text = self.log_names().format(template, stacks);
         }
         self.stacks = stacks;
+        if std::mem::take(&mut self.is_stack_count_assumed) {
+            self.stacks_seen = stacks;
+        }
     }
 
     pub fn stack_in_text(&self) -> bool {
@@ -174,24 +200,18 @@ impl ActiveEffect {
         }
         self.lifecycle = Lifecycle::Discarded {
             alert_fired: self.on_end_alert_fired,
-            audio_played: self.cue.sound_fired,
         };
         self.on_end_alert_fired = true;
-        self.cue.sound_fired = true;
     }
 
     /// Game `RemoveEffect`. Re-arms the end alert of an effect discarded earlier
     /// in the same batch, e.g. a death handled just before the removal line.
-    pub(crate) fn confirm_removed(&mut self) {
-        if let Lifecycle::Discarded {
-            alert_fired,
-            audio_played,
-        } = self.lifecycle
-        {
+    pub(crate) fn confirm_removed(&mut self, at: GameTime) {
+        if let Lifecycle::Discarded { alert_fired } = self.lifecycle {
             self.on_end_alert_fired = alert_fired;
-            self.cue.sound_fired = audio_played;
         }
         self.lifecycle = Lifecycle::Removed;
+        self.removed_at = Some(at);
     }
 
     pub fn is_removed(&self) -> bool {
@@ -223,6 +243,12 @@ impl ActiveEffect {
 
     pub fn is_active(&self, current_game_time: GameTime) -> bool {
         !self.is_removed() && !self.has_duration_expired(current_game_time)
+    }
+
+    /// As the player sees it: one removed and applied again at once never stopped
+    pub(in crate::effects) fn is_running(&self, def: &EffectDefinition, now: GameTime) -> bool {
+        !matches!(self.lifecycle, Lifecycle::Discarded { .. } | Lifecycle::TimerExpired)
+            && self.remaining_base_secs(def, now).is_none_or(|left| left > 0.0)
     }
 
     /// For `ignore_refreshes`: a trigger during the ready state is a fresh

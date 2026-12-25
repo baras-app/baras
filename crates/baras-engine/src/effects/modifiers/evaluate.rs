@@ -1,7 +1,14 @@
 use super::adjust::Proc;
-use super::matching;
+use super::matching::{ChargeSnapshot, Check, Holders};
 use crate::effects::{EffectKey, EffectTracker};
+use crate::game_time::GameTime;
 use crate::signal::Signal;
+
+#[derive(Debug, Clone, Copy)]
+pub(in crate::effects) struct SeenCharges {
+    count: u8,
+    applied_at: Option<GameTime>,
+}
 
 impl EffectTracker {
     pub(in crate::effects) fn evaluate_modifiers(&mut self, signals: &[Signal]) {
@@ -12,29 +19,46 @@ impl EffectTracker {
             if let Signal::EffectApplied {
                 effect_id,
                 target,
-                charges: Some(charges @ 1..),
+                charges,
+                timestamp,
                 ..
             } = s
             {
-                self.last_seen_charges
-                    .entry((*effect_id, target.id))
-                    .or_insert(*charges);
+                let key = (*effect_id, target.id);
+                // Without a count it has one, but most effects never have more: only one seen to change is kept
+                let has_count = charges.is_some_and(|count| count > 0);
+                if has_count || self.last_seen_charges.contains_key(&key) {
+                    let seen = SeenCharges {
+                        count: charges.unwrap_or(1).max(1),
+                        applied_at: Some(*timestamp),
+                    };
+                    self.last_seen_charges.insert(key, seen);
+                }
             }
         }
 
-        let mut charge_snapshots: Vec<((i64, i64), u8, u8)> = Vec::new();
+        let mut charge_snapshots: Vec<ChargeSnapshot> = Vec::new();
         for s in signals {
             if let Signal::EffectChargesChanged {
                 effect_id,
                 target,
                 charges,
+                timestamp,
                 ..
             } = s
             {
                 let key = (*effect_id, target.id);
-                let old = self.last_seen_charges.get(&key).copied().unwrap_or(*charges);
-                charge_snapshots.push((key, old, *charges));
-                self.last_seen_charges.insert(key, *charges);
+                let seen = self.last_seen_charges.entry(key).or_insert(SeenCharges {
+                    count: *charges,
+                    applied_at: None,
+                });
+                charge_snapshots.push(ChargeSnapshot {
+                    key,
+                    old: seen.count,
+                    new: *charges,
+                    is_part_of_apply: seen.applied_at == Some(*timestamp),
+                });
+                seen.count = *charges;
             }
         }
 
@@ -52,25 +76,23 @@ impl EffectTracker {
 
             for (idx, modifier) in def.modifiers.iter().enumerate() {
                 let Some(trigger) = &modifier.trigger else { continue };
-                if !self
-                    .players
-                    .build_of(effect.source_entity_id)
-                    .meets_all(&modifier.conditions)
-                {
-                    continue;
-                }
-                let mut hits: Vec<matching::Hit> = Vec::new();
-                matching::collect_hits(
+                let hits = Check {
                     trigger,
-                    modifier.requires_crit,
-                    matching::Holders {
+                    modifier,
+                    holders: Holders {
                         caster: effect.source_entity_id,
                         holder: effect.target_entity_id,
                     },
+                    own_since: (self.players.local_id == Some(effect.source_entity_id))
+                        .then_some(effect.last_refreshed_at),
                     signals,
-                    &charge_snapshots,
-                    &mut hits,
-                );
+                    charge_snapshots: &charge_snapshots,
+                }
+                .hits();
+                if hits.is_empty() || !(self.players.build_of(effect.source_entity_id)).meets_all(&modifier.conditions)
+                {
+                    continue;
+                }
 
                 procs.extend(hits.into_iter().map(|hit| {
                     let proc = Proc {

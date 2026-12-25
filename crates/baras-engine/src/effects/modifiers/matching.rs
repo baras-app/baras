@@ -2,17 +2,24 @@
 //! to several event kinds.
 
 use crate::game_time::GameTime;
-use baras_types::Trigger;
+use baras_types::{EffectModifier, Trigger};
 
 use crate::signal::Signal;
 
-/// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
-pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
+/// A stack change of a game effect in this batch
+pub(super) struct ChargeSnapshot {
+    /// Effect and holder
+    pub key: (i64, i64),
+    pub old: u8,
+    pub new: u8,
+    /// Logged with the same timestamp as the application
+    pub is_part_of_apply: bool,
+}
 
 pub(super) struct Hit {
     /// Procs and ICDs are measured in log time, never `now`.
     pub at: GameTime,
-    /// Duration-adjust scale (1.0 unless `ResourceSpent` with `per_amount > 0`).
+    /// Duration-adjust scale (1.0 unless `ResourceSpent` with `per_amount > 0`, or `per_stack`).
     pub scale: f32,
 }
 
@@ -23,38 +30,46 @@ pub(super) struct Holders {
     pub holder: i64,
 }
 
-pub(super) fn collect_hits(
-    trigger: &Trigger,
-    requires_crit: bool,
-    holders: Holders,
-    signals: &[Signal],
-    charge_snapshots: &[ChargeSnapshot],
-    out: &mut Vec<Hit>,
-) {
-    if let Trigger::AnyOf { conditions } = trigger {
-        for c in conditions {
-            collect_hits(c, requires_crit, holders, signals, charge_snapshots, out);
-        }
-        return;
+/// One modifier of a running effect against the lines of this batch
+pub(super) struct Check<'a> {
+    pub trigger: &'a Trigger,
+    pub modifier: &'a EffectModifier,
+    pub holders: Holders,
+    /// Since when it runs, for an effect of the local player. A fight's end is only certain some seconds after the
+    /// exit, so one started in between is not from that fight
+    pub own_since: Option<GameTime>,
+    pub signals: &'a [Signal],
+    pub charge_snapshots: &'a [ChargeSnapshot],
+}
+
+impl Check<'_> {
+    pub(super) fn hits(&self) -> Vec<Hit> {
+        let mut out = Vec::new();
+        self.collect(self.trigger, &mut out);
+        out
     }
-    out.extend(signals.iter().filter_map(|signal| {
-        Some(Hit {
-            at: signal.timestamp(),
-            scale: hit_scale(trigger, requires_crit, holders, signal, charge_snapshots)?,
-        })
-    }));
+
+    fn collect(&self, trigger: &Trigger, out: &mut Vec<Hit>) {
+        if let Trigger::AnyOf { conditions } = trigger {
+            for c in conditions {
+                self.collect(c, out);
+            }
+            return;
+        }
+        out.extend(self.signals.iter().filter_map(|signal| {
+            Some(Hit {
+                at: signal.timestamp(),
+                scale: hit_scale(self, trigger, signal)?,
+            })
+        }));
+    }
 }
 
 /// `None` for no hit on the holder. `SelfChargesChanged` is handled on the ModifyCharges path, not here.
-fn hit_scale(
-    trigger: &Trigger,
-    requires_crit: bool,
-    holders: Holders,
-    signal: &Signal,
-    charge_snapshots: &[ChargeSnapshot],
-) -> Option<f32> {
+fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
     use Signal as S;
-    let Holders { caster, holder: eid } = holders;
+    let Holders { caster, holder: eid } = check.holders;
+    let requires_crit = check.modifier.requires_crit;
 
     // Unlike everywhere else, a cast or heal without abilities means any
     let any_ability = trigger.abilities().is_empty();
@@ -62,6 +77,9 @@ fn hit_scale(
         (Trigger::ResourceSpent { per_amount }, S::ResourceSpent { source, amount, .. }) => {
             let scale = if *per_amount > 0.0 { amount / per_amount } else { 1.0 };
             return (source.id == eid).then_some(scale);
+        }
+        (Trigger::CombatEnd, S::CombatEnded { timestamp, .. }) => {
+            check.own_since.is_some_and(|since| since <= *timestamp)
         }
         (Trigger::KillingBlow, S::EntityDeath { killer_id, .. }) => *killer_id == Some(eid),
         (
@@ -144,12 +162,19 @@ fn hit_scale(
         ) => {
             let name = Some(effect_name.as_str());
             target.id == eid
-                && charge_snapshots.iter().any(|(key, old, new)| {
-                    *key == (*effect_id, target.id)
-                        && trigger.matches_charges_changed(*effect_id as u64, name, *old, *new)
+                && check.charge_snapshots.iter().any(|change| {
+                    change.key == (*effect_id, target.id)
+                        && trigger.matches_charges_changed(*effect_id as u64, name, change.old, change.new)
+                        // One gain logged twice counts once
+                        && !(change.is_part_of_apply && check.trigger.matches_effect_applied(*effect_id as u64, name))
                 })
         }
         _ => false,
     };
-    hit.then_some(1.0)
+    let stacks = match signal {
+        S::EffectApplied { charges, .. } => charges.unwrap_or(1).max(1),
+        S::EffectChargesChanged { charges, .. } => *charges,
+        _ => 1,
+    };
+    hit.then_some(if check.modifier.per_stack { stacks.into() } else { 1.0 })
 }

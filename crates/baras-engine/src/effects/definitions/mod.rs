@@ -1,6 +1,7 @@
 mod config;
 mod def_id;
 mod loaded_effect;
+mod old_alerts;
 mod set;
 pub(crate) mod user_overrides;
 
@@ -9,7 +10,7 @@ mod bundled_tests;
 
 pub(crate) use config::parse_unchecked;
 pub use config::{
-    AbilitySelector, AlertTrigger, DefinitionConfig, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition,
+    AbilitySelector, AlertMoment, DefinitionConfig, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition,
     EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, parse_effect_definitions,
 };
 pub(crate) use def_id::DefId;

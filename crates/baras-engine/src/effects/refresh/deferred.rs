@@ -119,12 +119,12 @@ impl EffectTracker {
             if !which(def) {
                 continue;
             }
-            let duration = self.timing.duration(def, &self.players, source_id, at);
             for &target_id in targets {
                 let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
                 if let Some(effect) = self.active_effects.get_mut(&key)
                     && !effect.is_removed()
                 {
+                    let duration = (self.timing).duration(def, &self.players, source_id, at, effect.buff_secs);
                     effect.refresh(at, duration);
                 }
             }

@@ -8,7 +8,7 @@ pub enum Lifecycle {
     /// Ended (game removal, cancel or grace GC); dropped on the next tick
     Removed,
     /// Wiped by tracker housekeeping (combat end, zone change, death) with its
-    /// end alert and sound suppressed. Holds the alert/audio flags it
-    /// overrode, restored if the game confirms the removal before the drop.
-    Discarded { alert_fired: bool, audio_played: bool },
+    /// end alerts suppressed. Holds the flag it overrode, restored if the game
+    /// confirms the removal before the drop.
+    Discarded { alert_fired: bool },
 }

@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use super::PendingDotRefresh;
 use crate::effects::active::{single_instance, single_instance_group};
 use crate::effects::starts::{Start, StartedBy};
@@ -54,7 +52,6 @@ impl EffectTracker {
             on_raid_frames: bool,
             single_instance: bool,
             default_charges: Option<u8>,
-            duration: Option<Duration>,
             min_stacks: Option<u8>,
             defer_to_first_damage: bool,
             self_only: bool,
@@ -109,7 +106,6 @@ impl EffectTracker {
                     on_raid_frames: def.tracking.on_raid_frames,
                     single_instance: def.single_instance_per_target,
                     default_charges: def.default_charges,
-                    duration: self.timing.duration(def, &self.players, source_id, timestamp),
                     min_stacks: refresh_ability.min_stacks(),
                     defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
                     self_only,
@@ -118,6 +114,7 @@ impl EffectTracker {
             .collect();
 
         for r in refreshable_defs {
+            let def = self.definitions.def(r.def_id);
             // A self-only match keys on the caster; the fallback key below then
             // collapses to the primary key and late creation is skipped.
             let holder: EntityRef = if r.self_only { source.into() } else { target.into() };
@@ -147,7 +144,8 @@ impl EffectTracker {
                     {
                         continue;
                     }
-                    effect.refresh(timestamp, r.duration);
+                    let duration = (self.timing).duration(def, &self.players, source_id, timestamp, effect.buff_secs);
+                    effect.refresh(timestamp, duration);
                 }
                 if r.on_raid_frames && can_register {
                     self.new_targets.push(holder);
@@ -182,7 +180,8 @@ impl EffectTracker {
                     continue;
                 }
 
-                effect.refresh(timestamp, r.duration);
+                let duration = (self.timing).duration(def, &self.players, source_id, timestamp, effect.buff_secs);
+                effect.refresh(timestamp, duration);
 
                 if r.on_raid_frames && can_register {
                     self.new_targets.push(holder);
@@ -206,6 +205,9 @@ impl EffectTracker {
                         charges: r.default_charges,
                     },
                 );
+                if let Some(effect) = self.active_effects.get_mut(&key) {
+                    effect.is_stack_count_assumed = true;
+                }
 
                 if can_register {
                     self.new_targets.push(holder);

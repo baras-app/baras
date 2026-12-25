@@ -367,7 +367,7 @@ trigger = { type = "effect_applied", effects = [3294703772500224], target = "loc
 | `never`, `manual` | Never | | |
 
 Five more exist only for [effect modifiers](#modifiers): `healing_dealt`, `charges_changed`, `self_charges_changed`,
-`resource_spent` and `killing_blow`.
+`resource_spent` and `killing_blow`. `combat_end` works there too.
 
 Details that matter:
 
@@ -411,8 +411,8 @@ and `threat_modified`.
 ## Conditions
 
 A condition is something that is true or false right now. It decides whether a trigger may fire. Timers, phases,
-`hp_markers`, `victory_conditions`, effects and their modifiers take a list, and all of it must be true. Effects only read
-`talent`, `gear` and `discipline`, also inside `all_of`, `any_of` and `not`.
+`hp_markers`, `victory_conditions`, effects, their modifiers and alerts take a list, and all of it must be true. Effects only read
+`talent`, `gear`, `discipline`, `effect_active` and `effect_stacks`, also inside `all_of`, `any_of` and `not`.
 
 | Type | True when | Fields |
 | --- | --- | --- |
@@ -426,15 +426,32 @@ A condition is something that is true or false right now. It decides whether a t
 | `talent` | Only in effects. This talent is picked for the discipline played | `id` |
 | `gear` | Only in effects. This tactical or legendary implant is picked for the discipline played | `id` |
 | `discipline` | Only in effects. One of these disciplines is played | `disciplines` |
+| `effect_active` | Only in effects. One of these game effects is on the player | `effects`, `on`, `only_mine` |
+| `effect_stacks` | Only in effects. Its stacks compare to a number | `effects`, `on`, `only_mine`, `operator`, `value` |
 
-Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining`.
+Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining` and
+`effect_stacks`.
 
 - An empty `phase_ids` is always true.
 - A counter that doesn't exist reads as 0, so a typo can make a condition true.
 - `timer_time_remaining` is false when the timer is not running. `value = 0.01` asks "is it running?".
 - `talent`, `gear` and `discipline` are false until the log has named the player's discipline.
-- On an effect they ask about you. On a modifier they ask about whoever cast the effect. The talents and gear of others are
+- On an effect or an alert they ask about you. On a modifier they ask about whoever cast the effect. The talents and gear of others are
   not in the log, so `talent` and `gear` are false for them.
+- `effect_active` and `effect_stacks` read the game's effects, not your definitions, so nothing has to be shown for them.
+  `effects` takes ids and names. `on` is `player` (the default) or `target`, whom that player has targeted. Effects from
+  anyone count, and with `only_mine = true` only those the same player cast.
+- **An effect removed at this very moment still counts as on.** A buff that is used up is logged as removed just before what
+  it changed, with the same time. So a `not` around `effect_active` is only true from the next moment on.
+- `effect_stacks` reads 0 when the effect is not on, and the highest count when several match. An effect without stacks has 1.
+- After a death and in a new area nothing is on until the log says so again.
+
+```toml
+conditions = [
+  { type = "effect_active", effects = [4498488616288256, 4543697442045952] },
+  { type = "effect_stacks", effects = ["Trauma"], on = "target", operator = "gte", value = 2 },
+]
+```
 
 ## Phases
 
@@ -668,9 +685,44 @@ It is on by default for the DoT tracker.
 `show_target`, `show_single_stack`, `stack_priority`, `track_uptime` (keep a gray icon while it is missing) and
 `track_uptime_after_first` (only once it was seen).
 
-**Alerts and sound.** `is_alert` (no effect is tracked, only an alert), `alert_on`, `alert_text`, `alert_countdown_secs` and
-`audio`, as for timers. The difference: `on_apply` and `on_expire` show nothing without `alert_text`.
-Text can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
+### Alerts
+
+`alerts` is a list, so an effect can speak at several moments. This is different from timers:
+
+```toml
+audio = { enabled = true }
+alerts = [
+  { on = "stacks_reach", stacks = 3, text = "{effect} x{stack}", sound = "sounds/Alert.mp3" },
+  { on = "countdown", secs = 5.0, countdown_voice = "Amy" },
+  { on = "ready", sound = "speak", retrigger_lockout_secs = 10.0, conditions = [{ type = "discipline", disciplines = ["Pyrotech"] }] },
+]
+```
+
+| `on` | Fires when |
+| --- | --- |
+| `start` | The trigger fires. Also while the effect runs, unless it has a `refreshed` alert |
+| `end` | It is over, for whatever reason |
+| `countdown` | The last `secs` seconds begin. The text shows the time left |
+| `ready` | Its time ran out, or a modifier canceled it |
+| `refreshed` | It is refreshed while it runs |
+| `ended_early` | It is removed more than a second before its time ran out |
+| `stacks_reach` | The count gets to `stacks` from below, also when it starts there |
+| `stacks_below` | The count drops below `stacks`, also when the effect ends |
+
+| Field | Meaning |
+| --- | --- |
+| `text` | Can contain `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`. An alert without text, sound or voice shows the effect's name |
+| `sound` | A file, or `speak` to read the text aloud. With `countdown` it plays once, when the countdown begins |
+| `countdown_voice` | For `countdown`: who says the seconds, from 10 at most |
+| `conditions` | As for the effect: all must be true at that moment |
+| `retrigger_lockout_secs` | Stays quiet this long after it fired, even if the effect ends and starts again |
+
+`audio.enabled` switches all sounds of the effect, off by default. On without a sound in `alerts`, the effect speaks its name,
+or the text of its `end` alert, at the end. With `is_alert` no effect is tracked and all alerts fire with the trigger.
+
+The older `alert_on`, `alert_text`, `alert_countdown_secs` and the `file`, `offset`, `countdown_start` and
+`countdown_voice` of `audio` still work and are read as such a list. Next to `alerts` they are ignored. In a change to a bundled
+effect they replace its whole list.
 
 ### Modifiers
 
@@ -684,7 +736,8 @@ modifiers = [
 
 Without a `trigger` it applies from the start: the bar is that much longer or shorter, before alacrity. This is for talents
 that change a cooldown. Such a modifier only uses `adjust_duration_secs` and `conditions`, and it is skipped when a player
-changed `duration_secs` of a bundled effect: their number is final.
+changed `duration_secs` of a bundled effect: their number is final. A condition on a running effect is read when the trigger
+fires. A refresh by other means keeps what it added.
 
 ```toml
 modifiers = [
@@ -695,6 +748,7 @@ modifiers = [
 | Field | Meaning |
 | --- | --- |
 | `adjust_duration_secs` | Add seconds, or take them away with a negative number |
+| `per_stack` | Multiply those seconds by the stacks the trigger's effect now has. For `effect_applied`, `charges_changed` and `self_charges_changed` |
 | `refill_duration` | Back to the full duration |
 | `max_duration_secs` | Never longer than this, counted from when it was applied |
 | `cancel` | End the effect |
@@ -714,10 +768,26 @@ modifiers = [
 | `self_charges_changed` | Has stacks of this effect change |
 | `resource_spent` | Spends energy, force or the like. `per_amount` scales the seconds by what was spent |
 | `killing_blow` | Kills something |
+| `combat_end` | Leaves combat. Only for effects you cast, once for each fight |
 | `any_of` | Does any of these |
 
 Here an empty list of abilities means any ability, for casts and healing too. An empty list of effects never fires for
 `effect_applied` and `effect_removed`, and means any effect for `charges_changed`. `source` and `target` are not checked.
+
+A first stack is logged as `effect_applied` and the next ones as `charges_changed`. To count every stack gained, use both. This
+takes 2, 4 and 6 seconds off for the first three:
+
+```toml
+modifiers = [
+  { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
+    { type = "effect_applied", effects = [986266225082653] },
+    { type = "charges_changed", effects = [986266225082653], direction = "increased" },
+  ] } },
+]
+```
+
+A fight is over some seconds after you leave combat, when the log shows that it does not go on. `combat_end` waits for that and
+then counts from the moment you left.
 
 ## Mistakes that fail silently
 

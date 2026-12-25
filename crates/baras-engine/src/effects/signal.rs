@@ -29,6 +29,7 @@ impl EffectTracker {
     }
 
     pub(super) fn on_signal(&mut self, signal: &Signal, encounter: &Fight) {
+        self.note_game_effects(signal);
         match signal {
             Signal::EffectApplied {
                 effect_id,

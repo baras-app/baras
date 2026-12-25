@@ -20,9 +20,7 @@ use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_draw
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::mirror_names;
 use crate::components::toast::{ToastManager, use_toast};
-use crate::types::{
-    AlertTrigger, AudioConfig, DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui,
-};
+use crate::types::{DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
 fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
@@ -77,10 +75,8 @@ fn default_effect(name: String) -> EffectListItem {
         on_apply_trigger_timer: None,
         on_expire_trigger_timer: None,
         is_alert: false,
-        alert_text: None,
-        alert_on: AlertTrigger::None,
-        alert_countdown_secs: None,
-        audio: AudioConfig::default(),
+        alerts: vec![],
+        audio: Default::default(),
         modifiers: vec![],
     }
 }
