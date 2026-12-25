@@ -242,7 +242,7 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
         let found = api::get_encounter_problems().await;
         problems.set(found);
     };
-    use_future(move || check_files());
+    use_future(check_files);
 
     use_effect(move || {
         spawn(async move {
