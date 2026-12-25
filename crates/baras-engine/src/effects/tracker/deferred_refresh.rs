@@ -181,9 +181,8 @@ impl EffectTracker {
             .find_refreshable_by(ability_id as u64, name)
             .into_iter()
             .filter(|(_, def)| {
-                let is_dot_tracker = def.display_targets.contains(&DisplayTarget::DotTracker);
                 def.find_refresh_ability(ability_id as u64, name)
-                    .is_some_and(|ra| ra.refresh_on_first_damage(is_dot_tracker))
+                    .is_some_and(|ra| ra.refresh_on_first_damage(def.tracking.refreshes_on_hit))
             })
             .map(|(id, def)| (id, def.refresh_scope, self.effective_duration(def, timestamp)))
             .collect();

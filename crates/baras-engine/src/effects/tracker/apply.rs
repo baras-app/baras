@@ -68,7 +68,7 @@ impl EffectTracker {
                 if let Some(c) = charges {
                     existing.set_stacks(c);
                 }
-                if def.display_targets.contains(&DisplayTarget::RaidFrames)
+                if def.tracking.on_raid_frames
                     && target.kind == EntityKind::Player
                     && Self::can_register_target(local_player_id, source.id, target.id, encounter)
                 {
@@ -81,7 +81,7 @@ impl EffectTracker {
             }
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
-                if def.display_targets.contains(&DisplayTarget::DotTracker) {
+                if def.tracking.refreshes_on_hit {
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, duration);
@@ -113,13 +113,13 @@ impl EffectTracker {
                 if let Some(c) = charges {
                     existing.set_stacks(c);
                 }
-                should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);
+                should_register |= def.tracking.on_raid_frames;
 
                 pending_alerts.extend(alerts::on_apply(def, timestamp, names, charges.unwrap_or(1)));
             } else {
                 // A logged application is authoritative: drop any deferred refresh for
                 // this cast so a bystander's tick can't claim it afterwards.
-                if def.display_targets.contains(&DisplayTarget::DotTracker) {
+                if def.tracking.refreshes_on_hit {
                     Self::clear_pending_dot_refresh(&mut self.pending_dot_refresh, ability_id, target.id);
                 }
                 let mut effect = ActiveEffect::from_definition(
@@ -136,7 +136,7 @@ impl EffectTracker {
                 }
 
                 self.active_effects.insert(key, effect);
-                should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);
+                should_register |= def.tracking.on_raid_frames;
 
                 pending_alerts.extend(alerts::on_apply(def, timestamp, names, charges.unwrap_or(1)));
             }
@@ -197,9 +197,7 @@ impl EffectTracker {
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
 
             if def.is_effect_applied_trigger() {
-                let is_cooldown = def.display_targets.contains(&DisplayTarget::Cooldowns)
-                    || def.display_targets.contains(&DisplayTarget::CooldownsB);
-                if def.ignore_effect_removed || is_cooldown {
+                if def.tracking.outlives_removal {
                     continue;
                 }
                 let matched = if self.active_effects.contains_key(&key) {

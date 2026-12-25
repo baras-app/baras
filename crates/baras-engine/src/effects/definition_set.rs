@@ -4,7 +4,7 @@ use std::path::Path;
 use baras_types::{AbilitySelector, EffectSelector};
 
 use super::user_overrides::FILE_NAME as USER_FILE;
-use super::{DefId, EffectDefinition, parse_effect_definitions};
+use super::{DefId, EffectDefinition, LoadedEffect, parse_effect_definitions};
 use crate::dsl::Trigger;
 use crate::dsl::{Level, Problem};
 
@@ -32,7 +32,7 @@ impl Index {
 
 #[derive(Debug, Clone, Default)]
 pub struct DefinitionSet {
-    defs: Vec<EffectDefinition>,
+    defs: Vec<LoadedEffect>,
     /// Definition ID string -> index into `defs`
     ids: HashMap<String, DefId>,
     /// EffectApplied / EffectRemoved triggers
@@ -58,12 +58,12 @@ impl DefinitionSet {
             if let Some(&id) = self.ids.get(&def.id) {
                 duplicates.push(def.id.clone());
                 if overwrite {
-                    self.defs[id.0 as usize] = def;
+                    self.defs[id.0 as usize] = LoadedEffect::new(def);
                 }
                 continue;
             }
             self.ids.insert(def.id.clone(), DefId(self.defs.len() as u32));
-            self.defs.push(def);
+            self.defs.push(LoadedEffect::new(def));
         }
         self.rebuild_indexes();
         duplicates
@@ -146,11 +146,11 @@ impl DefinitionSet {
         self.has_modifiers = has_modifiers;
     }
 
-    fn lookup(&self, index: &Index, id: u64, name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
+    fn lookup(&self, index: &Index, id: u64, name: Option<&str>) -> Vec<(DefId, &LoadedEffect)> {
         let by_name = name
             .filter(|_| !index.by_name.is_empty())
             .and_then(|n| index.by_name.get(&n.to_lowercase()));
-        let mut out: Vec<(DefId, &EffectDefinition)> = Vec::new();
+        let mut out: Vec<(DefId, &LoadedEffect)> = Vec::new();
         for &def_id in index.by_id.get(&id).into_iter().chain(by_name).flatten() {
             let def = self.def(def_id);
             if def.enabled && !out.iter().any(|(d, _)| *d == def_id) {
@@ -160,7 +160,7 @@ impl DefinitionSet {
         out
     }
 
-    pub fn def(&self, id: DefId) -> &EffectDefinition {
+    pub(crate) fn def(&self, id: DefId) -> &LoadedEffect {
         &self.defs[id.0 as usize]
     }
 
@@ -169,7 +169,7 @@ impl DefinitionSet {
     }
 
     pub fn get(&self, id: &str) -> Option<&EffectDefinition> {
-        self.id_of(id).map(|d| self.def(d))
+        self.id_of(id).map(|d| &self.def(d).def)
     }
 
     pub fn len(&self) -> usize {
@@ -180,7 +180,7 @@ impl DefinitionSet {
         self.defs.is_empty()
     }
 
-    pub fn find_matching(&self, effect_id: u64, effect_name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
+    pub(crate) fn find_matching(&self, effect_id: u64, effect_name: Option<&str>) -> Vec<(DefId, &LoadedEffect)> {
         self.lookup(&self.effects, effect_id, effect_name)
     }
 
@@ -188,11 +188,15 @@ impl DefinitionSet {
         &self,
         ability_id: u64,
         ability_name: Option<&str>,
-    ) -> Vec<(DefId, &EffectDefinition)> {
+    ) -> Vec<(DefId, &LoadedEffect)> {
         self.lookup(&self.abilities, ability_id, ability_name)
     }
 
-    pub fn find_refreshable_by(&self, ability_id: u64, ability_name: Option<&str>) -> Vec<(DefId, &EffectDefinition)> {
+    pub(crate) fn find_refreshable_by(
+        &self,
+        ability_id: u64,
+        ability_name: Option<&str>,
+    ) -> Vec<(DefId, &LoadedEffect)> {
         self.lookup(&self.refresh, ability_id, ability_name)
     }
 
@@ -208,10 +212,10 @@ impl DefinitionSet {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &EffectDefinition> {
-        self.defs.iter()
+        self.defs.iter().map(|loaded| &loaded.def)
     }
 
     pub fn enabled(&self) -> impl Iterator<Item = &EffectDefinition> {
-        self.defs.iter().filter(|def| def.enabled)
+        self.iter().filter(|def| def.enabled)
     }
 }

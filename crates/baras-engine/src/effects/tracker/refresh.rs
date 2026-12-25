@@ -48,7 +48,7 @@ impl EffectTracker {
 
         struct RefreshableEffect<'a> {
             def_id: DefId,
-            def: &'a EffectDefinition,
+            def: &'a LoadedEffect,
             duration: Option<Duration>,
             min_stacks: Option<u8>,
             defer_to_first_damage: bool,
@@ -107,8 +107,7 @@ impl EffectTracker {
                     def,
                     duration: self.effective_duration(def, timestamp),
                     min_stacks: refresh_ability.min_stacks(),
-                    defer_to_first_damage: refresh_ability
-                        .refresh_on_first_damage(def.display_targets.contains(&DisplayTarget::DotTracker)),
+                    defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
                     self_only,
                 })
             })
@@ -151,7 +150,7 @@ impl EffectTracker {
                     }
                     effect.refresh(timestamp, r.duration);
                 }
-                if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
+                if r.def.tracking.on_raid_frames && can_register {
                     self.new_targets.push(EntityRef {
                         id: target_id,
                         name: target_name,
@@ -194,13 +193,13 @@ impl EffectTracker {
 
                 effect.refresh(timestamp, r.duration);
 
-                if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
+                if r.def.tracking.on_raid_frames && can_register {
                     self.new_targets.push(EntityRef {
                         id: target_id,
                         name: target_name,
                     });
                 }
-            } else if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && !r.self_only {
+            } else if r.def.tracking.on_raid_frames && !r.self_only {
                 // No existing effect means 0 stacks, which can't satisfy min_stacks: no late registration.
                 if r.min_stacks.is_some() {
                     continue;
@@ -225,7 +224,7 @@ impl EffectTracker {
 
                 self.active_effects.insert(key, effect);
 
-                if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
+                if r.def.tracking.on_raid_frames && can_register {
                     self.new_targets.push(EntityRef {
                         id: target_id,
                         name: target_name,

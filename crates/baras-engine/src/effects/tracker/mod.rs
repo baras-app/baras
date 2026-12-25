@@ -17,7 +17,8 @@ use super::alerts;
 use super::log_names::LogNames;
 use super::modifier_adjust::ModifierAdjustment;
 use super::{
-    ActiveEffect, AlertTrigger, DefId, DefinitionSet, DisplayTarget, EffectDefinition, EffectKey, RefreshTrigger,
+    ActiveEffect, AlertTrigger, CastHolder, DefId, DefinitionSet, DisplayTarget, EffectDefinition, EffectKey,
+    LoadedEffect, RefreshTrigger,
 };
 
 mod apply;

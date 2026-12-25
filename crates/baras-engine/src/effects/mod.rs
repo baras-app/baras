@@ -5,6 +5,7 @@ mod def_id;
 mod definition;
 mod definition_set;
 mod lifecycle;
+mod loaded_effect;
 mod log_names;
 mod modifier_adjust;
 mod modifier_match;
@@ -26,5 +27,6 @@ pub use definition::{
 };
 pub use definition_set::DefinitionSet;
 pub use lifecycle::Lifecycle;
+pub(crate) use loaded_effect::{CastHolder, LoadedEffect};
 pub use tracker::EffectTracker;
 pub use user_overrides::{UserEffects, UserEffectsError, eq_ignoring_toggles};

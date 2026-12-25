@@ -42,22 +42,11 @@ impl EffectTracker {
                 continue;
             }
 
-            // Per-target overlays (raid frames, DoT tracker, boss HP) hold the effect on the entity the
-            // cast landed on; a friendly cast with a non-player targeted lands on the caster.
-            // Procs and cooldowns stay on the caster.
-            let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
-            let on_target = if on_raid_frames {
-                target.kind == EntityKind::Player
-            } else {
-                def.display_targets.contains(&DisplayTarget::DotTracker)
-                    || def.display_targets.contains(&DisplayTarget::BossHealth)
+            let (holder_id, holder_name, cast_target_id) = match def.tracking.cast_holder {
+                CastHolder::Caster => (source.id, target.name, Some(target.id)),
+                CastHolder::PlayerElseCaster if target.kind != EntityKind::Player => (source.id, source.name, None),
+                CastHolder::Target | CastHolder::PlayerElseCaster => (target.id, target.name, None),
             };
-            let (holder_id, holder_name) = if on_target {
-                (target.id, target.name)
-            } else {
-                (source.id, if on_raid_frames { source.name } else { target.name })
-            };
-            let cast_target_id = (!on_target && !on_raid_frames).then_some(target.id);
             let names = LogNames {
                 target: holder_name,
                 ..names
@@ -100,7 +89,7 @@ impl EffectTracker {
             }
 
             // Same raid-frame registration rule as a logged application
-            if on_raid_frames && self.local_player_id == Some(source.id) {
+            if def.tracking.on_raid_frames && self.local_player_id == Some(source.id) {
                 self.new_targets.push(EntityRef {
                     id: holder_id,
                     name: holder_name,
