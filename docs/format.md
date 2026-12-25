@@ -459,8 +459,8 @@ again with each log, so `started` and `fight_id` together identify a fight.
 
 ### The clock of a run
 
-- The clock stops at the kill of the final boss, or when the group leaves. Back in the same operation within ten minutes, it goes on
-  as if it had never stopped, with the time outside.
+- The clock stops at the kill of the final boss. When the group leaves an operation it runs on for ten minutes, because people go out
+  to switch characters. If nobody is back by then, it stops and goes back to the moment they left.
 - When the group resets the instance, the clock starts again, and the pulls from before are not part of the new run. The names of the
   fights count from 1 again too.
 - With `--speed 2` count on twice as fast.

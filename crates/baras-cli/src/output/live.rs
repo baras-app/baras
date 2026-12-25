@@ -81,7 +81,6 @@ pub struct LiveRun {
     pub area_id: Option<i64>,
     pub difficulty_id: Option<i64>,
     pub start: String,
-    /// Not while the group is outside either
     pub running: bool,
     /// When the message was sent: count up from here while it runs
     pub elapsed_secs: f32,
@@ -96,8 +95,8 @@ impl LiveRun {
             area_id,
             difficulty_id: difficulty_id.filter(|id| *id != 0),
             start: timer.began_at()?.iso(),
-            running: timer.is_running() && timer.left_at().is_none(),
-            elapsed_secs: timer.elapsed_ms(timer.left_at().or(engine.now())?) as f32 / 1000.0,
+            running: timer.is_running(),
+            elapsed_secs: timer.elapsed_ms(engine.now()?) as f32 / 1000.0,
         })
     }
 }
