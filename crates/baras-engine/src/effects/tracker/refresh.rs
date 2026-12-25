@@ -6,19 +6,19 @@ impl EffectTracker {
         &mut self,
         action_id: i64,
         action_name: IStr,
-        source: EntityInfo,
-        target: EntityInfo,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
-        encounter: &crate::encounter::CombatEncounter,
+        encounter: &CombatEncounter,
         trigger_type: RefreshTrigger,
         is_immune_or_resist: bool,
     ) {
-        let EntityInfo {
+        let Party {
             id: source_id,
             name: source_name,
             ..
         } = source;
-        let EntityInfo {
+        let Party {
             id: target_id,
             entity_type: target_entity_type,
             name: target_name,

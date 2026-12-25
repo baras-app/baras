@@ -1,14 +1,12 @@
 use chrono::NaiveDateTime;
 
-use crate::dsl::triggers::matches_position_constraints;
 use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
-use crate::encounter::matching::trigger_eval::Party;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::intern::{IStr, resolve};
 use crate::log::EntityType;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 
-use crate::encounter::matching::matches_source_target_filters;
+use crate::encounter::matching::{in_position, matches_source_target_filters};
 use crate::timers::{TimerManager, TimerTrigger, TriggerContext};
 
 fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> {
@@ -39,12 +37,10 @@ fn on_event(
     now: NaiveDateTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
-    let Some((mut source, mut target)) = signal.parties() else {
+    let Some((source, target)) = signal.parties() else {
         return;
     };
     let ctx = manager.filter_context(encounter);
-    source.pos = ctx.position_of(source.id);
-    target.pos = ctx.position_of(target.id);
     let passes = |t: &TimerTrigger| matches(t) && matches_source_target_filters(t, &ctx, source, target);
 
     let names = make_context(source.name, target.name);
@@ -139,73 +135,44 @@ pub(in crate::timers) fn handle(
             });
         }
 
-        GameSignal::EntityDeath {
-            entity_id,
-            npc_id,
-            entity_name,
-            timestamp,
-            ..
-        } => {
+        GameSignal::EntityDeath { entity, timestamp, .. } => {
             // The dying entity's position answers both source and target constraints
-            let pos = encounter.roster.entity_position(*entity_id);
+            let ctx = manager.filter_context(encounter);
             let matches = |t: &TimerTrigger| {
-                t.matches_entity_death(entities, *npc_id, entity_name)
-                    && matches_position_constraints(t.position_constraints(), pos, pos)
+                t.matches_entity_death(entities, entity.npc_id, entity.name())
+                    && in_position(t, &ctx, entity.id, entity.id)
             };
             for def in manager.active_definitions(K::EntityDeath, encounter, now, matches) {
                 manager.start_timer(&def, *timestamp, None, None, now);
             }
             // A per-caster bar belongs to its caster
-            manager.cancel_caster_timers(*entity_id, now);
+            manager.cancel_caster_timers(entity.id, now);
             manager.cancel_timers_matching(now, matches);
         }
-        GameSignal::NpcFirstSeen {
-            entity_id,
-            npc_id,
-            entity_name,
-            timestamp,
-            ..
-        } => {
+        GameSignal::NpcFirstSeen { entity, timestamp } => {
             // The appearing NPC's position answers both source and target constraints
-            let pos = encounter.roster.entity_position(*entity_id);
+            let ctx = manager.filter_context(encounter);
             on_trigger(manager, encounter, K::NpcAppears, *timestamp, now, |t| {
-                t.matches_npc_appears(entities, *npc_id, entity_name)
-                    && matches_position_constraints(t.position_constraints(), pos, pos)
+                t.matches_npc_appears(entities, entity.npc_id, entity.name())
+                    && in_position(t, &ctx, entity.id, entity.id)
             });
         }
         // An NPC set its target (a sphere picking a player)
         GameSignal::TargetChanged {
-            source_id,
-            source_npc_id,
-            source_name,
-            target_id,
-            target_entity_type,
-            target_name,
-            target_npc_id,
+            source,
+            target,
             timestamp,
-            ..
         } => {
-            let name = resolve(*source_name);
             let ctx = manager.filter_context(encounter);
             let source = Party {
-                id: *source_id,
                 entity_type: EntityType::Npc,
-                name: *source_name,
-                npc_id: *source_npc_id,
-                pos: ctx.position_of(*source_id),
-            };
-            let target = Party {
-                id: *target_id,
-                entity_type: *target_entity_type,
-                name: *target_name,
-                npc_id: *target_npc_id,
-                pos: ctx.position_of(*target_id),
+                ..*source
             };
             let matches = |t: &TimerTrigger| {
-                t.matches_target_set(entities, *source_npc_id, Some(name))
-                    && matches_source_target_filters(t, &ctx, source, target)
+                t.matches_target_set(entities, source.npc_id, Some(source.name()))
+                    && matches_source_target_filters(t, &ctx, source, *target)
             };
-            let names = make_context(*source_name, *target_name);
+            let names = make_context(source.name, target.name);
             for def in manager.active_definitions(K::TargetSet, encounter, now, matches) {
                 manager.start_timer(&def, *timestamp, None, names, now);
             }
@@ -213,8 +180,7 @@ pub(in crate::timers) fn handle(
         }
 
         GameSignal::BossHpChanged {
-            npc_id,
-            entity_name,
+            entity,
             old_hp_percent,
             new_hp_percent,
             timestamp,
@@ -223,13 +189,13 @@ pub(in crate::timers) fn handle(
             // A dead boss crosses no threshold
             if *new_hp_percent > 0.0 {
                 on_trigger(manager, encounter, K::BossHpBelow, *timestamp, now, |t| {
-                    t.matches_boss_hp_below(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
+                    t.matches_boss_hp_below(entities, entity.npc_id, entity.name(), *old_hp_percent, *new_hp_percent)
                 });
             }
             // After a wipe the reset heals the boss
             if encounter.lifecycle.state == EncounterState::InCombat {
                 on_trigger(manager, encounter, K::BossHpAbove, *timestamp, now, |t| {
-                    t.matches_boss_hp_above(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
+                    t.matches_boss_hp_above(entities, entity.npc_id, entity.name(), *old_hp_percent, *new_hp_percent)
                 });
             }
         }

@@ -1,9 +1,8 @@
 use crate::encounter::{lifecycle, pvp, revives};
 use crate::game_data::effect_id;
-use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityType};
 use crate::session::Session;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 
 use super::{check_all_players_dead, set_entity_death, track_event_entities};
 
@@ -43,10 +42,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
 
         if !already_dead {
             out.push(GameSignal::EntityDeath {
-                entity_id: event.target_entity.log_id,
-                entity_type: event.target_entity.entity_type,
-                npc_id: event.target_entity.class_id,
-                entity_name: resolve(event.target_entity.name).to_string(),
+                entity: (&event.target_entity).into(),
                 killer_id: event.source_entity.log_id,
                 timestamp: event.timestamp,
             });
@@ -67,9 +63,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
             }
         }
         out.push(GameSignal::EntityRevived {
-            entity_id: event.source_entity.log_id,
-            entity_type: event.source_entity.entity_type,
-            npc_id: event.source_entity.class_id,
+            entity: (&event.source_entity).into(),
             timestamp: event.timestamp,
         });
     } else if revives::is_medcenter_revive(event, cache) {
@@ -99,16 +93,15 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
                     continue;
                 }
 
-                let npc_id = npc.class_id;
-                let entity_name = resolve(npc.name).to_string();
-
+                let dead = Party {
+                    npc_id: npc.class_id,
+                    name: npc.name,
+                    ..entity.into()
+                };
                 set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
 
                 out.push(GameSignal::EntityDeath {
-                    entity_id: entity.log_id,
-                    entity_type: entity.entity_type,
-                    npc_id,
-                    entity_name,
+                    entity: dead,
                     killer_id: 0,
                     timestamp: event.timestamp,
                 });
@@ -123,8 +116,11 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
                     continue;
                 }
 
-                let entity_name = resolve(player.name).to_string();
-
+                let dead = Party {
+                    npc_id: 0,
+                    name: player.name,
+                    ..entity.into()
+                };
                 set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
                 if check_all_players_dead(enc) {
                     lifecycle::revoke_victory_on_wipe(enc);
@@ -132,10 +128,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
                 pvp::check_arena_round_outcome(enc, local_player_id);
 
                 out.push(GameSignal::EntityDeath {
-                    entity_id: entity.log_id,
-                    entity_type: entity.entity_type,
-                    npc_id: 0,
-                    entity_name,
+                    entity: dead,
                     killer_id: 0,
                     timestamp: event.timestamp,
                 });
@@ -169,9 +162,7 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut Session, out: &mut
                 continue;
             }
             out.push(GameSignal::NpcFirstSeen {
-                entity_id: entity.log_id,
-                npc_id: entity.class_id,
-                entity_name: resolve(entity.name).to_string(),
+                entity: entity.into(),
                 timestamp: event.timestamp,
             });
         }
@@ -189,14 +180,8 @@ pub fn handle_target_changed(event: &CombatEvent, cache: &mut Session, out: &mut
     match event.effect.effect_id {
         effect_id::TARGETSET => {
             out.push(GameSignal::TargetChanged {
-                source_id: event.source_entity.log_id,
-                source_entity_type: event.source_entity.entity_type,
-                source_npc_id: event.source_entity.class_id,
-                source_name: event.source_entity.name,
-                target_id: event.target_entity.log_id,
-                target_entity_type: event.target_entity.entity_type,
-                target_name: event.target_entity.name,
-                target_npc_id: event.target_entity.class_id,
+                source: (&event.source_entity).into(),
+                target: (&event.target_entity).into(),
                 timestamp: event.timestamp,
             });
             let enc = cache.current_encounter_mut();

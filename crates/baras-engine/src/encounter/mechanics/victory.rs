@@ -36,8 +36,10 @@ pub fn check_victory_trigger(
     let filter_ctx = trigger_eval::FilterContext::of(enc, cache.local_player_id());
 
     let trigger_fired = if let Some(ref trigger) = boss_def.victory_trigger {
-        event.is_some_and(|event| trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)))
-            || trigger_eval::check_signal_trigger(trigger, signals, &filter_ctx)
+        match event {
+            Some(event) => trigger_eval::check_line_trigger(trigger, event, signals, &filter_ctx),
+            None => trigger_eval::check_signal_trigger(trigger, signals, &filter_ctx),
+        }
     } else {
         false
     };

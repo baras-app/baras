@@ -4,11 +4,12 @@ use chrono::NaiveDateTime;
 use crate::dsl::{CounterDefinition, Trigger};
 use crate::encounter::CombatEncounter;
 use crate::encounter::matching::EntityFilterMatching;
+use crate::intern::empty_istr;
 use crate::log::{CombatEvent, EntityType};
 use crate::session::Session;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 
 #[derive(Clone, Copy)]
 enum CounterOp {
@@ -44,8 +45,7 @@ pub fn check_counter_increments(
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     apply_fired_triggers(cache, event.timestamp, |trigger, ctx| {
-        trigger_eval::check_event_trigger(trigger, event, Some(ctx))
-            || trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
+        trigger_eval::check_line_trigger(trigger, event, current_signals, ctx)
     })
 }
 
@@ -60,21 +60,6 @@ pub fn check_counter_signal_triggers(
     }
     apply_fired_triggers(cache, timestamp, |trigger, ctx| {
         trigger_eval::check_signal_trigger(trigger, new_signals, ctx)
-    })
-}
-
-pub fn check_counter_timer_triggers(
-    expired_timer_ids: &[String],
-    started_timer_ids: &[String],
-    canceled_timer_ids: &[String],
-    cache: &mut Session,
-    timestamp: NaiveDateTime,
-) -> Vec<GameSignal> {
-    if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
-        return Vec::new();
-    }
-    apply_fired_triggers(cache, timestamp, |trigger, _| {
-        trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
     })
 }
 
@@ -170,23 +155,23 @@ pub fn check_effect_stack_counters(
             GameSignal::EffectApplied {
                 effect_id,
                 effect_name,
-                target_id,
+                target,
                 charges,
                 ..
-            } => (*effect_id, *effect_name, *target_id, Some(charges.unwrap_or(1))),
+            } => (*effect_id, *effect_name, target.id, Some(charges.unwrap_or(1))),
             GameSignal::EffectChargesChanged {
                 effect_id,
                 effect_name,
-                target_id,
+                target,
                 charges,
                 ..
-            } => (*effect_id, *effect_name, *target_id, Some(*charges)),
+            } => (*effect_id, *effect_name, target.id, Some(*charges)),
             GameSignal::EffectRemoved {
                 effect_id,
                 effect_name,
-                target_id,
+                target,
                 ..
-            } => (*effect_id, *effect_name, *target_id, None),
+            } => (*effect_id, *effect_name, target.id, None),
             _ => continue,
         };
         let name = crate::intern::resolve(effect_name);
@@ -238,24 +223,20 @@ fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ct
         })
         .flat_map(|(_, (_, entity_stacks))| entity_stacks.iter())
         .filter(|&(&entity_id, _)| {
-            let (entity_type, entity_name, npc_id) = if let Some(p) = roster.players.get(&entity_id) {
+            let (entity_type, name, npc_id) = if let Some(p) = roster.players.get(&entity_id) {
                 (EntityType::Player, p.name, 0)
             } else if let Some(n) = roster.npcs.get(&entity_id) {
                 (EntityType::Npc, n.name, n.class_id)
             } else {
-                (EntityType::Npc, Default::default(), 0)
+                (EntityType::Npc, empty_istr(), 0)
             };
-            config.target.matches(
-                ctx.entities,
-                entity_id,
-                entity_type,
-                entity_name,
+            let holder = Party {
+                id: entity_id,
                 npc_id,
-                ctx.local_player_id,
-                ctx.current_target_id,
-                ctx.boss_entity_ids,
-                ctx.pvp_factions.as_deref(),
-            )
+                entity_type,
+                name,
+            };
+            config.target.matches(ctx, holder)
         })
         .map(|(_, &stacks)| stacks as u32);
 

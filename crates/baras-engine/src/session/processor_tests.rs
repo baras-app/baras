@@ -216,26 +216,15 @@ fn test_effect_applied_has_source_info() {
 
     let effect_applied = signals.iter().find(|s| matches!(s, GameSignal::EffectApplied { .. }));
 
-    if let Some(GameSignal::EffectApplied {
-        source_id,
-        source_name,
-        source_entity_type,
-        target_id,
-        target_name,
-        ..
-    }) = effect_applied
-    {
-        assert!(*source_id != 0, "source_id should not be 0");
-        assert!(
-            !crate::intern::resolve(*source_name).is_empty(),
-            "source_name should not be empty"
-        );
+    if let Some(GameSignal::EffectApplied { source, target, .. }) = effect_applied {
+        assert!(source.id != 0, "the source's id should not be 0");
+        assert!(!source.name().is_empty(), "the source's name should not be empty");
         eprintln!(
             "EffectApplied: source={} ({:?}), target={} ({:?})",
-            crate::intern::resolve(*source_name),
-            source_entity_type,
-            crate::intern::resolve(*target_name),
-            target_id
+            source.name(),
+            source.entity_type,
+            target.name(),
+            target.id
         );
     } else {
         panic!("No EffectApplied signal found");
@@ -251,15 +240,8 @@ fn test_target_changed_signals() {
     let target_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::TargetChanged {
-                source_id,
-                target_id,
-                target_name,
-                target_entity_type,
-                ..
-            } = s
-            {
-                Some((source_id, target_id, target_name, target_entity_type))
+            if let GameSignal::TargetChanged { target, .. } = s {
+                Some(target)
             } else {
                 None
             }
@@ -271,7 +253,7 @@ fn test_target_changed_signals() {
 
     let npc_targets: Vec<_> = target_signals
         .iter()
-        .filter(|(_, _, _, entity_type)| matches!(entity_type, crate::log::EntityType::Npc))
+        .filter(|target| target.entity_type == crate::log::EntityType::Npc)
         .collect();
     assert!(!npc_targets.is_empty(), "Expected at least one target to be an NPC");
     eprintln!("  - {} targets are NPCs", npc_targets.len());
@@ -286,11 +268,8 @@ fn test_npc_first_seen_for_all_npcs() {
     let npc_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::NpcFirstSeen {
-                npc_id, entity_name, ..
-            } = s
-            {
-                Some((*npc_id, entity_name.clone()))
+            if let GameSignal::NpcFirstSeen { entity, .. } = s {
+                Some((entity.npc_id, entity.name()))
             } else {
                 None
             }
@@ -338,14 +317,8 @@ fn test_entity_death_target_cleared_and_revive() {
     let death_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::EntityDeath {
-                entity_name,
-                entity_type,
-                npc_id,
-                ..
-            } = s
-            {
-                Some((entity_name.clone(), *entity_type, *npc_id))
+            if let GameSignal::EntityDeath { entity, .. } = s {
+                Some((entity.name(), entity.entity_type, entity.npc_id))
             } else {
                 None
             }
@@ -1307,13 +1280,9 @@ fn test_damage_signal_emitted_for_empty_source() {
     let (signals, _, _) = processor.process_event(event, &mut cache);
 
     let damage = signals.iter().find_map(|s| match s {
-        GameSignal::DamageTaken {
-            source_entity_type,
-            source_npc_id,
-            source_id,
-            ability_id,
-            ..
-        } => Some((*source_entity_type, *source_npc_id, *source_id, *ability_id)),
+        GameSignal::DamageTaken { source, ability_id, .. } => {
+            Some((source.entity_type, source.npc_id, source.id, *ability_id))
+        }
         _ => None,
     });
     assert_eq!(

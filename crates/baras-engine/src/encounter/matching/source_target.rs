@@ -1,25 +1,22 @@
-use super::trigger_eval::{FilterContext, Party};
+use super::EntityFilterMatching;
+use super::trigger_eval::FilterContext;
+use crate::dsl::Trigger;
 use crate::dsl::triggers::matches_position_constraints;
-use crate::dsl::{EntityFilter, Trigger};
-use crate::encounter::matching::EntityFilterMatching;
+use crate::signal::Party;
 
+/// Positions are the last known ones
 pub fn matches_source_target_filters(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
-    let passes = |filter: Option<&EntityFilter>, party: Party| {
-        filter.is_none_or(|filter| {
-            filter.matches(
-                ctx.entities,
-                party.id,
-                party.entity_type,
-                party.name,
-                party.npc_id,
-                ctx.local_player_id,
-                ctx.current_target_id,
-                ctx.boss_entity_ids,
-                ctx.pvp_factions.as_deref(),
-            )
-        })
-    };
-    matches_position_constraints(trigger.position_constraints(), source.pos, target.pos)
-        && passes(trigger.source_filter(), source)
-        && passes(trigger.target_filter(), target)
+    in_position(trigger, ctx, source.id, target.id) && filters_match(trigger, ctx, source, target)
+}
+
+/// An entity without a known position fails any constraint
+pub(crate) fn in_position(trigger: &Trigger, ctx: &FilterContext, source_id: i64, target_id: i64) -> bool {
+    let constraints = trigger.position_constraints();
+    constraints.is_empty()
+        || matches_position_constraints(constraints, ctx.position_of(source_id), ctx.position_of(target_id))
+}
+
+pub(super) fn filters_match(trigger: &Trigger, ctx: &FilterContext, source: Party, target: Party) -> bool {
+    trigger.source_filter().is_none_or(|filter| filter.matches(ctx, source))
+        && trigger.target_filter().is_none_or(|filter| filter.matches(ctx, target))
 }

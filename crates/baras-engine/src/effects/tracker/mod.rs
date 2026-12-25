@@ -9,11 +9,10 @@ use crate::encounter::{CombatEncounter, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
 use crate::intern::IStr;
 use crate::log::EntityType;
-use crate::signal::GameSignal;
+use crate::signal::{GameSignal, Party};
 
 use super::alacrity::AlacrityBuffTracker;
 use super::alerts;
-use super::filter_ctx::{EntityInfo, FilterCtx};
 use super::log_names::LogNames;
 use super::modifier_adjust::ModifierAdjustment;
 use super::{
@@ -84,7 +83,7 @@ pub struct EffectTracker {
 
     cues: CueQueue,
 
-    current_targets: HashMap<i64, (i64, IStr, EntityType)>,
+    current_targets: HashMap<i64, Party>,
 
     last_seen_charges: HashMap<(i64, i64), u8>,
 

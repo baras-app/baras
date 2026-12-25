@@ -81,8 +81,7 @@ impl Feed {
 
     /// The signals, and the result of a fight right after the one that ends it
     pub fn steps(&mut self, engine: &Engine, steps: &[Step], out: &mut Vec<LiveMessage>) {
-        let in_order = steps.iter().flat_map(|step| step.before.iter().chain([step]));
-        for signal in in_order.flat_map(|step| &step.signals) {
+        for signal in steps.iter().flat_map(|step| &step.signals) {
             if self.sends(Part::Signals) {
                 self.signal(signal, out);
             }

@@ -1,24 +1,11 @@
-use std::collections::HashSet;
-
+use super::trigger_eval::FilterContext;
 use crate::dsl::{EntityDefinition, EntityFilter, EntitySelectorExt};
-use crate::encounter::{PvpFaction, PvpFactionMap};
-use crate::intern::IStr;
+use crate::encounter::PvpFaction;
 use crate::log::EntityType;
+use crate::signal::Party;
 
 pub(crate) trait EntityFilterMatching {
-    /// `pvp_factions` is None in PvE, where friendly-player filters match any player and enemy filters never match.
-    fn matches(
-        &self,
-        entities: &[EntityDefinition],
-        entity_id: i64,
-        entity_type: EntityType,
-        entity_name: IStr,
-        npc_id: i64,
-        local_player_id: Option<i64>,
-        current_target_id: Option<i64>,
-        boss_entity_ids: &HashSet<i64>,
-        pvp_factions: Option<&PvpFactionMap>,
-    ) -> bool;
+    fn matches(&self, ctx: &FilterContext, party: Party) -> bool;
 
     /// Uses NPC class IDs from the boss config instead of runtime entity IDs.
     fn matches_challenge(
@@ -34,28 +21,17 @@ pub(crate) trait EntityFilterMatching {
 }
 
 impl EntityFilterMatching for EntityFilter {
-    fn matches(
-        &self,
-        entities: &[EntityDefinition],
-        entity_id: i64,
-        entity_type: EntityType,
-        entity_name: IStr,
-        npc_id: i64,
-        local_player_id: Option<i64>,
-        current_target_id: Option<i64>,
-        boss_entity_ids: &HashSet<i64>,
-        pvp_factions: Option<&PvpFactionMap>,
-    ) -> bool {
-        let is_local = local_player_id == Some(entity_id);
-        let is_player = matches!(entity_type, EntityType::Player);
-        let is_companion = matches!(entity_type, EntityType::Companion);
-        let is_npc = matches!(entity_type, EntityType::Npc);
+    fn matches(&self, ctx: &FilterContext, party: Party) -> bool {
+        let is_local = ctx.local_player_id == Some(party.id);
+        let is_player = party.entity_type == EntityType::Player;
+        let is_companion = party.entity_type == EntityType::Companion;
+        let is_npc = party.entity_type == EntityType::Npc;
         // None in PvE or if not yet classified; the local player is always friendly.
-        let faction = pvp_factions.and_then(|m| {
+        let faction = ctx.pvp_factions.as_ref().and_then(|factions| {
             if is_local {
                 Some(PvpFaction::Friendly)
             } else {
-                m.get(&entity_id).copied()
+                factions.get(&party.id).copied()
             }
         });
 
@@ -65,7 +41,7 @@ impl EntityFilterMatching for EntityFilter {
             EntityFilter::AnyPlayer => is_player,
             // PvP faction filters: in PvE every player is friendly, none are enemies
             EntityFilter::AnyFriendlyPlayer => {
-                is_player && (pvp_factions.is_none() || faction == Some(PvpFaction::Friendly))
+                is_player && (ctx.pvp_factions.is_none() || faction == Some(PvpFaction::Friendly))
             }
             EntityFilter::AnyEnemyPlayer => is_player && faction == Some(PvpFaction::Enemy),
 
@@ -73,15 +49,14 @@ impl EntityFilterMatching for EntityFilter {
             EntityFilter::AnyPlayerOrCompanion => is_player || is_companion,
 
             EntityFilter::AnyExceptLocal => !is_local,
-            EntityFilter::CurrentTarget => current_target_id == Some(entity_id),
+            EntityFilter::CurrentTarget => ctx.current_target_id == Some(party.id),
 
             EntityFilter::AnyNpc => is_npc,
-            EntityFilter::Boss => is_npc && boss_entity_ids.contains(&entity_id),
-            EntityFilter::NpcExceptBoss => is_npc && !boss_entity_ids.contains(&entity_id),
+            EntityFilter::Boss => is_npc && ctx.boss_entity_ids.contains(&party.id),
+            EntityFilter::NpcExceptBoss => is_npc && !ctx.boss_entity_ids.contains(&party.id),
 
             EntityFilter::Selector(selectors) => {
-                let resolved_name = crate::intern::resolve(entity_name);
-                selectors.matches_with_roster(entities, npc_id, Some(resolved_name))
+                selectors.matches_with_roster(ctx.entities, party.npc_id, Some(party.name()))
             }
 
             EntityFilter::Any => true,

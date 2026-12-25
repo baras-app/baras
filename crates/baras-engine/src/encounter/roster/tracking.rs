@@ -32,11 +32,6 @@ impl Roster {
         self.npcs.get(&log_id).is_some_and(|n| n.max_hp > 0)
     }
 
-    /// For `EntityFilter::Boss` / `NpcExceptBoss`; refreshed once per event via [`Self::refresh_eval_caches`].
-    pub(crate) fn boss_entity_ids(&self) -> Arc<std::collections::HashSet<i64>> {
-        Arc::clone(&self.boss_ids_cache)
-    }
-
     pub(crate) fn boss_ids(&self) -> &std::collections::HashSet<i64> {
         &self.boss_ids_cache
     }

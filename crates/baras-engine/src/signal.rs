@@ -1,9 +1,65 @@
-use crate::encounter::matching::trigger_eval::Party;
-use crate::intern::IStr;
-use crate::log::EntityType;
+use crate::intern::{IStr, resolve};
+use crate::log::{Entity, EntityType};
 use chrono::NaiveDateTime;
 
+/// One side of what happened
+#[derive(Debug, Clone, Copy)]
+pub struct Party {
+    /// Of this one player, companion or NPC; 0 for none
+    pub id: i64,
+    /// Of its kind; 0 for players
+    pub npc_id: i64,
+    pub entity_type: EntityType,
+    pub(crate) name: IStr,
+}
+
+impl Party {
+    /// In the game's language; empty for none
+    pub fn name(&self) -> &'static str {
+        resolve(self.name)
+    }
+}
+
+impl From<&Entity> for Party {
+    fn from(entity: &Entity) -> Self {
+        Self {
+            id: entity.log_id,
+            npc_id: entity.class_id,
+            entity_type: entity.entity_type,
+            name: entity.name,
+        }
+    }
+}
+
+#[cfg(test)]
+impl Party {
+    pub(crate) fn player(id: i64) -> Self {
+        Self {
+            id,
+            npc_id: 0,
+            entity_type: EntityType::Player,
+            name: crate::intern::empty_istr(),
+        }
+    }
+
+    pub(crate) fn npc(id: i64, npc_id: i64) -> Self {
+        Self {
+            npc_id,
+            entity_type: EntityType::Npc,
+            ..Self::player(id)
+        }
+    }
+
+    pub(crate) fn named(self, name: &str) -> Self {
+        Self {
+            name: crate::intern::intern(name),
+            ..self
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum GameSignal {
     CombatStarted {
         timestamp: NaiveDateTime,
@@ -18,24 +74,17 @@ pub enum GameSignal {
         success: bool,
     },
     EntityDeath {
-        entity_id: i64,
-        entity_type: EntityType,
-        npc_id: i64,
-        entity_name: String,
+        entity: Party,
         /// Source of the Death event; 0 when the death was inferred from HP reaching 0
         killer_id: i64,
         timestamp: NaiveDateTime,
     },
     EntityRevived {
-        entity_id: i64,
-        entity_type: EntityType,
-        npc_id: i64,
+        entity: Party,
         timestamp: NaiveDateTime,
     },
     NpcFirstSeen {
-        entity_id: i64,
-        npc_id: i64,
-        entity_name: String,
+        entity: Party,
         timestamp: NaiveDateTime,
     },
     EffectApplied {
@@ -43,14 +92,8 @@ pub enum GameSignal {
         effect_name: IStr,
         action_id: i64,
         action_name: IStr,
-        source_id: i64,
-        source_name: IStr,
-        source_entity_type: EntityType,
-        source_npc_id: i64,
-        target_id: i64,
-        target_name: IStr,
-        target_entity_type: EntityType,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
         charges: Option<u8>,
     },
@@ -60,14 +103,8 @@ pub enum GameSignal {
         /// May be blank
         action_id: i64,
         action_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
     },
     EffectChargesChanged {
@@ -75,22 +112,15 @@ pub enum GameSignal {
         effect_name: IStr,
         action_id: i64,
         action_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
         charges: u8,
     },
 
     /// Resource type is not tracked.
     ResourceSpent {
-        source_id: i64,
-        source_entity_type: EntityType,
+        source: Party,
         amount: f32,
         timestamp: NaiveDateTime,
     },
@@ -98,35 +128,22 @@ pub enum GameSignal {
     AbilityActivated {
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
     },
 
     /// An NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel on its ability
     AbilityFailed {
         ability_id: i64,
-        source_id: i64,
-        source_npc_id: i64,
+        source: Party,
         timestamp: NaiveDateTime,
     },
     DamageTaken {
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
         /// Damage absorbed by boss shields
         absorbed: i32,
@@ -137,48 +154,36 @@ pub enum GameSignal {
     HealingDone {
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         is_crit: bool,
         timestamp: NaiveDateTime,
     },
     ThreatModified {
         ability_id: i64,
         ability_name: IStr,
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_name: IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         threat: f32,
         timestamp: NaiveDateTime,
     },
     TargetChanged {
-        source_id: i64,
-        source_entity_type: EntityType,
-        source_npc_id: i64,
-        source_name: IStr,
-        target_id: i64,
-        target_entity_type: EntityType,
-        target_name: IStr,
-        target_npc_id: i64,
+        source: Party,
+        target: Party,
         timestamp: NaiveDateTime,
     },
 
     /// TARGETCLEARED
-    TargetCleared { source_id: i64, timestamp: NaiveDateTime },
+    TargetCleared {
+        source_id: i64,
+        timestamp: NaiveDateTime,
+    },
 
     /// Crossed the area's `[area.timer_start]` region
-    OperationTimerStart { entity_id: i64, timestamp: NaiveDateTime },
+    OperationTimerStart {
+        entity_id: i64,
+        timestamp: NaiveDateTime,
+    },
 
     /// The group reset the area. `run_started` is the run clock start when that already happened (the start region is
     /// often crossed before any NPC is seen).
@@ -217,9 +222,7 @@ pub enum GameSignal {
         timestamp: NaiveDateTime,
     },
     BossHpChanged {
-        entity_id: i64,
-        npc_id: i64,
-        entity_name: String,
+        entity: Party,
         current_hp: i32,
         max_hp: i32,
         old_hp_percent: f32,
@@ -234,7 +237,10 @@ pub enum GameSignal {
     },
 
     /// Either via the phase's end_trigger or by being replaced; the canonical signal for PhaseEnded matching.
-    PhaseEndTriggered { phase_id: String, timestamp: NaiveDateTime },
+    PhaseEndTriggered {
+        phase_id: String,
+        timestamp: NaiveDateTime,
+    },
     CounterChanged {
         counter_id: String,
         old_value: u32,
@@ -243,111 +249,36 @@ pub enum GameSignal {
     },
 
     /// Synthesized in the timer feedback loop
-    TimerStarted { timer_id: String, timestamp: NaiveDateTime },
+    TimerStarted {
+        timer_id: String,
+        timestamp: NaiveDateTime,
+    },
 
     /// Synthesized in the timer feedback loop
-    TimerExpired { timer_id: String, timestamp: NaiveDateTime },
+    TimerExpired {
+        timer_id: String,
+        timestamp: NaiveDateTime,
+    },
 
     /// Synthesized in the timer feedback loop
-    TimerCanceled { timer_id: String, timestamp: NaiveDateTime },
+    TimerCanceled {
+        timer_id: String,
+        timestamp: NaiveDateTime,
+    },
 }
 
 impl GameSignal {
-    /// Positions unset
+    /// Source and target, of a signal that has both
     pub fn parties(&self) -> Option<(Party, Party)> {
         match self {
-            Self::AbilityActivated {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::EffectApplied {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::EffectRemoved {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::DamageTaken {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::HealingDone {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::ThreatModified {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            }
-            | Self::TargetChanged {
-                source_id,
-                source_entity_type,
-                source_name,
-                source_npc_id,
-                target_id,
-                target_entity_type,
-                target_name,
-                target_npc_id,
-                ..
-            } => Some((
-                Party {
-                    id: *source_id,
-                    entity_type: *source_entity_type,
-                    name: *source_name,
-                    npc_id: *source_npc_id,
-                    pos: None,
-                },
-                Party {
-                    id: *target_id,
-                    entity_type: *target_entity_type,
-                    name: *target_name,
-                    npc_id: *target_npc_id,
-                    pos: None,
-                },
-            )),
+            Self::AbilityActivated { source, target, .. }
+            | Self::EffectApplied { source, target, .. }
+            | Self::EffectRemoved { source, target, .. }
+            | Self::EffectChargesChanged { source, target, .. }
+            | Self::DamageTaken { source, target, .. }
+            | Self::HealingDone { source, target, .. }
+            | Self::ThreatModified { source, target, .. }
+            | Self::TargetChanged { source, target, .. } => Some((*source, *target)),
             _ => None,
         }
     }

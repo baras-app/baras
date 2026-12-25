@@ -78,7 +78,8 @@ impl OpenPull {
 mod tests {
     use super::*;
     use crate::output::signal::Signal;
-    use baras_engine::log::EntityType;
+    use baras_engine::intern;
+    use baras_engine::log::{Entity, EntityType};
 
     fn at(sec: u32) -> NaiveDateTime {
         chrono::NaiveDate::from_ymd_opt(2026, 1, 26)
@@ -87,11 +88,14 @@ mod tests {
     }
 
     fn death(sec: u32) -> GameSignal {
-        GameSignal::EntityDeath {
-            entity_id: sec as i64,
+        let player = Entity {
+            log_id: sec as i64,
+            name: intern("Vexa"),
             entity_type: EntityType::Player,
-            npc_id: 0,
-            entity_name: "Vexa".into(),
+            ..Default::default()
+        };
+        GameSignal::EntityDeath {
+            entity: (&player).into(),
             killer_id: 0,
             timestamp: at(sec),
         }

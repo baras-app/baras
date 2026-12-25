@@ -1,4 +1,6 @@
 use super::*;
+use crate::encounter::matching::trigger_eval::FilterContext;
+use crate::encounter::matching::{EntityFilterMatching, in_position};
 
 impl EffectTracker {
     /// Beneficial effects only land on teammates, so a cast from the local player (or in PvP a classified
@@ -41,37 +43,36 @@ impl EffectTracker {
 
     pub(super) fn local_target_id(&self) -> Option<i64> {
         self.local_player_id
-            .and_then(|id| self.current_targets.get(&id).map(|(tid, _, _)| *tid))
+            .and_then(|id| self.current_targets.get(&id).map(|target| target.id))
     }
 
-    pub(super) fn filter_ctx<'a>(&self, encounter: &'a CombatEncounter) -> FilterCtx<'a> {
-        FilterCtx::new(encounter, self.local_player_id, self.local_target_id())
+    pub(super) fn filter_ctx<'a>(&self, encounter: &'a CombatEncounter) -> FilterContext<'a> {
+        FilterContext {
+            current_target_id: self.local_target_id(),
+            ..FilterContext::of(encounter, self.local_player_id)
+        }
     }
 
-    pub(super) fn source_ok(&self, ctx: &FilterCtx, def: &EffectDefinition, e: EntityInfo) -> bool {
-        ctx.matches(def.source_filter(), e)
-            && self.matches_entity_disciplines(&def.source_disciplines, e.id, e.entity_type)
+    pub(super) fn source_ok(&self, ctx: &FilterContext, def: &EffectDefinition, party: Party) -> bool {
+        def.source_filter().matches(ctx, party)
+            && self.matches_entity_disciplines(&def.source_disciplines, party.id, party.entity_type)
     }
 
-    pub(super) fn target_ok(&self, ctx: &FilterCtx, def: &EffectDefinition, e: EntityInfo) -> bool {
-        ctx.matches(def.target_filter(), e)
-            && self.matches_entity_disciplines(&def.target_disciplines, e.id, e.entity_type)
+    pub(super) fn target_ok(&self, ctx: &FilterContext, def: &EffectDefinition, party: Party) -> bool {
+        def.target_filter().matches(ctx, party)
+            && self.matches_entity_disciplines(&def.target_disciplines, party.id, party.entity_type)
     }
 
     pub(super) fn matches_filters(
         &self,
-        ctx: &FilterCtx,
+        ctx: &FilterContext,
         def: &EffectDefinition,
-        source: EntityInfo,
-        target: EntityInfo,
+        source: Party,
+        target: Party,
     ) -> bool {
         def.matches_discipline(self.local_player_discipline.as_ref())
             && self.source_ok(ctx, def, source)
             && self.target_ok(ctx, def, target)
-            && ctx.in_position(&def.trigger, source.id, target.id)
+            && in_position(&def.trigger, ctx, source.id, target.id)
     }
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Modifier Evaluation
-    // ═══════════════════════════════════════════════════════════════════════════
 }

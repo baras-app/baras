@@ -18,7 +18,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             match signal {
                 GameSignal::BossEncounterDetected { boss_name, .. } => println!("{time}  {boss_name}"),
                 GameSignal::PhaseChanged { new_phase, .. } => println!("{time}  phase {new_phase}"),
-                GameSignal::EntityDeath { entity_name, .. } => println!("{time}  {entity_name} died"),
+                GameSignal::EntityDeath { entity, .. } => println!("{time}  {} died", entity.name()),
                 _ => {}
             }
         }

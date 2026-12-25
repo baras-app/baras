@@ -42,8 +42,9 @@ impl Recording {
     }
 
     fn step(&mut self, engine: &Engine, step: &Step) {
-        let signals = step.before.iter().chain([step]).flat_map(|step| &step.signals);
-        let moments: Vec<_> = signals
+        let moments: Vec<_> = step
+            .signals
+            .iter()
             .filter_map(|signal| match signal {
                 GameSignal::CombatStarted { encounter_id, .. } => Some(format!("start of {encounter_id}")),
                 GameSignal::CombatEnded { encounter_id, .. } => Some(format!("end of {encounter_id}")),
