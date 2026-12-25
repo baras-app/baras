@@ -110,7 +110,6 @@ impl EventProcessor {
             let watermark = signals.len();
 
             signals.extend(phase::check_entity_phase_transitions(cache, &signals, event.timestamp));
-            signals.extend(phase::check_entity_phase_transitions(cache, &signals, event.timestamp));
             if !skip_time_phases {
                 signals.extend(phase::check_time_phase_transitions(cache, event.timestamp));
             }
