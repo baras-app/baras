@@ -22,7 +22,8 @@ pub(crate) use session_state::SessionState;
 #[derive(Debug, Clone)]
 pub struct SessionCache {
     pub player: PlayerInfo,
-    pub player_initialized: bool,
+    /// The log has named their class. `player.id` is there from the entry line on
+    pub(super) player_confirmed: bool,
 
     pub current_area: AreaInfo,
 
@@ -79,7 +80,7 @@ impl SessionCache {
     pub fn new() -> Self {
         let mut cache = Self {
             player: PlayerInfo::default(),
-            player_initialized: false,
+            player_confirmed: false,
             current_area: AreaInfo::default(),
             current: CombatEncounter::new(0),
             previous: None,
@@ -308,10 +309,9 @@ impl SessionCache {
     fn new_encounter(&mut self, dead_npc_ids: HashbrownSet<i64>) -> CombatEncounter {
         let id = self.next_encounter_id;
 
-        let mut encounter = if self.player_initialized {
-            CombatEncounter::with_player(id, self.player.clone())
-        } else {
-            CombatEncounter::new(id)
+        let mut encounter = match self.local_player() {
+            Some(player) => CombatEncounter::with_player(id, player.clone()),
+            None => CombatEncounter::new(id),
         };
 
         if !dead_npc_ids.is_empty() {
@@ -363,6 +363,21 @@ impl SessionCache {
 
         self.next_encounter_id += 1;
         encounter
+    }
+
+    /// Who logs, once the log has named their class
+    pub fn local_player(&self) -> Option<&PlayerInfo> {
+        self.player_confirmed.then_some(&self.player)
+    }
+
+    /// Known before `local_player`
+    pub fn local_player_id(&self) -> Option<i64> {
+        Some(self.player.id).filter(|id| *id != 0)
+    }
+
+    pub fn set_player(&mut self, player: &PlayerInfo) {
+        self.player.clone_from(player);
+        self.player_confirmed = player.id != 0;
     }
 
     pub fn current_encounter(&self) -> &CombatEncounter {

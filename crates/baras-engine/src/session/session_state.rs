@@ -15,7 +15,7 @@ use crate::session::AreaInfo;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct SessionState {
     player: PlayerInfo,
-    player_initialized: bool,
+    player_confirmed: bool,
     current_area: AreaInfo,
     /// Id of the encounter that waits for combat
     encounter_id: u64,
@@ -51,7 +51,7 @@ impl SessionCache {
     pub(crate) fn state(&self) -> SessionState {
         let Self {
             player,
-            player_initialized,
+            player_confirmed,
             current_area,
             current,
             previous: _,
@@ -81,7 +81,7 @@ impl SessionCache {
         dead_npcs.sort_unstable();
         SessionState {
             player: player.clone(),
-            player_initialized: *player_initialized,
+            player_confirmed: *player_confirmed,
             current_area: current_area.clone(),
             encounter_id: current.id,
             dead_npcs,
@@ -108,7 +108,7 @@ impl SessionCache {
     pub(crate) fn from_state(state: SessionState, fights: Vec<FinishedFight>) -> Self {
         let SessionState {
             player,
-            player_initialized,
+            player_confirmed,
             current_area,
             encounter_id,
             dead_npcs,
@@ -131,7 +131,7 @@ impl SessionCache {
         } = state;
         let mut cache = Self {
             player,
-            player_initialized,
+            player_confirmed,
             current_area,
             current: CombatEncounter::new(encounter_id),
             previous: None,

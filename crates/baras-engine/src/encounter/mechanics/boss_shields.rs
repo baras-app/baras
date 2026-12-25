@@ -30,7 +30,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     if entities.iter().all(|e| e.shields.is_empty()) {
         return;
     }
-    let ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+    let ctx = FilterContext::of(enc, cache.local_player_id());
 
     enum ShieldChange {
         Activate(i64, String, usize, i64),

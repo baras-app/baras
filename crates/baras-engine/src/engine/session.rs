@@ -99,7 +99,7 @@ impl Engine {
 
     /// Whether the log has named the class and discipline of who logs
     pub fn player_confirmed(&self) -> bool {
-        self.cache.player_initialized
+        self.cache.local_player().is_some()
     }
 
     pub fn player_info(&self, id: i64) -> Option<PlayerView<'_>> {

@@ -13,7 +13,8 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
 
     // A different player entering after the local character is established means the file holds several logins (e.g.
     // hibernation appended a second one)
-    if cache.player_initialized && event.source_entity.log_id != 0 && event.source_entity.log_id != cache.player.id {
+    let entering = event.source_entity.log_id;
+    if entering != 0 && cache.local_player().is_some_and(|player| player.id != entering) {
         cache.character_mismatch = true;
     }
 

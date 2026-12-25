@@ -36,7 +36,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     // trigger, so two definitions can share an event type and differ by a specific value.
     let (immediate_idx, pending_idx) = {
         let enc = cache.current_encounter();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+        let local_player_id = cache.local_player_id();
         let defs = enc.boss_definitions_arc();
         let empty_boss_ids = std::collections::HashSet::new();
         let mut immediate = None;

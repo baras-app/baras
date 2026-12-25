@@ -121,7 +121,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     let event = parser.parse_line(1, enter).expect("EnterCombat should parse");
     processor.process_event(event, &mut cache);
     assert_eq!(cache.player.id, LOCAL_ID);
-    assert!(!cache.player_initialized);
+    assert!(cache.local_player().is_none());
 
     let event = parser
         .parse_line(2, remote_discipline)
@@ -150,7 +150,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
             ..
         }
     )));
-    assert!(cache.player_initialized);
+    assert!(cache.local_player().is_some());
 
     let roster_seen_at = cache.player_disciplines[&REMOTE_ID].last_seen_at;
     let event = parser.parse_line(4, remote_update).expect("health update should parse");

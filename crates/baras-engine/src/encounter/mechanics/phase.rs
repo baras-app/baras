@@ -43,7 +43,7 @@ fn find_transition(
     if def.phases.is_empty() {
         return None;
     }
-    let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+    let filter_ctx = FilterContext::of(enc, cache.local_player_id());
     let mechanics = &enc.mechanics;
     let last_phase = mechanics.current_phase.as_ref().or(mechanics.previous_phase.as_ref());
 
@@ -235,7 +235,7 @@ pub fn check_phase_end_triggers(
         return Vec::new();
     }
 
-    let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+    let filter_ctx = FilterContext::of(enc, cache.local_player_id());
     if trigger_eval::check_event_trigger(end_trigger, event, Some(&filter_ctx))
         || trigger_eval::check_signal_trigger(end_trigger, current_signals, &filter_ctx)
     {

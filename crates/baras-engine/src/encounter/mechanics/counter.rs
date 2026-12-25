@@ -84,7 +84,7 @@ fn apply_fired_triggers(
     timestamp: NaiveDateTime,
     fires: impl Fn(&Trigger, &FilterContext) -> bool,
 ) -> Vec<GameSignal> {
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let local_player_id = cache.local_player_id();
     let enc = cache.current_encounter();
     let definitions = enc.boss_definitions_arc();
     let Some(def) = enc.active_boss_idx().and_then(|idx| definitions.get(idx)) else {
@@ -142,7 +142,7 @@ pub fn check_effect_stack_counters(
     signals: &[GameSignal],
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let local_player_id = cache.local_player_id();
     let definitions = cache.current_encounter().boss_definitions_arc();
     let active_idx = cache.current_encounter().active_boss_idx();
     // Before the boss is known, the stacks any boss of the area counts are kept for it: they can go up ahead of the

@@ -8,7 +8,7 @@ use crate::signal::GameSignal;
 pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut SessionCache) {
     let identifies_local_player =
         event.effect.type_id == effect_type_id::AREAENTERED || event.effect.effect_id == effect_id::ENTERCOMBAT;
-    if !cache.player_initialized
+    if !cache.player_confirmed
         && identifies_local_player
         && event.source_entity.entity_type == EntityType::Player
         && event.source_entity.log_id != 0
@@ -27,13 +27,11 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, ou
     // from AreaEntered or EnterCombat
     if event.source_entity.log_id == cache.player.id {
         update_primary_player(event, cache);
-        if cache.player_initialized {
-            out.push(GameSignal::PlayerInitialized {
-                entity_id: cache.player.id,
-                name: cache.player.name,
-                timestamp: event.timestamp,
-            });
-        }
+        out.push(GameSignal::PlayerInitialized {
+            entity_id: cache.player.id,
+            name: cache.player.name,
+            timestamp: event.timestamp,
+        });
     }
 
     register_player_discipline(event, cache);
@@ -49,10 +47,10 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, ou
 }
 
 pub fn update_primary_player(event: &CombatEvent, cache: &mut SessionCache) {
-    if !cache.player_initialized {
+    if !cache.player_confirmed {
         cache.player.name = event.source_entity.name;
         cache.player.id = event.source_entity.log_id;
-        cache.player_initialized = true;
+        cache.player_confirmed = true;
     }
     cache.player.class_name = resolve(event.effect.effect_name).to_string();
     cache.player.class_id = event.effect.effect_id;

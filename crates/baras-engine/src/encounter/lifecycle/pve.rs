@@ -39,8 +39,9 @@ fn handle_not_started(event: &CombatEvent, cache: &mut SessionCache, effect_id: 
     // mid-match also get it. EnterCombat stays the fallback (logging started mid-match).
     let pvp_round_started = event.effect.type_id == effect_type_id::APPLYEFFECT
         && DESERTER_DETECTION_EFFECT_IDS.contains(&effect_id)
-        && cache.player_initialized
-        && event.target_entity.log_id == cache.player.id
+        && cache
+            .local_player()
+            .is_some_and(|player| player.id == event.target_entity.log_id)
         && enc.is_pvp();
 
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
@@ -234,16 +235,14 @@ fn exit_condition_met(event: &CombatEvent, cache: &SessionCache) -> bool {
         // RECENTLY_REVIVED before other players' DEATH events, so boss fights rely on the wipe or the kill targets.
         || (applied
             && effect_id == effect_id::RECENTLY_REVIVED
-            && cache.player_initialized
-            && event.source_entity.log_id == cache.player.id
+            && cache.local_player().is_some_and(|player| player.id == event.source_entity.log_id)
             && !is_boss_encounter(enc))
         || enc.revives.ooc_revive_time.is_some()
         // A conversation after the victory trigger is a definitive end: no conversations in combat
         || (victory_triggered
             && applied
             && effect_id == effect_id::CONVERSATION
-            && cache.player_initialized
-            && event.target_entity.log_id == cache.player.id)
+            && cache.local_player().is_some_and(|player| player.id == event.target_entity.log_id))
 }
 
 /// The victory condition of a boss without a victory trigger

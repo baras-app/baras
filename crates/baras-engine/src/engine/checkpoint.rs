@@ -101,7 +101,7 @@ impl Engine {
 
 /// Who logs, and their discipline: 0 if the log has not said it
 fn known_player(cache: &SessionCache) -> Option<(i64, i64)> {
-    let id = cache.player.id;
+    let id = cache.local_player()?.id;
     let discipline_id = cache.player_disciplines.get(&id).map_or(0, |p| p.discipline_id);
-    cache.player_initialized.then_some((id, discipline_id))
+    Some((id, discipline_id))
 }

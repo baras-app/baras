@@ -375,7 +375,7 @@ impl Engine {
             return;
         };
         let encounter = self.cache.current_encounter();
-        let local_player_id = self.cache.player_initialized.then_some(self.cache.player.id);
+        let local_player_id = self.cache.local_player().map(|player| player.id);
         // Also without signals: effects settle a multi-target refresh by the time that has passed
         if let Some(effects) = &mut self.effects {
             effects.handle_signals(&signals, encounter, local_player_id, now);
@@ -541,8 +541,7 @@ impl Engine {
 
     /// The player who logs, when the log does not say it (yet)
     pub fn set_player(&mut self, player: &PlayerInfo) {
-        self.cache.player.clone_from(player);
-        self.cache.player_initialized = player.id != 0;
+        self.cache.set_player(player);
         if let Some(effects) = &mut self.effects {
             effects.set_player_context(player.id, player.discipline_id);
         }
