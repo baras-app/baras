@@ -1,10 +1,10 @@
 mod feed;
 mod followed_log;
 mod messages;
+mod port;
 mod stream;
 
 use baras_engine::shown;
-use std::io;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -21,9 +21,11 @@ use crate::stderr;
 
 use feed::Feed;
 use followed_log::{FollowedLog, Trouble};
+use port::Port;
 use stream::Stream;
 
-const UPDATE_EVERY: Duration = Duration::from_millis(50);
+/// As the app: bars and cues are never later than this
+const UPDATE_EVERY: Duration = Duration::from_millis(30);
 const RETRY_AFTER: Duration = Duration::from_secs(1);
 
 #[derive(Args)]
@@ -40,6 +42,9 @@ pub struct LiveArgs {
     /// What the parse worker of this version wrote about the newest log: goes on from there
     #[arg(long, value_name = "FILE", conflicts_with = "replay", hide = true)]
     resume: Option<PathBuf>,
+    /// Also answer GET / on this port of this computer with the fight, timers and effects as they are now
+    #[arg(long)]
+    port: Option<u16>,
     #[command(flatten)]
     log: LogArgs,
     /// What to send
@@ -81,14 +86,6 @@ fn parse_speed(text: &str) -> Result<f64, String> {
 }
 
 pub fn run(args: LiveArgs) -> Result<(), CliError> {
-    match play(args) {
-        // Whoever read the messages is gone
-        Err(CliError::Messages(e)) if e.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-        result => result,
-    }
-}
-
-fn play(args: LiveArgs) -> Result<(), CliError> {
     let is_replay = args.replay.is_some();
     let (date, names) = (args.log.date, args.log.hide_names());
     // Who logged, and so who is hidden, can come after the first mention of a player
@@ -108,7 +105,12 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
         names_hidden: names.is_some(),
         definitions_hash: None,
         trouble: Trouble::default(),
+        introduced: None,
     };
+    let port = args.port.map(Port::open).transpose()?;
+    if let Some(address) = port.as_ref().and_then(Port::address) {
+        stderr::note(format_args!("the state is at http://{address}/"));
+    }
     let mut folder = None;
     let mut live = match args.replay {
         Some(path) => {
@@ -168,6 +170,9 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
     while !live.is_over() {
         if !live.is_catching_up() {
             std::thread::sleep(UPDATE_EVERY);
+        }
+        if let Some(port) = &port {
+            port.answer(|| feed.state(live.engine(), log.introduced.clone(), live.is_catching_up()));
         }
         let steps = match live.update() {
             Ok(steps) => steps,

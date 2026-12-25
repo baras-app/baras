@@ -15,6 +15,8 @@ pub struct FollowedLog {
     pub names_hidden: bool,
     pub definitions_hash: Option<String>,
     pub trouble: Trouble,
+    /// The `log` message sent last
+    pub introduced: Option<LiveMessage>,
 }
 
 /// Sent already
@@ -32,7 +34,7 @@ impl FollowedLog {
         self.trouble = Trouble::default();
         let path = self.replayed.as_deref().or(live.log());
         let started = path.and_then(|path| log_started_at(path, self.date).ok());
-        out.push(LiveMessage::Log {
+        let message = LiveMessage::Log {
             schema_version: SCHEMA_VERSION,
             rules_version: RULES_VERSION,
             engine_version: VERSION.to_string(),
@@ -41,7 +43,9 @@ impl FollowedLog {
                 .filter(|_| !self.names_hidden)
                 .map(|path| path.to_string_lossy().into_owned()),
             started: started.map(|at| at.iso()),
-        });
+        };
+        self.introduced = Some(message.clone());
+        out.push(message);
     }
 }
 

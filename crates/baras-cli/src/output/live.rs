@@ -1,3 +1,4 @@
+use baras_types::DisplayTarget;
 use serde::{Deserialize, Serialize};
 
 use super::{FightReport, LiveFight, SignalMessage};
@@ -50,6 +51,21 @@ pub enum LiveMessage {
     },
 }
 
+/// What `baras-cli live --port` answers: the state the stream has given by now, with the seconds left as of now
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LiveState {
+    /// UTC, in milliseconds
+    pub sent_at: String,
+    /// The `log` message of the log followed now
+    pub log: Option<LiveMessage>,
+    /// Still reading the lines the log had when it was opened
+    pub catching_up: bool,
+    /// None between fights
+    pub fight: Option<LiveFight>,
+    pub timers: Vec<LiveTimer>,
+    pub effects: Vec<LiveEffect>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProblemCode {
@@ -100,6 +116,8 @@ pub struct LiveEffect {
     pub stacks: u8,
     /// A cooldown that has run out and is still shown
     pub ready: bool,
+    /// Where its definition wants it shown, by the names used there
+    pub display_targets: Vec<DisplayTarget>,
     /// None = until the log removes it
     pub remaining_secs: Option<f32>,
     pub total_secs: Option<f32>,

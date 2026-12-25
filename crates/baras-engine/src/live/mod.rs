@@ -13,7 +13,7 @@
 //!             println!("{} {:.1}", bar.name, bar.remaining(now));
 //!         }
 //!     }
-//!     std::thread::sleep(std::time::Duration::from_millis(50));
+//!     std::thread::sleep(std::time::Duration::from_millis(30));
 //! }
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```

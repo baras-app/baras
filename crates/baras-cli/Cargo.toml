@@ -16,7 +16,7 @@ baras-analysis = { workspace = true }
 baras-engine = { workspace = true, features = ["schema"] }
 baras-types = { workspace = true }
 chrono = { workspace = true }
-clap = { workspace = true }
+clap = { workspace = true, features = ["env"] }
 hashbrown = { workspace = true }
 memchr = { workspace = true }
 rayon = { workspace = true }

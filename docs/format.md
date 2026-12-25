@@ -29,7 +29,7 @@ print(duckdb.sql(f"""
 """))
 ```
 
-`definitions` is the folder of that name in this repository. Without `--definitions` the program looks for one beside itself.
+`definitions` is the folder of that name in this repository. Without `--definitions` the program takes the folder named in `BARAS_DEFINITIONS`, or else looks for one beside itself.
 
 [queries.sql](../crates/baras-cli/examples/queries.sql) has damage per player, healing with shields, a death recap and an ability
 breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
@@ -437,6 +437,7 @@ Each of `effects`:
 | `is_mine` | Cast by the player who logs |
 | `stacks` | How many |
 | `ready` | A cooldown that is up again |
+| `display_targets` | Where the definition wants it shown: `raid_frames`, `effects_a`, `effects_b`, `effects_c`, `cooldowns`, `cooldowns_b`, `dot_tracker`, `boss_health` |
 | `remaining_secs`, `total_secs` | `remaining_secs` is `null` when only the log can end it, `total_secs` when the length is not known |
 | `color`, `icon_ability_id` | See below |
 
@@ -489,6 +490,28 @@ Each of `npcs`:
 | `is_boss`, `is_kill_target`, `show_on_hp_overlay` | From the boss definition |
 | `pushes_at`, `hp_markers` | From the boss definition: the health percent at which it leaves without dying, and `hp_pct` and `name` of what happens at others |
 | `shields` | Those up now: `name`, `remaining`, `total`, `icon_ability_id` |
+
+### Asking instead of listening
+
+With `--port`, `live` also answers `GET /` on that port with the state as it is now. Ask as often as you like: nothing has
+to be read in order, and the seconds left are those of the moment you asked. Only programs on the same computer can reach it.
+
+```sh
+baras-cli live --port 47611 > /dev/null &
+curl http://127.0.0.1:47611/
+```
+
+| Field | Meaning |
+| --- | --- |
+| `sent_at` | As in the messages |
+| `log` | The last `log` message |
+| `catching_up` | `true` while lines the log already had are read: `fight`, `timers` and `effects` are empty until then |
+| `fight` | The [fight going on](#the-fight-going-on), or `null` |
+| `timers`, `effects` | As in the [messages](#timers-effects-and-cues) |
+
+- `--with` decides what is filled in, as for the messages. Signals, cues and `fight_ended` are only on standard output.
+- The messages are still written: read them or send them nowhere, as above. A full pipe stops `live`, and the port with it.
+- Any other path gets a 404.
 
 ## Parquet columns
 
