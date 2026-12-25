@@ -15,7 +15,7 @@ use crate::game_time::GameTime;
 
 /// Reads and writes like the `SavedSession` in it. A new field goes in there, or here if no checkpoint needs it
 #[derive(Debug, Clone)]
-pub struct SessionCache {
+pub struct Session {
     saved: SavedSession,
     current: CombatEncounter,
     previous: Option<CombatEncounter>,
@@ -23,7 +23,7 @@ pub struct SessionCache {
     rules: AreaRules,
 }
 
-impl Deref for SessionCache {
+impl Deref for Session {
     type Target = SavedSession;
 
     fn deref(&self) -> &SavedSession {
@@ -31,19 +31,19 @@ impl Deref for SessionCache {
     }
 }
 
-impl DerefMut for SessionCache {
+impl DerefMut for Session {
     fn deref_mut(&mut self) -> &mut SavedSession {
         &mut self.saved
     }
 }
 
-impl Default for SessionCache {
+impl Default for Session {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl SessionCache {
+impl Session {
     pub fn new() -> Self {
         Self::waiting(SavedSession::default(), EncounterHistory::new(), 0, HashSet::new())
     }

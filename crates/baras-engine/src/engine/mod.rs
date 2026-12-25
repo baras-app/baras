@@ -30,7 +30,7 @@ use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
 use crate::log::CombatEvent;
-use crate::session::{EventProcessor, SessionCache};
+use crate::session::{EventProcessor, Session};
 use crate::signal::GameSignal;
 use crate::timers::{TimerBar, TimerManager};
 
@@ -55,7 +55,7 @@ const MAX_MOMENTS: usize = 500;
 
 #[derive(Default)]
 pub struct Engine {
-    cache: SessionCache,
+    cache: Session,
     processor: EventProcessor,
     clock: EngineClock,
     encounters: Option<EncounterPart>,
@@ -493,7 +493,7 @@ impl Engine {
         self.fights().iter().rfind(|fight| fight.encounter_id == encounter_id)
     }
 
-    pub(crate) fn cache(&self) -> &SessionCache {
+    pub(crate) fn cache(&self) -> &Session {
         &self.cache
     }
 

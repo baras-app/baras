@@ -3,7 +3,7 @@
 
 use chrono::NaiveDateTime;
 
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 use super::{
@@ -12,7 +12,7 @@ use super::{
 
 /// `now` is the interpolated game time, never the system clock (it can differ from SWTOR's timestamps by tens of
 /// seconds).
-pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<GameSignal> {
+pub fn tick_combat_state(cache: &mut Session, now: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = Vec::new();
     let enc = cache.current_encounter();
     let grace_over = enc.lifecycle.grace_exit.is_some() && !within_grace_window(enc, now);

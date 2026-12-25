@@ -2,11 +2,11 @@ use crate::dsl::BossEncounterDefinitionExt;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, mechanics};
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 /// Entity-based detection runs first; encounter_trigger is a fallback.
-pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     let entities_to_check = [&event.source_entity, &event.target_entity];
     // Only NPCs registered in the encounter (engaged in combat) count
     let registered = {
@@ -110,7 +110,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
 
 /// Matches entities with `triggers_encounter` (defaults to `is_boss`), so trash can detect areas where groups wipe
 /// before the boss.
-fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<usize> {
+fn detect_boss_encounter(cache: &mut Session, npc_class_id: i64) -> Option<usize> {
     let enc = cache.current_encounter_mut();
 
     // Never switch mid-fight
@@ -129,7 +129,7 @@ fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<
 }
 
 /// False if a boss is already active or no encounter exists.
-fn activate_boss_by_idx(cache: &mut SessionCache, idx: usize) -> bool {
+fn activate_boss_by_idx(cache: &mut Session, idx: usize) -> bool {
     let enc = cache.current_encounter_mut();
     if enc.active_boss_idx().is_some() {
         return false;
@@ -143,7 +143,7 @@ fn activate_boss(
     idx: usize,
     entity_id: i64,
     npc_id: i64,
-    cache: &mut SessionCache,
+    cache: &mut Session,
     out: &mut Vec<GameSignal>,
     event: &CombatEvent,
 ) {

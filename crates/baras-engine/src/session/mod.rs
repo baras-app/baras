@@ -23,4 +23,4 @@ pub(crate) use instances::InstanceLog;
 pub(crate) use lineage::InstanceLineage;
 pub(crate) use processor::EventProcessor;
 pub(crate) use saved::SessionState;
-pub(crate) use state::SessionCache;
+pub(crate) use state::Session;

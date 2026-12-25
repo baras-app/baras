@@ -1,9 +1,9 @@
 use crate::game_data::{defense_type, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// Tank shield procs without an effective amount are the tank's own mitigation, not a cast shield.
-pub fn track_shields(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn track_shields(event: &CombatEvent, cache: &mut Session) {
     let source_rating = cache
         .player_disciplines
         .get(&event.source_entity.log_id)

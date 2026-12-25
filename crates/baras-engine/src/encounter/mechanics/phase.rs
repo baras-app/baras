@@ -5,7 +5,7 @@ use chrono::NaiveDateTime;
 use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
 use crate::log::CombatEvent;
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use super::evaluate_merged_conditions;
 
@@ -32,7 +32,7 @@ struct Transition {
 /// First in definition order. Skips the current phase, phases off for this difficulty, an unmet `preceded_by`, and
 /// unmet conditions.
 fn find_transition(
-    cache: &SessionCache,
+    cache: &Session,
     gate: PhaseGate,
     fires: impl Fn(&Trigger, &FilterContext) -> bool,
 ) -> Option<Transition> {
@@ -72,7 +72,7 @@ fn find_transition(
 
 /// A `PhaseEndTriggered` for the phase being left is skipped when `current_signals` already holds one.
 fn apply_transition(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     transition: Option<Transition>,
     timestamp: NaiveDateTime,
     current_signals: &[GameSignal],
@@ -134,7 +134,7 @@ fn current_end_trigger(enc: &CombatEncounter) -> Option<(&String, &Trigger)> {
 // ═══════════════════════════════════════════════════════════════════════════
 
 pub fn check_hp_phase_transitions(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     old_hp: f32,
     new_hp: f32,
     npc_id: i64,
@@ -150,7 +150,7 @@ pub fn check_hp_phase_transitions(
 
 pub fn check_ability_phase_transitions(
     event: &CombatEvent,
-    cache: &mut SessionCache,
+    cache: &mut Session,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     let found = find_transition(cache, PhaseGate::Precomputed, |trigger, ctx| {
@@ -161,7 +161,7 @@ pub fn check_ability_phase_transitions(
 }
 
 pub fn check_entity_phase_transitions(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     current_signals: &[GameSignal],
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
@@ -171,7 +171,7 @@ pub fn check_entity_phase_transitions(
     apply_transition(cache, found, timestamp, current_signals)
 }
 
-pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDateTime) -> Vec<GameSignal> {
+pub fn check_time_phase_transitions(cache: &mut Session, timestamp: NaiveDateTime) -> Vec<GameSignal> {
     // Combat time only advances in combat, without a boss gate: TimeElapsed timers work from combat start
     let (old_time, new_time) = {
         let enc = cache.current_encounter_mut();
@@ -196,7 +196,7 @@ pub fn check_timer_phase_transitions(
     expired_timer_ids: &[String],
     started_timer_ids: &[String],
     canceled_timer_ids: &[String],
-    cache: &mut SessionCache,
+    cache: &mut Session,
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
     if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
@@ -224,7 +224,7 @@ pub fn check_timer_phase_transitions(
 /// Skips emission when `current_signals` already holds one (called before and inside the fixed-point loop).
 pub fn check_phase_end_triggers(
     event: &CombatEvent,
-    cache: &SessionCache,
+    cache: &Session,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     let enc = cache.current_encounter();

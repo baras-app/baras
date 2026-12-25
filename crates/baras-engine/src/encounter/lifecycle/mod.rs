@@ -9,7 +9,7 @@ use chrono::{NaiveDateTime, TimeDelta};
 
 use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::log::CombatEvent;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 pub(crate) use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_trigger_armed};
@@ -133,7 +133,7 @@ impl Lifecycle {
 
 /// Gives `event` to the encounter still waiting for combat: as the event that starts it, or as one of the lines
 /// before it. Returns the `CombatStarted`.
-pub(crate) fn open_with(event: &CombatEvent, cache: &mut SessionCache, starts_combat: bool) -> Option<GameSignal> {
+pub(crate) fn open_with(event: &CombatEvent, cache: &mut Session, starts_combat: bool) -> Option<GameSignal> {
     let local_player_id = cache.player.id;
     let enc = cache.current_encounter_mut();
     if starts_combat {
@@ -259,7 +259,7 @@ pub enum EndReason {
 }
 
 /// Leaves combat unless a grace window already did, emits `CombatEnded` and makes a fresh encounter current.
-fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time: NaiveDateTime, reason: EndReason) {
+fn end_combat(cache: &mut Session, signals: &mut Vec<GameSignal>, exit_time: NaiveDateTime, reason: EndReason) {
     let enc = cache.current_encounter_mut();
     enc.lifecycle.ended = Some(reason);
     if reason == EndReason::PulledDuringTrash {
@@ -289,7 +289,7 @@ fn end_combat(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, exit_time
 }
 
 /// Once no more events can arrive. Returns its `CombatEnded` for the caller to dispatch.
-pub fn end_open_combat(cache: &mut SessionCache, exit_time: NaiveDateTime) -> Option<GameSignal> {
+pub fn end_open_combat(cache: &mut Session, exit_time: NaiveDateTime) -> Option<GameSignal> {
     let (exit_time, reason) = match cache.current_encounter().lifecycle.state {
         EncounterState::NotStarted => return None,
         EncounterState::InCombat => (exit_time, EndReason::LogEnd),

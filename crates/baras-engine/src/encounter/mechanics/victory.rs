@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
 use crate::log::CombatEvent;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 /// `event` is None for what a timer or combat time caused between two lines
@@ -11,7 +11,7 @@ pub fn check_victory_trigger(
     event: Option<&CombatEvent>,
     signals: &[GameSignal],
     at: NaiveDateTime,
-    cache: &mut SessionCache,
+    cache: &mut Session,
 ) {
     let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {

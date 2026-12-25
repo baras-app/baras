@@ -7,10 +7,10 @@ use crate::encounter::matching::{ChallengeContext, EntityInfo};
 use crate::game_data::{effect_id, effect_type_id};
 use crate::intern::resolve;
 use crate::log::{CombatEvent, Entity, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// Challenge data is polled with other combat metrics, not pushed via signals.
-pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
     let local_player_id = cache.player.id;
     // Shield absorbs count as the caster's healing
     let shield_credits = match cache.shields.credits() {
@@ -129,7 +129,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
 }
 
 /// For counters that moved between two lines
-pub(crate) fn update_windows(cache: &mut SessionCache, at: NaiveDateTime) {
+pub(crate) fn update_windows(cache: &mut Session, at: NaiveDateTime) {
     let enc = cache.current_encounter_mut();
     if !enc.challenges.is_active() || enc.lifecycle.state != EncounterState::InCombat {
         return;

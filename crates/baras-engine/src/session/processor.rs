@@ -2,7 +2,7 @@ use crate::encounter::mechanics::{self, counter, phase};
 use crate::encounter::{EncounterState, challenges, identification, lifecycle, pvp, revives, roster, shielding};
 use crate::game_data::effect_type_id;
 use crate::log::CombatEvent;
-use crate::session::{SessionCache, area, emit, players};
+use crate::session::{Session, area, emit, players};
 use crate::signal::GameSignal;
 
 pub struct EventProcessor;
@@ -19,11 +19,7 @@ impl EventProcessor {
     }
 
     /// The bool is whether the event was accumulated (for parquet filtering).
-    pub fn process_event(
-        &mut self,
-        event: CombatEvent,
-        cache: &mut SessionCache,
-    ) -> (Vec<GameSignal>, CombatEvent, bool) {
+    pub fn process_event(&mut self, event: CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, CombatEvent, bool) {
         let mut signals = Vec::with_capacity(8);
 
         // ═══════════════════════════════════════════════════════════════════════

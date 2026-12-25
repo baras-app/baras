@@ -3,7 +3,7 @@
 use baras_types::history::{InstanceVisit, TimerStart};
 
 use super::instances::LiveInstance;
-use super::{InstanceLineage, SessionCache};
+use super::{InstanceLineage, Session};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::FinishedFight;
@@ -26,8 +26,8 @@ fn defs() -> AreaDefinitions {
     }
 }
 
-fn cache_in(area_id: i64) -> SessionCache {
-    let mut cache = SessionCache::default();
+fn cache_in(area_id: i64) -> Session {
+    let mut cache = Session::default();
     cache.current_area.area_id = area_id;
     cache
 }
@@ -118,7 +118,7 @@ fn in_op(
     judged: Option<usize>,
     pulls: Vec<FinishedFight>,
     starts: Vec<TimerStart>,
-) -> SessionCache {
+) -> Session {
     let mut cache = cache_in(AREA);
     cache.current_area.difficulty_id = HM;
     cache.current_area.entered_at = Some(time(entered));

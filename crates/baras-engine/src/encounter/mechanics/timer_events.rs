@@ -1,7 +1,7 @@
 use chrono::NaiveDateTime;
 
 use crate::encounter::challenges::update_windows;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
@@ -36,11 +36,7 @@ impl TimerEvents {
 
 /// Lets counters and phases settle on each other. Returns the timer signals and everything they caused for the caller
 /// to dispatch; sent back to the timers, they may produce the next round.
-pub fn react_to_timer_events(
-    cache: &mut SessionCache,
-    events: &TimerEvents,
-    timestamp: NaiveDateTime,
-) -> Vec<GameSignal> {
+pub fn react_to_timer_events(cache: &mut Session, events: &TimerEvents, timestamp: NaiveDateTime) -> Vec<GameSignal> {
     let (expired_ids, started_ids, canceled_ids) = (&events.expired, &events.started, &events.canceled);
     let mut new_signals = Vec::new();
 
@@ -84,7 +80,7 @@ pub fn react_to_timer_events(
 }
 
 /// For a moment between two lines: phases that start on combat time, and everything that follows
-pub(crate) fn react_to_time(cache: &mut SessionCache, at: NaiveDateTime) -> Vec<GameSignal> {
+pub(crate) fn react_to_time(cache: &mut Session, at: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = check_time_phase_transitions(cache, at);
     if !signals.is_empty() {
         settle(cache, &mut signals, at);
@@ -93,7 +89,7 @@ pub(crate) fn react_to_time(cache: &mut SessionCache, at: NaiveDateTime) -> Vec<
 }
 
 /// Counter/phase fixed point, mirroring the loop in processor.rs, then what waits for all of its signals
-fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
+fn settle(cache: &mut Session, new_signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
     let mut watermark = 0;
     for _ in 0..10 {
         if new_signals.len() == watermark {

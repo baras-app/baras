@@ -2,11 +2,11 @@ use crate::encounter::EncounterState;
 use crate::game_data::{Difficulty, effect_type_id, instance_context};
 use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 use baras_types::InstanceKind;
 
-pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     if event.effect.type_id != effect_type_id::AREAENTERED {
         return;
     }
@@ -64,7 +64,7 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
     });
 }
 
-pub fn update_area_from_event(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn update_area_from_event(event: &CombatEvent, cache: &mut Session) {
     let area_changed = event.effect.effect_id != cache.current_area.area_id;
     cache.current_area.area_name = resolve(event.effect.effect_name).to_string();
     cache.current_area.area_id = event.effect.effect_id;
@@ -92,7 +92,7 @@ pub fn update_area_from_event(event: &CombatEvent, cache: &mut SessionCache) {
 
 /// Cheap: exits on the first `None` until the area has a pending start, then only inspects player entities with
 /// positions.
-pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     let Some(timer_start) = cache.pending_timer_start() else {
         return;
     };

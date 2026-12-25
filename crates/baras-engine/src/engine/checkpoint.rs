@@ -5,7 +5,7 @@ use super::clock::EngineClock;
 use super::{Engine, Opening};
 use crate::encounter::summary::FinishedFight;
 use crate::log::Position;
-use crate::session::{SessionCache, SessionState};
+use crate::session::{Session, SessionState};
 
 /// An engine right after a pull ended, and the line it goes on from. The next pull is not in it: its timers, effects and
 /// challenges come from reading its lines.
@@ -59,7 +59,7 @@ impl Engine {
         } = checkpoint;
         self.reopens = reopens;
         self.clock = clock;
-        self.cache = SessionCache::from_state(session, fights);
+        self.cache = Session::from_state(session, fights);
         let cache = &mut self.cache;
         let area_id = cache.current_area.area_id;
 
@@ -99,7 +99,7 @@ impl Engine {
 }
 
 /// Who logs, and their discipline: 0 if the log has not said it
-fn known_player(cache: &SessionCache) -> Option<(i64, i64)> {
+fn known_player(cache: &Session) -> Option<(i64, i64)> {
     let id = cache.local_player()?.id;
     let discipline_id = cache.player_disciplines.get(&id).map_or(0, |p| p.discipline_id);
     Some((id, discipline_id))

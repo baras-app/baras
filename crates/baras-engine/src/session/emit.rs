@@ -1,6 +1,6 @@
 use crate::game_data::{correct_apply_charges, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
@@ -87,7 +87,7 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<GameSignal>) {
     }
 }
 
-pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut Vec<GameSignal>) {
+pub fn emit_action_signals(event: &CombatEvent, cache: &Session, out: &mut Vec<GameSignal>) {
     let eid = event.effect.effect_id;
 
     if eid == effect_id::ABILITYACTIVATE {

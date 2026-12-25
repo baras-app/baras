@@ -274,7 +274,7 @@ fn test_ability_cast_position_constraint_live_path() {
     use crate::game_data::{effect_id, effect_type_id};
     use crate::intern::intern;
     use crate::log::{Action, CombatEvent, Effect, Entity, EntityType};
-    use crate::session::{EventProcessor, SessionCache};
+    use crate::session::{EventProcessor, Session};
     use baras_types::Position;
 
     let timer = make_timer(
@@ -295,7 +295,7 @@ fn test_ability_cast_position_constraint_live_path() {
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![timer]);
 
-    let mut cache = SessionCache::new();
+    let mut cache = Session::new();
     let mut processor = EventProcessor::new();
 
     let caster = Entity {
@@ -988,7 +988,7 @@ fn test_any_phase_change_cancel_trigger() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 use crate::log::LogParser;
-use crate::session::{EventProcessor, SessionCache};
+use crate::session::{EventProcessor, Session};
 use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
@@ -1001,7 +1001,7 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
 
     let parser = LogParser::new(Local::now().naive_local());
     let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     let mut manager = TimerManager::new();
 
     manager.load_definitions(vec![timer]);
