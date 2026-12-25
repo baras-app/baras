@@ -7,7 +7,7 @@ use crate::dsl::{BossEncounterDefinition, PhaseDefinition};
 use crate::encounter::challenges::live_challenges;
 use crate::encounter::metrics::{EntityMetrics, IncomingDamageRow, PlayerMetrics, calculate_entity_metrics};
 use crate::encounter::roster::{boss_health, death_list, npc_states, player_states};
-use crate::encounter::summary::{boss_name, classify_encounter, phases_seen};
+use crate::encounter::summarize::{boss_name, classify_encounter, phases_seen};
 use crate::encounter::{
     CombatEncounter, EncounterState, LiveChallenge, NpcState, OverlayHealthEntry, PhaseType, PlayerState,
 };
