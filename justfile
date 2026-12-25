@@ -11,8 +11,11 @@ maps_repo := env("BARAS_MAPS_DIR", justfile_directory() / ".." / "baras-maps")
 # rebuilt and build-id checked by the app before each use
 tauri_dev := "cargo tauri dev"
 
-# Run the app with hot-reload against the dev config directory (the app finds the parse-worker next to its own exe in target/debug)
-# Flags after `dev` go to the app: `just dev --review-tips` pages through every tip of the day
+# ─────────────────────────────────────────────────────────────────────────
+# App
+# ─────────────────────────────────────────────────────────────────────────
+
+# Run the app with hot-reload against the dev config directory. Flags go to the app: `just dev --review-tips` pages through every tip of the day
 dev *app_args:
   cargo build -p baras-parse-worker && \
   cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} {{ if app_args == "" { "" } else { "-- -- " + app_args } }} 2>&1 | tee /tmp/baras.log
@@ -40,6 +43,10 @@ dev-seed:
   # Dev builds share the game's log folder: auto-archive there would move logs into the dev archive
   [[ -e "{{dev_config}}/config.toml" ]] && sed -i '/^archive_after_days *=/d' "{{dev_config}}/config.toml"
   echo "✓ Seeded {{dev_config}} from $src"
+
+# ─────────────────────────────────────────────────────────────────────────
+# Checks
+# ─────────────────────────────────────────────────────────────────────────
 
 # Type-check the backend and the WASM frontend
 check: css-check
@@ -121,6 +128,10 @@ soak cycles="200":
 sweep:
   cargo sweep --time 14
 
+# ─────────────────────────────────────────────────────────────────────────
+# Local builds
+# ─────────────────────────────────────────────────────────────────────────
+
 # Build parse-worker and copy to binaries dir with platform-specific name
 build-parse-worker:
   #!/usr/bin/env bash
@@ -137,10 +148,6 @@ build-parse-worker:
 bundle: build-parse-worker
   cd app && NO_STRIP=1 cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 
-# Build release binary only (no bundle)
-build-app:
-  cd app && cargo tauri build --no-bundle --config "$PWD/src-tauri/tauri.release.conf.json"
-
 # Run the newest AppImage `just bundle` produced, passing any args through
 run-app-image *args:
   #!/usr/bin/env bash
@@ -149,6 +156,56 @@ run-app-image *args:
   [[ -n "$img" ]] || { echo "No AppImage found: run 'just bundle' first"; exit 1; }
   echo "▶ ${img##*/}"
   exec "$img" {{args}}
+
+# ─────────────────────────────────────────────────────────────────────────
+# Command line (baras-cli)
+# ─────────────────────────────────────────────────────────────────────────
+
+# Debug build, with the working tree's definitions: without --definitions the program reads the folder beside itself, the app's last copy in target/debug
+cli := "cargo run -q -p baras-cli --"
+cli_defs := "--definitions " + quote(justfile_directory() / "definitions")
+cli_out := justfile_directory() / "target" / "cli"
+
+# Run baras-cli with any arguments: `just cli parse --help`, `just cli schema encounter`
+[no-cd]
+cli *args:
+  {{cli}} {{args}}
+
+# Parse a log, or a folder of logs, into target/cli/<name> (args: --with signals, --format csv, --names hide, …)
+[no-cd]
+cli-parse log *args:
+  {{cli}} parse {{quote(log)}} {{cli_defs}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
+  @echo "✓ {{cli_out}}/{{file_stem(log)}}"
+
+# Write one pull of a log (its encounter_id in summary.json) as a log of its own in target/cli/cuts
+[no-cd]
+cli-cut log pull *args:
+  @mkdir -p "{{cli_out}}/cuts"
+  {{cli}} cut {{quote(log)}} --pull {{pull}} {{cli_defs}} --out "{{cli_out}}/cuts" {{args}}
+
+# Print who played, when and where in a folder of logs
+[no-cd]
+cli-logs folder=(justfile_directory() / "test-log-files"):
+  {{cli}} logs {{quote(folder)}}
+
+# Look for mistakes in a definition file or folder (default: the bundled definitions themselves)
+[no-cd]
+cli-check path=(justfile_directory() / "definitions"):
+  {{cli}} check {{quote(path)}} {{cli_defs}}
+
+# Play a log back as if the game were writing it now, one JSON message per line (args: --with fights, --names hide, …)
+[no-cd]
+cli-replay log speed="20" *args:
+  {{cli}} live --replay {{quote(log)}} --speed {{speed}} {{cli_defs}} {{args}}
+
+# Follow the log the game is writing (args: --log-dir FOLDER, --with fights, …)
+[no-cd]
+cli-live *args:
+  {{cli}} live {{cli_defs}} {{args}}
+
+# ─────────────────────────────────────────────────────────────────────────
+# Regression tools
+# ─────────────────────────────────────────────────────────────────────────
 
 # Record effect-tracker timelines for every test log as the baseline for `just effects-diff`
 effects-golden defs="definitions":
@@ -223,14 +280,9 @@ ci-platform:
 ci-build *args:
   gh workflow run build.yml --ref "$(git branch --show-current)" {{args}}
 
-# Sync encounter definitions to build output (for dev without full rebuild)
-sync-defs:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  DEST="target/debug/definitions/encounters"
-  mkdir -p "$DEST"
-  find definitions/encounters -name '*.toml' -exec cp -t "$DEST" {} +
-  echo "✓ Synced $(ls "$DEST"/*.toml | wc -l) encounter definitions"
+# ─────────────────────────────────────────────────────────────────────────
+# Game data
+# ─────────────────────────────────────────────────────────────────────────
 
 # Extract every operation's and PvP zone's replay maps (images + world bounds) from the game client into the maps repository checkout (env: BARAS_MAPS_DIR, SWTOR_EXTRACTOR, SWTOR_ASSETS; needs ImageMagick)
 extract-maps:
