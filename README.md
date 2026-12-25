@@ -59,12 +59,8 @@ Reading player names from the raid frames is not available on macOS. For Nix, th
 
 ## Disclaimer
 
-BARAS is a fan-made project and is not affiliated with, endorsed by, or connected to Electronic Arts Inc., Broadsword Online Games Inc., or Lucasfilm Ltd.
-
-Star Wars: The Old Republic and all related properties, including logos, character names, and game assets, are trademarks or registered trademarks of Lucasfilm Ltd. and/or Electronic Arts Inc.
-
-BARAS is free and open source. Game icons, datamined game data, audio clips, fonts and icon sets are the property of
-their respective owners and are not covered by the BARAS licenses.
+BARAS is a fan-made project and is not affiliated with, endorsed by, or connected to Electronic Arts Inc., Broadsword
+Online Games Inc., or Lucasfilm Ltd. See [NOTICE.md](NOTICE.md).
 
 ## License
 

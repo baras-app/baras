@@ -5,27 +5,6 @@ wrong or annoying, you can change it here, and everyone who raids with BARAS get
 
 You don't need to write Rust to help. Corrected timers and good bug reports are as useful as code.
 
-## Thinking about building your own parser?
-
-Reading the log is the quick part, and you can have damage numbers on screen in a weekend. Then come the timers.
-
-- **Every boss is its own project.** Difficulties, group sizes, phases, resets and mechanics that only some players
-  log all need handling. BARAS ships more than 1,300 boss timers, each a small decision about how a fight works.
-- **They never stay finished.** Patches move them, and players find the cases you missed. That work lasts as long as
-  the tool does.
-- **An AI will copy this repository without understanding it.** The system is complex, and much of it exists because
-  something went wrong in a real raid: a kill counted as a wipe, a phase that never started, a log cut off by a
-  crash. A copy carries over the code but not the reasons for it, so the first time you change something, you start
-  debugging the same kinds of bugs we spent a year working through. [how-it-works.md](how-it-works.md) has the main ones.
-- **A rewrite in a slower language gains nothing.** The Rust engine reads a 50 MB raid log in under a second, and any
-  language can use its output.
-- **Separate copies drift apart.** Two tools with two sets of timers means two sets of mistakes, and a fix made in
-  one never reaches the people using the other.
-
-**It's also more fun to build the thing you actually want.** You probably came here with an idea: a better death recap,
-a new overlay, a whole new look. Start from scratch, and first you rebuild a parser, then a timer system, then hunt
-down every edge case in the game's logs, all before you get to your idea. Start here, and you can work on it tonight.
-
 ## Ways to help
 
 | You want to                        | Start here                                                                                          |
@@ -76,33 +55,26 @@ Your own builds are unsigned, so Windows and macOS may warn you the first time y
 
 ## Bring your own UI
 
-The engine is separate from the app. There are three ways to build on it.
+Have an idea for a better death recap, a new overlay, a bot or a whole new look? `baras-cli` is the BARAS engine as a
+program you drop in, so you can start on the idea itself.
 
-**With a definition file.** New timers, phases, counters and effects need no code. [dsl.md](dsl.md) is the reference and
-starts with an example. Check your file with `baras-cli check`.
+- **Any language.** It prints JSON and writes Parquet. Python, C#, JavaScript, DuckDB and most data tools read them.
+- **The fights are already worked out.** Bosses, difficulties, phases, kills and wipes, deaths and each player's totals.
+- **More than 1,300 boss timers, and the effect tracking, as the app shows them.** Live, your program asks what is on
+  screen and draws it. No boss logic to write.
+- **Fast.** A 50 MB raid log takes under a second, and live it reads the log every 30 ms.
+- **It stays current.** Timers are corrected when the game is patched and when players report problems. You get that
+  with each release.
 
-**From any language: `baras-cli`.** It is not in the BARAS releases yet, so build it here. It reads the definitions of this
-repository:
+[format.md](format.md) has how to build and run it and every field it gives you. For new timers, phases, counters and
+effects you need no code at all: [dsl.md](dsl.md) is the reference and starts with an example.
 
-```text
-cargo build --release -p baras-cli
-target/release/baras-cli parse <combat log> --out <folder> --definitions definitions
-target/release/baras-cli live --definitions definitions
-```
-
-- `parse` reads finished logs. It writes `summary.json` with every pull, and a Parquet file per pull with its events, which
-  Python, DuckDB and most data tools can open.
-- `live` follows the game and prints one JSON message per line: the fight and its result, timers, effects and sounds to play.
-  `live --replay <combat log>` plays an old log as if it were live.
-- Keep the game's original file name (`combat_2026-…txt`), because the date is read from it.
-- [format.md](format.md) describes the output.
-
-**From Rust: the `baras-engine` crate.** It has the parser, live log following, encounters, timers and effects,
-with no user interface attached. Each part can be left out. `baras-analysis` writes its fights to Parquet and queries them. Depend on a release tag.
+**From Rust** there is the `baras-engine` crate: the parser, live log following, encounters, timers and effects, with no
+user interface attached. `baras-analysis` writes its fights to Parquet and queries them. Depend on a release tag.
 
 The definition format, the output of `baras-cli` and the documented part of the crate are meant to be built on. The parse
-worker, `baras-core`, the `internals` feature and the boss model files (`*.model.json`) serve the app and can change in any release. If you need
-something the engine doesn't expose, ask or send a pull request.
+worker, `baras-core`, the `internals` feature and the boss model files (`*.model.json`) serve the app and can change in
+any release. If you need something the engine doesn't expose, ask or send a pull request.
 
 ## How it fits together
 
@@ -167,9 +139,5 @@ The quickest way in is to find the existing overlay or query closest to yours an
 
 ## Licenses
 
-The code is [GPL-3.0-or-later](../LICENSE.txt) and the encounter and effect definitions are
-[CC BY-SA 4.0](../LICENSES/CC-BY-SA-4.0.txt). Contributions are accepted under the same terms.
-
-You are free to reuse either one in your own project. If you share the result, credit BARAS, keep the license notices
-and share your version under the same license. Game icons, game data and audio belong to their owners;
-[NOTICE.md](../NOTICE.md) has the details.
+Contributions are accepted under the project's licenses: GPL-3.0-or-later for the code and CC BY-SA 4.0 for the
+definitions. [NOTICE.md](../NOTICE.md) has the terms and what is not ours to license.
