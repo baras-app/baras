@@ -4,6 +4,7 @@ use std::path::Path;
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::ArrowWriter;
 use parquet::basic::Compression;
+use parquet::file::metadata::KeyValue;
 use parquet::file::properties::WriterProperties;
 
 use super::columns::encounter_schema;
@@ -60,17 +61,26 @@ impl PullRecorder {
 
 impl FinishedPull {
     pub fn write(&self, dir: &Path) -> Result<(), StorageError> {
-        write_parquet(&dir.join(encounter_filename(self.file)), &self.batches)
+        self.write_with(dir, &[])
+    }
+
+    /// With names and values for the file's own metadata
+    pub fn write_with(&self, dir: &Path, metadata: &[(&str, String)]) -> Result<(), StorageError> {
+        write_parquet(&dir.join(encounter_filename(self.file)), &self.batches, metadata)
     }
 }
 
-fn write_parquet<'a>(path: &Path, batches: impl IntoIterator<Item = &'a RecordBatch>) -> Result<(), StorageError> {
+fn write_parquet(path: &Path, batches: &[RecordBatch], metadata: &[(&str, String)]) -> Result<(), StorageError> {
     let file = File::create(path).map_err(|source| StorageError::Create {
         path: path.to_path_buf(),
         source,
     })?;
+    let metadata = metadata
+        .iter()
+        .map(|(key, value)| KeyValue::new(key.to_string(), value.clone()));
     let properties = WriterProperties::builder()
         .set_compression(Compression::LZ4_RAW)
+        .set_key_value_metadata(Some(metadata.collect()).filter(|all: &Vec<_>| !all.is_empty()))
         .build();
     let encode = || {
         let mut writer = ArrowWriter::try_new(file, encounter_schema(), Some(properties))?;

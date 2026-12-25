@@ -3,13 +3,13 @@
 BARAS reads the combat logs of Star Wars: The Old Republic. `baras-cli` runs its engine on a log and writes files any
 language can read: Parquet for the events, JSON for the fights. You need no Rust and no parser of your own.
 
-> **Status:** everything here works except `live --serve` and `parse --with analysis`. `killing_blow` is always `null` for
-> now.
+> **Status:** `baras-cli` is not in the BARAS releases yet. Build it from this repository with
+> `cargo build --release -p baras-cli`. `killing_blow` is always `null` for now.
 
 ## Quick start
 
 ```sh
-baras-cli parse combat_2026-01-26_20_00_00_123456.txt --out out
+baras-cli parse combat_2026-01-26_20_00_00_123456.txt --out out --definitions definitions
 duckdb < crates/baras-cli/examples/queries.sql
 ```
 
@@ -29,6 +29,8 @@ print(duckdb.sql(f"""
 """))
 ```
 
+`definitions` is the folder of that name in this repository. Without `--definitions` the program looks for one beside itself.
+
 [queries.sql](../crates/baras-cli/examples/queries.sql) has damage per player, healing with shields, a death recap and an ability
 breakdown. Read [the traps](#traps) before you write your own: most wrong numbers come from one of them.
 
@@ -41,13 +43,14 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 | `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
 | `check <file or folder>` | Reports mistakes in definition files |
 | `schema encounter` or `schema effect` | Prints the JSON Schema of a definition file, for editor completion |
+| `--version` | Prints `engine_version`, `schema_version` and `rules_version`, see [versions](#versions) |
 
 Options of `parse`, `cut` and `live` (`--date` and `--names` there only with `--replay`):
 
 | Option | Meaning |
 | --- | --- |
 | `--definitions <folder>` | Boss and effect definitions. Default: the `definitions` folder beside the program |
-| `--user-definitions <folder>` | Your own, merged over the others |
+| `--user-definitions <folder>` | Your own, merged over the others: the app's `definitions` folder, or a folder of encounter files |
 | `--date <date>` | When a renamed log was started, see [Dates](#dates) |
 | `--names hide` or `--names hide-others` | Replaces player names, see [Hiding names](#hiding-names) |
 
@@ -67,10 +70,11 @@ Options of `live` only:
 | `--log-dir <folder>` | Where the game writes its logs. Default: the game's own folder |
 | `--replay <log>` | Plays an old log as if the game were writing it now, with its pauses, and stops at its end |
 | `--speed <n>` | How much faster than the game to replay. Default: 1 |
-| `--with fights,encounters,effects,signals,cues` | What to send. Default: all of it |
+| `--with fights,encounters,effects,signals,cues` | What to send. Default: all of it. `cues` needs `encounters` or `effects` |
 
 The program never reads the BARAS app's settings. It exits with 0 when everything worked, 1 when something failed and
 2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
+Definitions with mistakes, or a `definitions/encounters` folder with nothing in it, are an error: the fights would have no bosses.
 
 ### Dates
 
@@ -100,6 +104,8 @@ If you entered the area 12 hours or more before the pull, the cut log can come o
 id becomes the same number, because an id identifies a player too. A player keeps the number through the whole log, and
 `parse` and `cut` agree on it. `--names hide-others` leaves the player who logged as is, and hides everyone if the log
 does not say who that is.
+
+With either, `live --replay` leaves out the `path` of the log, because a file name can have a name in it.
 
 Companions keep their own name and never show their owner. Dates, times, server, gear and disciplines are not hidden,
 so someone who was there can still recognize the fight.
@@ -132,13 +138,33 @@ ending in `_id` to text.
 
 Always take the Parquet name from `parquet_file` in `summary.json`. Ids can have gaps.
 
+`summary.json` is written last. When you asked for `fights` and it is not there, the run did not finish.
+
+**Using a folder again.** `parse` leaves a file named `.baras-cli` in the folder it writes to. When it finds that file, it
+first deletes what is there under the names it uses itself: `summary.json`, `signals.ndjson`, `fights.csv`, `players.csv`, and
+files like `0004.parquet` and `0004.csv`. Other files stay. If there are files with those names and no `.baras-cli`, it
+deletes nothing and stops with an error.
+
+### Versions
+
+| Name | Meaning |
+| --- | --- |
+| `schema_version` | Goes up when a field is renamed, removed or changes meaning. New fields, message types and values do not raise it, so ignore what you do not know |
+| `rules_version` | Goes up when the same log and definitions give other numbers than before |
+| `engine_version` | The BARAS version the program was built from. For people: a new one does not mean other numbers |
+| `definitions_hash` | SHA-256 over the encounter files and boss models used, yours included. Effects are not in it: they do not change a fight's numbers |
+
+**To know whether a stored result is out of date,** compare `rules_version` and `definitions_hash`, and parse the log again
+when either is different.
+
+They are in `summary.json`, in the `log` message of `live`, and as text in the key-value metadata of every Parquet file. In
+DuckDB: `SELECT decode(key), decode(value) FROM parquet_kv_metadata('out/0004.parquet')`. CSV files do not have them.
+
 ### summary.json
 
 | Field | Meaning |
 | --- | --- |
-| `schema_version` | Goes up when a field is renamed, removed or changes meaning. New fields do not raise it, so ignore what you do not know |
-| `engine_version` | Version of the program |
-| `definitions_hash` | SHA-256 over the definition files. Same version and hash = same rules: parse again when either changes |
+| `schema_version`, `engine_version`, `rules_version`, `definitions_hash` | See [versions](#versions) |
 | `player` | `id` and `name` of the player who logged, or `null` |
 | `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
 | `unparsed_lines` | Lines the parser rejected, those over 4,096 bytes or with a name over 256 included. More than a handful means the game changed its log format |
@@ -166,7 +192,7 @@ Each fight:
 | `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
 | `counters` | Final values, by counter id. One that never changed is missing |
-| `challenges` | `name`, `metric`, `value`, `duration_secs`, `per_second`, `players` |
+| `challenges` | `name`, `metric`, `value`, `duration_secs`, `per_second`, and `players` with `id`, `name`, `value`, `percent` and `per_second`. `metric` is `damage`, `healing`, `effective_healing`, `damage_taken`, `healing_taken`, `ability_count`, `effect_count`, `effect_stacks`, `damage_absorbed` or `interrupt_count` |
 
 Each player, with totals over the whole fight:
 
@@ -220,50 +246,160 @@ left out when there is none. A death on the run back or in the seconds after a f
 ## Live
 
 `baras-cli live` prints one JSON object per line, in UTF-8, until you stop it. It follows the newest log in the folder
-and goes over to a newer one when the game starts it. It waits while the folder is empty or not there yet. Notes and errors go to standard
-error. When your program closes the pipe, `live` ends by itself, with exit code 0, at its next message.
+and goes over to a newer one when the game starts it. It waits while the folder is empty or not there yet. With `--replay` it
+ends with the log.
+
+Python:
 
 ```python
 import json, subprocess
 
-live = subprocess.Popen(["baras-cli", "live", "--with", "encounters"], stdout=subprocess.PIPE, encoding="utf-8")
+live = subprocess.Popen(["baras-cli", "live"], stdout=subprocess.PIPE, encoding="utf-8")
 for line in live.stdout:
     message = json.loads(line)
     if message["type"] == "timers":
         print([(bar["name"], bar["remaining_secs"]) for bar in message["timers"]])
+    elif message["type"] == "fight_ended":
+        print(message["fight"]["name"], message["fight"]["result"])
 ```
 
-| `type` | Field | Sent |
-| --- | --- | --- |
-| `fight` | `fight`: the fight going on, or `null` | When it starts, ends or changes boss or phase, else at most twice a second |
-| `timers` | `timers`: every bar on screen, soonest first | When a bar comes, goes, moves or changes state |
-| `effects` | `effects`: every buff, debuff and cooldown shown | When one comes, goes, is refreshed or changes stacks |
-| `signal` | `signal`: an object as in [signals.ndjson](#signalsndjson), never with a `pull` | When it happens |
-| `cue` | `cue`: something to say, play or show | When it is due |
+C#:
 
-`fight`, `timers` and `effects` are always the whole state: replace what you had. The first messages give the state as it
-is, also in the middle of a fight, starting with the signals `local_player`, `area_entered` and `discipline_changed` for
-what is known by then. All of this comes again when a new log starts. Lines a log already had when `live` opened it are
-never sent as signals or cues: `live` is silent until it has read them, then sends the state they left.
+```csharp
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+
+var info = new ProcessStartInfo("baras-cli.exe")
+{
+    RedirectStandardOutput = true,
+    // Without it .NET reads the output in the console's code page, and accented names break
+    StandardOutputEncoding = new UTF8Encoding(false),
+    UseShellExecute = false,
+    CreateNoWindow = true,
+};
+info.ArgumentList.Add("live");
+
+using var live = Process.Start(info)!;
+while (live.StandardOutput.ReadLine() is { } line)
+{
+    using var message = JsonDocument.Parse(line);
+    if (message.RootElement.GetProperty("type").GetString() == "fight_ended")
+    {
+        var fight = message.RootElement.GetProperty("fight");
+        var name = fight.GetProperty("name").GetString();
+        var result = fight.GetProperty("result").GetString();
+        Console.WriteLine($"{name}: {result}");
+    }
+}
+```
+
+Read on a thread of its own, so a busy program does not fall behind. If you redirect standard error, read that too: a full pipe
+stops `live`. Errors that end the program are written there.
+
+Every message has a `type` and `sent_at`, the time it was written in UTC with milliseconds.
+
+| `type` | Fields | Sent | Needs in `--with` |
+| --- | --- | --- | --- |
+| `log` | [Which log](#which-log) and versions | First of all, and again for each new log | |
+| `problem` | `code`, `text`, `count`, see [trouble](#trouble-with-the-log) | When something is wrong with the log | |
+| `alive` | none | After 5 seconds without another message | |
+| `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights` |
+| `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights` |
+| `timers` | `timers`: every [bar](#timers-effects-and-cues) on screen, soonest first | When a bar comes, goes, moves or changes state | `encounters` |
+| `effects` | `effects`: every [buff, debuff and cooldown](#timers-effects-and-cues) shown | When one comes, goes, is refreshed or changes stacks | `effects` |
+| `signal` | `signal`: an object as in [signals.ndjson](#signalsndjson), never with a `pull` | When it happens | `signals` |
+| `cue` | `cue`: [something to say, play or show](#timers-effects-and-cues) | When it is due | `cues`, and `encounters` or `effects` |
 
 ```json
-{"type":"timers","timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}]}
-{"type":"cue","cue":{"source":"timer","id":"bestia_swelling_despair","action":{"type":"countdown","seconds":3},"text":"3"}}
-{"type":"fight","fight":null}
+{"type":"log","schema_version":1,"rules_version":1,"engine_version":"2026.12.22","definitions_hash":"5f0c…","path":"/games/CombatLogs/combat_2026-01-26_20_00_00_123456.txt","started":"2026-01-26T20:00:00","sent_at":"2026-01-26T19:00:01.204Z"}
+{"type":"timers","timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}],"sent_at":"2026-01-26T19:14:03.512Z"}
+{"type":"cue","cue":{"source":"timer","id":"bestia_swelling_despair","action":{"type":"countdown","seconds":3},"text":"3"},"sent_at":"2026-01-26T19:14:12.911Z"}
+{"type":"fight","fight":null,"sent_at":"2026-01-26T19:18:40.077Z"}
+{"type":"alive","sent_at":"2026-01-26T19:18:45.101Z"}
 ```
 
-- **Seconds left** are those at the moment of the message. Count down yourself: no message comes only because time
-  passed. With `--speed 2` a bar with 10 seconds left ends in 5.
-- **Timers**: `id` and `target` together identify a bar. `state` is `running`, `held` (at zero, waiting for the boss) or
-  `canceled`.
-- **Effects**: `id`, `source` and `target` together identify one. `remaining_secs` is `null` when only the log can end
-  it. `ready` is a cooldown that is up again.
-- **Cues**: `action` is `countdown` with `seconds`, `sound` with a `file` (`null`: speak the text) or `show_text` with a
-  `color`. `text` is always there, for text to speech. A text that counts down is sent once.
-- **Fight**: see [the fight going on](#the-fight-going-on). Ids start again with each log.
+- `fight`, `timers` and `effects` are always the whole state: replace what you had.
+- After the `log` message comes the state as it is, also in the middle of a fight, starting with the signals `local_player`,
+  `area_entered` and `discipline_changed` for what is known by then.
+- Lines a log already had when `live` opened it are never sent as signals or cues, and a fight that ended in them gets no
+  `fight_ended`: `live` reads them first, then sends the state they left. Use `parse` for those fights.
+- **A closed pipe** is noticed at the next message, so 5 seconds after your program is gone at the latest. `live` then ends with
+  exit code 0.
+- **Late messages.** If you read too slowly, messages wait in the pipe and come in order. Compare `sent_at` with your clock:
+  take the last state, and drop cues that are a few seconds old.
 - Bosses, phases and timers need `encounters` in `--with`, buffs need `effects`. Without them the program starts faster
-  and uses less memory.
+  and uses less memory, but `boss_id` is `null` and there are no phases, counters and challenges.
+
+### Which log
+
+| Field | Meaning |
+| --- | --- |
+| `path` | The file. `null` while there is no log yet, and when names are hidden |
+| `started` | When it was started: local time in whole seconds, no time zone. `null` without a log |
+| `schema_version`, `rules_version`, `engine_version` | See [versions](#versions) |
+| `definitions_hash` | See [versions](#versions). `null` without `encounters` in `--with` |
+
+A `log` message means that everything before it is over: forget the fight, timers and effects you had. `encounter_id` starts
+again with each log, so `started` and `encounter_id` together identify a fight.
+
+### Trouble with the log
+
+`live` goes on by itself after each of these. `text` is for people and can change.
+
+| `code` | Meaning |
+| --- | --- |
+| `log_unreadable` | The log or its folder could not be read. It is tried again every second. The same trouble is sent once until the log has something new |
+| `log_gone` | The file was moved, renamed or deleted. A fight that was going on stays in `fight` for about a minute, and its clock runs on |
+| `unparsed_lines` | `count` lines of this log were not understood so far. Sent at the first one, then each time there are ten times as many. More than a handful means the game changed its log format |
+
+`count` is `null` for the other two. A replay that cannot be read ends the program instead.
+
+### The end of a fight
+
+`fight_ended` has the same object as `fights` in [summary.json](#summaryjson), with `parquet_file` `null`. It comes right after
+the `combat_ended` signal, and before the `fight` message that no longer has this fight. Nothing changes it anymore. The game
+logs some damage and deaths late, so it usually comes a few seconds after combat. Combat that does not count as a fight, and is
+not in `summary.json` either, gets none.
+
+### Timers, effects and cues
+
+Each of `timers`:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `target` | Together they identify a bar. `id` is from the definition, `target` has `id` and `name` or is `null` |
+| `name` | For display |
+| `state` | `running`, `held` (at zero, waiting for the boss) or `canceled` |
+| `remaining_secs`, `total_secs` | Seconds left at the moment of the message, and the length of the bar |
+| `color`, `icon_ability_id` | See below |
+
+Each of `effects`:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `source`, `target` | Together they identify one. `source` and `target` have `id` and `name` |
+| `name` | For display |
+| `is_mine` | Cast by the player who logs |
+| `stacks` | How many |
+| `ready` | A cooldown that is up again |
+| `remaining_secs`, `total_secs` | `remaining_secs` is `null` when only the log can end it, `total_secs` when the length is not known |
+| `color`, `icon_ability_id` | See below |
+
+A `cue`:
+
+| Field | Meaning |
+| --- | --- |
+| `source`, `id` | `timer` or `effect`, and its id |
+| `action` | By its `type`: `countdown` with `seconds`, `sound` with a `file` (`null`: speak the text), or `show_text` with a `color`, which can be `null` |
+| `text` | Always there, for text to speech. A text that counts down is sent once |
+
+- **Seconds left** are those at `sent_at`. Count down yourself: no message comes only because time passed. With `--speed 2` a
+  bar with 10 seconds left ends in 5.
 - Colors are red, green, blue and opacity, 0-255.
+- **Icons and sounds do not come with the program.** `icon_ability_id` is the game's id of an ability. A `file` such as
+  `mechanic-sounds/Adds.mp3` is below `assets/` in this repository. Neither is covered by the BARAS license, see
+  [NOTICE.md](../NOTICE.md).
 
 ### The fight going on
 
@@ -273,7 +409,7 @@ Totals and lists are those up to now. Every `…_secs` is in seconds into the fi
 | --- | --- |
 | `encounter_id`, `name`, `kind` | As in `summary.json` |
 | `area` | Of the fight: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
-| `elapsed_secs` | How long it has lasted |
+| `elapsed_secs` | How long it has lasted. Can go back a little at the end, which is known only seconds later |
 | `in_combat` | `false` in the seconds after combat, in which the same fight can still go on |
 | `boss_id`, `boss_name` | `null` for trash, and until the boss shows up in the log |
 | `phase`, `phase_name`, `phase_secs` | `phase_secs` is the time since the phase began |
@@ -283,7 +419,7 @@ Totals and lists are those up to now. Every `…_secs` is in seconds into the fi
 | `players` | Totals per player, with the fields of `summary.json` |
 | `player_states` | Every player seen: `id`, `name`, `discipline`, `class`, `role`, `team`, `hp`, `max_hp`, `dead`, `target`, `position`, `first_seen_secs`, `last_seen_secs` |
 | `incoming_damage` | Who hurts the player who logs: `entity_id`, `name`, `per_second` over the last 20 seconds, `total` |
-| `challenges` | As in `summary.json`, with `enabled` (the definition wants it shown), `color`, `columns` (what to show of each player) and `windows` (each time it was on, for a challenge counted per occurrence) |
+| `challenges` | As in `summary.json`, with `enabled` (the definition wants it shown), `color`, `columns` (what to show of each player: `total_percent`, `total_per_second`, `per_second_percent`, `total_only`, `per_second_only` or `percent_only`) and `windows` (each time it was on, for a challenge counted per occurrence: `value`, `duration_secs`, `per_second`, `players`) |
 | `pvp` | `null` outside PvP. `kind` (`warzone` or `arena`), `killing_blows`, `participation_kills` and `deaths` of the player who logs, their `medals` in the whole match, `won` (an arena round, once decided), `enemies` (ids in `player_states`, without those who were replaced) |
 
 Each of `npcs`:

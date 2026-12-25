@@ -36,7 +36,7 @@ the setup steps. You don't need anything from this page.
 features go. Timer fixes, new overlays and other improvements are all welcome.
 
 Have your own idea for an interface? You can build it on the BARAS engine and skip writing a parser and timer system.
-See [Bring your own UI](docs/CONTRIBUTING.md#bring-your-own-ui).
+See [Bring your own UI](docs/CONTRIBUTING.md#bring-your-own-ui), and [format.md](docs/format.md) for the data you get.
 
 ## What it does
 

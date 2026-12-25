@@ -5,6 +5,7 @@ mod area_resume;
 mod checkpoint;
 mod clock;
 mod definitions;
+mod definitions_hash;
 mod encounter_part;
 mod event_context;
 mod fight;

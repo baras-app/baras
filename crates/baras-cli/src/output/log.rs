@@ -8,7 +8,8 @@ use baras_engine::{AreaView, PlayerView};
 pub struct LogReport {
     pub schema_version: u32,
     pub engine_version: String,
-    /// Two reports with the same version and hash were read by the same rules
+    /// Two reports with the same `rules_version` and `definitions_hash` were read by the same rules
+    pub rules_version: u32,
     pub definitions_hash: String,
     /// Whose log this is
     pub player: Option<LogPlayer>,

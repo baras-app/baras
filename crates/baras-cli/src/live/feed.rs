@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use crate::output::{LiveEffect, LiveFight, LiveMessage, SignalConverter};
+use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, SignalConverter};
 use baras_engine::timers::TimerBar;
 use baras_engine::{Cue, CueKind, Engine, GameSignal, Step, intern};
 
@@ -74,28 +74,32 @@ impl Feed {
                     timestamp,
                 }),
         );
-        self.convert(&known, out);
+        for signal in &known {
+            self.signal(signal, out);
+        }
     }
 
-    pub fn signals(&mut self, steps: &[Step], out: &mut Vec<LiveMessage>) {
-        if !self.sends(Part::Signals) {
-            return;
-        }
-        for step in steps {
-            for before in &step.before {
-                self.convert(&before.signals, out);
+    /// The signals, and the result of a fight right after the one that ends it
+    pub fn steps(&mut self, engine: &Engine, steps: &[Step], out: &mut Vec<LiveMessage>) {
+        let in_order = steps.iter().flat_map(|step| step.before.iter().chain([step]));
+        for signal in in_order.flat_map(|step| &step.signals) {
+            if self.sends(Part::Signals) {
+                self.signal(signal, out);
             }
-            self.convert(&step.signals, out);
+            if let GameSignal::CombatEnded { encounter_id, .. } = signal
+                && self.sends(Part::Fights)
+                && let Some(fight) = engine.finished_fight(*encounter_id)
+            {
+                out.push(LiveMessage::FightEnded {
+                    fight: FightReport::new(fight, None),
+                });
+            }
         }
     }
 
-    fn convert(&mut self, signals: &[GameSignal], out: &mut Vec<LiveMessage>) {
-        out.extend(
-            signals
-                .iter()
-                .filter_map(|signal| self.converter.convert(signal))
-                .map(|signal| LiveMessage::Signal { signal }),
-        );
+    fn signal(&mut self, signal: &GameSignal, out: &mut Vec<LiveMessage>) {
+        let signal = self.converter.convert(signal);
+        out.extend(signal.map(|signal| LiveMessage::Signal { signal }));
     }
 
     pub fn cues(&mut self, cues: Vec<Cue>, out: &mut Vec<LiveMessage>) {

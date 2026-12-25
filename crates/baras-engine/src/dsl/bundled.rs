@@ -30,6 +30,13 @@ pub(crate) fn area_index() -> AreaIndex {
     index
 }
 
+/// With their boss models, by their path below encounters/
+pub(crate) fn encounter_files() -> impl Iterator<Item = (&'static str, &'static str)> {
+    BUNDLED_DEFINITIONS
+        .iter()
+        .filter_map(|(name, text)| Some((name.strip_prefix("encounters/")?, *text)))
+}
+
 /// In file name order: the first definition of an id wins
 pub(crate) fn effect_files() -> impl Iterator<Item = (&'static str, &'static str)> {
     BUNDLED_DEFINITIONS

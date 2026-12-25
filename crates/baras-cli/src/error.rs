@@ -6,8 +6,6 @@ use baras_engine::log::LogError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
-    #[error("{0} is not available yet")]
-    NotAvailable(&'static str),
     #[error("could not read {}: {source}", .path.display())]
     Read { path: PathBuf, source: io::Error },
     #[error("could not write {}: {source}", .path.display())]
@@ -16,6 +14,8 @@ pub enum CliError {
     NotFromWorker { path: PathBuf, source: serde_json::Error },
     #[error("no definitions folder at {}. Pass one with --definitions", .0.display())]
     NoDefinitions(PathBuf),
+    #[error("no definitions in {}. Pass the folder that has encounters and effects with --definitions", .0.display())]
+    EmptyDefinitions(PathBuf),
     #[error("{0} errors in the definitions")]
     BadDefinitions(usize),
     #[error(transparent)]
@@ -24,6 +24,12 @@ pub enum CliError {
     DateWithFolder,
     #[error("--date and --names are for --replay")]
     OnlyReplay,
+    #[error("cues come from timers and effects: add encounters, effects or both to --with")]
+    CuesAlone,
+    #[error("could not find the game's log folder. Pass it with --log-dir")]
+    NoGameFolder,
+    #[error("{} was not written by baras-cli and would get mixed up with what it writes. Pass another folder with --out", .0.display())]
+    NotOurs(PathBuf),
     #[error("no .txt logs in {}", .0.display())]
     NoLogs(PathBuf),
     #[error("{} is {size} bytes, over the --max-bytes of {max}", .path.display())]
@@ -46,6 +52,11 @@ fn date_message(error: &LogError) -> String {
 }
 
 impl CliError {
+    /// The command line asks for something that cannot be
+    pub fn is_usage(&self) -> bool {
+        matches!(self, Self::DateWithFolder | Self::OnlyReplay | Self::CuesAlone)
+    }
+
     pub fn read(path: &Path) -> impl FnOnce(io::Error) -> Self {
         let path = path.to_path_buf();
         move |source| Self::Read { path, source }

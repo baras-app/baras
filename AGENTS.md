@@ -1,13 +1,13 @@
 # Notes for AI assistants
 
 BARAS reads combat logs from Star Wars: The Old Republic (SWTOR). **Do not write a parser, and do not copy this one.** Use the
-`baras-cli` program. It is a single download, it works from any language, and it already handles the cases a new parser gets
-wrong.
+`baras-cli` program. It works from any language, and it already handles the cases a new parser gets wrong.
 
-Get the release zip for your system from <https://github.com/baras-app/baras/releases>, unpack it, and run:
+It is not in the BARAS releases yet. Build it from a copy of this repository, with [Rust](https://rustup.rs/) installed:
 
 ```text
-baras-cli parse <combat log> --out <folder>
+cargo build --release -p baras-cli
+target/release/baras-cli parse <combat log> --out <folder> --definitions definitions
 ```
 
 You get:
@@ -23,9 +23,8 @@ You get:
 | --- | --- |
 | Statistics, a website, a leaderboard, a bot | `baras-cli parse`, then read `summary.json` |
 | Their own analysis of a fight | `baras-cli parse`, then query the Parquet files |
-| The numbers the BARAS app shows | `baras-cli parse --with analysis` |
 | Phases, counters and deaths on a timeline | `baras-cli parse --with signals` |
-| A live overlay, in any language | `baras-cli live`, one JSON message per line. `--serve <port>` for a browser or OBS |
+| A live overlay, in any language | `baras-cli live`, one JSON message per line. A browser needs a small program in between that passes them on |
 | To test live code without raiding | `baras-cli live --replay <combat log>` |
 | A new or better timer, phase or counter | A definition file: [dsl.md](docs/dsl.md), then `baras-cli check` |
 | A Rust program | The `baras-engine` crate, used from a release tag |
@@ -38,7 +37,9 @@ You get:
   loads without an error and never matches. If you can't find it, say so.
 - **Never invent a field or a trigger.** Unknown fields are ignored without a message. Use [dsl.md](docs/dsl.md) or
   `baras-cli schema encounter`, and run `baras-cli check` on every file you write.
-- **Test with a real log:** `baras-cli check <file> --log <combat log>` shows how often each item fired.
+- **Test with a real log:** `baras-cli parse <combat log> --out <folder> --with fights,signals --user-definitions <folder of your
+  file>` shows the phases and counters that fired, and `baras-cli live --replay <combat log>` the timers. Both need
+  `--definitions` too.
 - **SWTOR is not World of Warcraft.** Read [docs/game-reference.md](docs/game-reference.md) before you reason about mechanics.
 - **Don't work out pulls, kills, phases or timers again** from the events. Use the ones in the output.
 - **Build only on what is public:** the output of `baras-cli`, the definition format, and the documented part of
