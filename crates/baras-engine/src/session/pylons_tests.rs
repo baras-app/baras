@@ -6,7 +6,7 @@ use crate::dsl::{LoadedBoss, load_bosses_from_file};
 use crate::log::LogParser;
 use crate::session::Session;
 
-use super::EventProcessor;
+use super::read_line;
 use crate::signal::GameSignal;
 
 fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
@@ -17,7 +17,6 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let content = String::from_utf8_lossy(&bytes);
 
     let parser = LogParser::new(chrono::Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
     cache.load_boss_definitions(defs.into_iter().map(LoadedBoss::new).collect(), false);
 
@@ -26,7 +25,7 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
         let Some(event) = parser.parse_line(n as u64, line) else {
             continue;
         };
-        let (signals, _, _) = processor.process_event(event, &mut cache);
+        let (signals, _) = read_line(&event, &mut cache);
         for signal in &signals {
             let GameSignal::CombatEnded {
                 encounter_id, success, ..

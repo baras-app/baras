@@ -31,7 +31,7 @@ use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
 use crate::log::CombatEvent;
-use crate::session::{EventProcessor, Session};
+use crate::session::{Session, read_line};
 use crate::signal::GameSignal;
 use crate::timers::{TimerBar, TimerManager};
 
@@ -57,7 +57,6 @@ const MAX_MOMENTS: usize = 500;
 #[derive(Default)]
 pub struct Engine {
     cache: Session,
-    processor: EventProcessor,
     clock: EngineClock,
     encounters: Option<EncounterPart>,
     effects: Option<EffectTracker>,
@@ -267,7 +266,7 @@ impl Engine {
             let now = self.clock.advance(now.naive());
             self.time_out_combat(now, &mut step);
         }
-        let (signals, event, recorded) = self.processor.process_event(event, &mut self.cache);
+        let (signals, recorded) = read_line(&event, &mut self.cache);
         self.dispatch(signals, at, &mut step);
         step.event = Some(event);
         step.recorded = recorded;

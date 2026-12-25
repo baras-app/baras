@@ -7,7 +7,7 @@ use crate::dsl::{BossConfig, BossEncounterDefinition, LoadedBoss, load_bosses_fr
 use crate::log::LogParser;
 use crate::session::Session;
 
-use super::EventProcessor;
+use super::read_line;
 use crate::signal::GameSignal;
 
 fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
@@ -40,7 +40,6 @@ fn collect_signals_from_fixture_ext(
 
 fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<GameSignal> {
     let parser = LogParser::new(chrono::Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
 
     if !bosses.is_empty() {
@@ -57,7 +56,7 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
                 eprintln!("  type_id: {}", event.effect.type_id);
                 eprintln!("  source: {:?}", crate::intern::resolve(event.source_entity.name));
             }
-            let (signals, _event, _) = processor.process_event(event, &mut cache);
+            let (signals, _) = read_line(&event, &mut cache);
             if debug && !signals.is_empty() {
                 for s in &signals {
                     eprintln!("  -> Signal: {}", signal_type_name(s));
@@ -110,7 +109,6 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     const REMOTE_ID: i64 = 1001;
 
     let parser = LogParser::new(chrono::Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
 
     let enter = "[19:54:00.824] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [Event {836045448945472}: EnterCombat {836045448945489}]";
@@ -119,14 +117,14 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     let remote_update = "[19:54:00.830] [@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(400000/485275)] [=] [Force Wave {3414095273394176}] [Event {836045448945472}: AbilityActivate {836045448945479}]";
 
     let event = parser.parse_line(1, enter).expect("EnterCombat should parse");
-    processor.process_event(event, &mut cache);
+    read_line(&event, &mut cache);
     assert_eq!(cache.player.id, LOCAL_ID);
     assert!(cache.local_player().is_none());
 
     let event = parser
         .parse_line(2, remote_discipline)
         .expect("remote discipline should parse");
-    let (signals, _, _) = processor.process_event(event, &mut cache);
+    let (signals, _) = read_line(&event, &mut cache);
     assert!(
         !signals
             .iter()
@@ -142,7 +140,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     let event = parser
         .parse_line(3, local_discipline)
         .expect("local discipline should parse");
-    let (signals, _, _) = processor.process_event(event, &mut cache);
+    let (signals, _) = read_line(&event, &mut cache);
     assert!(signals.iter().any(|signal| matches!(
         signal,
         GameSignal::PlayerInitialized {
@@ -154,7 +152,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
 
     let roster_seen_at = cache.player_disciplines[&REMOTE_ID].last_seen_at;
     let event = parser.parse_line(4, remote_update).expect("health update should parse");
-    processor.process_event(event, &mut cache);
+    read_line(&event, &mut cache);
     let remote = &cache.player_disciplines[&REMOTE_ID];
     assert_eq!((remote.current_hp, remote.max_hp), (400_000, 485_275));
     assert!(
@@ -504,8 +502,6 @@ fn test_counter_phase_entered_trigger() {
         },
     );
 
-    let mut processor = EventProcessor::new();
-
     // NpcFirstSeen dedup needs the add seen first
     let npc_seen_event = CombatEvent {
         line_number: 1,
@@ -523,7 +519,7 @@ fn test_counter_phase_entered_trigger() {
         effect: Effect::default(),
         details: Details::default(),
     };
-    let _ = processor.process_event(npc_seen_event, &mut cache);
+    let _ = read_line(&npc_seen_event, &mut cache);
 
     let death_event = CombatEvent {
         line_number: 2,
@@ -544,7 +540,7 @@ fn test_counter_phase_entered_trigger() {
         },
         details: Details::default(),
     };
-    let (signals, _, _) = processor.process_event(death_event, &mut cache);
+    let (signals, _) = read_line(&death_event, &mut cache);
 
     for s in &signals {
         eprintln!("Signal: {}", signal_type_name(s));
@@ -602,7 +598,7 @@ fn test_counter_phase_entered_trigger() {
     );
 }
 
-/// Phase cascade A → B → C in a single process_event call.
+/// Phase cascade A → B → C in a single line.
 #[test]
 fn test_phase_cascade_in_single_event() {
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
@@ -743,8 +739,6 @@ fn test_phase_cascade_in_single_event() {
         },
     );
 
-    let mut processor = EventProcessor::new();
-
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
@@ -761,7 +755,7 @@ fn test_phase_cascade_in_single_event() {
         effect: Effect::default(),
         details: Details::default(),
     };
-    let _ = processor.process_event(npc_event, &mut cache);
+    let _ = read_line(&npc_event, &mut cache);
 
     let death_event = CombatEvent {
         line_number: 2,
@@ -782,7 +776,7 @@ fn test_phase_cascade_in_single_event() {
         },
         details: Details::default(),
     };
-    let (signals, _, _) = processor.process_event(death_event, &mut cache);
+    let (signals, _) = read_line(&death_event, &mut cache);
 
     for s in &signals {
         match s {
@@ -950,8 +944,6 @@ fn test_counter_reaches_enables_phase() {
     enc.ident.set_active_boss_idx(Some(0));
     crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
-    let mut processor = EventProcessor::new();
-
     // Different log_ids so each registers as a fresh death
     for i in 0..3u32 {
         let log_id = 888000 + i as i64;
@@ -986,7 +978,7 @@ fn test_counter_reaches_enables_phase() {
             effect: Effect::default(),
             details: Details::default(),
         };
-        let _ = processor.process_event(seen, &mut cache);
+        let _ = read_line(&seen, &mut cache);
 
         let death = CombatEvent {
             line_number: i as u64 * 2 + 1,
@@ -1007,7 +999,7 @@ fn test_counter_reaches_enables_phase() {
             },
             details: Details::default(),
         };
-        let (signals, _, _) = processor.process_event(death, &mut cache);
+        let (signals, _) = read_line(&death, &mut cache);
 
         let kill_num = i + 1;
         eprintln!(
@@ -1162,8 +1154,6 @@ fn test_phase_ended_counter_no_double_increment() {
         },
     );
 
-    let mut processor = EventProcessor::new();
-
     let npc_event = CombatEvent {
         line_number: 1,
         timestamp: ts,
@@ -1180,7 +1170,7 @@ fn test_phase_ended_counter_no_double_increment() {
         effect: Effect::default(),
         details: Details::default(),
     };
-    let _ = processor.process_event(npc_event, &mut cache);
+    let _ = read_line(&npc_event, &mut cache);
 
     let shield_removed = CombatEvent {
         line_number: 2,
@@ -1202,7 +1192,7 @@ fn test_phase_ended_counter_no_double_increment() {
         },
         details: Details::default(),
     };
-    let (signals, _, _) = processor.process_event(shield_removed, &mut cache);
+    let (signals, _) = read_line(&shield_removed, &mut cache);
 
     for s in &signals {
         match s {
@@ -1273,11 +1263,10 @@ fn test_phase_ended_counter_no_double_increment() {
 fn test_damage_signal_emitted_for_empty_source() {
     let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
     let parser = LogParser::new(chrono::Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
 
     let event = parser.parse_line(1, line).expect("line should parse");
-    let (signals, _, _) = processor.process_event(event, &mut cache);
+    let (signals, _) = read_line(&event, &mut cache);
 
     let damage = signals.iter().find_map(|s| match s {
         GameSignal::DamageTaken { source, ability_id, .. } => {
@@ -1433,7 +1422,6 @@ fn item_rating_stays_with_its_pull() {
     const ALPHA: i64 = 1002;
     const BRAVO: i64 = 1001;
     let parser = LogParser::new(chrono::Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
 
     let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";
@@ -1472,7 +1460,7 @@ fn item_rating_stays_with_its_pull() {
     ];
     for (i, line) in lines.iter().enumerate() {
         let event = parser.parse_line(i as u64 + 1, line).expect("line should parse");
-        processor.process_event(event, &mut cache);
+        read_line(&event, &mut cache);
     }
 
     let pulls: Vec<_> = cache

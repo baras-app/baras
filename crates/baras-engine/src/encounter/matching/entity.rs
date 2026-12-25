@@ -27,7 +27,7 @@ impl EntityFilterMatching for EntityFilter {
         let is_companion = party.entity_type == EntityType::Companion;
         let is_npc = party.entity_type == EntityType::Npc;
         // None in PvE or if not yet classified; the local player is always friendly.
-        let faction = ctx.pvp_factions.as_ref().and_then(|factions| {
+        let faction = ctx.pvp_factions.and_then(|factions| {
             if is_local {
                 Some(PvpFaction::Friendly)
             } else {

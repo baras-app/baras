@@ -256,12 +256,12 @@ fn test_npc_appears_position_constraint() {
 
 #[test]
 fn test_ability_cast_position_constraint_live_path() {
-    // Mirrors LiveSessionParser::dispatch_signals: process_event, then dispatch with current_encounter()
+    // read_line, then dispatch with current_encounter()
     use crate::dsl::triggers::{PositionAxis, PositionConstraint, PositionEntity, PositionOp};
     use crate::game_data::{effect_id, effect_type_id};
     use crate::intern::intern;
     use crate::log::{Action, CombatEvent, Effect, Entity, EntityType};
-    use crate::session::{EventProcessor, Session};
+    use crate::session::{Session, read_line};
     use baras_types::Position;
 
     let timer = make_timer(
@@ -283,7 +283,6 @@ fn test_ability_cast_position_constraint_live_path() {
     manager.load_timers(vec![timer]);
 
     let mut cache = Session::new();
-    let mut processor = EventProcessor::new();
 
     let caster = Entity {
         name: intern("Player One"),
@@ -315,7 +314,7 @@ fn test_ability_cast_position_constraint_live_path() {
         details: Default::default(),
     };
 
-    let (signals, _, _) = processor.process_event(event, &mut cache);
+    let (signals, _) = read_line(&event, &mut cache);
     let encounter = boss_fight(cache.current_encounter().clone());
     manager.handle_signals(&signals, &encounter, now(), now());
     assert_eq!(
@@ -928,7 +927,7 @@ fn test_any_phase_change_cancel_trigger() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 use crate::log::LogParser;
-use crate::session::{EventProcessor, Session};
+use crate::session::{Session, read_line};
 use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
@@ -940,7 +939,6 @@ fn run_timer_integration(fixture_path: &Path, timer: BossTimerDefinition) -> Vec
     let content = String::from_utf8_lossy(&bytes);
 
     let parser = LogParser::new(Local::now().naive_local());
-    let mut processor = EventProcessor::new();
     let mut cache = Session::default();
     let mut manager = TimerManager::new();
 
@@ -950,7 +948,7 @@ fn run_timer_integration(fixture_path: &Path, timer: BossTimerDefinition) -> Vec
 
     for (line_num, line) in content.lines().enumerate() {
         if let Some(event) = parser.parse_line(line_num as u64, line) {
-            let (signals, _, _) = processor.process_event(event, &mut cache);
+            let (signals, _) = read_line(&event, &mut cache);
             for signal in signals {
                 let before = manager.active_timers().len();
                 manager.handle_signal(&signal, &idle());
