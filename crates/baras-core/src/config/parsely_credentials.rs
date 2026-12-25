@@ -2,6 +2,7 @@
 //! config file can be shared without them. Older versions kept them in `config.toml`.
 
 use super::error::ConfigError;
+use crate::user_files;
 use baras_types::ParselySettings;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -33,13 +34,8 @@ pub fn load(parsely: &mut ParselySettings, raw: &toml::Table, config_path: &Path
     if in_config(raw) {
         return;
     }
-    let file = path(config_path);
-    let Ok(text) = std::fs::read_to_string(&file) else {
-        return;
-    };
-    match toml::from_str::<Credentials>(&text) {
-        Ok(c) => (parsely.username, parsely.password) = (c.username, c.password),
-        Err(e) => tracing::error!("Failed to read Parsely credentials from {}: {e}", file.display()),
+    if let Some(c) = user_files::read_toml::<Credentials>(&path(config_path)) {
+        (parsely.username, parsely.password) = (c.username, c.password);
     }
 }
 
@@ -58,10 +54,16 @@ pub fn write(config_path: &Path, parsely: &ParselySettings) -> Result<(), Config
         username: parsely.username.clone(),
         password: parsely.password.clone(),
     };
+    let is_empty = creds.username.is_empty() && creds.password.is_empty();
+    // Nothing was entered: every other setting is still saved
+    if is_empty && user_files::is_unreadable(&file) {
+        return Ok(());
+    }
+    user_files::may_write(&file).map_err(ConfigError::Write)?;
     let text = toml::to_string(&creds).map_err(|e| ConfigError::Write(std::io::Error::other(e)))?;
     match std::fs::read(&file) {
         Ok(old) if old == text.as_bytes() => return Ok(()),
-        Err(_) if creds.username.is_empty() && creds.password.is_empty() => return Ok(()),
+        Err(_) if is_empty => return Ok(()),
         _ => {}
     }
     baras_engine::atomic_write::write_atomic(&file, text.as_bytes()).map_err(ConfigError::Write)?;
@@ -111,6 +113,22 @@ mod tests {
             (cfg.parsely.username.as_str(), cfg.parsely.password.as_str()),
             ("me", "secret")
         );
+    }
+
+    #[test]
+    fn an_unreadable_file_is_kept_while_other_settings_are_saved() {
+        let tmp = tempfile::tempdir().unwrap();
+        let config_path = tmp.path().join("config.toml");
+        let broken = "username = \"me\"\npassword = \"sec\"ret\"\n";
+        std::fs::write(path(&config_path), broken).unwrap();
+
+        let mut cfg = AppConfig::default();
+        load(&mut cfg.parsely, &toml::Table::new(), &config_path);
+        write_config(&config_path, &cfg).unwrap();
+        assert!(config_path.exists());
+        cfg.parsely.username = "other".into();
+        assert!(write_config(&config_path, &cfg).is_err());
+        assert_eq!(std::fs::read_to_string(path(&config_path)).unwrap(), broken);
     }
 
     #[test]

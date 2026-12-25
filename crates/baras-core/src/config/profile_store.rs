@@ -1,3 +1,4 @@
+use crate::user_files;
 use baras_types::OverlayProfile;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -49,7 +50,7 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
         .filter_map(|path| match read_profile(&path) {
             Ok(profile) => Some((path, profile)),
             Err(e) => {
-                tracing::warn!("Skipping unreadable profile {}: {e}", path.display());
+                user_files::mark_unreadable(&path, e);
                 None
             }
         })

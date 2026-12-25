@@ -5,6 +5,6 @@ pub enum ConfigError {
     #[error("failed to save configuration")]
     Save(#[source] confy::ConfyError),
 
-    #[error("failed to write configuration")]
+    #[error("failed to write configuration: {0}")]
     Write(#[source] std::io::Error),
 }
