@@ -406,10 +406,7 @@ impl Engine {
                 return;
             }
             part.update_timer_snapshot(&mut self.cache, at);
-            let signals = react_to_timer_events(&mut self.cache, &events, at);
-            if signals.is_empty() {
-                return;
-            }
+            let signals = react_to_timer_events(&mut self.cache, events.into_signals(at), at);
             self.hand_out(signals, step);
         }
         tracing::warn!(

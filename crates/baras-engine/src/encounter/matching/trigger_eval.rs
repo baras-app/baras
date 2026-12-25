@@ -122,6 +122,9 @@ fn signal_fires(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> 
         (Trigger::CounterChanges { .. }, S::CounterChanged { counter_id, .. }) => {
             trigger.matches_counter_changes(counter_id)
         }
+        (Trigger::TimerExpires { .. }, S::TimerExpired { timer_id, .. }) => trigger.matches_timer_expires(timer_id),
+        (Trigger::TimerStarted { .. }, S::TimerStarted { timer_id, .. }) => trigger.matches_timer_started(timer_id),
+        (Trigger::TimerCanceled { .. }, S::TimerCanceled { timer_id, .. }) => trigger.matches_timer_canceled(timer_id),
 
         // ─── Between a source and a target ─────────────────────────────────
         (
@@ -132,6 +135,21 @@ fn signal_fires(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> 
                 ..
             },
         ) => trigger.matches_ability(*ability_id as u64, Some(resolve(*ability_name))),
+        (
+            Trigger::EffectApplied { .. },
+            S::EffectApplied {
+                effect_id, effect_name, ..
+            },
+        ) => trigger.matches_effect_applied(*effect_id as u64, Some(resolve(*effect_name))),
+        (
+            Trigger::EffectRemoved { .. },
+            S::EffectRemoved {
+                effect_id, effect_name, ..
+            },
+        ) => trigger.matches_effect_removed(*effect_id as u64, Some(resolve(*effect_name))),
+        (Trigger::TargetSet { .. }, S::TargetChanged { source, .. }) => {
+            trigger.matches_target_set(ctx.entities, source.npc_id, Some(source.name()))
+        }
         (
             Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. },
             S::DamageTaken {
@@ -166,6 +184,25 @@ fn signal_fires(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> 
         && signal
             .parties()
             .is_none_or(|(source, target)| matches_source_target_filters(trigger, ctx, source, target))
+}
+
+/// For a line being read, with all of its signals. The raw line is asked too: it has the target as logged, where a
+/// signal has the caster's tracked one.
+pub(crate) fn check_line_trigger(
+    trigger: &Trigger,
+    event: &CombatEvent,
+    signals: &[GameSignal],
+    ctx: &FilterContext,
+) -> bool {
+    if check_signal_trigger(trigger, signals, ctx) {
+        return true;
+    }
+    let by_line = check_event_trigger(trigger, event, Some(ctx));
+    #[cfg(test)]
+    if by_line {
+        super::line_only_tests::note(trigger, event, ctx);
+    }
+    by_line
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -269,27 +306,6 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
         (&event.source_entity).into(),
         (&event.target_entity).into(),
     )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Timer-ID-based trigger evaluation
-// ═══════════════════════════════════════════════════════════════════════════
-
-pub(crate) fn check_timer_trigger(
-    trigger: &Trigger,
-    expired_timer_ids: &[String],
-    started_timer_ids: &[String],
-    canceled_timer_ids: &[String],
-) -> bool {
-    match trigger {
-        Trigger::TimerExpires { timer_id } => expired_timer_ids.contains(timer_id),
-        Trigger::TimerStarted { timer_id } => started_timer_ids.contains(timer_id),
-        Trigger::TimerCanceled { timer_id } => canceled_timer_ids.contains(timer_id),
-        Trigger::AnyOf { conditions } => conditions
-            .iter()
-            .any(|c| check_timer_trigger(c, expired_timer_ids, started_timer_ids, canceled_timer_ids)),
-        _ => false,
-    }
 }
 
 #[cfg(test)]

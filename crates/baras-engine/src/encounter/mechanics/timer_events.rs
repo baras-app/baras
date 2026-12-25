@@ -4,7 +4,7 @@ use crate::encounter::challenges::update_windows;
 use crate::session::SessionCache;
 use crate::signal::GameSignal;
 
-use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
+use super::counter::check_counter_signal_triggers;
 use super::phase::{check_entity_phase_transitions, check_time_phase_transitions, check_timer_phase_transitions};
 use super::{check_shield_triggers, check_victory_trigger};
 
@@ -32,69 +32,46 @@ impl TimerEvents {
         self.started.append(&mut other.started);
         self.canceled.append(&mut other.canceled);
     }
+
+    pub(crate) fn into_signals(self, timestamp: NaiveDateTime) -> Vec<GameSignal> {
+        let started = self.started.into_iter();
+        let expired = self.expired.into_iter();
+        let canceled = self.canceled.into_iter();
+        started
+            .map(|timer_id| GameSignal::TimerStarted { timer_id, timestamp })
+            .chain(expired.map(|timer_id| GameSignal::TimerExpired { timer_id, timestamp }))
+            .chain(canceled.map(|timer_id| GameSignal::TimerCanceled { timer_id, timestamp }))
+            .collect()
+    }
 }
 
-/// Lets counters and phases settle on each other. Returns the timer signals and everything they caused for the caller
-/// to dispatch; sent back to the timers, they may produce the next round.
+/// Lets counters and phases settle on what the timers did. Returns `signals`, those of the timers, and everything they
+/// caused for the caller to dispatch; sent back to the timers, they may produce the next round.
 pub fn react_to_timer_events(
     cache: &mut SessionCache,
-    events: &TimerEvents,
+    mut signals: Vec<GameSignal>,
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
-    let (expired_ids, started_ids, canceled_ids) = (&events.expired, &events.started, &events.canceled);
-    let mut new_signals = Vec::new();
-
-    // Timer signals, so shields with a timer start or end trigger can react
-    for id in started_ids {
-        new_signals.push(GameSignal::TimerStarted {
-            timer_id: id.clone(),
-            timestamp,
-        });
-    }
-    for id in expired_ids {
-        new_signals.push(GameSignal::TimerExpired {
-            timer_id: id.clone(),
-            timestamp,
-        });
-    }
-    for id in canceled_ids {
-        new_signals.push(GameSignal::TimerCanceled {
-            timer_id: id.clone(),
-            timestamp,
-        });
-    }
-
-    new_signals.extend(check_counter_timer_triggers(
-        expired_ids,
-        started_ids,
-        canceled_ids,
-        cache,
-        timestamp,
-    ));
-    new_signals.extend(check_timer_phase_transitions(
-        expired_ids,
-        started_ids,
-        canceled_ids,
-        cache,
-        timestamp,
-    ));
-
-    settle(cache, &mut new_signals, timestamp);
-    new_signals
+    let caused_from = signals.len();
+    signals.extend(check_counter_signal_triggers(cache, &signals, timestamp));
+    signals.extend(check_timer_phase_transitions(cache, &signals[..caused_from], timestamp));
+    settle(cache, &mut signals, caused_from, timestamp);
+    signals
 }
 
 /// For a moment between two lines: phases that start on combat time, and everything that follows
 pub(crate) fn react_to_time(cache: &mut SessionCache, at: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = check_time_phase_transitions(cache, at);
     if !signals.is_empty() {
-        settle(cache, &mut signals, at);
+        settle(cache, &mut signals, 0, at);
     }
     signals
 }
 
-/// Counter/phase fixed point, mirroring the loop in processor.rs, then what waits for all of its signals
-fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
-    let mut watermark = 0;
+/// Counter/phase fixed point, mirroring the loop in processor.rs, then what waits for all of its signals. Those before
+/// `caused_from` have moved counters and phases already; shields still see them, victory never does.
+fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, caused_from: usize, timestamp: NaiveDateTime) {
+    let mut watermark = caused_from;
     for _ in 0..10 {
         if new_signals.len() == watermark {
             break;
@@ -114,5 +91,5 @@ fn settle(cache: &mut SessionCache, new_signals: &mut Vec<GameSignal>, timestamp
     }
     update_windows(cache, timestamp);
     check_shield_triggers(new_signals, cache);
-    check_victory_trigger(None, new_signals, timestamp, cache);
+    check_victory_trigger(None, &new_signals[caused_from..], timestamp, cache);
 }

@@ -154,8 +154,7 @@ pub fn check_ability_phase_transitions(
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     let found = find_transition(cache, PhaseGate::Precomputed, |trigger, ctx| {
-        trigger_eval::check_event_trigger(trigger, event, Some(ctx))
-            || trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
+        trigger_eval::check_line_trigger(trigger, event, current_signals, ctx)
     });
     apply_transition(cache, found, event.timestamp, current_signals)
 }
@@ -192,31 +191,26 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
     apply_transition(cache, found, timestamp, &[])
 }
 
+/// Start triggers first, then the end trigger of the phase now current
 pub fn check_timer_phase_transitions(
-    expired_timer_ids: &[String],
-    started_timer_ids: &[String],
-    canceled_timer_ids: &[String],
     cache: &mut SessionCache,
+    timer_signals: &[GameSignal],
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
-    if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
-        return Vec::new();
-    }
-    let timer_fires = |trigger: &Trigger| {
-        trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
-    };
-
-    // Start triggers first, then the end trigger of the phase now current
-    let found = find_transition(cache, PhaseGate::Live, |trigger, _| timer_fires(trigger));
+    let found = find_transition(cache, PhaseGate::Live, |trigger, ctx| {
+        trigger_eval::check_signal_trigger(trigger, timer_signals, ctx)
+    });
     let mut signals = apply_transition(cache, found, timestamp, &[]);
 
-    if let Some((phase_id, end_trigger)) = current_end_trigger(cache.current_encounter())
-        && timer_fires(end_trigger)
-    {
-        signals.push(GameSignal::PhaseEndTriggered {
-            phase_id: phase_id.clone(),
-            timestamp,
-        });
+    let enc = cache.current_encounter();
+    if let Some((phase_id, end_trigger)) = current_end_trigger(enc) {
+        let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+        if trigger_eval::check_signal_trigger(end_trigger, timer_signals, &filter_ctx) {
+            signals.push(GameSignal::PhaseEndTriggered {
+                phase_id: phase_id.clone(),
+                timestamp,
+            });
+        }
     }
     signals
 }
@@ -236,9 +230,7 @@ pub fn check_phase_end_triggers(
     }
 
     let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
-    if trigger_eval::check_event_trigger(end_trigger, event, Some(&filter_ctx))
-        || trigger_eval::check_signal_trigger(end_trigger, current_signals, &filter_ctx)
-    {
+    if trigger_eval::check_line_trigger(end_trigger, event, current_signals, &filter_ctx) {
         return vec![GameSignal::PhaseEndTriggered {
             phase_id: phase_id.clone(),
             timestamp: event.timestamp,

@@ -5,6 +5,9 @@ mod entity;
 mod source_target;
 pub mod trigger_eval;
 
+#[cfg(test)]
+mod line_only_tests;
+
 pub use challenge::ChallengeContext;
 pub(crate) use challenge::{ChallengeConditionExt, ChallengeDefinitionExt, EntityInfo};
 pub(crate) use entity::EntityFilterMatching;

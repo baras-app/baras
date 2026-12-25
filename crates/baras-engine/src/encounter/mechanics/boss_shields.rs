@@ -1,7 +1,6 @@
-use crate::dsl::{ShieldDefinitionExt, Trigger, TriggerExt};
+use crate::dsl::{ShieldDefinitionExt, Trigger};
 use crate::encounter::CombatEncounter;
-use crate::encounter::matching::matches_source_target_filters;
-use crate::encounter::matching::trigger_eval::{self, FilterContext};
+use crate::encounter::matching::trigger_eval::{FilterContext, check_signal_trigger};
 use crate::intern::resolve;
 use crate::log::EntityType;
 use crate::session::SessionCache;
@@ -152,49 +151,15 @@ fn signal_npc_log_id(signal: &GameSignal) -> Option<i64> {
 
 /// `CombatStart` and `TimeElapsed` produce no signal here and are rejected by `validate_triggers()` at load.
 fn shield_signal_matches(trigger: &Trigger, signal: &GameSignal, ctx: &FilterContext) -> bool {
-    let matches = match trigger {
-        Trigger::AnyOf { conditions } => return conditions.iter().any(|c| shield_signal_matches(c, signal, ctx)),
-
-        Trigger::EffectApplied { .. } => matches!(
-            signal,
-            GameSignal::EffectApplied { effect_id, effect_name, .. }
-                if trigger.matches_effect_applied(*effect_id as u64, Some(resolve(*effect_name)))
-        ),
-        Trigger::EffectRemoved { .. } => matches!(
-            signal,
-            GameSignal::EffectRemoved { effect_id, effect_name, .. }
-                if trigger.matches_effect_removed(*effect_id as u64, Some(resolve(*effect_name)))
-        ),
-        Trigger::TargetSet { .. } => matches!(
-            signal,
-            GameSignal::TargetChanged { source, .. }
-                if trigger.matches_target_set(ctx.entities, source.npc_id, Some(source.name()))
-        ),
-
+    match trigger {
+        Trigger::AnyOf { conditions } => conditions.iter().any(|c| shield_signal_matches(c, signal, ctx)),
         // A phase ending counts here, unlike in counters and phases
-        Trigger::AnyPhaseChange => {
-            return matches!(
-                signal,
-                GameSignal::PhaseChanged { .. } | GameSignal::PhaseEndTriggered { .. }
-            );
-        }
-        Trigger::TimerExpires { timer_id } => {
-            return matches!(signal, GameSignal::TimerExpired { timer_id: id, .. } if id == timer_id);
-        }
-        Trigger::TimerStarted { timer_id } => {
-            return matches!(signal, GameSignal::TimerStarted { timer_id: id, .. } if id == timer_id);
-        }
-        Trigger::TimerCanceled { timer_id } => {
-            return matches!(signal, GameSignal::TimerCanceled { timer_id: id, .. } if id == timer_id);
-        }
-
-        _ => return trigger_eval::check_signal_trigger(trigger, std::slice::from_ref(signal), ctx),
-    };
-
-    matches
-        && signal
-            .parties()
-            .is_some_and(|(source, target)| matches_source_target_filters(trigger, ctx, source, target))
+        Trigger::AnyPhaseChange => matches!(
+            signal,
+            GameSignal::PhaseChanged { .. } | GameSignal::PhaseEndTriggered { .. }
+        ),
+        _ => check_signal_trigger(trigger, std::slice::from_ref(signal), ctx),
+    }
 }
 
 #[cfg(test)]

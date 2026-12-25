@@ -45,8 +45,7 @@ pub fn check_counter_increments(
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     apply_fired_triggers(cache, event.timestamp, |trigger, ctx| {
-        trigger_eval::check_event_trigger(trigger, event, Some(ctx))
-            || trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
+        trigger_eval::check_line_trigger(trigger, event, current_signals, ctx)
     })
 }
 
@@ -61,21 +60,6 @@ pub fn check_counter_signal_triggers(
     }
     apply_fired_triggers(cache, timestamp, |trigger, ctx| {
         trigger_eval::check_signal_trigger(trigger, new_signals, ctx)
-    })
-}
-
-pub fn check_counter_timer_triggers(
-    expired_timer_ids: &[String],
-    started_timer_ids: &[String],
-    canceled_timer_ids: &[String],
-    cache: &mut SessionCache,
-    timestamp: NaiveDateTime,
-) -> Vec<GameSignal> {
-    if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
-        return Vec::new();
-    }
-    apply_fired_triggers(cache, timestamp, |trigger, _| {
-        trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
     })
 }
 
