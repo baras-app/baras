@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::definitions_hash::DefinitionsHash;
 use crate::dsl::{AreaDefinitions, AreaIndex, DslError, index_areas, load_area_definitions, skipped_overlays};
 use crate::dsl::{Level, Problem};
 use crate::effects::{DefinitionSet, UserEffects, parse_effect_definitions, user_overrides};
@@ -45,44 +46,56 @@ pub struct Encounters {
     pub(super) files: EncounterFiles,
     pub(super) scope: TimerScope,
     problems: Vec<Problem>,
+    /// None with a loader
+    hash: Option<DefinitionsHash>,
 }
 
 impl Encounters {
     /// The definitions that come with BARAS
     #[cfg(feature = "bundled")]
     pub fn bundled() -> Self {
-        Self::from_files(EncounterFiles {
+        let mut hash = DefinitionsHash::default();
+        for (name, text) in crate::dsl::bundled::encounter_files() {
+            hash.add(name, text.as_bytes());
+        }
+        let files = EncounterFiles {
             index: crate::dsl::bundled::area_index(),
             ..Default::default()
-        })
+        };
+        Self::from_files(files, Some(hash))
     }
 
     pub fn folder(path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
-        Self::from_files(EncounterFiles::default()).add_folder(path.into(), false)
+        Self::from_files(EncounterFiles::default(), Some(DefinitionsHash::default())).add_folder(path.into(), false)
     }
 
     /// One definition file's text. Without an `[area]` its bosses are looked for everywhere
     pub fn toml(text: &str) -> Result<Self, DefinitionsError> {
         let (area_id, definitions) = AreaDefinitions::parse(text)?;
-        Ok(Self::from_files(EncounterFiles {
+        let mut hash = DefinitionsHash::default();
+        hash.add("", text.as_bytes());
+        let files = EncounterFiles {
             texts: HashMap::from([(area_id, definitions)]),
             ..Default::default()
-        }))
+        };
+        Ok(Self::from_files(files, Some(hash)))
     }
 
     /// `load` is asked once per entry into an area, by its id
     pub fn loader(load: impl Fn(i64) -> Option<AreaDefinitions> + Send + Sync + 'static) -> Self {
-        Self::from_files(EncounterFiles {
+        let files = EncounterFiles {
             loader: Some(Arc::new(load)),
             ..Default::default()
-        })
+        };
+        Self::from_files(files, None)
     }
 
-    fn from_files(files: EncounterFiles) -> Self {
+    fn from_files(files: EncounterFiles, hash: Option<DefinitionsHash>) -> Self {
         Self {
             files,
             scope: TimerScope::default(),
             problems: Vec::new(),
+            hash,
         }
     }
 
@@ -94,6 +107,13 @@ impl Encounters {
     fn add_folder(mut self, path: PathBuf, edits: bool) -> Result<Self, DefinitionsError> {
         let path = existing_folder(path)?;
         let (index, mut problems) = index_areas(&path).map_err(DefinitionsError::Unreadable)?;
+        if let Some(hash) = &mut self.hash {
+            if edits {
+                hash.add("user", b"");
+            }
+            hash.add_folder(&path)
+                .map_err(|e| DefinitionsError::Unreadable(format!("could not read {}: {e}", path.display())))?;
+        }
         self.files.index.extend(index);
         problems.extend(skipped_overlays(&self.files.index, &path, edits));
         if edits
@@ -110,6 +130,17 @@ impl Encounters {
     /// The files in the folders that are not used, or that replace another one, and why
     pub fn problems(&self) -> &[Problem] {
         &self.problems
+    }
+
+    /// SHA-256 over the definition files and boss models: the same rules have the same one. None with a `loader`,
+    /// whose areas nobody knows before they are entered
+    pub fn hash(&self) -> Option<String> {
+        self.hash.as_ref().map(DefinitionsHash::hex)
+    }
+
+    /// No area has definitions
+    pub fn is_empty(&self) -> bool {
+        self.files.texts.is_empty() && self.files.index.is_empty() && self.files.loader.is_none()
     }
 
     pub fn scope(self, scope: TimerScope) -> Self {

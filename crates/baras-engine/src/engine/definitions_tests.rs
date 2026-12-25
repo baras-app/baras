@@ -62,6 +62,36 @@ fn encounter_files_that_are_not_used_are_named() {
 }
 
 #[test]
+fn the_hash_changes_with_every_file_that_makes_rules() {
+    let hash = |files: &[(&str, &str)], own: Option<&str>| {
+        let (bundled, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        for (name, content) in files {
+            write(bundled.path(), name, content);
+        }
+        let encounters = Encounters::folder(bundled.path()).unwrap();
+        let encounters = match own {
+            Some(content) => {
+                write(user.path(), "one_custom.toml", content);
+                encounters.and_folder(user.path()).unwrap()
+            }
+            None => encounters,
+        };
+        encounters.hash().unwrap()
+    };
+    let rules = [
+        ("operations/one.toml", "version = 1"),
+        ("operations/one.model.json", "{}"),
+    ];
+    let same = hash(&rules, None);
+    assert_eq!(same.len(), 64);
+    assert_eq!(hash(&[rules[1], rules[0], ("notes.md", "not a rule")], None), same);
+    assert_ne!(hash(&[rules[0], ("operations/one.model.json", "{ }")], None), same);
+    assert_ne!(hash(&[("other/one.toml", "version = 1"), rules[1]], None), same);
+    assert_ne!(hash(&rules, Some("version = 1")), same);
+    assert_eq!(Encounters::loader(|_| None).hash(), None);
+}
+
+#[test]
 fn an_effects_file_changes_only_the_fields_it_names() {
     let full = |id: &str| {
         format!(

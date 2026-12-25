@@ -99,6 +99,11 @@ impl Follower {
         &self.path
     }
 
+    /// Lines so far that could not be read
+    pub fn dropped(&self) -> u64 {
+        self.dropped.count()
+    }
+
     /// Bytes still to read of what was there when the log was opened
     pub fn behind(&self) -> u64 {
         self.end_at_open.saturating_sub(self.read_to())

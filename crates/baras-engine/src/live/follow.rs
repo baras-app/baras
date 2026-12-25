@@ -73,6 +73,10 @@ impl Follow {
         self.log.as_ref().map(|log| log.follower.path())
     }
 
+    pub fn dropped(&self) -> u64 {
+        self.log.as_ref().map_or(0, |log| log.follower.dropped())
+    }
+
     pub fn is_catching_up(&self) -> bool {
         self.log.as_ref().is_some_and(|log| log.catching_up)
     }

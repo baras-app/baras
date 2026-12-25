@@ -229,6 +229,14 @@ impl Live {
         self.runner.logs
     }
 
+    /// Lines so far of the log followed now that could not be read. More than a handful means the game changed its format
+    pub fn unparsed_lines(&self) -> u64 {
+        match &self.source {
+            Source::Follow(follow) => follow.dropped(),
+            Source::Replay(replay) => replay.dropped(),
+        }
+    }
+
     /// The updates now go through lines that were in the log before it was opened, as fast as they are called. What they
     /// return is over already, and they leave no cues.
     pub fn is_catching_up(&self) -> bool {

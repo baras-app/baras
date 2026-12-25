@@ -32,6 +32,9 @@ pub use live::Live;
 pub use log::{CombatEvent, Log};
 pub use signal::GameSignal;
 
+/// Raised when the same log and definitions give other numbers than before: read a log again when it changes
+pub const RULES_VERSION: u32 = 1;
+
 /// What BARAS's own crates need beyond the API above
 #[cfg(feature = "internals")]
 pub mod internals {

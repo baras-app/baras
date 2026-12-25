@@ -24,6 +24,10 @@ impl DroppedLines {
         }
     }
 
+    pub fn count(&self) -> u64 {
+        self.count
+    }
+
     pub fn report(&self, path: &Path) {
         if self.count > 0 {
             tracing::warn!(path = %path.display(), dropped = self.count, "Combat log lines failed to parse");
