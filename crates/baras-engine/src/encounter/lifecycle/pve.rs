@@ -71,14 +71,6 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal
     // Event time, so it also runs on historical logs. The revive timeout covers speedruns where players die to trash,
     // revive at the medcenter and quick-travel to the boss room.
     if let Some((exit_time, reason)) = due_timeout(enc, timestamp) {
-        tracing::info!(
-            "[ENCOUNTER] {:?} at {}, ending encounter {} at {}",
-            reason,
-            timestamp,
-            enc.id,
-            exit_time
-        );
-
         end_combat(cache, &mut signals, exit_time, reason);
         let (new_signals, new_accumulated) = advance_combat_state(event, cache);
         signals.extend(new_signals);
@@ -104,7 +96,6 @@ fn handle_in_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal
     if event.effect.type_id == effect_type_id::AREAENTERED {
         // AreaEntered always ends the encounter (medcenter, left instance, disconnect), over any victory-trigger
         // logic
-        tracing::info!("[ENCOUNTER] AREAENTERED at {}, ending encounter {}", timestamp, enc.id);
         end_combat(cache, &mut signals, timestamp, EndReason::ZoneOut);
         return (signals, false);
     }
@@ -143,14 +134,6 @@ fn split_on_boss_pull(event: &CombatEvent, cache: &mut Session, reason: EndReaso
     let enc = cache.current_encounter();
     let exit_time = enc.lifecycle.last_damage_time.unwrap_or(timestamp);
 
-    tracing::info!(
-        "[ENCOUNTER] Boss {:?} detected at {}, ending encounter {} at {}",
-        reason,
-        timestamp,
-        enc.id,
-        exit_time
-    );
-
     end_combat(cache, &mut signals, exit_time, reason);
     // Reset first noticed mid-combat: the re-pull's EnterCombat was already swallowed, so start immediately. Otherwise
     // detected pre-pull (usually a TargetSet on the fresh instance): the upcoming EnterCombat starts combat with an
@@ -174,39 +157,17 @@ fn enter_combat_during_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<
     let ended = if enc.ident.holds_until_victory() {
         if !enc.lifecycle.victory_triggered {
             // Before victory: a rejoin. Wipes here are split earlier via the revive immunity timeout.
-            tracing::info!(
-                "[ENCOUNTER] EnterCombat during InCombat at {} - victory-trigger encounter, ignoring (rejoin)",
-                timestamp
-            );
+            tracing::debug!(fight = enc.id, at = %timestamp, "EnterCombat ignored: the fight holds until its victory");
             return (signals, false);
         }
-        tracing::info!(
-            "[ENCOUNTER] EnterCombat after victory trigger at {}, ending encounter {} (victory)",
-            timestamp,
-            enc.id
-        );
         EndReason::Exit
     } else {
         // Revive immunity (medcenter/probe revive) means a new pull after a wipe, not a battle-rez rejoin
         let player_info = enc.roster.players.get(&local_player_id);
-        let local_player_has_revive_immunity = player_info.is_some_and(|p| p.received_revive_immunity);
-
-        tracing::info!(
-            "[ENCOUNTER] EnterCombat during InCombat at {} - player_id: {}, player_found: {}, revive_immunity: {}",
-            timestamp,
-            local_player_id,
-            player_info.is_some(),
-            local_player_has_revive_immunity
-        );
-
-        if !local_player_has_revive_immunity {
+        if !player_info.is_some_and(|p| p.received_revive_immunity) {
+            tracing::debug!(fight = enc.id, at = %timestamp, "EnterCombat ignored: a rejoin after a battle rez");
             return (signals, false);
         }
-        tracing::info!(
-            "[ENCOUNTER] Local player re-entering combat after medcenter revive at {}, ending encounter {} (wipe)",
-            timestamp,
-            enc.id
-        );
         EndReason::Repull
     };
 
@@ -258,18 +219,9 @@ fn exit_or_open_grace(cache: &mut Session, signals: &mut Vec<GameSignal>, timest
     if within_grace_window(enc, timestamp)
         && let Some(exit_time) = enc.lifecycle.grace_exit
     {
-        tracing::info!(
-            "[COMBAT-STATE] Ending encounter {} at {} (within grace window)",
-            enc.id,
-            exit_time
-        );
         end_combat(cache, signals, exit_time, EndReason::Exit);
     } else {
-        tracing::info!(
-            "[ENCOUNTER] Starting grace window at {}, encounter {}",
-            timestamp,
-            enc.id
-        );
+        tracing::debug!(fight = enc.id, at = %timestamp, "Left combat, waiting to see whether it goes on");
         open_grace_window(cache.current_encounter_mut(), timestamp);
     }
 }

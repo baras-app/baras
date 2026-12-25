@@ -18,7 +18,7 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
             if !enc.revives.battle_rez_casters.contains(&caster) {
                 enc.revives.battle_rez_casters.push(caster);
             }
-            tracing::debug!("[BATTLE_REZ] Pending battle rez on local player at {}", event.timestamp);
+            tracing::debug!(at = %event.timestamp, caster, "Battle rez cast on the local player");
         }
         return;
     }
@@ -32,7 +32,7 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
         let enc = cache.current_encounter_mut();
         if let Some(idx) = enc.revives.battle_rez_casters.iter().position(|&c| c == caster) {
             enc.revives.battle_rez_casters.swap_remove(idx);
-            tracing::debug!("[BATTLE_REZ] Battle rez canceled/interrupted at {}", event.timestamp);
+            tracing::debug!(at = %event.timestamp, caster, "Battle rez canceled or interrupted");
         }
         return;
     }
@@ -47,10 +47,7 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
         if !enc.revives.battle_rez_casters.contains(&eid) {
             enc.revives.battle_rez_casters.push(eid);
         }
-        tracing::debug!(
-            "[BATTLE_REZ] Scripted revive effect on local player at {}",
-            event.timestamp
-        );
+        tracing::debug!(at = %event.timestamp, effect = eid, "Scripted revive on the local player");
     }
 }
 
@@ -72,13 +69,10 @@ fn battle_rez_implies_local(enc: &CombatEncounter, caster_id: i64, local_id: i64
 pub fn local_player_revived(enc: &mut CombatEncounter, timestamp: NaiveDateTime) {
     if !enc.revives.battle_rez_casters.is_empty() {
         enc.revives.battle_rez_casters.clear();
-        tracing::debug!("[BATTLE_REZ] Battle rez landed on local player at {}", timestamp);
+        tracing::debug!(fight = enc.id, at = %timestamp, "Battle rez landed on the local player");
     } else if enc.lifecycle.state == EncounterState::InCombat {
         enc.revives.ooc_revive_time = Some(timestamp);
-        tracing::info!(
-            "[BATTLE_REZ] OOC revive detected for local player at {}, will end combat",
-            timestamp
-        );
+        tracing::debug!(fight = enc.id, at = %timestamp, "Local player revived out of combat: the fight ends");
     }
 }
 
@@ -105,12 +99,7 @@ pub fn is_medcenter_revive(event: &CombatEvent, cache: &Session) -> bool {
 pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut Session) {
     let player_id = event.source_entity.log_id;
     let is_local_player = player_id == cache.player.id;
-    tracing::debug!(
-        "[ENCOUNTER] RECENTLY_REVIVED at {} - player_id: {}, is_local_player: {}",
-        event.timestamp,
-        player_id,
-        is_local_player
-    );
+    tracing::debug!(at = %event.timestamp, player = player_id, is_local_player, "Medcenter revive");
     // Only during active combat: a medcenter revive after a wipe must not leak a stale timestamp into the next pull
     let enc = cache.current_encounter_mut();
     if enc.lifecycle.state == EncounterState::InCombat {

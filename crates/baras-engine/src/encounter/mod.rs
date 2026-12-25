@@ -57,12 +57,6 @@ impl CombatEncounter {
 
     pub fn with_player(id: u64, mut player: PlayerInfo) -> Self {
         let mut enc = Self::new(id);
-        tracing::debug!(
-            "[ENCOUNTER] Creating new encounter {} with player {} - clearing revive_immunity (was: {})",
-            id,
-            player.id,
-            player.received_revive_immunity
-        );
         player.received_revive_immunity = false;
         player.is_dead = false;
         player.death_time = None;

@@ -209,10 +209,7 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
 
             // Prior-encounter dead NPCs must not bleed into a quick repull
             if enc.roster.prior_dead_npc_log_ids.contains(&entity.log_id) {
-                tracing::trace!(
-                    "[ENCOUNTER] Skipping NPC registration for log_id={} (dead in prior encounter)",
-                    entity.log_id
-                );
+                tracing::trace!(npc = entity.log_id, "NPC not tracked: it died in the fight before");
                 return;
             }
 

@@ -97,8 +97,7 @@ fn end_pvp_match(
     success: bool,
     reason: &str,
 ) {
-    let encounter_id = cache.current_encounter().id;
-    tracing::info!("[ENCOUNTER] {reason}, ending encounter {encounter_id} at {exit_time}");
+    tracing::debug!(fight = cache.current_encounter().id, at = %exit_time, reason, "PvP fight over");
     end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }
 

@@ -140,6 +140,7 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut Session, starts_combat:
         enc.ident.boss_engaged = identification::detect_boss_pull(enc, event);
         enc.lifecycle.state = EncounterState::InCombat;
         enc.lifecycle.enter_combat_time = Some(event.timestamp);
+        tracing::info!(fight = enc.id, at = %event.timestamp, area = enc.ident.area_name.as_deref(), "Fight started");
         roster::track_event_entities(enc, event);
         // A rez cast before the pull is only still coming if the local player is down
         if !enc.roster.players.get(&local_player_id).is_some_and(|p| p.is_dead) {
@@ -279,6 +280,14 @@ fn end_combat(cache: &mut Session, signals: &mut Vec<GameSignal>, exit_time: Nai
     if !success {
         enc.challenges.drop_after_exit();
     }
+    tracing::info!(
+        fight = enc.id,
+        boss = enc.active_boss_definition().map(|boss| boss.name.as_str()),
+        ?reason,
+        success,
+        at = %exit_time,
+        "Fight ended"
+    );
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
         end_time: enc.lifecycle.effective_end_time().unwrap_or(exit_time),

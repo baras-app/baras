@@ -23,13 +23,6 @@ pub fn tick_combat_state(cache: &mut Session, now: NaiveDateTime) -> Vec<GameSig
         EncounterState::InCombat if enc.is_pvp() => {}
         EncounterState::InCombat => {
             if let Some((exit_time, reason)) = due_timeout(enc, now) {
-                tracing::info!(
-                    "[ENCOUNTER] {:?} in tick at {}, ending encounter {} at {}",
-                    reason,
-                    now,
-                    enc.id,
-                    exit_time
-                );
                 end_combat(cache, &mut signals, exit_time, reason);
             } else if grace_over {
                 // A fake exit was corrected by an EnterCombat (Kephess case)
@@ -39,11 +32,7 @@ pub fn tick_combat_state(cache: &mut Session, now: NaiveDateTime) -> Vec<GameSig
             {
                 // Out-of-combat revive with no event after it: open a grace window so trailing deaths still inform
                 // the wipe verdict
-                tracing::info!(
-                    "[ENCOUNTER] OOC revive in tick at {}, starting grace window for encounter {}",
-                    revive_time,
-                    enc.id
-                );
+                tracing::debug!(fight = enc.id, at = %revive_time, "Revived out of combat, waiting for late deaths");
                 open_grace_window(cache.current_encounter_mut(), revive_time);
             }
         }

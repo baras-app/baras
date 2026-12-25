@@ -151,21 +151,15 @@ impl Session {
 
         if !dead_npc_ids.is_empty() {
             tracing::debug!(
-                "[ENCOUNTER] Carrying {} dead NPC log_ids from prior encounter into new encounter ID={}",
-                dead_npc_ids.len(),
-                id
+                fight = id,
+                count = dead_npc_ids.len(),
+                "NPCs that died in the fight before stay dead"
             );
             encounter.roster.set_prior_dead_npcs(dead_npc_ids);
         }
 
         encounter.ident.set_area(&self.current_area);
         encounter.ident.load_boss_definitions(Arc::clone(&self.rules.bosses));
-
-        tracing::info!(
-            "[ENCOUNTER] Creating new encounter ID={}, boss_defs={}",
-            id,
-            self.rules.bosses.len()
-        );
         encounter
     }
 
