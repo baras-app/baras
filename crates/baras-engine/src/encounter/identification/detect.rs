@@ -56,7 +56,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameS
                 current_target_id: None,
                 boss_entity_ids: &empty_boss_ids,
                 entity_positions: enc.roster.entity_positions(),
-                pvp_factions: enc.pvp_faction_share(),
+                pvp_factions: enc.pvp_faction_context(),
             };
             if line_fires(trigger, event, &filter_ctx) {
                 if def.encounter_trigger_fallback_secs.is_some() {

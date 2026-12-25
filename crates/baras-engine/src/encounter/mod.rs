@@ -106,11 +106,6 @@ impl CombatEncounter {
     pub fn pvp_faction_context(&self) -> Option<&PvpFactionMap> {
         self.is_pvp().then(|| self.pvp.factions.map())
     }
-
-    /// Arc-shared for FilterContext (held across cache borrows)
-    pub fn pvp_faction_share(&self) -> Option<Arc<PvpFactionMap>> {
-        self.is_pvp().then(|| self.pvp.factions.share())
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

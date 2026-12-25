@@ -1,10 +1,12 @@
 use std::collections::HashSet;
 
+use baras_types::Position;
+use hashbrown::HashMap;
+
 use crate::dsl::{EntityDefinition, Trigger, TriggerExt};
-use crate::encounter::CombatEncounter;
+use crate::encounter::{CombatEncounter, PvpFactionMap};
 use crate::intern::resolve;
 use crate::signal::GameSignal;
-use baras_types::Position;
 
 use super::source_target::{in_position, matches_source_target_filters};
 
@@ -18,8 +20,8 @@ pub struct FilterContext<'a> {
     pub local_player_id: Option<i64>,
     pub current_target_id: Option<i64>,
     pub boss_entity_ids: &'a HashSet<i64>,
-    pub entity_positions: std::sync::Arc<hashbrown::HashMap<i64, baras_types::Position>>,
-    pub pvp_factions: Option<std::sync::Arc<crate::encounter::PvpFactionMap>>,
+    pub entity_positions: &'a HashMap<i64, Position>,
+    pub pvp_factions: Option<&'a PvpFactionMap>,
 }
 
 impl<'a> FilterContext<'a> {
@@ -34,7 +36,7 @@ impl<'a> FilterContext<'a> {
             current_target_id: local_player_id.and_then(|id| enc.roster.local_player_target_id(id)),
             boss_entity_ids: enc.roster.boss_ids(),
             entity_positions: enc.roster.entity_positions(),
-            pvp_factions: enc.pvp_faction_share(),
+            pvp_factions: enc.pvp_faction_context(),
         }
     }
 

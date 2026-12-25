@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
@@ -33,13 +31,11 @@ impl Roster {
     }
 
     pub(crate) fn boss_ids(&self) -> &std::collections::HashSet<i64> {
-        &self.boss_ids_cache
+        &self.boss_ids
     }
 
     pub(in crate::encounter) fn refresh_boss_ids(&mut self) {
-        if !self.new_boss_ids.is_empty() {
-            Arc::make_mut(&mut self.boss_ids_cache).extend(self.new_boss_ids.drain(..));
-        }
+        self.boss_ids.extend(self.new_boss_ids.drain(..));
     }
 
     /// Once per event, before any trigger evaluation.
@@ -49,7 +45,7 @@ impl Roster {
         if src.is_none() && tgt.is_none() {
             return;
         }
-        let map = Arc::make_mut(&mut self.entity_positions);
+        let map = &mut self.entity_positions;
         if let Some(pos) = src {
             map.insert(event.source_entity.log_id, pos);
         }
@@ -62,8 +58,8 @@ impl Roster {
         self.entity_positions.get(&entity_id).copied()
     }
 
-    pub(crate) fn entity_positions(&self) -> Arc<HashMap<i64, Position>> {
-        Arc::clone(&self.entity_positions)
+    pub(crate) fn entity_positions(&self) -> &HashMap<i64, Position> {
+        &self.entity_positions
     }
 
     pub fn get_entity_name(&self, id: i64) -> Option<IStr> {
