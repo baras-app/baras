@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use toml::{Table, Value};
 
-use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition};
+use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, parse_effect_definitions};
 use crate::dsl::rules::refuse_bad_effects;
 use crate::dsl::{DslError, first_version};
 use crate::patch::{self, RESET_KEY};
@@ -194,12 +194,16 @@ impl UserEffects {
             content,
             entries: entries.clone(),
         };
+        let shipped = shipped_then(bundled);
         // A hand-written file without a version holds full or sparse entries; the migration takes both
         let sparse = match version < SPARSE_VERSION {
-            true => Self::migrate_v1(entries, bundled).entries,
+            true => Self::migrate_v1(entries, &shipped).entries,
             false => entries,
         };
-        Ok((Self::from_entries(split_overrides(sparse, bundled)), Some(old)))
+        Ok((
+            Self::from_entries(split_overrides(sparse, &shipped, bundled)),
+            Some(old),
+        ))
     }
 
     fn from_entries(entries: Vec<Table>) -> Self {
@@ -323,17 +327,40 @@ impl UserEffects {
 // Migration from version 2
 // ═══════════════════════════════════════════════════════════════════════════
 
+/// The bundled effects of the last release with version 2, which its files hold the differences to
+const SHIPPED_V2: &str = include_str!("shipped_v2.toml");
+
+/// Bundled effects of version 2 that are part of another one since
+const MERGED: [(&str, &str); 3] = [
+    ("incendiary_missile", "incendiary_missile_continuous_fire"),
+    ("incendiary_round", "incendiary_missile_continuous_fire"),
+    ("serrated_bolt", "serrated_bolt_continuous_fire"),
+];
+
+/// What the entries of an old file change. An id only we have now is taken as it is
+fn shipped_then(bundled: &DefinitionSet) -> DefinitionSet {
+    let mut set = bundled.clone();
+    match parse_effect_definitions(SHIPPED_V2) {
+        Ok(config) => {
+            set.add_definitions(config.effects, true);
+        }
+        Err(e) => tracing::error!(error = %e, "Could not read the effects of the last version"),
+    }
+    set
+}
+
 /// Every bundled effect the player changed becomes one of their own, and the bundled one is switched off
-fn split_overrides(entries: Vec<Table>, bundled: &DefinitionSet) -> Vec<Table> {
-    let mut ids: HashSet<String> = (bundled.iter().map(|e| e.id.as_str()))
+fn split_overrides(entries: Vec<Table>, shipped: &DefinitionSet, bundled: &DefinitionSet) -> Vec<Table> {
+    let mut ids: HashSet<String> = (shipped.iter().map(|e| e.id.as_str()))
         .chain(entries.iter().filter_map(entry_id))
         .map(str::to_string)
         .collect();
+    let merged_away = merged_away(&entries, shipped, bundled);
     // Of several entries with one id only the last counts
     let mut last: HashMap<String, usize> = HashMap::new();
     for (i, entry) in entries.iter().enumerate() {
         if let Some(id) = entry_id(entry)
-            && resolve_entry(entry, bundled).is_ok()
+            && resolve_entry(entry, shipped).is_ok()
         {
             last.insert(id.to_string(), i);
         }
@@ -343,7 +370,7 @@ fn split_overrides(entries: Vec<Table>, bundled: &DefinitionSet) -> Vec<Table> {
     for (i, entry) in entries.into_iter().enumerate() {
         let counts = entry_id(&entry).is_some_and(|id| last.get(id) == Some(&i));
         let split = if counts {
-            split_override(&entry, bundled, &mut ids)
+            split_override(&entry, shipped, bundled, &mut ids)
         } else {
             None
         };
@@ -352,41 +379,71 @@ fn split_overrides(entries: Vec<Table>, bundled: &DefinitionSet) -> Vec<Table> {
             None => out.push(entry),
         }
     }
+    for mut effect in merged_away {
+        effect.id = free_id(&effect.id, &ids);
+        ids.insert(effect.id.clone());
+        out.extend(to_table(&effect));
+    }
     out
 }
 
+/// Effects that were on with the one they are part of now switched off: without them the player would lose a bar.
+/// Those with an entry are not in it
+fn merged_away(entries: &[Table], shipped: &DefinitionSet, bundled: &DefinitionSet) -> Vec<EffectDefinition> {
+    let before = UserEffects::from_entries(entries.to_vec()).apply(shipped);
+    let is_on = |id: &str| before.get(id).is_some_and(|e| e.enabled);
+    (MERGED.iter())
+        .filter(|(part, whole)| is_on(part) && !is_on(whole) && bundled.get(part).is_none())
+        .filter(|(part, _)| !entries.iter().any(|e| entry_id(e) == Some(part)))
+        .filter_map(|(part, _)| shipped.get(part).cloned())
+        .collect()
+}
+
 /// What takes the entry's place. None = it stays as it is
-fn split_override(entry: &Table, bundled: &DefinitionSet, ids: &mut HashSet<String>) -> Option<Vec<Table>> {
-    let shipped = bundled.get(entry_id(entry)?)?;
-    let is_own = overridden(entry, bundled).is_none();
-    let mut effect = resolve_entry(entry, bundled).ok()?;
-    if eq_ignoring_toggles(&effect, shipped) {
-        return is_own
-            .then(|| diff(&effect, shipped))
-            .flatten()
-            .map(|entry| vec![entry]);
+fn split_override(
+    entry: &Table,
+    shipped: &DefinitionSet,
+    bundled: &DefinitionSet,
+    ids: &mut HashSet<String>,
+) -> Option<Vec<Table>> {
+    let before = shipped.get(entry_id(entry)?)?;
+    let is_own = overridden(entry, shipped).is_none();
+    let mut effect = resolve_entry(entry, shipped).ok()?;
+    let now = bundled.get(&before.id);
+    if is_own && now.is_none() {
+        return None;
+    }
+    if eq_ignoring_toggles(&effect, before) {
+        match now {
+            Some(_) if !is_own => return None,
+            Some(now) => return diff(&effect, now).map(|entry| vec![entry]),
+            None if !effect.enabled => return Some(Vec::new()),
+            None => {}
+        }
     }
 
     if effect.is_duration_from_player {
         effect.modifiers.retain(|m| m.trigger.is_some());
     }
-    effect.id = free_id(&shipped.id, ids);
+    effect.id = free_id(&before.id, ids);
     let copy = to_table(&effect)?;
     let is_whole = resolve_entry(&copy, bundled).is_ok_and(|read| to_table(&read).as_ref() == Some(&copy));
     if !is_whole {
         tracing::warn!(
-            id = shipped.id,
+            id = before.id,
             "A changed effect could not be copied and is kept as it is"
         );
         return None;
     }
     ids.insert(effect.id);
-    let off = Table::from_iter([
-        ("id".to_string(), Value::String(shipped.id.clone())),
-        ("enabled".to_string(), Value::Boolean(false)),
-        (RESET_KEY.to_string(), Value::Array(Vec::new())),
-    ]);
-    Some(vec![off, copy])
+    let off = now.map(|now| {
+        Table::from_iter([
+            ("id".to_string(), Value::String(now.id.clone())),
+            ("enabled".to_string(), Value::Boolean(false)),
+            (RESET_KEY.to_string(), Value::Array(Vec::new())),
+        ])
+    });
+    Some(off.into_iter().chain([copy]).collect())
 }
 
 fn free_id(id: &str, taken: &HashSet<String>) -> String {

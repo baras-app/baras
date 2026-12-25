@@ -430,3 +430,38 @@ fn an_own_effect_wins_over_one_we_ship_later_with_its_id() {
         ("My Fuel", true, None)
     );
 }
+
+/// Against the definitions we ship: what was on in version 2 is still there when we merged it or turned it off since
+#[test]
+fn effects_merged_or_turned_off_since_keep_what_the_player_had() {
+    let mut now = DefinitionSet::new();
+    now.add_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects"));
+    let on = |content: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        std::fs::write(&path, content).unwrap();
+        let effects = UserEffects::load(&path, &now).unwrap().apply(&now);
+        let mut ids: Vec<String> = (effects.enabled().map(|e| e.id.clone()))
+            .filter(|id| {
+                ["incendiary_missile", "incendiary_round", "kolto_overload_buff"]
+                    .iter()
+                    .any(|n| id.starts_with(n))
+            })
+            .collect();
+        ids.sort();
+        ids
+    };
+    let file = |entries: &str| format!("version = 2\n{entries}");
+    let toggle = |id: &str, on: bool| format!("[[effect]]\nid = \"{id}\"\nenabled = {on}\nreset = []\n");
+    let whole = "incendiary_missile_continuous_fire";
+
+    assert_eq!(on(&file(&toggle("scorch", false))), [whole]);
+    assert_eq!(on(&file(&toggle(whole, false))), ["incendiary_round_custom"]);
+    let both_off = toggle(whole, false) + &toggle("incendiary_round", false);
+    assert!(on(&file(&both_off)).is_empty());
+    let plain = both_off + &toggle("incendiary_missile", true);
+    assert_eq!(on(&file(&plain)), ["incendiary_missile_custom"]);
+
+    let shown = "[[effect]]\nid = \"kolto_overload_buff\"\ndisplay_targets = [\"effects_b\"]\nreset = []\n";
+    assert_eq!(on(&file(shown)), [whole, "kolto_overload_buff_custom"]);
+}

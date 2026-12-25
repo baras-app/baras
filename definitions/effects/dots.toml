@@ -179,61 +179,19 @@ is_affected_by_alacrity = true
 color = [173, 3, 171, 255]
 
 [[effect]]
-id = "incendiary_missile"
-name = "Incendiary Missile"
-enabled = false
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  2027022700249344,
-], source = "local_player", target = "any" }
-disciplines = ["Pyrotech", "InnovativeOrdnance"]
-refresh_abilities = [{ ability = 2027022700249088, on_first_damage = true }]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [204, 145, 37, 255]
-
-[[effect]]
-id = "serrated_bolt"
-name = "Serrated Bolt"
-enabled = false
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3418278571540736,
-  3394707791020290,
-], source = "local_player", target = "any" }
-disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
-refresh_abilities = [
-  { ability = 3418278571540480, on_first_damage = true },
-  { ability = 3394707791020032, on_first_damage = true },
-]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [144, 80, 204, 255]
-
-[[effect]]
 id = "incendiary_missile_continuous_fire"
-name = "Incendiary Missile (Continuous Fire)"
-display_text = "Incendiary Missile"
+name = "Incendiary Missile / Incendiary Round"
+display_text = "{ability}"
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   2027022700249344,
   3391477975613734,
 ], source = "local_player", target = "any" }
-disciplines = ["Pyrotech", "InnovativeOrdnance", "AssaultSpecialist"]
+disciplines = ["Pyrotech", "Plasmatech", "InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 2027022700249088, on_first_damage = true },
   { ability = 3391477975613440, on_first_damage = true },
-]
-modifiers = [
-  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
-    814201245270016,
-    2296252725198848,
-    2292571938226176,
-    801294868545536,
-  ] } },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -241,7 +199,7 @@ color = [204, 145, 37, 255]
 
 [[effect]]
 id = "serrated_bolt_continuous_fire"
-name = "Serrated Bolt (Continuous Fire)"
+name = "Serrated Bolt"
 display_text = "Serrated Bolt"
 display_target = "dot_tracker"
 track_outside_combat = false
@@ -253,14 +211,6 @@ disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 3418278571540480, on_first_damage = true },
   { ability = 3394707791020032, on_first_damage = true },
-]
-modifiers = [
-  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
-    814201245270016,
-    2296252725198848,
-    2292571938226176,
-    801294868545536,
-  ] } },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -279,20 +229,6 @@ refresh_abilities = [{ ability = 3418278571540480, on_first_damage = true }]
 duration_secs = 45.0
 is_affected_by_alacrity = true
 color = [144, 80, 204, 255]
-
-[[effect]]
-id = "incendiary_round"
-name = "Incendiary Round"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3391477975613734,
-], source = "local_player", target = "any" }
-disciplines = ["Plasmatech", "AssaultSpecialist"]
-refresh_abilities = [{ ability = 3391477975613440, on_first_damage = true }]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [173, 72, 14, 255]
 
 [[effect]]
 id = "plasma_brand"
