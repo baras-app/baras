@@ -478,6 +478,7 @@ Counters only run while the boss is active, and every pull starts fresh.
 To follow stacks, use `track_effect_stacks = { effects = [...], target = "boss", aggregation = "max" }`. `aggregation` is
 `max` (default), `sum` or `min` over everyone who matches `target`. The counter then ignores all its triggers, though
 `increment_on` still has to be there.
+
 ## Timers
 
 ```toml
@@ -586,7 +587,7 @@ time the phase happens), `personal_best` (default `true`), `parsely`, and `colum
 ## Effects
 
 ```toml
-version = 1
+version = 2
 
 [[effect]]
 id = "kolto_probe"
@@ -645,8 +646,8 @@ An entry of `refresh_abilities` is an ability, or a table: `ability`, `min_stack
 It is on by default for the DoT tracker.
 
 **Where it shows.** `display_targets` takes `raid_frames`, `effects_a`, `effects_b`, `effects_c`, `cooldowns`, `cooldowns_b`,
-`dot_tracker` and `boss_health`. The default is nowhere. `display_target`, `personal_buffs` (now `effects_a`) and
-`personal_debuffs` (now `effects_b`) are old names that still work.
+`dot_tracker` and `boss_health`. The default is nowhere. `display_target`, `personal_buffs` (now `effects_a`),
+`personal_debuffs` (now `effects_b`) and `effects_overlay` are old names that still work.
 
 **How it looks.** `display_text`, `color`, `icon_ability_id`, `show_icon`, `show_countdown`, `show_at_secs`, `display_source`,
 `show_target`, `show_single_stack`, `stack_priority`, `track_uptime` (keep a gray icon while it is missing) and

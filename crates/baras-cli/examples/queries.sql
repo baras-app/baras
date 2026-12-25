@@ -5,7 +5,7 @@
 --
 -- Point the view at the parquet_file of a fight in summary.json.
 
-CREATE OR REPLACE VIEW fight AS SELECT * FROM read_parquet('out/0016.parquet');
+CREATE OR REPLACE VIEW fight AS SELECT * FROM read_parquet('out/0000.parquet');
 
 
 -- ═══════════════════════════════════════════════════════════════════════════
