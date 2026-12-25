@@ -484,15 +484,29 @@ fn without_a_backup_the_file_stays_and_its_effects_are_used() {
 }
 
 #[test]
-fn an_own_effect_wins_over_one_we_ship_later_with_its_id() {
-    let own = "version = 3\n[[effect]]\nid = \"fuel\"\nname = \"My Fuel\"\n\
-               trigger = { type = \"effect_applied\", effects = [99] }\n";
-    let effects = as_it_was(own).apply(&kit());
-    let fuel = effects.get("fuel").unwrap();
+fn an_own_effect_with_an_id_we_ship_later_gets_another_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = "version = 3\n[[effect]]\nid = \"shield\"\ncolor = [9, 9, 9, 255]\nreset = []\n\
+                   [[effect]]\nid = \"fuel\"\nname = \"My Fuel\"\n\
+                   trigger = { type = \"effect_applied\", effects = [99] }\n";
+    std::fs::write(&path, content).unwrap();
+
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(ids(&user), ["shield", "fuel", "fuel_custom"]);
+    let effects = user.apply(&kit());
+    let own = effects.get("fuel_custom").unwrap();
     assert_eq!(
-        (fuel.name.as_str(), fuel.enabled, fuel.duration_secs),
+        (own.name.as_str(), own.enabled, own.duration_secs),
         ("My Fuel", true, None)
     );
+    let shipped = effects.get("fuel").unwrap();
+    assert_eq!((shipped.name.as_str(), shipped.enabled), ("Shipped Fuel", false));
+
+    let backup = path.with_extension("toml.v3.bak");
+    assert_eq!(std::fs::read_to_string(backup).unwrap(), content);
+    assert_eq!(UserEffects::load(&path, &kit()).unwrap().entries, user.entries);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
 }
 
 /// Against the definitions we ship: what was on in version 2 is still there when we merged it or turned it off since

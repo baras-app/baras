@@ -182,8 +182,19 @@ impl UserEffects {
             return Ok((Self::default(), None));
         };
         let UserEffectsFile { version, entries, .. } = file;
-        if version == FILE_VERSION || entries.is_empty() {
-            return Ok((Self::from_entries(entries), None));
+        if entries.is_empty() {
+            return Ok((Self::default(), None));
+        }
+        if version == FILE_VERSION {
+            let Some(split) = split_taken_ids(&entries, bundled) else {
+                return Ok((Self::from_entries(entries), None));
+            };
+            let old = OldFile {
+                version,
+                content,
+                entries,
+            };
+            return Ok((Self::from_entries(split), Some(old)));
         }
         if bundled.is_empty() {
             tracing::warn!("Bundled effects missing, deferring the user effects migration");
@@ -405,6 +416,36 @@ fn split_overrides(entries: Vec<Table>, shipped: &DefinitionSet, bundled: &Defin
         out.extend(to_table(&effect));
     }
     out
+}
+
+/// The player's own effects with an id we ship since get another one: theirs would hide ours, also for disciplines it is
+/// not for. None = there are none
+fn split_taken_ids(entries: &[Table], bundled: &DefinitionSet) -> Option<Vec<Table>> {
+    let mut count: HashMap<&str, usize> = HashMap::new();
+    for id in entries.iter().filter_map(entry_id) {
+        *count.entry(id).or_default() += 1;
+    }
+    let mut ids: HashSet<String> = (bundled.iter().map(|e| e.id.as_str()))
+        .chain(count.keys().copied())
+        .map(str::to_string)
+        .collect();
+    let mut is_changed = false;
+    let mut out = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let is_taken = entry_id(entry).is_some_and(|id| count[id] == 1 && bundled.get(id).is_some())
+            && overridden(entry, bundled).is_none();
+        match is_taken
+            .then(|| split_override(entry, bundled, bundled, &mut ids))
+            .flatten()
+        {
+            Some(split) => {
+                is_changed = true;
+                out.extend(split);
+            }
+            None => out.push(entry.clone()),
+        }
+    }
+    is_changed.then_some(out)
 }
 
 /// What the player did to one half of a mirror pair does not reach the other: unless both halves have the same switches
