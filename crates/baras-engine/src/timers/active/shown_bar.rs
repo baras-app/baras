@@ -48,7 +48,7 @@ impl ActiveTimer {
             BarChange::Moved if self.shown_end() > now => {
                 self.shown_expiry_fired = false;
                 // countdown and offset only when a full one fits again: never a partial repeat
-                if secs_until(self.shown_end(), now) > self.countdown_start.max(self.audio_offset) as f32 {
+                if secs_until(self.shown_end(), now) > self.look.countdown_start.max(self.look.audio_offset) as f32 {
                     self.cue = CueState::default();
                     self.countdown_skipped = false;
                 }
@@ -63,7 +63,7 @@ impl ActiveTimer {
 
     /// On expiry, or the offset sound a jump past its point skipped
     pub(crate) fn zero_plays_audio(&mut self) -> bool {
-        let play = self.audio_enabled && (self.audio_offset == 0 || !self.cue.sound_fired);
+        let play = self.look.audio_enabled && (self.look.audio_offset == 0 || !self.cue.sound_fired);
         self.cue.sound_fired = true;
         play
     }

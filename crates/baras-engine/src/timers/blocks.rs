@@ -17,10 +17,10 @@ const BLOCK_RELEASE_MS: i64 = 6000;
 impl TimerManager {
     /// Soonest first: bars forecast into the same slot get the same id
     pub(super) fn group_ties(&mut self) {
-        let mut slots: Vec<NaiveDateTime> = self.active_timers.values().filter_map(|t| t.tie_slot).collect();
+        let mut slots: Vec<NaiveDateTime> = self.run.active_timers.values().filter_map(|t| t.tie_slot).collect();
         slots.sort_unstable();
         slots.dedup_by(|later, first| (*later - *first).num_milliseconds() <= TIE_SLOT_MS);
-        for timer in self.active_timers.values_mut() {
+        for timer in self.run.active_timers.values_mut() {
             timer.tie = timer.tie_slot.map_or(0, |slot| {
                 let before = slots.partition_point(|s| (slot - *s).num_milliseconds() > TIE_SLOT_MS);
                 (before + 1).min(u8::MAX as usize) as u8
@@ -33,16 +33,16 @@ impl TimerManager {
     /// own cast or the model drops it. A bar joins when it shares a slot with a member and is due at the block's next
     /// turn; one due a turn later (still on cooldown) waits in a block of its own
     pub(super) fn latch_blocks(&mut self, now: NaiveDateTime) {
-        if self.blocks.is_empty() && self.active_timers.values().all(|t| t.tie == 0) {
+        if self.run.blocks.is_empty() && self.run.active_timers.values().all(|t| t.tie == 0) {
             return;
         }
-        let mut blocks = std::mem::take(&mut self.blocks);
+        let mut blocks = std::mem::take(&mut self.run.blocks);
         let far = |timer: &ActiveTimer| timer.shown_remaining_secs(now) > baras_types::SLOT_SHOW_SECS;
         let same_turn = |a: NaiveDateTime, b: NaiveDateTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
 
         // uncontested and far out again for a while: the forecast moved away for good (a stage change), not a tie on
         // the edge flipping with the next cast
-        for timer in self.active_timers.values_mut().filter(|t| t.block != 0) {
+        for timer in self.run.active_timers.values_mut().filter(|t| t.block != 0) {
             let away = timer.tie == 0 && far(timer);
             timer.away_since = away.then(|| timer.away_since.unwrap_or(now));
             let gone = timer
@@ -65,7 +65,7 @@ impl TimerManager {
         let turn = |bars: &[(u8, u8, NaiveDateTime)], id: u8| bars.iter().filter(|b| b.0 == id).map(|b| b.2).min();
 
         // blocks sharing a slot and due together are one pool: the younger joins the older (oldest first)
-        let latched = bars(&self.active_timers);
+        let latched = bars(&self.run.active_timers);
         for (i, older) in blocks.iter().enumerate() {
             for younger in &blocks[i + 1..] {
                 let shares = latched
@@ -75,15 +75,15 @@ impl TimerManager {
                     && let (Some(a), Some(b)) = (turn(&latched, *older), turn(&latched, *younger))
                     && same_turn(a, b)
                 {
-                    for timer in self.active_timers.values_mut().filter(|t| t.block == *younger) {
+                    for timer in self.run.active_timers.values_mut().filter(|t| t.block == *younger) {
                         timer.block = *older;
                     }
                 }
             }
         }
 
-        let mut latched = bars(&self.active_timers);
-        for timer in self.active_timers.values_mut() {
+        let mut latched = bars(&self.run.active_timers);
+        for timer in self.run.active_timers.values_mut() {
             if timer.block != 0 || timer.tie == 0 || far(timer) || timer.is_dropped() || timer.is_held(now) {
                 continue;
             }
@@ -99,7 +99,7 @@ impl TimerManager {
             });
             latched.push((timer.block, timer.tie, zero));
         }
-        blocks.retain(|id| self.active_timers.values().any(|t| t.block == *id));
-        self.blocks = blocks;
+        blocks.retain(|id| self.run.active_timers.values().any(|t| t.block == *id));
+        self.run.blocks = blocks;
     }
 }

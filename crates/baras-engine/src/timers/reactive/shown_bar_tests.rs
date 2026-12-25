@@ -8,7 +8,7 @@ use super::tracker_tests::{A, H, at, cast, encounter, manager, models, t0};
 use crate::cue::{Cue, CueKind};
 use crate::encounter::EncounterState;
 use crate::signal::GameSignal;
-use crate::timers::TimerManager;
+use crate::timers::{TimerManager, TimerMode};
 
 fn smooth(m: &mut TimerManager) {
     m.set_display(TimerDisplay::default());
@@ -16,10 +16,10 @@ fn smooth(m: &mut TimerManager) {
 
 /// The test timer with its expiry sound on
 fn with_sound(mut m: TimerManager, refreshable: bool) -> TimerManager {
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
+    let mut def = m.definitions.get("t_a").unwrap().def.clone();
     def.audio.enabled = true;
     def.can_be_refreshed = refreshable;
-    m.load_definitions(vec![def]);
+    m.load_timers(vec![def]);
     m
 }
 
@@ -59,7 +59,7 @@ fn started(m: &mut TimerManager, refreshable: bool) -> TimerManager {
 }
 
 fn bar(m: &mut TimerManager) -> &mut crate::timers::ActiveTimer {
-    m.active_timers.values_mut().next().unwrap()
+    m.run.active_timers.values_mut().next().unwrap()
 }
 
 #[test]
@@ -94,14 +94,12 @@ fn cast_inside_window_ends_bar() {
 #[test]
 fn dropped_shows_x_then_clears() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
-    let mut m = started(
-        &mut manager(models(json!({"stages": [1]}), rules)).with_model_removals(),
-        true,
-    );
+    let mut m = started(&mut manager(models(json!({"stages": [1]}), rules)), true);
+    m.mode = TimerMode::Replay;
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(bar(&mut m).is_dropped());
-    assert!(m.signal_events().canceled.iter().any(|id| id == "t_a"));
+    assert!(m.signal_events.canceled.iter().any(|id| id == "t_a"));
     assert_eq!(m.take_model_removals(), vec!["t_a".to_string()]);
     assert_eq!(cues(&mut m, &[6.4]), 0);
     assert_eq!(m.active_timers().len(), 1, "the X stays for one GCD");
@@ -167,14 +165,14 @@ fn absorbed_move_keeps_bar_length() {
 fn retrigger_during_x_starts_a_new_bar() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = with_sound(manager(models(json!({"stages": [1]}), rules)), true);
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
+    let mut def = m.definitions.get("t_a").unwrap().def.clone();
     // also started by 9, an ability the model does not know (a game-event trigger)
-    def.trigger = toml::from_str::<crate::timers::TimerDefinition>(
+    def.trigger = toml::from_str::<crate::dsl::BossTimerDefinition>(
         "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [1, 9] }\nduration_secs = 1.0",
     )
     .unwrap()
     .trigger;
-    m.load_definitions(vec![def]);
+    m.load_timers(vec![def]);
     smooth(&mut m);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
@@ -204,10 +202,10 @@ fn due_the_moment_it_reaches_zero() {
 #[test]
 fn countdown_alert_stops_while_due() {
     let mut m = manager(models(json!({}), json!([])));
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
+    let mut def = m.definitions.get("t_a").unwrap().def.clone();
     def.alert_on = baras_types::AlertTrigger::Countdown;
     def.alert_countdown_secs = Some(3.0);
-    m.load_definitions(vec![def]);
+    m.load_timers(vec![def]);
     let mut m = started(&mut m, true);
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33, "~0" until the cast
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
@@ -224,9 +222,9 @@ fn countdown_alert_stops_while_due() {
 #[test]
 fn a_spoken_number_locks_the_bar_before_anyone_asks_for_cues() {
     let mut m = manager(models(json!({}), json!([])));
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
+    let mut def = m.definitions.get("t_a").unwrap().def.clone();
     def.audio.countdown_start = 3;
-    m.load_definitions(vec![def]);
+    m.load_timers(vec![def]);
     let mut m = started(&mut m, true);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.tick_at(at(29.9), at(0.0), &enc);
@@ -247,10 +245,10 @@ fn a_spoken_number_locks_the_bar_before_anyone_asks_for_cues() {
 /// The test timer as a fixed (not model-driven) bar with this window
 fn fixed(window_gcds: Option<f32>) -> TimerManager {
     let mut m = manager(models(json!({}), json!([])));
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
+    let mut def = m.definitions.get("t_a").unwrap().def.clone();
     def.wait_for_ability.clear();
     def.window_gcds = window_gcds;
-    m.load_definitions(vec![def]);
+    m.load_timers(vec![def]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     m

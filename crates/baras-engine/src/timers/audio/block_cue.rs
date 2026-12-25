@@ -74,32 +74,32 @@ fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockA
         (a.1.shown_end(), &a.0.definition_id).cmp(&(b.1.shown_end(), &b.0.definition_id))
     };
     let (key, soonest) = bars().min_by(first)?;
-    let voice = bars().filter(|(_, t)| t.audio_enabled).min_by(first);
+    let voice = bars().filter(|(_, t)| t.look.audio_enabled).min_by(first);
     Some(BlockAudio {
         turn: soonest.shown_end(),
         key,
-        voice: voice.map(|(_, t)| t.countdown_voice.as_str()),
+        voice: voice.map(|(_, t)| t.voice()),
     })
 }
 
 impl TimerManager {
     pub(in crate::timers) fn rearm_block(&mut self, id: u8) {
-        if let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) {
+        if let Some(cue) = self.run.block_cues.iter_mut().find(|c| c.id == id) {
             cue.rearm = true;
         }
     }
 
     /// After `latch_blocks`
     pub(in crate::timers) fn sync_block_cues(&mut self, now: NaiveDateTime) {
-        let blocks = &self.blocks;
-        self.block_cues.retain(|c| blocks.contains(&c.id));
-        for &id in &self.blocks {
-            if !self.block_cues.iter().any(|c| c.id == id) {
-                self.block_cues.push(BlockCue::new(id, &self.active_timers));
+        let blocks = &self.run.blocks;
+        self.run.block_cues.retain(|c| blocks.contains(&c.id));
+        for &id in &self.run.blocks {
+            if !self.run.block_cues.iter().any(|c| c.id == id) {
+                self.run.block_cues.push(BlockCue::new(id, &self.run.active_timers));
             }
         }
-        for cue in &mut self.block_cues {
-            let Some(audio) = block_audio(&self.active_timers, cue.id) else {
+        for cue in &mut self.run.block_cues {
+            let Some(audio) = block_audio(&self.run.active_timers, cue.id) else {
                 continue;
             };
             if cue
@@ -128,8 +128,8 @@ impl TimerManager {
 
     /// Cast just before the block's turn, or reached its zero at `now`: whether the block's sound is still owed
     pub(in crate::timers) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool, now: NaiveDateTime) -> bool {
-        let voiced = cast_bar_audio || block_audio(&self.active_timers, id).is_some_and(|a| a.voice.is_some());
-        let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) else {
+        let voiced = cast_bar_audio || block_audio(&self.run.active_timers, id).is_some_and(|a| a.voice.is_some());
+        let Some(cue) = self.run.block_cues.iter_mut().find(|c| c.id == id) else {
             return false;
         };
         let owed = voiced && !cue.said.sound_fired;
@@ -145,8 +145,8 @@ impl TimerManager {
         now: NaiveDateTime,
     ) -> Vec<(CountdownOwner, NaiveDateTime, SpokenNumber)> {
         let mut out = Vec::new();
-        for cue in &mut self.block_cues {
-            let Some(audio) = block_audio(&self.active_timers, cue.id) else {
+        for cue in &mut self.run.block_cues {
+            let Some(audio) = block_audio(&self.run.active_timers, cue.id) else {
                 continue;
             };
             let Some(voice) = audio.voice else {
@@ -171,8 +171,8 @@ impl TimerManager {
 
     pub(in crate::timers) fn block_sounds(&mut self, now: NaiveDateTime) -> Vec<FiredAlert> {
         let mut out = Vec::new();
-        for cue in &mut self.block_cues {
-            let Some(audio) = block_audio(&self.active_timers, cue.id) else {
+        for cue in &mut self.run.block_cues {
+            let Some(audio) = block_audio(&self.run.active_timers, cue.id) else {
                 continue;
             };
             if audio.voice.is_none() || cue.said.sound_fired || secs_until(audio.turn, now) > 0.0 {
@@ -180,7 +180,7 @@ impl TimerManager {
             }
             cue.said.sound_fired = true;
             cue.cued_turn.get_or_insert(audio.turn);
-            let bar = &self.active_timers[audio.key];
+            let bar = &self.run.active_timers[audio.key];
             out.push(FiredAlert {
                 audio_enabled: true,
                 audio_file: Some(self.display.block_sound.clone()),

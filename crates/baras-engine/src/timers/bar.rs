@@ -97,24 +97,25 @@ impl ActiveTimer {
         let has_forecast = self.model || self.block != 0 || window_secs > 0.0;
         let named = |name| Some(resolve(name)).filter(|n| !n.is_empty());
         TimerBar {
-            id: self.definition_id.clone(),
+            id: self.id().to_string(),
             instance: self.instance_id,
-            name: self.name.clone(),
+            name: self.look.name.clone(),
             source_name: self.trigger_context.and_then(|c| named(c.source_name)),
             target_name: self.trigger_context.and_then(|c| named(c.target_name)),
-            color: self.color,
-            icon_ability_id: self.icon_ability_id,
+            color: self.look.color,
+            icon_ability_id: self.look.icon_ability_id,
             started_at: GameTime::from_log(self.started_at),
             ends_at: GameTime::from_log(self.shown_end()),
             state,
             display_targets: self
+                .look
                 .display_targets
                 .iter()
                 .copied()
                 .filter(|target| *target != TimerDisplayTarget::None)
                 .collect(),
-            show_at_secs: self.show_at_secs,
-            show_at_from_pref: self.show_at_from_pref,
+            show_at_secs: self.look.show_at_secs,
+            show_at_from_pref: self.look.show_at_from_pref,
             forecast: has_forecast.then_some(BarForecast {
                 window_secs,
                 shared_turn: (self.block != 0).then_some(self.block),
@@ -127,7 +128,8 @@ impl ActiveTimer {
 impl TimerManager {
     /// In no particular order; timers hidden for the player's role are left out
     pub fn bars(&self, now: GameTime) -> Vec<TimerBar> {
-        self.active_timers
+        self.run
+            .active_timers
             .values()
             .filter(|timer| !timer.role_hidden)
             .map(|timer| timer.bar(now.naive()))

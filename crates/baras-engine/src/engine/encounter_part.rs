@@ -7,7 +7,7 @@ use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, 
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::Lifecycle;
 use crate::session::SessionCache;
-use crate::timers::TimerManager;
+use crate::timers::{TimerManager, TimerMode};
 
 pub(super) struct EncounterPart {
     pub timers: TimerManager,
@@ -18,6 +18,8 @@ pub(super) struct EncounterPart {
     found: bool,
     /// The last one that had definitions
     loaded_area: i64,
+    /// Whose timers are loaded. None after the definitions changed: going back to an area keeps its timers otherwise
+    timers_area: Option<i64>,
     /// The loaded definitions have conditions on a timer's time left
     reads_timers: bool,
     /// Seconds into the fight that phases and timers wait for, in order
@@ -26,17 +28,18 @@ pub(super) struct EncounterPart {
 
 impl EncounterPart {
     pub fn new(encounters: Encounters, settings: &Settings) -> Self {
-        let mut timers = TimerManager::new();
-        if encounters.scope == TimerScope::ForPhases {
-            timers = timers.without_spoken_numbers();
-        }
+        let mode = match encounters.scope {
+            TimerScope::All => TimerMode::Live,
+            TimerScope::ForPhases => TimerMode::ForPhases,
+        };
         let mut part = Self {
-            timers,
+            timers: TimerManager::with_mode(mode),
             loader: encounters.files.into_loader(),
             scope: encounters.scope,
             installed_area: 0,
             found: false,
             loaded_area: 0,
+            timers_area: None,
             reads_timers: false,
             combat_times: Vec::new(),
         };
@@ -68,6 +71,7 @@ impl EncounterPart {
             installed_area: 0,
             found: false,
             loaded_area: 0,
+            timers_area: None,
             reads_timers: false,
             combat_times: Vec::new(),
         };
@@ -110,6 +114,7 @@ impl EncounterPart {
 
     pub fn reload(&mut self, cache: &mut SessionCache) {
         self.installed_area = 0;
+        self.timers_area = None;
         let area_id = cache.current_area.area_id;
         if area_id != 0 {
             self.load(area_id, true, cache);
@@ -131,14 +136,10 @@ impl EncounterPart {
         let bosses = &definitions.bosses;
         self.reads_timers = bosses.iter().any(|boss| reads_timers(boss));
         self.combat_times = combat_times(bosses);
-        let bosses = match self.scope {
-            TimerScope::All => bosses.clone(),
-            TimerScope::ForPhases => bosses.iter().map(with_phase_timers_only).collect(),
-        };
-        if edited {
-            self.timers.invalidate_definitions_cache();
+        if self.timers_area != Some(area_id) {
+            self.timers.load_boss_definitions(bosses);
+            self.timers_area = Some(area_id);
         }
-        self.timers.load_boss_definitions(bosses);
         cache.install_area_definitions(area_id, definitions, edited);
     }
 
@@ -208,11 +209,4 @@ fn combat_times(bosses: &[LoadedBoss]) -> Vec<f32> {
     times.sort_by(f32::total_cmp);
     times.dedup();
     times
-}
-
-fn with_phase_timers_only(boss: &LoadedBoss) -> LoadedBoss {
-    let relevant = boss.phase_relevant_timer_ids();
-    let mut boss = boss.clone();
-    boss.def.timers.retain(|timer| relevant.contains(&timer.id));
-    boss
 }

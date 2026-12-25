@@ -2,20 +2,22 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use super::TimerPreferences;
 use crate::dsl::{BossEncounterDefinition, load_bosses_with_paths};
-use crate::timers::definition::BossTimerDefinitionExt;
+use crate::timers::definition::{BossRef, LoadedTimer};
 
 /// Area id, boss id, timer id and key of every bundled timer on 2026-12-24
 const KEYS: &str = include_str!("bundled_keys.tsv");
 
 /// (timer id, key)
 fn keys(boss: &BossEncounterDefinition) -> Vec<(String, String)> {
+    let boss_ref = Arc::new(BossRef::of(boss));
     boss.timers
         .iter()
         .map(|timer| {
-            let def = timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
+            let def = LoadedTimer::new(timer.clone(), Arc::clone(&boss_ref));
             (timer.id.clone(), TimerPreferences::key_for_definition(&def))
         })
         .collect()

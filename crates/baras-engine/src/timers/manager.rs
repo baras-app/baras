@@ -1,6 +1,7 @@
 use tracing;
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::sync::Arc;
 
 use chrono::NaiveDateTime;
@@ -10,51 +11,55 @@ use crate::dsl::LoadedBoss;
 use crate::dsl::seconds;
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal::GameSignal;
-use crate::timers::definition::BossTimerDefinitionExt;
+use crate::timers::definition::{BossRef, LoadedTimer};
 
 use super::active::secs_until;
 use super::audio::cues::format_alert_text;
 use super::reactive::{Forecast, ReactiveTracker};
+use super::run::FightRun;
 use super::signals::handlers as signal_handlers;
-use super::signals::matching::{any_branch, is_definition_active};
-use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
+use super::signals::matching::any_branch;
+use super::{ActiveTimer, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 use crate::encounter::matching::trigger_eval::FilterContext;
-use crate::encounter::mechanics::TimerEvents;
+use crate::encounter::mechanics::{TimerEvents, evaluate_conditions};
 
 use crate::dsl::{TriggerExt, TriggerKind};
 
+/// What the timers are for
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TimerMode {
+    Live,
+    /// Every role's timers, no spoken numbers (one locks a dynamic bar), and which bars the boss model removed
+    Replay,
+    /// Only the timers that phases, counters and shields read
+    ForPhases,
+}
+
 #[derive(Debug)]
 pub struct TimerManager {
-    pub(super) definitions: HashMap<String, Arc<TimerDefinition>>,
+    pub(super) mode: TimerMode,
+    pub(super) definitions: HashMap<String, Arc<LoadedTimer>>,
 
     /// Each kind maps to the definitions whose trigger (or nested `AnyOf`) can produce it, so a signal scans only
     /// those.
-    trigger_index: HashMap<TriggerKind, Vec<Arc<TimerDefinition>>>,
+    trigger_index: HashMap<TriggerKind, Vec<Arc<LoadedTimer>>>,
     preferences: TimerPreferences,
 
-    /// Countdown timers with duration > 0
-    pub(super) active_timers: HashMap<TimerKey, ActiveTimer>,
+    pub(super) run: FightRun,
     pub(super) cues: CueQueue,
-    pub(super) speaks_numbers: bool,
 
     /// `expired` is cleared by `expire`, the rest per signal, so chain triggers within a signal see only
     /// that signal's events.
-    signal_events: TimerEvents,
+    pub(super) signal_events: TimerEvents,
 
     /// The same across a whole `handle_signals` or `tick_at` call, for the timer feedback loop
     batch_events: TimerEvents,
 
-    /// Cleared per encounter
-    last_fired: HashMap<TimerKey, NaiveDateTime>,
+    /// Timers the boss model removed (it can no longer come), kept until taken; only in a replay
+    model_removals: Vec<String>,
 
-    /// In first-cast order (numbers them for `{n}`)
-    pub(super) casters: Vec<(crate::intern::IStr, i64)>,
-
-    /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
-    model_removals: Option<Vec<String>>,
-    pub(super) blocks: Vec<u8>,
+    /// Counts on from fight to fight: a UI tells blocks apart by it
     pub(super) last_block: u8,
-    pub(super) block_cues: Vec<super::audio::block_cue::BlockCue>,
     pub(super) countdown_turn: super::audio::countdown_turn::CountdownTurn,
 
     /// Read when a bar starts
@@ -69,19 +74,8 @@ pub struct TimerManager {
     /// model-driven bar restarts on it like a fixed timer
     cast_unmodelled: bool,
 
-    filter_roles: bool,
     pub(super) local_player_id: Option<i64>,
     current_role: Option<Role>,
-
-    /// Combat-time triggers (CombatStart / TimeElapsed) already started this combat; prevents re-creation after
-    /// cancellation.
-    pub(super) combat_time_started: HashSet<String>,
-
-    // ─── Encounter-scoped State (for lazy re-initialization) ─────────────────
-    pub(super) active_encounter_id: Option<u64>,
-
-    /// Detects real definition changes vs. redundant reloads
-    definitions_fingerprint: u64,
 }
 
 impl Default for TimerManager {
@@ -91,23 +85,6 @@ impl Default for TimerManager {
 }
 
 impl TimerManager {
-    pub(crate) fn without_role_filtering(mut self) -> Self {
-        self.filter_roles = false;
-        self
-    }
-
-    /// For the replay: a spoken number locks a dynamic bar, and a replay speaks none
-    pub(crate) fn without_spoken_numbers(mut self) -> Self {
-        self.speaks_numbers = false;
-        self
-    }
-
-    /// For the replay to tell model removals from cancels
-    pub(crate) fn with_model_removals(mut self) -> Self {
-        self.model_removals = Some(Vec::new());
-        self
-    }
-
     /// None while its overlay is closed or nothing is modeled
     pub fn boss_board(&self) -> Option<&super::BossBoard> {
         self.board.as_ref()
@@ -122,41 +99,37 @@ impl TimerManager {
     }
 
     pub(crate) fn take_model_removals(&mut self) -> Vec<String> {
-        self.model_removals.as_mut().map(std::mem::take).unwrap_or_default()
+        std::mem::take(&mut self.model_removals)
     }
 
     pub fn new() -> Self {
+        Self::with_mode(TimerMode::Live)
+    }
+
+    pub(crate) fn with_mode(mode: TimerMode) -> Self {
         Self {
+            mode,
             definitions: HashMap::new(),
             trigger_index: HashMap::new(),
             preferences: TimerPreferences::new(),
-            active_timers: HashMap::new(),
-            reactive: None,
-            board: None,
-            board_enabled: false,
-            cast_unmodelled: false,
+            run: FightRun::default(),
             cues: CueQueue::new(CueSource::Timer),
-            speaks_numbers: true,
             signal_events: TimerEvents::default(),
             batch_events: TimerEvents::default(),
-            last_fired: HashMap::new(),
-            casters: Vec::new(),
-            model_removals: None,
-            blocks: Vec::new(),
+            model_removals: Vec::new(),
             last_block: 0,
-            block_cues: Vec::new(),
             countdown_turn: Default::default(),
             // raw until the app sets the user's choice (tests and tools build managers directly)
             display: baras_types::TimerDisplay {
                 smooth_model_bars: false,
                 ..Default::default()
             },
-            filter_roles: true,
+            reactive: None,
+            board: None,
+            board_enabled: false,
+            cast_unmodelled: false,
             local_player_id: None,
             current_role: None,
-            combat_time_started: HashSet::new(),
-            active_encounter_id: None,
-            definitions_fingerprint: 0,
         }
     }
 
@@ -177,78 +150,13 @@ impl TimerManager {
         &self.preferences
     }
 
-    /// Call before load_boss_definitions when the user explicitly triggers a reload.
-    pub fn invalidate_definitions_cache(&mut self) {
-        self.definitions_fingerprint = 0;
-    }
-
-    fn compute_boss_fingerprint(bosses: &[LoadedBoss]) -> u64 {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-
-        let mut hasher = DefaultHasher::new();
-
-        bosses.len().hash(&mut hasher);
-        for boss in bosses {
-            boss.area_id.hash(&mut hasher);
-            boss.name.hash(&mut hasher);
-            boss.timers.len().hash(&mut hasher);
-            for timer in &boss.timers {
-                timer.id.hash(&mut hasher);
-                timer.enabled.hash(&mut hasher);
-            }
-        }
-
-        hasher.finish()
-    }
-
-    pub fn load_definitions(&mut self, definitions: Vec<TimerDefinition>) {
+    /// In place of the ones loaded before. Bars that run stay as they started
+    pub fn load_boss_definitions(&mut self, bosses: &[LoadedBoss]) {
         self.definitions.clear();
+
         let mut duplicate_count = 0;
-        for def in definitions {
-            if def.enabled {
-                if let Some(existing) = self.definitions.get(&def.id) {
-                    tracing::warn!(
-                        timer_id = %def.id,
-                        first_name = %existing.name,
-                        duplicate_name = %def.name,
-                        "Duplicate timer ID, keeping first"
-                    );
-                    duplicate_count += 1;
-                    continue;
-                }
-                self.definitions.insert(def.id.clone(), Arc::new(def));
-            }
-        }
-        if duplicate_count > 0 {
-            tracing::info!(
-                count = self.definitions.len(),
-                duplicates_skipped = duplicate_count,
-                "Loaded enabled timer definitions"
-            );
-        } else {
-            tracing::info!(count = self.definitions.len(), "Loaded enabled timer definitions");
-        }
-
-        self.validate_timer_chains();
-
-        self.rebuild_trigger_index();
-    }
-
-    /// Boss definitions themselves live in SessionCache. Returns false if skipped (same fingerprint).
-    pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>) -> bool {
-        let new_fingerprint = Self::compute_boss_fingerprint(&bosses);
-        if new_fingerprint == self.definitions_fingerprint && !self.definitions.is_empty() {
-            return false;
-        }
-
-        self.definitions.retain(|_, def| def.boss.is_none());
-
-        let mut timer_count = 0;
-        let mut duplicate_count = 0;
-        let boss_count = bosses.len();
         let mut wanted: hashbrown::HashSet<i64> = hashbrown::HashSet::new();
-        let mut model_paths: Vec<std::path::PathBuf> = Vec::new();
+        let mut model_paths: Vec<&Path> = Vec::new();
 
         for boss in bosses {
             if !boss.enabled {
@@ -257,69 +165,66 @@ impl TimerManager {
             }
             // the model also feeds the boss priority board while its overlay is open
             if self.board_enabled
-                && let Some(path) = &boss.model_path
-                && !model_paths.contains(path)
+                && let Some(path) = boss.model_path.as_deref()
+                && !model_paths.contains(&path)
             {
-                model_paths.push(path.clone());
+                model_paths.push(path);
             }
-            for boss_timer in &boss.timers {
-                if boss_timer.enabled {
-                    let mut timer_def =
-                        boss_timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
-                    // A custom overlay can link state to a bundled dynamic timer after the file check
-                    if !timer_def.wait_for_ability.is_empty() {
-                        if boss.dynamic_timer_conflicts().contains(&timer_def.id.as_str()) {
-                            tracing::warn!(timer_id = %timer_def.id, "wait_for_ability ignored: timer drives encounter state");
-                            timer_def.wait_for_ability.clear();
-                        } else if let Some(path) = &boss.model_path {
-                            wanted.extend(timer_def.wait_for_ability.iter().map(|&a| a as i64));
-                            if !model_paths.contains(path) {
-                                model_paths.push(path.clone());
-                            }
+            let boss_ref = Arc::new(BossRef::of(boss));
+            let phase_relevant = (self.mode == TimerMode::ForPhases).then(|| boss.phase_relevant_timer_ids());
+            let conflicts = boss.dynamic_timer_conflicts();
+            for timer in &boss.timers {
+                if !timer.enabled || phase_relevant.as_ref().is_some_and(|ids| !ids.contains(&timer.id)) {
+                    continue;
+                }
+                let mut def = timer.clone();
+                // A custom overlay can link state to a bundled dynamic timer after the file check
+                if !def.wait_for_ability.is_empty() {
+                    if conflicts.contains(&def.id.as_str()) {
+                        tracing::warn!(timer_id = %def.id, "wait_for_ability ignored: timer drives encounter state");
+                        def.wait_for_ability.clear();
+                    } else if let Some(path) = boss.model_path.as_deref() {
+                        wanted.extend(def.wait_for_ability.iter().map(|&a| a as i64));
+                        if !model_paths.contains(&path) {
+                            model_paths.push(path);
                         }
                     }
-
-                    if let Some(existing) = self.definitions.get(&timer_def.id) {
-                        tracing::warn!(
-                            timer_id = %timer_def.id,
-                            first_name = %existing.name,
-                            first_boss = %existing.boss.as_deref().unwrap_or("unknown"),
-                            duplicate_name = %timer_def.name,
-                            duplicate_boss = %boss.name,
-                            "Duplicate timer ID, keeping first"
-                        );
-                        duplicate_count += 1;
-                        continue;
-                    }
-
-                    self.definitions.insert(timer_def.id.clone(), Arc::new(timer_def));
-                    timer_count += 1;
                 }
+
+                if let Some(existing) = self.definitions.get(&def.id) {
+                    tracing::warn!(
+                        timer_id = %def.id,
+                        first_name = %existing.name,
+                        first_boss = %existing.boss.name,
+                        duplicate_name = %def.name,
+                        duplicate_boss = %boss.name,
+                        "Duplicate timer ID, keeping first"
+                    );
+                    duplicate_count += 1;
+                    continue;
+                }
+
+                let loaded = LoadedTimer::new(def, Arc::clone(&boss_ref));
+                self.definitions.insert(loaded.id.clone(), Arc::new(loaded));
             }
         }
 
         // Boss models are read only when a loaded timer asks for one or the board is open
         let mut models = super::reactive::AreaModels::new();
         for path in model_paths {
-            match super::reactive::load_area_models(&path) {
+            match super::reactive::load_area_models(path) {
                 Ok(area) => models.extend(area),
                 Err(err) => tracing::warn!(path = %path.display(), %err, "Boss model not loaded, timers stay static"),
             }
         }
         self.reactive = ReactiveTracker::new(models, wanted, self.board_enabled);
 
-        self.definitions_fingerprint = new_fingerprint;
-
-        if duplicate_count > 0 {
-            tracing::info!(
-                timer_count,
-                boss_count,
-                duplicates_skipped = duplicate_count,
-                "Extracted timers from boss definitions"
-            );
-        } else {
-            tracing::info!(timer_count, boss_count, "Extracted timers from boss definitions");
-        }
+        tracing::info!(
+            timer_count = self.definitions.len(),
+            boss_count = bosses.len(),
+            duplicates_skipped = duplicate_count,
+            "Loaded the timers of the area's bosses"
+        );
 
         self.validate_timer_chains();
 
@@ -327,8 +232,6 @@ impl TimerManager {
 
         // Mid-combat loads need nothing special: handle_combat_time_triggers runs every tick and backdates start
         // timestamps.
-
-        true
     }
 
     pub fn set_local_player_id(&mut self, entity_id: i64) {
@@ -344,7 +247,7 @@ impl TimerManager {
         let mut broken_chains = Vec::new();
 
         for (id, def) in &self.definitions {
-            if let Some(ref chain_to) = def.triggers_timer
+            if let Some(ref chain_to) = def.chains_to
                 && !self.definitions.contains_key(chain_to)
             {
                 broken_chains.push((id.clone(), chain_to.clone()));
@@ -384,8 +287,8 @@ impl TimerManager {
         }
     }
 
-    pub(super) fn definitions_for_kind(&self, kind: TriggerKind) -> &[Arc<TimerDefinition>] {
-        static EMPTY: &[Arc<TimerDefinition>] = &[];
+    pub(super) fn definitions_for_kind(&self, kind: TriggerKind) -> &[Arc<LoadedTimer>] {
+        static EMPTY: &[Arc<LoadedTimer>] = &[];
         self.trigger_index.get(&kind).map_or(EMPTY, |v| v.as_slice())
     }
 
@@ -395,7 +298,7 @@ impl TimerManager {
         encounter: &crate::encounter::CombatEncounter,
         now: NaiveDateTime,
         matches: impl Fn(&TimerTrigger) -> bool,
-    ) -> Vec<Arc<TimerDefinition>> {
+    ) -> Vec<Arc<LoadedTimer>> {
         self.definitions_for_kind(kind)
             .iter()
             .filter(|d| any_branch(&d.trigger, &matches) && self.is_definition_active(d, encounter, now))
@@ -413,7 +316,7 @@ impl TimerManager {
         self.signal_events.clear();
         self.batch_events.clear();
         // No signal of this fight yet: its first one clears whatever would start here
-        if self.active_encounter_id.is_none() {
+        if self.run.encounter_id.is_none() {
             return;
         }
 
@@ -433,7 +336,8 @@ impl TimerManager {
 
     /// When the next fixed timer runs out. Dynamic ones end with their shown bar and nothing depends on them
     pub(crate) fn next_end(&self) -> Option<NaiveDateTime> {
-        self.active_timers
+        self.run
+            .active_timers
             .values()
             .filter(|t| !t.model && !t.is_dropped())
             .map(|t| t.expires_at)
@@ -449,7 +353,7 @@ impl TimerManager {
     ) {
         self.signal_events.clear();
         self.batch_events.clear();
-        if self.active_encounter_id.is_none() {
+        if self.run.encounter_id.is_none() {
             return;
         }
         signal_handlers::handle_combat_time_triggers(self, encounter, now);
@@ -459,27 +363,22 @@ impl TimerManager {
     }
 
     pub fn active_timers(&self) -> Vec<&ActiveTimer> {
-        self.active_timers.values().collect()
+        self.run.active_timers.values().collect()
     }
 
     /// For `CombatEncounter.timer_remaining` conditions. Per-target timers report their max remaining instance.
     pub fn timer_remaining_snapshot_at(&self, now: NaiveDateTime) -> hashbrown::HashMap<String, f32> {
         let mut snapshot = hashbrown::HashMap::new();
-        for timer in self.active_timers.values().filter(|t| !t.is_dropped()) {
+        for timer in self.run.active_timers.values().filter(|t| !t.is_dropped()) {
             let remaining = timer.remaining_secs(now);
             if remaining > 0.0 {
-                let entry = snapshot.entry(timer.definition_id.clone()).or_insert(0.0f32);
+                let entry = snapshot.entry(timer.id().to_string()).or_insert(0.0f32);
                 if remaining > *entry {
                     *entry = remaining;
                 }
             }
         }
         snapshot
-    }
-
-    #[cfg(test)]
-    pub(crate) fn signal_events(&self) -> &TimerEvents {
-        &self.signal_events
     }
 
     /// For the timer feedback loop
@@ -491,25 +390,25 @@ impl TimerManager {
     /// before signal dispatch.
     pub(super) fn is_definition_active(
         &self,
-        def: &TimerDefinition,
+        def: &LoadedTimer,
         encounter: &crate::encounter::CombatEncounter,
         now: NaiveDateTime,
     ) -> bool {
-        if !self.preferences.is_enabled(def) {
+        if !def.runs_in(encounter) || !self.preferences.is_enabled(def) {
             return false;
         }
-
-        if def.conditions.iter().any(|c| c.uses_timer_time_remaining()) {
-            let snapshot = self.timer_remaining_snapshot_at(now);
-            is_definition_active(def, encounter, Some(&snapshot))
-        } else {
-            is_definition_active(def, encounter, None)
-        }
+        let fresh = def
+            .conditions
+            .iter()
+            .any(|c| c.uses_timer_time_remaining())
+            .then(|| self.timer_remaining_snapshot_at(now));
+        let timers_left = fresh.as_ref().unwrap_or(&encounter.mechanics.timer_remaining);
+        evaluate_conditions(encounter, &def.conditions, timers_left)
     }
 
     pub(super) fn start_timer(
         &mut self,
-        def: &TimerDefinition,
+        def: &Arc<LoadedTimer>,
         timestamp: NaiveDateTime,
         target_id: Option<i64>,
         trigger_context: Option<TriggerContext>,
@@ -517,31 +416,27 @@ impl TimerManager {
     ) {
         let key = TimerKey::new(&def.id, target_id);
         if let Some(lockout) = def.retrigger_lockout_secs {
-            if let Some(&last) = self.last_fired.get(&key)
+            if let Some(&last) = self.run.last_fired.get(&key)
                 && ((timestamp - last).num_milliseconds() as f32) < lockout * 1000.0
             {
                 return;
             }
-            self.last_fired.insert(key.clone(), timestamp);
+            self.run.last_fired.insert(key.clone(), timestamp);
         }
 
         // A mover never shows a bar: it moves the end of the listed running timers, keeping their fill
         if !def.moves_timer.is_empty() {
             let end = timestamp + seconds::delta(def.duration_secs);
-            for timer in self.active_timers.values_mut() {
-                if def.moves_timer.contains(&timer.definition_id) {
+            for timer in self.run.active_timers.values_mut() {
+                if def.moves_timer.iter().any(|id| id == timer.id()) {
                     timer.move_end(end, timestamp);
                 }
             }
             return;
         }
 
-        // Cosmetic fields: the definition's, with the player's preferences on top
         let look = self.preferences.look(def);
-        let color = look.color;
-        let audio_enabled = self.preferences.is_audio_enabled(def);
-        let audio_file = look.audio_file.clone();
-        let role_hidden = self.filter_roles && !self.preferences.is_role_visible(def, self.current_role);
+        let role_hidden = self.mode != TimerMode::Replay && !self.preferences.is_role_visible(def, self.current_role);
 
         let should_alert_on_start =
             !role_hidden && (def.is_alert || matches!(look.alert_on, baras_types::AlertTrigger::OnApply));
@@ -552,7 +447,7 @@ impl TimerManager {
             // Only instant alerts carry audio here; regular timers play audio via offset/countdown/expiry, AlertOn
             // only controls the text alert.
             let (alert_audio_enabled, alert_audio_file) = if def.is_alert {
-                (audio_enabled, audio_file.clone())
+                (look.audio_enabled, look.audio_file.clone())
             } else {
                 (false, None)
             };
@@ -560,7 +455,7 @@ impl TimerManager {
                 id: def.id.clone(),
                 name: look.name.clone(),
                 text,
-                color: Some(color),
+                color: Some(look.color),
                 timestamp,
                 alert_text_enabled: true,
                 audio_enabled: alert_audio_enabled,
@@ -577,16 +472,16 @@ impl TimerManager {
         }
 
         // a dropped ability's X restarts fresh
-        match self.active_timers.get(&key).map(|t| t.is_dropped()) {
+        match self.run.active_timers.get(&key).map(|t| t.is_dropped()) {
             Some(true) => {
-                self.active_timers.remove(&key);
+                self.run.active_timers.remove(&key);
             }
             Some(false) => {
                 // One that follows the boss model keeps counting: the forecast moves its zero, and only the awaited
                 // cast restarts it (unless the model never sees this cast)
                 if def.can_be_refreshed && (def.wait_for_ability.is_empty() || !self.model_on() || self.cast_unmodelled)
                 {
-                    let existing = self.active_timers.get_mut(&key).unwrap();
+                    let existing = self.run.active_timers.get_mut(&key).unwrap();
                     existing.refresh(timestamp);
                     self.cancel_timers_matching(now, |t| t.matches_timer_started(&def.id));
                 }
@@ -595,37 +490,14 @@ impl TimerManager {
             None => {}
         }
 
-        let audio_with_prefs = crate::dsl::AudioConfig {
-            enabled: audio_enabled,
-            file: audio_file,
-            offset: look.audio_offset,
-            countdown_start: look.countdown_start,
-            countdown_voice: look.countdown_voice.clone(),
-            alert_text: def.audio.alert_text.clone(),
-        };
-
-        let alert_on_expire = matches!(look.alert_on, baras_types::AlertTrigger::OnExpire);
-        let mut timer = ActiveTimer::new(
-            def.id.clone(),
-            format_alert_text(&look.name, trigger_context.as_ref()),
+        let mut timer = ActiveTimer::start(
+            Arc::clone(def),
+            look,
             target_id,
             timestamp,
-            seconds::duration(def.duration_secs),
-            def.repeats,
-            color,
-            look.icon_ability_id,
-            def.triggers_timer.clone(),
-            look.show_at_secs,
-            &audio_with_prefs,
-            look.display_targets,
-            alert_on_expire,
-            look.alert_text,
-            look.alert_countdown_secs
-                .filter(|_| matches!(look.alert_on, baras_types::AlertTrigger::Countdown)),
-            role_hidden,
             trigger_context,
+            role_hidden,
         );
-        timer.show_at_from_pref = look.show_at_from_pref;
         if self.model_on() && !def.wait_for_ability.is_empty() {
             timer.apply_display(&self.display, def.window_gcds);
             timer.forecast_pending = true;
@@ -633,7 +505,7 @@ impl TimerManager {
         } else if let Some(gcds) = def.window_gcds {
             timer.fixed_window = seconds::delta(gcds.max(0.0) * baras_types::BOSS_GCD_SECS);
         }
-        self.active_timers.insert(key, timer);
+        self.run.active_timers.insert(key, timer);
 
         self.signal_events.started.push(def.id.clone());
 
@@ -680,7 +552,7 @@ impl TimerManager {
 
     pub(super) fn start_event_timer(
         &mut self,
-        def: &TimerDefinition,
+        def: &Arc<LoadedTimer>,
         timestamp: NaiveDateTime,
         source_id: i64,
         target_id: i64,
@@ -700,15 +572,16 @@ impl TimerManager {
 
     /// 1-based, among same-named casters
     fn caster_number(&mut self, name: crate::intern::IStr, id: i64) -> usize {
-        if !self.casters.contains(&(name, id)) {
-            self.casters.push((name, id));
+        if !self.run.casters.contains(&(name, id)) {
+            self.run.casters.push((name, id));
         }
-        let same_name = self.casters.iter().filter(|(n, _)| *n == name);
+        let same_name = self.run.casters.iter().filter(|(n, _)| *n == name);
         same_name.take_while(|(_, other)| *other != id).count() + 1
     }
 
     pub(super) fn cancel_caster_timers(&mut self, caster_id: i64, now: NaiveDateTime) {
         let keys: Vec<_> = self
+            .run
             .active_timers
             .keys()
             .filter(|key| {
@@ -726,12 +599,12 @@ impl TimerManager {
     /// `show_cancelled` off go at once; one already showing its X is not canceled again
     fn cancel_active(&mut self, key: TimerKey, now: NaiveDateTime) {
         let show_x = self.display.show_cancelled;
-        match self.active_timers.get_mut(&key) {
+        match self.run.active_timers.get_mut(&key) {
             None => return,
             Some(timer) if timer.is_dropped() => return,
             Some(timer) if show_x => timer.drop_at(now),
             Some(_) => {
-                self.active_timers.remove(&key);
+                self.run.active_timers.remove(&key);
             }
         }
         self.signal_events.canceled.push(key.definition_id);
@@ -742,10 +615,11 @@ impl TimerManager {
         F: Fn(&TimerTrigger) -> bool,
     {
         let keys_to_cancel: Vec<_> = self
+            .run
             .active_timers
             .iter()
             .filter_map(|(key, timer)| {
-                if let Some(def) = self.definitions.get(&timer.definition_id)
+                if let Some(def) = self.definitions.get(timer.id())
                     && let Some(ref cancel_trigger) = def.cancel_trigger
                     && any_branch(cancel_trigger, &trigger_matches)
                 {
@@ -769,8 +643,8 @@ impl TimerManager {
         encounter: &crate::encounter::CombatEncounter,
     ) {
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
-        self.active_timers.retain(|_, t| !t.drop_done(now));
-        for timer in self.active_timers.values_mut().filter(|t| !t.is_dropped()) {
+        self.run.active_timers.retain(|_, t| !t.drop_done(now));
+        for timer in self.run.active_timers.values_mut().filter(|t| !t.is_dropped()) {
             timer.follow_forecast(known.min(now));
         }
         self.latch_blocks(now);
@@ -790,6 +664,7 @@ impl TimerManager {
     ) {
         self.signal_events.expired.clear();
         let expired_keys: Vec<_> = self
+            .run
             .active_timers
             .iter()
             .filter(|(_, timer)| match timer.model {
@@ -802,7 +677,7 @@ impl TimerManager {
         let mut chains_to_start: Vec<(String, Option<i64>)> = Vec::new();
 
         for key in expired_keys {
-            if let Some(timer) = self.active_timers.get_mut(&key)
+            if let Some(timer) = self.run.active_timers.get_mut(&key)
                 && timer.can_repeat()
             {
                 timer.repeat(if timer.model { now } else { at });
@@ -810,7 +685,7 @@ impl TimerManager {
                 continue;
             }
 
-            if let Some(mut timer) = self.active_timers.remove(&key) {
+            if let Some(timer) = self.run.active_timers.remove(&key) {
                 self.signal_events.expired.push(key.definition_id);
                 // already cued at its shown zero (a model-driven bar held as "~0")
                 let cued = timer.shown_expiry_fired;
@@ -819,14 +694,14 @@ impl TimerManager {
                 let block_sound = timer.block != 0
                     && !cued
                     && !timer.role_hidden
-                    && self.take_block_sound(timer.block, timer.audio_enabled, now);
+                    && self.take_block_sound(timer.block, timer.look.audio_enabled, now);
                 let should_fire_audio = block_sound
                     || (!cued
                         && !timer.role_hidden
-                        && timer.audio_enabled
-                        && timer.audio_offset == 0
+                        && timer.look.audio_enabled
+                        && timer.look.audio_offset == 0
                         && timer.block == 0);
-                let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
+                let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alerts_on_expire();
 
                 if should_fire_audio || should_fire_expire_alert {
                     self.cues.push(FiredAlert {
@@ -835,12 +710,12 @@ impl TimerManager {
                         audio_file: if block_sound {
                             Some(self.display.block_sound.clone())
                         } else {
-                            timer.audio_file.clone()
+                            timer.look.audio_file.clone()
                         },
                         ..timer.alert(timer.alert_line(), now)
                     });
                 }
-                if let Some(next_timer_id) = std::mem::take(&mut timer.triggers_timer) {
+                if let Some(next_timer_id) = timer.def.chains_to.clone() {
                     chains_to_start.push((next_timer_id, timer.instance_id));
                 }
             }
@@ -910,7 +785,7 @@ impl TimerManager {
             }
             self.board = board;
         }
-        if !changed && !self.active_timers.values().any(|t| t.forecast_pending) {
+        if !changed && !self.run.active_timers.values().any(|t| t.forecast_pending) {
             return;
         }
         let now = signal.timestamp();
@@ -920,8 +795,8 @@ impl TimerManager {
         let mut cast_blocks = Vec::new();
         // bars cast just before their shown zero: (the zero's alert, its block, its own sound owed)
         let mut early_zeros = Vec::new();
-        for (key, timer) in &mut self.active_timers {
-            let Some(def) = self.definitions.get(&timer.definition_id) else {
+        for (key, timer) in &mut self.run.active_timers {
+            let Some(def) = self.definitions.get(timer.id()) else {
                 continue;
             };
             let pending = std::mem::take(&mut timer.forecast_pending);
@@ -943,24 +818,12 @@ impl TimerManager {
             {
                 timer.shown_expiry_fired = true;
                 let own_audio = timer.zero_plays_audio();
-                early_zeros.push((
-                    FiredAlert {
-                        id: timer.definition_id.clone(),
-                        name: timer.name.clone(),
-                        text: timer.alert_text.clone().unwrap_or_else(|| timer.name.clone()),
-                        color: Some(timer.color),
-                        timestamp: now,
-                        alert_text_enabled: timer.alert_on_expire,
-                        audio_enabled: false,
-                        audio_file: timer.audio_file.clone(),
-                        icon_ability_id: timer.icon_ability_id,
-                        remaining_secs: None,
-                    },
-                    timer.trigger_context,
-                    timer.block,
-                    own_audio,
-                    timer.audio_enabled,
-                ));
+                let alert = FiredAlert {
+                    alert_text_enabled: timer.alerts_on_expire(),
+                    audio_file: timer.look.audio_file.clone(),
+                    ..timer.alert(timer.alert_line(), now)
+                };
+                early_zeros.push((alert, timer.block, own_audio, timer.look.audio_enabled));
             }
             if awaited && def.can_be_refreshed {
                 timer.refresh(now);
@@ -992,7 +855,7 @@ impl TimerManager {
                 timer.move_end(end, now);
             }
         }
-        for (mut alert, context, block, own_audio, bar_audio) in early_zeros {
+        for (mut alert, block, own_audio, bar_audio) in early_zeros {
             // a bar in a block is silent: its block plays the sound. The cast bar has left the block by now, so its
             // own audio setting still counts for the block
             if block == 0 {
@@ -1002,7 +865,6 @@ impl TimerManager {
                 alert.audio_file = Some(self.display.block_sound.clone());
             }
             if alert.audio_enabled || alert.alert_text_enabled {
-                alert.text = format_alert_text(&alert.text, context.as_ref());
                 self.cues.push(alert);
             }
         }
@@ -1013,8 +875,8 @@ impl TimerManager {
         }
         self.sync_block_cues(now);
         for key in canceled {
-            if let Some(removals) = &mut self.model_removals {
-                removals.push(key.definition_id.clone());
+            if self.mode == TimerMode::Replay {
+                self.model_removals.push(key.definition_id.clone());
             }
             self.cancel_active(key, clock_now);
         }
@@ -1086,7 +948,7 @@ impl TimerManager {
             }
             GameSignal::AreaEntered { .. } => return,
             GameSignal::CombatEnded { .. } => {
-                signal_handlers::clear_combat_timers(self);
+                self.end_run();
                 return;
             }
 
@@ -1098,15 +960,9 @@ impl TimerManager {
         }
 
         // ─── Encounter change detection ────────────────────────────────────────
-        if self.active_encounter_id != Some(encounter.id) {
-            self.active_timers.clear();
-            self.cues.clear();
-            self.last_fired.clear();
-            self.combat_time_started.clear();
-            self.active_encounter_id = Some(encounter.id);
-            if let Some(reactive) = &mut self.reactive {
-                reactive.reset();
-            }
+        if self.run.encounter_id != Some(encounter.id) {
+            self.end_run();
+            self.run.encounter_id = Some(encounter.id);
             self.board = None;
         }
 

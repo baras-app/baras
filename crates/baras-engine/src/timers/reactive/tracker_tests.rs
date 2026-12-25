@@ -11,7 +11,8 @@ use crate::encounter::{CombatEncounter, EncounterState};
 use crate::intern::empty_istr;
 use crate::log::EntityType;
 use crate::signal::GameSignal;
-use crate::timers::{TimerDefinition, TimerManager};
+use crate::timers::manager_tests::boss_fight;
+use crate::timers::{TimerManager, TimerMode};
 
 const NPC: i64 = 500;
 pub(super) const A: i64 = 1;
@@ -41,7 +42,7 @@ pub(super) fn models(a_extra: serde_json::Value, rules: serde_json::Value) -> Ar
 
 /// A manager with one 30s timer started by a cast of A that waits for A
 pub(super) fn manager(models: AreaModels) -> TimerManager {
-    let timer: TimerDefinition = toml::from_str(
+    let timer: BossTimerDefinition = toml::from_str(
         r#"
 id = "t_a"
 name = "A"
@@ -53,13 +54,13 @@ wait_for_ability = [1]
     )
     .unwrap();
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
     manager.reactive = ReactiveTracker::new(models, [A].into_iter().collect(), false);
     manager
 }
 
 pub(super) fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
-    let mut enc = CombatEncounter::new(id);
+    let mut enc = boss_fight(CombatEncounter::new(id));
     enc.lifecycle.enter_combat_time = start;
     enc.lifecycle.state = state;
     enc
@@ -109,13 +110,13 @@ fn awaited_cast_restarts_the_timer_on_the_new_prediction() {
 #[test]
 fn other_triggers_do_not_restart_a_running_timer() {
     let mut m = manager(models(json!({}), json!([])));
-    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
-    timer.trigger = toml::from_str::<TimerDefinition>(
+    let mut timer = m.definitions.get("t_a").unwrap().def.clone();
+    timer.trigger = toml::from_str::<BossTimerDefinition>(
         "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [1, 9] }\nduration_secs = 1.0",
     )
     .unwrap()
     .trigger;
-    m.load_definitions(vec![timer]);
+    m.load_timers(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     let started = |m: &TimerManager| m.active_timers().first().map(|t| t.started_at);
     m.handle_signal(&cast(A, 7, 0.0), &enc);
@@ -134,7 +135,7 @@ fn not_possible_cancels() {
     assert!(end_of(&m).is_some());
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(m.active_timers().iter().all(|t| t.is_dropped()), "shows its X");
-    assert!(m.signal_events().canceled.iter().any(|id| id == "t_a"));
+    assert!(m.signal_events.canceled.iter().any(|id| id == "t_a"));
 }
 
 #[test]
@@ -144,7 +145,7 @@ fn model_removals_are_kept_only_when_recording() {
     for record in [false, true] {
         let mut m = manager(models(json!({"stages": [1]}), rules.clone()));
         if record {
-            m = m.with_model_removals();
+            m.mode = TimerMode::Replay;
         }
         m.handle_signal(&cast(A, 7, 0.0), &enc);
         m.handle_signal(&cast(H, 7, 5.0), &enc);
@@ -216,16 +217,14 @@ fn no_dynamic_timers_means_no_tracker() {
     };
     boss.timers = vec![timer("")];
     let mut m = TimerManager::new();
-    m.load_boss_definitions(loaded(&boss, "eternity_vault.model.json"));
+    m.load_boss_definitions(&loaded(&boss, "eternity_vault.model.json"));
     assert!(m.reactive.is_none());
 
     boss.timers = vec![timer("wait_for_ability = [2508436994523136]")];
-    boss.name = "B1".into(); // new fingerprint
-    m.load_boss_definitions(loaded(&boss, "eternity_vault.model.json"));
+    m.load_boss_definitions(&loaded(&boss, "eternity_vault.model.json"));
     assert!(m.reactive.is_some());
 
-    boss.name = "B2".into(); // new fingerprint
-    m.load_boss_definitions(loaded(&boss, "no_such.model.json"));
+    m.load_boss_definitions(&loaded(&boss, "no_such.model.json"));
     assert!(m.reactive.is_none());
 }
 
@@ -269,13 +268,13 @@ fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
     // Revan's first log line came after combat start: his model starts, then the combat-start
     // bar opens on a signal that changes nothing in the model
     let mut m = manager(models(json!({}), json!([])));
-    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
-    timer.trigger = toml::from_str::<TimerDefinition>(
+    let mut timer = m.definitions.get("t_a").unwrap().def.clone();
+    timer.trigger = toml::from_str::<BossTimerDefinition>(
         "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [9] }\nduration_secs = 1.0",
     )
     .unwrap()
     .trigger;
-    m.load_definitions(vec![timer]);
+    m.load_timers(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts
     let mut other = cast(9, 8, 0.6);
@@ -290,13 +289,13 @@ fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
 fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
     // a floor's bar opens on its phase before the boss's model sees the new stage: it keeps its time
     let mut m = manager(models(json!({"stages": [3]}), json!([])));
-    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
-    timer.trigger = toml::from_str::<TimerDefinition>(
+    let mut timer = m.definitions.get("t_a").unwrap().def.clone();
+    timer.trigger = toml::from_str::<BossTimerDefinition>(
         "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [9] }\nduration_secs = 1.0",
     )
     .unwrap()
     .trigger;
-    m.load_definitions(vec![timer]);
+    m.load_timers(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts, stage 1: A not possible
     let mut other = cast(9, 8, 0.6);
