@@ -172,6 +172,7 @@ fn activate_boss(
         enc.challenges.set_phase(&initial.id, event.timestamp);
     }
 
+    tracing::info!(fight = enc.id, boss = %boss_name, npc = npc_id, at = %event.timestamp, "Boss detected");
     out.push(GameSignal::BossEncounterDetected {
         definition_id: def_id.clone(),
         boss_name,

@@ -180,7 +180,7 @@ impl UserEffects {
             match upserted {
                 Ok(()) => {}
                 Err(e) => {
-                    tracing::warn!(error = %e, "Keeping unparseable v1 user effect as-is");
+                    tracing::warn!(id = table.get("id").and_then(|id| id.as_str()), error = %e, "A user effect in the old format could not be read and is kept as it is");
                     out.entries.push(table);
                 }
             }

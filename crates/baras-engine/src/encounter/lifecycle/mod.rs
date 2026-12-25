@@ -282,8 +282,8 @@ fn end_combat(cache: &mut Session, signals: &mut Vec<GameSignal>, exit_time: Nai
     }
     tracing::info!(
         fight = enc.id,
-        boss = enc.active_boss_definition().map(|boss| boss.name.as_str()),
-        ?reason,
+        boss = enc.boss_or_trash(),
+        reason = ended_because(enc, reason, success),
         success,
         at = %exit_time,
         "Fight ended"
@@ -295,6 +295,24 @@ fn end_combat(cache: &mut Session, signals: &mut Vec<GameSignal>, exit_time: Nai
         success,
     });
     cache.push_new_encounter();
+}
+
+/// For the log line: what a person would call it
+fn ended_because(enc: &CombatEncounter, reason: EndReason, success: bool) -> &'static str {
+    match reason {
+        EndReason::Exit if enc.roster.all_players_dead => "everyone died",
+        EndReason::Exit if enc.lifecycle.victory_triggered => "victory trigger",
+        EndReason::Exit if success && enc.active_boss_definition().is_some() => "boss killed",
+        EndReason::Exit => "left combat",
+        EndReason::Timeout => "no damage for too long",
+        EndReason::ReviveTimeout => "medcenter revive, the fight did not go on",
+        EndReason::Repull => "entered combat again after a medcenter revive",
+        EndReason::Reset => "boss reset",
+        EndReason::PulledDuringTrash => "boss pulled during trash",
+        EndReason::ZoneOut => "left the area",
+        EndReason::LogEnd => "log ended",
+        EndReason::Pvp { .. } => "pvp match rules",
+    }
 }
 
 /// Once no more events can arrive. Returns its `CombatEnded` for the caller to dispatch.

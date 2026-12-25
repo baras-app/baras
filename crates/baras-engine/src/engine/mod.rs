@@ -308,7 +308,13 @@ impl Engine {
             last = Some(at);
             self.run_moment(at, step);
         }
-        tracing::warn!("Too many timer ends at once. Possible circular timer definition.");
+        let fight = self.cache.current_encounter();
+        tracing::warn!(
+            fight = fight.id,
+            boss = fight.boss_or_trash(),
+            at = %until,
+            "Timers kept ending each other at one moment and were cut off: a timer definition may run in a circle"
+        );
     }
 
     /// The next end of a fixed timer, or the next combat time something waits for
@@ -409,9 +415,12 @@ impl Engine {
             let signals = react_to_timer_events(&mut self.cache, events.into_signals(at), at);
             self.hand_out(signals, step);
         }
+        let fight = self.cache.current_encounter();
         tracing::warn!(
-            "Timer feedback stopped after {MAX_FEEDBACK_ROUNDS} rounds. Possible circular timer/counter/phase \
-             definition."
+            fight = fight.id,
+            boss = fight.boss_or_trash(),
+            %at,
+            "Timers, phases and counters kept setting each other off and were cut off: a definition may run in a circle"
         );
     }
 

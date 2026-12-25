@@ -20,7 +20,7 @@ pub(crate) fn load_area_bosses(index: &AreaIndex, area_id: i64, user_dir: Option
     load_bosses_with_custom(&entry.file_path, user_dir)
         .map(|bosses| LoadedBoss::for_file(bosses, &entry.file_path))
         .map_err(
-            |e| tracing::warn!(area_id, path = %shown(&entry.file_path), error = %e, "Failed to load boss definitions"),
+            |e| tracing::warn!(area_id, path = %shown(&entry.file_path), error = %e, "Bosses of the area not loaded: its fights get no boss, phases or timers"),
         )
         .ok()
 }

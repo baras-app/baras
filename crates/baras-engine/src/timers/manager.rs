@@ -181,7 +181,7 @@ impl TimerManager {
                 // A custom overlay can link state to a bundled dynamic timer after the file check
                 if !def.wait_for_ability.is_empty() {
                     if conflicts.contains(&def.id.as_str()) {
-                        tracing::warn!(timer_id = %def.id, "wait_for_ability ignored: timer drives encounter state");
+                        tracing::warn!(timer_id = %def.id, boss = %boss.name, "wait_for_ability ignored: the timer drives phases, counters or other timers");
                         def.wait_for_ability.clear();
                     } else if let Some(path) = boss.model_path.as_deref() {
                         wanted.extend(def.wait_for_ability.iter().map(|&a| a as i64));
@@ -244,24 +244,11 @@ impl TimerManager {
     }
 
     fn validate_timer_chains(&self) {
-        let mut broken_chains = Vec::new();
-
         for (id, def) in &self.definitions {
             if let Some(ref chain_to) = def.chains_to
                 && !self.definitions.contains_key(chain_to)
             {
-                broken_chains.push((id.clone(), chain_to.clone()));
-            }
-        }
-
-        if !broken_chains.is_empty() {
-            tracing::warn!(count = broken_chains.len(), "Broken timer chain references found");
-            for (timer_id, missing_ref) in &broken_chains {
-                tracing::warn!(
-                    timer_id = %timer_id,
-                    chains_to = %missing_ref,
-                    "Timer chains to non-existent target"
-                );
+                tracing::warn!(timer_id = %id, boss = %def.boss.name, chains_to = %chain_to, "Timer chains to a timer that is not there");
             }
         }
     }

@@ -78,6 +78,11 @@ impl CombatEncounter {
         self.ident.is_boss_npc(npc_id)
     }
 
+    /// For log lines
+    pub(crate) fn boss_or_trash(&self) -> &str {
+        self.active_boss_definition().map_or("trash", |boss| boss.name.as_str())
+    }
+
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
         self.ident.active_boss_definition()
     }

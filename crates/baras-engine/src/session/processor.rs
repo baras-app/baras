@@ -121,9 +121,12 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
         }
 
         if iteration == MAX_ITERATIONS - 1 {
+            let fight = session.current_encounter();
             tracing::warn!(
-                "Counter/phase fixed-point loop hit safety cap ({MAX_ITERATIONS} iterations). \
-                 Possible circular trigger definition."
+                fight = fight.id,
+                boss = fight.boss_or_trash(),
+                at = %event.timestamp,
+                "Phases and counters kept setting each other off and were cut off: a trigger may run in a circle"
             );
         }
     }
