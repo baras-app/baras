@@ -1,6 +1,7 @@
 //! What the encounter definitions say about whole areas: the bosses in operation order, which one is final, and the
 //! timed-run rule
 
+use crate::shown;
 use std::path::Path;
 
 use hashbrown::HashMap;
@@ -105,7 +106,7 @@ impl AreaCatalog {
         for dir in [bundled_dir, user_dir].into_iter().flatten().filter(|d| d.exists()) {
             match build_area_index(dir) {
                 Ok(i) => index.extend(i),
-                Err(e) => tracing::warn!(dir = %dir.display(), error = %e, "Area index failed"),
+                Err(e) => tracing::warn!(dir = %shown(dir), error = %e, "Area index failed"),
             }
         }
         Self::of_index(&index, user_dir)
@@ -118,7 +119,7 @@ impl AreaCatalog {
                 Ok(Some(a)) => a,
                 Ok(None) => continue,
                 Err(e) => {
-                    tracing::warn!(path = %entry.file_path.display(), error = %e, "Skipping area");
+                    tracing::warn!(path = %shown(&entry.file_path), error = %e, "Skipping area");
                     continue;
                 }
             };

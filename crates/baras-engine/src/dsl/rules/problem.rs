@@ -1,3 +1,4 @@
+use crate::shown;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -47,7 +48,7 @@ impl Problem {
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if !self.file.as_os_str().is_empty() {
-            write!(f, "{}:", self.file.display())?;
+            write!(f, "{}:", shown(&self.file))?;
             if let Some(line) = self.line {
                 write!(f, "{line}:")?;
             }

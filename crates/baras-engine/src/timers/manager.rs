@@ -1,5 +1,6 @@
 use tracing;
 
+use crate::shown;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -213,7 +214,7 @@ impl TimerManager {
         for path in model_paths {
             match super::reactive::load_area_models(path) {
                 Ok(area) => models.extend(area),
-                Err(err) => tracing::warn!(path = %path.display(), %err, "Boss model not loaded, timers stay static"),
+                Err(err) => tracing::warn!(path = %shown(path), %err, "Boss model not loaded, timers stay static"),
             }
         }
         self.reactive = ReactiveTracker::new(models, wanted, self.board_enabled);

@@ -2,6 +2,7 @@
 //! rename it over the target, so readers see the old file or the new one,
 //! never a torn mix.
 
+use crate::shown;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -40,7 +41,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
             }
             Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
                 // Still locked: a direct write beats losing the save
-                tracing::warn!(path = %path.display(), error = %e, "Atomic rename refused; writing in place");
+                tracing::warn!(path = %shown(path), error = %e, "Atomic rename refused; writing in place");
                 let _ = fs::remove_file(&tmp);
                 return fs::write(path, bytes);
             }

@@ -3,6 +3,7 @@ mod followed_log;
 mod messages;
 mod stream;
 
+use baras_engine::shown;
 use std::io;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -153,7 +154,7 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
     if let Some(folder) = folder.filter(|_| live.log().is_none()) {
         eprintln!(
             "no log yet in {}, waiting for one. The game writes it with combat logging turned on",
-            folder.display()
+            shown(&folder)
         );
     }
     log.introduce(&live, &mut messages);

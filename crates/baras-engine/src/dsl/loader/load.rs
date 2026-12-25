@@ -1,3 +1,4 @@
+use crate::shown;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -18,7 +19,9 @@ pub(crate) fn load_area_bosses(index: &AreaIndex, area_id: i64, user_dir: Option
     let entry = index.get(&area_id).or_else(|| index.get(&ANY_AREA_ID))?;
     load_bosses_with_custom(&entry.file_path, user_dir)
         .map(|bosses| LoadedBoss::for_file(bosses, &entry.file_path))
-        .map_err(|e| tracing::warn!(area_id, path = %entry.file_path.display(), error = %e, "Failed to load boss definitions"))
+        .map_err(
+            |e| tracing::warn!(area_id, path = %shown(&entry.file_path), error = %e, "Failed to load boss definitions"),
+        )
         .ok()
 }
 
@@ -191,7 +194,7 @@ pub fn load_merged(
 
 fn load_custom(path: &Path, problems: &mut Vec<Problem>) -> Option<Vec<BossEncounterDefinition>> {
     load_bosses_from_file(path)
-        .inspect(|b| tracing::info!(count = b.len(), path = %path.display(), "Merging custom boss definitions"))
+        .inspect(|b| tracing::info!(count = b.len(), path = %shown(path), "Merging custom boss definitions"))
         .map_err(|e| problems.push(Problem::of_file(path, Level::Error, "unreadable", e)))
         .ok()
 }

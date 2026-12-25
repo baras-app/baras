@@ -18,6 +18,7 @@ pub mod live;
 pub mod log;
 pub mod serde_defaults;
 mod session;
+mod shown_path;
 mod signal;
 pub mod timer_replay;
 pub mod timers;
@@ -33,6 +34,7 @@ pub use game_time::GameTime;
 pub use intern::{IStr, empty_istr, intern, resolve};
 pub use live::Live;
 pub use log::{CombatEvent, Log};
+pub use shown_path::{ShownPath, shown};
 pub use signal::{GameSignal, Party};
 
 /// Of the BARAS release this engine is from

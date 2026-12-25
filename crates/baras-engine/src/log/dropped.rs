@@ -1,3 +1,4 @@
+use crate::shown;
 use std::path::Path;
 
 const LOGGED_LINES: u64 = 5;
@@ -18,9 +19,9 @@ impl DroppedLines {
         self.count += 1;
         if self.count <= LOGGED_LINES {
             let text: String = line.chars().take(MAX_LINE_CHARS).collect();
-            tracing::warn!(path = %path.display(), line_number, line = %text, "Unparsed combat log line");
+            tracing::warn!(path = %shown(path), line_number, line = %text, "Unparsed combat log line");
         } else if 10u64.pow(self.count.ilog10()) == self.count {
-            tracing::warn!(path = %path.display(), dropped = self.count, "Still dropping combat log lines");
+            tracing::warn!(path = %shown(path), dropped = self.count, "Still dropping combat log lines");
         }
     }
 
@@ -30,7 +31,7 @@ impl DroppedLines {
 
     pub fn report(&self, path: &Path) {
         if self.count > 0 {
-            tracing::warn!(path = %path.display(), dropped = self.count, "Combat log lines failed to parse");
+            tracing::warn!(path = %shown(path), dropped = self.count, "Combat log lines failed to parse");
         }
     }
 }

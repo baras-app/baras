@@ -1,6 +1,7 @@
 mod csv;
 mod folder;
 
+use baras_engine::shown;
 use std::collections::HashMap;
 use std::io::{self, Read};
 use std::num::NonZeroUsize;
@@ -110,7 +111,7 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
         .filter(|log| {
             let out = args.out.join(log.file_stem().unwrap_or_default());
             job.parse(log, &out)
-                .inspect_err(|e| eprintln!("skipped {}: {e}", log.display()))
+                .inspect_err(|e| eprintln!("skipped {}: {e}", shown(log)))
                 .is_err()
         })
         .count();

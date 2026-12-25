@@ -1,3 +1,4 @@
+use baras_engine::shown;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -6,15 +7,15 @@ use baras_engine::log::LogError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
-    #[error("could not read {}: {source}", .path.display())]
+    #[error("could not read {}: {source}", shown(.path))]
     Read { path: PathBuf, source: io::Error },
-    #[error("could not write {}: {source}", .path.display())]
+    #[error("could not write {}: {source}", shown(.path))]
     Write { path: PathBuf, source: io::Error },
-    #[error("{} is not what this version's parse worker writes: {source}", .path.display())]
+    #[error("{} is not what this version's parse worker writes: {source}", shown(.path))]
     NotFromWorker { path: PathBuf, source: serde_json::Error },
-    #[error("no definitions folder at {}. Pass one with --definitions", .0.display())]
+    #[error("no definitions folder at {}. Pass one with --definitions", shown(.0))]
     NoDefinitions(PathBuf),
-    #[error("no definitions in {}. Pass the folder that has encounters and effects with --definitions", .0.display())]
+    #[error("no definitions in {}. Pass the folder that has encounters and effects with --definitions", shown(.0))]
     EmptyDefinitions(PathBuf),
     #[error("{0} errors in the definitions")]
     BadDefinitions(usize),
@@ -28,15 +29,15 @@ pub enum CliError {
     CuesAlone,
     #[error("could not find the game's log folder. Pass it with --log-dir")]
     NoGameFolder,
-    #[error("{} was not written by baras-cli and would get mixed up with what it writes. Pass another folder with --out", .0.display())]
+    #[error("{} was not written by baras-cli and would get mixed up with what it writes. Pass another folder with --out", shown(.0))]
     NotOurs(PathBuf),
-    #[error("no .txt logs in {}", .0.display())]
+    #[error("no .txt logs in {}", shown(.0))]
     NoLogs(PathBuf),
-    #[error("{} is {size} bytes, over the --max-bytes of {max}", .path.display())]
+    #[error("{} is {size} bytes, over the --max-bytes of {max}", shown(.path))]
     TooLarge { path: PathBuf, size: u64, max: u64 },
     #[error("{failed} of {total} logs failed")]
     LogsFailed { failed: usize, total: usize },
-    #[error("no pull {pull} in {}. Pulls in it: {known}", .path.display())]
+    #[error("no pull {pull} in {}. Pulls in it: {known}", shown(.path))]
     NoPull { path: PathBuf, pull: u64, known: String },
     #[error("could not write the messages: {0}")]
     Messages(#[source] io::Error),

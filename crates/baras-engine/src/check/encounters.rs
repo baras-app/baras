@@ -1,3 +1,4 @@
+use crate::shown;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -121,7 +122,7 @@ impl Files {
             return report(Level::Warning, "no-area", message);
         };
         if let Some(other) = self.areas.get(area_id) {
-            let message = format!("{} has the same area_id, and only one of them is used", other.display());
+            let message = format!("{} has the same area_id, and only one of them is used", shown(other));
             report(Level::Error, "duplicate-area", message);
         }
         if let Some(bundled) = self.bundled_areas.get(area_id)

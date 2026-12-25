@@ -1,3 +1,4 @@
+use crate::shown;
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -92,7 +93,7 @@ impl Files {
     }
 
     pub(super) fn note(&mut self, path: &Path, note: &str) {
-        self.report.notes.push(format!("{}: {note}", path.display()));
+        self.report.notes.push(format!("{}: {note}", shown(path)));
     }
 
     pub(super) fn newer(&mut self, path: &Path, version: u32, supported: u32) {
@@ -138,7 +139,7 @@ impl Files {
             let bad = in_effect(effect, i);
             findings.extend(bad.iter().map(|bad| bad.finding("the whole file is refused")));
             if let Some(other) = self.effects.get(&effect.id).filter(|p| *p != path) {
-                let message = format!("already in {}, which is the one used", other.display());
+                let message = format!("already in {}, which is the one used", shown(other));
                 let spot = Spot::new(&effect.id, "effect", i).key("id");
                 findings.push(spot.error("duplicate-id", message));
             }

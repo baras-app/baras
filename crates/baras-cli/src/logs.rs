@@ -1,3 +1,4 @@
+use baras_engine::shown;
 use std::io::{self, Write};
 use std::path::Path;
 
@@ -10,7 +11,7 @@ pub fn run(folder: &Path) -> Result<(), CliError> {
     let mut index = LogIndex::list(folder, LogIndex::default()).map_err(CliError::read(folder))?;
     let failed = index.read_unread();
     for (log, e) in &failed {
-        eprintln!("skipped {}: {e}", log.display());
+        eprintln!("skipped {}: {e}", shown(log));
     }
     let json = serde_json::to_string_pretty(&FolderReport::from(&index))
         .map_err(io::Error::from)
