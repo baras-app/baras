@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
@@ -9,6 +8,7 @@ use arrow::datatypes::{DataType, Int64Type};
 use arrow::error::ArrowError;
 use arrow::util::display::{ArrayFormatter, FormatOptions};
 use baras_analysis::storage::FinishedPull;
+use baras_engine::atomic_write::write_atomic_with;
 use serde::Serialize;
 use serde_json::value::RawValue;
 
@@ -126,7 +126,10 @@ enum Column<'a> {
 
 /// The rows and columns of the pull's Parquet file
 pub fn write_events(pull: &FinishedPull, path: &Path) -> io::Result<()> {
-    let mut out = BufWriter::new(File::create(path)?);
+    write_atomic_with(path, |file| write_rows(pull, BufWriter::new(file)))
+}
+
+fn write_rows(pull: &FinishedPull, mut out: impl Write) -> io::Result<()> {
     let options = FormatOptions::new().with_timestamp_format(Some("%Y-%m-%dT%H:%M:%S%.3f"));
     if let Some(batch) = pull.batches.first() {
         write_row(
