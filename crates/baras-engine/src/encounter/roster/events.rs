@@ -177,7 +177,7 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
         }
     }
     // Ahead of boss detection, so a pull in the new instance starts its clock
-    if let Some(run_started) = cache.take_instance_reset() {
+    if let Some(run_started) = cache.instances.take_reset() {
         out.push(GameSignal::InstanceReset {
             run_started,
             timestamp: event.timestamp,

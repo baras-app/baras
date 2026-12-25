@@ -5,8 +5,7 @@ use super::clock::EngineClock;
 use super::{Engine, Opening};
 use crate::encounter::summary::FinishedFight;
 use crate::log::Position;
-use crate::session::SessionCache;
-use crate::session::state::SessionState;
+use crate::session::{SessionCache, SessionState};
 
 /// An engine right after a pull ended, and the line it goes on from. The next pull is not in it: its timers, effects and
 /// challenges come from reading its lines.
@@ -65,12 +64,12 @@ impl Engine {
         let area_id = cache.current_area.area_id;
 
         // Loading definitions arms the area's timer start again
-        let timer_start_fired = cache.timer_start_fired;
+        let timer_start_fired = cache.instances.timer_start_fired;
         if let Some(part) = &mut self.encounters {
             part.enter_area(loaded_area, cache);
             part.enter_area(area_id, cache);
         }
-        cache.timer_start_fired = timer_start_fired;
+        cache.instances.timer_start_fired = timer_start_fired;
         if area_id != 0 {
             self.resume = None;
         }

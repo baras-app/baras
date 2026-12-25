@@ -163,17 +163,17 @@ impl Engine {
 
     /// Start regions crossed
     pub fn run_starts(&self) -> &[TimerStart] {
-        &self.cache.timer_starts
+        &self.cache.instances.timer_starts
     }
 
     /// Entries into instances
     pub fn visits(&self) -> &[InstanceVisit] {
-        &self.cache.visits
+        &self.cache.instances.visits
     }
 
     /// Each area and difficulty once
     pub fn areas_seen(&self) -> &[AreaSeen] {
-        &self.cache.areas_seen
+        &self.cache.instances.areas_seen
     }
 
     // ─── The log ────────────────────────────────────────────────────────────

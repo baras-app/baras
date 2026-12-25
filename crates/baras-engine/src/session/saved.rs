@@ -1,42 +1,46 @@
-use std::collections::BTreeMap;
-use std::sync::Arc;
-
-use baras_types::history::{AreaSeen, InstanceVisit, TimerStart};
-use hashbrown::HashSet;
+use baras_types::history::LogContinuity;
+use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
 
-use super::{LiveInstance, SessionCache};
+use super::{AreaInfo, InstanceLog};
+use crate::encounter::ShieldTracker;
 use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::{EncounterHistory, FinishedFight, PullCounts};
-use crate::encounter::{CombatEncounter, ShieldTracker};
-use crate::session::AreaInfo;
+use crate::encounter::summary::PullCounts;
 
-/// What a session knows between two pulls. The finished ones are kept apart: the parse worker sends them anyway.
+/// What a session knows between two pulls, all of it in every checkpoint
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SavedSession {
+    pub player: PlayerInfo,
+    /// The log has named their class. `player.id` is there from the entry line on
+    pub(super) player_confirmed: bool,
+    pub current_area: AreaInfo,
+    pub instances: InstanceLog,
+
+    #[serde(with = "by_id")]
+    pub player_disciplines: HashMap<i64, PlayerInfo>,
+    /// Deferred from AreaEntered so the outgoing encounter's summary snapshots disciplines first.
+    pub inferred_discipline_eviction_pending: bool,
+
+    pub resumed_from: Option<String>,
+    pub character_mismatch: bool,
+    pub missing_area: bool,
+
+    pub pvp_medals: u32,
+    /// Match ended ("Rebirth"): no new PvP encounter until the next AreaEntered (would be an empty phantom)
+    pub pvp_match_over: bool,
+
+    pub shields: ShieldTracker,
+}
+
+/// A session right after a pull ended. The finished ones are kept apart: the parse worker sends them anyway.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct SessionState {
-    player: PlayerInfo,
-    player_confirmed: bool,
-    current_area: AreaInfo,
+    pub(super) saved: SavedSession,
     /// Id of the encounter that waits for combat
-    encounter_id: u64,
+    pub(super) encounter_id: u64,
     /// Log ids
-    dead_npcs: Vec<i64>,
-    pull_counts: PullCounts,
-    timer_start_fired: bool,
-    timer_starts: Vec<TimerStart>,
-    visits: Vec<InstanceVisit>,
-    roaming: Option<InstanceVisit>,
-    areas_seen: Vec<AreaSeen>,
-    resumed_from: Option<String>,
-    lineage: Option<LiveInstance>,
-    instance_reset: bool,
-    player_disciplines: BTreeMap<i64, PlayerInfo>,
-    inferred_discipline_eviction_pending: bool,
-    character_mismatch: bool,
-    missing_area: bool,
-    pvp_medals: u32,
-    pvp_match_over: bool,
-    shields: ShieldTracker,
+    pub(super) dead_npcs: Vec<i64>,
+    pub(super) pull_counts: PullCounts,
 }
 
 impl SessionState {
@@ -45,118 +49,59 @@ impl SessionState {
     }
 }
 
-// Both ways name every field, so a new one does not compile until it is saved or left out on purpose
-impl SessionCache {
-    /// Right after a pull ended: nothing of the current encounter is kept but its id and the dead before it
-    pub(crate) fn state(&self) -> SessionState {
-        let Self {
-            player,
-            player_confirmed,
-            current_area,
-            current,
-            previous: _,
-            next_encounter_id: _,
-            encounter_history,
-            // These three come with the area's definitions
-            boss_definitions: _,
-            timer_start: _,
-            combat_end: _,
-            timer_start_fired,
-            timer_starts,
-            visits,
-            roaming,
-            areas_seen,
-            resumed_from,
-            lineage,
-            instance_reset,
-            player_disciplines,
-            inferred_discipline_eviction_pending,
-            character_mismatch,
-            missing_area,
-            pvp_medals,
-            pvp_match_over,
-            shields,
-        } = self;
-        let mut dead_npcs: Vec<i64> = current.roster.prior_dead_npcs().iter().copied().collect();
-        dead_npcs.sort_unstable();
-        SessionState {
-            player: player.clone(),
-            player_confirmed: *player_confirmed,
-            current_area: current_area.clone(),
-            encounter_id: current.id,
-            dead_npcs,
-            pull_counts: encounter_history.pull_counts().clone(),
-            timer_start_fired: *timer_start_fired,
-            timer_starts: timer_starts.clone(),
-            visits: visits.clone(),
-            roaming: roaming.clone(),
-            areas_seen: areas_seen.clone(),
-            resumed_from: resumed_from.clone(),
-            lineage: lineage.clone(),
-            instance_reset: *instance_reset,
-            player_disciplines: player_disciplines.iter().map(|(id, p)| (*id, p.clone())).collect(),
-            inferred_discipline_eviction_pending: *inferred_discipline_eviction_pending,
-            character_mismatch: *character_mismatch,
-            missing_area: *missing_area,
-            pvp_medals: *pvp_medals,
-            pvp_match_over: *pvp_match_over,
-            shields: shields.clone(),
+impl SavedSession {
+    /// Who logs, once the log has named their class
+    pub fn local_player(&self) -> Option<&PlayerInfo> {
+        self.player_confirmed.then_some(&self.player)
+    }
+
+    /// Known before `local_player`
+    pub fn local_player_id(&self) -> Option<i64> {
+        Some(self.player.id).filter(|id| *id != 0)
+    }
+
+    pub fn set_player(&mut self, player: &PlayerInfo) {
+        self.player.clone_from(player);
+        self.player_confirmed = player.id != 0;
+    }
+
+    pub fn continuity(&self) -> LogContinuity {
+        LogContinuity {
+            mid_start: self.missing_area || self.resumed_from.is_some(),
+            resumed_from: self.resumed_from.clone(),
+            roaming: self.instances.roaming.clone(),
         }
     }
 
-    /// Still without definitions
-    pub(crate) fn from_state(state: SessionState, fights: Vec<FinishedFight>) -> Self {
-        let SessionState {
-            player,
-            player_confirmed,
-            current_area,
-            encounter_id,
-            dead_npcs,
-            pull_counts,
-            timer_start_fired,
-            timer_starts,
-            visits,
-            roaming,
-            areas_seen,
-            resumed_from,
-            lineage,
-            instance_reset,
-            player_disciplines,
-            inferred_discipline_eviction_pending,
-            character_mismatch,
-            missing_area,
-            pvp_medals,
-            pvp_match_over,
-            shields,
-        } = state;
-        let mut cache = Self {
-            player,
-            player_confirmed,
-            current_area,
-            current: CombatEncounter::new(encounter_id),
-            previous: None,
-            next_encounter_id: encounter_id,
-            encounter_history: EncounterHistory::restored(fights, pull_counts),
-            boss_definitions: Arc::default(),
-            timer_start: None,
-            combat_end: None,
-            timer_start_fired,
-            timer_starts,
-            visits,
-            roaming,
-            areas_seen,
-            resumed_from,
-            lineage,
-            instance_reset,
-            player_disciplines: player_disciplines.into_iter().collect(),
-            inferred_discipline_eviction_pending,
-            character_mismatch,
-            missing_area,
-            pvp_medals,
-            pvp_match_over,
-            shields,
-        };
-        cache.current = cache.new_encounter(HashSet::from_iter(dead_npcs));
-        cache
+    /// Players can respec between PvP matches and enemies never emit a correcting DisciplineChanged.
+    pub(super) fn evict_inferred_disciplines(&mut self) {
+        self.inferred_discipline_eviction_pending = false;
+        for player in self.player_disciplines.values_mut() {
+            if player.discipline_inferred {
+                player.discipline_id = 0;
+                player.discipline_name.clear();
+                player.discipline_inferred = false;
+                player.discipline_candidates = 0;
+            }
+        }
+    }
+}
+
+/// In order, so that the same session gives the same file
+mod by_id {
+    use std::collections::BTreeMap;
+
+    use hashbrown::HashMap;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    use crate::encounter::roster::PlayerInfo;
+
+    pub fn serialize<S: Serializer>(players: &HashMap<i64, PlayerInfo>, serializer: S) -> Result<S::Ok, S::Error> {
+        players.iter().collect::<BTreeMap<_, _>>().serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<HashMap<i64, PlayerInfo>, D::Error> {
+        let players = BTreeMap::<i64, PlayerInfo>::deserialize(deserializer)?;
+        Ok(players.into_iter().collect())
     }
 }

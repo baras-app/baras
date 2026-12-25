@@ -2,12 +2,12 @@
 
 use baras_types::history::{InstanceVisit, TimerStart};
 
-use super::{LiveInstance, SessionCache};
+use super::instances::LiveInstance;
+use super::{InstanceLineage, SessionCache};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::FinishedFight;
 use crate::game_time::GameTime;
-use crate::internals::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
 
@@ -122,17 +122,17 @@ fn in_op(
     let mut cache = cache_in(AREA);
     cache.current_area.difficulty_id = HM;
     cache.current_area.entered_at = Some(time(entered));
-    cache.lineage = judged.map(|judged| LiveInstance {
+    cache.instances.lineage = judged.map(|judged| LiveInstance {
         judged,
         facts: InstanceLineage::default(),
         entered: visits[judged].entered.clone(),
         opens_section: false,
     });
-    cache.visits = visits;
+    cache.instances.visits = visits;
     for summary in pulls {
         cache.encounter_history.add(summary);
     }
-    cache.timer_starts = starts;
+    cache.instances.timer_starts = starts;
     cache
 }
 
