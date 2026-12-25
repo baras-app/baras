@@ -1898,3 +1898,19 @@ fn test_view_tells_the_holder_from_the_cast_target() {
 fn idle() -> crate::fight::Fight {
     crate::fight::Fight::new(0)
 }
+
+#[test]
+fn an_effect_started_by_a_hit_adds_its_player_to_the_raid_frames() {
+    let trigger = toml::from_str("type = 'damage_taken'\nabilities = [8]\nsource = 'local_player'").unwrap();
+    let mut def = make_effect("hit", "Hit", trigger, Some(10.0));
+    def.display_targets = vec![super::DisplayTarget::RaidFrames];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+
+    let mut hit = damage_taken_signal(8, 1, 2, now());
+    if let Signal::DamageTaken { target, .. } = &mut hit {
+        *target = Party::player(2);
+    }
+    tracker.handle_signal(&hit, &idle());
+    assert!(tracker.take_new_targets().iter().any(|t| t.id == 2));
+}

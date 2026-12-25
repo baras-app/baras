@@ -2,6 +2,7 @@ use super::{Start, StartedBy};
 use crate::effects::{DefId, EffectDefinition, EffectTracker};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
+use crate::log::EntityKind;
 use crate::name::Name;
 use crate::signal::Party;
 
@@ -28,7 +29,8 @@ impl EffectTracker {
             .collect();
 
         for def_id in matching {
-            self.start(
+            let on_raid_frames = self.definitions.def(def_id).tracking.on_raid_frames;
+            let started = self.start(
                 def_id,
                 Start {
                     by: StartedBy::Hit,
@@ -42,6 +44,13 @@ impl EffectTracker {
                     charges: None,
                 },
             );
+            if started
+                && on_raid_frames
+                && target.kind == EntityKind::Player
+                && self.players.local_id == Some(source.id)
+            {
+                self.new_targets.push(target.into());
+            }
         }
     }
 }
