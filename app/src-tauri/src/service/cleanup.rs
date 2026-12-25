@@ -192,6 +192,6 @@ pub async fn with_library<T>(shared: &SharedState, live: Option<&Path>, f: impl 
 }
 
 pub async fn save_logs(shared: &SharedState, app: &AppHandle) {
-    shared.save_logs(&*shared.logs.read().await);
+    shared.save_logs(&shared.logs.read().await);
     let _ = app.emit("log-files-changed", ());
 }

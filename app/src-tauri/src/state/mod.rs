@@ -13,6 +13,7 @@ use baras_core::characters::CharacterStore;
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::log_folder::KnownLogs;
 use baras_engine::Settings;
+use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
 use baras_types::{AppConfig, OverlayType};
 

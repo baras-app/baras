@@ -115,6 +115,26 @@ fn restore_refuses_to_overwrite_existing_log() {
     assert!(zst.exists());
 }
 
+#[test]
+fn a_restored_log_is_listed_with_what_was_known_of_it() {
+    let logs = tempfile::tempdir().unwrap();
+    let archive = tempfile::tempdir().unwrap();
+    let zst = archived(archive.path(), logs.path());
+    fs::remove_file(logs.path().join(LOG)).unwrap();
+    let archived = ArchivedLog::from_path(zst).unwrap();
+    let (mut known, mut meta) = (KnownLogs::default(), LibraryMeta::default());
+    known.archived.insert(LOG.to_owned(), archived.contents().unwrap());
+    assert!(known.archived_contents(&archived).is_some());
+    let mut lib = LibraryMut {
+        logs: &mut known,
+        meta: &mut meta,
+        live: None,
+    };
+    let restored = restore_in(&mut lib, archive.path(), logs.path(), LOG).unwrap();
+    assert!(known.archived.is_empty());
+    assert!(known.folder.get(&restored).unwrap().current_contents().is_some());
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Folder resolution
 // ─────────────────────────────────────────────────────────────────────────────

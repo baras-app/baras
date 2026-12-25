@@ -107,7 +107,7 @@ impl LogContents {
         loop {
             let read = log.by_ref().take(PIECE as u64).read_to_end(&mut piece)?;
             if read == 0 {
-                self.add_lines(&piece, date);
+                self.add_unfinished(&piece, date);
                 return Ok(());
             }
             self.size += read as u64;
@@ -124,18 +124,26 @@ impl LogContents {
         }
     }
 
-    fn add_lines(&mut self, log: &[u8], date: LogDate) {
-        if self.first_line_at.is_none() {
-            self.first_line_at = first_line_at(log, date);
+    /// The game may still be writing it, so only its time counts: an id can be cut off
+    fn add_unfinished(&mut self, line: &[u8], date: LogDate) {
+        if let Some(parser) = self.parser(line, date)
+            && let Some(event) = parse(&parser, line)
+        {
+            self.last_event_at = Some(event.timestamp);
         }
-        let Some(first) = self.first_line_at else {
+    }
+
+    /// None before the first line with a time
+    fn parser(&mut self, log: &[u8], date: LogDate) -> Option<LogParser> {
+        self.first_line_at = self.first_line_at.or_else(|| first_line_at(log, date));
+        self.first_line_at.map(LogParser::resumed)
+    }
+
+    fn add_lines(&mut self, log: &[u8], date: LogDate) {
+        let Some(parser) = self.parser(log, date) else {
             return;
         };
-        let parser = LogParser::resumed(first);
-        let parse = |line: &[u8]| {
-            let (text, _, _) = WINDOWS_1252.decode(without_ending(line));
-            parser.parse_line(0, &text)
-        };
+        let parse = |line: &[u8]| parse(&parser, line);
 
         for event in lines_with(log, AREA_ENTERED).filter_map(parse) {
             if event.effect.type_id == effect_type_id::AREAENTERED {
@@ -186,6 +194,11 @@ impl LogOwner {
             name: resolve(source.name).to_owned(),
         })
     }
+}
+
+fn parse(parser: &LogParser, line: &[u8]) -> Option<CombatEvent> {
+    let (text, _, _) = WINDOWS_1252.decode(without_ending(line));
+    parser.parse_line(0, &text)
 }
 
 fn first_line_at(log: &[u8], date: LogDate) -> Option<NaiveDateTime> {
