@@ -276,7 +276,7 @@ Each fight:
 | `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
 | `partial` | The log is missing part of the fight |
 | `players` | Totals per player, below. Companions are not in it |
-| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`, `killing_blow` (`source_name`, `ability_id`, `ability_name`, `amount`; always `null`) |
+| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id` |
 | `phases` | `id` and `at_secs`, in the order they were entered |
 | `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
