@@ -1,68 +1,43 @@
-//! PvP rows for the index: warzone matches as recorded, arena rounds grouped
-//! into their best-of-3 matches.
+//! PvP rows for the index: what each player did in a match, over its rounds
 
 use baras_types::PvpFaction;
 use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 
 use crate::history::store::{LogHistory, PullRecord, RosterLine};
-use baras_engine::encounter::{PhaseType, PvpOutcome};
-use baras_engine::game_data::{PvpAreaKind, game_version_at, pvp_area_kind, server_name};
-
-/// Rounds of one match are never this far apart (queue pop to next round is
-/// well under two minutes); a longer gap is a new match on the same map.
-const ROUND_GAP_MS: i64 = 10 * 60 * 1000;
+use crate::history::time::game_time;
+use baras_engine::encounter::PhaseType;
+use baras_engine::facts::{MatchRound, PvpMatch, pvp_matches};
+use baras_engine::game_data::{game_version_at, server_name};
 
 pub(super) fn pvp_rows(log: &LogHistory) -> Vec<PvpMatchRow> {
-    let mut rounds: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == PhaseType::PvP).collect();
-    rounds.sort_by_key(|p| p.start_ms);
-
-    let mut out = Vec::new();
-    let mut group: Vec<&PullRecord> = Vec::new();
-    for p in rounds {
-        let arena = pvp_area_kind(p.area_id) == Some(PvpAreaKind::Arena);
-        let continues = arena
-            && group.last().is_some_and(|prev| {
-                prev.area_id == p.area_id
-                    && p.start_ms - (prev.start_ms + prev.duration_secs * 1000) < ROUND_GAP_MS
-                    && !prev.pvp_match_end
-                    && group.len() < 3
-                    && !decided(&group)
-            });
-        if !continues && !group.is_empty() {
-            out.push(match_from(log, &group));
-            group.clear();
-        }
-        group.push(p);
-    }
-    if !group.is_empty() {
-        out.push(match_from(log, &group));
-    }
-    out
+    let fights: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == PhaseType::PvP).collect();
+    let rounds: Vec<MatchRound> = fights.iter().map(|p| round_of(p)).collect();
+    pvp_matches(&rounds)
+        .iter()
+        .map(|played| {
+            let group: Vec<&PullRecord> = played.rounds.iter().map(|&i| fights[i]).collect();
+            match_from(log, &group, played)
+        })
+        .collect()
 }
 
-fn round_won(p: &PullRecord) -> Option<bool> {
-    match p.pvp_outcome {
-        Some(PvpOutcome::Win) => Some(true),
-        Some(PvpOutcome::Loss) => Some(false),
-        _ => None,
+fn round_of(p: &PullRecord) -> MatchRound {
+    MatchRound {
+        start: game_time(p.start_ms),
+        duration_secs: p.duration_secs,
+        area_id: p.area_id,
+        outcome: p.pvp_outcome,
+        ends_match: p.pvp_match_end,
     }
 }
 
-/// Either side already has its two rounds
-fn decided(group: &[&PullRecord]) -> bool {
-    let wins = group.iter().filter(|p| round_won(p) == Some(true)).count();
-    let losses = group.iter().filter(|p| round_won(p) == Some(false)).count();
-    wins >= 2 || losses >= 2
-}
-
-fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
+fn match_from(log: &LogHistory, group: &[&PullRecord], played: &PvpMatch) -> PvpMatchRow {
     let first = group[0];
     let character = log.character();
     let me = group
         .iter()
         .rev()
         .find_map(|p| p.roster.iter().find(|m| m.name == character));
-    let arena = pvp_area_kind(first.area_id) == Some(PvpAreaKind::Arena);
 
     // Everyone else, deduplicated by name; a later round's discipline wins
     let mut players: Vec<PvpPlayer> = Vec::new();
@@ -118,21 +93,10 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         .map(|p| PvpRound {
             encounter_id: p.encounter_id,
             start_ms: p.start_ms,
-            won: round_won(p),
+            won: round_of(p).won(),
             duration_seconds: p.duration_secs,
         })
         .collect();
-    let wins = rounds.iter().filter(|r| r.won == Some(true)).count();
-    let losses = rounds.iter().filter(|r| r.won == Some(false)).count();
-    let won = if !arena {
-        None
-    } else if wins >= 2 {
-        Some(true)
-    } else if losses >= 2 {
-        Some(false)
-    } else {
-        None
-    };
 
     let stats = stats_of(group, &character);
     let spec = me.map(RosterLine::spec_labels).unwrap_or_default();
@@ -147,8 +111,8 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         game_version: game_version_at(&first.start_time).to_string(),
         area_id: first.area_id,
         map: first.area_name.clone(),
-        arena,
-        won,
+        arena: played.arena,
+        won: played.won,
         duration_seconds: rounds.iter().map(|r| r.duration_seconds).sum(),
         rounds,
         discipline: spec.discipline,

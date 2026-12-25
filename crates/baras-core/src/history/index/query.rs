@@ -7,8 +7,8 @@ use baras_types::history::{BossNode, DummyRow, PullFilter, PullHistoryOverview, 
 use super::filter::pull_matches;
 use super::{IndexedLog, PullIndex};
 use crate::history::DUMMY_GROUP;
-use crate::history::catalog::AreaCatalog;
 use crate::history::meta::LibraryMeta;
+use baras_engine::facts::AreaCatalog;
 use baras_types::{AreaType, difficulty_parts};
 
 impl PullIndex {

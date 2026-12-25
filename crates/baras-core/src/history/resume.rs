@@ -2,11 +2,8 @@
 
 use std::path::Path;
 
-use chrono::NaiveDateTime;
-
 use super::history_dir;
 use super::store::{LogHistory, history_file_name};
-use super::time::ISO;
 use baras_engine::game_data::effect_type_id;
 use baras_engine::{AreaResume, CombatEvent, GameTime};
 
@@ -48,13 +45,13 @@ pub fn area_resume_for(log_path: &Path) -> Option<AreaResume> {
         .iter()
         .filter_map(|p| p.end_time.as_deref())
         .chain(std::iter::once(visit.entered.as_str()))
-        .filter_map(|t| NaiveDateTime::parse_from_str(t, ISO).ok())
+        .filter_map(GameTime::from_iso)
         .max()?;
     Some(AreaResume::new(
         history.filename,
         visit,
         history.player?.into(),
-        GameTime::from_log(last_seen),
+        last_seen,
     ))
 }
 

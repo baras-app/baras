@@ -1,10 +1,10 @@
 //! Run views: runs are rebuilt from the indexed rows on every query.
 
+use baras_engine::facts::AreaCatalog;
 use baras_types::history::{PullFilter, RunDetail, RunLink, RunSummary};
 
 use super::filter::run_matches;
 use super::{IndexedLog, PullIndex};
-use crate::history::catalog::AreaCatalog;
 use crate::history::history_dir;
 use crate::history::meta::LibraryMeta;
 use crate::history::runs::{BuiltRun, RunSource, apply_meta, build_runs, run_detail};
@@ -32,12 +32,12 @@ impl PullIndex {
         meta: &LibraryMeta,
     ) -> Option<RunDetail> {
         let logs = self.sorted_logs();
-        let run = self
+        let built = self
             .runs_over(&logs, catalog, meta)
             .into_iter()
             .find(|r| r.summary.filename == log_filename && r.summary.start_ms == start_ms)?;
         // A run can span logs, so each pull opens in its own
-        let rows = run
+        let rows = built
             .rows
             .iter()
             .map(|r| {
@@ -45,13 +45,14 @@ impl PullIndex {
                 if let Some(log) = self.logs.get(history_file_name(&r.filename).as_str()) {
                     (row.path, row.archived) = log.location();
                 }
-                row.tags = run.summary.tags.clone();
+                row.tags = built.summary.tags.clone();
                 row
             })
             .collect();
         let dir = history_dir().ok()?;
-        let histories: Vec<LogHistory> = run
-            .srcs
+        let histories: Vec<LogHistory> = built
+            .run
+            .logs
             .iter()
             .filter_map(|&i| logs.get(i))
             .filter_map(|(name, log)| {
@@ -63,7 +64,7 @@ impl PullIndex {
             .collect();
         let records: Vec<&PullRecord> = histories.iter().flat_map(|h| &h.pulls).collect();
         let trash: Vec<&TrashRecord> = histories.iter().flat_map(|h| &h.trash).collect();
-        Some(run_detail(run.summary, rows, &records, &trash, run.window, catalog))
+        Some(run_detail(built.summary, &built.run, rows, &records, &trash, catalog))
     }
 
     pub fn run_links(&self, log_filename: &str, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<RunLink> {
@@ -93,7 +94,7 @@ impl PullIndex {
         self.runs_over(&self.sorted_logs(), catalog, meta)
     }
 
-    /// By history filename, so equal-time visits chain the same way every query; `BuiltRun::srcs` index this.
+    /// By history filename, so equal-time visits chain the same way every query; `Run::logs` index this.
     fn sorted_logs(&self) -> Vec<(&str, &IndexedLog)> {
         let mut logs: Vec<(&str, &IndexedLog)> = self.logs.iter().map(|(n, l)| (n.as_str(), l)).collect();
         logs.sort_by_key(|(name, _)| *name);

@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use baras_engine::facts::AreaCatalog;
 use baras_types::characters::{ManualLock, character_key};
 use baras_types::history::{PullFilter, PullRow};
 use baras_types::{Tier, difficulty_parts, short_difficulty};
 
-use super::{AreaCatalog, LibraryMeta, PullIndex};
+use super::{LibraryMeta, PullIndex};
 use crate::characters::{CharacterStore, lockouts, to_utc_ms};
 use crate::library::content_tags;
 use crate::log_folder::FileAreaEntry;

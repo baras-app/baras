@@ -6,6 +6,7 @@ use super::definitions_hash::DefinitionsHash;
 use crate::dsl::{AreaDefinitions, AreaIndex, DslError, index_areas, load_area_definitions, skipped_overlays};
 use crate::dsl::{Level, Problem};
 use crate::effects::{DefinitionSet, UserEffects, parse_effect_definitions, user_overrides};
+use crate::facts::AreaCatalog;
 
 /// An area's bosses and rules by its id; asked once per entry
 pub type AreaLoader = dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync;
@@ -141,6 +142,12 @@ impl Encounters {
     /// No area has definitions
     pub fn is_empty(&self) -> bool {
         self.files.texts.is_empty() && self.files.index.is_empty() && self.files.loader.is_none()
+    }
+
+    /// The bosses of every area with a definition file, for [`crate::facts::runs`]. Without those of a `loader` or a
+    /// single text
+    pub fn areas(&self) -> AreaCatalog {
+        AreaCatalog::of_index(&self.files.index, self.files.user_dir.as_deref())
     }
 
     pub fn scope(self, scope: TimerScope) -> Self {

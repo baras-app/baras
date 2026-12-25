@@ -1,7 +1,8 @@
+use baras_engine::facts::{AreaCatalog, AreaDef, CatalogBoss};
+use baras_types::AreaType;
 use baras_types::history::{InstanceVisit, PullDeath, PullRow, Totals};
 
 use super::{BuiltRun, RunSource, build_runs, run_detail};
-use crate::history::catalog::AreaCatalog;
 use crate::history::store::{PullRecord, RosterLine, TrashLine, TrashRecord};
 use crate::history::time::{iso_of, start_ms_of};
 
@@ -17,7 +18,19 @@ fn at(s: i64) -> i64 {
 }
 
 fn catalog() -> AreaCatalog {
-    AreaCatalog::with_area(AREA, "Op", &[("A", false), ("B", true)])
+    let boss = |name: &str, is_final| CatalogBoss {
+        name: name.into(),
+        is_final,
+        optional: false,
+        difficulties: Vec::new(),
+    };
+    let area = AreaDef {
+        name: "Op".into(),
+        area_type: AreaType::Operation,
+        bosses: vec![boss("A", false), boss("B", true)],
+        timer: None,
+    };
+    [(AREA, area)].into_iter().collect()
 }
 
 fn row(s: i64, boss: &str, success: bool, dur: i64) -> PullRow {
@@ -47,6 +60,21 @@ fn visit(entered: i64, left: Option<i64>) -> InstanceVisit {
     }
 }
 
+#[test]
+fn summary_of_a_cleared_run() {
+    let rows = [row(600, "A", true, 100), row(1500, "B", true, 200)];
+    let visits = [visit(0, Some(4000))];
+    let runs = build(&rows, &visits, &catalog());
+    assert_eq!(runs.len(), 1);
+    let run = &runs[0].summary;
+    assert_eq!((run.cleared, run.pulls, run.kills), (true, 2, 2));
+    assert_eq!((run.span_secs, run.instance_secs), (1100, Some(1700)));
+    assert_eq!(
+        (run.started.as_str(), run.ended.as_str()),
+        (iso_of(at(600)).as_str(), iso_of(at(1700)).as_str())
+    );
+}
+
 fn build<'a>(rows: &'a [PullRow], visits: &'a [InstanceVisit], cat: &AreaCatalog) -> Vec<BuiltRun<'a>> {
     let src = RunSource {
         rows,
@@ -57,110 +85,6 @@ fn build<'a>(rows: &'a [PullRow], visits: &'a [InstanceVisit], cat: &AreaCatalog
         character: "Me",
     };
     build_runs(&[src], cat)
-}
-
-#[test]
-fn window_from_entry_to_final_kill() {
-    let rows = [row(600, "A", true, 100), row(1500, "B", true, 200)];
-    let visits = [visit(0, Some(4000))];
-    let runs = build(&rows, &visits, &catalog());
-    assert_eq!(runs.len(), 1);
-    assert_eq!(runs[0].window, Some((at(0), at(1700))));
-    assert_eq!(runs[0].summary.instance_secs, Some(1700));
-}
-
-#[test]
-fn second_run_in_visit_starts_at_previous_kill() {
-    let rows = [
-        row(600, "A", true, 100),
-        row(1500, "B", true, 200),
-        row(2000, "A", false, 60),
-    ];
-    let visits = [visit(0, Some(4000))];
-    let runs = build(&rows, &visits, &catalog());
-    assert_eq!(runs.len(), 2);
-    assert_eq!(runs[0].window, Some((at(0), at(1700))));
-    assert_eq!(runs[1].window, Some((at(1700), at(4000))));
-    assert_eq!(runs[1].summary.instance_secs, Some(2300));
-}
-
-#[test]
-fn uncleared_run_ends_at_visit_left() {
-    let rows = [row(100, "A", false, 60)];
-    let (left, open) = ([visit(0, Some(3000))], [visit(0, None)]);
-    let runs = build(&rows, &left, &catalog());
-    assert_eq!(runs[0].window, Some((at(0), at(3000))));
-    // No exit logged and no final kill: no honest window
-    let runs = build(&rows, &open, &catalog());
-    assert_eq!(runs[0].window, None);
-    assert_eq!(runs[0].summary.instance_secs, None);
-}
-
-fn visit_p(entered: i64, left: i64, prefix: i64) -> InstanceVisit {
-    InstanceVisit {
-        prefix,
-        min_ctr: 1,
-        max_ctr: 1,
-        ..visit(entered, Some(left))
-    }
-}
-
-#[test]
-fn trash_visit_before_first_boss_joins_run() {
-    // Trash, a trip to the fleet, then the bosses in the same instance
-    let rows = [row(600, "A", true, 100), row(1500, "B", true, 200)];
-    let visits = [visit_p(0, 400, 5), visit_p(500, 4000, 5)];
-    let runs = build(&rows, &visits, &catalog());
-    assert_eq!(runs.len(), 1);
-    assert_eq!(runs[0].window, Some((at(0), at(1700))));
-}
-
-#[test]
-fn relog_trash_visit_joins_open_run() {
-    // Boss A down, a crash, the relog lands in a new log and a rebuilt instance
-    let first = [row(600, "A", true, 100)];
-    let first_visits = [visit_p(0, 800, 5)];
-    let second_visits = [visit_p(900, 2000, 9)];
-    let cat = catalog();
-    let srcs = [
-        RunSource {
-            rows: &first,
-            visits: &first_visits,
-            timer_starts: &[],
-            path: None,
-            archived: false,
-            character: "Me",
-        },
-        RunSource {
-            rows: &[],
-            visits: &second_visits,
-            timer_starts: &[],
-            path: None,
-            archived: false,
-            character: "Me",
-        },
-    ];
-    let runs = build_runs(&srcs, &cat);
-    assert_eq!(runs.len(), 1);
-    assert_eq!(runs[0].srcs, vec![0, 1]);
-    assert_eq!(runs[0].window, Some((at(0), at(2000))));
-}
-
-#[test]
-fn cleared_run_from_old_history_has_no_window() {
-    // Version 8 visits carry no exit, and their pulls no totals
-    let rows = [row(600, "A", true, 100), row(1500, "B", true, 200)];
-    let visits = [visit(0, None)];
-    let runs = build(&rows, &visits, &catalog());
-    assert_eq!(runs[0].window, None);
-}
-
-#[test]
-fn legacy_run_has_no_window() {
-    let rows = [row(600, "A", true, 100), row(1500, "B", true, 200)];
-    let runs = build(&rows, &[], &catalog());
-    assert_eq!(runs.len(), 1);
-    assert_eq!(runs[0].window, None);
 }
 
 // ─── Totals ──────────────────────────────────────────────────────────────
@@ -223,7 +147,7 @@ fn detail(records: &[PullRecord], trash: &[TrashRecord]) -> baras_types::history
     let rows: Vec<PullRow> = built.rows.iter().map(|r| (*r).clone()).collect();
     let records: Vec<&PullRecord> = records.iter().collect();
     let trash: Vec<&TrashRecord> = trash.iter().collect();
-    run_detail(built.summary, rows, &records, &trash, built.window, &cat)
+    run_detail(built.summary, &built.run, rows, &records, &trash, &cat)
 }
 
 #[test]

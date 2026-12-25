@@ -10,7 +10,8 @@ use baras_types::history::{PullFilter, PullRow};
 
 use super::lockouts::{last_weekly_reset, lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
-use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
+use crate::history::{LibraryMeta, PullIndex, history_file_name};
+use baras_engine::facts::AreaCatalog;
 use baras_engine::game_data::{level_floor, release_rank};
 use baras_types::{Class, Discipline, Role};
 

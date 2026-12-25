@@ -5,9 +5,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_core::history::{AreaCatalog, LibraryMeta, PullIndex};
+use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
 use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
+use baras_engine::facts::AreaCatalog;
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 

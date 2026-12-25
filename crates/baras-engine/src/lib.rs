@@ -10,6 +10,7 @@ pub mod dsl;
 pub mod effects;
 pub mod encounter;
 mod engine;
+pub mod facts;
 pub mod game_data;
 mod game_time;
 mod intern;
@@ -40,5 +41,4 @@ pub const RULES_VERSION: u32 = 1;
 pub mod internals {
     pub use crate::dsl::version::refuse_newer;
     pub use crate::log::date::from_game_name;
-    pub use crate::session::lineage::InstanceLineage;
 }

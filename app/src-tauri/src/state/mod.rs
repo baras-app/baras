@@ -74,7 +74,7 @@ pub struct SharedState {
     /// Fetched per boss at most once a UTC day
     pub parsely_ratings: crate::service::parsely_ratings::RatingsCache,
     pub character_store: Mutex<CharacterStore>,
-    pub area_catalog: std::sync::OnceLock<Arc<baras_core::history::AreaCatalog>>,
+    pub area_catalog: std::sync::OnceLock<Arc<baras_engine::facts::AreaCatalog>>,
     pub history_backfill_running: AtomicBool,
     /// So a folder rescan can trust its diff
     pub index_ready: AtomicBool,

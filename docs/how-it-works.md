@@ -183,6 +183,21 @@ some fights as part of a mechanic. Treating all of them as a medcenter revive en
 PvP. A battle rez is recognized by its own cast: a player who comes back while someone's rez is pending keeps the fight
 going. File: `crates/baras-engine/src/encounter/revives/events.rs`.
 
+## What makes a run, a match, a character
+
+Some answers need more than one fight, and often more than one log. The engine gives them in `baras_engine::facts`, from its
+own fights or from records a program kept of them, so that two programs say the same.
+
+- **A run** is the pulls made in one server instance, up to the kill of the final boss. A crash or a relog does not end it:
+  NPC ids and boss kills show whether the next visit is the same instance. An operation is cleared when every required
+  boss of that difficulty is dead, a flashpoint when the final boss is. Which bosses are required comes from the
+  definitions.
+- **An arena match** ends when one side has two rounds, or when the log says so.
+- **A character** can be renamed or change server. The log's player id tells who it is.
+
+What a player prefers to see is not decided there: names of runs, notes, filters and archived logs belong to the app.
+Files: `crates/baras-engine/src/facts/`, difficulties in `crates/baras-types/src/difficulty.rs`.
+
 ## Logs that start in the middle
 
 A normal log begins with the line that says which area you are in. After a crash or a disconnect the new log has no such

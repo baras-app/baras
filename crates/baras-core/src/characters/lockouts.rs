@@ -10,7 +10,7 @@ use baras_types::characters::{Lockout, ManualLock, operation_key};
 use baras_types::history::PullRow;
 use baras_types::{Tier, difficulty_parts};
 
-use crate::history::AreaCatalog;
+use baras_engine::facts::AreaCatalog;
 
 pub(crate) fn now_utc_ms() -> i64 {
     Utc::now().timestamp_millis()
