@@ -10,7 +10,6 @@ use baras_analysis::storage::{FinishedPull, PullRecorder};
 use baras_core::history::entry_before;
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::dsl::{AreaIndex, build_area_index, load_area_definitions};
 use baras_engine::log::{LogDate, LogParser, Position};
 use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope};
 use encoding_rs::WINDOWS_1252;
@@ -95,43 +94,14 @@ fn main() {
         std::process::exit(1);
     }
 
-    let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
-
-    let area_index = {
-        let mut index = AreaIndex::new();
-
-        if let Some(ref dir) = definitions_dir {
-            match build_area_index(dir) {
-                Ok(bundled_index) => {
-                    tracing::debug!(count = bundled_index.len(), "Built bundled area index");
-                    index.extend(bundled_index);
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, "Failed to build bundled area index");
-                }
-            }
-        }
-
-        if let Some(ref dir) = user_dir
-            && dir.exists()
-        {
-            match build_area_index(dir) {
-                Ok(custom_index) => {
-                    tracing::debug!(count = custom_index.len(), "Built custom area index");
-                    index.extend(custom_index);
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, "Failed to build custom area index");
-                }
-            }
-        }
-
-        if index.is_empty() { None } else { Some(index) }
-    };
+    let encounters = baras_core::definitions::encounters(definitions_dir.as_deref()).scope(TimerScope::ForPhases);
+    if encounters.areas().is_empty() {
+        tracing::warn!("No encounter definitions");
+    }
 
     let timer = std::time::Instant::now();
 
-    match parse_file(&file_path, &output_dir, area_index, user_dir, summary_only) {
+    match parse_file(&file_path, &output_dir, encounters, summary_only) {
         Ok(mut output) => {
             output.elapsed_ms = timer.elapsed().as_millis();
 
@@ -158,8 +128,7 @@ fn is_being_written(path: &Path) -> bool {
 fn parse_file(
     file_path: &Path,
     output_dir: &Path,
-    area_index: Option<AreaIndex>,
-    user_dir: Option<PathBuf>,
+    encounters: Encounters,
     summary_only: bool,
 ) -> Result<ParseWorkerOutput, String> {
     let date_stamp = file_path
@@ -208,11 +177,7 @@ fn parse_file(
         dropped.report(file_path);
     }
 
-    let mut engine = Engine::new();
-    match area_index {
-        Some(index) => engine = engine.with_encounters(encounters(index, user_dir)),
-        None => tracing::warn!("Area index not available"),
-    }
+    let mut engine = Engine::new().with_encounters(encounters);
 
     if let Some((previous, entry)) = entry_before(file_path, &events) {
         events.splice(0..0, entry);
@@ -244,11 +209,6 @@ fn parse_file(
     let mut output = ParseWorkerOutput::of(&engine, event_count);
     output.checkpoint = checkpoint;
     Ok(output)
-}
-
-fn encounters(index: AreaIndex, user_dir: Option<PathBuf>) -> Encounters {
-    Encounters::loader(move |area_id| load_area_definitions(&index, area_id, user_dir.as_deref()))
-        .scope(TimerScope::ForPhases)
 }
 
 /// Writes a Parquet file per pull that ended into `output_dir`, if there is one. Returns the checkpoint after the last of
