@@ -257,23 +257,25 @@ static ICON_NAME_CACHE: std::sync::OnceLock<Mutex<HashMap<u64, String>>> = std::
 /// Lowercase filename → PNG bytes
 static ICON_PNG_CACHE: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
 
+fn icons_dir(app_handle: &AppHandle) -> PathBuf {
+    app_handle
+        .path()
+        .resolve("icons", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join("assets/icons")
+        })
+}
+
 fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, String>>> {
     Some(ICON_NAME_CACHE.get_or_init(|| {
-        let icons_dir = app_handle
-            .path()
-            .resolve("icons", tauri::path::BaseDirectory::Resource)
-            .ok()
-            .filter(|p| p.exists())
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .ancestors()
-                    .nth(2)
-                    .map(|p| p.to_path_buf())
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join("assets/icons")
-            });
-
-        let csv_path = icons_dir.join("icons.csv");
+        let csv_path = icons_dir(app_handle).join("icons.csv");
         let mut map = HashMap::new();
 
         if let Ok(content) = std::fs::read_to_string(&csv_path) {
@@ -298,34 +300,11 @@ fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, S
     }))
 }
 
-#[tauri::command]
-pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
-    let icon_name = {
-        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
-        let map = cache.lock().map_err(|_| "Lock poisoned")?;
-        map.get(&ability_id).cloned()
-    };
-
-    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
-
-    let icons_dir = app_handle
-        .path()
-        .resolve("icons", tauri::path::BaseDirectory::Resource)
-        .ok()
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .ancestors()
-                .nth(2)
-                .map(|p| p.to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("."))
-                .join("assets/icons")
-        });
-
-    let zip_path = icons_dir.join("icons.zip");
+/// As a data URL. `icon` is the file name in icons.zip without `.png`, in any case
+fn icon_data_url(app_handle: &AppHandle, icon: &str) -> Result<String, String> {
     let cache = ICON_PNG_CACHE.get_or_init(|| {
         let mut map = HashMap::new();
-        let Ok(file) = std::fs::File::open(&zip_path) else {
+        let Ok(file) = std::fs::File::open(icons_dir(app_handle).join("icons.zip")) else {
             return map;
         };
         let Ok(mut archive) = ZipArchive::new(std::io::BufReader::new(file)) else {
@@ -333,7 +312,7 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         };
         for i in 0..archive.len() {
             if let Ok(mut entry) = archive.by_index(i)
-                && let Ok(name) = entry.name().map(|n| n.to_string())
+                && let Ok(name) = entry.name().map(|n| n.to_lowercase())
                 && name.ends_with(".png")
             {
                 let mut data = Vec::new();
@@ -345,12 +324,26 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         map
     });
 
-    let lookup_key = format!("{icon_name}.png");
-    if let Some(png_data) = cache.get(&lookup_key) {
-        use base64::Engine;
-        let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
-        return Ok(format!("data:image/png;base64,{}", base64_data));
-    }
+    let Some(png_data) = cache.get(&format!("{}.png", icon.to_lowercase())) else {
+        return Err(format!("Icon '{icon}' not found in icons.zip"));
+    };
+    use base64::Engine;
+    let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
+    Ok(format!("data:image/png;base64,{base64_data}"))
+}
 
-    Err(format!("Icon '{}' not found in icons.zip", icon_name))
+#[tauri::command]
+pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
+    let icon_name = {
+        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
+        let map = cache.lock().map_err(|_| "Lock poisoned")?;
+        map.get(&ability_id).cloned()
+    };
+    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
+    icon_data_url(&app_handle, &icon_name)
+}
+
+#[tauri::command]
+pub async fn get_icon_by_name(app_handle: AppHandle, icon: String) -> Result<String, String> {
+    icon_data_url(&app_handle, &icon)
 }

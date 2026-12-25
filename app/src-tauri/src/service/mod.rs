@@ -42,7 +42,7 @@ use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
 use combat_data::calculate_combat_data;
-pub(crate) use definitions::load_bundled_effects;
+pub(crate) use definitions::{load_bundled_effects, picked_talents, talent_trees};
 pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
@@ -191,6 +191,7 @@ impl CombatService {
         let area_index = Arc::new(encounters.areas().clone());
 
         let shared = Arc::new(SharedState::new(config));
+        *shared.talents.locked() = Self::load_talents(&app_handle);
 
         let user_sounds_dir = baras_core::paths::user_sounds_dir();
         let bundled_sounds_dir = crate::audio::resolve_bundled_sounds_dir(&app_handle);

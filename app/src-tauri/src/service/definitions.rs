@@ -1,12 +1,14 @@
 use super::{CombatService, OverlayUpdate, ServiceHandle};
+use baras_core::talent_picks::TalentPicks;
 use baras_engine::dsl::LoadedBoss;
 use baras_engine::effects::{DefinitionSet, UserEffects};
 use baras_engine::timers::TimerPreferences;
-use baras_engine::{Effects, Encounters, TimerScope};
+use baras_engine::{Effects, Encounters, Talents, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
-use std::path::PathBuf;
-use std::sync::Arc;
+use baras_types::TalentTree;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
 use tauri::{AppHandle, Manager};
 use tracing::{debug, error, info, warn};
 
@@ -16,6 +18,47 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
         set.add_from_dir(&dir);
     }
     set
+}
+
+/// Read once
+pub(crate) fn talent_trees(app_handle: &AppHandle) -> &'static [TalentTree] {
+    static TREES: OnceLock<Vec<TalentTree>> = OnceLock::new();
+    TREES.get_or_init(|| {
+        crate::paths::bundled_talents_dir(app_handle)
+            .map(|dir| read_talent_trees(&dir))
+            .unwrap_or_default()
+    })
+}
+
+fn read_talent_trees(dir: &Path) -> Vec<TalentTree> {
+    #[derive(serde::Deserialize)]
+    struct TreeFile {
+        #[serde(rename = "tree")]
+        trees: Vec<TalentTree>,
+    }
+
+    let mut trees = Vec::new();
+    for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
+        if path.extension().is_none_or(|ext| ext != "toml") {
+            continue;
+        }
+        let file = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| toml::from_str::<TreeFile>(&text).map_err(|e| e.to_string()));
+        match file {
+            Ok(file) => trees.extend(file.trees),
+            Err(e) => error!(file = ?path.file_name().unwrap_or_default(), error = %e, "Failed to load talent trees"),
+        }
+    }
+    trees
+}
+
+/// Of every discipline with a tree: what the player picked, else the build we ship
+pub(crate) fn picked_talents(trees: &[TalentTree], picks: &TalentPicks) -> Talents {
+    trees
+        .iter()
+        .map(|tree| (tree.discipline, tree.resolve(picks.get(tree.discipline))))
+        .collect()
 }
 
 /// In the config dir after the timer preference migration changed something, until the notice shows
@@ -152,6 +195,15 @@ impl CombatService {
                 None
             }
         }
+    }
+
+    pub(super) fn load_talents(app_handle: &AppHandle) -> Talents {
+        let picks = baras_core::paths::talent_picks_file().map_or_else(TalentPicks::default, |path| {
+            TalentPicks::load(&path)
+                .inspect_err(|e| error!(error = %e, "Failed to load the picked talents"))
+                .unwrap_or_default()
+        });
+        picked_talents(talent_trees(app_handle), &picks)
     }
 
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {

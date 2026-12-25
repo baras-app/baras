@@ -133,7 +133,7 @@ impl DefinitionSet {
             }
             for r in &def.refresh_abilities {
                 refresh.add_ability(r.ability(), id);
-                if def.is_aoe_refresh {
+                if def.is_aoe_refresh && def.enabled {
                     match r.ability() {
                         AbilitySelector::Id(ability_id) => self.aoe_refresh_ability_ids.insert(*ability_id),
                         AbilitySelector::Name(name) => self.aoe_refresh_ability_names.insert(name.to_lowercase()),

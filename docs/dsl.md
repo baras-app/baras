@@ -176,14 +176,17 @@ For an area BARAS doesn't have, a file works the same way: give it an `[area]` w
 
 ### Effects
 
-In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with `version = 2` at the top. An entry whose
+In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with `version = 3` at the top. An entry whose
 `id` is a bundled effect changes only the fields it names, with `reset` to clear one, as in encounters.
 
 An entry with a new id is a complete effect of your own. If the file has a mistake, none of it is used until you fix it. BARAS
 shows the error and does not change the file. An entry with a mistake in one of its fields is skipped alone.
 
+The app converts an older file once, after a copy next to it (`effects.toml.v2.bak`). Every bundled effect you had changed becomes
+an effect of your own with a new id, and the bundled one is switched off.
+
 Other programs read `effects.toml` in the same way: `Effects::and_folder` in Rust, and `baras-cli --user-definitions` with the
-folder it is in. They never write to it. Code: `crates/baras-engine/src/effects/user_overrides.rs`.
+folder it is in. They never write to it. Code: `crates/baras-engine/src/effects/definitions/user_overrides.rs`.
 
 ## Areas
 

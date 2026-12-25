@@ -96,6 +96,10 @@ pub fn user_effects_file() -> Option<PathBuf> {
     definitions_dir().map(|p| p.join("effects.toml"))
 }
 
+pub fn talent_picks_file() -> Option<PathBuf> {
+    definitions_dir().map(|p| p.join("talents.toml"))
+}
+
 pub fn timer_preferences_file() -> Option<PathBuf> {
     data_dir().map(|p| p.join("timer_preferences.toml"))
 }

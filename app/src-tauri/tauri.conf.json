@@ -67,6 +67,7 @@
     ],
     "resources": {
       "../../definitions/effects/*": "definitions/effects/",
+      "../../definitions/talents/*": "definitions/talents/",
       "../../definitions/encounters/**/*": "definitions/encounters/",
       "../../assets/sounds/*.mp3": "definitions/sounds/",
       "../../assets/sounds/*.wav": "definitions/sounds/",

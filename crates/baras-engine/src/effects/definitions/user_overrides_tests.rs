@@ -1,0 +1,432 @@
+use super::*;
+use crate::effects::parse_effect_definitions;
+
+fn bundled() -> DefinitionSet {
+    let src = r#"
+        version = 1
+        [[effect]]
+        id = "probe"
+        name = "Probe"
+        color = [1, 2, 3, 255]
+        duration_secs = 20.0
+        [effect.trigger]
+        type = "effect_applied"
+        effects = [42]
+    "#;
+    let cfg: super::super::DefinitionConfig = toml::from_str(src).unwrap();
+    let mut set = DefinitionSet::new();
+    set.add_definitions(cfg.effects, false);
+    set
+}
+
+#[test]
+fn toggle_and_reset_round_trip() {
+    let set = bundled();
+    let mut def = set.get("probe").unwrap().clone();
+    def.enabled = false;
+    def.color = None;
+
+    let mut user = UserEffects::default();
+    user.upsert(&def, set.get("probe")).unwrap();
+    let entry = &user.entries[0];
+    assert_eq!(entry.len(), 3, "{entry:?}"); // id, enabled, reset
+    assert_eq!(entry["reset"].as_array().unwrap(), &vec![Value::from("color")]);
+
+    let resolved = &user.resolve(&set)[0];
+    assert!(!resolved.enabled && resolved.color.is_none());
+    assert_eq!(resolved.duration_secs, Some(20.0));
+    assert!(!resolved.is_duration_from_player);
+
+    let mut longer = resolved.clone();
+    longer.duration_secs = Some(25.0);
+    user.upsert(&longer, set.get("probe")).unwrap();
+    assert!(user.resolve(&set)[0].is_duration_from_player);
+
+    let mut back = resolved.clone();
+    back.enabled = true;
+    back.color = Some([1, 2, 3, 255]);
+    user.upsert(&back, set.get("probe")).unwrap();
+    assert!(user.is_empty());
+}
+
+#[test]
+fn a_file_from_a_newer_version_is_refused_and_left_alone() {
+    let dir = std::env::temp_dir().join(format!("baras-newer-effects-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("effects.toml");
+    for content in [
+        format!("version = {}\n[[effect]]\nid = \"probe\"\n", FILE_VERSION + 1),
+        format!("version = {}\n[effect]\nprobe = {{}}\n", FILE_VERSION + 1),
+        format!("version = {FILE_VERSION}\ndsl_version = {}\n", EFFECTS_DSL_VERSION + 1),
+    ] {
+        std::fs::write(&path, &content).unwrap();
+        assert!(matches!(
+            UserEffects::load(&path, &bundled()),
+            Err(UserEffectsError::Newer(..))
+        ));
+        assert!(UserEffects::default().save(&path).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_file_with_a_mistake_is_an_error_and_never_touched() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let mut mine = UserEffects::default();
+    let mut def = bundled().get("probe").unwrap().clone();
+    def.enabled = false;
+    mine.upsert(&def, bundled().get("probe")).unwrap();
+    for content in [
+        "version = 2\n[[effect]]\nid = \"probe\"\ncolor = [1, 2\n",
+        "version = 1\n[[effect]]\nid = \n",
+        "version = 2\n[[effects]]\nid = \"probe\"\nenabled = false\n",
+        "version = 2\neffect = \"probe\"\n",
+    ] {
+        std::fs::write(&path, content).unwrap();
+        assert!(matches!(
+            UserEffects::load(&path, &bundled()),
+            Err(UserEffectsError::Parse(..))
+        ));
+        assert!(mine.save(&path).is_err());
+        assert!(UserEffects::default().save(&path).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+        assert_eq!(
+            std::fs::read_dir(dir.path()).unwrap().count(),
+            1,
+            "no backup, no rename"
+        );
+    }
+    std::fs::write(&path, [0xff, 0xfe]).unwrap();
+    assert!(UserEffects::load(&path, &bundled()).is_err());
+    assert!(mine.save(&path).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), [0xff, 0xfe]);
+}
+
+#[test]
+fn reading_an_old_file_gives_what_loading_it_does_and_leaves_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = r#"version = 1
+[[effect]]
+id = "probe"
+name = "Mine"
+duration_secs = 20.0
+trigger = { type = "effect_applied", effects = [42] }
+"#;
+    std::fs::write(&path, content).unwrap();
+    let read = UserEffects::read(&path, &bundled()).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+
+    let loaded = UserEffects::load(&path, &bundled()).unwrap();
+    assert_eq!(read.entries, loaded.entries);
+    let backup = path.with_extension("toml.v1.bak");
+    assert_eq!(std::fs::read_to_string(backup).unwrap(), content);
+    let effects = UserEffects::load(&path, &bundled()).unwrap().apply(&bundled());
+    assert!(!effects.get("probe").unwrap().enabled);
+    let effect = effects.get("probe_custom").unwrap();
+    assert_eq!((effect.name.as_str(), effect.color), ("Mine", None));
+}
+
+#[test]
+fn a_number_no_effect_can_use_is_not_saved_and_not_used() {
+    let mut def = bundled().get("probe").unwrap().clone();
+    def.duration_secs = Some(f32::INFINITY);
+    let mut user = UserEffects::default();
+    assert!(user.upsert(&def, bundled().get("probe")).is_err());
+    assert!(user.is_empty());
+
+    user.entries = vec![toml::from_str("id = \"probe\"\nduration_secs = -5.0").unwrap()];
+    let (effects, skipped) = user.resolve_with_skipped(&bundled());
+    assert!(effects.is_empty());
+    assert!(skipped[0].1.contains("duration_secs = -5"), "{skipped:?}");
+}
+
+#[test]
+fn toggles_are_not_material() {
+    let set = bundled();
+    let base = set.get("probe").unwrap();
+    let mut def = base.clone();
+    def.enabled = false;
+    def.audio.enabled = true;
+    assert!(eq_ignoring_toggles(&def, base));
+    def.duration_secs = Some(5.0);
+    assert!(!eq_ignoring_toggles(&def, base));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Migration from version 2
+// ═══════════════════════════════════════════════════════════════════════════
+
+fn kit() -> DefinitionSet {
+    let mut set = bundled();
+    let src = r#"
+        version = 3
+        [[effect]]
+        id = "shield"
+        name = "Shield"
+        duration_secs = 12.0
+        display_targets = ["effects_a"]
+        trigger = { type = "effect_applied", effects = [43], source = "local_player" }
+        modifiers = [
+            { adjust_duration_secs = 3.0, conditions = [{ type = "discipline", disciplines = ["Pyrotech"] }] },
+            { adjust_duration_secs = 1.0, trigger = { type = "effect_applied", effects = [7] } },
+        ]
+        [[effect]]
+        id = "fuel"
+        name = "Shipped Fuel"
+        enabled = false
+        duration_secs = 15.0
+        display_targets = ["effects_a"]
+        trigger = { type = "effect_applied", effects = [44] }
+    "#;
+    set.add_definitions(parse_effect_definitions(src).unwrap().effects, false);
+    set
+}
+
+/// What is on, whatever its id
+fn visible(set: &DefinitionSet) -> Vec<String> {
+    let mut shown: Vec<String> = set
+        .enabled()
+        .map(|def| {
+            let mut def = def.clone();
+            def.id.clear();
+            if def.is_duration_from_player {
+                def.modifiers.retain(|m| m.trigger.is_some());
+            }
+            toml::to_string(&def).unwrap()
+        })
+        .collect();
+    shown.sort();
+    shown
+}
+
+fn as_it_was(content: &str) -> UserEffects {
+    let file: UserEffectsFile = toml::from_str(content).unwrap();
+    UserEffects::from_entries(file.entries)
+}
+
+/// Loads `content` as a player's file and checks what holds for every migration from version 2
+fn migrated(content: &str) -> UserEffects {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    std::fs::write(&path, content).unwrap();
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(visible(&user.apply(&kit())), visible(&as_it_was(content).apply(&kit())));
+
+    let backup = path.with_extension("toml.v2.bak");
+    assert_eq!(std::fs::read_to_string(backup).unwrap(), content);
+    let written = std::fs::read_to_string(&path).unwrap();
+    let again = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(again.entries, user.entries);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), written, "once");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2, "one backup");
+    user
+}
+
+fn ids(user: &UserEffects) -> Vec<&str> {
+    user.entries.iter().filter_map(entry_id).collect()
+}
+
+#[test]
+fn a_changed_effect_becomes_the_players_own() {
+    let user =
+        migrated("version = 2\n[[effect]]\nid = \"shield\"\nname = \"Mine\"\naudio = { enabled = true }\nreset = []\n");
+    assert_eq!(ids(&user), ["shield", "shield_custom"]);
+    assert_eq!(user.entries[0].len(), 3, "{:?}", user.entries[0]);
+    let effects = user.apply(&kit());
+    assert!(!effects.get("shield").unwrap().enabled);
+    let own = effects.get("shield_custom").unwrap();
+    assert!(own.enabled && own.audio.enabled);
+    assert_eq!((own.name.as_str(), own.duration_secs), ("Mine", Some(12.0)));
+    assert_eq!(own.modifiers.len(), 2);
+}
+
+#[test]
+fn an_effect_only_switched_on_or_off_stays_an_override() {
+    let content = "version = 2\n[[effect]]\nid = \"shield\"\nenabled = false\nreset = []\n\
+                   [[effect]]\nid = \"fuel\"\nreset = [\"enabled\"]\n";
+    assert_eq!(migrated(content).entries, as_it_was(content).entries);
+}
+
+#[test]
+fn a_changed_effect_that_was_off_stays_off() {
+    let user = migrated("version = 2\n[[effect]]\nid = \"shield\"\nname = \"Mine\"\nenabled = false\nreset = []\n");
+    let effects = user.apply(&kit());
+    assert!(!effects.get("shield").unwrap().enabled);
+    assert!(!effects.get("shield_custom").unwrap().enabled);
+}
+
+#[test]
+fn a_duration_the_player_set_is_final_in_the_copy() {
+    let user = migrated("version = 2\n[[effect]]\nid = \"shield\"\nduration_secs = 20.0\nreset = []\n");
+    let effects = user.apply(&kit());
+    let own = effects.get("shield_custom").unwrap();
+    assert_eq!(own.duration_secs, Some(20.0));
+    assert_eq!(own.modifiers.len(), 1);
+    assert!(own.modifiers[0].trigger.is_some());
+}
+
+#[test]
+fn own_effects_and_overrides_of_what_is_gone_stay_as_they_are() {
+    let content = r#"version = 2
+[[effect]]
+id = "mine"
+name = "Mine"
+icd_secs = 3.0
+trigger = { type = "effect_applied", effects = [99] }
+[[effect]]
+id = "vanished"
+color = [1, 2, 3, 4]
+reset = []
+[[effect]]
+id = "shield"
+duration_secs = -5.0
+reset = []
+"#;
+    assert_eq!(migrated(content).entries, as_it_was(content).entries);
+}
+
+#[test]
+fn a_taken_id_is_not_used_again() {
+    let user = migrated(
+        r#"version = 2
+[[effect]]
+id = "probe"
+name = "Changed"
+reset = []
+[[effect]]
+id = "probe_custom"
+name = "Mine"
+trigger = { type = "effect_applied", effects = [99] }
+"#,
+    );
+    assert_eq!(ids(&user), ["probe", "probe_custom_2", "probe_custom"]);
+    let effects = user.apply(&kit());
+    assert_eq!(effects.get("probe_custom").unwrap().name, "Mine");
+    assert_eq!(effects.get("probe_custom_2").unwrap().name, "Changed");
+}
+
+#[test]
+fn of_two_entries_with_one_id_the_last_one_counts() {
+    let user = migrated(
+        "version = 2\n[[effect]]\nid = \"probe\"\nname = \"First\"\nreset = []\n\
+         [[effect]]\nid = \"probe\"\nname = \"Last\"\nreset = []\n",
+    );
+    assert_eq!(ids(&user), ["probe", "probe", "probe_custom"]);
+    assert_eq!(user.apply(&kit()).get("probe_custom").unwrap().name, "Last");
+}
+
+#[test]
+fn an_own_effect_whose_id_we_ship_now_stays_whole_and_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = r#"version = 2
+[[effect]]
+id = "fuel"
+name = "My Fuel"
+trigger = { type = "effect_applied", effects = [99] }
+"#;
+    std::fs::write(&path, content).unwrap();
+    let effects = UserEffects::load(&path, &kit()).unwrap().apply(&kit());
+    let own = effects.get("fuel_custom").unwrap();
+    assert!(own.enabled);
+    assert_eq!((own.name.as_str(), own.duration_secs), ("My Fuel", None));
+    assert!(own.display_targets.is_empty());
+    let shipped = effects.get("fuel").unwrap();
+    assert_eq!((shipped.name.as_str(), shipped.enabled), ("Shipped Fuel", false));
+}
+
+#[test]
+fn a_version_1_file_goes_through_both_migrations_with_one_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = r#"version = 1
+[[effect]]
+id = "probe"
+name = "Mine"
+enabled = false
+duration_secs = 20.0
+trigger = { type = "effect_applied", effects = [42] }
+[[effect]]
+id = "own"
+name = "Own"
+trigger = { type = "effect_applied", effects = [99] }
+"#;
+    std::fs::write(&path, content).unwrap();
+    let older = path.with_extension("toml.v1.bak");
+    std::fs::write(&older, "from before").unwrap();
+
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(ids(&user), ["probe", "probe_custom", "own"]);
+    let effects = user.apply(&kit());
+    let own = effects.get("probe_custom").unwrap();
+    assert_eq!((own.name.as_str(), own.enabled, own.color), ("Mine", false, None));
+    assert_eq!(std::fs::read_to_string(&older).unwrap(), "from before");
+    let backup = path.with_extension("toml.v1.2.bak");
+    assert_eq!(std::fs::read_to_string(backup).unwrap(), content);
+    assert_eq!(UserEffects::load(&path, &kit()).unwrap().entries, user.entries);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 3);
+}
+
+#[test]
+fn an_edit_after_the_migration_stays_an_override() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    std::fs::write(
+        &path,
+        "version = 2\n[[effect]]\nid = \"probe\"\nname = \"Mine\"\nreset = []\n",
+    )
+    .unwrap();
+    let mut user = UserEffects::load(&path, &kit()).unwrap();
+    let mut def = kit().get("shield").unwrap().clone();
+    def.color = Some([9, 9, 9, 255]);
+    user.upsert(&def, kit().get("shield")).unwrap();
+    user.save(&path).unwrap();
+
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(ids(&user), ["probe", "probe_custom", "shield"]);
+    assert_eq!(user.apply(&kit()).get("shield").unwrap().color, Some([9, 9, 9, 255]));
+}
+
+#[test]
+fn without_bundled_effects_the_migration_waits_also_when_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = "version = 2\n[[effect]]\nid = \"probe\"\nname = \"Mine\"\nreset = []\n";
+    std::fs::write(&path, content).unwrap();
+    let user = UserEffects::load(&path, &DefinitionSet::new()).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+
+    user.save(&path).unwrap();
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(ids(&user), ["probe", "probe_custom"]);
+}
+
+#[test]
+fn without_a_backup_the_file_stays_and_its_effects_are_used() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = "version = 2\n[[effect]]\nid = \"probe\"\nname = \"Mine\"\nreset = []\n";
+    std::fs::write(&path, content).unwrap();
+    // A folder in its place cannot be read as a copy
+    std::fs::create_dir(path.with_extension("toml.v2.bak")).unwrap();
+    let user = UserEffects::load(&path, &kit()).unwrap();
+    assert_eq!(user.apply(&kit()).get("probe").unwrap().name, "Mine");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+}
+
+#[test]
+fn an_own_effect_wins_over_one_we_ship_later_with_its_id() {
+    let own = "version = 3\n[[effect]]\nid = \"fuel\"\nname = \"My Fuel\"\n\
+               trigger = { type = \"effect_applied\", effects = [99] }\n";
+    let effects = as_it_was(own).apply(&kit());
+    let fuel = effects.get("fuel").unwrap();
+    assert_eq!(
+        (fuel.name.as_str(), fuel.enabled, fuel.duration_secs),
+        ("My Fuel", true, None)
+    );
+}
