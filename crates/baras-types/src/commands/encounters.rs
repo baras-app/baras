@@ -56,9 +56,14 @@ pub struct DefinitionProblem {
     pub file: String,
     #[serde(default)]
     pub line: Option<usize>,
+    #[serde(default)]
+    pub boss: Option<String>,
     /// None when it is the whole file
     #[serde(default)]
     pub item: Option<String>,
+    /// It names a phase, counter, timer or entity that does not exist
+    #[serde(default)]
+    pub is_reference: bool,
     pub message: String,
 }
 

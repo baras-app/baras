@@ -1,3 +1,4 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api;
@@ -13,7 +14,8 @@ pub(super) fn CopyItemEntry(item: EncounterItem) -> Element {
             title: "Copy as TOML to paste onto another boss or share",
             onclick: move |_| {
                 let item = item.clone();
-                spawn(async move {
+                // The click closes the menu, which drops this button and any task it owns
+                spawn_forever(async move {
                     match api::copy_encounter_item(&item).await {
                         Ok(()) => toast.show("Copied", ToastSeverity::Success),
                         Err(e) => toast.show(e, ToastSeverity::Normal),

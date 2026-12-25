@@ -4,7 +4,7 @@ use baras_core::paths::{user_effects_file, user_encounters_dir};
 use baras_engine::check::check_path;
 use baras_engine::dsl::{Level, Problem};
 use baras_engine::{DefinitionsError, Effects};
-use baras_types::DefinitionProblem;
+use baras_types::{DefinitionProblem, EncounterItemKind};
 use tauri::AppHandle;
 
 use super::encounters::load_timer_preferences;
@@ -25,14 +25,44 @@ pub(super) fn without_quote(message: &str) -> String {
 
 fn shown(problem: &Problem) -> DefinitionProblem {
     let file = problem.file.display().to_string();
-    let message = without_quote(&problem.message)
+    let is_reference = ["unknown-reference", "misspelled-entity"].contains(&problem.code);
+    let mut message = without_quote(&problem.message)
         .replace(&format!("Failed to parse {file}: "), "")
         .replace(&format!("{file}: "), "");
+    // The name that is missing says enough; the path to it in the file does not help a player
+    if is_reference
+        && let Some((path, rest)) = message.split_once(": ")
+        && !path.contains(['`', ' '])
+    {
+        message = rest.to_string();
+    }
+    let (boss, item) = named(&problem.item);
     DefinitionProblem {
         file,
         line: problem.line,
-        item: Some(problem.item.clone()).filter(|item| item != "file"),
-        message,
+        boss,
+        item,
+        is_reference,
+        message: sentence(&message.replace('`', "\"")),
+    }
+}
+
+/// `<boss> <kind> <id>` as (boss, "Kind id"); anything else stays whole
+fn named(item: &str) -> (Option<String>, Option<String>) {
+    let mut parts = item.splitn(3, ' ');
+    if let (Some(boss), Some(kind), Some(id)) = (parts.next(), parts.next(), parts.next())
+        && let Ok(kind) = kind.parse::<EncounterItemKind>()
+    {
+        return (Some(boss.to_string()), Some(format!("{} {id}", kind.label())));
+    }
+    (None, Some(item.to_string()).filter(|item| item != "file"))
+}
+
+fn sentence(text: &str) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
     }
 }
 
@@ -40,7 +70,9 @@ fn whole_failure(error: &DefinitionsError) -> DefinitionProblem {
     DefinitionProblem {
         file: String::new(),
         line: None,
+        boss: None,
         item: None,
+        is_reference: false,
         message: error.to_string(),
     }
 }
@@ -91,6 +123,21 @@ pub async fn get_unreadable_files() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_broken_reference_reads_as_a_sentence() {
+        let told = shown(&Problem {
+            file: "x_custom.toml".into(),
+            line: Some(16),
+            level: Level::Error,
+            code: "unknown-reference",
+            item: "boss_a timer boss_a_blast".to_string(),
+            message: "conditions[0].counter_id: no counter `hits` in this boss".to_string(),
+        });
+        assert_eq!(told.boss.as_deref(), Some("boss_a"));
+        assert_eq!(told.item.as_deref(), Some("Timer boss_a_blast"));
+        assert_eq!(told.message, "No counter \"hits\" in this boss");
+    }
 
     #[test]
     fn a_toml_error_loses_its_quote() {

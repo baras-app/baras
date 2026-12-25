@@ -10,20 +10,20 @@ pub fn DefinitionProblems(problems: Vec<DefinitionProblem>) -> Element {
     if problems.is_empty() {
         return rsx! {};
     }
-    let summary = match problems.len() {
-        1 => "Something in your definition files doesn't work".to_string(),
-        n => format!("{n} things in your definition files don't work"),
+    let title = match problems.iter().all(|p| p.is_reference) {
+        true => "Broken References",
+        false => "Definition Problems",
     };
 
     rsx! {
         div { class: "hint hint-warning mb-sm",
             i { class: "fa-solid fa-triangle-exclamation" }
-            span { "{summary}" }
+            span { "{title} ({problems.len()})" }
             button { class: "btn btn-sm", onclick: move |_| open.set(true), "Show" }
         }
         if open() {
             Modal {
-                title: "Definition Problems",
+                title,
                 icon: "fa-triangle-exclamation",
                 sheet: true,
                 close_button: true,
@@ -32,15 +32,20 @@ pub fn DefinitionProblems(problems: Vec<DefinitionProblem>) -> Element {
                     for p in problems {
                         section { class: "import-boss",
                             div { class: "import-boss-head",
-                                span { class: "import-boss-name", title: "{p.file}", {file_name(&p.file).to_string()} }
-                                if let Some(item) = &p.item {
-                                    span { class: "tag tag-muted", "{item}" }
+                                span { class: "import-boss-name",
+                                    {p.item.clone().unwrap_or_else(|| file_name(&p.file).to_string())}
                                 }
-                                if let Some(line) = p.line {
-                                    span { class: "tag tag-muted", "Line {line}" }
+                                if let Some(boss) = &p.boss {
+                                    span { class: "tag tag-muted", "{boss}" }
                                 }
                             }
-                            p { class: "hint", "{p.message}" }
+                            div { class: "text-sm", "{p.message}" }
+                            div { class: "text-xs text-muted", title: "{p.file}",
+                                {file_name(&p.file).to_string()}
+                                if let Some(line) = p.line {
+                                    ", line {line}"
+                                }
+                            }
                         }
                     }
                 }
