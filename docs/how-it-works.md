@@ -38,7 +38,7 @@ file → reader → parser → event → processor → signals → effects, time
 The order inside step 3 matters. Triggers are checked before combat is ended by the same line, so a line that both kills
 the boss and ends the fight still counts as a kill.
 
-**What a fight is made of.** `crates/baras-engine/src/encounter/mod.rs` builds a fight from small parts, each in its own folder:
+**What a fight is made of.** `crates/baras-engine/src/fight/mod.rs` builds a fight from small parts, each in its own folder:
 `lifecycle/` (start and end), `identification/` (which boss), `roster/` (players, NPCs, deaths), `mechanics/` (phases,
 counters, shields, victory), `metrics/` (damage and healing), `challenges/`, `revives/`, `shielding/` and `pvp/`.
 
@@ -84,7 +84,7 @@ This is why a log needs its original name. Rename it and the date is gone.
 - A target of `=` means "same as the source".
 - A number after `~` is the amount that had an effect. The number before it is what the hit was worth.
 - Lines that cannot be parsed are counted and the first few are logged, never dropped without a trace.
-  File: `crates/baras-engine/src/log/dropped.rs`. If that count is not zero after a game patch, the format has changed.
+  File: `crates/baras-engine/src/log/unread.rs`. If that count is not zero after a game patch, the format has changed.
 
 ### Use ids, not names
 
@@ -106,13 +106,13 @@ File: `crates/baras-engine/src/log/live_clock.rs`. A replay uses the event times
 ### A quiet log still needs a clock
 
 No lines arrive while a raid runs back, so nothing would end the fight or empty a bar. The caller has to tick the engine
-between lines. File: `crates/baras-engine/src/encounter/lifecycle/tick.rs`.
+between lines. File: `crates/baras-engine/src/fight/lifecycle/tick.rs`.
 
 ## Where a pull starts and ends
 
 The simple rule is "`EnterCombat` starts a fight and `ExitCombat` ends it". It is right for most trash and wrong for
-many bosses. The rules are in `crates/baras-engine/src/encounter/lifecycle/` (`pve.rs`, `tick.rs`, `outcome.rs`) and
-`crates/baras-engine/src/encounter/identification/`.
+many bosses. The rules are in `crates/baras-engine/src/fight/lifecycle/` (`pve.rs`, `tick.rs`, `outcome.rs`) and
+`crates/baras-engine/src/fight/identification/`.
 
 What breaks it, and what the engine does:
 
@@ -141,14 +141,14 @@ finish on a scripted event. Others have several bodies that all have to die.
 **What the engine does:** a definition says what winning means. By default every entity marked `is_kill_target` must die.
 A boss can have a `victory_trigger` instead, and then only that decides. A few bosses drop everyone out of combat in the
 middle of the fight. `hold_combat_until_victory` keeps those as one pull. File:
-`crates/baras-engine/src/encounter/lifecycle/outcome.rs`.
+`crates/baras-engine/src/fight/lifecycle/outcome.rs`.
 
 A trigger can first fire in the seconds after `ExitCombat`. That is still a kill, timed at the exit. If it had already
-fired, what comes after the exit does not move the kill time. File: `crates/baras-engine/src/encounter/mechanics/victory.rs`.
+fired, what comes after the exit does not move the kill time. File: `crates/baras-engine/src/fight/mechanics/victory.rs`.
 
 The game also does not always log a death, mostly in 16-player raids. Health reaching zero counts as a death too, and the
 real line corrects the time and killer if it comes within 3 seconds. After that it is a new death.
-File: `crates/baras-engine/src/encounter/roster/deaths.rs`.
+File: `crates/baras-engine/src/fight/roster/deaths.rs`.
 
 ## Time between pulls
 
@@ -161,14 +161,14 @@ ledge to reset, a lowest boss health from the last try, and healing done in the 
 **What the engine does:** anything counted per pull is limited to the time between entering and leaving combat.
 
 - Deaths are recorded only in combat, or up to the end time of the fight that just ended. Run-back and reset deaths belong
-  to no pull. File: `crates/baras-engine/src/encounter/roster/deaths.rs`.
-- Damage and healing before the start time are dropped. File: `crates/baras-engine/src/encounter/metrics/events.rs`.
+  to no pull. File: `crates/baras-engine/src/fight/roster/deaths.rs`.
+- Damage and healing before the start time are dropped. File: `crates/baras-engine/src/fight/metrics/events.rs`.
 - NPCs join the roster only in combat, and corpses from the last try are not taken for new enemies. A corpse doesn't fire
   `npc_appears` either.
-  File: `crates/baras-engine/src/encounter/roster/tracking.rs`.
+  File: `crates/baras-engine/src/fight/roster/tracking.rs`.
 
 Stacks of an effect are the exception. They are a state, not a total, so a counter that follows them starts the pull at
-the stacks already on the player. File: `crates/baras-engine/src/encounter/mechanics/counter.rs`.
+the stacks already on the player. File: `crates/baras-engine/src/fight/mechanics/counter.rs`.
 
 If you add a new total, test it with a log where the raid wipes and jumps to its death before the next pull.
 
@@ -181,7 +181,7 @@ some fights as part of a mechanic. Treating all of them as a medcenter revive en
 
 **What the engine does:** it is a medcenter revive only if a player got the effect at full health while marked dead, outside
 PvP. A battle rez is recognized by its own cast: a player who comes back while someone's rez is pending keeps the fight
-going. File: `crates/baras-engine/src/encounter/revives/events.rs`.
+going. File: `crates/baras-engine/src/fight/revives/events.rs`.
 
 ## What makes a run, a match, a character
 
@@ -265,12 +265,12 @@ the time.
 **What the engine does:** keeps every live shield on a target in the order they were cast, with an estimate of how much each
 can hold, and spends them in that order. It allows for shields that break without a line, shields whose removal arrives
 late, recasts, and tank shield procs that are not cast shields at all. It keeps track between pulls too, because a shield
-cast before the pull absorbs damage in it. Files: `crates/baras-engine/src/encounter/shielding/`.
+cast before the pull absorbs damage in it. Files: `crates/baras-engine/src/fight/shielding/`.
 
 This is an estimate. Treat shares between healers as close, not exact.
 
 Boss shields are something else: a definition gives their size and what starts and ends them, and the engine subtracts the
-damage they absorb. File: `crates/baras-engine/src/encounter/mechanics/boss_shields.rs`.
+damage they absorb. File: `crates/baras-engine/src/fight/mechanics/boss_shields.rs`.
 
 ## Effects
 
@@ -319,7 +319,7 @@ one line late, or never happens.
 - Counters and phases take turns on the same event until neither changes. Each signal is used once, so nothing is counted
   twice. File: `crates/baras-engine/src/session/processor.rs`.
 - Timers that start, end or are canceled go back to shields, counters and phases, and the result goes back to the timers.
-  File: `crates/baras-engine/src/encounter/mechanics/timer_events.rs`.
+  File: `crates/baras-engine/src/fight/mechanics/timer_events.rs`.
 
 A circular definition stops at the limit and does not hang the program.
 

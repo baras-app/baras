@@ -39,11 +39,8 @@ impl From<EntityKind> for RecordedKind {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SignalRecord {
-    CombatStarted {
-        fight_id: u64,
-    },
+    CombatStarted,
     CombatEnded {
-        fight_id: u64,
         success: bool,
     },
     AreaEntered {
@@ -155,8 +152,12 @@ impl SignalConverter {
     /// None for signals that are not public and for repeats
     pub fn convert(&mut self, signal: &Signal) -> Option<SignalMessage> {
         let mut t = signal.timestamp();
+        let mut bounds = None;
         let signal = match signal {
-            Signal::CombatStarted { fight_id, .. } => SignalRecord::CombatStarted { fight_id: *fight_id },
+            Signal::CombatStarted { fight_id, .. } => {
+                bounds = Some(*fight_id);
+                SignalRecord::CombatStarted
+            }
             Signal::CombatEnded {
                 end_time,
                 fight_id,
@@ -164,10 +165,8 @@ impl SignalConverter {
                 ..
             } => {
                 t = *end_time;
-                SignalRecord::CombatEnded {
-                    fight_id: *fight_id,
-                    success: *success,
-                }
+                bounds = Some(*fight_id);
+                SignalRecord::CombatEnded { success: *success }
             }
             Signal::AreaEntered {
                 area_id,
@@ -280,7 +279,7 @@ impl SignalConverter {
         Some(SignalMessage {
             signal,
             t,
-            fight_id: None,
+            fight_id: bounds,
         })
     }
 }

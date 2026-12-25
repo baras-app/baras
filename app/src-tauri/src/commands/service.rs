@@ -416,12 +416,12 @@ pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<V
 
 #[tauri::command]
 pub async fn set_encounter_parsely_link(
-    encounter_id: u64,
+    fight_id: u64,
     link: String,
     visibility: u8,
     handle: State<'_, ServiceHandle>,
 ) -> Result<bool, String> {
-    Ok(handle.set_encounter_parsely_link(encounter_id, link, visibility).await)
+    Ok(handle.set_encounter_parsely_link(fight_id, link, visibility).await)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

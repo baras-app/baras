@@ -177,11 +177,11 @@ cli-parse log *args:
   {{cli}} parse {{quote(log)}} {{cli_defs}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
   @echo "✓ {{cli_out}}/{{file_stem(log)}}"
 
-# Write one pull of a log (its encounter_id in summary.json) as a log of its own in target/cli/cuts
+# Write one fight of a log (its fight_id in summary.json) as a log of its own in target/cli/cuts
 [no-cd]
-cli-cut log pull *args:
+cli-cut log fight *args:
   @mkdir -p "{{cli_out}}/cuts"
-  {{cli}} cut {{quote(log)}} --pull {{pull}} {{cli_defs}} --out "{{cli_out}}/cuts" {{args}}
+  {{cli}} cut {{quote(log)}} --fight {{fight}} {{cli_defs}} --out "{{cli_out}}/cuts" {{args}}
 
 # Print who played, when and where in a folder of logs
 [no-cd]

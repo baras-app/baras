@@ -18,14 +18,14 @@ WITH span AS (
 )
 SELECT
     source_name AS player,
-    SUM(dmg_amount) AS damage,
-    SUM(dmg_effective) AS damage_effective,
-    COALESCE(SUM(dmg_amount) FILTER (WHERE target_is_boss), 0) AS damage_boss,
-    ROUND(SUM(dmg_amount) / ANY_VALUE(secs)) AS dps,
+    SUM(damage) AS damage,
+    SUM(damage_effective) AS damage_effective,
+    COALESCE(SUM(damage) FILTER (WHERE target_is_boss), 0) AS damage_boss,
+    ROUND(SUM(damage) / ANY_VALUE(secs)) AS dps,
     ROUND(100.0 * COUNT(*) FILTER (WHERE is_crit) / COUNT(*), 1) AS crit_pct
 FROM fight
 CROSS JOIN span
-WHERE dmg_amount > 0
+WHERE damage > 0
   AND source_id <> target_id
   AND source_entity_type = 'Player'
   AND combat_time_secs IS NOT NULL
@@ -102,11 +102,11 @@ taken AS (
         CASE WHEN effect_id = 836045448945484 THEN '' ELSE source_name END AS source,
         ability_name AS ability,
         CASE effect_id
-            WHEN 836045448945501 THEN dmg_effective
+            WHEN 836045448945501 THEN damage_effective
             WHEN 836045448945500 THEN heal_effective
             WHEN 836045448945484 THEN CAST(resource_amount AS INTEGER)
         END AS amount,
-        dmg_absorbed AS absorbed,
+        damage_absorbed AS absorbed,
         CASE WHEN effect_id = 836045448945484 THEN source_hp ELSE target_hp END AS hp,
         CASE WHEN effect_id = 836045448945484 THEN source_max_hp ELSE target_max_hp END AS max_hp
     FROM fight
@@ -140,20 +140,20 @@ SELECT
     source_name AS player,
     ability_name AS ability,
     ability_id,
-    SUM(dmg_amount) AS damage,
-    COUNT(*) FILTER (WHERE dmg_amount > 0) AS hits,
-    COUNT(*) FILTER (WHERE dmg_amount = 0) AS avoided,
-    ROUND(100.0 * COUNT(*) FILTER (WHERE is_crit AND dmg_amount > 0)
-        / NULLIF(COUNT(*) FILTER (WHERE dmg_amount > 0), 0), 1) AS crit_pct,
-    MAX(dmg_amount) AS biggest_hit,
-    ROUND(100.0 * SUM(dmg_amount) / NULLIF(SUM(SUM(dmg_amount)) OVER (PARTITION BY source_id), 0), 1) AS share_pct
+    SUM(damage) AS damage,
+    COUNT(*) FILTER (WHERE damage > 0) AS hits,
+    COUNT(*) FILTER (WHERE damage = 0) AS avoided,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE is_crit AND damage > 0)
+        / NULLIF(COUNT(*) FILTER (WHERE damage > 0), 0), 1) AS crit_pct,
+    MAX(damage) AS biggest_hit,
+    ROUND(100.0 * SUM(damage) / NULLIF(SUM(SUM(damage)) OVER (PARTITION BY source_id), 0), 1) AS share_pct
 FROM fight
 WHERE effect_id = 836045448945501
   AND source_id <> target_id
   AND source_entity_type = 'Player'
   AND combat_time_secs IS NOT NULL
   AND (
-      dmg_amount > 0
+      damage > 0
       OR defense_type_id IN (
           836045448945502, -- miss
           836045448945503, -- parry
