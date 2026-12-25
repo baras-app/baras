@@ -95,6 +95,8 @@ struct Recorder {
     fight: Option<(GameTime, u64)>,
     /// After a warm-up: a fight that began before this is not the one to record
     not_before: Option<GameTime>,
+    /// When combat dropped, while the fight waits to see whether it goes on
+    left_at: Option<GameTime>,
     open: HashMap<TimerKey, OpenTimer>,
     out: ReplayTimers,
 }
@@ -134,7 +136,10 @@ impl Recorder {
             }
             _ => {}
         }
-        let over = !in_combat || self.fight.is_some_and(|(_, id)| id != enc.id);
+        let mine = self.fight.is_some_and(|(_, id)| id == enc.id);
+        // A boss whose next stage starts after combat dropped is one fight: the replay waits as the engine does
+        let waiting = mine && matches!(enc.lifecycle.state, FightState::PostCombat { .. });
+        let over = !waiting && (!in_combat || !mine);
 
         if let Some((start, _)) = self.fight
             && !over
@@ -150,6 +155,12 @@ impl Recorder {
                 self.out.state.push(change);
             }
         }
+        if waiting {
+            self.left_at.get_or_insert(now);
+            timers.take_cues();
+            return true;
+        }
+        let left_at = self.left_at.take().map_or(now, |left| left.min(now));
 
         for cue in timers.take_cues() {
             if over {
@@ -302,7 +313,7 @@ impl Recorder {
         for key in gone {
             if let Some(timer) = self.open.remove(&key) {
                 let index = timer.index;
-                self.close(timer, now, false);
+                self.close(timer, left_at, false);
                 let out = &mut self.out.timers[index];
                 if out.ended == ReplayTimerEnd::Canceled && removed.contains(&key.definition_id) {
                     out.ended = ReplayTimerEnd::Removed;
@@ -416,6 +427,11 @@ pub fn replay_timers(
         }
         if !live {
             break;
+        }
+    }
+    if let Some(left_at) = recorder.left_at {
+        for timer in std::mem::take(&mut recorder.open).into_values() {
+            recorder.close(timer, left_at, false);
         }
     }
     // The log ended mid-fight: what is still running runs out
