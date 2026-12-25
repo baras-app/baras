@@ -22,9 +22,19 @@ people wear and that changes an effect in `definitions/effects/`.
 
 **Names are the ones players see.** The game keeps old effects under reworked ones, so an ability or effect name in the
 data can be one nobody sees. Gear is named after its item: `gear_names.csv` has the item of every tactical and legendary
-implant, next to the hidden name of its ability. Gear that is not in it has no item, so it cannot be worn.
+implant, next to the hidden name of its ability, and for tacticals the `icon` to copy into `[[tree.gear]]`. Gear that is not in it has no item, so it cannot be worn.
 
 **One entry per mirror pair.** `name` is the Imperial name of an effect and `mirror_name` the Republic one, with the ids of
 both in one trigger. Use `{ability}` or `{effect}` as `display_text` only where the log has the visible name.
+
+**What is not covered.** Every run ends with the talents, discipline passives and listed gear that change a cooldown, a
+duration, a refresh or the charges of an effect we ship, when nothing in `definitions/effects/` accounts for it. A talent
+or item is covered by a condition on its id, a passive by a modifier (or a length) that fits it, for every discipline that
+has it on both sides. `[data]` means the change is in the game data, `[tooltip]` that only the words say so; where the data
+has a talent change something else, the data wins. Check a line against a log before writing the modifier. The last list
+has the talents that change abilities no effect tracks, for when one is added.
+
+The check reads tooltips by their usual wording. It does not see a new wording, an active ability that changes another
+one, a wrong number on a talent's modifier, or a higher stack limit (the log has the stacks).
 
 A new pair goes into `PAIRS` in `gamedata.py`.

@@ -8,6 +8,7 @@ import tomllib
 from collections import defaultdict
 from pathlib import Path
 
+from coverage import Coverage
 from gamedata import DISC_MIRROR, PAIRS, GameData, is_passive, num
 
 DEFINITIONS = Path(__file__).resolve().parents[2] / "definitions"
@@ -235,6 +236,7 @@ def main():
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(["version = 1\n", *trees]), encoding="utf-8")
     print(f"{path}: {len(trees)} trees")
+    Coverage(drafts, DEFINITIONS / "effects", gear).print()
 
 
 if __name__ == "__main__":

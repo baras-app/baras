@@ -29,6 +29,14 @@ TOOLTIP_KEY = "2806211896052149513"
 STR_ID, STR_BUCKET = "4611686093000569992", "4611686093000569993"
 # <<1>>, <<1[%d seconds/%d second/%d seconds]>> with the forms for zero, one and more
 TOKEN = re.compile(r"<<(\d+)(?:\[([^\]]*)\])?>>")
+# What a change is, by the stat's name in a talent and its number in an effect
+CHANGES = {
+    "stat_abl_time_cooldown": "cooldown", "stat_abl_charges_recharge_time": "cooldown", "64": "cooldown",
+    "stat_abl_charges_max": "charges", "422": "charges",
+    "stat_eff_time_duration": "duration", "65": "duration",
+    "stat_eff_charges_initial": "stacks",
+}
+COOLDOWN_ACTIONS = ("effAction_ModifyCooldown", "effAction_ModifyRechargeTime")
 
 
 def num(s) -> float | None:
@@ -48,6 +56,26 @@ def _fields(node: dict | None) -> dict:
 
 def _sub(value: list) -> dict:
     return {s["name"]: s["value"] for s in value if isinstance(s, dict) and "name" in s}
+
+
+def _params(entry: dict) -> dict:
+    """The parameters of an effect's action or condition"""
+    return {str(p["key"]): p["value"] for name in ("effStringParams", "effIntParams", "effFloatParams", "effBoolParams")
+            for p in _items(entry.get(name))}
+
+
+def _items(value) -> list:
+    return value.get("list", []) if isinstance(value, dict) else value or []
+
+
+@dataclass(frozen=True)
+class Change:
+    kind: str  # cooldown, charges, duration, stacks, refresh
+    key: str  # ability fqn, its node id, or a tag of the effect
+    amount: float | None  # seconds, or a share of the base; None where only the tooltip has the change
+    is_percent: bool = False
+    is_constant: bool = False  # from the start, not when something happens
+    needs: tuple[str, ...] = ()  # node ids of the talents and abilities it asks for
 
 
 @dataclass
@@ -109,14 +137,17 @@ class GameData:
 
     def talent_stats(self, fqn: str) -> list[tuple[str, float, str]]:
         """(stat, value, ability fqn or tag) of everything a talent changes"""
+        return [(m["talStatInfoStat"].lower(), float(m.get("talStatInfoStatValue") or 0), m["talStatInfoKey"])
+                for m in self._talent_rows(fqn)]
+
+    def _talent_rows(self, fqn: str) -> list[dict]:
         out = []
 
         def walk(x):
             if isinstance(x, list):
                 m = _sub(x)
                 if "talStatInfoStat" in m and "talStatInfoKey" in m:
-                    out.append((m["talStatInfoStat"].lower(), float(m.get("talStatInfoStatValue") or 0),
-                                m["talStatInfoKey"]))
+                    out.append(m)
                 for i in x:
                     walk(i)
             elif isinstance(x, dict):
@@ -125,6 +156,36 @@ class GameData:
 
         walk(self.node(fqn) if fqn.startswith("tal.") else None)
         return out
+
+    def changes(self, fqn: str) -> list[Change]:
+        """Every cooldown, duration and charge a talent, passive or item changes"""
+        out = []
+        for m in self._talent_rows(fqn):
+            if kind := CHANGES.get(m["talStatInfoStat"].lower()):
+                out.append(Change(kind, m["talStatInfoKey"], float(m.get("talStatInfoStatValue") or 0),
+                                  "Percent" in m.get("talStatInfoStatEnumType", ""), True))
+        for effect in (_fields(self.node(fqn)).get("ablEffectIDs") or {}).get("list", []):
+            f = _fields(self.node(effect.replace("/", "_")))
+            parts = [_sub(s) for s in _items(f.get("effSubEffects"))]
+            for part in parts:
+                needs = tuple(_params(c)["effParam_AbilitySpec"] for p in (parts[0], part)
+                              for c in (_sub(x["value"]) for x in _items(p.get("effConditions")))
+                              if c.get("effConditionName") == "effCondition_HasAbility"
+                              and not _params(c).get("effParam_Negated"))
+                is_constant = bool(f.get("effIsPassive")) and not _items(part.get("effTriggers"))
+                for a in (_sub(x) for x in _items(part.get("effActions"))):
+                    p = _params(a)
+                    keys = [str(t["key"]) for t in _items(a.get("effFunctionTags"))]
+                    if a["effActionName"] in COOLDOWN_ACTIONS:
+                        kind, is_percent, always = "cooldown", bool(p.get("effParam_IsPercentage")), False
+                        keys = keys or [str(p.get("effParam_AbilitySpec"))]
+                    elif a["effActionName"] == "effAction_ModifyMetaStat" and p.get("effParam_Stat") in CHANGES:
+                        kind, is_percent = CHANGES[p["effParam_Stat"]], p.get("effParam_StatModType") == "2"
+                        always = is_constant
+                    else:
+                        continue
+                    out += [Change(kind, k, p["effParam_Amount"], is_percent, always, needs) for k in keys]
+        return list(dict.fromkeys(out))
 
     def node(self, fqn: str) -> dict | None:
         path = self.root / Path(*fqn.split(".")).with_suffix(".json")
