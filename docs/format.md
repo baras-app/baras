@@ -39,6 +39,9 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 | Command | What it does |
 | --- | --- |
 | `parse <log or folder> --out <folder>` | Writes the files below. A folder of logs gets one subfolder per log. `-` reads one log from standard input and needs `--date` |
+| `fights <log>` | Prints one line per fight, for people: number, start, length, result, players, deaths, name, difficulty. Programs read `summary.json` |
+| `timers <log> --fight <n>` | Prints every boss timer of one fight as JSON, see [One fight's timers and effects](#one-fights-timers-and-effects) |
+| `effects <log> --fight <n>` | Prints every tracked effect of one fight as JSON |
 | `cut <log> --fight <n> --out <file or folder>` | Writes one fight as a log of its own |
 | `logs <folder>` | Prints who played, when and where in each log of a folder, see [Listing a folder](#listing-a-folder) |
 | `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
@@ -46,7 +49,7 @@ breakdown. Read [the traps](#traps) before you write your own: most wrong number
 | `schema encounter` or `schema effect` | Prints the JSON Schema of a definition file, for editor completion |
 | `--version` | Prints `engine_version`, `schema_version` and `rules_version`, see [versions](#versions) |
 
-Options of `parse`, `cut` and `live` (`--date` and `--names` there only with `--replay`):
+Options of `parse`, `fights`, `timers`, `effects`, `cut` and `live` (`--date` and `--names` there only with `--replay`):
 
 | Option | Meaning |
 | --- | --- |
@@ -121,11 +124,42 @@ definitions. Only names exactly as the game writes them are listed, so copies an
 `cut` copies the lines as they are in the file: the fight and the 5 seconds after it, the line that entered the area,
 and the last discipline line of each player in the fight that has none inside it. The result parses alone.
 
-`--fight` is the `fight_id` from `summary.json`. The cut log numbers its own fights from the start again. If `--out`
+`--fight` is the number `fights` prints, the `fight_id` in `summary.json`. The cut log numbers its own fights from the start again. If `--out`
 is an existing folder, the file gets the name the game would have given it, with the start of the fight. An existing
 file is never overwritten.
 
 If you entered the area 12 hours or more before the fight, the cut log can come out a day off. Pass `--date` with it.
+
+### One fight's timers and effects
+
+`timers` and `effects` answer "what would BARAS have shown in this fight", for checking a definition against a log.
+`--fight` is the number `fights` prints. Both print one JSON object with `schema_version`, `engine_version`,
+`rules_version`, `fight_id`, `name`, `start` and `duration_secs`. Every `…_secs` is in seconds into the fight.
+
+`timers` runs the fight as the app's Replay tab does: every timer of the area's bosses, whatever role it is for, with no
+settings of the player. A fight that is no boss fight, or in an area without definitions, is an error.
+
+| Field | Meaning |
+| --- | --- |
+| `timers` | Each time a bar ran, by start: `id`, `name`, `start_secs`, `end_secs` (where its zero was when it left), `stop_secs` (when it left: earlier if canceled or restarted, later if it waited at zero), `ended`, `show_at_secs` (shown for its last seconds only, 0 = all of it), `dynamic` (follows a boss model) and `moves` |
+| `ended` | `expired`, `canceled`, `restarted` (started again while it ran) or `removed` (the boss model found the ability can no longer come) |
+| `moves` | Each time a dynamic bar's zero moved: `at_secs`, `end_secs`. Empty for a bar that never moved |
+| `alerts` | `at_secs`, `id`, `text` |
+| `cues` | When each timer's sound is due, as if every sound were on: `at_secs`, `id` |
+| `changes` | Phases entered (`kind` `phase`: `at_secs`, `id`) and counters changing (`kind` `counter`: also `value`), in the order the engine saw them |
+
+`effects` reads the log up to the end of the fight as if it were being written, and lists what the effect tracker had on
+somebody during the fight, one entry for each time, by start.
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name`, `source`, `target`, `is_mine`, `display_targets` | As in the [live messages](#timers-effects-and-cues) |
+| `start_secs` | Below 0 for one that was on before the fight |
+| `end_secs`, `ended` | `ran_out` (its time was up) or `removed` (gone before that). Both `null` for one still on when the fight ended |
+| `total_secs` | Its length as last set. `null` when only the log can end it |
+| `stacks`, `stack_changes` | How many when it started, or when the fight did, and each change after: `at_secs`, `stacks` |
+| `refreshed_secs` | Each time its end was moved |
+| `ready_secs` | A cooldown: when it was up again. A cooldown used again while it showed as ready starts a new entry |
 
 ### Hiding names
 

@@ -3,19 +3,19 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::output::{FightLines, cut_fight, log_file_name};
-use baras_engine::log::{HiddenNames, log_started_at};
-use baras_engine::{Engine, Log, TimerScope};
+use baras_engine::log::HiddenNames;
 use clap::Args;
 
 use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
+use crate::fights;
 
 #[derive(Args)]
 pub struct CutArgs {
     /// The combat log to cut from
     path: PathBuf,
-    /// The fight's fight_id in summary.json
+    /// The fight's number, as `fights` lists it (fight_id in summary.json)
     #[arg(long)]
     fight: u64,
     /// File to write, or an existing folder to write a log named by the game's own rule into
@@ -27,29 +27,14 @@ pub struct CutArgs {
 
 pub fn run(args: &CutArgs) -> Result<(), CliError> {
     let log = std::fs::read(&args.path).map_err(CliError::read(&args.path))?;
-    // A log without a date is refused before it is read
-    log_started_at(&args.path, args.log.date)?;
-    let definitions = Definitions::load(&args.log)?;
-    let mut source = Log::open(&args.path)?;
-    if let Some(date) = args.log.date {
-        source = source.on_date(date);
-    }
-    let mut engine = Engine::new().with_encounters(definitions.encounters()?.with_scope(TimerScope::ForPhases));
-    engine.run(source.events()?, |_, _| {})?;
-
-    let found = engine
-        .fights()
-        .iter()
-        .find(|fight| fight.fight_id == args.fight)
-        .and_then(|fight| Some((fight, FightLines::of(fight)?)));
-    let Some((fight, lines)) = found else {
-        let known: Vec<_> = engine.fights().iter().map(|fight| fight.fight_id.to_string()).collect();
-        return Err(CliError::NoFight {
-            path: args.path.clone(),
-            fight: args.fight,
-            known: known.join(", "),
-        });
+    // Names are hidden in the cut lines, not in what finds the fight
+    let unhidden = LogArgs {
+        names: None,
+        ..args.log.clone()
     };
+    let engine = fights::read(&args.path, &unhidden, &Definitions::load(&args.log)?)?;
+    let fight = fights::find(&engine, &args.path, args.fight)?;
+    let lines = FightLines::of(fight).ok_or_else(|| fights::no_fight(&engine, &args.path, args.fight))?;
 
     let mut cut = cut_fight(&log, &lines).concat();
     if let Some(hide) = args.log.hide_names() {

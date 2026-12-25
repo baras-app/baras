@@ -1,12 +1,15 @@
 mod check;
 mod cut;
 mod definitions;
+mod effects;
 mod error;
+mod fights;
 mod live;
 mod logs;
 mod output;
 mod parse;
 mod stderr;
+mod timers;
 
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -53,6 +56,12 @@ enum ErrorsAs {
 enum Command {
     /// Turn a log, or a folder of logs, into Parquet and JSON (see docs/format.md)
     Parse(parse::ParseArgs),
+    /// List the fights of a log: when, how long, how they ended
+    Fights(fights::FightsArgs),
+    /// Print every boss timer of one fight as JSON: when each bar ran, its alerts, phases and counters
+    Timers(fights::FightArgs),
+    /// Print every tracked effect of one fight as JSON: who had what, from when to when
+    Effects(fights::FightArgs),
     /// Write one fight of a log as a log of its own
     Cut(cut::CutArgs),
     /// Print what is in a folder of logs: who played, when and where
@@ -71,7 +80,7 @@ enum SchemaKind {
     Effect,
 }
 
-#[derive(Args)]
+#[derive(Args, Clone)]
 struct LogArgs {
     /// Definitions to parse with [default: the definitions folder beside this program]
     #[arg(long, value_name = "FOLDER", env = "BARAS_DEFINITIONS", hide_env = true)]
@@ -137,6 +146,9 @@ fn main() -> ExitCode {
 fn run(command: Command) -> Result<(), CliError> {
     match command {
         Command::Parse(args) => parse::run(&args),
+        Command::Fights(args) => fights::run(&args),
+        Command::Timers(args) => timers::run(&args),
+        Command::Effects(args) => effects::run(&args),
         Command::Cut(args) => cut::run(&args),
         Command::Logs { folder } => logs::run(&folder),
         Command::Check(args) => check::run(&args),

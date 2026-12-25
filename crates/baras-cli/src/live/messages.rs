@@ -65,8 +65,8 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
             let effect = LiveEffect {
                 id: view.id.to_owned(),
                 name: view.name.to_owned(),
-                source: entity(view.source),
-                target: entity(view.target),
+                source: view.source.into(),
+                target: view.target.into(),
                 is_mine: view.is_mine,
                 stacks: view.stacks,
                 ready: view.state == EffectState::Ready,
@@ -86,13 +86,6 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
         .collect();
     effects.sort_by(|(a, _), (b, _)| (&a.id, a.target.id, a.source.id).cmp(&(&b.id, b.target.id, b.source.id)));
     effects
-}
-
-fn entity(entity: baras_engine::EntityRef) -> EntityRef {
-    EntityRef {
-        id: entity.id,
-        name: entity.name.as_str().to_owned(),
-    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

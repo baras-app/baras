@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use baras_engine::dsl::{LoadedBoss, build_area_index, load_area_definitions};
 use baras_engine::{DefinitionsError, Effects, Encounters};
 
 use crate::LogArgs;
@@ -52,6 +53,14 @@ impl Definitions {
             Some(folder) if folder.join("effects.toml").is_file() => effects.and_folder(folder),
             _ => Ok(effects),
         }
+    }
+
+    /// The bosses of one area, the player's own on top. None for an area without definitions
+    pub fn bosses(&self, area_id: i64) -> Result<Option<Vec<LoadedBoss>>, CliError> {
+        let folder = self.folder.join("encounters");
+        let user = self.user("encounters").or_else(|| self.user_folder.clone());
+        let index = build_area_index(&folder, user.as_deref()).map_err(CliError::read(&folder))?;
+        Ok(load_area_definitions(&index, area_id).map(|area| area.bosses))
     }
 
     /// One's own can be of one kind only

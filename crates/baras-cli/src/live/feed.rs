@@ -106,7 +106,7 @@ impl Feed {
 
     fn signal(&mut self, signal: &Signal, out: &mut Vec<LiveMessage>) {
         let signal = self.converter.convert(signal);
-        out.extend(signal.map(|signal| LiveMessage::SignalRecord { signal }));
+        out.extend(signal.map(|signal| LiveMessage::Signal { signal }));
     }
 
     pub fn cues(&mut self, cues: Vec<Cue>, out: &mut Vec<LiveMessage>) {

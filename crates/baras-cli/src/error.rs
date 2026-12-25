@@ -39,6 +39,8 @@ pub enum CliError {
     LogsFailed { failed: usize, total: usize },
     #[error("no fight {fight} in {}. Fights in it: {known}", shown(.path))]
     NoFight { path: PathBuf, fight: u64, known: String },
+    #[error("fight {fight} has no boss timers: {why}")]
+    NoTimers { fight: u64, why: &'static str },
     #[error("could not listen on port {port}: {source}")]
     Port { port: u16, source: io::Error },
     #[error("could not write the messages: {0}")]

@@ -33,7 +33,7 @@ pub enum LiveMessage {
     /// Nothing else was sent for a while
     Alive,
     /// Never has a `fight_id`: the end of the running fight is not known yet
-    SignalRecord {
+    Signal {
         signal: SignalMessage,
     },
     Cue {
@@ -78,6 +78,15 @@ pub enum ProblemCode {
 pub struct EntityRef {
     pub id: i64,
     pub name: String,
+}
+
+impl From<baras_engine::EntityRef> for EntityRef {
+    fn from(entity: baras_engine::EntityRef) -> Self {
+        Self {
+            id: entity.id,
+            name: entity.name.to_string(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
