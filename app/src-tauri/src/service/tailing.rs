@@ -38,8 +38,11 @@ impl CombatService {
             .and_then(|f| f.to_str())
             .unwrap_or("unknown")
             .to_string();
-        let encounters_dir = baras_core::session_folders::encounters_dir(&session_id)
-            .unwrap_or_else(|_| std::env::temp_dir().join("baras-encounters"));
+        let encounters_dir = baras_core::session_folders::encounters_dir(&session_id).unwrap_or_else(|e| {
+            let dir = std::env::temp_dir().join("baras-encounters").join(&session_id);
+            warn!(error = %e, dir = %dir.display(), "Failed to make this log's data folder, using a temporary one");
+            dir
+        });
 
         let session = self.new_session(path.clone(), encounters_dir.clone(), live).await;
         let session = Arc::new(RwLock::new(session));
