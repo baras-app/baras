@@ -93,6 +93,7 @@ fn parse_speed(text: &str) -> Result<f64, String> {
 
 pub fn run(args: LiveArgs) -> Result<(), CliError> {
     let is_replay = args.replay.is_some();
+    let speed = args.speed.unwrap_or(1.0) as f32;
     let (date, names) = (args.log.date, args.log.hide_names());
     // Who logged, and so who is hidden, can come after the first mention of a player
     if !is_replay && (date.is_some() || names.is_some()) {
@@ -162,7 +163,7 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
     }
 
     let mut live = live.start()?;
-    let mut feed = Feed::new(&args.with);
+    let mut feed = Feed::new(&args.with, speed);
     let mut stream = Stream::new();
     let mut messages = Vec::new();
     let mut log_number = live.log_number();
@@ -202,7 +203,7 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
         }
         if live.log_number() != log_number {
             log_number = live.log_number();
-            feed = Feed::new(&args.with);
+            feed = Feed::new(&args.with, speed);
             log.introduce(&live, &mut messages);
         }
         // Lines from before the log was opened are not news

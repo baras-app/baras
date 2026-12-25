@@ -68,6 +68,8 @@ pub struct LiveState {
     /// None between fights
     pub fight: Option<LiveFight>,
     pub run: Option<LiveRun>,
+    /// Also one that was in the log before it was opened
+    pub last_fight: Option<FightReport>,
     pub timers: Vec<LiveTimer>,
     pub effects: Vec<LiveEffect>,
 }
@@ -76,7 +78,12 @@ pub struct LiveState {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LiveRun {
     pub name: Option<String>,
+    pub area_id: Option<i64>,
+    pub difficulty_id: Option<i64>,
+    pub start: String,
     pub running: bool,
+    /// By the final kill
+    pub finished: bool,
     /// When the message was sent: count up from here while it runs
     pub elapsed_secs: f32,
 }
@@ -84,10 +91,14 @@ pub struct LiveRun {
 impl LiveRun {
     pub fn new(engine: &Engine) -> Option<Self> {
         let timer = engine.run_timer();
-        timer.began_at()?;
+        let (area_id, difficulty_id) = timer.place().unzip();
         Some(Self {
             name: timer.name().map(str::to_string),
+            area_id,
+            difficulty_id: difficulty_id.filter(|id| *id != 0),
+            start: timer.began_at()?.iso(),
             running: timer.is_running(),
+            finished: timer.is_finished(),
             elapsed_secs: timer.elapsed_ms(engine.now()?) as f32 / 1000.0,
         })
     }

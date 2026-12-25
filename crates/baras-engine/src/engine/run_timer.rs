@@ -25,6 +25,10 @@ pub struct RunTimer {
     /// By hand: nothing in the log starts it until a start, a reset or another instance
     paused: bool,
     name: Option<String>,
+    /// Area and difficulty `name` is of
+    place: Option<(i64, i64)>,
+    /// Stopped by the final kill
+    is_finished: bool,
     kind: InstanceKind,
     /// Area and difficulty. Entering another one ends an operation's run and a pause
     instance: Option<(i64, i64)>,
@@ -58,6 +62,8 @@ impl Default for RunTimer {
             kept_ms: 0,
             paused: false,
             name: None,
+            place: None,
+            is_finished: false,
             kind: InstanceKind::OpenWorld,
             instance: None,
             exited_at: None,
@@ -88,6 +94,16 @@ impl RunTimer {
         self.name.as_deref()
     }
 
+    /// Area and difficulty of that instance, 0 for a difficulty the game does not name
+    pub fn place(&self) -> Option<(i64, i64)> {
+        self.place
+    }
+
+    /// Stopped by the final kill: any other stopped run was left, paused or was PvP
+    pub fn is_finished(&self) -> bool {
+        self.is_finished
+    }
+
     /// Ended by their final kill, in the order of the log
     pub fn finished(&self) -> &[FinishedRun] {
         &self.finished
@@ -114,6 +130,7 @@ impl RunTimer {
         self.paused = false;
         self.exited_at = None;
         self.began_at = None;
+        self.is_finished = false;
     }
 
     // ─── By the log ──────────────────────────────────────────────────────────
@@ -122,6 +139,7 @@ impl RunTimer {
         self.started_at.get_or_insert(at);
         self.began_at.get_or_insert(at);
         self.exited_at = None;
+        self.is_finished = false;
     }
 
     fn stop(&mut self, at: GameTime) {
@@ -264,6 +282,7 @@ impl RunTimer {
             }
             // Out in the open world the name stays: it still says whose run it was
             self.name = Some(name);
+            self.place = Some(instance);
             // A flashpoint paused by hand stays paused on re-entry; other visits run from zero
             if new == InstanceKind::Pvp || (new == InstanceKind::Flashpoint && !self.paused) {
                 self.reset();
@@ -286,6 +305,7 @@ impl RunTimer {
             return;
         }
         self.stop(ended_at);
+        self.is_finished = true;
         if let (Some((area_id, difficulty_id)), Some(started_at)) = (self.instance, self.began_at) {
             self.finished.push(FinishedRun {
                 area_id,

@@ -20,12 +20,14 @@ fn with_remaining(effect: &LiveEffect, end: EffectEnd, engine: &Engine) -> LiveE
 /// Its numbers change with every hit
 const FIGHT_EVERY: Duration = Duration::from_millis(500);
 
-/// A reader who counts on from the last message may be off by this much
+/// A reader who counts on from the last message may be off by this much, on their own clock
 const RUN_DRIFT_SECS: f32 = 1.5;
 
 /// Remembers what was sent, so the fight, timers and effects go out only when they change
 pub struct Feed {
     parts: Vec<Part>,
+    /// Of a replay
+    speed: f32,
     converter: SignalConverter,
     fight: Option<Option<LiveFight>>,
     fight_at: Option<Instant>,
@@ -37,9 +39,10 @@ pub struct Feed {
 }
 
 impl Feed {
-    pub fn new(parts: &[Part]) -> Self {
+    pub fn new(parts: &[Part], speed: f32) -> Self {
         Self {
             parts: parts.to_vec(),
+            speed,
             converter: SignalConverter::default(),
             fight: None,
             fight_at: None,
@@ -154,6 +157,11 @@ impl Feed {
             catching_up,
             fight: fight.as_ref().map(LiveFight::new),
             run: LiveRun::new(engine).filter(|_| has(Part::Fights)),
+            last_fight: engine
+                .fights()
+                .last()
+                .filter(|_| has(Part::Fights))
+                .map(|fight| FightReport::new(fight, None)),
             timers: timers.iter().map(|bar| live_timer(engine, bar)).collect(),
             effects: effects
                 .iter()
@@ -197,12 +205,15 @@ impl Feed {
             (Some((None, _)), None) => true,
             (Some((Some(sent), sent_at)), Some(now)) => {
                 let counted = match sent.running {
-                    true => at.saturating_duration_since(*sent_at).as_secs_f32(),
+                    true => at.saturating_duration_since(*sent_at).as_secs_f32() * self.speed,
                     false => 0.0,
                 };
-                sent.name == now.name
-                    && sent.running == now.running
-                    && (sent.elapsed_secs + counted - now.elapsed_secs).abs() < RUN_DRIFT_SECS
+                let as_sent = LiveRun {
+                    elapsed_secs: sent.elapsed_secs,
+                    ..now.clone()
+                };
+                let drift = (sent.elapsed_secs + counted - now.elapsed_secs).abs();
+                *sent == as_sent && drift < RUN_DRIFT_SECS * self.speed.max(1.0)
             }
             _ => false,
         };
