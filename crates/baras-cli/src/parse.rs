@@ -277,10 +277,10 @@ impl Job<'_> {
                 .map(|fight| FightReport::new(fight, parquet_file(fight.fight_id)))
                 .collect(),
             runs: engine
-                .run_timer()
-                .finished()
-                .iter()
-                .map(|run| RunReport::new(run, engine))
+                .now()
+                .into_iter()
+                .flat_map(|now| engine.run_timer().runs(now))
+                .map(|run| RunReport::new(&run, engine))
                 .collect(),
         }
     }

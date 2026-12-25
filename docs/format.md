@@ -266,7 +266,7 @@ print(fight["name"], [player["name"] for player in fight["players"]])
 | `area` | Where the log ends: `id`, `name`, `difficulty_id`, `difficulty`, `server` |
 | `unparsed_lines` | Lines the parser rejected, those over 4,096 bytes or with a name over 256 included. More than a handful means the game changed its log format |
 | `fights` | In log order |
-| `runs` | Operations and flashpoints up to the kill of the final boss, in log order: `area_id`, `name` (always English when there is a definition), `difficulty_id`, `difficulty`, `start`, `end`, `duration_ms`. An operation starts at its start region, else with the first boss pull, a flashpoint at the entry |
+| `runs` | Operations and flashpoints, in log order, each up to the kill of the final boss, or else to where the group left it or the log stops: `area_id`, `name` (always English when there is a definition), `difficulty_id`, `difficulty`, `start`, `end`, `duration_ms`. An operation starts at its start region, else with the first boss pull, a flashpoint at the entry |
 
 Each fight:
 
@@ -406,7 +406,7 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 | `problem` | `code`, `text`, `count`, see [trouble](#trouble-with-the-log) | When something is wrong with the log | |
 | `alive` | none | After 5 seconds without another message | |
 | `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights` |
-| `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `area_id`, `difficulty_id`, `start`, `running`, `finished` and `elapsed_secs` when sent: count on from there while `running` is `true`, see [the clock](#the-clock-of-a-run) | When it starts or stops, or is not where counting on would have it | `fights`, and `encounters` for operations |
+| `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `area_id`, `difficulty_id`, `start`, `running` and `elapsed_secs` when sent: count on from there while `running` is `true`, see [the clock](#the-clock-of-a-run) | When it starts or stops, or is not where counting on would have it | `fights`, and `encounters` for operations |
 | `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights` |
 | `timers` | `timers`: every [bar](#timers-effects-and-cues) on screen, soonest first | When a bar comes, goes, moves or changes state | `encounters` |
 | `effects` | `effects`: every [buff, debuff and cooldown](#timers-effects-and-cues) shown | When one comes, goes, is refreshed or changes stacks | `effects` |
@@ -459,10 +459,8 @@ again with each log, so `started` and `fight_id` together identify a fight.
 
 ### The clock of a run
 
-- `finished` is `true` once the final boss is dead. A run that stops without it was left, or was PvP. `runs` in
-  [summary.json](#summaryjson) only has finished ones.
-- Leaving an operation does not stop its clock at once: the raid may be back. After ten minutes outside it stops, and goes back to
-  the moment they left.
+- The clock stops at the kill of the final boss, or when the group leaves. Back in the same operation within ten minutes, it goes on
+  as if it had never stopped, with the time outside.
 - When the group resets the instance, the clock starts again, and the pulls from before are not part of the new run. The names of the
   fights count from 1 again too.
 - With `--speed 2` count on twice as fast.

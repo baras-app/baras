@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::FightReport;
-use baras_engine::{AreaView, Engine, FinishedRun, PlayerView};
+use baras_engine::{AreaView, Engine, PlayerView, Run};
 
 /// summary.json
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -21,7 +21,7 @@ pub struct LogReport {
     pub runs: Vec<RunReport>,
 }
 
-/// An operation or flashpoint up to its final kill
+/// An operation or flashpoint, up to its final kill or to where the group left it or the log stops
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunReport {
     pub area_id: i64,
@@ -35,7 +35,7 @@ pub struct RunReport {
 }
 
 impl RunReport {
-    pub fn new(run: &FinishedRun, engine: &Engine) -> Self {
+    pub fn new(run: &Run, engine: &Engine) -> Self {
         let mut areas = engine.areas_seen().iter();
         let area = areas.find(|a| a.area_id == run.area_id && a.difficulty_id == run.difficulty_id);
         Self {

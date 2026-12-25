@@ -30,6 +30,35 @@ fn a_run_goes_on_in_the_next_log_and_ends_at_the_exit_when_nobody_returns() {
     assert_eq!(timer.elapsed_ms(at(50)), 30 * 60_000);
 }
 
+/// Out in the open world, in for another try after a reset, and out for good
+#[test]
+fn every_run_is_kept_until_the_group_left_it() {
+    use InstanceKind::{OpenWorld, Operation};
+    let start = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
+    let at = |minutes| start + TimeDelta::minutes(minutes);
+    let area = crate::game_data::difficulty_id::VETERAN_8;
+    let go = |timer: &mut RunTimer, to, minute| {
+        let prev = std::mem::replace(&mut timer.kind, to);
+        let place = if to == Operation { (1, area) } else { (3, 0) };
+        timer.on_area_kind_changed(prev, place, "Op".into(), at(minute));
+    };
+    let mut timer = RunTimer::default();
+    go(&mut timer, Operation, 0);
+    timer.restart_from(at(1));
+    go(&mut timer, OpenWorld, 6);
+    assert_eq!(timer.left_at(), Some(at(6)));
+    go(&mut timer, Operation, 8);
+    assert_eq!(timer.left_at(), None);
+    timer.on_instance_reset(None, at(9));
+    timer.restart_from(at(10));
+    go(&mut timer, OpenWorld, 30);
+
+    let minutes = |timer: &RunTimer, now| timer.runs(now).map(|r| r.duration_ms / 60_000).collect::<Vec<_>>();
+    assert_eq!(minutes(&timer, at(35)), [5, 20]);
+    timer.tick(at(40));
+    assert_eq!(minutes(&timer, at(50)), [5, 20]);
+}
+
 #[test]
 fn a_pull_leaves_a_clock_started_or_stopped_by_hand_alone() {
     let start = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
@@ -74,8 +103,8 @@ fn real_runs() {
         engine
             .run(Log::open(log_path).unwrap().events().unwrap(), |_, _| {})
             .unwrap();
-        let run = engine.run_timer().finished().last().expect(log);
-        let off = run.duration_ms - (minutes * 60 + seconds) * 1000;
-        assert!(off.abs() < 1000, "{log}: {run:?}");
+        let runs: Vec<_> = engine.run_timer().runs(engine.now().unwrap()).collect();
+        let off = |run: &super::Run| run.duration_ms - (minutes * 60 + seconds) * 1000;
+        assert!(runs.iter().any(|run| off(run).abs() < 1000), "{log}: {runs:?}");
     }
 }

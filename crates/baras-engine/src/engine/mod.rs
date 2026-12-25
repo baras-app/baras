@@ -47,7 +47,7 @@ pub use event_context::EventContext;
 pub use fight::{EffectStacks, FightView, SeenPhase};
 pub use fights::fights_of;
 pub use pvp::PvpView;
-pub use run_timer::{FinishedRun, RunTimer};
+pub use run_timer::{Run, RunTimer};
 pub use session::{AreaView, PlayerView};
 pub use settings::Settings;
 pub use step::{ClosedFight, Opening, Step};

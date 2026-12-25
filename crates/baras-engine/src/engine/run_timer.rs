@@ -27,24 +27,24 @@ pub struct RunTimer {
     name: Option<String>,
     /// Area and difficulty `name` is of
     place: Option<(i64, i64)>,
-    /// Stopped by the final kill
-    is_finished: bool,
     kind: InstanceKind,
     /// Area and difficulty. Entering another one ends an operation's run and a pause
     instance: Option<(i64, i64)>,
     /// Outside the operation since then, with the clock still going
     exited_at: Option<GameTime>,
+    /// The last time the raid was outside and came back
+    last_exit: Option<GameTime>,
     /// The fight with the final boss, and where it is: a fight whose end only comes with a zone-out ends after the area
     /// changed. Only its kill stops the clock, never trash after a wipe.
     final_boss: Option<(u64, InstanceKind)>,
     /// When the clock left zero
     began_at: Option<GameTime>,
-    finished: Vec<FinishedRun>,
+    past: Vec<Run>,
 }
 
-/// An operation or flashpoint up to its final kill
+/// An operation or flashpoint, up to its final kill or to where the group left it
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct FinishedRun {
+pub struct Run {
     pub area_id: i64,
     pub difficulty_id: i64,
     /// From the definitions, else in the game's language
@@ -63,13 +63,13 @@ impl Default for RunTimer {
             paused: false,
             name: None,
             place: None,
-            is_finished: false,
             kind: InstanceKind::OpenWorld,
             instance: None,
             exited_at: None,
+            last_exit: None,
             final_boss: None,
             began_at: None,
-            finished: Vec::new(),
+            past: Vec::new(),
         }
     }
 }
@@ -99,14 +99,15 @@ impl RunTimer {
         self.place
     }
 
-    /// Stopped by the final kill: any other stopped run was left, paused or was PvP
-    pub fn is_finished(&self) -> bool {
-        self.is_finished
+    /// The clock still runs, but the group is outside since then. It stops there if they do not come back in time.
+    pub fn left_at(&self) -> Option<GameTime> {
+        self.exited_at
     }
 
-    /// Ended by their final kill, in the order of the log
-    pub fn finished(&self) -> &[FinishedRun] {
-        &self.finished
+    /// Of this log and in its order, with the one on the clock as it is at `now`. Not PvP: a match is a fight.
+    pub fn runs(&self, now: GameTime) -> impl Iterator<Item = Run> {
+        let open = self.is_running().then(|| self.run_until(self.exited_at.unwrap_or(now)));
+        self.past.iter().cloned().chain(open.flatten())
     }
 
     // ─── By hand ─────────────────────────────────────────────────────────────
@@ -129,8 +130,8 @@ impl RunTimer {
         self.kept_ms = 0;
         self.paused = false;
         self.exited_at = None;
+        self.last_exit = None;
         self.began_at = None;
-        self.is_finished = false;
     }
 
     // ─── By the log ──────────────────────────────────────────────────────────
@@ -139,13 +140,33 @@ impl RunTimer {
         self.started_at.get_or_insert(at);
         self.began_at.get_or_insert(at);
         self.exited_at = None;
-        self.is_finished = false;
     }
 
     fn stop(&mut self, at: GameTime) {
         self.kept_ms = self.elapsed_ms(at);
         self.started_at = None;
         self.exited_at = None;
+    }
+
+    fn run_until(&self, end: GameTime) -> Option<Run> {
+        let (area_id, difficulty_id) = self.place?;
+        let kind = instance_context(area_id, difficulty_id).0;
+        matches!(kind, InstanceKind::Operation | InstanceKind::Flashpoint).then_some(Run {
+            area_id,
+            difficulty_id,
+            name: self.name.clone().unwrap_or_default(),
+            started_at: self.began_at?,
+            ended_at: end,
+            duration_ms: self.elapsed_ms(end),
+        })
+    }
+
+    /// Unlike `stop` the run is over
+    fn end(&mut self, at: GameTime) {
+        if self.is_running() {
+            self.past.extend(self.run_until(at));
+        }
+        self.stop(at);
     }
 
     fn restart_from(&mut self, at: GameTime) {
@@ -159,7 +180,7 @@ impl RunTimer {
         if let Some(exited_at) = self.exited_at
             && now - exited_at >= EXIT_TIMEOUT
         {
-            self.stop(exited_at);
+            self.end(exited_at);
         }
     }
 
@@ -167,7 +188,7 @@ impl RunTimer {
     pub(super) fn caught_up(&mut self, last_line: GameTime, opened_at: GameTime) {
         self.tick(opened_at);
         if opened_at - last_line >= STALE_AFTER {
-            self.stop(last_line);
+            self.end(last_line);
         }
     }
 
@@ -175,7 +196,7 @@ impl RunTimer {
     pub(super) fn into_next_log(self) -> Self {
         Self {
             final_boss: None,
-            finished: Vec::new(),
+            past: Vec::new(),
             ..self
         }
     }
@@ -188,7 +209,7 @@ impl RunTimer {
                 self.kind = own.kind;
             }
             self.final_boss = own.final_boss;
-            self.finished = own.finished;
+            self.past = own.past;
         }
     }
 
@@ -258,10 +279,7 @@ impl RunTimer {
             Signal::OperationTimerStart { timestamp, .. } => self.restart_from(*timestamp),
             // The clock belongs to the abandoned instance
             Signal::InstanceReset { run_started, .. } if self.kind == InstanceKind::Operation && self.is_running() => {
-                self.reset();
-                if let Some(at) = run_started {
-                    self.run_from(*at);
-                }
+                self.on_instance_reset(*run_started, signal.timestamp());
             }
             _ => {}
         }
@@ -270,12 +288,19 @@ impl RunTimer {
     fn on_area_kind_changed(&mut self, prev: InstanceKind, instance: (i64, i64), name: String, at: GameTime) {
         let new = self.kind;
         let timed_visit = |kind| matches!(kind, InstanceKind::Flashpoint | InstanceKind::Pvp);
+        if prev == InstanceKind::Operation && self.is_running() {
+            self.exited_at.get_or_insert(at);
+        }
+        if timed_visit(prev) && !timed_visit(new) {
+            self.end(at);
+        }
         if new != InstanceKind::OpenWorld {
-            if new == InstanceKind::Operation {
-                if self.is_running() && self.instance.is_some_and(|i| i != instance) {
-                    self.stop(at);
-                }
-                self.exited_at = None;
+            // A run left behind ended at its exit
+            if self.is_running() && (new != InstanceKind::Operation || self.instance.is_some_and(|i| i != instance)) {
+                self.end(self.exited_at.unwrap_or(at));
+            }
+            if let Some(exited_at) = self.exited_at.take() {
+                self.last_exit = Some(exited_at);
             }
             if new != InstanceKind::Pvp && self.instance.replace(instance) != Some(instance) {
                 self.paused = false;
@@ -288,13 +313,16 @@ impl RunTimer {
                 self.reset();
             }
         }
-        if prev == InstanceKind::Operation && self.is_running() {
-            self.exited_at.get_or_insert(at);
-        }
-        if timed_visit(prev) && !timed_visit(new) {
-            self.stop(at);
-        }
         if timed_visit(new) && !self.paused {
+            self.run_from(at);
+        }
+    }
+
+    /// It shows only once the group is in the new instance
+    fn on_instance_reset(&mut self, run_started: Option<GameTime>, at: GameTime) {
+        self.end(self.last_exit.unwrap_or(at));
+        self.reset();
+        if let Some(at) = run_started {
             self.run_from(at);
         }
     }
@@ -304,18 +332,7 @@ impl RunTimer {
         if !matches!(kind, InstanceKind::Operation | InstanceKind::Flashpoint) || !self.is_running() {
             return;
         }
-        self.stop(ended_at);
-        self.is_finished = true;
-        if let (Some((area_id, difficulty_id)), Some(started_at)) = (self.instance, self.began_at) {
-            self.finished.push(FinishedRun {
-                area_id,
-                difficulty_id,
-                name: self.name.clone().unwrap_or_default(),
-                started_at,
-                ended_at,
-                duration_ms: self.kept_ms,
-            });
-        }
+        self.end(ended_at);
     }
 }
 
