@@ -5,7 +5,7 @@ use crate::encounter::roster::PlayerInfo;
 use crate::game_data::Discipline;
 use crate::intern::resolve;
 
-use super::EntityMetrics;
+use super::{EntityMetrics, PlayerMetrics};
 
 /// `now` is game time, the end of the fight while it is in progress: live, pass the time the overlay timer shows.
 pub(crate) fn calculate_entity_metrics(
@@ -71,60 +71,70 @@ pub(crate) fn calculate_entity_metrics(
                 (None, None, None)
             };
 
+            // This pull's own values; the registry covers a player whose batch came before the pull
+            let gear = enc
+                .roster
+                .gear
+                .get(id)
+                .copied()
+                .or_else(|| player_disciplines.get(id).map(|p| p.gear))
+                .unwrap_or_default();
+            let per_second = |total: i64| total * 1000 / duration_ms;
+            let healing = acc.healing_done + acc.shielding_given;
+            let healing_effective = acc.healing_effective + acc.shielding_given;
+
             Some(EntityMetrics {
-                entity_id: *id,
                 entity_type,
-                name: resolve(name),
-                pvp_faction: is_pvp
-                    .then(|| enc.pvp.factions.faction_of(*id, local_player_id))
-                    .flatten(),
-                discipline,
-                discipline_name,
-                class_name,
-                // This pull's own values; the registry covers a player whose batch came before the pull
-                gear: enc
-                    .roster
-                    .gear
-                    .get(id)
-                    .copied()
-                    .or_else(|| player_disciplines.get(id).map(|p| p.gear))
-                    .unwrap_or_default(),
-                total_damage: acc.damage_dealt,
-                total_damage_boss: acc.damge_dealt_boss,
-                total_damage_effective: acc.damage_dealt_effective,
-                dps: (acc.damage_dealt * 1000 / duration_ms) as i32,
-                edps: (acc.damage_dealt_effective * 1000 / duration_ms) as i32,
-                bossdps: (acc.damge_dealt_boss * 1000 / duration_ms) as i32,
-                damage_crit_pct,
-                crit_damage_pct: if acc.damage_dealt > 0 {
-                    (acc.damage_crit_total as f64 / acc.damage_dealt as f64 * 100.0) as f32
-                } else {
-                    0.0
+                numbers: PlayerMetrics {
+                    entity_id: *id,
+                    name: resolve(name).to_string(),
+                    discipline,
+                    discipline_name,
+                    class_name,
+                    class_icon: discipline.map(|d| d.icon_name().to_string()),
+                    role_icon: discipline.map(|d| d.role().icon_name().to_string()),
+                    item_rating: gear.item_rating,
+                    durability: gear.durability,
+                    dps: per_second(acc.damage_dealt),
+                    edps: per_second(acc.damage_dealt_effective),
+                    bossdps: per_second(acc.damage_dealt_boss),
+                    total_damage: acc.damage_dealt,
+                    total_damage_effective: acc.damage_dealt_effective,
+                    total_damage_boss: acc.damage_dealt_boss,
+                    damage_crit_pct,
+                    crit_damage_pct: if acc.damage_dealt > 0 {
+                        (acc.damage_crit_total as f64 / acc.damage_dealt as f64 * 100.0) as f32
+                    } else {
+                        0.0
+                    },
+                    hps: per_second(healing),
+                    ehps: per_second(healing_effective),
+                    total_healing: healing,
+                    total_healing_effective: healing_effective,
+                    heal_crit_pct,
+                    effective_heal_pct,
+                    tps: (acc.threat_generated * 1000.0 / duration_ms as f64) as i64,
+                    total_threat: acc.threat_generated as i64,
+                    dtps: per_second(acc.damage_received),
+                    edtps: per_second(acc.damage_received_effective),
+                    total_damage_taken: acc.damage_received,
+                    total_damage_taken_effective: acc.damage_received_effective,
+                    abs: per_second(acc.shielding_given),
+                    total_shielding: acc.shielding_given,
+                    htps: per_second(acc.healing_received),
+                    ehtps: per_second(acc.healing_received_effective),
+                    total_healing_received: acc.healing_received,
+                    total_healing_received_effective: acc.healing_received_effective,
+                    defense_pct,
+                    shield_pct,
+                    total_shield_absorbed: acc.shield_roll_absorbed,
+                    apm: (acc.actions as f32 * 60000.0 / duration_ms as f32),
+                    interrupt_casts: acc.interrupt_casts,
+                    pvp_faction: is_pvp
+                        .then(|| enc.pvp.factions.faction_of(*id, local_player_id))
+                        .flatten(),
                 },
-                total_healing: acc.healing_done + acc.shielding_given,
-                total_healing_effective: acc.healing_effective + acc.shielding_given,
-                hps: ((acc.healing_done + acc.shielding_given) * 1000 / duration_ms) as i32,
-                ehps: ((acc.healing_effective + acc.shielding_given) * 1000 / duration_ms) as i32,
-                heal_crit_pct,
-                effective_heal_pct,
-                abs: (acc.shielding_given * 1000 / duration_ms) as i32,
-                total_shielding: acc.shielding_given,
-                total_damage_taken: acc.damage_received,
-                total_damage_taken_effective: acc.damage_received_effective,
-                dtps: (acc.damage_received * 1000 / duration_ms) as i32,
-                edtps: (acc.damage_received_effective * 1000 / duration_ms) as i32,
-                htps: (acc.healing_received * 1000 / duration_ms) as i32,
-                ehtps: (acc.healing_received_effective * 1000 / duration_ms) as i32,
-                total_healing_received: acc.healing_received,
-                total_healing_received_effective: acc.healing_received_effective,
-                defense_pct,
-                shield_pct,
-                total_shield_absorbed: acc.shield_roll_absorbed,
                 taunt_count: acc.taunt_count,
-                apm: (acc.actions as f32 * 60000.0 / duration_ms as f32),
-                interrupt_casts: acc.interrupt_casts,
-                tps: (acc.threat_generated * 1000.0 / duration_ms as f64) as i32,
-                total_threat: acc.threat_generated as i64,
                 actions: acc.actions,
                 hits: acc.damage_hit_count,
                 crit_hits: acc.damage_crit_count,
@@ -139,6 +149,6 @@ pub(crate) fn calculate_entity_metrics(
         })
         .collect();
 
-    stats.sort_by_key(|x| (std::cmp::Reverse(x.dps), x.entity_id));
+    stats.sort_by_key(|x| (std::cmp::Reverse(x.numbers.dps), x.numbers.entity_id));
     Some(stats)
 }

@@ -416,10 +416,10 @@ pub(crate) fn finished_fight(
                 encounter
                     .roster
                     .players
-                    .get(&m.entity_id)
+                    .get(&m.numbers.entity_id)
                     .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
             })
-            .map(|m| m.to_player_metrics())
+            .map(|m| m.numbers)
             .collect();
 
     let duration_seconds = encounter.lifecycle.duration_seconds(end_time).unwrap_or(0);
