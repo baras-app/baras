@@ -3,8 +3,8 @@ use hashbrown::{HashMap, HashSet};
 
 use crate::fight::{Fight, FightState};
 use crate::game_data::{ContentType, effect_id, effect_type_id, lookup_boss};
-use crate::intern::IStr;
 use crate::log::{CombatEvent, Entity, EntityKind};
+use crate::name::Name;
 use baras_types::Position;
 
 use super::{NpcInfo, PlayerInfo, Roster};
@@ -62,7 +62,7 @@ impl Roster {
         &self.entity_positions
     }
 
-    pub fn get_entity_name(&self, id: i64) -> Option<IStr> {
+    pub fn get_entity_name(&self, id: i64) -> Option<Name> {
         self.players
             .get(&id)
             .map(|e| e.name)

@@ -4,8 +4,8 @@ impl EffectTracker {
     pub(super) fn handle_charges_changed(
         &mut self,
         effect_id: i64,
-        effect_name: IStr,
-        ability_name: IStr,
+        effect_name: Name,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -18,7 +18,7 @@ impl EffectTracker {
 
         let ctx = self.filter_ctx(encounter);
 
-        let effect_name_str = crate::intern::resolve(effect_name);
+        let effect_name_str = effect_name.as_str();
         let matching_defs: Vec<_> = self
             .definitions
             .find_matching(effect_id as u64, Some(effect_name_str))

@@ -15,8 +15,8 @@ use super::Engine;
 use crate::fight::roster::PlayerInfo;
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
-use crate::intern::intern;
 use crate::log::{CombatEvent, Effect, Entity, EntityKind};
+use crate::name::Name;
 
 /// Reconnecting takes minutes; past this the prefix may belong to another instance.
 const MAX_RESUME_GAP_SECS: i64 = 2 * 3600;
@@ -113,18 +113,18 @@ impl AreaResume {
         Some(Ok([
             line(Effect {
                 type_id: effect_type_id::AREAENTERED,
-                name: intern(&self.visit.area_name),
+                name: Name::new(&self.visit.area_name),
                 id: self.visit.area_id,
-                difficulty_name: intern(&self.visit.difficulty),
+                difficulty_name: Name::new(&self.visit.difficulty),
                 difficulty_id: self.visit.difficulty_id,
-                server: intern(&self.visit.server),
+                server: Name::new(&self.visit.server),
                 ..Default::default()
             }),
             line(Effect {
                 type_id: effect_type_id::DISCIPLINECHANGED,
-                name: intern(&self.player.class_name),
+                name: Name::new(&self.player.class_name),
                 id: self.player.class_id,
-                discipline_name: intern(&self.player.discipline_name),
+                discipline_name: Name::new(&self.player.discipline_name),
                 discipline_id: self.player.discipline_id,
                 ..Default::default()
             }),

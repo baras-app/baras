@@ -3,7 +3,6 @@ use chrono::NaiveDateTime;
 use crate::fight::Fight;
 use crate::fight::roster::PlayerInfo;
 use crate::game_data::Discipline;
-use crate::intern::resolve;
 
 use super::{EntityMetrics, PlayerMetrics};
 
@@ -87,7 +86,7 @@ pub(crate) fn calculate_entity_metrics(
                 kind: entity_type,
                 numbers: PlayerMetrics {
                     entity_id: *id,
-                    name: resolve(name).to_string(),
+                    name: name.to_string(),
                     discipline,
                     discipline_name,
                     class_name,

@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use baras_engine::log::EntityKind;
-use baras_engine::{Signal, resolve};
+use baras_engine::{Name, Signal};
 use baras_types::Discipline;
 
 /// One line of signals.ndjson
@@ -192,7 +192,7 @@ impl SignalConverter {
                 }
                 SignalRecord::LocalPlayer {
                     id: *entity_id,
-                    name: resolve(*name).to_string(),
+                    name: name.as_str().to_string(),
                 }
             }
             Signal::DisciplineChanged {
@@ -236,7 +236,7 @@ impl SignalConverter {
                 SignalRecord::BossHpChanged {
                     entity_id: entity.id,
                     npc_id: entity.npc_id,
-                    name: entity.name().to_string(),
+                    name: entity.name.as_str().to_string(),
                     percent,
                     hp: *current_hp,
                     max_hp: *max_hp,
@@ -267,7 +267,7 @@ impl SignalConverter {
             },
             Signal::EntityDeath { entity, killer_id, .. } => SignalRecord::EntityDeath {
                 entity_id: entity.id,
-                name: entity.name().to_string(),
+                name: entity.name.as_str().to_string(),
                 kind: entity.kind.into(),
                 npc_id: nonzero(entity.npc_id),
                 killer_id: nonzero(*killer_id),

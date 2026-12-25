@@ -4,9 +4,9 @@ impl EffectTracker {
     pub(super) fn handle_effect_applied(
         &mut self,
         effect_id: i64,
-        effect_name: IStr,
+        effect_name: Name,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -21,7 +21,7 @@ impl EffectTracker {
 
         let ctx = self.filter_ctx(encounter);
 
-        let effect_name_str = crate::intern::resolve(effect_name);
+        let effect_name_str = effect_name.as_str();
 
         let all_matches = self.definitions.find_matching(effect_id as u64, Some(effect_name_str));
 
@@ -157,8 +157,8 @@ impl EffectTracker {
     pub(super) fn handle_effect_removed(
         &mut self,
         effect_id: i64,
-        effect_name: IStr,
-        ability_name: IStr,
+        effect_name: Name,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -172,7 +172,7 @@ impl EffectTracker {
 
         let ctx = self.filter_ctx(encounter);
 
-        let effect_name_str = crate::intern::resolve(effect_name);
+        let effect_name_str = effect_name.as_str();
 
         let matching_defs: Vec<_> = self
             .definitions

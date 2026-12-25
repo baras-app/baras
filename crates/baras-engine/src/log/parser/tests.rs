@@ -1,5 +1,4 @@
 use super::*;
-use crate::intern::resolve;
 use chrono::NaiveDateTime;
 
 fn test_parser() -> LogParser {
@@ -16,7 +15,7 @@ fn test_parse_entity_npc() {
 
     let entity = result.unwrap();
 
-    assert_eq!(resolve(entity.name), "Dread Master Bestia");
+    assert_eq!(entity.name.as_str(), "Dread Master Bestia");
     assert_eq!(entity.npc_id, 3273941900591104);
     assert_eq!(entity.id, 5320000112163);
     assert_eq!(entity.kind, EntityKind::Npc);
@@ -38,7 +37,7 @@ fn test_parse_entity_player() {
 
     let entity = result.unwrap();
 
-    assert_eq!(resolve(entity.name), "Galen Ayder");
+    assert_eq!(entity.name.as_str(), "Galen Ayder");
     assert_eq!(entity.npc_id, 0);
     assert_eq!(entity.id, 690129185314118);
     assert_eq!(entity.kind, EntityKind::Player);
@@ -59,7 +58,7 @@ fn test_parse_entity_companion() {
     assert!(result.is_some());
 
     let entity = result.unwrap();
-    assert_eq!(resolve(entity.name), "Raina Temple");
+    assert_eq!(entity.name.as_str(), "Raina Temple");
     assert_eq!(entity.npc_id, 493328533553152);
     assert_eq!(entity.id, 87481369009487);
     assert_eq!(entity.kind, EntityKind::Companion);
@@ -145,7 +144,7 @@ fn test_parse_details_damage_basic() {
     let details = result.unwrap();
     assert_eq!(details.damage, 5765);
     assert_eq!(details.damage_effective, 5765);
-    assert_eq!(resolve(details.damage_type), "energy");
+    assert_eq!(details.damage_type.as_str(), "energy");
     assert_eq!(details.damage_type_id, 836045448940874);
     assert_eq!(details.threat, 5765.0);
     assert!(!details.is_crit);
@@ -173,7 +172,7 @@ fn test_parse_details_damage_with_effective() {
     let details = result.unwrap();
     assert_eq!(details.damage, 5000);
     assert_eq!(details.damage_effective, 3500);
-    assert_eq!(resolve(details.damage_type), "kinetic");
+    assert_eq!(details.damage_type.as_str(), "kinetic");
 }
 
 #[test]
@@ -184,7 +183,7 @@ fn test_parse_details_damage_with_absorbed() {
 
     let details = result.unwrap();
     assert_eq!(details.damage, 5000);
-    assert_eq!(resolve(details.damage_type), "kinetic");
+    assert_eq!(details.damage_type.as_str(), "kinetic");
     assert_eq!(details.damage_effective, 3000);
     assert_eq!(details.damage_absorbed, 2000);
 }
@@ -194,7 +193,7 @@ fn test_parse_details_absorbed_without_damage_type() {
     let input = "(61782 ~46336  (15445 absorbed {836045448945511})) <61782.0>";
     let details = LogParser::parse_details(input, effect_id::DAMAGE, effect_type_id::APPLYEFFECT).unwrap();
 
-    assert_eq!(resolve(details.damage_type), "");
+    assert_eq!(details.damage_type.as_str(), "");
     assert_eq!(details.damage_type_id, 0);
     assert_eq!(details.damage, 61782);
     assert_eq!(details.damage_effective, 46336);
@@ -209,7 +208,7 @@ fn test_parse_details_damage_miss() {
 
     let details = result.unwrap();
     assert_eq!(details.damage, 0);
-    assert_eq!(resolve(details.damage_type), "");
+    assert_eq!(details.damage_type.as_str(), "");
     assert_eq!(details.defense_type_id, defense_type::MISS);
 }
 
@@ -220,7 +219,7 @@ fn test_parse_dmage_shielded() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(resolve(details.damage_type), "energy");
+    assert_eq!(details.damage_type.as_str(), "energy");
     assert_eq!(details.damage_absorbed, 1150);
     assert_eq!(details.defense_type_id, defense_type::SHIELD);
     assert_eq!(details.damage_effective, 2583)
@@ -236,7 +235,7 @@ fn test_parse_damage_after_death() {
     let details = result.unwrap();
     assert_eq!(details.defense_type_id, 0);
     assert_eq!(details.damage_effective, 0);
-    assert_eq!(resolve(details.damage_type), "energy");
+    assert_eq!(details.damage_type.as_str(), "energy");
 }
 
 #[test]
@@ -247,7 +246,7 @@ fn test_parse_details_damage_reflect() {
 
     assert!(details.is_reflect);
     assert_eq!(details.damage_effective, 116010);
-    assert_eq!(resolve(details.damage_type), "kinetic");
+    assert_eq!(details.damage_type.as_str(), "kinetic");
 }
 
 #[test]
@@ -380,7 +379,7 @@ fn test_parse_bracketed_effect_name() {
     let line = "[23:35:51.353] [Pirate Cannoneer {3429844918468608}:1175000005252|(1361.20,187.92,356.51,30.49)|(0/403023)] [@Pretzel Man#690142277152030|(1356.93,198.26,356.49,-22.32)|(443782/443782)] [Concussive Round {3497868610502656}] [ApplyEffect {836045448945477}: Asleep [Any] {3497868610502926}]";
     let event = parser.parse_line(1, line).expect("bracketed effect name should parse");
     assert_eq!(event.effect.id, 3497868610502926);
-    assert_eq!(resolve(event.effect.name), "Asleep [Any]");
+    assert_eq!(event.effect.name.as_str(), "Asleep [Any]");
     assert_eq!(event.ability.id, 3497868610502656);
 }
 

@@ -11,7 +11,7 @@ use hashbrown::HashMap;
 
 use crate::dsl::CounterDefinition;
 use crate::game_data::Difficulty;
-use crate::intern::IStr;
+use crate::name::Name;
 
 pub use boss_shields::{activate_shield, check_shield_triggers};
 pub use conditions::evaluate_conditions;
@@ -32,7 +32,7 @@ pub struct MechanicsState {
     pub phases_seen: Vec<(String, f32)>,
     pub counters: HashMap<String, u32>,
     /// effect_id → (effect name, entity_id → stack_count), for `track_effect_stacks` counters
-    pub effect_stacks: HashMap<i64, (IStr, HashMap<i64, u8>)>,
+    pub effect_stacks: HashMap<i64, (Name, HashMap<i64, u8>)>,
     /// (npc_log_id, entity_name, shield_def_index) → (remaining, effective_total). The entity name keeps "Melee Add"
     /// slot 0 and "Ranged Add" slot 0 independent.
     pub boss_shields: HashMap<(i64, String, usize), (i64, i64)>,
@@ -114,7 +114,7 @@ impl MechanicsState {
 
     // ─── Effect stacks ──────────────────────────────────────────────────────
 
-    pub fn update_effect_stacks(&mut self, effect_id: i64, effect_name: IStr, entity_id: i64, stacks: u8) {
+    pub fn update_effect_stacks(&mut self, effect_id: i64, effect_name: Name, entity_id: i64, stacks: u8) {
         self.effect_stacks
             .entry(effect_id)
             .or_insert_with(|| (effect_name, HashMap::new()))

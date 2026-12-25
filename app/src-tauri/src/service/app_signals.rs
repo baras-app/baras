@@ -7,7 +7,7 @@ use crate::state::SharedState;
 use baras_core::config::ProfileContextTracker;
 use baras_engine::game_data::effect_id::CONVERSATION;
 use baras_engine::game_data::is_pvp_area;
-use baras_engine::{Engine, IStr, Signal, Step, resolve};
+use baras_engine::{Engine, Name, Signal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{Discipline, InstanceKind, OverlayType, ProfileContext};
 use chrono::NaiveDateTime;
@@ -104,8 +104,8 @@ impl AppSignals {
         out.push(Outgoing::Overlay(OverlayUpdate::CombatEnded));
     }
 
-    fn on_player_initialized(&mut self, entity_id: i64, name: IStr, out: &mut Vec<Outgoing>) {
-        self.profile_context.set_character(resolve(name));
+    fn on_player_initialized(&mut self, entity_id: i64, name: Name, out: &mut Vec<Outgoing>) {
+        self.profile_context.set_character(name.as_str());
         // Emitted only for the local player, before the paired DisciplineChanged. Adopting the ID here
         // corrects the stale seed restored from SharedState when a new log file belongs to another character.
         if self.local_player_id != Some(entity_id) {
@@ -244,7 +244,7 @@ impl AppSignals {
             } if self.shared.is_overlay_active(OverlayType::AbilityCast) && self.local_player_id == Some(source.id) => {
                 out.push(Outgoing::Overlay(OverlayUpdate::AbilityCast {
                     ability_id: *ability_id as u64,
-                    name: resolve(*ability_name).to_string(),
+                    name: ability_name.as_str().to_string(),
                 }));
             }
             _ => {}

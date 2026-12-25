@@ -1,5 +1,5 @@
-use crate::intern::{IStr, resolve};
 use crate::log::{Entity, EntityKind};
+use crate::name::Name;
 use chrono::NaiveDateTime;
 
 /// One side of what happened
@@ -10,14 +10,8 @@ pub struct Party {
     /// Of its kind; 0 for players
     pub npc_id: i64,
     pub kind: EntityKind,
-    pub(crate) name: IStr,
-}
-
-impl Party {
     /// In the game's language; empty for none
-    pub fn name(&self) -> &'static str {
-        resolve(self.name)
-    }
+    pub name: Name,
 }
 
 impl From<&Entity> for Party {
@@ -38,7 +32,7 @@ impl Party {
             id,
             npc_id: 0,
             kind: EntityKind::Player,
-            name: crate::intern::empty_istr(),
+            name: Name::default(),
         }
     }
 
@@ -52,7 +46,7 @@ impl Party {
 
     pub(crate) fn named(self, name: &str) -> Self {
         Self {
-            name: crate::intern::intern(name),
+            name: crate::name::Name::new(name),
             ..self
         }
     }
@@ -89,9 +83,9 @@ pub enum Signal {
     },
     EffectApplied {
         effect_id: i64,
-        effect_name: IStr,
+        effect_name: Name,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -99,19 +93,19 @@ pub enum Signal {
     },
     EffectRemoved {
         effect_id: i64,
-        effect_name: IStr,
+        effect_name: Name,
         /// May be blank
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
     },
     EffectChargesChanged {
         effect_id: i64,
-        effect_name: IStr,
+        effect_name: Name,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -127,7 +121,7 @@ pub enum Signal {
 
     AbilityActivated {
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -141,7 +135,7 @@ pub enum Signal {
     },
     DamageTaken {
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -153,7 +147,7 @@ pub enum Signal {
     },
     HealingDone {
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         is_crit: bool,
@@ -161,7 +155,7 @@ pub enum Signal {
     },
     ThreatModified {
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         threat: f32,
@@ -200,7 +194,7 @@ pub enum Signal {
     },
     PlayerInitialized {
         entity_id: i64,
-        name: IStr,
+        name: Name,
         timestamp: NaiveDateTime,
     },
 

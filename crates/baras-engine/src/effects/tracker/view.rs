@@ -2,18 +2,18 @@
 
 use super::*;
 use crate::game_time::GameTime;
-use crate::intern::resolve;
+use crate::name::Name;
 
 /// The name is looked up only when asked for: some overlays never need it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewEntity {
     pub id: i64,
-    name: IStr,
+    name: Name,
 }
 
 impl ViewEntity {
     pub fn name(self) -> &'static str {
-        resolve(self.name)
+        self.name.as_str()
     }
 }
 

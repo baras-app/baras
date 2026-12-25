@@ -7,8 +7,8 @@ use crate::cue::{Cue, CueQueue, CueSource, FiredAlert};
 use crate::dsl::seconds;
 use crate::fight::{Fight, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
-use crate::intern::IStr;
 use crate::log::EntityKind;
+use crate::name::Name;
 use crate::signal::{Party, Signal};
 
 use super::alacrity::AlacrityBuffTracker;
@@ -45,7 +45,7 @@ const SESSION_TIMEOUT: chrono::Duration = chrono::Duration::minutes(20);
 #[derive(Debug, Clone)]
 pub struct NewTargetInfo {
     pub entity_id: i64,
-    pub name: IStr,
+    pub name: Name,
 }
 
 #[derive(Debug)]

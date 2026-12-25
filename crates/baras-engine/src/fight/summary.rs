@@ -11,7 +11,6 @@ use super::metrics::PlayerMetrics;
 use super::{Fight, FightKind, PvpOutcome};
 use crate::dsl::ChallengeDefinition;
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 
 /// A window still open is cut off at `now`
 pub(super) fn challenge_summary(
@@ -25,7 +24,7 @@ pub(super) fn challenge_summary(
             .roster
             .players
             .get(&entity_id)
-            .map(|p| resolve(p.name).to_string())
+            .map(|p| p.name.to_string())
             .unwrap_or_else(|| format!("Player {}", entity_id))
     };
     let duration_secs = val.duration_secs.max(1.0);

@@ -2,7 +2,7 @@ use hashbrown::{HashMap, HashSet};
 use memchr::{memchr, memmem, memrchr};
 
 use crate::game_data::{effect_id, effect_type_id};
-use crate::intern::{IStr, intern};
+use crate::name::Name;
 
 const PLAYER: &[u8] = b"[@";
 /// `[HH:MM:SS.mmm] `
@@ -27,7 +27,7 @@ pub struct HiddenNames {
 
 #[derive(Debug, Clone, Copy)]
 struct Alias {
-    name: IStr,
+    name: Name,
     id: i64,
 }
 
@@ -52,7 +52,7 @@ impl HiddenNames {
                 (!kept.contains(&id)).then(|| {
                     count += 1;
                     Alias {
-                        name: intern(&format!("Player {count}")),
+                        name: Name::new(&format!("Player {count}")),
                         id: count,
                     }
                 })
@@ -61,13 +61,13 @@ impl HiddenNames {
         Self {
             aliases,
             unseen: Alias {
-                name: intern("Player"),
+                name: Name::new("Player"),
                 id: 0,
             },
         }
     }
 
-    pub(super) fn alias_of(&self, id: i64) -> Option<(IStr, i64)> {
+    pub(super) fn alias_of(&self, id: i64) -> Option<(Name, i64)> {
         self.alias(Some(id)).map(|alias| (alias.name, alias.id))
     }
 
@@ -85,7 +85,7 @@ impl HiddenNames {
                 continue;
             };
             out.extend_from_slice(&lines[copied..player.start]);
-            out.extend_from_slice(format!("{}#{}", crate::intern::resolve(alias.name), alias.id).as_bytes());
+            out.extend_from_slice(format!("{}#{}", alias.name.as_str(), alias.id).as_bytes());
             copied = player.end;
         }
         out.extend_from_slice(&lines[copied..]);
@@ -161,7 +161,6 @@ fn local_players(log: &[u8]) -> HashSet<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::intern::resolve;
     use crate::log::{EntityKind, LogParser};
 
     const LOG: &str = "\
@@ -184,7 +183,7 @@ mod tests {
                 let event = parser.parse_line(1, line).unwrap();
                 [event.source, event.target]
             })
-            .map(|e| (e.kind, resolve(e.name).to_string(), e.id))
+            .map(|e| (e.kind, e.name.as_str().to_string(), e.id))
             .collect()
     }
 

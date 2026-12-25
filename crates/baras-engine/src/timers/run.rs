@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 
 use super::audio::block_cue::BlockCue;
 use super::{ActiveTimer, TimerKey, TimerManager};
-use crate::intern::IStr;
+use crate::name::Name;
 
 /// The timers of one fight: gone as a whole when it ends or the next one begins
 #[derive(Debug, Default)]
@@ -17,7 +17,7 @@ pub(super) struct FightRun {
     pub last_fired: HashMap<TimerKey, NaiveDateTime>,
 
     /// In first-cast order (numbers them for `{n}`)
-    pub casters: Vec<(IStr, i64)>,
+    pub casters: Vec<(Name, i64)>,
 
     /// Combat-time triggers (CombatStart / TimeElapsed) already started this combat; prevents re-creation after
     /// cancellation.

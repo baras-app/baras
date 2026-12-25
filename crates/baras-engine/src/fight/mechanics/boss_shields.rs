@@ -1,7 +1,6 @@
 use crate::dsl::{ShieldDefinitionExt, Trigger};
 use crate::fight::Fight;
 use crate::fight::matching::trigger_eval::{FilterContext, check_signal_trigger};
-use crate::intern::resolve;
 use crate::log::EntityKind;
 use crate::session::Session;
 use crate::signal::Signal;
@@ -66,7 +65,7 @@ pub fn check_shield_triggers(signals: &[Signal], cache: &mut Session) {
                                     let matches = if !entity.ids.is_empty() {
                                         entity.ids.contains(&npc.npc_id)
                                     } else {
-                                        resolve(npc.name).eq_ignore_ascii_case(&entity.name)
+                                        npc.name.as_str().eq_ignore_ascii_case(&entity.name)
                                     };
                                     if matches {
                                         changes.push(ShieldChange::Activate(
@@ -162,7 +161,7 @@ fn shield_signal_matches(trigger: &Trigger, signal: &Signal, ctx: &FilterContext
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::intern::empty_istr;
+    use crate::name::Name;
     use crate::signal::Party;
 
     #[test]
@@ -173,9 +172,9 @@ mod tests {
         let ctx = FilterContext::of(&enc, None);
         let applied_to = |target_npc_id: i64| Signal::EffectApplied {
             effect_id: 7,
-            effect_name: empty_istr(),
+            effect_name: Name::default(),
             ability_id: 0,
-            ability_name: empty_istr(),
+            ability_name: Name::default(),
             source: Party::npc(1, 300),
             target: Party::npc(2, target_npc_id),
             timestamp: Default::default(),

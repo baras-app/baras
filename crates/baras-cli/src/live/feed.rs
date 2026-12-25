@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, SignalConverter};
 use baras_engine::timers::TimerBar;
-use baras_engine::{Cue, CueKind, Engine, Signal, Step, intern};
+use baras_engine::{Cue, CueKind, Engine, Name, Signal, Step};
 
 use super::Part;
 use super::messages::{EffectEnd, live_cue, live_timer, shown_effects, shown_timers};
@@ -50,7 +50,7 @@ impl Feed {
         if let Some(player) = engine.player().filter(|_| engine.player_confirmed()) {
             known.push(Signal::PlayerInitialized {
                 entity_id: player.id,
-                name: intern(player.name),
+                name: Name::new(player.name),
                 timestamp,
             });
         }

@@ -4,14 +4,14 @@ impl EffectTracker {
     pub(super) fn setup_pending_aoe_refresh(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source_id: i64,
         timestamp: NaiveDateTime,
         primary_target: i64,
     ) {
         if self
             .definitions
-            .is_aoe_refresh(ability_id as u64, crate::intern::resolve(ability_name))
+            .is_aoe_refresh(ability_id as u64, ability_name.as_str())
         {
             self.pending_aoe_refresh = Some(PendingAoeRefresh {
                 ability_id,
@@ -28,7 +28,7 @@ impl EffectTracker {
     pub(super) fn handle_damage_for_aoe_refresh(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         target_id: i64,
         timestamp: NaiveDateTime,
     ) {
@@ -84,14 +84,14 @@ impl EffectTracker {
     pub(super) fn refresh_aoe_immediate(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source_id: i64,
         target_id: i64,
         timestamp: NaiveDateTime,
     ) {
         let refreshable: Vec<_> = self
             .definitions
-            .find_refreshable_by(ability_id as u64, Some(crate::intern::resolve(ability_name)))
+            .find_refreshable_by(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
             .filter(|(_, def)| def.aoe_refresh_immediate)
             .map(|(id, def)| (id, def.refresh_scope, self.effective_duration(def, timestamp)))
@@ -114,10 +114,7 @@ impl EffectTracker {
 
         let refreshable_def_ids: Vec<_> = self
             .definitions
-            .find_refreshable_by(
-                collecting.ability_id as u64,
-                Some(crate::intern::resolve(collecting.ability_name)),
-            )
+            .find_refreshable_by(collecting.ability_id as u64, Some(collecting.ability_name.as_str()))
             .into_iter()
             .filter(|(_, def)| !def.aoe_refresh_immediate)
             .map(|(id, def)| {
@@ -144,7 +141,7 @@ impl EffectTracker {
     pub(super) fn handle_damage_for_dot_refresh(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         target_id: i64,
         timestamp: NaiveDateTime,
     ) {
@@ -178,7 +175,7 @@ impl EffectTracker {
         self.pending_dot_refresh = None;
 
         // `on_first_damage` defaults to DotTracker effects, but any display target can opt in.
-        let name = Some(crate::intern::resolve(ability_name));
+        let name = Some(ability_name.as_str());
         let refreshable_def_ids: Vec<_> = self
             .definitions
             .find_refreshable_by(ability_id as u64, name)

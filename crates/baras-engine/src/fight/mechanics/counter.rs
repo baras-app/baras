@@ -4,8 +4,8 @@ use chrono::NaiveDateTime;
 use crate::dsl::{CounterDefinition, Trigger};
 use crate::fight::Fight;
 use crate::fight::matching::EntityFilterMatching;
-use crate::intern::empty_istr;
 use crate::log::EntityKind;
+use crate::name::Name;
 use crate::session::Session;
 
 use crate::fight::matching::trigger_eval::{self, FilterContext};
@@ -154,7 +154,7 @@ pub fn check_effect_stack_counters(cache: &mut Session, signals: &[Signal], time
             } => (*effect_id, *effect_name, target.id, None),
             _ => continue,
         };
-        let name = crate::intern::resolve(effect_name);
+        let name = effect_name.as_str();
         let tracked = stack_counters
             .iter()
             .any(|(_, config)| config.effects.iter().any(|s| s.matches(effect_id as u64, Some(name))));
@@ -198,7 +198,7 @@ fn aggregate_effect_stacks(enc: &Fight, config: &EffectStackConfig, ctx: &Filter
         .effect_stacks
         .iter()
         .filter(|(effect_id, (name, _))| {
-            let name = crate::intern::resolve(*name);
+            let name = name.as_str();
             config.effects.iter().any(|s| s.matches(**effect_id as u64, Some(name)))
         })
         .flat_map(|(_, (_, entity_stacks))| entity_stacks.iter())
@@ -208,7 +208,7 @@ fn aggregate_effect_stacks(enc: &Fight, config: &EffectStackConfig, ctx: &Filter
             } else if let Some(n) = roster.npcs.get(&entity_id) {
                 (EntityKind::Npc, n.name, n.npc_id)
             } else {
-                (EntityKind::Npc, empty_istr(), 0)
+                (EntityKind::Npc, Name::default(), 0)
             };
             let holder = Party {
                 id: entity_id,
@@ -230,14 +230,14 @@ fn aggregate_effect_stacks(enc: &Fight, config: &EffectStackConfig, ctx: &Filter
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::intern::intern;
+    use crate::name::Name;
 
     #[test]
     fn effect_stacks_are_found_by_name() {
         let config: EffectStackConfig = toml::from_str("effects = [\"Test Stacks\"]").unwrap();
         let mut enc = Fight::new(0);
-        enc.mechanics.update_effect_stacks(7, intern("Test Stacks"), 1, 3);
-        enc.mechanics.update_effect_stacks(8, intern("Other"), 1, 9);
+        enc.mechanics.update_effect_stacks(7, Name::new("Test Stacks"), 1, 3);
+        enc.mechanics.update_effect_stacks(8, Name::new("Other"), 1, 9);
 
         assert_eq!(
             aggregate_effect_stacks(&enc, &config, &FilterContext::of(&enc, None)),

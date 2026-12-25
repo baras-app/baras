@@ -5,7 +5,7 @@ use super::{DefinitionSet, EffectTracker};
 use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
 use crate::game_time::GameTime;
-use crate::intern::empty_istr;
+use crate::name::Name;
 use crate::signal::{Party, Signal};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
 
@@ -82,9 +82,9 @@ fn make_tracker(defs: Vec<EffectDefinition>) -> EffectTracker {
 fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
     Signal::EffectApplied {
         effect_id,
-        effect_name: empty_istr(),
+        effect_name: Name::default(),
         ability_id: 0,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::player(2),
         timestamp,
@@ -95,7 +95,7 @@ fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Si
 fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
     Signal::AbilityActivated {
         ability_id,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::player(2),
         timestamp,
@@ -444,9 +444,9 @@ fn effect_applied_signal_with_source(
 ) -> Signal {
     Signal::EffectApplied {
         effect_id,
-        effect_name: empty_istr(),
+        effect_name: Name::default(),
         ability_id: 0,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -462,9 +462,9 @@ fn effect_removed_signal_with_source(
 ) -> Signal {
     Signal::EffectRemoved {
         effect_id,
-        effect_name: empty_istr(),
+        effect_name: Name::default(),
         ability_id: 0,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -479,7 +479,7 @@ fn ability_activated_signal_with_source(
 ) -> Signal {
     Signal::AbilityActivated {
         ability_id,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -495,9 +495,9 @@ fn charges_changed_signal(
 ) -> Signal {
     Signal::EffectChargesChanged {
         effect_id,
-        effect_name: empty_istr(),
+        effect_name: Name::default(),
         ability_id: 0,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
@@ -1739,7 +1739,7 @@ fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::Naiv
 fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
     Signal::DamageTaken {
         ability_id,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(source_id),
         target: Party::npc(target_id, 0),
         timestamp,

@@ -13,9 +13,9 @@ pub mod facts;
 pub mod fight;
 pub mod game_data;
 mod game_time;
-mod intern;
 pub mod live;
 pub mod log;
+mod name;
 mod patch;
 pub mod serde_defaults;
 mod session;
@@ -32,9 +32,9 @@ pub use engine::{
     fights_of,
 };
 pub use game_time::GameTime;
-pub use intern::{IStr, empty_istr, intern, resolve};
 pub use live::Live;
 pub use log::{CombatEvent, Log};
+pub use name::Name;
 pub use shown_path::{ShownPath, shown};
 pub use signal::{Party, Signal};
 

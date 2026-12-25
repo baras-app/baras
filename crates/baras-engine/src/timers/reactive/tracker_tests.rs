@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{AreaModels, Forecast, ReactiveTracker};
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
 use crate::fight::{Fight, FightState};
-use crate::intern::empty_istr;
+use crate::name::Name;
 use crate::signal::{Party, Signal};
 use crate::timers::manager_tests::boss_fight;
 use crate::timers::{TimerManager, TimerMode};
@@ -68,7 +68,7 @@ pub(super) fn encounter(id: u64, state: FightState, start: Option<NaiveDateTime>
 pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> Signal {
     Signal::AbilityActivated {
         ability_id: ability,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::npc(entity, NPC),
         target: Party::player(0),
         timestamp: at(secs),
@@ -224,9 +224,9 @@ fn no_dynamic_timers_means_no_tracker() {
 fn effect_on(entity: i64, effect: i64, secs: f64) -> Signal {
     Signal::EffectApplied {
         effect_id: effect,
-        effect_name: empty_istr(),
+        effect_name: Name::default(),
         ability_id: effect,
-        ability_name: empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::npc(entity, NPC),
         timestamp: at(secs),
@@ -303,7 +303,7 @@ fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_time
             timestamp, ability_id, ..
         } => Signal::AbilityActivated {
             ability_id,
-            ability_name: empty_istr(),
+            ability_name: Name::default(),
             source: Party::npc(8, 999), // another difficulty's id, missing from the model
             target: Party::player(0),
             timestamp,

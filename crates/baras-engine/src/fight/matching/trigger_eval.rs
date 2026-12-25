@@ -5,7 +5,6 @@ use hashbrown::HashMap;
 
 use crate::dsl::{EntityDefinition, Trigger, TriggerExt};
 use crate::fight::{Fight, PvpFactionMap};
-use crate::intern::resolve;
 use crate::signal::Signal;
 
 use super::source_target::{in_position, matches_source_target_filters};
@@ -79,7 +78,7 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
         ) => trigger.matches_boss_hp_below(
             ctx.entities,
             entity.npc_id,
-            entity.name(),
+            entity.name.as_str(),
             *old_hp_percent,
             *new_hp_percent,
         ),
@@ -94,17 +93,17 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
         ) => trigger.matches_boss_hp_above(
             ctx.entities,
             entity.npc_id,
-            entity.name(),
+            entity.name.as_str(),
             *old_hp_percent,
             *new_hp_percent,
         ),
         // The one NPC's position answers both source and target constraints
         (Trigger::NpcAppears { .. }, S::NpcFirstSeen { entity, .. }) => {
-            trigger.matches_npc_appears(ctx.entities, entity.npc_id, entity.name())
+            trigger.matches_npc_appears(ctx.entities, entity.npc_id, entity.name.as_str())
                 && in_position(trigger, ctx, entity.id, entity.id)
         }
         (Trigger::EntityDeath { .. }, S::EntityDeath { entity, .. }) => {
-            trigger.matches_entity_death(ctx.entities, entity.npc_id, entity.name())
+            trigger.matches_entity_death(ctx.entities, entity.npc_id, entity.name.as_str())
                 && in_position(trigger, ctx, entity.id, entity.id)
         }
 
@@ -135,21 +134,21 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
                 ability_name,
                 ..
             },
-        ) => trigger.matches_ability(*ability_id as u64, Some(resolve(*ability_name))),
+        ) => trigger.matches_ability(*ability_id as u64, Some(ability_name.as_str())),
         (
             Trigger::EffectApplied { .. },
             S::EffectApplied {
                 effect_id, effect_name, ..
             },
-        ) => trigger.matches_effect_applied(*effect_id as u64, Some(resolve(*effect_name))),
+        ) => trigger.matches_effect_applied(*effect_id as u64, Some(effect_name.as_str())),
         (
             Trigger::EffectRemoved { .. },
             S::EffectRemoved {
                 effect_id, effect_name, ..
             },
-        ) => trigger.matches_effect_removed(*effect_id as u64, Some(resolve(*effect_name))),
+        ) => trigger.matches_effect_removed(*effect_id as u64, Some(effect_name.as_str())),
         (Trigger::TargetSet { .. }, S::TargetChanged { source, .. }) => {
-            trigger.matches_target_set(ctx.entities, source.npc_id, Some(source.name()))
+            trigger.matches_target_set(ctx.entities, source.npc_id, Some(source.name.as_str()))
         }
         (
             Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. },
@@ -159,7 +158,7 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
                 defense_type_id,
                 ..
             },
-        ) => trigger.matches_damage_taken(*ability_id as u64, Some(resolve(*ability_name)), *defense_type_id),
+        ) => trigger.matches_damage_taken(*ability_id as u64, Some(ability_name.as_str()), *defense_type_id),
         (
             Trigger::HealingTaken { .. },
             S::HealingDone {
@@ -167,7 +166,7 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
                 ability_name,
                 ..
             },
-        ) => trigger.matches_healing_taken(*ability_id as u64, Some(resolve(*ability_name))),
+        ) => trigger.matches_healing_taken(*ability_id as u64, Some(ability_name.as_str())),
         (
             Trigger::ThreatModified { .. },
             S::ThreatModified {
@@ -176,7 +175,7 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
                 threat,
                 ..
             },
-        ) => trigger.matches_threat_modified(*ability_id as u64, Some(resolve(*ability_name)), *threat),
+        ) => trigger.matches_threat_modified(*ability_id as u64, Some(ability_name.as_str()), *threat),
 
         // Combat time, and what only effect modifiers know
         _ => false,
@@ -190,7 +189,7 @@ fn signal_fires(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::intern::empty_istr;
+    use crate::name::Name;
     use crate::signal::Party;
 
     fn fires(trigger: &str, signal: Signal) -> bool {
@@ -204,9 +203,9 @@ mod tests {
         let removed = |id: u64| {
             let signal = Signal::EffectRemoved {
                 effect_id: 7,
-                effect_name: empty_istr(),
+                effect_name: Name::default(),
                 ability_id: 8,
-                ability_name: empty_istr(),
+                ability_name: Name::default(),
                 source: Party::npc(1, 300),
                 target: Party::npc(1, 300),
                 timestamp: Default::default(),

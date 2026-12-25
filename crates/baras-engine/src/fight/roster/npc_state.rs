@@ -4,8 +4,8 @@ use crate::dsl::HpMarker;
 use crate::fight::{Fight, mechanics};
 use crate::game_data::{Discipline, Unknown, difficulty_allows};
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 use crate::log::EntityKind;
+use crate::name::Name;
 use baras_types::Position;
 
 use super::{ActiveShield, NpcInfo, PlayerInfo};
@@ -81,7 +81,7 @@ pub(super) fn target<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>,
     let player = enc.roster.players.get(&id);
     (id != 0).then(|| Target {
         id,
-        name: enc.roster.get_entity_name(id).map(resolve),
+        name: enc.roster.get_entity_name(id).map(Name::as_str),
         is_player: player.is_some(),
         discipline: registry
             .get(&id)
@@ -97,7 +97,7 @@ fn state<'a>(enc: &'a Fight, registry: &'a HashMap<i64, PlayerInfo>, npc: &'a Np
     NpcState {
         entity_id: npc.id,
         npc_id: npc.npc_id,
-        name: resolve(npc.name),
+        name: npc.name.as_str(),
         is_companion: npc.kind == EntityKind::Companion,
         hp: npc.current_hp,
         max_hp: npc.max_hp,

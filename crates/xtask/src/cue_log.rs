@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use chrono::NaiveDateTime;
 
 use baras_engine::effects::NewTargetInfo;
-use baras_engine::{Cue, CueKind, resolve};
+use baras_engine::{Cue, CueKind};
 
 #[derive(Default)]
 pub struct CueLog {
@@ -18,7 +18,7 @@ impl CueLog {
     pub fn add(&mut self, at: NaiveDateTime, cues: Vec<Cue>, targets: Vec<NewTargetInfo>) {
         let mut heard: Vec<String> = targets
             .iter()
-            .map(|target| format!("target {} {}", target.entity_id, resolve(target.name)))
+            .map(|target| format!("target {} {}", target.entity_id, target.name.as_str()))
             .collect();
         let mut counting = HashSet::new();
         for cue in cues {

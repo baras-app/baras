@@ -4,7 +4,6 @@ use hashbrown::HashMap;
 use crate::fight::Fight;
 use crate::game_data::Discipline;
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 
 use super::npc_state::target;
 use super::{PlayerGear, PlayerInfo, Target};
@@ -52,7 +51,7 @@ pub(crate) fn player_states<'a>(
             };
             PlayerState {
                 id: p.id,
-                name: resolve(p.name),
+                name: p.name.as_str(),
                 discipline: known.or(Some(p)).and_then(|p| Discipline::from_guid(p.discipline_id)),
                 hp: p.current_hp,
                 max_hp: p.max_hp,

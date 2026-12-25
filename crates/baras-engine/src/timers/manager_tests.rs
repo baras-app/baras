@@ -8,6 +8,7 @@ use crate::dsl::{
     EntitySelector, LoadedBoss,
 };
 use crate::fight::Fight;
+use crate::name::Name;
 use crate::signal::{Party, Signal};
 
 fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> BossTimerDefinition {
@@ -114,7 +115,7 @@ fn test_ability_cast_triggers_timer() {
 
     let signal = Signal::AbilityActivated {
         ability_id: 3302391763959808,
-        ability_name: crate::intern::empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(12345),
         target: Party::player(0),
         timestamp: now(),
@@ -145,9 +146,9 @@ fn test_effect_applied_triggers_timer() {
 
     let signal = Signal::EffectApplied {
         effect_id: 999999,
-        effect_name: crate::intern::empty_istr(),
+        effect_name: Name::default(),
         ability_id: 0,
-        ability_name: crate::intern::empty_istr(),
+        ability_name: Name::default(),
         source: Party::npc(1, 12345),
         target: Party::player(2),
         timestamp: now(),
@@ -259,8 +260,8 @@ fn test_ability_cast_position_constraint_live_path() {
     // read_line, then dispatch with current_fight()
     use crate::dsl::triggers::{PositionAxis, PositionConstraint, PositionEntity, PositionOp};
     use crate::game_data::{effect_id, effect_type_id};
-    use crate::intern::intern;
     use crate::log::{Ability, CombatEvent, Effect, Entity, EntityKind};
+    use crate::name::Name;
     use crate::session::{Session, read_line};
     use baras_types::Position;
 
@@ -285,7 +286,7 @@ fn test_ability_cast_position_constraint_live_path() {
     let mut cache = Session::new();
 
     let caster = Entity {
-        name: intern("Player One"),
+        name: Name::new("Player One"),
         id: 42,
         kind: EntityKind::Player,
         health: (100, 100),
@@ -303,7 +304,7 @@ fn test_ability_cast_position_constraint_live_path() {
         source: caster.clone(),
         target: caster,
         ability: Ability {
-            name: intern("Dark Ward"),
+            name: Name::new("Dark Ward"),
             id: 970702276980736,
         },
         effect: Effect {
@@ -415,7 +416,7 @@ fn test_anyof_condition_triggers_on_either() {
 
     let signal1 = Signal::AbilityActivated {
         ability_id: 111,
-        ability_name: crate::intern::empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::player(0),
         timestamp: now(),
@@ -436,7 +437,7 @@ fn test_anyof_condition_triggers_on_either() {
 
     let signal2 = Signal::AbilityActivated {
         ability_id: 222,
-        ability_name: crate::intern::empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::player(0),
         timestamp: now(),
@@ -530,7 +531,7 @@ fn test_cancel_on_timer() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 444,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: start + chrono::Duration::milliseconds(1000),
@@ -565,7 +566,7 @@ fn test_wrong_ability_does_not_trigger() {
 
     let signal = Signal::AbilityActivated {
         ability_id: 99999,
-        ability_name: crate::intern::empty_istr(),
+        ability_name: Name::default(),
         source: Party::player(1),
         target: Party::player(0),
         timestamp: now(),
@@ -647,7 +648,7 @@ fn test_timer_expires_triggers_chain() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 999999,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: after_expiry,
@@ -685,7 +686,7 @@ fn test_timer_expires_without_chain() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 999999,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: after_expiry,
@@ -879,7 +880,7 @@ fn test_any_phase_change_cancel_trigger() {
             source: Party::npc(1, 100).named("Boss"),
             target: Party::player(2).named("Player"),
             ability_id: 12345,
-            ability_name: crate::intern::intern("Big Attack"),
+            ability_name: crate::name::Name::new("Big Attack"),
             timestamp: now(),
         },
         &idle(),
@@ -1046,7 +1047,7 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: t1,
@@ -1062,7 +1063,7 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: t2,
@@ -1078,7 +1079,7 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: t3,
@@ -1137,7 +1138,7 @@ fn test_cancel_on_timer_with_chain() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: after_expiry,
@@ -1179,7 +1180,7 @@ fn test_timer_refresh_resets_expiration() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: start_time,
@@ -1195,7 +1196,7 @@ fn test_timer_refresh_resets_expiration() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: t1,
@@ -1239,7 +1240,7 @@ fn test_timer_no_refresh_when_disabled() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: start_time,
@@ -1253,7 +1254,7 @@ fn test_timer_no_refresh_when_disabled() {
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
             timestamp: t1,
@@ -1271,12 +1272,12 @@ fn test_timer_no_refresh_when_disabled() {
 /// `source = { selector = [0] }` must fire on environmental damage (empty `[]` source), like victory triggers.
 #[test]
 fn test_damage_taken_empty_source_selector_zero() {
-    use crate::intern::IStr;
     use crate::log::Entity;
+    use crate::name::Name;
 
     let make_signal = || Signal::DamageTaken {
         ability_id: 4137075708264448,
-        ability_name: IStr::default(),
+        ability_name: Name::default(),
         source: Party::from(&Entity::default()),
         target: Party::player(12345),
         timestamp: now(),
@@ -1458,7 +1459,7 @@ fn a_branch_of_any_of_keeps_its_filters() {
     let mut started_by = |ability_id, target_id| {
         let signal = Signal::DamageTaken {
             ability_id,
-            ability_name: crate::intern::empty_istr(),
+            ability_name: Name::default(),
             source: Party::npc(1, 77),
             target: Party::player(target_id),
             timestamp: now(),

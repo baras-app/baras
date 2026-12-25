@@ -56,7 +56,7 @@ impl EntityFilterMatching for EntityFilter {
             EntityFilter::NpcExceptBoss => is_npc && !ctx.boss_entity_ids.contains(&party.id),
 
             EntityFilter::Selector(selectors) => {
-                selectors.matches_with_roster(ctx.entities, party.npc_id, Some(party.name()))
+                selectors.matches_with_roster(ctx.entities, party.npc_id, Some(party.name.as_str()))
             }
 
             EntityFilter::Any => true,

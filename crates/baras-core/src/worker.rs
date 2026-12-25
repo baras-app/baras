@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use baras_engine::fight::PlayerInfo;
 use baras_engine::fight::summary::FinishedFight;
-use baras_engine::{AreaView, Checkpoint, Engine, GameTime, PlayerView, intern};
+use baras_engine::{AreaView, Checkpoint, Engine, GameTime, Name, PlayerView};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct WorkerPlayerInfo {
@@ -78,7 +78,7 @@ impl From<WorkerPlayerDiscipline> for PlayerInfo {
     fn from(player: WorkerPlayerDiscipline) -> Self {
         Self {
             id: player.entity_id,
-            name: intern(&player.name),
+            name: Name::new(&player.name),
             class_id: player.class_id,
             class_name: player.class_name,
             discipline_id: player.discipline_id,

@@ -175,7 +175,7 @@ impl EffectTracker {
                         def.is_damage_taken_trigger()
                             && def.trigger.matches_damage_taken(
                                 *ability_id as u64,
-                                Some(crate::intern::resolve(*ability_name)),
+                                Some(ability_name.as_str()),
                                 *defense_type_id,
                             )
                     },

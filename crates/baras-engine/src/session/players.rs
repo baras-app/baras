@@ -1,6 +1,5 @@
 use crate::fight::PlayerGear;
 use crate::game_data::{Discipline, effect_id, effect_type_id, narrow_disciplines, resolved_discipline};
-use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityKind};
 use crate::session::Session;
 use crate::signal::Signal;
@@ -52,10 +51,10 @@ pub fn update_primary_player(event: &CombatEvent, cache: &mut Session) {
         cache.player.id = event.source.id;
         cache.player_confirmed = true;
     }
-    cache.player.class_name = resolve(event.effect.name).to_string();
+    cache.player.class_name = event.effect.name.to_string();
     cache.player.class_id = event.effect.id;
     cache.player.discipline_id = event.effect.discipline_id;
-    cache.player.discipline_name = resolve(event.effect.discipline_name).to_string();
+    cache.player.discipline_name = event.effect.discipline_name.to_string();
 }
 
 pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {
@@ -67,9 +66,9 @@ pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {
     player.id = event.source.id;
     player.name = event.source.name;
     player.class_id = event.effect.id;
-    player.class_name = resolve(event.effect.name).to_string();
+    player.class_name = event.effect.name.to_string();
     player.discipline_id = event.effect.discipline_id;
-    player.discipline_name = resolve(event.effect.discipline_name).to_string();
+    player.discipline_name = event.effect.discipline_name.to_string();
     player.discipline_inferred = false;
     player.is_dead = false;
     player.death_time = None;

@@ -1,5 +1,4 @@
 use crate::fight::roster;
-use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityKind};
 use crate::session::Session;
 use crate::signal::Signal;
@@ -49,7 +48,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: 
                 old_hp,
                 new_hp,
                 entity.npc_id,
-                resolve(entity.name),
+                entity.name.as_str(),
                 event.timestamp,
             ));
         }

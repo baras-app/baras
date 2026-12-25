@@ -4,7 +4,6 @@ use chrono::NaiveDateTime;
 
 use super::{ActiveTimer, TimerDisplayTarget, TimerManager};
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {
@@ -95,7 +94,7 @@ impl ActiveTimer {
         };
         let window_secs = self.window_secs();
         let has_forecast = self.model || self.block != 0 || window_secs > 0.0;
-        let named = |name| Some(resolve(name)).filter(|n| !n.is_empty());
+        let named = |name: crate::name::Name| Some(name.as_str()).filter(|n| !n.is_empty());
         TimerBar {
             id: self.id().to_string(),
             instance: self.instance_id,

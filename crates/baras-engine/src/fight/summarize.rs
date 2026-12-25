@@ -9,7 +9,6 @@ use super::summary::{ChallengeSummary, FinishedFight, challenge_summary};
 use super::{Fight, FightKind, PvpOutcome};
 use crate::game_data::{BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind};
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 use crate::log::EntityKind;
 use crate::session::AreaInfo;
 
@@ -169,7 +168,7 @@ pub(crate) fn finished_fight(
             let name = encounter.roster.get_entity_name(id)?;
             Some(super::metrics::IncomingDamageRow {
                 entity_id: id,
-                name: resolve(name).to_string(),
+                name: name.to_string(),
                 rate: total / duration_seconds.max(1),
                 total,
             })
@@ -189,7 +188,7 @@ pub(crate) fn finished_fight(
     let mut npc_counts: HashMap<String, u32> = HashMap::new();
     for npc in encounter.roster.npcs.values() {
         if npc.kind != EntityKind::Companion {
-            *npc_counts.entry(resolve(npc.name).to_string()).or_insert(0) += 1;
+            *npc_counts.entry(npc.name.to_string()).or_insert(0) += 1;
         }
     }
     let mut npc_names: Vec<String> = npc_counts
@@ -232,7 +231,7 @@ pub(crate) fn finished_fight(
         let bosses: Vec<BossHpRecord> = boss_npcs
             .into_iter()
             .map(|n| BossHpRecord {
-                name: resolve(n.name).to_string(),
+                name: n.name.to_string(),
                 npc_id: n.npc_id,
                 lowest_pct: n.lowest_hp_pct,
                 lowest_at_secs: n.lowest_hp_at_secs,

@@ -2,15 +2,15 @@ use chrono::NaiveDateTime;
 
 use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
 use crate::fight::{Fight, FightState};
-use crate::intern::{IStr, resolve};
 use crate::log::EntityKind;
+use crate::name::Name;
 use crate::signal::{Party, Signal};
 
 use crate::fight::matching::{in_position, matches_source_target_filters};
 use crate::timers::{TimerManager, TimerTrigger, TriggerContext};
 
-fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> {
-    let named = |name| !resolve(name).is_empty();
+fn make_context(source_name: Name, target_name: Name) -> Option<TriggerContext> {
+    let named = |name: Name| !name.is_empty();
     (named(source_name) || named(target_name)).then_some(TriggerContext {
         source_name,
         target_name,
@@ -76,7 +76,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             ability_name,
             ..
         } => {
-            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            let (id, name) = (*ability_id as u64, ability_name.as_str());
             on_event(manager, encounter, K::AbilityCast, signal, now, |t| {
                 t.matches_ability(id, Some(name))
             });
@@ -84,7 +84,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
         Signal::EffectApplied {
             effect_id, effect_name, ..
         } => {
-            let (id, name) = (*effect_id as u64, resolve(*effect_name));
+            let (id, name) = (*effect_id as u64, effect_name.as_str());
             on_event(manager, encounter, K::EffectApplied, signal, now, |t| {
                 t.matches_effect_applied(id, Some(name))
             });
@@ -92,7 +92,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
         Signal::EffectRemoved {
             effect_id, effect_name, ..
         } => {
-            let (id, name) = (*effect_id as u64, resolve(*effect_name));
+            let (id, name) = (*effect_id as u64, effect_name.as_str());
             on_event(manager, encounter, K::EffectRemoved, signal, now, |t| {
                 t.matches_effect_removed(id, Some(name))
             });
@@ -103,7 +103,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             defense_type_id,
             ..
         } => {
-            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            let (id, name) = (*ability_id as u64, ability_name.as_str());
             on_event(manager, encounter, K::DamageTaken, signal, now, |t| {
                 t.matches_damage_taken(id, Some(name), *defense_type_id)
             });
@@ -113,7 +113,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             ability_name,
             ..
         } => {
-            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            let (id, name) = (*ability_id as u64, ability_name.as_str());
             on_event(manager, encounter, K::HealingTaken, signal, now, |t| {
                 t.matches_healing_taken(id, Some(name))
             });
@@ -124,7 +124,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             threat,
             ..
         } => {
-            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            let (id, name) = (*ability_id as u64, ability_name.as_str());
             on_event(manager, encounter, K::ThreatModified, signal, now, |t| {
                 t.matches_threat_modified(id, Some(name), *threat)
             });
@@ -134,7 +134,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             // The dying entity's position answers both source and target constraints
             let ctx = manager.filter_context(encounter);
             let matches = |t: &TimerTrigger| {
-                t.matches_entity_death(entities, entity.npc_id, entity.name())
+                t.matches_entity_death(entities, entity.npc_id, entity.name.as_str())
                     && in_position(t, &ctx, entity.id, entity.id)
             };
             for def in manager.active_definitions(K::EntityDeath, encounter, now, matches) {
@@ -148,7 +148,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             // The appearing NPC's position answers both source and target constraints
             let ctx = manager.filter_context(encounter);
             on_trigger(manager, encounter, K::NpcAppears, *timestamp, now, |t| {
-                t.matches_npc_appears(entities, entity.npc_id, entity.name())
+                t.matches_npc_appears(entities, entity.npc_id, entity.name.as_str())
                     && in_position(t, &ctx, entity.id, entity.id)
             });
         }
@@ -164,7 +164,7 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
                 ..*source
             };
             let matches = |t: &TimerTrigger| {
-                t.matches_target_set(entities, source.npc_id, Some(source.name()))
+                t.matches_target_set(entities, source.npc_id, Some(source.name.as_str()))
                     && matches_source_target_filters(t, &ctx, source, *target)
             };
             let names = make_context(source.name, target.name);
@@ -184,13 +184,25 @@ pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, s
             // A dead boss crosses no threshold
             if *new_hp_percent > 0.0 {
                 on_trigger(manager, encounter, K::BossHpBelow, *timestamp, now, |t| {
-                    t.matches_boss_hp_below(entities, entity.npc_id, entity.name(), *old_hp_percent, *new_hp_percent)
+                    t.matches_boss_hp_below(
+                        entities,
+                        entity.npc_id,
+                        entity.name.as_str(),
+                        *old_hp_percent,
+                        *new_hp_percent,
+                    )
                 });
             }
             // After a wipe the reset heals the boss
             if encounter.lifecycle.state == FightState::InCombat {
                 on_trigger(manager, encounter, K::BossHpAbove, *timestamp, now, |t| {
-                    t.matches_boss_hp_above(entities, entity.npc_id, entity.name(), *old_hp_percent, *new_hp_percent)
+                    t.matches_boss_hp_above(
+                        entities,
+                        entity.npc_id,
+                        entity.name.as_str(),
+                        *old_hp_percent,
+                        *new_hp_percent,
+                    )
                 });
             }
         }

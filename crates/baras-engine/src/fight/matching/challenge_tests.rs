@@ -57,13 +57,12 @@ fn parsely_key_round_trips() {
 }
 
 fn entity_to_info(entity: &crate::log::Entity, local_player_id: i64) -> EntityInfo {
-    use crate::intern::resolve;
     use crate::log::EntityKind;
 
     match entity.kind {
         EntityKind::Player => EntityInfo {
             entity_id: entity.id,
-            name: resolve(entity.name),
+            name: entity.name.as_str(),
             is_player: true,
             is_local_player: entity.id == local_player_id,
             is_current_target: false,
@@ -71,7 +70,7 @@ fn entity_to_info(entity: &crate::log::Entity, local_player_id: i64) -> EntityIn
         },
         EntityKind::Npc | EntityKind::Companion => EntityInfo {
             entity_id: entity.id,
-            name: resolve(entity.name),
+            name: entity.name.as_str(),
             is_player: false,
             is_local_player: false,
             is_current_target: false,

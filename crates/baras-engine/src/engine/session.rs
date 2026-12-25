@@ -6,7 +6,7 @@ use crate::fight::roster::PlayerInfo;
 use crate::fight::{AbsorbShield, PlayerGear};
 use crate::game_data::{Difficulty, Discipline};
 use crate::game_time::GameTime;
-use crate::intern::resolve;
+use crate::name::Name;
 use crate::session::AreaInfo;
 
 /// A player as the whole log knows them. A fight has more: `FightView::player_states`
@@ -54,7 +54,7 @@ impl<'a> PlayerView<'a> {
     fn new(player: &'a PlayerInfo) -> Self {
         Self {
             id: player.id,
-            name: resolve(player.name),
+            name: player.name.as_str(),
             class_id: player.class_id,
             class_name: &player.class_name,
             discipline: Discipline::from_guid(player.discipline_id),
@@ -121,7 +121,7 @@ impl Engine {
             .rev()
             .find_map(|encounter| encounter.roster.get_entity_name(id))
             .or_else(|| self.cache.player_disciplines.get(&id).map(|player| player.name))
-            .map(resolve)
+            .map(Name::as_str)
     }
 
     /// On anybody, inside and outside of fights

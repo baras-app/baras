@@ -2,7 +2,6 @@ use baras_types::history::FightDeath;
 use chrono::NaiveDateTime;
 
 use crate::fight::{Fight, FightState};
-use crate::intern::resolve;
 use crate::log::EntityKind;
 
 use super::Roster;
@@ -117,7 +116,7 @@ pub(crate) fn death_list(enc: &Fight) -> Vec<FightDeath> {
                 .roster
                 .players
                 .get(&entity_id)
-                .map(|p| resolve(p.name).to_string())
+                .map(|p| p.name.to_string())
                 .unwrap_or_default(),
             secs,
             killer,

@@ -553,7 +553,7 @@ impl TimerManager {
     }
 
     /// 1-based, among same-named casters
-    fn caster_number(&mut self, name: crate::intern::IStr, id: i64) -> usize {
+    fn caster_number(&mut self, name: crate::name::Name, id: i64) -> usize {
         if !self.run.casters.contains(&(name, id)) {
             self.run.casters.push((name, id));
         }

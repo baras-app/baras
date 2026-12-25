@@ -1,7 +1,7 @@
 use super::*;
 use crate::game_data::{defense_type, effect_id, effect_type_id};
-use crate::intern::{IStr, empty_istr, intern};
 use crate::log::LogDate;
+use crate::name::Name;
 use baras_types::Position;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
@@ -41,8 +41,8 @@ fn named(name: &str, id: i64) -> &str {
 }
 
 /// None for a name too long to be the game's: every one read is kept until the process ends
-fn intern_name(name: &str) -> Option<IStr> {
-    (name.len() <= MAX_NAME_BYTES).then(|| intern(name))
+fn intern_name(name: &str) -> Option<Name> {
+    (name.len() <= MAX_NAME_BYTES).then(|| Name::new(name))
 }
 
 /// The time of day a raw line starts with
@@ -238,9 +238,9 @@ impl LogParser {
         let health = LogParser::parse_entity_health(health_segment)?;
         let (name, log_id) = match &self.hidden_names {
             Some(hidden) if entity_type == EntityKind::Player => {
-                hidden.alias_of(log_id).unwrap_or_else(|| (intern(name), log_id))
+                hidden.alias_of(log_id).unwrap_or_else(|| (Name::new(name), log_id))
             }
-            _ => (intern(name), log_id),
+            _ => (Name::new(name), log_id),
         };
 
         Some(Entity {
@@ -428,7 +428,7 @@ impl LogParser {
                 parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or("")),
             )
         } else {
-            (intern(""), 0)
+            (Name::new(""), 0)
         };
 
         let (discipline_name, discipline_id) = if type_id == effect_type_id::DISCIPLINECHANGED {
@@ -437,7 +437,7 @@ impl LogParser {
                 parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or("")),
             )
         } else {
-            (intern(""), 0)
+            (Name::new(""), 0)
         };
 
         Some(Effect {
@@ -449,7 +449,7 @@ impl LogParser {
             difficulty_id,
             discipline_name,
             discipline_id,
-            server: empty_istr(),
+            server: Name::default(),
         })
     }
 
@@ -577,10 +577,10 @@ impl LogParser {
             if matches!(damage_type_id, KINETIC | ENERGY | ELEMENTAL | INTERNAL) {
                 (intern_name(damage_type)?, damage_type_id)
             } else {
-                (intern(""), 0)
+                (Name::new(""), 0)
             }
         } else {
-            (intern(""), 0)
+            (Name::new(""), 0)
         };
 
         let damage_absorbed = if let Some(absorbed_pos) = memchr::memmem::find(inner_bytes, b"{836045448945511}") {

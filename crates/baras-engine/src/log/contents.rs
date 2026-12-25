@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 
 use super::{CombatEvent, EntityKind, LogDate, LogError, LogParser, MAX_LINE_BYTES, line_time, lines, without_ending};
 use crate::game_data::{effect_id, effect_type_id};
-use crate::intern::resolve;
 
 /// Raised when the same log gives other contents than before
 const VERSION: u32 = 1;
@@ -166,7 +165,7 @@ impl LogContents {
             self.player = LogOwner::of(event);
         }
         let area = &event.effect;
-        let server = resolve(area.server);
+        let server = area.server.as_str();
         if self.server.is_none() && !server.is_empty() {
             self.server = Some(server.to_owned());
         }
@@ -177,9 +176,9 @@ impl LogContents {
         if area.id != 0 && !is_known {
             self.areas.push(AreaSeen {
                 area_id: area.id,
-                area_name: resolve(area.name).to_owned(),
+                area_name: area.name.as_str().to_owned(),
                 difficulty_id: area.difficulty_id,
-                difficulty: resolve(area.difficulty_name).to_owned(),
+                difficulty: area.difficulty_name.as_str().to_owned(),
             });
         }
     }
@@ -191,7 +190,7 @@ impl LogOwner {
         let source = &event.source;
         (source.kind == EntityKind::Player && source.id != 0).then(|| Self {
             id: source.id,
-            name: resolve(source.name).to_owned(),
+            name: source.name.as_str().to_owned(),
         })
     }
 }

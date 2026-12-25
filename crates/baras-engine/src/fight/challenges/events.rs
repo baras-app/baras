@@ -5,7 +5,6 @@ use crate::fight::FightState;
 use crate::fight::lifecycle::within_grace_window;
 use crate::fight::matching::{ChallengeContext, EntityInfo};
 use crate::game_data::{effect_id, effect_type_id};
-use crate::intern::resolve;
 use crate::log::{CombatEvent, Entity, EntityKind};
 use crate::session::Session;
 
@@ -88,7 +87,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
                 };
                 let caster = EntityInfo {
                     entity_id: caster.id,
-                    name: resolve(caster.name),
+                    name: caster.name.as_str(),
                     is_player: true,
                     is_local_player: caster.id == local_player_id,
                     is_current_target: current_target_id == Some(caster.id),
@@ -149,7 +148,7 @@ fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Opti
     match entity.kind {
         EntityKind::Player => EntityInfo {
             entity_id: entity.id,
-            name: resolve(entity.name),
+            name: entity.name.as_str(),
             is_player: true,
             is_local_player: entity.id == local_player_id,
             is_current_target,
@@ -157,7 +156,7 @@ fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Opti
         },
         EntityKind::Npc | EntityKind::Companion => EntityInfo {
             entity_id: entity.id,
-            name: resolve(entity.name),
+            name: entity.name.as_str(),
             is_player: false,
             is_local_player: false,
             is_current_target,

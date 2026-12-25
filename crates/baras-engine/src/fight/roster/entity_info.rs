@@ -1,5 +1,5 @@
-use crate::intern::{IStr, empty_istr};
 use crate::log::EntityKind;
+use crate::name::Name;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
@@ -7,8 +7,7 @@ use super::PlayerGear;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayerInfo {
-    #[serde(with = "crate::intern::istr_text")]
-    pub name: IStr,
+    pub name: Name,
     pub id: i64,
     pub class_id: i64,
     pub class_name: String,
@@ -38,7 +37,7 @@ pub struct PlayerInfo {
 impl Default for PlayerInfo {
     fn default() -> Self {
         PlayerInfo {
-            name: empty_istr(),
+            name: Name::default(),
             id: 0,
             class_id: 0,
             class_name: String::new(),
@@ -62,7 +61,7 @@ impl Default for PlayerInfo {
 
 #[derive(Debug, Clone)]
 pub struct NpcInfo {
-    pub name: IStr,
+    pub name: Name,
     pub kind: EntityKind,
     pub id: i64,
     pub npc_id: i64,
@@ -84,7 +83,7 @@ pub struct NpcInfo {
 impl Default for NpcInfo {
     fn default() -> Self {
         NpcInfo {
-            name: empty_istr(),
+            name: Name::default(),
             kind: EntityKind::Npc,
             id: 0,
             npc_id: 0,

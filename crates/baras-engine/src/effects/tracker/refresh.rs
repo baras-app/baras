@@ -5,7 +5,7 @@ impl EffectTracker {
     pub(super) fn refresh_effects_by_action(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
@@ -32,7 +32,7 @@ impl EffectTracker {
 
         let is_player = target_entity_type == EntityKind::Player;
 
-        let action_name_str = crate::intern::resolve(ability_name);
+        let action_name_str = ability_name.as_str();
         let candidates = self
             .definitions
             .find_refreshable_by(ability_id as u64, Some(action_name_str));

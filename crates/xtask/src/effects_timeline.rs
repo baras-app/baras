@@ -13,7 +13,7 @@ use encoding_rs::WINDOWS_1252;
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::effects::DefinitionSet;
 use baras_engine::log::LogParser;
-use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope, resolve};
+use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope};
 use baras_types::EffectDefinition;
 
 use crate::isolated::{Error, definitions_root};
@@ -133,7 +133,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         countdowns_prev = countdowns;
 
         for target in engine.take_new_targets() {
-            lines_out.push(format!("REGISTER {} {}", resolve(target.name), target.entity_id));
+            lines_out.push(format!("REGISTER {} {}", target.name.as_str(), target.entity_id));
         }
 
         // ─── Effect state diff ──────────────────────────────────────────────
@@ -149,9 +149,9 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
                 format!(
                     "{} {}#{}>{}#{}",
                     e.definition_id,
-                    resolve(e.source_name),
+                    e.source_name.as_str(),
                     e.source_entity_id,
-                    resolve(e.target_name),
+                    e.target_name.as_str(),
                     e.target_entity_id
                 )
             };

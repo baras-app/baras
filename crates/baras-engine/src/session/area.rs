@@ -1,6 +1,5 @@
 use crate::fight::FightState;
 use crate::game_data::{Difficulty, effect_type_id, instance_context};
-use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityKind};
 use crate::session::Session;
 use crate::signal::Signal;
@@ -47,18 +46,18 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mu
 
     out.push(Signal::AreaEntered {
         area_id: event.effect.id,
-        area_name: resolve(event.effect.name).to_string(),
+        area_name: event.effect.name.to_string(),
         difficulty_id: event.effect.difficulty_id,
-        difficulty_name: resolve(event.effect.difficulty_name).to_string(),
+        difficulty_name: event.effect.difficulty_name.to_string(),
         timestamp: event.timestamp,
     });
 }
 
 pub fn update_area_from_event(event: &CombatEvent, cache: &mut Session) {
     let area_changed = event.effect.id != cache.current_area.area_id;
-    cache.current_area.area_name = resolve(event.effect.name).to_string();
+    cache.current_area.area_name = event.effect.name.to_string();
     cache.current_area.area_id = event.effect.id;
-    let server = resolve(event.effect.server);
+    let server = event.effect.server.as_str();
     if !server.is_empty() {
         cache.current_area.server = server.to_string();
     }
@@ -66,7 +65,7 @@ pub fn update_area_from_event(event: &CombatEvent, cache: &mut Session) {
     // same area
     if event.effect.difficulty_id != 0 {
         cache.current_area.difficulty_id = event.effect.difficulty_id;
-        cache.current_area.difficulty_name = resolve(event.effect.difficulty_name).to_string();
+        cache.current_area.difficulty_name = event.effect.difficulty_name.to_string();
     } else if area_changed {
         cache.current_area.difficulty_id = 0;
         cache.current_area.difficulty_name.clear();

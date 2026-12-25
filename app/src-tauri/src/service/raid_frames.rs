@@ -3,7 +3,7 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_engine::effects::NewTargetInfo;
 use baras_engine::effects::tracker::EffectView;
-use baras_engine::{Engine, GameTime, resolve};
+use baras_engine::{Engine, GameTime};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
 use baras_types::{Discipline, DisplayTarget, Role};
 use std::sync::Arc;
@@ -107,7 +107,7 @@ pub(super) fn register_targets(shared: &SharedState, targets: Vec<NewTargetInfo>
     // candidates for, and out-of-combat targets never reach the discipline roster.
     let mut roster = shared.ability_roster.locked();
     for target in targets {
-        let name = resolve(target.name).to_string();
+        let name = target.name.as_str().to_string();
         roster.observe_raw(target.entity_id, &name, (0, 0), at.naive());
         // A new player is the only thing that can settle a provisional slot, so
         // it is what schedules the match rather than a timer.

@@ -8,7 +8,7 @@ use chrono::NaiveDateTime;
 use super::log_names::LogNames;
 use super::{DefId, DisplayTarget, EffectDefinition, Lifecycle};
 use crate::cue::CueState;
-use crate::intern::IStr;
+use crate::name::Name;
 use baras_types::RefreshScope;
 
 #[derive(Debug, Clone)]
@@ -22,13 +22,13 @@ pub struct ActiveEffect {
 
     // ─── Entities ───────────────────────────────────────────────────────────
     pub source_entity_id: i64,
-    pub source_name: IStr,
+    pub source_name: Name,
     pub target_entity_id: i64,
-    pub target_name: IStr,
+    pub target_name: Name,
     /// Set when a cast is held by its caster: the id behind `target_name`
     pub(super) cast_target_id: Option<i64>,
-    pub ability_name: IStr,
-    pub effect_name: IStr,
+    pub ability_name: Name,
+    pub effect_name: Name,
 
     // ─── Timing (game time) ─────────────────────────────────────────────────
     pub applied_at: NaiveDateTime,

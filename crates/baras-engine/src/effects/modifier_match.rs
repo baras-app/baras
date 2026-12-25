@@ -5,7 +5,7 @@ use baras_types::{ChargeDirection, Trigger};
 use chrono::NaiveDateTime;
 
 use crate::dsl::{AbilitySelector, EffectSelector};
-use crate::intern::{IStr, resolve};
+use crate::name::Name;
 use crate::signal::Signal;
 
 /// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
@@ -50,11 +50,11 @@ fn hit_scale(
 ) -> Option<f32> {
     use Signal as S;
 
-    let any_ability = |abilities: &[AbilitySelector], id: i64, name: IStr| {
-        abilities.is_empty() || abilities.iter().any(|a| a.matches(id as u64, Some(resolve(name))))
+    let any_ability = |abilities: &[AbilitySelector], id: i64, name: Name| {
+        abilities.is_empty() || abilities.iter().any(|a| a.matches(id as u64, Some(name.as_str())))
     };
-    let one_effect = |effects: &[EffectSelector], id: i64, name: IStr| {
-        effects.iter().any(|e| e.matches(id as u64, Some(resolve(name))))
+    let one_effect = |effects: &[EffectSelector], id: i64, name: Name| {
+        effects.iter().any(|e| e.matches(id as u64, Some(name.as_str())))
     };
     let hit = match (trigger, signal) {
         (Trigger::ResourceSpent { per_amount }, S::ResourceSpent { source, amount, .. }) => {

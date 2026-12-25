@@ -11,7 +11,6 @@ use crate::fight::summarize::{boss_name, classify_encounter, phases_seen};
 use crate::fight::{Fight, FightKind, FightState, LiveChallenge, NpcHealth, NpcState, PlayerState};
 use crate::game_data::{BossInfo, Difficulty};
 use crate::game_time::GameTime;
-use crate::intern::resolve;
 use crate::log::EntityKind;
 use crate::session::Session;
 
@@ -230,7 +229,7 @@ impl<'a> FightView<'a> {
             .flat_map(|(&effect_id, (name, entities))| {
                 entities.iter().map(move |(&entity_id, &stacks)| EffectStacks {
                     effect_id,
-                    effect_name: resolve(*name),
+                    effect_name: name.as_str(),
                     entity_id,
                     stacks,
                 })
@@ -318,7 +317,7 @@ impl<'a> FightView<'a> {
             .filter_map(|(entity_id, rate, total)| {
                 Some(IncomingDamageRow {
                     entity_id,
-                    name: resolve(self.encounter.roster.get_entity_name(entity_id)?).to_string(),
+                    name: (self.encounter.roster.get_entity_name(entity_id)?).as_str().to_string(),
                     rate,
                     total,
                 })

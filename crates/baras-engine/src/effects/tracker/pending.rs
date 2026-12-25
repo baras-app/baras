@@ -1,6 +1,6 @@
 use chrono::NaiveDateTime;
 
-use crate::intern::IStr;
+use crate::name::Name;
 
 #[derive(Debug, Clone)]
 pub(super) struct PendingAoeRefresh {
@@ -24,7 +24,7 @@ pub(super) struct PendingDotRefresh {
 pub(super) struct AoeRefreshCollecting {
     pub ability_id: i64,
     /// Its name, for refresh abilities selected by name
-    pub ability_name: IStr,
+    pub ability_name: Name,
     pub source_id: i64,
     pub anchor_timestamp: NaiveDateTime,
     /// Within the ±10ms window

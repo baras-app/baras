@@ -1,16 +1,16 @@
-use crate::intern::{IStr, empty_istr};
+use crate::name::Name;
 use chrono::NaiveDateTime;
 
 #[derive(Debug, Clone)]
 pub struct Ability {
-    pub name: IStr,
+    pub name: Name,
     pub id: i64,
 }
 
 impl Default for Ability {
     fn default() -> Self {
         Self {
-            name: empty_istr(),
+            name: Name::default(),
             id: 0,
         }
     }
@@ -30,7 +30,7 @@ pub enum EntityKind {
 
 #[derive(Debug, Clone)]
 pub struct Entity {
-    pub name: IStr,
+    pub name: Name,
     /// Of this one player, companion or NPC
     pub id: i64,
     /// Of its kind, the same in every log; 0 for players
@@ -43,7 +43,7 @@ pub struct Entity {
 impl Default for Entity {
     fn default() -> Self {
         Self {
-            name: empty_istr(),
+            name: Name::default(),
             id: 0,
             npc_id: 0,
             kind: EntityKind::default(),
@@ -66,30 +66,30 @@ pub struct CombatEvent {
 
 #[derive(Debug, Clone)]
 pub struct Effect {
-    pub type_name: IStr,
+    pub type_name: Name,
     pub type_id: i64,
-    pub name: IStr,
+    pub name: Name,
     pub id: i64,
-    pub difficulty_name: IStr,
+    pub difficulty_name: Name,
     pub difficulty_id: i64,
-    pub discipline_name: IStr,
+    pub discipline_name: Name,
     pub discipline_id: i64,
     /// e.g. `he3000` (empty otherwise)
-    pub server: IStr,
+    pub server: Name,
 }
 
 impl Default for Effect {
     fn default() -> Self {
         Self {
-            type_name: empty_istr(),
+            type_name: Name::default(),
             type_id: 0,
-            name: empty_istr(),
+            name: Name::default(),
             id: 0,
-            difficulty_name: empty_istr(),
+            difficulty_name: Name::default(),
             difficulty_id: 0,
-            discipline_name: empty_istr(),
+            discipline_name: Name::default(),
             discipline_id: 0,
-            server: empty_istr(),
+            server: Name::default(),
         }
     }
 }
@@ -100,7 +100,7 @@ pub struct Details {
     pub is_crit: bool,
     pub is_reflect: bool,
     pub damage_effective: i32,
-    pub damage_type: IStr,
+    pub damage_type: Name,
     pub damage_type_id: i64,
     pub defense_type_id: i64,
     pub damage_absorbed: i32,
@@ -132,7 +132,7 @@ impl Default for Details {
             is_crit: false,
             is_reflect: false,
             damage_effective: 0,
-            damage_type: empty_istr(),
+            damage_type: Name::default(),
             damage_type_id: 0,
             defense_type_id: 0,
             damage_absorbed: 0,

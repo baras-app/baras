@@ -1,23 +1,23 @@
 use crate::dsl::Placeholders;
-use crate::intern::{IStr, resolve};
+use crate::name::Name;
 
 /// `{effect}` falls back to the ability's name when no effect was logged
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LogNames {
-    pub source: IStr,
-    pub target: IStr,
-    pub ability: IStr,
-    pub effect: IStr,
+    pub source: Name,
+    pub target: Name,
+    pub ability: Name,
+    pub effect: Name,
 }
 
 impl LogNames {
     pub fn format(self, text: &str, stacks: u8) -> String {
         Placeholders {
             n: None,
-            source: Some(resolve(self.source)),
-            target: Some(resolve(self.target)),
-            ability: Some(resolve(self.ability)),
-            effect: Some(resolve(self.effect)),
+            source: Some(self.source.as_str()),
+            target: Some(self.target.as_str()),
+            ability: Some(self.ability.as_str()),
+            effect: Some(self.effect.as_str()),
             stacks: Some(stacks),
         }
         .format(text)

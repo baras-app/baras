@@ -10,7 +10,7 @@ use arrow::record_batch::RecordBatch;
 
 use super::shield_column::ShieldColumn;
 use baras_engine::log::EntityKind;
-use baras_engine::{CombatEvent, EventContext, resolve};
+use baras_engine::{CombatEvent, EventContext};
 
 static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
     Arc::new(Schema::new(vec![
@@ -263,7 +263,7 @@ impl Columns {
         self.line_number.append_value(event.line_number);
 
         self.source_id.append_value(event.source.id);
-        self.source_name.append_value(resolve(event.source.name));
+        self.source_name.append_value(event.source.name.as_str());
         self.source_npc_id.append_value(event.source.npc_id);
         self.source_entity_type
             .append_value(entity_type_str(&event.source.kind));
@@ -276,7 +276,7 @@ impl Columns {
         self.source_facing.append_option(src_pos.map(|p| p.facing));
 
         self.target_id.append_value(event.target.id);
-        self.target_name.append_value(resolve(event.target.name));
+        self.target_name.append_value(event.target.name.as_str());
         self.target_npc_id.append_value(event.target.npc_id);
         self.target_entity_type
             .append_value(entity_type_str(&event.target.kind));
@@ -290,18 +290,18 @@ impl Columns {
         self.target_facing.append_option(tgt_pos.map(|p| p.facing));
 
         self.ability_id.append_value(event.ability.id);
-        self.ability_name.append_value(resolve(event.ability.name));
+        self.ability_name.append_value(event.ability.name.as_str());
 
         self.effect_id.append_value(event.effect.id);
-        self.effect_name.append_value(resolve(event.effect.name));
+        self.effect_name.append_value(event.effect.name.as_str());
         self.effect_type_id.append_value(event.effect.type_id);
-        self.effect_type_name.append_value(resolve(event.effect.type_name));
+        self.effect_type_name.append_value(event.effect.type_name.as_str());
 
         self.damage.append_value(event.details.damage);
         self.damage_effective.append_value(event.details.damage_effective);
         self.damage_absorbed.append_value(event.details.damage_absorbed);
         self.damage_type_id.append_value(event.details.damage_type_id);
-        self.damage_type.append_value(resolve(event.details.damage_type));
+        self.damage_type.append_value(event.details.damage_type.as_str());
         self.is_crit.append_value(event.details.is_crit);
         self.is_reflect.append_value(event.details.is_reflect);
         self.defense_type_id.append_value(event.details.defense_type_id);

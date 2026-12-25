@@ -4,13 +4,13 @@ impl EffectTracker {
     pub(super) fn handle_ability_cast(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
         encounter: &Fight,
     ) {
-        let ability_name_str = crate::intern::resolve(ability_name);
+        let ability_name_str = ability_name.as_str();
 
         let matching_defs: Vec<_> = self
             .definitions
@@ -113,14 +113,14 @@ impl EffectTracker {
     pub(super) fn handle_ability_event_trigger(
         &mut self,
         ability_id: i64,
-        ability_name: IStr,
+        ability_name: Name,
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
         encounter: &Fight,
         trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {
-        let ability_name_str = crate::intern::resolve(ability_name);
+        let ability_name_str = ability_name.as_str();
 
         let matching_defs: Vec<_> = self
             .definitions

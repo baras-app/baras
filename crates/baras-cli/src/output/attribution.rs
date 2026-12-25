@@ -74,7 +74,7 @@ impl OpenPull {
 mod tests {
     use super::*;
     use crate::output::signal::SignalRecord;
-    use baras_engine::intern;
+    use baras_engine::Name;
     use baras_engine::log::{Entity, EntityKind};
 
     fn at(sec: u32) -> NaiveDateTime {
@@ -86,7 +86,7 @@ mod tests {
     fn death(sec: u32) -> Signal {
         let player = Entity {
             id: sec as i64,
-            name: intern("Vexa"),
+            name: Name::new("Vexa"),
             kind: EntityKind::Player,
             ..Default::default()
         };
