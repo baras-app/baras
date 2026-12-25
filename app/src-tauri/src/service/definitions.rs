@@ -221,23 +221,7 @@ impl CombatService {
         }
     }
 
-    /// Pre-delta architecture
-    fn cleanup_old_effects_dir() {
-        let Some(old_dir) = baras_core::paths::definitions_dir().map(|p| p.join("effects")) else {
-            return;
-        };
-
-        if old_dir.is_dir() {
-            debug!(path = ?old_dir, "Removing old effects directory");
-            if let Err(e) = std::fs::remove_dir_all(&old_dir) {
-                error!(error = %e, path = ?old_dir, "Failed to remove old effects directory");
-            }
-        }
-    }
-
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
-        Self::cleanup_old_effects_dir();
-
         let bundled = load_bundled_effects(app_handle);
         let Some(path) = baras_core::paths::user_effects_file() else {
             return bundled;
