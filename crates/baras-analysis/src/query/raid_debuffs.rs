@@ -17,6 +17,8 @@ use baras_engine::game_data::{ATTACK_TYPES, RAID_DEBUFF_DISCIPLINES, RAID_DEBUFF
 
 #[derive(Default)]
 struct Row {
+    /// By first appearance
+    order: usize,
     is_boss: bool,
     present: Vec<(f32, f32)>,
     windows: HashMap<RaidDebuff, Vec<(f32, f32)>>,
@@ -32,12 +34,13 @@ impl FightQuery<'_> {
         // enemy instance → (its row's label, the part of the range it was fought in)
         let mut present: HashMap<i64, (String, f32, f32)> = HashMap::new();
         let mut rows: HashMap<String, Row> = HashMap::new();
-        for e in self.enemy_instances().await? {
+        for (order, e) in self.enemy_instances().await?.into_iter().enumerate() {
             let (from, to) = (e.first.max(start), e.last.min(end));
             if to <= from {
                 continue;
             }
             let row = rows.entry(e.label.clone()).or_default();
+            row.order = order;
             row.is_boss = e.is_boss;
             row.present.push((from, to));
             present.insert(e.id, (e.label, from, to));
@@ -138,6 +141,8 @@ impl FightQuery<'_> {
             }
         }
 
+        let mut rows: Vec<(String, Row)> = rows.into_iter().collect();
+        rows.sort_by_key(|(_, row)| row.order);
         let mut out: Vec<RaidDebuffTarget> = rows
             .into_iter()
             .map(|(name, mut row)| {
@@ -158,7 +163,12 @@ impl FightQuery<'_> {
                                 count: *count,
                             })
                             .collect();
-                        sources.sort_by(|a, b| b.count.cmp(&a.count).then(a.name.cmp(&b.name)));
+                        sources.sort_by(|a, b| {
+                            b.count
+                                .cmp(&a.count)
+                                .then_with(|| a.name.cmp(&b.name))
+                                .then(a.ability_id.cmp(&b.ability_id))
+                        });
                         Some(RaidDebuffCell {
                             debuff,
                             uptime_pct: (covered * 100.0 / present_secs.max(0.001)).min(100.0),

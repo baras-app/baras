@@ -43,7 +43,8 @@ impl FightQuery<'_> {
                  FROM events
                  WHERE {FROM_GROUP} AND combat_time_secs >= 0
                    AND effect_id NOT IN ({}, {}) AND effect_type_id != {REMOVE_EFFECT}
-                 GROUP BY target_id, target_name",
+                 GROUP BY target_id, target_name
+                 ORDER BY MIN(line_number)",
                 effect_id::TARGETSET,
                 effect_id::TARGETCLEARED,
             ))
@@ -75,7 +76,8 @@ impl FightQuery<'_> {
             }
         }
         let mut out: Vec<EnemyInstance> = by_id.into_values().filter(|e| e.1 > 0.0).map(|e| e.0).collect();
-        out.sort_by(|a, b| a.first.total_cmp(&b.first));
+        // Adds often appear at the same instant: the id keeps their numbers the same in every query
+        out.sort_by(|a, b| a.first.total_cmp(&b.first).then(a.id.cmp(&b.id)));
 
         let mut count: HashMap<String, u32> = HashMap::new();
         for e in &out {

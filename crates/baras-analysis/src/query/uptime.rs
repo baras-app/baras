@@ -108,7 +108,12 @@ impl FightQuery<'_> {
                 })
             })
             .collect();
-        out.sort_by(|a, b| b.uptime_pct.total_cmp(&a.uptime_pct));
+        out.sort_by(|a, b| {
+            b.uptime_pct
+                .total_cmp(&a.uptime_pct)
+                .then_with(|| a.effect_name.cmp(&b.effect_name))
+                .then_with(|| (a.effect_id, &a.target_name).cmp(&(b.effect_id, &b.target_name)))
+        });
         Ok(out)
     }
 }

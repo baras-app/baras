@@ -38,7 +38,11 @@ impl FightQuery<'_> {
             }
         }
         let mut out: Vec<DeathRecapDefensive> = used.into_values().collect();
-        out.sort_by(|a, b| b.last_used_secs.total_cmp(&a.last_used_secs));
+        out.sort_by(|a, b| {
+            b.last_used_secs
+                .total_cmp(&a.last_used_secs)
+                .then(a.ability_id.cmp(&b.ability_id))
+        });
         Ok(out)
     }
 }

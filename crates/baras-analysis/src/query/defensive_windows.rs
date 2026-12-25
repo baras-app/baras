@@ -159,7 +159,13 @@ impl FightQuery<'_> {
                         counts,
                     })
                     .collect();
-                abilities.sort_by(|a, b| b.counts.damage.total_cmp(&a.counts.damage));
+                abilities.sort_by(|a, b| {
+                    b.counts
+                        .damage
+                        .total_cmp(&a.counts.damage)
+                        .then_with(|| a.ability_name.cmp(&b.ability_name))
+                        .then(a.ability_id.cmp(&b.ability_id))
+                });
                 DefensiveBucket {
                     effect_ids: (0..defensives.len())
                         .filter(|i| mask & (1 << i) != 0)
@@ -248,7 +254,12 @@ fn bucketize(windows: &[Vec<(f32, f32)>], events: &mut [Incoming], start: f32, e
         .into_iter()
         .filter(|(m, acc)| *m == 0 || acc.secs > 0.0 || acc.total.attempts > 0)
         .collect();
-    out.sort_by(|a, b| (a.0 != 0).cmp(&(b.0 != 0)).then(b.1.secs.total_cmp(&a.1.secs)));
+    out.sort_by(|a, b| {
+        (a.0 != 0)
+            .cmp(&(b.0 != 0))
+            .then(b.1.secs.total_cmp(&a.1.secs))
+            .then(a.0.cmp(&b.0))
+    });
     out
 }
 

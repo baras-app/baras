@@ -90,7 +90,8 @@ fn press<'a>(
     &mut presses[i]
 }
 
-fn rows(lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -> Vec<AggroRow> {
+fn rows(mut lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -> Vec<AggroRow> {
+    lanes.sort_by_key(|(id, _)| *id);
     let mut out: Vec<AggroRow> = lanes
         .into_iter()
         .filter(|(_, lane)| !lane.segments.is_empty())

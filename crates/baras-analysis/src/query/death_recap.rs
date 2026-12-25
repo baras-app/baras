@@ -577,12 +577,12 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
     downsample(&mut hp_timeline);
 
     let mut damage_rows: Vec<_> = damage_map.into_values().collect();
-    damage_rows.sort_by_key(|x| std::cmp::Reverse(x.total));
+    damage_rows.sort_by_key(|x| (std::cmp::Reverse(x.total), x.source_id));
     for src in &mut damage_rows {
         src.abilities.sort_by_key(|x| std::cmp::Reverse(x.total));
     }
     let mut healing_rows: Vec<_> = heal_map.into_values().collect();
-    healing_rows.sort_by_key(|x| std::cmp::Reverse(x.effective));
+    healing_rows.sort_by_key(|x| (std::cmp::Reverse(x.effective), x.source_id));
     for src in &mut healing_rows {
         src.abilities.sort_by_key(|x| std::cmp::Reverse(x.effective));
     }
