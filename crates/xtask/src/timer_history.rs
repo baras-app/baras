@@ -35,7 +35,11 @@ fn files_at(rev: &str) -> Result<Vec<String>, Error> {
         .map(str::to_string)
         .collect();
     if files.is_empty() {
-        return Err(format!("{rev} has no definitions in {}: did they move?", DEFINITION_DIRS.join(" or ")).into());
+        return Err(format!(
+            "{rev} has no definitions in {}: did they move?",
+            DEFINITION_DIRS.join(" or ")
+        )
+        .into());
     }
     Ok(files)
 }
