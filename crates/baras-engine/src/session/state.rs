@@ -15,9 +15,9 @@ use hashbrown::{HashMap, HashSet as HashbrownSet};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-#[path = "session_state.rs"]
-mod session_state;
-pub(crate) use session_state::SessionState;
+#[path = "saved.rs"]
+mod saved;
+pub(crate) use saved::SessionState;
 
 #[derive(Debug, Clone)]
 pub struct SessionCache {
@@ -565,5 +565,5 @@ fn from_iso(time: &str) -> Option<NaiveDateTime> {
 }
 
 #[cfg(test)]
-#[path = "cache_tests.rs"]
+#[path = "state_tests.rs"]
 mod tests;

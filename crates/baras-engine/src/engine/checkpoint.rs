@@ -6,7 +6,7 @@ use super::{Engine, Opening};
 use crate::encounter::summary::FinishedFight;
 use crate::log::Position;
 use crate::session::SessionCache;
-use crate::session::cache::SessionState;
+use crate::session::state::SessionState;
 
 /// An engine right after a pull ended, and the line it goes on from. The next pull is not in it: its timers, effects and
 /// challenges come from reading its lines.
