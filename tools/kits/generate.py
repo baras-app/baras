@@ -1,0 +1,212 @@
+"""Talent trees and draft effects of one class pair. See README.md."""
+
+import argparse
+import json
+import re
+import sys
+import tomllib
+from collections import defaultdict
+from pathlib import Path
+
+from gamedata import DISC_MIRROR, PAIRS, GameData, is_passive, num
+
+DEFINITIONS = Path(__file__).resolve().parents[2] / "definitions"
+MIN_COOLDOWN = 9.0
+SKIP_KINDS = {"cc", "snare", "root", "other"}
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+
+
+# ─── TOML ──────────────────────────────────────────────────────────────────
+
+def value(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, float):
+        return repr(round(v, 3))
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{k} = {value(x)}" for k, x in v.items()) + " }"
+    if isinstance(v, list):
+        if isinstance(v[0], dict) and "adjust_duration_secs" in v[0]:
+            return "[\n" + "".join(f"  {value(x)},\n" for x in v) + "]"
+        return "[" + ", ".join(value(x) for x in v) + "]"
+    return str(v)
+
+
+def table(header: str, entry: dict, notes: list[str] = ()) -> str:
+    lines = [*(f"# {n}" for n in notes), header]
+    return "\n".join(lines + [f"{k} = {value(v)}" for k, v in entry.items() if v not in (None, [])]) + "\n"
+
+
+# ─── Talents ───────────────────────────────────────────────────────────────
+
+def talent_ids(gd: GameData, imperial: str) -> dict[str, str]:
+    """Choice → id, the Imperial name for both mirrors"""
+    out = {}
+    choices = [f for row in gd.disciplines[imperial].choices.values() for f in row]
+    for fqn in choices:
+        out[fqn] = slug(gd.abilities[fqn]["name"])
+    for row in gd.disciplines[DISC_MIRROR[imperial]].choices.values():
+        for fqn in row:
+            theirs = next((f for f in choices if gd.mirror(f) == fqn or gd.mirror(fqn) == f), None)
+            if theirs is None:
+                print(f"no mirror: {fqn}", file=sys.stderr)
+            out[fqn] = out[theirs] if theirs else slug(gd.abilities[fqn]["name"])
+    return out
+
+
+def tree(gd: GameData, name: str, ids: dict[str, str]) -> str:
+    disc, body = gd.disciplines[name], [table("[[tree]]", {"discipline": name})]
+    for level, row in disc.choices.items():
+        for column, fqn in enumerate(row, 1):
+            ability = gd.abilities[fqn]
+            body.append(table("[[tree.talent]]", {
+                "id": ids[fqn], "name": ability["name"], "icon": ability["icon"], "description": gd.description(fqn),
+                "level": level, "column": column, "is_default": disc.defaults.get(level) == fqn or None,
+            }))
+    return "\n".join(body)
+
+
+# ─── Effects ───────────────────────────────────────────────────────────────
+
+def tracked(folder: Path) -> tuple[set[tuple[str, int]], set[int]]:
+    """(trigger kind, id) of every shipped effect, and the ids a shipped cooldown starts on"""
+    all_ids, cooldowns = set(), set()
+    for path in folder.glob("*.toml"):
+        for e in tomllib.loads(path.read_text(encoding="utf-8")).get("effect", []):
+            t = e["trigger"]
+            ids = {x for x in t.get("effects", []) + t.get("abilities", []) if isinstance(x, int)}
+            all_ids |= {(t["type"], x) for x in ids}
+            shown = e.get("display_targets") or e.get("display_target") or []
+            if any(s.startswith("cooldowns") for s in ([shown] if isinstance(shown, str) else shown)):
+                cooldowns |= ids
+    return all_ids, cooldowns
+
+
+def overlay(r: dict, passive: bool) -> str | None:
+    if r["is_hidden"] == "True" or r["kind"] in SKIP_KINDS or "buff.social" in r["tags"]:
+        return None
+    if r["slot"] == "positive":
+        return "raid_frames" if r["kind"] == "hot" else "effects_a"
+    if r["slot"] == "negative" and r["kind"] in ("dot", "debuff"):
+        return "dot_tracker" if r["kind"] == "dot" else "effects_b"
+    return None
+
+
+class Drafts:
+    def __init__(self, gd: GameData, pair: str):
+        self.gd = gd
+        self.imperial = [d for d in DISC_MIRROR if gd.disciplines[d].class_name == PAIRS[pair]]
+        self.ids = {d: talent_ids(gd, d) for d in self.imperial}
+        self.tracked, self.tracked_cooldowns = tracked(DEFINITIONS / "effects")
+        self.owners = defaultdict(list)  # ability or talent fqn → Imperial disciplines that have it
+        self.needs = {}  # fqn → talent id, where it is a choice
+        self.shared = set()
+        for name in self.imperial:
+            disc = gd.disciplines[name]
+            own, base = gd.granted(disc)
+            choices = {f for row in disc.choices.values() for f in row}
+            self.shared |= base - own
+            for fqn in own | base | choices:
+                self.owners[fqn].append(name)
+            for fqn in choices:
+                self.needs[fqn] = self.ids[name][fqn]
+        self.stats = defaultdict(list)  # (stat, ability fqn or tag) → (talent fqn, value)
+        for fqn in self.owners:
+            for stat, amount, key in gd.talent_stats(fqn):
+                self.stats[stat, key.removeprefix("tag.abl.")].append((fqn, amount))
+
+    def write(self, path: Path):
+        body = []
+        for fqn in sorted(self.owners, key=lambda f: (-len(self.owners[f]), f)):
+            row = self.gd.abilities.get(fqn)
+            if row and fqn.startswith("abl."):
+                body += [x for x in (self.cooldown(fqn, row), *self.effects(fqn, row)) if x]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("version = 3\n\n" + "\n".join(body), encoding="utf-8")
+        print(f"{path}: {len(body)} drafts")
+
+    def cooldown(self, fqn: str, row: dict) -> str | None:
+        ids, secs = self.gd.ability_ids(fqn), num(row["cooldown"])
+        effects = {int(r["effect_id"]) for r in self.gd.effects.get(fqn, [])}
+        if (is_passive(row) or not secs or secs < MIN_COOLDOWN or self.is_tracked("ability_cast", ids)
+                or self.tracked_cooldowns & effects):
+            return None
+        return self.entry(fqn, row["name"], "_cd", secs, [("stat_abl_time_cooldown", fqn)], {
+            "trigger": {"type": "ability_cast", "abilities": ids, "source": "local_player", "target": "any"},
+            "is_affected_by_alacrity": row["ignore_alacrity"] == "False",
+            "cooldown_ready_secs": 10.0,
+            "display_targets": ["cooldowns"],
+        }, [f"charges {row['max_charges']}"] if row["max_charges"] else [])
+
+    def effects(self, fqn: str, row: dict):
+        seen = set()
+        for r in self.gd.effects.get(fqn, []):
+            shown, secs, stacks = overlay(r, is_passive(row)), num(r["duration_secs"]), num(r["max_charges"]) or 0
+            mirror = self.gd.mirror_effect(r)
+            ids = list(dict.fromkeys(int(x["effect_id"]) for x in (r, mirror) if x))
+            if not shown or ids[0] in seen or (secs is None and stacks <= 1) or self.is_tracked("effect_applied", ids):
+                continue
+            seen.add(ids[0])
+            tags = {t for x in (r, mirror) if x for t in x["other_tags"].split(";") if t}
+            yield self.entry(fqn, r["name"], "", secs, [("stat_eff_time_duration", k) for k in (fqn, *sorted(tags))], {
+                "trigger": {"type": "effect_applied", "effects": ids, "source": "local_player", "target": "any"},
+                "is_affected_by_alacrity": r["kind"] in ("dot", "hot") and r["ignore_alacrity"] == "False",
+                "icon_ability_id": self.gd.ability_ids(fqn)[0] if int(r["effect_id"]) not in self.gd.ability_ids(fqn) else None,
+                "display_targets": [shown],
+            }, [f"max stacks {stacks:g}"] if stacks > 1 else [])
+
+    def is_tracked(self, kind: str, ids: list[int]) -> bool:
+        return any((kind, i) in self.tracked for i in ids)
+
+    def entry(self, fqn: str, name: str, suffix: str, secs: float | None, stats: list, fields: dict,
+              notes: list[str]) -> str:
+        owners, modifiers = self.owners[fqn], []
+        notes = [fqn, *(["also the other advanced class"] if fqn in self.shared else []), *notes]
+        for talent, amount in dict.fromkeys(x for s in stats for x in self.stats[s]):
+            theirs = [d for d in self.owners[talent] if d in owners]
+            if talent in self.needs:
+                modifiers.append((amount, {"type": "talent", "id": self.needs[talent]}))
+            elif theirs == owners and secs:
+                notes.append(f"{secs:g} {amount:+g} ({self.gd.abilities[talent]['name']})")
+                secs += amount
+            elif theirs:
+                modifiers.append((amount, {"type": "discipline", "disciplines": both(theirs)}))
+        conditions = [{"type": "talent", "id": self.needs[fqn]}] if fqn in self.needs else []
+        return table("[[effect]]", {
+            "id": slug(name) + suffix, "name": name + (" Cooldown" if suffix else ""), "display_text": name,
+            "enabled": False, "duration_secs": secs, **fields, "disciplines": both(owners), "conditions": conditions,
+            "modifiers": [{"adjust_duration_secs": a, "conditions": [c]} for a, c in modifiers],
+        }, notes)
+
+
+def both(imperial: list[str]) -> list[str]:
+    return sorted([*imperial, *(DISC_MIRROR[d] for d in imperial)])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("pair", choices=PAIRS)
+    ap.add_argument("--extractor", required=True, type=Path, help="extractor checkout with data/extracted filled")
+    ap.add_argument("--drafts", required=True, type=Path, help="folder for the draft effects")
+    args = ap.parse_args()
+    out = args.drafts.expanduser().resolve()
+    if out.is_relative_to(DEFINITIONS):
+        ap.error("--drafts must be outside definitions/: the shipped effects are edited by hand")
+
+    gd = GameData.load(args.extractor.expanduser().resolve())
+    drafts = Drafts(gd, args.pair)
+    drafts.write(out / f"{args.pair}.toml")
+    trees = [tree(gd, d, ids) for i, ids in drafts.ids.items() for d in (i, DISC_MIRROR[i])]
+    path = DEFINITIONS / "talents" / f"{args.pair}.toml"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("\n".join(["version = 1\n", *trees]), encoding="utf-8")
+    print(f"{path}: {len(trees)} trees")
+
+
+if __name__ == "__main__":
+    main()

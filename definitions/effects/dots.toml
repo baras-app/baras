@@ -40,6 +40,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808424514256896,
 ], source = "local_player", target = "any_except_local" }
+disciplines = ["Hatred", "Madness"]
 refresh_abilities = [{ ability = 808424514256896, on_first_damage = true }]
 duration_secs = 18.0
 is_affected_by_alacrity = true
@@ -53,6 +54,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   813226287693824,
 ], source = "local_player", target = "any_except_local" }
+disciplines = ["Balance", "Serenity"]
 refresh_abilities = [{ ability = 813226287693824, on_first_damage = true }]
 duration_secs = 18.0
 is_affected_by_alacrity = true
@@ -66,6 +68,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   964675424485376,
 ], source = "local_player", target = "any" }
+disciplines = ["Serenity"]
 refresh_abilities = [{ ability = 964675424485376, on_first_damage = true }]
 duration_secs = 18.0
 is_affected_by_alacrity = true
@@ -95,6 +98,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   1703989619982930,
 ], source = "local_player", target = "any" }
+disciplines = ["Lethality"]
 refresh_abilities = [{ ability = 1703989619982930, on_first_damage = true }]
 is_aoe_refresh = true
 duration_secs = 24.0
@@ -109,6 +113,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   1703989619982932,
 ], source = "local_player", target = "any" }
+disciplines = ["Virulence"]
 refresh_abilities = [{ ability = 1703989619982932, on_first_damage = true }]
 is_aoe_refresh = true
 duration_secs = 24.0
@@ -123,6 +128,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   807698664784337,
 ], source = "local_player", target = "any" }
+disciplines = ["DirtyFighting"]
 refresh_abilities = [{ ability = 807698664784337, on_first_damage = true }]
 is_aoe_refresh = true
 duration_secs = 24.0
@@ -137,6 +143,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   807698664784339,
 ], source = "local_player", target = "any" }
+disciplines = ["Ruffian"]
 refresh_abilities = [{ ability = 807698664784339, on_first_damage = true }]
 is_aoe_refresh = true
 duration_secs = 24.0
@@ -151,6 +158,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3384812186370048,
 ], source = "local_player", target = "any" }
+disciplines = ["Pyrotech"]
 refresh_abilities = [{ ability = 3384812186370048, on_first_damage = true }]
 duration_secs = 30.0
 is_affected_by_alacrity = true
@@ -164,6 +172,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3391666954174464,
 ], source = "local_player", target = "any" }
+disciplines = ["Plasmatech"]
 refresh_abilities = [{ ability = 3391666954174464, on_first_damage = true }]
 duration_secs = 30.0
 is_affected_by_alacrity = true
@@ -178,6 +187,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   2027022700249344,
 ], source = "local_player", target = "any" }
+disciplines = ["Pyrotech", "InnovativeOrdnance"]
 refresh_abilities = [{ ability = 2027022700249088, on_first_damage = true }]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -193,6 +203,7 @@ trigger = { type = "effect_applied", effects = [
   3418278571540736,
   3394707791020290,
 ], source = "local_player", target = "any" }
+disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 3418278571540480, on_first_damage = true },
   { ability = 3394707791020032, on_first_damage = true },
@@ -211,6 +222,7 @@ trigger = { type = "effect_applied", effects = [
   2027022700249344,
   3391477975613734,
 ], source = "local_player", target = "any" }
+disciplines = ["Pyrotech", "InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 2027022700249088, on_first_damage = true },
   { ability = 3391477975613440, on_first_damage = true },
@@ -237,6 +249,7 @@ trigger = { type = "effect_applied", effects = [
   3418278571540736,
   3394707791020290,
 ], source = "local_player", target = "any" }
+disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 3418278571540480, on_first_damage = true },
   { ability = 3394707791020032, on_first_damage = true },
@@ -261,6 +274,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3418278571540762,
 ], source = "local_player", target = "any" }
+disciplines = ["AssaultSpecialist"]
 refresh_abilities = [{ ability = 3418278571540480, on_first_damage = true }]
 duration_secs = 45.0
 is_affected_by_alacrity = true
@@ -274,6 +288,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3391477975613734,
 ], source = "local_player", target = "any" }
+disciplines = ["Plasmatech", "AssaultSpecialist"]
 refresh_abilities = [{ ability = 3391477975613440, on_first_damage = true }]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -287,6 +302,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3429368177099009,
 ], source = "local_player", target = "any" }
+disciplines = ["Vigilance"]
 icon_ability_id = 3429368177098752
 refresh_abilities = [
   { ability = 3429368177098752, on_first_damage = true },
@@ -304,6 +320,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3429814853697796,
 ], source = "local_player", target = "any" }
+disciplines = ["Vigilance"]
 refresh_abilities = [{ ability = 2210512293068800, on_first_damage = true }]
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -312,6 +329,7 @@ color = [194, 70, 8, 255]
 [[effect]]
 id = "draining_scream"
 name = "Draining Scream"
+disciplines = ["Vengeance"]
 refresh_abilities = [
   { ability = 998270658674688, on_first_damage = true },
   { ability = 1261367470325760, on_first_damage = true },
@@ -337,6 +355,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   1280638988583168,
 ], source = "local_player", target = "any" }
+disciplines = ["Vigilance"]
 refresh_abilities = [
   { ability = 1191698805817344, on_first_damage = true },
   { ability = 3903584106184704 },
@@ -354,6 +373,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3429814853697536,
 ], source = "local_player", target = "any" }
+disciplines = ["Vigilance"]
 refresh_abilities = [
   { ability = 2210512293068800, on_first_damage = true },
   { ability = 3903584106184704 },
@@ -372,6 +392,7 @@ track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808235535695872,
 ], source = "local_player", target = "any" }
+disciplines = ["Hatred"]
 refresh_abilities = [{ ability = 808235535695872, on_first_damage = true }]
 duration_secs = 18.0
 is_affected_by_alacrity = true
@@ -438,6 +459,7 @@ target = "boss"
 [[effect]]
 id = "burning_arsenal"
 name = "Burning (Arsenal)"
+disciplines = ["Arsenal", "Gunnery"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
@@ -551,6 +573,7 @@ target = "any"
 [[effect]]
 id = "interrogation_probe"
 name = "Interrogation Probe"
+disciplines = ["Engineering"]
 refresh_abilities = [
   { ability = 879630777057280, on_first_damage = false },
   { ability = 2299572734918656, trigger = "damage" },
@@ -569,6 +592,7 @@ target = "any"
 [[effect]]
 id = "shock_charge"
 name = "Shock Charge"
+disciplines = ["Saboteur"]
 refresh_abilities = [
   { ability = 1957100632670208, on_first_damage = false },
   { ability = 807264873086976, trigger = "damage" },
@@ -588,6 +612,7 @@ target = "any"
 [[effect]]
 id = "plasma_probe"
 name = "Plasma Probe"
+disciplines = ["Engineering"]
 refresh_abilities = [{ ability = 993073748246528, on_first_damage = false }]
 refresh_scope = "source"
 duration_secs = 9.0
@@ -603,6 +628,7 @@ target = "any"
 [[effect]]
 id = "incendiary_grenade"
 name = "Incendiary Grenade"
+disciplines = ["Saboteur"]
 refresh_abilities = [{ ability = 1159319047372800, on_first_damage = false }]
 refresh_scope = "source"
 duration_secs = 9.0
@@ -619,6 +645,7 @@ target = "any"
 [[effect]]
 id = "weakening_blast"
 name = "Weakening Blast"
+disciplines = ["Virulence"]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
@@ -633,6 +660,7 @@ target = "any"
 [[effect]]
 id = "hemmorrhaging_blast"
 name = "Hemorrhaging Blast"
+disciplines = ["DirtyFighting"]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
@@ -665,6 +693,7 @@ target = "any"
 [[effect]]
 id = "toxic_blast"
 name = "Toxic Blast"
+disciplines = ["Lethality"]
 refresh_abilities = [{ ability = 3440831444811776, on_first_damage = true }]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
@@ -735,6 +764,7 @@ target = "any"
 [[effect]]
 id = "sanguinary_shot"
 name = "Sanginary Shot"
+disciplines = ["Ruffian"]
 refresh_abilities = [{ ability = 3459828085161984, on_first_damage = true }]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
@@ -750,6 +780,7 @@ target = "any"
 [[effect]]
 id = "bleeding_shatter"
 name = "Bleeding Shatter"
+disciplines = ["Vengeance"]
 refresh_abilities = [
   { ability = 1169953386397696, on_first_damage = true },
   { ability = 1261367470325760, on_first_damage = true },
@@ -769,6 +800,7 @@ target = "any"
 [[effect]]
 id = "eviscerate"
 name = "Eviscerate"
+disciplines = ["Vengeance"]
 refresh_abilities = [
   { ability = 2210507998101504, on_first_damage = true },
   { ability = 1261367470325760, on_first_damage = true },
@@ -789,6 +821,7 @@ target = "any"
 [[effect]]
 id = "retractable_blade"
 name = "Retractable Blade"
+disciplines = ["AdvancedPrototype"]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [194, 8, 29, 255]
@@ -809,6 +842,7 @@ target = "any"
 [[effect]]
 id = "gut"
 name = "Gut"
+disciplines = ["Tactics"]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [194, 8, 29, 255]

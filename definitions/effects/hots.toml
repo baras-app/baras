@@ -9,6 +9,7 @@ name = "Kolto Probe"
 trigger = { type = "effect_applied", effects = [
   814832605462528,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Concealment", "Lethality", "Medicine"]
 refresh_abilities = [
   814832605462528,                                                  # Kolto Probe (always refreshes)
   { ability = 1014376786034688, min_stacks = 2, trigger = "heal" }, # Surgical Probe (only at 2 stacks, on heal)
@@ -26,6 +27,7 @@ name = "Slow Release Medpac"
 trigger = { type = "effect_applied", effects = [
   3406415871868928,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Scrapper", "Ruffian", "Sawbones"]
 refresh_abilities = [
   3406415871868928,                                                 # Slow Release Medpac (always refreshes)
   { ability = 807518276157440, min_stacks = 2, trigger = "heal" },  # Emergency Medpac (only at 2 stacks, on heal)
@@ -43,6 +45,7 @@ name = "Kolto Shell"
 trigger = { type = "effect_applied", effects = [
   985226842996736,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Bodyguard"]
 refresh_abilities = [985226842996736]
 duration_secs = 180.0
 default_charges = 7
@@ -71,6 +74,7 @@ name = "Trauma Probe"
 trigger = { type = "effect_applied", effects = [
   999516199190528,
 ], source = "local_player", target = "group_members" }
+disciplines = ["CombatMedic"]
 refresh_abilities = [999516199190528]
 duration_secs = 180.0
 default_charges = 7
@@ -99,6 +103,7 @@ name = "Resurgence"
 trigger = { type = "effect_applied", effects = [
   3412162538110976,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Lightning", "Madness", "Corruption"]
 refresh_abilities = [3412162538110976]
 duration_secs = 15.0
 color = [193, 120, 165, 255]
@@ -111,6 +116,7 @@ name = "Rejuvenate"
 trigger = { type = "effect_applied", effects = [
   812809675866112,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Telekinetics", "Balance", "Seer"]
 refresh_abilities = [812809675866112]
 duration_secs = 15.0
 color = [34, 156, 12, 255]
@@ -123,6 +129,7 @@ name = "Static Barrier"
 trigger = { type = "effect_applied", effects = [
   3411286364782959,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Lightning", "Madness", "Corruption"]
 refresh_abilities = [3411286364782959]
 duration_secs = 30.0
 color = [168, 96, 171, 255]
@@ -134,6 +141,7 @@ name = "Force Armor"
 trigger = { type = "effect_applied", effects = [
   812736661422605,
 ], source = "local_player", target = "group_members" }
+disciplines = ["Telekinetics", "Balance", "Seer"]
 refresh_abilities = [812736661422605]
 duration_secs = 30.0
 enabled = true
