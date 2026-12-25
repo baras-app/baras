@@ -70,12 +70,11 @@ impl Timing {
         at: GameTime,
     ) -> Option<Duration> {
         def.duration_secs.map(|secs| {
-            let flat: f32 = (def.modifiers.iter())
-                .filter(|m| m.trigger.is_none() && !def.is_duration_from_player)
-                .filter(|m| players.caster_meets(caster_id, &m.conditions))
-                .map(|m| m.adjust_duration_secs)
-                .sum();
-            let base_secs = (secs + flat).max(0.0);
+            let base_secs = if def.is_duration_from_player {
+                secs
+            } else {
+                players.build_of(caster_id).length_secs(secs, &def.modifiers)
+            };
             let total_alacrity = self.total_alacrity(at);
             let adjusted = if def.is_affected_by_alacrity && total_alacrity > 0.0 {
                 base_secs / (1.0 + total_alacrity / 100.0)

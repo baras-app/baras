@@ -27,6 +27,9 @@ fn default_effect(name: String) -> EffectListItem {
         note: None,
         is_user_override: false,
         is_bundled: false,
+        list: Default::default(),
+        kind: Default::default(),
+        is_duration_from_player: false,
         enabled: true,
         trigger: Trigger::EffectApplied {
             effects: vec![],

@@ -28,7 +28,7 @@ impl EffectTracker {
                 def.track_uptime
                     && def.displays_on(target)
                     && (def.disciplines.is_empty() || def.disciplines.contains(discipline))
-                    && self.players.local_meets(&def.conditions)
+                    && self.players.local_build().meets_all(&def.conditions)
                     && (!def.track_uptime_after_first || self.uptime_last_icons.contains_key(&def.id))
             })
             .collect();

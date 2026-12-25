@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition,
-    EffectModifier, RefreshAbility, RefreshScope, Trigger,
+    AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition, EffectKind,
+    EffectList, EffectModifier, RefreshAbility, RefreshScope, Trigger,
 };
 
 /// An effect as the editor shows it: disciplines by display name, and where it comes from
@@ -15,6 +15,13 @@ pub struct EffectListItem {
     pub note: Option<String>,
     pub is_user_override: bool,
     pub is_bundled: bool,
+    #[serde(default)]
+    pub list: EffectList,
+    #[serde(default)]
+    pub kind: EffectKind,
+    /// Modifiers without a trigger leave the duration alone
+    #[serde(default)]
+    pub is_duration_from_player: bool,
     pub enabled: bool,
     pub trigger: Trigger,
     #[serde(default)]
@@ -81,14 +88,18 @@ pub struct EffectListItem {
 }
 
 impl EffectListItem {
-    pub fn from_definition(def: &EffectDefinition, is_user_override: bool, is_bundled: bool) -> Self {
+    /// `bundled` is the shipped effect with this id
+    pub fn from_definition(def: &EffectDefinition, is_user_override: bool, bundled: Option<&EffectDefinition>) -> Self {
         Self {
             id: def.id.clone(),
             name: def.name.clone(),
             display_text: def.display_text.clone(),
             note: def.note.clone(),
             is_user_override,
-            is_bundled,
+            is_bundled: bundled.is_some(),
+            list: bundled.map_or(EffectList::Custom, EffectDefinition::bundled_list),
+            kind: bundled.unwrap_or(def).kind(),
+            is_duration_from_player: def.is_duration_from_player,
             enabled: def.enabled,
             trigger: def.trigger.clone(),
             conditions: def.conditions.clone(),

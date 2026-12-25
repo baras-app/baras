@@ -40,8 +40,8 @@ fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSe
 /// A bundled effect only counts as overridden when it differs beyond the toggles
 fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
     match bundled.get(&def.id) {
-        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), true),
-        None => EffectListItem::from_definition(def, true, false),
+        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), Some(b)),
+        None => EffectListItem::from_definition(def, true, None),
     }
 }
 

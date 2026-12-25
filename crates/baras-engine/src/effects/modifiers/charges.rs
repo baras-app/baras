@@ -61,7 +61,10 @@ impl EffectTracker {
                         scale: 1.0,
                     };
                     if (modifier.trigger.as_ref()).is_some_and(|t| t.matches_self_charges_changed(old_stacks, charges))
-                        && self.players.caster_meets(effect.source_entity_id, &modifier.conditions)
+                        && self
+                            .players
+                            .build_of(effect.source_entity_id)
+                            .meets_all(&modifier.conditions)
                         && effect.proc(key, def, &mut self.timing, &self.players, &proc)
                         && modifier.cancel
                     {
