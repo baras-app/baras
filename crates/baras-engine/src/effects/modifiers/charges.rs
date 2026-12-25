@@ -45,6 +45,13 @@ impl EffectTracker {
                     effect.refresh_duration(timestamp, duration);
                 }
 
+                // A merged single instance keeps the original caster's key
+                let key = EffectKey::for_scope(
+                    def_id,
+                    def.refresh_scope,
+                    effect.source_entity_id,
+                    effect.target_entity_id,
+                );
                 for (idx, modifier) in def.modifiers.iter().enumerate() {
                     let proc = Proc {
                         modifier: idx,
@@ -52,7 +59,7 @@ impl EffectTracker {
                         scale: 1.0,
                     };
                     if modifier.trigger.matches_self_charges_changed(old_stacks, charges)
-                        && effect.proc(def, &self.timing, &proc)
+                        && effect.proc(key, def, &mut self.timing, &proc)
                         && modifier.cancel
                     {
                         break;

@@ -140,7 +140,9 @@ impl EffectTracker {
             })
             .collect();
 
-        self.definitions = definitions;
+        let old = std::mem::replace(&mut self.definitions, definitions);
+        let new_id = |id| self.definitions.id_of(&old.def(id).id);
+        self.timing.lockouts.renumber(new_id);
     }
 
     pub fn take_new_targets(&mut self) -> Vec<EntityRef> {

@@ -8,8 +8,8 @@ pub use crate::dsl::{AbilitySelector, EffectSelector};
 pub use baras_types::{AlertTrigger, DisplayTarget, EffectDefinition, RefreshAbility, RefreshScope, RefreshTrigger};
 
 /// Language of effect definitions. Version 2 reads the same as 1: exports have carried it since the user's
-/// override file moved to format 2.
-pub const EFFECTS_DSL_VERSION: u32 = 2;
+/// override file moved to format 2. 3: `icd_secs` became `retrigger_lockout_secs`, which effects have too.
+pub const EFFECTS_DSL_VERSION: u32 = 3;
 
 pub fn parse_effect_definitions(content: &str) -> Result<DefinitionConfig, DslError> {
     let config = parse_unchecked(content)?;

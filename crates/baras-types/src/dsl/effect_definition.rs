@@ -146,6 +146,10 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub ignore_refreshes: bool,
 
+    /// Seconds to ignore the trigger after it last fired, for the same instance key
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retrigger_lockout_secs: Option<f32>,
+
     /// Which axis of (source, target) identifies "the same instance": `Source` collapses targets, `Target` sources.
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_default_refresh_scope")]
     pub refresh_scope: RefreshScope,

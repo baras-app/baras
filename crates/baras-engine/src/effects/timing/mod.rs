@@ -1,12 +1,14 @@
 mod alacrity;
+mod lockouts;
 
 use std::time::Duration;
 
 use crate::dsl::seconds;
-use crate::effects::EffectDefinition;
+use crate::effects::{EffectDefinition, EffectKey};
 use crate::game_time::GameTime;
 
 use alacrity::AlacrityBuffTracker;
+use lockouts::Lockouts;
 
 /// What turns a definition's seconds into real ones
 #[derive(Debug, Default)]
@@ -15,6 +17,7 @@ pub(in crate::effects) struct Timing {
     pub(in crate::effects) buffs: AlacrityBuffTracker,
     /// Milliseconds, may be negative; corrects a consistent discrepancy in alacrity-scaled durations
     pub(in crate::effects) latency_ms: i16,
+    pub(in crate::effects) lockouts: Lockouts,
 }
 
 impl Timing {
@@ -22,17 +25,37 @@ impl Timing {
         self.alacrity_percent + self.buffs.bonus_percent(at)
     }
 
-    pub(in crate::effects) fn icd(&self, modifier: &baras_types::EffectModifier, at: GameTime) -> Option<f32> {
-        let icd = modifier.icd_secs?;
+    /// False while the start's lockout runs
+    pub(in crate::effects) fn may_start(&mut self, key: EffectKey, def: &EffectDefinition, at: GameTime) -> bool {
+        self.lockouts.fire((key, None), def.retrigger_lockout_secs, None, at)
+    }
+
+    /// False while the lockout of this modifier runs
+    pub(in crate::effects) fn may_modify(
+        &mut self,
+        key: EffectKey,
+        def: &EffectDefinition,
+        modifier: usize,
+        applied_at: GameTime,
+        at: GameTime,
+    ) -> bool {
+        let settings = &def.modifiers[modifier];
+        let since = settings.icd_from_application.then_some(applied_at);
+        let secs = self.modifier_lockout(settings, at);
+        self.lockouts.fire((key, Some(modifier)), secs, since, at)
+    }
+
+    fn modifier_lockout(&self, modifier: &baras_types::EffectModifier, at: GameTime) -> Option<f32> {
+        let secs = modifier.retrigger_lockout_secs?;
         let alacrity = if modifier.icd_affected_by_alacrity {
             self.total_alacrity(at)
         } else {
             0.0
         };
         Some(if alacrity > 0.0 {
-            icd / (1.0 + alacrity / 100.0)
+            secs / (1.0 + alacrity / 100.0)
         } else {
-            icd
+            secs
         })
     }
 

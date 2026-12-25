@@ -60,6 +60,8 @@ pub struct EffectListItem {
     #[serde(default)]
     pub ignore_refreshes: bool,
     #[serde(default)]
+    pub retrigger_lockout_secs: Option<f32>,
+    #[serde(default)]
     pub refresh_scope: RefreshScope,
     pub persist_past_death: bool,
     pub track_outside_combat: bool,
@@ -113,6 +115,7 @@ impl EffectListItem {
             source_disciplines: def.source_disciplines.iter().map(|d| d.name().to_string()).collect(),
             target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
             ignore_refreshes: def.ignore_refreshes,
+            retrigger_lockout_secs: def.retrigger_lockout_secs,
             refresh_scope: def.refresh_scope,
             persist_past_death: def.persist_past_death,
             track_outside_combat: def.track_outside_combat,
@@ -161,6 +164,7 @@ impl EffectListItem {
                 .filter_map(|name| DisciplineFilter::from_name(name))
                 .collect(),
             ignore_refreshes: self.ignore_refreshes,
+            retrigger_lockout_secs: self.retrigger_lockout_secs,
             refresh_scope: self.refresh_scope,
             persist_past_death: self.persist_past_death,
             track_outside_combat: self.track_outside_combat,

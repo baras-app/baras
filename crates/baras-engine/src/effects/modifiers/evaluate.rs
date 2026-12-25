@@ -79,7 +79,7 @@ impl EffectTracker {
             if effect.is_removed() || (effect.is_timer_expired() && effect.expires_at.is_some_and(|e| e < proc.at)) {
                 continue;
             }
-            effect.proc(self.definitions.def(key.def), &self.timing, &proc);
+            effect.proc(key, self.definitions.def(key.def), &mut self.timing, &proc);
         }
     }
 }

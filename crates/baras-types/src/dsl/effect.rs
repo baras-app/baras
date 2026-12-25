@@ -35,11 +35,11 @@ pub struct EffectModifier {
     #[serde(default, skip_serializing_if = "is_false")]
     pub refill_duration: bool,
 
-    /// Minimum seconds between activations
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icd_secs: Option<f32>,
+    /// Seconds to ignore the trigger after it last fired, also on the next instance
+    #[serde(default, alias = "icd_secs", skip_serializing_if = "Option::is_none")]
+    pub retrigger_lockout_secs: Option<f32>,
 
-    /// The modifier cannot fire until `icd_secs` after `applied_at`
+    /// The application counts as a firing
     #[serde(default, skip_serializing_if = "is_false")]
     pub icd_from_application: bool,
 

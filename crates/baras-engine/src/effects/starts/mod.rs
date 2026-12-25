@@ -47,16 +47,21 @@ impl EffectTracker {
             effect: start.effect,
         };
         let announced = by != StartedBy::Missed;
+        let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         if def.is_alert && announced {
-            self.cues.push(alerts::instant(def, at, names, charges.unwrap_or(1)));
+            if self.timing.may_start(key, def, at) {
+                self.cues.push(alerts::instant(def, at, names, charges.unwrap_or(1)));
+            }
             return false;
         }
 
-        let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         let duration = self.timing.duration(def, at);
         let existing = self.active_effects.get_mut(&key);
         // Only while in base duration: in the ready state a trigger is a fresh activation.
         if def.ignore_refreshes && existing.as_ref().is_some_and(|e| e.is_in_base_duration(def, at)) {
+            return false;
+        }
+        if announced && !self.timing.may_start(key, def, at) {
             return false;
         }
         if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {

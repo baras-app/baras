@@ -59,12 +59,16 @@ impl EffectTracker {
                 continue;
             }
 
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
             // Single-instance buffs (Kolto Shell, Trauma Probe): one instance per target across all sources; a second
             // caster's apply refreshes it and the original caster keeps credit. Looked up in both directions.
             if def.single_instance_per_target
                 && let Some(existing) = single_instance(&mut self.active_effects, &group, target.id)
                 && !existing.is_removed()
             {
+                if !self.timing.may_start(key, def, timestamp) {
+                    continue;
+                }
                 existing.refresh(timestamp, self.timing.duration(def, timestamp));
                 if let Some(c) = charges {
                     existing.set_stacks(c);
@@ -78,9 +82,11 @@ impl EffectTracker {
                 continue;
             }
 
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 if def.tracking.refreshes_on_hit {
+                    if existing.is_removed() && !self.timing.may_start(key, def, timestamp) {
+                        continue;
+                    }
                     existing.move_to(target.into(), def.display_text());
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.

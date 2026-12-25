@@ -225,7 +225,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                                 adjust_duration_secs: 0.0,
                                 requires_crit: false,
                                 refill_duration: false,
-                                icd_secs: None,
+                                retrigger_lockout_secs: None,
                                 icd_from_application: false,
                                 icd_affected_by_alacrity: false,
                                 max_duration_secs: None,
@@ -327,16 +327,16 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                     move |t: Trigger| update(&modifier, on_update, |m| m.trigger = t)
                 }))}
                 NumberField {
-                    label: "ICD",
-                    help: "Internal Cooldown. Minimum time between trigger events that must elapse before this modifier can be applied again",
-                    value: modifier.icd_secs.map(|v| v.to_string()).unwrap_or_default(),
+                    label: "Retrigger Lockout",
+                    help: "Ignores this modifier's trigger for this many seconds after it fires, even if the effect ends and starts again",
+                    value: modifier.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
                     unit: "sec",
                     min: "0",
                     step: "0.1",
                     placeholder: "None",
                     on_input: {
                         let modifier = modifier.clone();
-                        move |v: String| update(&modifier, on_update, |m| m.icd_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
+                        move |v: String| update(&modifier, on_update, |m| m.retrigger_lockout_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
                     },
                 }
                 if supports_crit(&modifier.trigger) {
@@ -349,11 +349,10 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                         },
                     }
                 }
-                // The ICD options only mean something once an ICD is set
-                if modifier.icd_secs.is_some() {
+                if modifier.retrigger_lockout_secs.is_some() {
                     CheckField {
-                        label: "ICD from Application",
-                        help: "Count the effect's initial application as an ICD proc, so the modifier cannot fire until the ICD has elapsed since the effect was applied",
+                        label: "Lockout from Application",
+                        help: "Starts the lockout when the effect is applied, so the modifier cannot fire right away",
                         checked: modifier.icd_from_application,
                         on_change: {
                             let modifier = modifier.clone();
@@ -361,8 +360,8 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                         },
                     }
                     CheckField {
-                        label: "ICD Affected by Alacrity",
-                        help: "Scale the ICD by the effect holder's alacrity, using the same formula as effect duration",
+                        label: "Lockout Affected by Alacrity",
+                        help: "Shortens the lockout by your alacrity, like the effect's duration",
                         checked: modifier.icd_affected_by_alacrity,
                         on_change: {
                             let modifier = modifier.clone();

@@ -60,6 +60,7 @@ fn default_effect(name: String) -> EffectListItem {
         source_disciplines: vec![],
         target_disciplines: vec![],
         ignore_refreshes: false,
+        retrigger_lockout_secs: None,
         refresh_scope: Default::default(),
         persist_past_death: false,
         track_outside_combat: true,

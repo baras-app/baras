@@ -587,7 +587,7 @@ time the phase happens), `personal_best` (default `true`), `parsely`, and `colum
 ## Effects
 
 ```toml
-version = 2
+version = 3
 
 [[effect]]
 id = "kolto_probe"
@@ -635,6 +635,7 @@ An effect on the `cooldowns` or `cooldowns_b` overlay always runs its full durat
 | `refresh_abilities` | Abilities that restart the duration, see below |
 | `is_refreshed_on_modify` | A change in stacks restarts it too |
 | `ignore_refreshes` | The trigger does not restart it while it runs. `refresh_abilities` still do |
+| `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired. `refresh_abilities` still work |
 | `refresh_scope` | What is one effect: `both` (source and target, default), `source` or `target` |
 | `single_instance_per_target` | The game allows one per target, whoever cast it |
 | `is_aoe_refresh` | The ability hits several targets and refreshes the ones it hits |
@@ -674,7 +675,7 @@ modifiers = [
 | `max_duration_secs` | Never longer than this, counted from when it was applied |
 | `cancel` | End the effect |
 | `requires_crit` | Only critical hits or heals |
-| `icd_secs` | At most once in this many seconds |
+| `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired, also when the effect ended and started again in between. Formerly `icd_secs` |
 | `icd_from_application`, `icd_affected_by_alacrity` | Count that time from the start, and shorten it by alacrity |
 
 | Trigger | Fires when the holder |

@@ -69,6 +69,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         source_disciplines: vec![],
         target_disciplines: vec![],
         ignore_refreshes: false,
+        retrigger_lockout_secs: None,
         refresh_scope: RefreshScope::Both,
         persist_past_death: false,
         track_outside_combat: true,
@@ -1282,7 +1283,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         adjust_duration_secs: 0.0,
         requires_crit: false,
         refill_duration: true,
-        icd_secs: None,
+        retrigger_lockout_secs: None,
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1431,7 +1432,7 @@ fn test_resource_spent_modifier_scales_by_amount() {
         adjust_duration_secs: 1.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: None,
+        retrigger_lockout_secs: None,
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1462,7 +1463,7 @@ fn test_resource_spent_modifier_cancels_effect() {
         adjust_duration_secs: 0.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: None,
+        retrigger_lockout_secs: None,
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1493,7 +1494,7 @@ fn test_killing_blow_modifier_extends_effect() {
         adjust_duration_secs: 3.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: None,
+        retrigger_lockout_secs: None,
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1530,7 +1531,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         adjust_duration_secs: 2.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: Some(5.0),
+        retrigger_lockout_secs: Some(5.0),
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1576,7 +1577,7 @@ fn test_icd_from_application_gates_first_proc() {
         adjust_duration_secs: 2.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: Some(3.0),
+        retrigger_lockout_secs: Some(3.0),
         icd_from_application: true,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1610,7 +1611,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
         adjust_duration_secs: 5.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: None,
+        retrigger_lockout_secs: None,
         icd_from_application: false,
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
@@ -1649,7 +1650,7 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
         adjust_duration_secs: 1.0,
         requires_crit: false,
         refill_duration: false,
-        icd_secs: Some(10.0),
+        retrigger_lockout_secs: Some(10.0),
         icd_from_application: true,
         icd_affected_by_alacrity: true,
         max_duration_secs: Some(60.0),
@@ -1959,4 +1960,51 @@ fn ignore_refreshes_holds_for_an_effect_started_by_a_removal() {
     assert_eq!(expires_at(&tracker, 2), at(60));
     tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, at(70)), &idle());
     assert_eq!(expires_at(&tracker, 2), at(130), "over, so it starts again");
+}
+
+#[test]
+fn lockouts_outlast_the_bar() {
+    let reset = 7;
+    let mut def = make_effect(
+        "cooldown",
+        "Cooldown",
+        Trigger::AbilityCast {
+            abilities: vec![baras_types::AbilitySelector::Id(99999)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(15.0),
+    );
+    def.retrigger_lockout_secs = Some(2.0);
+    def.modifiers = vec![baras_types::EffectModifier {
+        trigger: Trigger::AbilityCast {
+            abilities: vec![baras_types::AbilitySelector::Id(reset)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        adjust_duration_secs: 0.0,
+        requires_crit: false,
+        refill_duration: false,
+        retrigger_lockout_secs: Some(8.0),
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: true,
+    }];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let ts = now();
+    let mut runs_after = |secs: i64, ability: i64| {
+        let at = ts + chrono::Duration::seconds(secs);
+        tracker.handle_batch(&[ability_activated_signal(ability, at)], &idle());
+        tracker.effects().any(|e| !e.is_removed())
+    };
+    assert!(runs_after(0, 99999));
+    assert!(!runs_after(1, reset as i64));
+    assert!(!runs_after(1, 99999), "the start is locked out");
+    assert!(runs_after(3, 99999));
+    assert!(runs_after(8, reset as i64), "the reset is locked out");
+    assert!(!runs_after(9, reset as i64));
 }

@@ -2,7 +2,7 @@ use baras_types::EffectModifier;
 
 use crate::dsl::seconds::delta;
 use crate::effects::timing::Timing;
-use crate::effects::{ActiveEffect, EffectDefinition};
+use crate::effects::{ActiveEffect, EffectDefinition, EffectKey};
 use crate::game_time::GameTime;
 
 /// A modifier whose trigger was hit
@@ -15,15 +15,12 @@ pub(super) struct Proc {
 }
 
 impl ActiveEffect {
-    /// False while the modifier's own cooldown runs
-    pub(super) fn proc(&mut self, def: &EffectDefinition, timing: &Timing, proc: &Proc) -> bool {
-        let modifier = &def.modifiers[proc.modifier];
-        self.ensure_modifier_icd(def.modifiers.len());
-        let icd = timing.icd(modifier, proc.at);
-        if !self.modifier_icd_ready(proc.modifier, icd, modifier.icd_from_application, proc.at) {
+    /// False while the modifier's lockout runs
+    pub(super) fn proc(&mut self, key: EffectKey, def: &EffectDefinition, timing: &mut Timing, proc: &Proc) -> bool {
+        if !timing.may_modify(key, def, proc.modifier, self.applied_at, proc.at) {
             return false;
         }
-        self.modifier_last_proc[proc.modifier] = Some(proc.at);
+        let modifier = &def.modifiers[proc.modifier];
         if modifier.cancel {
             self.mark_removed();
         } else {

@@ -44,8 +44,6 @@ pub struct ActiveEffect {
     // ─── Modifier state ─────────────────────────────────────────────────────
     /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
     pub max_expires_at: Option<GameTime>,
-    /// Parallel to the definition's `modifiers`, for `icd_secs`; sized lazily
-    pub modifier_last_proc: Vec<Option<GameTime>>,
 }
 
 impl ActiveEffect {
@@ -79,32 +77,9 @@ impl ActiveEffect {
             cue: CueState::default(),
             on_end_alert_fired: false,
             max_expires_at: None,
-            modifier_last_proc: Vec::new(),
         };
         effect.set_display_template(def.display_text());
         effect
-    }
-
-    pub(crate) fn ensure_modifier_icd(&mut self, modifier_count: usize) {
-        if self.modifier_last_proc.len() != modifier_count {
-            self.modifier_last_proc.resize(modifier_count, None);
-        }
-    }
-
-    /// With `from_application`, the initial application counts as a proc.
-    pub(crate) fn modifier_icd_ready(
-        &self,
-        mod_idx: usize,
-        icd: Option<f32>,
-        from_application: bool,
-        now: GameTime,
-    ) -> bool {
-        let Some(icd) = icd else { return true };
-        let last = self.modifier_last_proc[mod_idx].or(if from_application { Some(self.applied_at) } else { None });
-        match last {
-            Some(last) => (now - last).num_milliseconds() as f32 / 1000.0 >= icd,
-            None => true,
-        }
     }
 
     pub(crate) fn refresh(&mut self, event_timestamp: GameTime, duration: Option<Duration>) {

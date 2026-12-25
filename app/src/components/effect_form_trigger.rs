@@ -4,7 +4,7 @@ use super::discipline_selector::DisciplineSelector;
 use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
 use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
 use crate::components::editor_common::FormCard;
-use crate::components::form_fields::{CheckField, Field, SubSection, TogglePill};
+use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
 use crate::types::{EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
 
 const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
@@ -248,6 +248,14 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
                     help: "When the effect is already active, do not reset its duration if the trigger fires again.",
                     checked: d.ignore_refreshes,
                     on_change: move |v| draft.write().ignore_refreshes = v,
+                }
+                NumberField {
+                    label: "Retrigger Lockout",
+                    help: "Ignores this effect's own trigger for this many seconds after it fires. 0 = off",
+                    value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
+                    unit: "sec",
+                    min: "0",
+                    on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
                 }
             }
         }

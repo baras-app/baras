@@ -64,6 +64,7 @@ impl EffectTracker {
     pub(in crate::effects) fn handle_area_change(&mut self) {
         self.pending = PendingRefreshes::default();
         self.timing.buffs.clear();
+        self.timing.lockouts.clear();
 
         for effect in self.active_effects.values_mut() {
             effect.discard();
