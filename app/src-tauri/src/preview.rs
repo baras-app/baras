@@ -191,7 +191,6 @@ impl ActivePreview {
                             target_role: None,
                             current: 75,
                             max: 100,
-                            first_seen_at: None,
                             hp_markers: Vec::new(),
                             active_shields: Vec::new(),
                             pushes_at: None,

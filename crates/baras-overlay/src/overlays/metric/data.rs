@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_types::PlayerMetrics;
 use tiny_skia::Color;
 
 use crate::widgets::colors;

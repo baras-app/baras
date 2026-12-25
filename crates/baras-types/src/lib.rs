@@ -10,6 +10,7 @@ pub mod serde_defaults;
 
 mod appearance;
 mod audio;
+mod boss_health;
 mod commands;
 mod config;
 mod difficulty;
@@ -17,6 +18,7 @@ mod discipline;
 mod display;
 mod dsl;
 mod overlay;
+mod player_metrics;
 mod query;
 mod role;
 mod sort;
@@ -25,6 +27,7 @@ mod tips;
 
 pub use appearance::*;
 pub use audio::*;
+pub use boss_health::{ActiveShield, OverlayHealthEntry};
 pub use commands::*;
 pub use config::*;
 pub use difficulty::{
@@ -35,6 +38,7 @@ pub use display::*;
 pub use dsl::*;
 pub use frame_style::{BarTrack, FrameStyle, FrameStyleOverride};
 pub use overlay::*;
+pub use player_metrics::PlayerMetrics;
 pub use query::*;
 pub use role::Role;
 pub use sort::*;

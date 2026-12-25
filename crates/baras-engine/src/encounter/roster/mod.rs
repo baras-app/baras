@@ -13,8 +13,8 @@ use hashbrown::{HashMap, HashSet};
 
 use baras_types::Position;
 
+pub use baras_types::{ActiveShield, OverlayHealthEntry};
 pub(crate) use boss_health::boss_health;
-pub use boss_health::{ActiveShield, OverlayHealthEntry};
 pub(crate) use deaths::{check_all_players_dead, death_list, drop_deaths_after, set_entity_death};
 pub use entity_info::{NpcInfo, PlayerInfo};
 pub(crate) use events::{handle_entity_lifecycle, handle_npc_first_seen, handle_target_changed, handle_zero_hp_deaths};
