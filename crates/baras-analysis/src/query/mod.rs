@@ -241,17 +241,21 @@ pub struct FightQuery<'a> {
 
 impl FightQuery<'_> {
     async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, QueryError> {
-        match self.ctx.sql(query).await {
-            Ok(df) => Ok(df.collect().await?),
+        let result = match self.ctx.sql(query).await {
+            Ok(df) => df.collect().await,
             Err(e) => {
                 let msg = e.to_string();
                 // Missing table (startup, empty encounters) -> empty results
                 if msg.contains("not found") || msg.contains("does not exist") {
-                    Ok(vec![])
-                } else {
-                    Err(e.into())
+                    return Ok(vec![]);
                 }
+                Err(e)
             }
-        }
+        };
+        // Here because some callers go on without the answer
+        result.map_err(|e| {
+            tracing::error!(error = %e, "Query failed");
+            e.into()
+        })
     }
 }

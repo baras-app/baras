@@ -205,7 +205,7 @@ impl FightQuery<'_> {
             )
             SELECT
                 p.name,
-                p.kind,
+                p.entity_type,
                 COALESCE(d.damage_total, 0) as damage_total,
                 COALESCE(t.damage_taken_total, 0) as damage_taken_total,
                 COALESCE(t.absorbed_total, 0) as absorbed_total,
