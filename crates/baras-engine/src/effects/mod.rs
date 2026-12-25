@@ -123,18 +123,19 @@ impl EffectTracker {
         self.active_effects = old
             .into_iter()
             .filter_map(|(key, mut effect)| {
-                let def_id = definitions.id_of(&effect.definition_id)?;
+                let old_def = self.definitions.def(key.def);
+                let def_id = definitions.id_of(&old_def.id)?;
                 let def = definitions.def(def_id);
                 if !def.enabled {
                     return None;
                 }
                 // An effect switched to OnExpire mid-flight must not fire an
                 // unexpected end alert for an instance that started without one
-                let was_on_expire = self.definitions.def(key.def).alert_on == AlertTrigger::OnExpire;
+                let was_on_expire = old_def.alert_on == AlertTrigger::OnExpire;
                 if def.alert_on == AlertTrigger::OnExpire && !was_on_expire {
                     effect.on_end_alert_fired = true;
                 }
-                effect.apply_definition(def);
+                effect.set_display_template(def.display_text());
                 Some((EffectKey { def: def_id, ..key }, effect))
             })
             .collect();

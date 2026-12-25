@@ -9,6 +9,17 @@ use crate::signal::{Party, Signal};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
 
 impl EffectTracker {
+    fn effects(&self) -> impl Iterator<Item = &super::ActiveEffect> {
+        self.active_effects().map(|(_, effect)| effect)
+    }
+
+    fn only_id(&self) -> &str {
+        let mut ids = self.active_effects().map(|(def, _)| def.id.as_str());
+        let id = ids.next().unwrap();
+        assert!(ids.next().is_none());
+        id
+    }
+
     fn handle_signal(&mut self, signal: &Signal, encounter: &crate::fight::Fight) {
         self.on_signal(signal, encounter);
     }
@@ -147,7 +158,7 @@ fn test_instant_alert_effect_applied_fires_alert_no_active_effect() {
 
     assert_eq!(shown(&tracker.take_cues()), ["Danger!"]);
 
-    let active_count = tracker.active_effects().count();
+    let active_count = tracker.effects().count();
     assert_eq!(active_count, 0, "Instant alert should not create active effect");
 }
 
@@ -228,7 +239,7 @@ fn test_instant_alert_ability_cast_fires_alert_no_active_effect() {
 
     assert_eq!(shown(&tracker.take_cues()), ["Ability fired!"]);
 
-    let active_count = tracker.active_effects().count();
+    let active_count = tracker.effects().count();
     assert_eq!(active_count, 0, "Instant alert should not create active effect");
 }
 
@@ -274,7 +285,7 @@ fn test_non_instant_effect_creates_active_effect() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
 
-    let active_count = tracker.active_effects().count();
+    let active_count = tracker.effects().count();
     assert_eq!(active_count, 1, "Normal effect should create an active effect");
 
     assert!(tracker.take_cues().is_empty(), "No alert expected for alert_on=None");
@@ -303,7 +314,7 @@ fn test_on_apply_alert_fires_for_ability_cast_trigger() {
     let mut tracker = make_tracker(vec![def]);
     tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
 
-    let active_count = tracker.active_effects().count();
+    let active_count = tracker.effects().count();
     assert_eq!(active_count, 1, "Should create active effect");
 
     assert_eq!(shown(&tracker.take_cues()), ["Proc activated!"]);
@@ -393,15 +404,15 @@ fn test_effects_from_an_old_log_are_dropped_quietly() {
 
     // Reopened within the session: the 10s effect is gone, Guard stays
     let mut tracker = open(4);
-    assert_eq!(tracker.active_effects().count(), 2);
+    assert_eq!(tracker.effects().count(), 2);
     let now = last_line + chrono::Duration::minutes(4);
-    let left = tracker.active_effects().find_map(|e| e.remaining_secs(now)).unwrap();
+    let left = tracker.effects().find_map(|e| e.remaining_secs(now)).unwrap();
     assert!((359.0..=360.0).contains(&left), "4 of 10 minutes are gone, got {left}");
     assert!(tracker.take_cues().is_empty(), "no expiration audio for a stale effect");
 
     // Session timed out: effects with no duration go too
     let tracker = open(21);
-    assert_eq!(tracker.active_effects().count(), 0);
+    assert_eq!(tracker.effects().count(), 0);
 }
 
 #[test]
@@ -539,7 +550,7 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Should have 1 effect after local player applies"
     );
@@ -552,13 +563,13 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Should still have 1 effect — no phantom _others created"
     );
 
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell");
     assert_eq!(effect.source_entity_id, local_player_id);
 }
 
@@ -606,12 +617,11 @@ fn test_kolto_shell_others_creates_normally_when_no_local_active() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Should create kolto_shell_others when no local shell active"
     );
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert_eq!(tracker.only_id(), "kolto_shell_others");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -647,7 +657,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
     );
-    assert_eq!(tracker.active_effects().count(), 1, "Effect should be active");
+    assert_eq!(tracker.effects().count(), 1, "Effect should be active");
 
     let ts_remove = ts + chrono::Duration::seconds(22);
     tracker.handle_signal(
@@ -655,7 +665,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert!(effect.is_removed(), "Effect should be marked as removed");
 
     let ts_recast = ts_remove + chrono::Duration::milliseconds(500);
@@ -664,7 +674,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert!(
         effect.is_removed(),
         "Removed effect should NOT be resurrected by refresh ability"
@@ -709,7 +719,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert_eq!(effect.stacks, 2, "Should have 2 stacks from local player");
 
     let ts3 = ts + chrono::Duration::seconds(3);
@@ -718,7 +728,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert_eq!(
         effect.stacks, 2,
         "Charges from other player should NOT update local effect"
@@ -759,7 +769,7 @@ fn test_charges_from_local_player_do_update_local_effect() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert_eq!(effect.stacks, 2, "Charges from local player should update normally");
 }
 
@@ -812,9 +822,9 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
         &idle(),
     );
 
-    assert_eq!(tracker.active_effects().count(), 1);
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert_eq!(tracker.effects().count(), 1);
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell_others");
     let original_expires = effect.expires_at;
 
     let ts2 = ts + chrono::Duration::seconds(60);
@@ -823,9 +833,9 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
         &idle(),
     );
 
-    assert_eq!(tracker.active_effects().count(), 1);
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert_eq!(tracker.effects().count(), 1);
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell_others");
     assert!(
         effect.expires_at > original_expires,
         "Timer should be refreshed — expires_at should be later than original"
@@ -870,7 +880,7 @@ fn test_single_instance_activation_does_not_late_register() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         0,
         "Activation alone must not fabricate a single-instance effect"
     );
@@ -937,7 +947,7 @@ fn test_single_instance_local_apply_refreshes_others_instance() {
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
         &idle(),
     );
-    let original_expires = tracker.active_effects().next().unwrap().expires_at;
+    let original_expires = tracker.effects().next().unwrap().expires_at;
 
     let ts2 = ts + chrono::Duration::seconds(5);
     tracker.handle_signal(
@@ -946,12 +956,12 @@ fn test_single_instance_local_apply_refreshes_others_instance() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Local apply over other's instance must refresh, not duplicate"
     );
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell_others");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell_others");
     assert_eq!(effect.source_entity_id, other_player_id, "Original caster keeps credit");
     assert!(effect.expires_at > original_expires, "Timer should refresh");
 }
@@ -978,7 +988,7 @@ fn test_single_instance_refreshes_the_live_instance_beside_an_ended_one() {
             tracker.handle_signal(&signal, &idle());
         }
 
-        let live: Vec<_> = tracker.active_effects().filter(|e| !e.is_removed()).collect();
+        let live: Vec<_> = tracker.effects().filter(|e| !e.is_removed()).collect();
         assert_eq!(live.len(), 1);
         assert_eq!(live[0].source_entity_id, second);
     }
@@ -1003,7 +1013,7 @@ fn test_single_instance_local_activation_registers_target_without_instance() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         0,
         "No instance without ApplyEffect/ModifyCharges — credit is unknown"
     );
@@ -1051,7 +1061,7 @@ fn test_non_raid_frame_effect_does_not_register_target() {
         &effect_applied_signal_with_source(4256329770205184, local_player_id, local_player_id, now()),
         &idle(),
     );
-    assert_eq!(tracker.active_effects().count(), 1, "Stim is still tracked");
+    assert_eq!(tracker.effects().count(), 1, "Stim is still tracked");
     assert!(
         tracker.take_new_targets().is_empty(),
         "Non-raid-frame effects must not register their target"
@@ -1177,12 +1187,12 @@ fn test_single_instance_charges_create_missing_instance() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "ModifyCharges should create the missing instance"
     );
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell_others");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell_others");
     assert_eq!(effect.source_entity_id, other_player_id);
     assert_ne!(Some(effect.source_entity_id), Some(local_player_id));
     assert_eq!(effect.stacks, 6, "Stacks come from the event");
@@ -1200,8 +1210,8 @@ fn test_single_instance_charges_create_missing_instance() {
         &charges_changed_signal(effect_id as i64, local_player_id, target_id, 5, ts),
         &idle(),
     );
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell");
     assert_eq!(effect.source_entity_id, local_player_id);
     assert_eq!(effect.stacks, 5);
 }
@@ -1228,7 +1238,7 @@ fn test_single_instance_merged_charges_update() {
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
     );
-    assert_eq!(tracker.active_effects().count(), 1, "Merged into one instance");
+    assert_eq!(tracker.effects().count(), 1, "Merged into one instance");
 
     let ts3 = ts + chrono::Duration::seconds(10);
     tracker.handle_signal(
@@ -1236,8 +1246,8 @@ fn test_single_instance_merged_charges_update() {
         &idle(),
     );
 
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell");
     assert_eq!(
         effect.stacks, 5,
         "Charges from the other source must reach the merged instance"
@@ -1287,14 +1297,14 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, local_player_id, ts),
         &idle(),
     );
-    let original_expires = tracker.active_effects().next().unwrap().expires_at;
+    let original_expires = tracker.effects().next().unwrap().expires_at;
 
     let ts2 = ts + chrono::Duration::seconds(4);
     tracker.handle_signal(
         &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
         &idle(),
     );
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert_eq!(effect.stacks, 2);
     assert!(
         effect.expires_at > original_expires,
@@ -1307,7 +1317,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
         &idle(),
     );
-    let effect = tracker.active_effects().next().unwrap();
+    let effect = tracker.effects().next().unwrap();
     assert_eq!(effect.stacks, 1);
     assert_eq!(
         effect.expires_at, refilled_expires,
@@ -1360,11 +1370,11 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Should have exactly 1 effect (kolto_shell)"
     );
-    assert_eq!(tracker.active_effects().next().unwrap().definition_id, "kolto_shell");
+    assert_eq!(tracker.only_id(), "kolto_shell");
 
     let ts2 = ts + chrono::Duration::seconds(30);
     tracker.handle_signal(
@@ -1373,12 +1383,12 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
     );
 
     assert_eq!(
-        tracker.active_effects().count(),
+        tracker.effects().count(),
         1,
         "Should still have exactly 1 effect — no phantom kolto_shell_others"
     );
-    let effect = tracker.active_effects().next().unwrap();
-    assert_eq!(effect.definition_id, "kolto_shell");
+    let effect = tracker.effects().next().unwrap();
+    assert_eq!(tracker.only_id(), "kolto_shell");
     assert_eq!(effect.last_refreshed_at, ts2, "kolto_shell should be refreshed");
 }
 
@@ -1433,16 +1443,16 @@ fn test_resource_spent_modifier_scales_by_amount() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     // 44 spent at 1s/10 → +4.4s
     let ts2 = ts + chrono::Duration::seconds(1);
     tracker.handle_batch(&[resource_spent_signal(player, 44.0, ts2)], &idle());
-    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let extended = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 4400);
 
     tracker.handle_batch(&[resource_spent_signal(99, 100.0, ts2)], &idle());
-    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), extended);
+    assert_eq!(tracker.effects().next().unwrap().expires_at.unwrap(), extended);
 }
 
 #[test]
@@ -1464,14 +1474,14 @@ fn test_resource_spent_modifier_cancels_effect() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    assert!(!tracker.active_effects().next().unwrap().is_removed());
+    assert!(!tracker.effects().next().unwrap().is_removed());
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
         &idle(),
     );
     assert!(
-        tracker.active_effects().next().unwrap().is_removed(),
+        tracker.effects().next().unwrap().is_removed(),
         "cancel modifier should mark the effect removed"
     );
 }
@@ -1494,7 +1504,7 @@ fn test_killing_blow_modifier_extends_effect() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     let death = |killer_id: i64, t| Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
@@ -1502,9 +1512,9 @@ fn test_killing_blow_modifier_extends_effect() {
         timestamp: t,
     };
     tracker.handle_batch(&[death(99, ts + chrono::Duration::seconds(1))], &idle());
-    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+    assert_eq!(tracker.effects().next().unwrap().expires_at.unwrap(), original);
     tracker.handle_batch(&[death(player, ts + chrono::Duration::seconds(2))], &idle());
-    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let extended = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 3000);
 }
 
@@ -1531,13 +1541,13 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
         &idle(),
     );
-    let after_spend = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let after_spend = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((after_spend - original).num_milliseconds(), 2000);
 
     // Killing blow 1s later is blocked by the ICD shared with the spend
@@ -1547,10 +1557,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         timestamp: ts + chrono::Duration::seconds(2),
     };
     tracker.handle_batch(&[death], &idle());
-    assert_eq!(
-        tracker.active_effects().next().unwrap().expires_at.unwrap(),
-        after_spend
-    );
+    assert_eq!(tracker.effects().next().unwrap().expires_at.unwrap(), after_spend);
 
     let death = Signal::EntityDeath {
         entity: Party::npc(501, 123).named("Add"),
@@ -1558,7 +1565,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         timestamp: ts + chrono::Duration::seconds(7),
     };
     tracker.handle_batch(&[death], &idle());
-    let after_kill = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let after_kill = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((after_kill - after_spend).num_milliseconds(), 2000);
 }
 
@@ -1580,19 +1587,19 @@ fn test_icd_from_application_gates_first_proc() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
         &idle(),
     );
-    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+    assert_eq!(tracker.effects().next().unwrap().expires_at.unwrap(), original);
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(3))],
         &idle(),
     );
-    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let extended = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 2000);
 }
 
@@ -1614,7 +1621,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
 
@@ -1622,7 +1629,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
         &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(8))],
         &idle(),
     );
-    let e = tracker.active_effects().next().unwrap();
+    let e = tracker.effects().next().unwrap();
     assert!(
         !e.is_timer_expired(),
         "modifier should revive an interpolation-expired effect"
@@ -1630,9 +1637,9 @@ fn test_modifier_revives_interpolation_expired_effect() {
     assert_eq!((e.expires_at.unwrap() - original).num_milliseconds(), 5000);
 
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
-    let late = tracker.active_effects().next().unwrap().expires_at.unwrap() + chrono::Duration::seconds(1);
+    let late = tracker.effects().next().unwrap().expires_at.unwrap() + chrono::Duration::seconds(1);
     tracker.handle_batch(&[resource_spent_signal(player, 5.0, late)], &idle());
-    assert!(tracker.active_effects().next().unwrap().is_timer_expired());
+    assert!(tracker.effects().next().unwrap().is_timer_expired());
 }
 
 #[test]
@@ -1654,19 +1661,19 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
         &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
         &idle(),
     );
-    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let original = tracker.effects().next().unwrap().expires_at.unwrap();
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(7))],
         &idle(),
     );
-    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+    assert_eq!(tracker.effects().next().unwrap().expires_at.unwrap(), original);
 
     tracker.handle_batch(
         &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(8))],
         &idle(),
     );
-    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    let extended = tracker.effects().next().unwrap().expires_at.unwrap();
     assert_eq!((extended - original).num_milliseconds(), 1000);
 }
 
@@ -1703,7 +1710,7 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
     let ts = now();
 
     tracker.handle_signal(&effect_applied_signal(999, ts), &idle());
-    assert_eq!(tracker.active_effects().filter(|e| !e.is_removed()).count(), 1);
+    assert_eq!(tracker.effects().filter(|e| !e.is_removed()).count(), 1);
 
     tracker.handle_signal(
         &area_entered_signal(100, ts + chrono::Duration::milliseconds(10)),
@@ -1719,14 +1726,14 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
     );
 
     assert_eq!(
-        tracker.active_effects().filter(|e| !e.is_removed()).count(),
+        tracker.effects().filter(|e| !e.is_removed()).count(),
         1,
         "duplicate AreaEntered for the same area must not wipe restated effects"
     );
 
     tracker.handle_signal(&area_entered_signal(200, ts + chrono::Duration::seconds(5)), &idle());
     assert_eq!(
-        tracker.active_effects().filter(|e| !e.is_removed()).count(),
+        tracker.effects().filter(|e| !e.is_removed()).count(),
         0,
         "entering a different area must clear active effects"
     );
@@ -1782,13 +1789,13 @@ fn dot_tracker_with_two_targets(scorch: u64, local: i64, dummy_a: i64, dummy_b: 
         &effect_applied_signal_with_source(scorch as i64, local, dummy_b, ts + chrono::Duration::seconds(3)),
         &idle(),
     );
-    assert_eq!(tracker.active_effects().count(), 2);
+    assert_eq!(tracker.effects().count(), 2);
     tracker
 }
 
 fn expires_at(tracker: &EffectTracker, target_id: i64) -> GameTime {
     tracker
-        .active_effects()
+        .effects()
         .find(|e| e.target_entity_id == target_id)
         .and_then(|e| e.expires_at)
         .expect("effect with expiry")
@@ -1922,7 +1929,7 @@ fn one_per_caster_moves_to_the_new_target() {
     def.refresh_scope = RefreshScope::Source;
     let mut tracker = make_tracker(vec![def]);
     let held_by = |tracker: &EffectTracker| -> Vec<i64> {
-        let live = tracker.active_effects().filter(|e| !e.is_removed());
+        let live = tracker.effects().filter(|e| !e.is_removed());
         live.map(|e| e.target_entity_id).collect()
     };
 

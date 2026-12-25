@@ -136,8 +136,8 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
 
         // ─── Effect state diff ──────────────────────────────────────────────
         let mut next: BTreeMap<Key, Snap> = BTreeMap::new();
-        for e in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
-            let key = (e.definition_id.clone(), e.source_entity_id, e.target_entity_id);
+        for (def, e) in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
+            let key = (def.id.clone(), e.source_entity_id, e.target_entity_id);
             let snap = Snap {
                 expires_at: e.expires_at,
                 stacks: e.stacks,
@@ -146,14 +146,14 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
             let label = || {
                 format!(
                     "{} {}#{}>{}#{}",
-                    e.definition_id,
+                    def.id,
                     e.source_name.as_str(),
                     e.source_entity_id,
                     e.target_name.as_str(),
                     e.target_entity_id
                 )
             };
-            let c = counts.entry(e.definition_id.clone()).or_default();
+            let c = counts.entry(def.id.clone()).or_default();
             match prev.get(&key) {
                 None => {
                     c.apply += 1;

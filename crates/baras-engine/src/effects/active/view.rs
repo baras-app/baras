@@ -63,13 +63,12 @@ impl<'a> EffectView<'a> {
             id: effect.cast_target_id.unwrap_or(effect.target_entity_id),
             name: effect.target_name,
         };
-        let ready =
-            chrono::Duration::milliseconds((seconds::bounded(effect.cooldown_ready_secs) * 1000.0).round() as i64);
+        let ready = chrono::Duration::milliseconds((seconds::bounded(def.cooldown_ready_secs) * 1000.0).round() as i64);
         let ends_at = effect.expires_at.map(|at| at - ready);
         Self {
-            id: &effect.definition_id,
+            id: &def.id,
             game_id: effect.game_effect_id,
-            name: &effect.name,
+            name: &def.name,
             display_text: &effect.display_text,
             source,
             holder: if effect.cast_target_id.is_some() {
@@ -79,8 +78,8 @@ impl<'a> EffectView<'a> {
             },
             target,
             is_mine: local_player_id == Some(effect.source_entity_id),
-            color: effect.color,
-            icon_ability_id: effect.icon_ability_id,
+            color: def.effective_color(),
+            icon_ability_id: effect.icon_ability_id(def),
             stacks: effect.stacks,
             state: if ends_at.is_some_and(|at| at <= now) {
                 EffectState::Ready
@@ -92,13 +91,13 @@ impl<'a> EffectView<'a> {
             ready_until: effect.expires_at,
             total_secs: effect
                 .duration
-                .map(|d| (d.as_secs_f32() - effect.cooldown_ready_secs).max(0.0)),
+                .map(|d| (d.as_secs_f32() - def.cooldown_ready_secs).max(0.0)),
             max_ends_at: effect.max_expires_at,
-            display_targets: &effect.display_targets,
-            show_at_secs: effect.show_at_secs,
-            show_icon: effect.show_icon,
-            show_source: effect.display_source,
-            show_target: effect.shows_target(),
+            display_targets: &def.display_targets,
+            show_at_secs: def.show_at_secs,
+            show_icon: def.show_icon,
+            show_source: def.display_source,
+            show_target: def.show_target && effect.is_on_someone_else(),
             show_countdown: def.show_countdown,
             show_single_stack: def.show_single_stack,
             stack_priority: def.stack_priority,

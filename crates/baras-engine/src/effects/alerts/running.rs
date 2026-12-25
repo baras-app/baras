@@ -21,18 +21,19 @@ impl EffectTracker {
             }
             self.cues.extend(countdown_text(def, effect, now));
 
-            if !effect.audio_enabled {
+            if !def.audio.enabled {
                 continue;
             }
-            let remaining_base = effect.remaining_base_secs(effect.remaining_secs(now).unwrap_or(0.0));
-            if let Some(seconds) = effect.cue.countdown_due(effect.countdown_start, remaining_base) {
-                let voice = effect.countdown_voice.clone();
-                self.cues.count(effect.definition_id.clone(), seconds, voice, now);
+            let remaining_base = effect.remaining_base_secs(def, now).unwrap_or(0.0);
+            if let Some(seconds) = effect.cue.countdown_due(def.audio.countdown_start, remaining_base) {
+                let voice = def.audio.countdown_voice.clone();
+                self.cues
+                    .count(def.id.clone(), seconds, voice.unwrap_or_else(|| "Amy".to_string()), now);
             }
-            if effect.cue.offset_due(effect.audio_offset, remaining_base) {
+            if effect.cue.offset_due(def.audio.offset, remaining_base) {
                 self.cues.push(FiredAlert {
-                    color: Some(effect.color),
-                    icon_ability_id: Some(effect.icon_ability_id),
+                    color: Some(def.effective_color()),
+                    icon_ability_id: Some(effect.icon_ability_id(def)),
                     ..sound_only(def, effect, now)
                 });
             }
@@ -44,26 +45,24 @@ fn sound_only(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> F
     FiredAlert {
         alert_text_enabled: false,
         audio_enabled: true,
-        audio_file: effect.audio_file.clone(),
+        audio_file: def.audio.file.clone(),
         ..text_alert(def, effect.display_text.clone(), now)
     }
 }
 
 /// Text and sound of any end but a silent discard, once. A no-duration effect only ends when removed
 fn ended(def: &EffectDefinition, effect: &mut ActiveEffect, now: GameTime) -> Option<FiredAlert> {
-    let base_ended = effect
-        .remaining_secs(now)
-        .is_some_and(|remaining| effect.has_base_duration_ended(remaining));
+    let base_ended = effect.remaining_base_secs(def, now).is_some_and(|left| left <= 0.0);
     if effect.on_end_alert_fired || !(base_ended || effect.is_removed()) {
         return None;
     }
     effect.on_end_alert_fired = true;
-    let play_audio = effect.audio_enabled && !effect.cue.sound_fired && effect.audio_offset == 0;
+    let play_audio = def.audio.enabled && !effect.cue.sound_fired && def.audio.offset == 0;
     effect.cue.sound_fired |= play_audio;
     match &def.alert_text {
         Some(text) if def.alert_on == AlertTrigger::OnExpire => Some(FiredAlert {
             audio_enabled: play_audio,
-            audio_file: effect.audio_file.clone(),
+            audio_file: def.audio.file.clone(),
             ..text_alert(def, effect.log_names().format(text, effect.stacks), now)
         }),
         _ => play_audio.then(|| sound_only(def, effect, now)),
@@ -77,7 +76,7 @@ fn countdown_text(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) 
         return None;
     }
     let window = def.alert_countdown_secs?;
-    let remaining_base = effect.remaining_base_secs(effect.remaining_secs(now)?);
+    let remaining_base = effect.remaining_base_secs(def, now)?;
     if remaining_base <= 0.0 || remaining_base > window {
         return None;
     }

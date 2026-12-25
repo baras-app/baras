@@ -7,15 +7,13 @@ use crate::game_time::GameTime;
 
 use super::{Lifecycle, LogNames};
 use crate::cue::CueState;
-use crate::effects::{DisplayTarget, EffectDefinition};
+use crate::effects::EffectDefinition;
 use crate::name::Name;
 use crate::signal::EntityRef;
 
 #[derive(Debug, Clone)]
 pub struct ActiveEffect {
-    pub definition_id: String,
     pub game_effect_id: u64,
-    pub name: String,
     pub display_text: String,
     /// Kept only when it contains `{stack}`, to re-resolve on stack change
     display_template: Option<String>,
@@ -39,25 +37,8 @@ pub struct ActiveEffect {
     pub lifecycle: Lifecycle,
     pub stacks: u8,
 
-    // ─── Display (cached from definition) ───────────────────────────────────
-    pub color: [u8; 4],
-    pub display_targets: Vec<DisplayTarget>,
-    pub icon_ability_id: u64,
-    /// 0 = always show
-    pub show_at_secs: f32,
-    pub show_icon: bool,
-    pub display_source: bool,
-    pub show_target: bool,
-    pub cooldown_ready_secs: f32,
-
-    // ─── Audio ──────────────────────────────────────────────────────────────
+    // ─── Alerts ─────────────────────────────────────────────────────────────
     pub cue: CueState,
-    pub countdown_start: u8,
-    pub countdown_voice: String,
-    pub audio_file: Option<String>,
-    /// Seconds before expiry
-    pub audio_offset: u8,
-    pub audio_enabled: bool,
     pub on_end_alert_fired: bool,
 
     // ─── Modifier state ─────────────────────────────────────────────────────
@@ -79,9 +60,7 @@ impl ActiveEffect {
     ) -> Self {
         let expires_at = duration.map(|d| event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
         let mut effect = Self {
-            definition_id: def.id.clone(),
             game_effect_id,
-            name: String::new(),
             display_text: String::new(),
             display_template: None,
             source_entity_id,
@@ -97,45 +76,13 @@ impl ActiveEffect {
             duration,
             lifecycle: Lifecycle::Live,
             stacks: 1,
-            color: [0; 4],
-            display_targets: Vec::new(),
-            icon_ability_id: 0,
-            show_at_secs: 0.0,
-            show_icon: false,
-            display_source: false,
-            show_target: false,
-            cooldown_ready_secs: 0.0,
             cue: CueState::default(),
-            countdown_start: 0,
-            countdown_voice: String::new(),
-            audio_file: None,
-            audio_offset: 0,
-            audio_enabled: false,
             on_end_alert_fired: false,
             max_expires_at: None,
             modifier_last_proc: Vec::new(),
         };
-        effect.apply_definition(def);
+        effect.set_display_template(def.display_text());
         effect
-    }
-
-    /// The only place cached settings are set: creation and definition reload
-    pub fn apply_definition(&mut self, def: &EffectDefinition) {
-        self.name = def.name.clone();
-        self.set_display_template(def.display_text());
-        self.color = def.effective_color();
-        self.display_targets = def.display_targets.clone();
-        self.icon_ability_id = def.icon_ability_id.unwrap_or(self.game_effect_id);
-        self.show_at_secs = def.show_at_secs;
-        self.show_icon = def.show_icon;
-        self.display_source = def.display_source;
-        self.show_target = def.show_target;
-        self.cooldown_ready_secs = def.cooldown_ready_secs;
-        self.countdown_start = def.audio.countdown_start;
-        self.countdown_voice = def.audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string());
-        self.audio_file = def.audio.file.clone();
-        self.audio_offset = def.audio.offset;
-        self.audio_enabled = def.audio.enabled;
     }
 
     pub(crate) fn ensure_modifier_icd(&mut self, modifier_count: usize) {
@@ -275,8 +222,12 @@ impl ActiveEffect {
     }
 
     /// Compared by name since cast-triggered effects are held on the caster.
-    pub fn shows_target(&self) -> bool {
-        self.show_target && self.target_name != self.source_name
+    pub fn is_on_someone_else(&self) -> bool {
+        self.target_name != self.source_name
+    }
+
+    pub(in crate::effects) fn icon_ability_id(&self, def: &EffectDefinition) -> u64 {
+        def.icon_ability_id.unwrap_or(self.game_effect_id)
     }
 
     pub fn is_displayed(&self) -> bool {
@@ -295,12 +246,8 @@ impl ActiveEffect {
 
     /// For `ignore_refreshes`: a trigger during the ready state is a fresh
     /// activation, not a refresh.
-    pub(crate) fn is_in_base_duration(&self, current_game_time: GameTime) -> bool {
-        if !self.is_active(current_game_time) {
-            return false;
-        }
-        let remaining_total = self.remaining_secs(current_game_time).unwrap_or(0.0);
-        !self.has_base_duration_ended(remaining_total)
+    pub(in crate::effects) fn is_in_base_duration(&self, def: &EffectDefinition, now: GameTime) -> bool {
+        self.is_active(now) && self.remaining_base_secs(def, now).is_some_and(|left| left > 0.0)
     }
 
     pub fn remaining_secs(&self, current_game_time: GameTime) -> Option<f32> {
@@ -310,25 +257,8 @@ impl ActiveEffect {
         })
     }
 
-    // ─── Audio/Display ──────────────────────────────────────────────────────
-    // `remaining_total` comes from the caller's game time, never
-    // the system clock, which drifts from SWTOR's.
-
-    /// Excludes the ready state
-    pub fn remaining_base_secs(&self, remaining_total: f32) -> f32 {
-        (remaining_total - self.cooldown_ready_secs).max(0.0)
-    }
-
-    pub(crate) fn has_base_duration_ended(&self, remaining_total: f32) -> bool {
-        self.remaining_base_secs(remaining_total) <= 0.0
-    }
-
-    /// `show_at_secs` counts base time: 30 with 20 ready secs shows at 50 total.
-    pub fn is_visible(&self, remaining_total: f32) -> bool {
-        if self.show_at_secs <= 0.0 {
-            return true;
-        }
-        let effective_threshold = self.show_at_secs + self.cooldown_ready_secs;
-        remaining_total <= effective_threshold
+    /// Excludes the ready state. In game time, never the system clock, which drifts from SWTOR's
+    pub(in crate::effects) fn remaining_base_secs(&self, def: &EffectDefinition, now: GameTime) -> Option<f32> {
+        (self.remaining_secs(now)).map(|left| (left - def.cooldown_ready_secs).max(0.0))
     }
 }

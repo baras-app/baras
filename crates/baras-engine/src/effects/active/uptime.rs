@@ -6,8 +6,9 @@ impl EffectTracker {
         !self.active_effects.is_empty()
     }
 
-    pub fn active_effects(&self) -> impl Iterator<Item = &ActiveEffect> {
-        self.active_effects.values()
+    /// Hidden ones too, in no particular order
+    pub fn active_effects(&self) -> impl Iterator<Item = (&EffectDefinition, &ActiveEffect)> {
+        (self.active_effects.iter()).map(|(key, effect)| (&self.definitions.def(key.def).def, effect))
     }
 
     #[cfg(test)]
@@ -38,14 +39,15 @@ impl EffectTracker {
     /// Retained after the effect ends, so multi-effect definitions keep their placeholder on the last-used variant.
     pub fn remember_uptime_icons(&mut self) {
         for (key, effect) in &self.active_effects {
-            if effect.is_removed() || !self.definitions.def(key.def).track_uptime {
+            let def = self.definitions.def(key.def);
+            if effect.is_removed() || !def.track_uptime {
                 continue;
             }
-            match self.uptime_last_icons.get_mut(&effect.definition_id) {
-                Some(icon) => *icon = effect.icon_ability_id,
+            let last = effect.icon_ability_id(def);
+            match self.uptime_last_icons.get_mut(&def.id) {
+                Some(icon) => *icon = last,
                 None => {
-                    self.uptime_last_icons
-                        .insert(effect.definition_id.clone(), effect.icon_ability_id);
+                    self.uptime_last_icons.insert(def.id.clone(), last);
                 }
             }
         }

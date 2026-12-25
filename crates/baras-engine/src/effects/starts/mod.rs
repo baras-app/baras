@@ -56,7 +56,7 @@ impl EffectTracker {
         let duration = self.timing.duration(def, at);
         let existing = self.active_effects.get_mut(&key);
         // Only while in base duration: in the ready state a trigger is a fresh activation.
-        if def.ignore_refreshes && existing.as_ref().is_some_and(|e| e.is_in_base_duration(at)) {
+        if def.ignore_refreshes && existing.as_ref().is_some_and(|e| e.is_in_base_duration(def, at)) {
             return false;
         }
         if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {
