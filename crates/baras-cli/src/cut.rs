@@ -4,19 +4,20 @@ use std::path::{Path, PathBuf};
 
 use crate::output::{FightLines, cut_fight, log_file_name};
 use baras_engine::log::HiddenNames;
+use baras_engine::shown;
 use clap::Args;
 
 use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
-use crate::fights;
+use crate::{fights, stderr};
 
 #[derive(Args)]
 pub struct CutArgs {
     /// The combat log to cut from
     path: PathBuf,
     /// The fight's number, as `fights` lists it (fight_id in summary.json)
-    #[arg(long)]
+    #[arg(long, value_parser = fights::fight_number)]
     fight: u64,
     /// File to write, or an existing folder to write a log named by the game's own rule into
     #[arg(long, value_name = "PATH")]
@@ -45,7 +46,9 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
         true => args.out.join(log_file_name(fight.started_at.whole_second())),
         false => args.out.clone(),
     };
-    write_new(&out, &cut).map_err(CliError::write(&out))
+    write_new(&out, &cut).map_err(CliError::write(&out))?;
+    stderr::note(format_args!("wrote {}", shown(&out)));
+    Ok(())
 }
 
 /// Never over an existing file: the folder can be the one the game logs to

@@ -60,13 +60,14 @@ pub fn run(args: ReplayCheckArgs) -> Result<(), Error> {
         end: args.end_line,
         fight_start: None,
         warm_from: args.warm,
+        hide_names: None,
     };
     let display = TimerDisplay {
         smooth_model_bars: !args.raw,
         ..TimerDisplay::default()
     };
     let bosses = LoadedBoss::for_file(bosses, &args.definition);
-    let out = replay_timers(lines, bosses, TimerPreferences::default(), display, None)?;
+    let out = replay_timers(lines, bosses, TimerPreferences::default(), display, None)?.unwrap_or_default();
     for t in &out.timers {
         let moves: Vec<String> = t.moves.iter().map(|(at, end)| format!("{at:.2}:{end:.2}")).collect();
         let shared: Vec<String> = t.ties.iter().map(|(at, n)| format!("{at:.2}:{n}")).collect();

@@ -45,6 +45,12 @@ pub struct LiveArgs {
     /// Also answer GET / on this port of this computer with the fight, timers and effects as they are now
     #[arg(long)]
     port: Option<u16>,
+    /// Let web pages ask the port too. Then every website open in a browser on this computer can read it
+    #[arg(long, requires = "port")]
+    allow_browsers: bool,
+    /// Also the timer sounds and countdowns that are turned off in the definitions
+    #[arg(long)]
+    all_sounds: bool,
     #[command(flatten)]
     log: LogArgs,
     /// What to send
@@ -107,7 +113,10 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
         trouble: Trouble::default(),
         introduced: None,
     };
-    let port = args.port.map(Port::open).transpose()?;
+    let mut port = args
+        .port
+        .map(|port| Port::open(port, args.allow_browsers))
+        .transpose()?;
     if let Some(address) = port.as_ref().and_then(Port::address) {
         stderr::note(format_args!("the state is at http://{address}/"));
     }
@@ -140,7 +149,10 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
     if encounters || effects {
         let definitions = Definitions::load(&args.log)?;
         if encounters {
-            let encounters = definitions.encounters()?;
+            let mut encounters = definitions.encounters()?;
+            if args.all_sounds {
+                encounters = encounters.with_all_sounds();
+            }
             log.definitions_hash = encounters.hash();
             live = live.with_encounters(encounters);
         }
@@ -171,7 +183,7 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
         if !live.is_catching_up() {
             std::thread::sleep(UPDATE_EVERY);
         }
-        if let Some(port) = &port {
+        if let Some(port) = &mut port {
             port.answer(|| feed.state(live.engine(), log.introduced.clone(), live.is_catching_up()));
         }
         let steps = match live.update() {

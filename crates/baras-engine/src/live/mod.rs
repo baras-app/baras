@@ -194,8 +194,11 @@ impl Live {
     /// `log_number` has changed before the first step of that.
     pub fn update(&mut self) -> Result<Vec<Step>, LogError> {
         let mut steps = Vec::new();
-        self.update_with(Instant::now(), |_, step| steps.push(step))?;
-        Ok(steps)
+        match self.update_with(Instant::now(), |_, step| steps.push(step)) {
+            // Trouble that lasts comes again with the next call
+            Err(e) if steps.is_empty() => Err(e),
+            _ => Ok(steps),
+        }
     }
 
     /// `update` with the time given, and with the engine as it was right after each step. `FightRecorder` needs that:

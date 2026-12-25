@@ -121,18 +121,22 @@ fn query_replay_timers(
         end,
         fight_start: Some(summary.started_at.whole_second()),
         warm_from: None,
+        hide_names: None,
     };
     let display = TimerDisplay {
         smooth_model_bars: true,
         ..TimerDisplay::default()
     };
-    let mut replay = replay_timers(
+    let replay = replay_timers(
         lines,
         definitions.bosses,
         TimerPreferences::default(),
         display,
         local_player_id,
     )?;
+    let Some(mut replay) = replay else {
+        return Ok(Err("starts elsewhere"));
+    };
     put_in_order(&mut replay);
     Ok(Ok(replay))
 }

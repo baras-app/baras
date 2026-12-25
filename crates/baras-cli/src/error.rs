@@ -31,6 +31,8 @@ pub enum CliError {
     NoGameFolder,
     #[error("{} was not written by baras-cli and would get mixed up with what it writes. Pass another folder with --out", shown(.0))]
     NotOurs(PathBuf),
+    #[error("{} is a file: --out has to be a folder", shown(.0))]
+    OutIsFile(PathBuf),
     #[error("no .txt logs in {}", shown(.0))]
     NoLogs(PathBuf),
     #[error("{} is {size} bytes, over the --max-bytes of {max}", shown(.path))]

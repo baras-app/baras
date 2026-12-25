@@ -20,7 +20,7 @@ use crate::cue::CueKind;
 use crate::dsl::LoadedBoss;
 use crate::engine::{Engine, Step};
 use crate::fight::FightState;
-use crate::log::{LogDate, LogError, LogParser, without_ending};
+use crate::log::{HiddenNames, HideNames, LogDate, LogError, LogParser, without_ending};
 use crate::signal::Signal;
 use crate::timers::{TimerKey, TimerManager, TimerMode, TimerPreferences};
 
@@ -42,6 +42,8 @@ pub struct ReplayLines<'a> {
     pub warm_from: Option<u64>,
     /// When the fight began as first parsed; a replay that begins it elsewhere is dropped
     pub fight_start: Option<GameTime>,
+    /// As the log was read for the fight: alert texts name players
+    pub hide_names: Option<HideNames>,
 }
 
 struct OpenTimer {
@@ -326,14 +328,14 @@ impl Recorder {
 }
 
 /// Runs an encounter's lines through the timers of its area's bosses.
-/// Every timer starts visible, whatever the local player's role.
+/// Every timer starts visible, whatever the local player's role. None when the fight begins elsewhere than it did.
 pub fn replay_timers(
     lines: ReplayLines,
     bosses: Vec<LoadedBoss>,
     preferences: TimerPreferences,
     display: TimerDisplay,
     local_player_id: Option<i64>,
-) -> Result<ReplayTimers, LogError> {
+) -> Result<Option<ReplayTimers>, LogError> {
     let log = crate::log::map(lines.path)?;
 
     let mut manager = TimerManager::with_mode(TimerMode::Replay);
@@ -352,6 +354,10 @@ pub fn replay_timers(
     let parser = match date.started_at(&log) {
         Some(first_line_at) => LogParser::resumed(first_line_at),
         None => LogParser::new(date),
+    };
+    let parser = match lines.hide_names {
+        Some(hide) => parser.with_hidden_names(HiddenNames::scan(&log, hide)),
+        None => parser,
     };
     let mut clock: Option<GameTime> = None;
     for (number, raw) in (1u64..).zip(crate::log::lines(&log)) {
@@ -395,7 +401,7 @@ pub fn replay_timers(
             let step = engine.tick_parts(until);
             clock = Some(until);
             if !recorder.observe(&mut engine, &step, until) {
-                return Ok(recorder.out);
+                return Ok(Some(recorder.out));
             }
         }
         let step = engine.push(event);
@@ -406,7 +412,7 @@ pub fn replay_timers(
             && (began - expected).num_milliseconds().abs() > START_SLACK_MS
         {
             tracing::warn!(%began, %expected, "Replayed timers start a different fight, dropped");
-            return Ok(ReplayTimers::default());
+            return Ok(None);
         }
         if !live {
             break;
@@ -418,7 +424,7 @@ pub fn replay_timers(
             recorder.out.timers[timer.index].stop = recorder.secs(timer.expires_at);
         }
     }
-    Ok(recorder.out)
+    Ok(Some(recorder.out))
 }
 
 #[cfg(test)]

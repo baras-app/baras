@@ -4,7 +4,7 @@ use hashbrown::{HashMap, HashSet};
 use memchr::memmem;
 
 use baras_engine::fight::summary::FinishedFight;
-use baras_engine::game_data::effect_type_id;
+use baras_engine::game_data::{effect_id, effect_type_id};
 use baras_engine::log::{line_time, lines, player_ids};
 
 /// Damage and deaths are logged late
@@ -35,6 +35,9 @@ pub fn cut_fight<'a>(log: &'a [u8], fight: &FightLines) -> Vec<&'a [u8]> {
     let discipline_id = format!("{{{}}}", effect_type_id::DISCIPLINECHANGED);
     let discipline = memmem::Finder::new(discipline_id.as_bytes());
 
+    let enter_combat_id = format!("{{{}}}", effect_id::ENTERCOMBAT);
+    let enter_combat = memmem::Finder::new(enter_combat_id.as_bytes());
+
     let mut area_entered = None;
     let mut disciplines: HashMap<i64, (u64, &[u8])> = HashMap::new();
     let mut players = HashSet::new();
@@ -62,9 +65,10 @@ pub fn cut_fight<'a>(log: &'a [u8], fight: &FightLines) -> Vec<&'a [u8]> {
             }
             players.extend(player_ids(line));
             ended_at = line_time(line);
-        } else if !ended_at
-            .zip(line_time(line))
-            .is_some_and(|(end, now)| ms_between(end, now) <= TRAILING_MS)
+        } else if enter_combat.find(line).is_some()
+            || !ended_at
+                .zip(line_time(line))
+                .is_some_and(|(end, now)| ms_between(end, now) <= TRAILING_MS)
         {
             break;
         }

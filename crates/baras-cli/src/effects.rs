@@ -9,6 +9,9 @@ use crate::error::CliError;
 use crate::fights::{self, FightArgs};
 use crate::output::{EffectEnd, EffectRun, FightEffects, StackChange};
 
+/// As often as `live` looks
+const TICK: chrono::TimeDelta = chrono::TimeDelta::milliseconds(100);
+
 /// The log up to the end of the fight through the effect tracker, as if it were being written
 pub fn run(args: &FightArgs) -> Result<(), CliError> {
     let definitions = Definitions::load(&args.log)?;
@@ -26,10 +29,27 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
         open: HashMap::new(),
         done: Vec::new(),
     };
+    // One that was on before the fight is met at its first moment, with the start it had
+    let mut look = |engine: &Engine, now: GameTime| {
+        let secs = now.secs_since(recorder.fight_start);
+        if (0.0..=duration_secs).contains(&secs) {
+            recorder.look(engine, secs);
+        }
+        secs <= duration_secs
+    };
     let mut events = fights::open(&args.path, &args.log)?.events()?.peekable();
-    while let Some(event) = events.next() {
+    let mut last: Option<GameTime> = None;
+    'log: while let Some(event) = events.next() {
         let event = event?;
         let now = event.timestamp;
+        // Effects run out between two lines too
+        while let Some(due) = last.map(|last| last + TICK).filter(|due| *due < now) {
+            engine.tick(due);
+            last = Some(due);
+            if !look(&engine, due) {
+                break 'log;
+            }
+        }
         for line in engine.entry_lines(&event).into_iter().flatten() {
             engine.push_live(line, now);
         }
@@ -39,13 +59,9 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
             continue;
         }
         engine.tick(now);
-        let secs = now.secs_since(recorder.fight_start);
-        if secs > duration_secs {
+        last = last.max(Some(now));
+        if !look(&engine, now) {
             break;
-        }
-        // One that was on before the fight is met at its first moment, with the start it had
-        if secs >= 0.0 {
-            recorder.look(&engine, secs);
         }
     }
     fights::print_json(&FightEffects {
@@ -84,7 +100,7 @@ impl Recorder {
                 self.close(&key, at_secs);
             }
             match self.open.get_mut(&key) {
-                Some(open) => open.changed(&view, at_secs),
+                Some(open) => open.changed(&view, at_secs, self.fight_start),
                 None => {
                     self.open.insert(key, Open::new(&view, self.fight_start));
                 }
@@ -153,7 +169,7 @@ impl Open {
         }
     }
 
-    fn changed(&mut self, view: &EffectView, at_secs: f32) {
+    fn changed(&mut self, view: &EffectView, at_secs: f32, fight_start: GameTime) {
         if view.stacks != self.stacks {
             self.stacks = view.stacks;
             self.run.stack_changes.push(StackChange {
@@ -162,7 +178,11 @@ impl Open {
             });
         }
         if view.state == EffectState::Ready {
-            self.run.ready_secs.get_or_insert(at_secs);
+            // It came up between two looks
+            let due = self.ends_at.map(|end| end.secs_since(fight_start));
+            self.run
+                .ready_secs
+                .get_or_insert(due.map_or(at_secs, |due| due.min(at_secs)));
         } else if view.ends_at != self.ends_at {
             self.ends_at = view.ends_at;
             self.run.total_secs = view.total_secs;

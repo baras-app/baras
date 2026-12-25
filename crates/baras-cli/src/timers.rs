@@ -33,13 +33,15 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
         end,
         fight_start: Some(fight.started_at.whole_second()),
         warm_from: None,
+        hide_names: args.log.hide_names(),
     };
     let display = TimerDisplay {
         smooth_model_bars: true,
         ..TimerDisplay::default()
     };
     let player = engine.player().map(|player| player.id);
-    let replay = replay_timers(lines, bosses, TimerPreferences::default(), display, player)?;
+    let replay = replay_timers(lines, bosses, TimerPreferences::default(), display, player)?
+        .ok_or_else(|| no_timers("read alone, its lines start another fight"))?;
     fights::print_json(&report(fight.into(), replay))
 }
 

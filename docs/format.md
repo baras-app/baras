@@ -77,9 +77,12 @@ Options of `live` only:
 | Option | Meaning |
 | --- | --- |
 | `--log-dir <folder>` | Where the game writes its logs. Default: the game's own folder |
-| `--replay <log>` | Plays an old log as if the game were writing it now, with its pauses, and stops at its end |
+| `--replay <log>` | Plays an old log as if the game were writing it now, with its pauses, and stops at its end. For a single fight, `cut` it out first |
 | `--speed <n>` | How much faster than the game to replay. Default: 1 |
 | `--with fights,encounters,effects,signals,cues` | What to send. Default: all of it. `cues` needs `encounters` or `effects` |
+| `--all-sounds` | Also the timer sounds and countdowns that are turned off in the definitions |
+| `--port <n>` | See [Asking instead of listening](#asking-instead-of-listening) |
+| `--allow-browsers` | With `--port`: web pages can ask it too |
 
 The program never reads the BARAS app's settings. It exits with 0 when everything worked, 1 when something failed and
 2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
@@ -282,7 +285,7 @@ Each fight:
 | `result` | `kill`, `wipe`, `reset`, `left_combat`, `log_end`, `win` and `loss` (PvP), `unknown` |
 | `partial` | The log is missing part of the fight |
 | `players` | Totals per player, below. Companions are not in it |
-| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`. Without a killer in the log, `killer_id` is `null` or the player's own id. It is an entity id: its name is in the events, not here |
+| `deaths` | `player_id`, `name`, `at_secs` into the fight, `killer_id`. `killer_id` is `null` when the log names no killer, or the player themselves. It is an entity id: its name is in the events, not here |
 | `phases` | `id` and `at_secs`, in the order they were entered. Names are in the definitions and in the [live fight](#the-fight-going-on) |
 | `furthest_phase` | The latest one in the boss's own order |
 | `bosses` | `npc_id`, `name`, `hp_pct` last seen, `lowest_hp_pct`, `lowest_at_secs`, `dead`. After a reset `hp_pct` can be back at 100 |
@@ -493,6 +496,10 @@ A `cue`:
 | `action` | By its `type`: `countdown` with `seconds`, `sound` with a `file` (`null`: speak the text), or `show_text` with a `color`, which can be `null` |
 | `text` | Always there, for text to speech. A text that counts down is sent once |
 
+Most timers have their sound turned off in the definitions, and then send no `countdown` and no `sound`. `--all-sounds` turns them
+all on; your own definitions can do it for single timers with `audio.enabled`.
+
+- A bar the definition only shows near its end (`show_at_secs`) is not in `timers` before that.
 - **Seconds left** are those at `sent_at`. Count down yourself: no message comes only because time passed. With `--speed 2` a
   bar with 10 seconds left ends in 5.
 - Colors are red, green, blue and opacity, 0-255.
@@ -556,7 +563,9 @@ curl http://127.0.0.1:47611/
 
 - `--with` decides what is filled in, as for the messages. Signals, cues and `fight_ended` are only on standard output.
 - The messages are still written: read them or send them nowhere, as above. A full pipe stops `live`, and the port with it.
-- Any other path gets a 404.
+- Any other path gets a 404. Send the whole request at once: a client gets two seconds for everything.
+- Web pages cannot read it, and a request for another host name than `127.0.0.1` or `localhost` gets a 403. For an overlay in
+  a browser or OBS start `live` with `--allow-browsers`. Every website open on this computer can then read the state too.
 
 ## Parquet columns
 

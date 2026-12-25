@@ -67,6 +67,9 @@ fn read_line(reader: &mut impl BufRead, line: &mut Vec<u8>) -> io::Result<bool> 
 }
 
 pub(crate) fn map(path: &Path) -> Result<Mmap, LogError> {
+    if path.is_dir() {
+        return Err(LogError::Open(path.to_path_buf(), io::ErrorKind::IsADirectory.into()));
+    }
     File::open(path)
         // SAFETY: only read, and the game only appends to a log. One that another program shortens meanwhile kills the
         // process on Unix (SIGBUS)

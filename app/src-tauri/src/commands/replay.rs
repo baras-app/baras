@@ -49,13 +49,16 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, fight_id: u32
             end,
             fight_start,
             warm_from: None,
+            hide_names: None,
         };
         // the Replay tab always shows smoothed bars; the rest is the user's setting
         let display = baras_types::TimerDisplay {
             smooth_model_bars: true,
             ..display
         };
-        replay_timers(lines, bosses, preferences, display, local_player_id).map_err(|e| e.to_string())
+        replay_timers(lines, bosses, preferences, display, local_player_id)
+            .map(Option::unwrap_or_default)
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?

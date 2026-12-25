@@ -166,6 +166,12 @@ impl Encounters {
     pub fn with_scope(self, scope: TimerScope) -> Self {
         Self { scope, ..self }
     }
+
+    /// Also the sounds and countdowns the definitions have turned off, as most of BARAS's are
+    pub fn with_all_sounds(mut self) -> Self {
+        self.files.all_sounds = true;
+        self
+    }
 }
 
 #[derive(Clone, Default)]
@@ -173,13 +179,21 @@ pub(super) struct EncounterFiles {
     texts: HashMap<i64, AreaDefinitions>,
     index: AreaIndex,
     loader: Option<Arc<AreaLoader>>,
+    all_sounds: bool,
 }
 
 impl EncounterFiles {
     pub fn into_loader(self) -> Arc<AreaLoader> {
         match self.loader {
-            Some(loader) if self.index.is_empty() => loader,
-            _ => Arc::new(move |area_id: i64| self.load(area_id)),
+            Some(loader) if self.index.is_empty() && !self.all_sounds => loader,
+            _ => Arc::new(move |area_id: i64| {
+                let mut area = self.load(area_id)?;
+                if self.all_sounds {
+                    let timers = area.bosses.iter_mut().flat_map(|boss| &mut boss.def.timers);
+                    timers.for_each(|timer| timer.audio.enabled = true);
+                }
+                Some(area)
+            }),
         }
     }
 

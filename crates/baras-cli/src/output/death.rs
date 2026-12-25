@@ -7,7 +7,7 @@ pub struct DeathReport {
     pub name: String,
     /// Seconds into the fight
     pub at_secs: f32,
-    /// Source of the log's death line; None when the death was read off 0 HP
+    /// Source of the log's death line; None when that is the player, or the death was read off 0 HP
     pub killer_id: Option<i64>,
 }
 
@@ -18,7 +18,7 @@ impl DeathReport {
             player_id: death.entity_id,
             name: death.name.clone(),
             at_secs: death.secs.min(fight_secs),
-            killer_id: Some(death.killer).filter(|id| *id != 0),
+            killer_id: Some(death.killer).filter(|id| *id != 0 && *id != death.entity_id),
         }
     }
 }

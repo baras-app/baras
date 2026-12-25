@@ -13,9 +13,15 @@ use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
 static AS_JSON: AtomicBool = AtomicBool::new(false);
+static QUIET: AtomicBool = AtomicBool::new(false);
 
 pub fn write_json() {
     AS_JSON.store(true, Ordering::Relaxed);
+}
+
+/// Only errors
+pub fn be_quiet() {
+    QUIET.store(true, Ordering::Relaxed);
 }
 
 pub fn error(text: impl fmt::Display) {
@@ -23,10 +29,16 @@ pub fn error(text: impl fmt::Display) {
 }
 
 pub fn warning(text: impl fmt::Display) {
+    if QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     line("warning", &text.to_string(), Map::new());
 }
 
 pub fn note(text: impl fmt::Display) {
+    if QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     line("note", &text.to_string(), Map::new());
 }
 

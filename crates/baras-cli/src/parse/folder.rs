@@ -11,6 +11,9 @@ const SUMMARY: &str = "summary.json";
 /// Makes the folder ready for one log: what an earlier run wrote is deleted, the summary first, so that one is never
 /// beside files it does not describe. Files with our names in a folder that is not ours are left alone and refused.
 pub fn prepare(out: &Path) -> Result<(), CliError> {
+    if out.is_file() {
+        return Err(CliError::OutIsFile(out.to_path_buf()));
+    }
     fs::create_dir_all(out).map_err(CliError::write(out))?;
     let mut old = files_with_our_names(out)?;
     old.sort_by_key(|path| path.file_name().is_none_or(|name| name != SUMMARY));
@@ -24,6 +27,15 @@ pub fn prepare(out: &Path) -> Result<(), CliError> {
     }
     old.iter()
         .try_for_each(|path| fs::remove_file(path).map_err(CliError::write(path)))
+}
+
+/// After a failed run into a folder that was not there before: takes it away again when nothing was written to it
+pub fn leave(out: &Path) {
+    if files_with_our_names(out).is_ok_and(|files| files.is_empty()) {
+        let _ = fs::remove_file(out.join(MARKER));
+        // Refuses one with anything else in it
+        let _ = fs::remove_dir(out);
+    }
 }
 
 fn files_with_our_names(folder: &Path) -> Result<Vec<PathBuf>, CliError> {

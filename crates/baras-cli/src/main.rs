@@ -118,6 +118,9 @@ fn main() -> ExitCode {
     if cli.errors == ErrorsAs::Json {
         stderr::write_json();
     }
+    if cli.quiet {
+        stderr::be_quiet();
+    }
     let level = match (cli.quiet, cli.verbose) {
         (true, _) => "error",
         (false, 0) => "warn",

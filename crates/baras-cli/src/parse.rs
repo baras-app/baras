@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use crate::output::{FightAttribution, FightReport, LogArea, LogPlayer, LogReport, RunReport, SignalMessage};
 use baras_analysis::storage::{FightRecorder, FightRows, StorageError, fight_filename};
 use baras_engine::atomic_write::write_atomic;
-use baras_engine::log::LogError;
+use baras_engine::log::{Events, LogError};
 use baras_engine::{Encounters, Engine, Log, RULES_VERSION, SCHEMA_VERSION, TimerScope, VERSION};
 use clap::{Args, ValueEnum};
 use rayon::prelude::*;
@@ -104,7 +104,9 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
         stderr::warning(format_args!("--threads not used: {e}"));
     }
     if !is_folder {
-        return job.parse(&args.path, &args.out);
+        job.parse(&args.path, &args.out)?;
+        stderr::note(format_args!("wrote {}", shown(&args.out)));
+        return Ok(());
     }
 
     let failed = logs
@@ -116,6 +118,14 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
                 .is_err()
         })
         .count();
+    if failed < logs.len() {
+        let done = logs.len() - failed;
+        stderr::note(format_args!(
+            "wrote {done} of {} logs to {}",
+            logs.len(),
+            shown(&args.out)
+        ));
+    }
     match failed {
         0 => Ok(()),
         _ => Err(CliError::LogsFailed {
@@ -171,9 +181,17 @@ impl Job<'_> {
     }
 
     fn parse(&self, path: &Path, out: &Path) -> Result<(), CliError> {
-        let mut events = self.open(path)?.events()?;
+        let events = self.open(path)?.events()?;
+        let is_new = !out.exists();
         folder::prepare(out)?;
+        self.write(path, events, out).inspect_err(|_| {
+            if is_new {
+                folder::leave(out);
+            }
+        })
+    }
 
+    fn write(&self, path: &Path, mut events: Events, out: &Path) -> Result<(), CliError> {
         let format = self.args.format;
         let failed: Mutex<Option<CliError>> = Mutex::new(None);
         let save = &|rows: FightRows| {

@@ -25,10 +25,14 @@ pub struct FightArgs {
     /// The combat log
     pub path: PathBuf,
     /// The fight's number, as `fights` lists it (fight_id in summary.json)
-    #[arg(long)]
+    #[arg(long, value_parser = fight_number)]
     pub fight: u64,
     #[command(flatten)]
     pub log: LogArgs,
+}
+
+pub fn fight_number(text: &str) -> Result<u64, &'static str> {
+    text.parse().map_err(|_| "not a number that `baras-cli fights` lists")
 }
 
 pub fn open(path: &Path, args: &LogArgs) -> Result<Log, CliError> {
@@ -44,10 +48,11 @@ pub fn open(path: &Path, args: &LogArgs) -> Result<Log, CliError> {
 
 /// The log read to its end, for its fights
 pub fn read(path: &Path, args: &LogArgs, definitions: &Definitions) -> Result<Engine, CliError> {
-    // A log without a date is refused before it is read
+    let log = open(path, args)?;
+    // One without a date is refused before the definitions are read
     log_started_at(path, args.date)?;
     let mut engine = Engine::new().with_encounters(definitions.encounters()?.with_scope(TimerScope::ForPhases));
-    engine.run(open(path, args)?.events()?, |_, _| {})?;
+    engine.run(log.events()?, |_, _| {})?;
     Ok(engine)
 }
 

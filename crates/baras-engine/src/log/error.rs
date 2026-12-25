@@ -1,9 +1,11 @@
 use std::io;
 use std::path::PathBuf;
 
+use crate::shown;
+
 #[derive(Debug, thiserror::Error)]
 pub enum LogError {
-    #[error("could not open {}: {}", .0.display(), .1)]
+    #[error("could not open {}: {}", shown(.0), .1)]
     Open(PathBuf, #[source] io::Error),
     #[error("could not read the log: {0}")]
     Read(#[source] io::Error),
@@ -17,6 +19,6 @@ pub enum LogError {
     BadDate(String),
     #[error("a replay's speed has to be a number above 0, not {0}")]
     BadSpeed(f64),
-    #[error("{} has no combat log lines", .0.display())]
+    #[error("{} has no combat log lines", shown(.0))]
     NotALog(PathBuf),
 }
