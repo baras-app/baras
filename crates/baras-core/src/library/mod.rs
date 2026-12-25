@@ -9,6 +9,7 @@
 mod archive;
 mod relocate;
 
+use baras_engine::shown;
 use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
@@ -271,7 +272,7 @@ pub fn delete(lib: &mut LibraryMut<'_>, paths: &[PathBuf], keep_history: bool) -
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => {
-                tracing::warn!(path = %path.display(), error = %e, "Failed to delete log");
+                tracing::warn!(path = %shown(path), error = %e, "Failed to delete log");
                 report.failed.push(path.to_string_lossy().into_owned());
                 continue;
             }

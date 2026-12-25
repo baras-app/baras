@@ -25,7 +25,12 @@ fn path() -> Option<PathBuf> {
 
 impl KnownLogs {
     pub fn load() -> Self {
-        let Some(json) = path().and_then(|path| std::fs::read(path).ok()) else {
+        let read = |path: PathBuf| {
+            std::fs::read(&path)
+                .inspect_err(|e| crate::paths::warn_unless_missing(&path, e))
+                .ok()
+        };
+        let Some(json) = path().and_then(read) else {
             return Self::default();
         };
         serde_json::from_slice(&json).unwrap_or_else(|e| {

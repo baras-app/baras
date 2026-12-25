@@ -4,6 +4,7 @@
 //! written from the raw log still describes it and a backfill can tell current from stale without
 //! decompressing.
 
+use baras_engine::shown;
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter};
 use std::path::{Path, PathBuf};
@@ -137,7 +138,7 @@ fn sweep_partial_in(archive: &Path, log_dir: &Path) {
         for e in read.flatten() {
             let path = e.path();
             if path.extension().and_then(|x| x.to_str()) == Some(ext) && fs::remove_file(&path).is_ok() {
-                tracing::info!(path = %path.display(), "Removed partial file");
+                tracing::info!(path = %shown(&path), "Removed partial file");
             }
         }
     };
@@ -161,8 +162,12 @@ pub fn archived_logs() -> Vec<ArchivedLog> {
 }
 
 fn archived_logs_in(dir: &Path) -> Vec<ArchivedLog> {
-    let Ok(read) = fs::read_dir(dir) else {
-        return Vec::new();
+    let read = match fs::read_dir(dir) {
+        Ok(read) => read,
+        Err(e) => {
+            crate::paths::warn_unless_missing(dir, &e);
+            return Vec::new();
+        }
     };
     read.flatten()
         .filter_map(|e| ArchivedLog::from_path(e.path()))
@@ -200,7 +205,7 @@ pub fn commit(lib: &mut LibraryMut<'_>, c: Compressed, report: &mut ArchiveRepor
         return;
     };
     if let Err(e) = fs::remove_file(&c.src) {
-        tracing::warn!(path = %c.src.display(), error = %e, "Failed to remove archived log");
+        tracing::warn!(path = %shown(&c.src), error = %e, "Failed to remove archived log");
         let _ = fs::remove_file(&c.dest);
         report.failed.push(c.src.to_string_lossy().into_owned());
         return;

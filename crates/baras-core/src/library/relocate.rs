@@ -2,6 +2,7 @@
 //! the original is removed only once its copy is complete, so an interrupted
 //! move leaves every archive whole in one folder or the other.
 
+use baras_engine::shown;
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -31,8 +32,12 @@ pub fn move_archives(from: &Path, to: &Path) -> ArchiveMoveReport {
         from: from.to_string_lossy().into_owned(),
         ..Default::default()
     };
-    let Ok(read) = fs::read_dir(from) else {
-        return report;
+    let read = match fs::read_dir(from) {
+        Ok(read) => read,
+        Err(e) => {
+            crate::paths::warn_unless_missing(from, &e);
+            return report;
+        }
     };
     let sources: Vec<PathBuf> = read
         .flatten()
@@ -43,7 +48,7 @@ pub fn move_archives(from: &Path, to: &Path) -> ArchiveMoveReport {
         return report;
     }
     if let Err(e) = fs::create_dir_all(to) {
-        tracing::warn!(dir = %to.display(), error = %e, "Cannot create archive folder");
+        tracing::warn!(dir = %shown(to), error = %e, "Cannot create archive folder");
         report.failed = sources.iter().map(|p| file_name(p)).collect();
         return report;
     }
@@ -58,7 +63,7 @@ pub fn move_archives(from: &Path, to: &Path) -> ArchiveMoveReport {
         match result {
             Ok(()) => report.moved += 1,
             Err(e) => {
-                tracing::warn!(path = %src.display(), error = %e, "Failed to move archive");
+                tracing::warn!(path = %shown(&src), error = %e, "Failed to move archive");
                 report.failed.push(name);
             }
         }
@@ -95,7 +100,7 @@ pub(crate) fn copy_replace_with(
         return Err(e);
     }
     if let Err(e) = fs::remove_file(src) {
-        tracing::warn!(path = %src.display(), error = %e, "Moved archive, but could not remove the original");
+        tracing::warn!(path = %shown(src), error = %e, "Moved archive, but could not remove the original");
     }
     Ok(())
 }

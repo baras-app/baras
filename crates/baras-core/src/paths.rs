@@ -1,9 +1,16 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// Points every BARAS file (config, history, definitions, caches, logs) at
 /// another directory, so a development build leaves the installed one alone.
 pub(crate) const CONFIG_DIR_ENV: &str = "BARAS_CONFIG_DIR";
+
+/// A file or folder of ours that is there and cannot be read. One that is not there yet is nothing to say
+pub(crate) fn warn_unless_missing(path: &Path, error: &std::io::Error) {
+    if error.kind() != std::io::ErrorKind::NotFound {
+        tracing::warn!(path = %baras_engine::shown(path), %error, "Could not read it, going on without");
+    }
+}
 
 fn override_dir() -> Option<PathBuf> {
     std::env::var_os(CONFIG_DIR_ENV)
