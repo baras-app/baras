@@ -114,15 +114,12 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
     let canonical_bundled = bundled_dir.canonicalize().unwrap_or_else(|_| bundled_dir.clone());
 
     if canonical_file.starts_with(&canonical_bundled) {
+        if let Some(existing) = find_custom_file(file_path, &user_dir) {
+            return Some(existing);
+        }
         let relative = file_path.strip_prefix(&bundled_dir).ok()?;
-        let stem = file_path.file_stem()?.to_string_lossy();
-        let custom_name = format!("{}_custom.toml", stem);
-        let custom_path = if let Some(parent) = relative.parent() {
-            user_dir.join(parent).join(custom_name)
-        } else {
-            user_dir.join(custom_name)
-        };
-        Some(custom_path)
+        let custom_name = format!("{}_custom.toml", file_path.file_stem()?.to_string_lossy());
+        Some(user_dir.join(relative).with_file_name(custom_name))
     } else {
         None
     }

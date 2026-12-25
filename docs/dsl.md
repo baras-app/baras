@@ -123,7 +123,7 @@ version = 1
 
 A file named `<bundled name>_custom.toml` is merged into the bundled file. The engine looks in the user folder's
 subfolder of the same name as the bundled one (`operations/`, `flashpoints/`, `uprisings/`, `other/`), then in the user
-folder itself. It uses the first match. Code: `crates/baras-engine/src/dsl/loader.rs`.
+folder itself, then in its other subfolders. It uses the first match. Code: `crates/baras-engine/src/dsl/loader.rs`.
 
 | In your file | What happens |
 | --- | --- |
