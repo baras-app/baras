@@ -5,5 +5,7 @@ mod lockouts;
 mod roster;
 mod store;
 
+#[cfg(test)]
+pub(crate) use lockouts::{lockouts, to_utc_ms};
 pub use roster::roster;
 pub use store::CharacterStore;

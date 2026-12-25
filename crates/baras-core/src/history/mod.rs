@@ -6,6 +6,8 @@
 //! store (favorites, tags, notes, Parsely links) that a re-parse never
 //! rewrites.
 
+#[cfg(test)]
+mod answers_dump;
 mod catalog;
 mod index;
 mod meta;
