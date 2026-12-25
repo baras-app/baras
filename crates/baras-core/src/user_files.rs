@@ -1,6 +1,7 @@
 //! Files that hold what the player entered. One that cannot be read is not written again while the app runs: what is in
 //! memory is then a default, and saving it would erase the file
 
+use baras_engine::shown;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -38,7 +39,7 @@ pub(crate) fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T
 }
 
 pub(crate) fn mark_unreadable(path: &Path, reason: String) {
-    tracing::error!(path = %path.display(), %reason, "Unreadable file, left as it is");
+    tracing::error!(path = %shown(path), %reason, "Unreadable file, left as it is");
     unreadable_files().insert(path.to_path_buf(), reason);
 }
 

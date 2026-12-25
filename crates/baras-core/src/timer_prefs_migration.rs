@@ -7,6 +7,7 @@
 //! Each changed file is backed up first, custom files are edited as raw TOML, and the marker is written
 //! last so an interrupted run starts over.
 
+use baras_engine::shown;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -110,7 +111,7 @@ pub fn migrate_timer_preferences(
         let bosses = match load_bosses_from_file(bundled) {
             Ok(bosses) => bosses,
             Err(e) => {
-                tracing::warn!(error = %e, "Timer preference migration skipped a bundled file");
+                tracing::warn!(file = %shown(bundled), error = %e, "Timer preference migration skipped a bundled file");
                 continue;
             }
         };
@@ -130,7 +131,7 @@ pub fn migrate_timer_preferences(
                 }
             }
             Err(e) => {
-                tracing::warn!(error = %e, "Timer preference migration left a custom file as it is");
+                tracing::warn!(file = %name, error = %e, "Timer preference migration left a custom file as it is");
                 report.skipped_files.push(name);
             }
         }

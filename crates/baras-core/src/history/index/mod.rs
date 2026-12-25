@@ -10,6 +10,7 @@ mod query;
 mod rows;
 mod run_queries;
 
+use baras_engine::shown;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -150,7 +151,7 @@ impl PullIndex {
                     );
                 }
                 Err(e) => {
-                    tracing::warn!(path = %path.display(), error = %e, "Skipping unreadable history file")
+                    tracing::warn!(path = %shown(&path), error = %e, "Skipping unreadable history file")
                 }
             }
         }

@@ -1,4 +1,5 @@
 use crate::user_files;
+use baras_engine::shown;
 use baras_types::OverlayProfile;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -40,8 +41,12 @@ fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
 /// Unparsable files are skipped and left alone. Each profile ends up in the file its name maps to: a copied
 /// file gets a free name (" (2)"), a file renamed by hand moves back.
 pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) => {
+            crate::paths::warn_unless_missing(dir, &e);
+            return Vec::new();
+        }
     };
     let mut parsed: Vec<(PathBuf, OverlayProfile)> = entries
         .flatten()
@@ -83,12 +88,12 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
             let target = dir.join(&canonical);
             let moved = std::fs::rename(&path, &target).and_then(|()| write_over(dir, &profile, None));
             match moved {
-                Ok(()) => tracing::info!(
-                    "Moved profile '{}' from {} to {canonical}",
-                    profile.name,
-                    path.display()
-                ),
-                Err(e) => tracing::warn!("Failed to move profile file {}: {e}", path.display()),
+                Ok(()) => {
+                    tracing::info!(profile = %profile.name, from = %shown(&path), to = %canonical, "Profile file moved to the name of its profile")
+                }
+                Err(e) => {
+                    tracing::warn!(path = %shown(&path), error = %e, "Profile file not moved to the name of its profile")
+                }
             }
         }
         taken.push(canonical.to_lowercase());

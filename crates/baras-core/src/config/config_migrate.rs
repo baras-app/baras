@@ -1,6 +1,7 @@
 use super::error::ConfigError;
 use super::{AppConfigExt, profile_store};
 use crate::config::app_config::write_config;
+use baras_engine::shown;
 use baras_types::{AppConfig, MAX_PROFILES, OverlayBehavior, OverlayProfile, OverlaySettings, Role};
 use std::path::Path;
 
@@ -160,11 +161,7 @@ pub fn migrate(config: &mut AppConfig, raw: &toml::Table, dir: &Path, config_pat
     config.active_profile_name = active_index.map(|i| profiles[i].name.clone());
     config.profiles = profiles;
     write_config(config_path, config)?;
-    tracing::info!(
-        "Moved overlay profiles to {} (backup: {})",
-        dir.display(),
-        backup.display()
-    );
+    tracing::info!(to = %shown(dir), backup = %shown(&backup), "Overlay profiles moved to files of their own");
     Ok(())
 }
 

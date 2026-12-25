@@ -1,5 +1,6 @@
 //! Where the pulls of the logs open now lie as Parquet files, emptied at every start
 
+use baras_engine::shown;
 use std::path::{Path, PathBuf};
 
 pub fn data_dir() -> std::io::Result<PathBuf> {
@@ -47,7 +48,7 @@ fn clear_dir(dir: &Path) -> std::io::Result<()> {
             std::fs::remove_file(&path)
         };
         if let Err(e) = removed {
-            tracing::warn!(path = %path.display(), error = %e, "Could not clear parsed data");
+            tracing::warn!(path = %shown(&path), error = %e, "Could not clear parsed data");
         }
     }
     Ok(())

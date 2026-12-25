@@ -3,6 +3,7 @@ use super::{parsely_credentials, profile_store};
 use crate::log_folder::environment;
 use crate::user_files;
 use baras_engine::log::default_folder;
+use baras_engine::shown;
 use baras_types::ProfileMatch;
 use std::path::Path;
 
@@ -126,14 +127,14 @@ impl AppConfigExt for AppConfig {
         if let (Ok(config_path), Ok(dir)) = (&path, crate::paths::profiles_dir())
             && let Err(e) = super::config_migrate::load_profiles(&mut config, &raw, &dir, config_path)
         {
-            tracing::error!("Failed to set up overlay profiles in {}: {e}", dir.display());
+            tracing::error!(dir = %shown(&dir), error = %e, "Overlay profiles not set up");
         }
         super::config_migrate::legacy_overlay_effects(&mut config, &raw);
         if let Ok(config_path) = &path
             && parsely_credentials::in_config(&raw)
             && let Err(e) = write_config(config_path, &config)
         {
-            tracing::error!("Failed to move Parsely credentials out of config.toml: {e}");
+            tracing::error!(error = %e, "Parsely credentials not moved out of config.toml");
         }
         config
     }
@@ -187,7 +188,7 @@ impl AppConfigExt for AppConfig {
             }
         };
         if let Err(e) = profile_store::write(profiles_dir, &self.profiles[index]) {
-            tracing::error!("Failed to write profile '{name}': {e}");
+            tracing::error!(profile = %name, error = %e, "Profile not written");
             return Err(write_error(&e));
         }
         self.active_profile_name = Some(name);
@@ -234,14 +235,14 @@ impl AppConfigExt for AppConfig {
             .position(|p| p.name == name)
             .ok_or("Profile not found")?;
         if let Err(e) = profile_store::remove(profiles_dir, name) {
-            tracing::error!("Failed to delete profile file for '{name}': {e}");
+            tracing::error!(profile = %name, error = %e, "Profile file not deleted");
             return Err("Failed to delete the profile file");
         }
         let removed = self.profiles.remove(index);
         if removed.is_default {
             self.profiles[0].is_default = true;
             if let Err(e) = profile_store::write(profiles_dir, &self.profiles[0]) {
-                tracing::error!("Failed to write the new default profile: {e}");
+                tracing::error!(error = %e, "New default profile not written");
             }
         }
         self.ensure_active_profile();
@@ -271,13 +272,13 @@ impl AppConfigExt for AppConfig {
         if old_path.exists()
             && let Err(e) = std::fs::rename(&old_path, &new_path)
         {
-            tracing::error!("Failed to rename profile file '{old_name}': {e}");
+            tracing::error!(profile = %old_name, error = %e, "Profile file not renamed");
             return Err("Failed to rename the profile file");
         }
         let mut renamed = self.profiles[index].clone();
         renamed.name = new_name.clone();
         if let Err(e) = profile_store::write_over(profiles_dir, &renamed, Some(old_name)) {
-            tracing::error!("Failed to write profile '{new_name}': {e}");
+            tracing::error!(profile = %new_name, error = %e, "Profile not written");
             return Err(write_error(&e));
         }
         self.profiles[index] = renamed;
