@@ -2,10 +2,8 @@
 //! to several event kinds.
 
 use crate::game_time::GameTime;
-use baras_types::{ChargeDirection, Trigger};
+use baras_types::Trigger;
 
-use crate::dsl::{AbilitySelector, EffectSelector};
-use crate::name::Name;
 use crate::signal::Signal;
 
 /// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
@@ -50,12 +48,8 @@ fn hit_scale(
 ) -> Option<f32> {
     use Signal as S;
 
-    let any_ability = |abilities: &[AbilitySelector], id: i64, name: Name| {
-        abilities.is_empty() || abilities.iter().any(|a| a.matches(id as u64, Some(name.as_str())))
-    };
-    let one_effect = |effects: &[EffectSelector], id: i64, name: Name| {
-        effects.iter().any(|e| e.matches(id as u64, Some(name.as_str())))
-    };
+    // Unlike everywhere else, a cast or heal without abilities means any
+    let any_ability = trigger.abilities().is_empty();
     let hit = match (trigger, signal) {
         (Trigger::ResourceSpent { per_amount }, S::ResourceSpent { source, amount, .. }) => {
             let scale = if *per_amount > 0.0 { amount / per_amount } else { 1.0 };
@@ -63,21 +57,20 @@ fn hit_scale(
         }
         (Trigger::KillingBlow, S::EntityDeath { killer_id, .. }) => *killer_id == Some(eid),
         (
-            Trigger::AbilityCast { abilities, .. },
+            Trigger::AbilityCast { .. },
             S::AbilityActivated {
                 ability_id,
                 ability_name,
                 source,
                 ..
             },
-        ) => !requires_crit && source.id == eid && any_ability(abilities, *ability_id, *ability_name),
+        ) => {
+            !requires_crit
+                && source.id == eid
+                && (any_ability || trigger.matches_ability(*ability_id as u64, Some(ability_name.as_str())))
+        }
         (
-            Trigger::DamageTaken {
-                abilities, mitigation, ..
-            }
-            | Trigger::DamageDealt {
-                abilities, mitigation, ..
-            },
+            Trigger::DamageTaken { .. } | Trigger::DamageDealt { .. },
             S::DamageTaken {
                 ability_id,
                 ability_name,
@@ -88,17 +81,14 @@ fn hit_scale(
                 ..
             },
         ) => {
-            let holder = match trigger {
-                Trigger::DamageDealt { .. } => source,
-                _ => target,
-            };
+            let dealt = matches!(trigger, Trigger::DamageDealt { .. });
+            let holder = if dealt { source } else { target };
             holder.id == eid
-                && any_ability(abilities, *ability_id, *ability_name)
-                && (mitigation.is_empty() || mitigation.iter().any(|m| m.defense_type_id() == *defense_type_id))
+                && trigger.matches_damage_taken(*ability_id as u64, Some(ability_name.as_str()), *defense_type_id)
                 && (!requires_crit || *is_crit)
         }
         (
-            Trigger::HealingTaken { abilities, .. } | Trigger::HealingDealt { abilities, .. },
+            Trigger::HealingTaken { .. } | Trigger::HealingDealt { .. },
             S::HealingDone {
                 ability_id,
                 ability_name,
@@ -108,32 +98,32 @@ fn hit_scale(
                 ..
             },
         ) => {
-            let holder = match trigger {
-                Trigger::HealingDealt { .. } => source,
-                _ => target,
-            };
-            holder.id == eid && any_ability(abilities, *ability_id, *ability_name) && (!requires_crit || *is_crit)
+            let dealt = matches!(trigger, Trigger::HealingDealt { .. });
+            let holder = if dealt { source } else { target };
+            holder.id == eid
+                && (any_ability || trigger.matches_healing_taken(*ability_id as u64, Some(ability_name.as_str())))
+                && (!requires_crit || *is_crit)
         }
         (
-            Trigger::EffectApplied { effects, .. },
+            Trigger::EffectApplied { .. },
             S::EffectApplied {
                 effect_id,
                 effect_name,
                 target,
                 ..
             },
-        )
-        | (
-            Trigger::EffectRemoved { effects, .. },
+        ) => target.id == eid && trigger.matches_effect_applied(*effect_id as u64, Some(effect_name.as_str())),
+        (
+            Trigger::EffectRemoved { .. },
             S::EffectRemoved {
                 effect_id,
                 effect_name,
                 target,
                 ..
             },
-        ) => target.id == eid && one_effect(effects, *effect_id, *effect_name),
+        ) => target.id == eid && trigger.matches_effect_removed(*effect_id as u64, Some(effect_name.as_str())),
         (
-            Trigger::ChargesChanged { effects, direction },
+            Trigger::ChargesChanged { .. },
             S::EffectChargesChanged {
                 effect_id,
                 effect_name,
@@ -141,32 +131,14 @@ fn hit_scale(
                 ..
             },
         ) => {
+            let name = Some(effect_name.as_str());
             target.id == eid
-                && (effects.is_empty() || one_effect(effects, *effect_id, *effect_name))
-                && direction.is_none_or(|direction| {
-                    charge_snapshots.iter().any(|(key, old, new)| {
-                        *key == (*effect_id, target.id) && direction_matches(direction, *old, *new)
-                    })
+                && charge_snapshots.iter().any(|(key, old, new)| {
+                    *key == (*effect_id, target.id)
+                        && trigger.matches_charges_changed(*effect_id as u64, name, *old, *new)
                 })
         }
         _ => false,
     };
     hit.then_some(1.0)
-}
-
-/// Non-self triggers never match here.
-pub(super) fn matches_self_charges(trigger: &Trigger, old: u8, new: u8) -> bool {
-    match trigger {
-        Trigger::SelfChargesChanged { direction } => direction.is_none_or(|d| direction_matches(d, old, new)),
-        Trigger::AnyOf { conditions } => conditions.iter().any(|c| matches_self_charges(c, old, new)),
-        _ => false,
-    }
-}
-
-fn direction_matches(dir: ChargeDirection, old: u8, new: u8) -> bool {
-    match dir {
-        ChargeDirection::Increased => new > old,
-        ChargeDirection::Decreased => new < old,
-        ChargeDirection::Neutral => new == old,
-    }
 }

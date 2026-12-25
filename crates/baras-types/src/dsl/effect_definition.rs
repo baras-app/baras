@@ -206,22 +206,6 @@ impl EffectDefinition {
         matches!(self.trigger, Trigger::EffectApplied { .. })
     }
 
-    pub fn is_effect_removed_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::EffectRemoved { .. })
-    }
-
-    pub fn is_ability_cast_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::AbilityCast { .. })
-    }
-
-    pub fn is_damage_taken_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::DamageTaken { .. })
-    }
-
-    pub fn is_healing_taken_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::HealingTaken { .. })
-    }
-
     pub fn find_refresh_ability(&self, ability_id: u64, ability_name: Option<&str>) -> Option<&RefreshAbility> {
         self.refresh_abilities
             .iter()
@@ -259,24 +243,10 @@ impl EffectDefinition {
     }
 
     pub fn source_filter(&self) -> &EntityFilter {
-        match &self.trigger {
-            Trigger::EffectApplied { source, .. }
-            | Trigger::EffectRemoved { source, .. }
-            | Trigger::AbilityCast { source, .. }
-            | Trigger::DamageTaken { source, .. }
-            | Trigger::HealingTaken { source, .. } => source,
-            _ => &EntityFilter::Any,
-        }
+        self.trigger.source_filter().unwrap_or(&EntityFilter::Any)
     }
 
     pub fn target_filter(&self) -> &EntityFilter {
-        match &self.trigger {
-            Trigger::EffectApplied { target, .. }
-            | Trigger::EffectRemoved { target, .. }
-            | Trigger::AbilityCast { target, .. }
-            | Trigger::DamageTaken { target, .. }
-            | Trigger::HealingTaken { target, .. } => target,
-            _ => &EntityFilter::Any,
-        }
+        self.trigger.target_filter().unwrap_or(&EntityFilter::Any)
     }
 }

@@ -1,4 +1,4 @@
-use super::{EffectDefinition, EffectTracker, RefreshTrigger};
+use super::{EffectTracker, RefreshTrigger};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::signal::Signal;
@@ -167,13 +167,8 @@ impl EffectTracker {
                     *target,
                     *timestamp,
                     encounter,
-                    |def| {
-                        def.is_damage_taken_trigger()
-                            && def.trigger.matches_damage_taken(
-                                *ability_id as u64,
-                                Some(ability_name.as_str()),
-                                *defense_type_id,
-                            )
+                    |trigger| {
+                        trigger.matches_damage_taken(*ability_id as u64, Some(ability_name.as_str()), *defense_type_id)
                     },
                 );
             }
@@ -202,7 +197,7 @@ impl EffectTracker {
                     *target,
                     *timestamp,
                     encounter,
-                    EffectDefinition::is_healing_taken_trigger,
+                    |trigger| trigger.matches_healing_taken(*ability_id as u64, Some(ability_name.as_str())),
                 );
             }
             Signal::TargetChanged { source, target, .. } => {

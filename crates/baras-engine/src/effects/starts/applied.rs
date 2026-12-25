@@ -31,7 +31,10 @@ impl EffectTracker {
         let group = single_instance_group(&candidates);
         let matching: Vec<DefId> = candidates
             .into_iter()
-            .filter(|(_, def)| def.is_effect_applied_trigger())
+            .filter(|(_, def)| {
+                def.trigger
+                    .matches_effect_applied(effect_id as u64, Some(effect_name.as_str()))
+            })
             .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();

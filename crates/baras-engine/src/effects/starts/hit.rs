@@ -1,5 +1,6 @@
 use super::{Start, StartedBy};
-use crate::effects::{DefId, EffectDefinition, EffectTracker};
+use crate::dsl::Trigger;
+use crate::effects::{DefId, EffectTracker};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::log::EntityKind;
@@ -16,14 +17,14 @@ impl EffectTracker {
         target: Party,
         timestamp: GameTime,
         encounter: &Fight,
-        trigger_check: impl Fn(&EffectDefinition) -> bool,
+        fires: impl Fn(&Trigger) -> bool,
     ) {
         let ctx = self.players.filter_ctx(encounter);
         let matching: Vec<DefId> = self
             .definitions
             .find_ability_cast_matching(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
-            .filter(|(_, def)| trigger_check(def))
+            .filter(|(_, def)| fires(&def.trigger))
             .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();

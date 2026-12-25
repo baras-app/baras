@@ -17,12 +17,14 @@ impl EffectTracker {
         encounter: &Fight,
     ) {
         let ctx = self.players.filter_ctx(encounter);
-        // The index also contains DamageTaken/HealingTaken
         let matching: Vec<DefId> = self
             .definitions
             .find_ability_cast_matching(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
-            .filter(|(_, def)| def.is_ability_cast_trigger())
+            .filter(|(_, def)| {
+                def.trigger
+                    .matches_ability(ability_id as u64, Some(ability_name.as_str()))
+            })
             .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();

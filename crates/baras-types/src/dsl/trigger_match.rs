@@ -173,7 +173,7 @@ impl Trigger {
 
     pub fn matches_healing_taken(&self, ability_id: u64, ability_name: Option<&str>) -> bool {
         match self {
-            Self::HealingTaken { abilities, .. } => {
+            Self::HealingTaken { abilities, .. } | Self::HealingDealt { abilities, .. } => {
                 !abilities.is_empty() && abilities.iter().any(|s| s.matches(ability_id, ability_name))
             }
             Self::AnyOf { conditions } => conditions
