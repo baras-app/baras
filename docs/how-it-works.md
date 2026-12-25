@@ -3,14 +3,12 @@
 This page explains what happens between a line in a combat log and a bar on the screen, and why it is done that way.
 Most of it is about the hard cases: what goes wrong if you do the simple thing, and what the engine does instead.
 
-It is written for people building on BARAS, and for the AI tools they use. If you only want results, you don't need any
-of it: run `baras-cli` and read its output (see [AGENTS.md](../AGENTS.md)). If you are changing the engine, or copying a
-part of it, read the section on that part first. Nearly every rule here exists because a real log broke the simple
-version.
+To use the results you need none of it: run `baras-cli` and read its output ([format.md](format.md)). To change the
+engine, read the section on the part you are changing first. Nearly every rule here exists because a real log broke the
+simple version.
 
-Related pages: [dsl.md](dsl.md) for the definition files, [format.md](format.md) for the output of `baras-cli`,
-[docs/game-reference.md](game-reference.md) for game terms. SWTOR is not World of Warcraft, so check game
-assumptions there before you write code.
+Related pages: [dsl.md](dsl.md) for the definition files, [game-reference.md](game-reference.md) for game terms. SWTOR
+is not World of Warcraft, so check game assumptions there before you write code.
 
 ## The path of a log line
 
@@ -359,8 +357,8 @@ every cast it sees, and moves the bar to the next likely cast. The code is in `c
 - **It falls back.** Without a model, the bar runs for its written length like a fixed timer.
 
 The code and the boss models are open source like the rest of the project. The format of the `*.model.json` files is **not a
-public interface**. It follows what the engine needs and can change in any release, without a version number or notes. Use
-the timers through the engine. Don't build a tool that reads the model files.
+public interface**. It follows what the engine needs and can change in any release, without a version number or notes. To use
+the timers, take them from `baras-cli timers` and `baras-cli live`, which run the models for you.
 
 ## Live and finished logs
 
@@ -374,11 +372,11 @@ never from the last tick.
 If you copy one path and simplify the other, they drift apart, and users see different numbers for the same pull depending
 on when they opened it.
 
-## Before you change or copy something
+## Before you change something
 
 - Look for the reason first. Code that looks redundant is usually there for a log you haven't seen.
 - Test with real logs: a wipe with a reset, a kill with a death in the last second, a night that crosses midnight, a log
   that starts after a crash, a 16-player raid, and a fight with two bosses.
-- Never rebuild fights or timers in a script beside the engine. Use its output. A second version of the rules is wrong
-  in different places.
+- For fights and timers in your own tool, take them from `baras-cli`. You get every rule on this page with nothing to
+  maintain.
 - If the engine is wrong, fix it here. Everyone who uses it gets the fix.
