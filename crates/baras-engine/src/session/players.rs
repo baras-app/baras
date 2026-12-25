@@ -2,13 +2,13 @@ use crate::encounter::PlayerGear;
 use crate::game_data::{Discipline, effect_id, effect_type_id, narrow_disciplines, resolved_discipline};
 use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
-pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut Session) {
     let identifies_local_player =
         event.effect.type_id == effect_type_id::AREAENTERED || event.effect.effect_id == effect_id::ENTERCOMBAT;
-    if !cache.player_initialized
+    if !cache.player_confirmed
         && identifies_local_player
         && event.source_entity.entity_type == EntityType::Player
         && event.source_entity.log_id != 0
@@ -18,7 +18,7 @@ pub fn observe_local_player_identity(event: &CombatEvent, cache: &mut SessionCac
     }
 }
 
-pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_discipline_event(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     if event.effect.type_id != effect_type_id::DISCIPLINECHANGED {
         return;
     }
@@ -27,13 +27,11 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, ou
     // from AreaEntered or EnterCombat
     if event.source_entity.log_id == cache.player.id {
         update_primary_player(event, cache);
-        if cache.player_initialized {
-            out.push(GameSignal::PlayerInitialized {
-                entity_id: cache.player.id,
-                name: cache.player.name,
-                timestamp: event.timestamp,
-            });
-        }
+        out.push(GameSignal::PlayerInitialized {
+            entity_id: cache.player.id,
+            name: cache.player.name,
+            timestamp: event.timestamp,
+        });
     }
 
     register_player_discipline(event, cache);
@@ -48,11 +46,11 @@ pub fn handle_discipline_event(event: &CombatEvent, cache: &mut SessionCache, ou
     }
 }
 
-pub fn update_primary_player(event: &CombatEvent, cache: &mut SessionCache) {
-    if !cache.player_initialized {
+pub fn update_primary_player(event: &CombatEvent, cache: &mut Session) {
+    if !cache.player_confirmed {
         cache.player.name = event.source_entity.name;
         cache.player.id = event.source_entity.log_id;
-        cache.player_initialized = true;
+        cache.player_confirmed = true;
     }
     cache.player.class_name = resolve(event.effect.effect_name).to_string();
     cache.player.class_id = event.effect.effect_id;
@@ -60,7 +58,7 @@ pub fn update_primary_player(event: &CombatEvent, cache: &mut SessionCache) {
     cache.player.discipline_name = resolve(event.effect.discipline_name).to_string();
 }
 
-pub fn register_player_discipline(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {
     if event.source_entity.entity_type != EntityType::Player {
         return;
     }
@@ -85,7 +83,7 @@ pub fn register_player_discipline(event: &CombatEvent, cache: &mut SessionCache)
 }
 
 /// 8.0 logs item rating and durability for each group member at every pull start
-pub fn record_player_gear(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn record_player_gear(event: &CombatEvent, cache: &mut Session) {
     let amount = event.details.resource_amount;
     let is_rating = event.effect.type_id == effect_type_id::DISCIPLINECHANGED;
     if !(is_rating || event.effect.type_id == effect_type_id::AVERAGE_DURABILITY)
@@ -113,7 +111,7 @@ pub fn record_player_gear(event: &CombatEvent, cache: &mut SessionCache) {
 /// Enemy PvP players never emit DisciplineChanged, so this is their only discipline source. Effect apply/remove lines
 /// are excluded: RemoveEffect names the *affected* entity as source with the caster's ability, which would
 /// misattribute HoT/DoT recipients.
-pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     let is_activation = event.effect.effect_id == effect_id::ABILITYACTIVATE;
     let is_damage_or_heal = event.effect.type_id == effect_type_id::APPLYEFFECT
         && matches!(event.effect.effect_id, effect_id::DAMAGE | effect_id::HEAL);
@@ -166,7 +164,7 @@ pub fn detect_discipline_from_ability(event: &CombatEvent, cache: &mut SessionCa
 }
 
 /// Never changes roster membership: only events carrying a real health payload count.
-pub fn update_registered_player_health(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn update_registered_player_health(event: &CombatEvent, cache: &mut Session) {
     for entity in [&event.source_entity, &event.target_entity] {
         if entity.entity_type != EntityType::Player || entity.health.1 <= 0 {
             continue;

@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
 use crate::log::CombatEvent;
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use crate::signal::GameSignal;
 
@@ -13,7 +13,7 @@ use super::{
 };
 
 /// `was_accumulated`: whether the event was added to accumulated_data (for parquet write filtering).
-pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
+pub fn advance_combat_state(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, bool) {
     let effect_id = event.effect.effect_id;
 
     match cache.current_encounter().lifecycle.state.clone() {
@@ -31,7 +31,7 @@ pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (V
     }
 }
 
-fn handle_not_started(event: &CombatEvent, cache: &mut SessionCache, effect_id: i64) -> (Vec<GameSignal>, bool) {
+fn handle_not_started(event: &CombatEvent, cache: &mut Session, effect_id: i64) -> (Vec<GameSignal>, bool) {
     let enc = cache.current_encounter();
 
     // PvP round start: "Deserter Detection" lands on players in the spawn area at the barrier drop, before any
@@ -39,8 +39,9 @@ fn handle_not_started(event: &CombatEvent, cache: &mut SessionCache, effect_id: 
     // mid-match also get it. EnterCombat stays the fallback (logging started mid-match).
     let pvp_round_started = event.effect.type_id == effect_type_id::APPLYEFFECT
         && DESERTER_DETECTION_EFFECT_IDS.contains(&effect_id)
-        && cache.player_initialized
-        && event.target_entity.log_id == cache.player.id
+        && cache
+            .local_player()
+            .is_some_and(|player| player.id == event.target_entity.log_id)
         && enc.is_pvp();
 
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
@@ -60,7 +61,7 @@ fn handle_not_started(event: &CombatEvent, cache: &mut SessionCache, effect_id: 
 }
 
 /// The rules run in this order; the first that applies decides what the event does.
-fn handle_in_combat(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
+fn handle_in_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let local_player_id = cache.player.id;
     let timestamp = event.timestamp;
@@ -135,7 +136,7 @@ fn boss_split_reason(enc: &CombatEncounter, event: &CombatEvent) -> Option<EndRe
 }
 
 /// The re-pull's EnterCombat was already swallowed as a rejoin, so the new encounter may have to start on this event.
-fn split_on_boss_pull(event: &CombatEvent, cache: &mut SessionCache, reason: EndReason) -> (Vec<GameSignal>, bool) {
+fn split_on_boss_pull(event: &CombatEvent, cache: &mut Session, reason: EndReason) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
     let enc = cache.current_encounter();
@@ -161,7 +162,7 @@ fn split_on_boss_pull(event: &CombatEvent, cache: &mut SessionCache, reason: End
 
 /// It only fires for the local player, so it is a rejoin after a battle rez unless the pull is over in one of two
 /// ways.
-fn enter_combat_during_combat(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
+fn enter_combat_during_combat(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let local_player_id = cache.player.id;
     let timestamp = event.timestamp;
@@ -213,7 +214,7 @@ fn enter_combat_during_combat(event: &CombatEvent, cache: &mut SessionCache) -> 
     (signals, true)
 }
 
-fn exit_condition_met(event: &CombatEvent, cache: &SessionCache) -> bool {
+fn exit_condition_met(event: &CombatEvent, cache: &Session) -> bool {
     let enc = cache.current_encounter();
     let effect_id = event.effect.effect_id;
     let applied = event.effect.type_id == effect_type_id::APPLYEFFECT;
@@ -234,16 +235,14 @@ fn exit_condition_met(event: &CombatEvent, cache: &SessionCache) -> bool {
         // RECENTLY_REVIVED before other players' DEATH events, so boss fights rely on the wipe or the kill targets.
         || (applied
             && effect_id == effect_id::RECENTLY_REVIVED
-            && cache.player_initialized
-            && event.source_entity.log_id == cache.player.id
+            && cache.local_player().is_some_and(|player| player.id == event.source_entity.log_id)
             && !is_boss_encounter(enc))
         || enc.revives.ooc_revive_time.is_some()
         // A conversation after the victory trigger is a definitive end: no conversations in combat
         || (victory_triggered
             && applied
             && effect_id == effect_id::CONVERSATION
-            && cache.player_initialized
-            && event.target_entity.log_id == cache.player.id)
+            && cache.local_player().is_some_and(|player| player.id == event.target_entity.log_id))
 }
 
 /// The victory condition of a boss without a victory trigger
@@ -270,7 +269,7 @@ fn is_boss_encounter(enc: &CombatEncounter) -> bool {
 
 /// A first exit opens the grace window; an exit inside a window that an EnterCombat interrupted is the real one after
 /// a fake enter (holocron case) and ends the pull.
-fn exit_or_open_grace(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
+fn exit_or_open_grace(cache: &mut Session, signals: &mut Vec<GameSignal>, timestamp: NaiveDateTime) {
     let enc = cache.current_encounter();
     if within_grace_window(enc, timestamp)
         && let Some(exit_time) = enc.lifecycle.grace_exit
@@ -292,7 +291,7 @@ fn exit_or_open_grace(cache: &mut SessionCache, signals: &mut Vec<GameSignal>, t
 }
 
 /// `[area.combat_end]`: the final kill died and only lingering NPCs are left alive.
-fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
+fn trash_combat_over(event: &CombatEvent, cache: &Session) -> bool {
     use crate::log::EntityType;
 
     if event.effect.effect_id != effect_id::DEATH {
@@ -319,7 +318,7 @@ fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
 
 fn handle_post_combat(
     event: &CombatEvent,
-    cache: &mut SessionCache,
+    cache: &mut Session,
     effect_id: i64,
     exit_time: NaiveDateTime,
 ) -> (Vec<GameSignal>, bool) {

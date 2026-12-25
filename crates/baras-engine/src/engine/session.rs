@@ -99,7 +99,7 @@ impl Engine {
 
     /// Whether the log has named the class and discipline of who logs
     pub fn player_confirmed(&self) -> bool {
-        self.cache.player_initialized
+        self.cache.local_player().is_some()
     }
 
     pub fn player_info(&self, id: i64) -> Option<PlayerView<'_>> {
@@ -163,17 +163,17 @@ impl Engine {
 
     /// Start regions crossed
     pub fn run_starts(&self) -> &[TimerStart] {
-        &self.cache.timer_starts
+        &self.cache.instances.timer_starts
     }
 
     /// Entries into instances
     pub fn visits(&self) -> &[InstanceVisit] {
-        &self.cache.visits
+        &self.cache.instances.visits
     }
 
     /// Each area and difficulty once
     pub fn areas_seen(&self) -> &[AreaSeen] {
-        &self.cache.areas_seen
+        &self.cache.instances.areas_seen
     }
 
     // ─── The log ────────────────────────────────────────────────────────────

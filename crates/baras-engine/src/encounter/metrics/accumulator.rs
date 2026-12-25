@@ -1,7 +1,7 @@
 #[derive(Debug, Clone, Default)]
 pub struct MetricAccumulator {
     pub damage_dealt: i64,
-    pub damge_dealt_boss: i64,
+    pub damage_dealt_boss: i64,
     pub damage_dealt_effective: i64,
     pub damage_hit_count: u32,
     pub damage_crit_count: u32,

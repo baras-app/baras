@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use chrono::{NaiveDate, NaiveDateTime};
 
 use super::ChallengeTracker;
+use super::hit::Hit;
 use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp};
 use crate::encounter::matching::{ChallengeContext, EntityInfo};
 
@@ -72,23 +73,15 @@ impl State {
 }
 
 fn hit(t: &mut ChallengeTracker, s: &State, player: i64, amount: i64, secs: i64) {
-    let target = EntityInfo {
-        entity_id: 9,
-        name: "Boss".into(),
-        is_player: false,
-        is_local_player: false,
-        is_current_target: false,
-        npc_id: Some(9),
+    let (source, target) = (EntityInfo::player(player, "P", false), EntityInfo::npc(9, "Boss", 9));
+    let hit = Hit {
+        source: &source,
+        target: Some(&target),
+        ability_id: Some(1),
+        effect_id: None,
+        at: at(secs),
     };
-    t.process_damage(
-        &s.ctx(),
-        &EntityInfo::player(player, "P", false),
-        &target,
-        1,
-        amount,
-        0,
-        at(secs),
-    );
+    t.process_damage(&s.ctx(), &hit, amount, 0);
 }
 
 fn enter(t: &mut ChallengeTracker, s: &mut State, id: &str, secs: i64) {

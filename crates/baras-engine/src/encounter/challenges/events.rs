@@ -1,15 +1,16 @@
 use chrono::NaiveDateTime;
 
+use super::hit::{Hit, StackChange};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::within_grace_window;
 use crate::encounter::matching::{ChallengeContext, EntityInfo};
 use crate::game_data::{effect_id, effect_type_id};
 use crate::intern::resolve;
 use crate::log::{CombatEvent, Entity, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// Challenge data is polled with other combat metrics, not pushed via signals.
-pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
     let local_player_id = cache.player.id;
     // Shield absorbs count as the caster's healing
     let shield_credits = match cache.shields.credits() {
@@ -70,94 +71,65 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     };
     let tracker = &mut enc.challenges;
 
-    let timestamp = event.timestamp;
+    let hit = Hit {
+        source: &source,
+        target: Some(&target),
+        ability_id: Some(event.action.action_id as u64),
+        effect_id: None,
+        at: event.timestamp,
+    };
+    let details = &event.details;
     match event.effect.effect_id {
         effect_id::DAMAGE => {
-            let damage = event.details.dmg_amount as i64;
-            let absorbed = event.details.dmg_absorbed as i64;
-            tracker.process_damage(
-                &ctx,
-                &source,
-                &target,
-                event.action.action_id as u64,
-                damage,
-                absorbed,
-                timestamp,
-            );
+            tracker.process_damage(&ctx, &hit, details.dmg_amount as i64, details.dmg_absorbed as i64);
             for credit in &shield_credits {
                 let Some(caster) = enc.roster.players.get(&credit.source_id) else {
                     continue;
                 };
                 let caster = EntityInfo {
                     entity_id: caster.id,
-                    name: resolve(caster.name).to_string(),
+                    name: resolve(caster.name),
                     is_player: true,
                     is_local_player: caster.id == local_player_id,
                     is_current_target: current_target_id == Some(caster.id),
                     npc_id: None,
                 };
-                tracker.process_healing(
-                    &ctx,
-                    &caster,
-                    &target,
-                    credit.effect_id as u64,
-                    credit.amount,
-                    credit.amount,
-                    timestamp,
-                );
+                let absorb = Hit {
+                    source: &caster,
+                    ability_id: Some(credit.effect_id as u64),
+                    ..hit
+                };
+                tracker.process_healing(&ctx, &absorb, credit.amount, credit.amount);
             }
         }
         effect_id::HEAL => {
-            let healing = event.details.heal_amount as i64;
-            let effective_healing = event.details.heal_effective as i64;
-            tracker.process_healing(
-                &ctx,
-                &source,
-                &target,
-                event.action.action_id as u64,
-                healing,
-                effective_healing,
-                timestamp,
-            );
+            tracker.process_healing(&ctx, &hit, details.heal_amount as i64, details.heal_effective as i64);
         }
-        effect_id::ABILITYACTIVATE => {
-            tracker.process_ability(&ctx, &source, &target, event.action.action_id as u64, timestamp);
-        }
-        effect_id::ABILITYINTERRUPT => {
-            tracker.process_interrupt(&ctx, &source, event.action.action_id as u64, timestamp);
-        }
+        effect_id::ABILITYACTIVATE => tracker.process_ability(&ctx, &hit),
+        effect_id::ABILITYINTERRUPT => tracker.process_interrupt(&ctx, &Hit { target: None, ..hit }),
         _ => {
-            if event.effect.type_id == effect_type_id::APPLYEFFECT {
-                tracker.process_effect_applied(
-                    &ctx,
-                    &source,
-                    &target,
-                    event.effect.effect_id as u64,
-                    event.details.charges,
-                    false,
-                    timestamp,
-                );
-            } else if event.effect.type_id == effect_type_id::MODIFYCHARGES {
-                tracker.process_effect_applied(
-                    &ctx,
-                    &source,
-                    &target,
-                    event.effect.effect_id as u64,
-                    event.details.charges,
-                    true,
-                    timestamp,
-                );
-            } else if event.effect.type_id == effect_type_id::REMOVEEFFECT {
-                tracker.process_effect_removed(&ctx, &source, &target, event.effect.effect_id as u64, timestamp);
+            let change = match event.effect.type_id {
+                effect_type_id::APPLYEFFECT => Some(StackChange::Applied(details.charges)),
+                effect_type_id::MODIFYCHARGES => Some(StackChange::Changed(details.charges)),
+                effect_type_id::REMOVEEFFECT => Some(StackChange::Removed),
+                _ => None,
+            };
+            if let Some(change) = change {
+                let hit = Hit {
+                    ability_id: None,
+                    effect_id: Some(event.effect.effect_id as u64),
+                    ..hit
+                };
+                tracker.process_effect(&ctx, &hit, change);
             }
         }
     }
 
-    tracker.update_condition_tracking(&ctx, timestamp);
+    tracker.update_condition_tracking(&ctx, event.timestamp);
 }
 
 /// For counters that moved between two lines
-pub(crate) fn update_windows(cache: &mut SessionCache, at: NaiveDateTime) {
+pub(crate) fn update_windows(cache: &mut Session, at: NaiveDateTime) {
     let enc = cache.current_encounter_mut();
     if !enc.challenges.is_active() || enc.lifecycle.state != EncounterState::InCombat {
         return;
@@ -172,12 +144,12 @@ pub(crate) fn update_windows(cache: &mut SessionCache, at: NaiveDateTime) {
     enc.challenges.update_condition_tracking(&ctx, at);
 }
 
-pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
+fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
     let is_current_target = current_target_id == Some(entity.log_id);
     match entity.entity_type {
         EntityType::Player => EntityInfo {
             entity_id: entity.log_id,
-            name: resolve(entity.name).to_string(),
+            name: resolve(entity.name),
             is_player: true,
             is_local_player: entity.log_id == local_player_id,
             is_current_target,
@@ -185,7 +157,7 @@ pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_targ
         },
         EntityType::Npc | EntityType::Companion => EntityInfo {
             entity_id: entity.log_id,
-            name: resolve(entity.name).to_string(),
+            name: resolve(entity.name),
             is_player: false,
             is_local_player: false,
             is_current_target,

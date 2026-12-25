@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::dsl::{BossConfig, BossEncounterDefinition, LoadedBoss, load_bosses_from_file};
 use crate::log::LogParser;
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use super::EventProcessor;
 use crate::signal::GameSignal;
@@ -41,7 +41,7 @@ fn collect_signals_from_fixture_ext(
 fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<GameSignal> {
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
 
     if !bosses.is_empty() {
         cache.load_boss_definitions(bosses.into_iter().map(LoadedBoss::new).collect(), false);
@@ -111,7 +111,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
 
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
 
     let enter = "[19:54:00.824] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [Event {836045448945472}: EnterCombat {836045448945489}]";
     let remote_discipline = "[19:54:00.824] [@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)] [] [] [DisciplineChanged {836045448953665}: Shadow {16141082698337403481}/Kinetic Combat {2031339142381622}]";
@@ -121,7 +121,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     let event = parser.parse_line(1, enter).expect("EnterCombat should parse");
     processor.process_event(event, &mut cache);
     assert_eq!(cache.player.id, LOCAL_ID);
-    assert!(!cache.player_initialized);
+    assert!(cache.local_player().is_none());
 
     let event = parser
         .parse_line(2, remote_discipline)
@@ -150,7 +150,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
             ..
         }
     )));
-    assert!(cache.player_initialized);
+    assert!(cache.local_player().is_some());
 
     let roster_seen_at = cache.player_disciplines[&REMOTE_ID].last_seen_at;
     let event = parser.parse_line(4, remote_update).expect("health update should parse");
@@ -510,7 +510,7 @@ fn test_counter_phase_entered_trigger() {
         ..Default::default()
     };
 
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     let enc = cache.current_encounter_mut();
@@ -750,7 +750,7 @@ fn test_phase_cascade_in_single_event() {
         ..Default::default()
     };
 
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     let enc = cache.current_encounter_mut();
@@ -968,7 +968,7 @@ fn test_counter_reaches_enables_phase() {
         ..Default::default()
     };
 
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     let enc = cache.current_encounter_mut();
@@ -1169,7 +1169,7 @@ fn test_phase_ended_counter_no_double_increment() {
         ..Default::default()
     };
 
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     let enc = cache.current_encounter_mut();
@@ -1301,7 +1301,7 @@ fn test_damage_signal_emitted_for_empty_source() {
     let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
 
     let event = parser.parse_line(1, line).expect("line should parse");
     let (signals, _, _) = processor.process_event(event, &mut cache);
@@ -1465,7 +1465,7 @@ fn item_rating_stays_with_its_pull() {
     const BRAVO: i64 = 1001;
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
 
     let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";
     let bravo = "[@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)]";

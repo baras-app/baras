@@ -4,7 +4,7 @@ use crate::encounter::matching::matches_source_target_filters;
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::intern::resolve;
 use crate::log::EntityType;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 /// Keyed by entity name too, so shields on different entity definitions with the same slot index stay independent.
@@ -19,7 +19,7 @@ pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: 
 
 /// Runs after signal emission so every `GameSignal` (PhaseChanged, CounterChanged, ...) is available to start/end
 /// triggers.
-pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
+pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut Session) {
     let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return;
@@ -30,7 +30,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     if entities.iter().all(|e| e.shields.is_empty()) {
         return;
     }
-    let ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+    let ctx = FilterContext::of(enc, cache.local_player_id());
 
     enum ShieldChange {
         Activate(i64, String, usize, i64),

@@ -3,11 +3,11 @@ use chrono::NaiveDateTime;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::{BATTLE_REZ_ABILITY_IDS, SCRIPTED_REVIVE_EFFECT_IDS, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// `local_player_revived` reads the pending casters to tell a battle rez (combat continues) from an OOC revive
 /// (combat ends).
-pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn track_battle_rez(event: &CombatEvent, cache: &mut Session) {
     let eid = event.effect.effect_id;
 
     if eid == effect_id::ABILITYACTIVATE && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id) {
@@ -85,7 +85,7 @@ pub fn local_player_revived(enc: &mut CombatEncounter, timestamp: NaiveDateTime)
 /// The game reuses RECENTLY_REVIVED as a grace buff: ~5s at the moment of death (0 HP, before the Death event) and on
 /// scripted safe-fall drops (alive, any HP). Only a medcenter revive applies it at full HP on a player marked dead
 /// (Revived follows ~3ms later).
-pub fn is_medcenter_revive(event: &CombatEvent, cache: &SessionCache) -> bool {
+pub fn is_medcenter_revive(event: &CombatEvent, cache: &Session) -> bool {
     event.effect.effect_id == effect_id::RECENTLY_REVIVED
         && event.effect.type_id == effect_type_id::APPLYEFFECT
         && event.source_entity.entity_type == EntityType::Player
@@ -102,7 +102,7 @@ pub fn is_medcenter_revive(event: &CombatEvent, cache: &SessionCache) -> bool {
 }
 
 /// For the local player, also starts the soft-timeout wipe detection.
-pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut Session) {
     let player_id = event.source_entity.log_id;
     let is_local_player = player_id == cache.player.id;
     tracing::debug!(

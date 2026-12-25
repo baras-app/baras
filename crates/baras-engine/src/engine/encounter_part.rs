@@ -6,7 +6,7 @@ use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
 use crate::encounter::EncounterState;
 use crate::encounter::lifecycle::Lifecycle;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::timers::TimerManager;
 
 pub(super) struct EncounterPart {
@@ -51,7 +51,7 @@ impl EncounterPart {
             .set_board_enabled(settings.boss_board && self.scope == TimerScope::All);
     }
 
-    pub fn apply(&mut self, old: &Settings, new: &Settings, cache: &mut SessionCache) {
+    pub fn apply(&mut self, old: &Settings, new: &Settings, cache: &mut Session) {
         self.set_timers_up(new);
         // The board's models are read with the definitions, and these have the switched off phases and counters
         let board_on = new.boss_board && !old.boss_board && self.scope == TimerScope::All;
@@ -60,7 +60,7 @@ impl EncounterPart {
         }
     }
 
-    pub fn with_bosses(timers: TimerManager, bosses: Vec<LoadedBoss>, cache: &mut SessionCache) -> Self {
+    pub fn with_bosses(timers: TimerManager, bosses: Vec<LoadedBoss>, cache: &mut Session) -> Self {
         let mut part = Self {
             timers,
             loader: Arc::new(|_: i64| None),
@@ -93,7 +93,7 @@ impl EncounterPart {
         Some(definitions)
     }
 
-    pub fn enter_area(&mut self, area_id: i64, cache: &mut SessionCache) {
+    pub fn enter_area(&mut self, area_id: i64, cache: &mut Session) {
         if area_id != 0 && area_id != self.installed_area {
             self.load(area_id, false, cache);
         }
@@ -108,7 +108,7 @@ impl EncounterPart {
         None
     }
 
-    pub fn reload(&mut self, cache: &mut SessionCache) {
+    pub fn reload(&mut self, cache: &mut Session) {
         self.installed_area = 0;
         let area_id = cache.current_area.area_id;
         if area_id != 0 {
@@ -117,7 +117,7 @@ impl EncounterPart {
     }
 
     /// `edited`: for the fight going on too
-    fn load(&mut self, area_id: i64, edited: bool, cache: &mut SessionCache) {
+    fn load(&mut self, area_id: i64, edited: bool, cache: &mut Session) {
         self.installed_area = area_id;
         let loaded = self.definitions(area_id);
         self.found = loaded.is_some();
@@ -127,7 +127,7 @@ impl EncounterPart {
         }
     }
 
-    fn install(&mut self, area_id: i64, definitions: AreaDefinitions, edited: bool, cache: &mut SessionCache) {
+    fn install(&mut self, area_id: i64, definitions: AreaDefinitions, edited: bool, cache: &mut Session) {
         let bosses = &definitions.bosses;
         self.reads_timers = bosses.iter().any(|boss| reads_timers(boss));
         self.combat_times = combat_times(bosses);
@@ -160,7 +160,7 @@ impl EncounterPart {
             .checked_add_signed(TimeDelta::try_milliseconds(ms)?)
     }
 
-    pub fn update_timer_snapshot(&self, cache: &mut SessionCache, at: NaiveDateTime) {
+    pub fn update_timer_snapshot(&self, cache: &mut Session, at: NaiveDateTime) {
         if self.reads_timers {
             let snapshot = self.timers.timer_remaining_snapshot_at(at);
             cache.current_encounter_mut().mechanics.update_timer_snapshot(snapshot);

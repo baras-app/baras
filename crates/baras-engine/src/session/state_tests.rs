@@ -2,12 +2,12 @@
 
 use baras_types::history::{InstanceVisit, TimerStart};
 
-use super::{LiveInstance, SessionCache};
+use super::instances::LiveInstance;
+use super::{InstanceLineage, Session};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::PhaseType;
 use crate::encounter::summary::FinishedFight;
 use crate::game_time::GameTime;
-use crate::internals::InstanceLineage;
 
 const AREA: i64 = 833571547775792;
 
@@ -26,8 +26,8 @@ fn defs() -> AreaDefinitions {
     }
 }
 
-fn cache_in(area_id: i64) -> SessionCache {
-    let mut cache = SessionCache::default();
+fn cache_in(area_id: i64) -> Session {
+    let mut cache = Session::default();
     cache.current_area.area_id = area_id;
     cache
 }
@@ -118,21 +118,21 @@ fn in_op(
     judged: Option<usize>,
     pulls: Vec<FinishedFight>,
     starts: Vec<TimerStart>,
-) -> SessionCache {
+) -> Session {
     let mut cache = cache_in(AREA);
     cache.current_area.difficulty_id = HM;
     cache.current_area.entered_at = Some(time(entered));
-    cache.lineage = judged.map(|judged| LiveInstance {
+    cache.instances.lineage = judged.map(|judged| LiveInstance {
         judged,
         facts: InstanceLineage::default(),
         entered: visits[judged].entered.clone(),
         opens_section: false,
     });
-    cache.visits = visits;
+    cache.instances.visits = visits;
     for summary in pulls {
         cache.encounter_history.add(summary);
     }
-    cache.timer_starts = starts;
+    cache.instances.timer_starts = starts;
     cache
 }
 

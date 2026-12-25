@@ -243,7 +243,7 @@ impl TimerManager {
         self.rebuild_trigger_index();
     }
 
-    /// Boss definitions themselves live in SessionCache. Returns false if skipped (same fingerprint).
+    /// Boss definitions themselves live in Session. Returns false if skipped (same fingerprint).
     pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>) -> bool {
         let new_fingerprint = Self::compute_boss_fingerprint(&bosses);
         if new_fingerprint == self.definitions_fingerprint && !self.definitions.is_empty() {

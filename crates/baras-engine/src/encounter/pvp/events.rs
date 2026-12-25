@@ -1,7 +1,7 @@
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use super::PvpFaction;
 
@@ -26,7 +26,7 @@ pub fn record_pvp_death(enc: &mut CombatEncounter, event: &CombatEvent, local_id
 
 /// Medal count is a running value the game reports, read in every state (awards land right at round/match end). Runs
 /// before `handle_area_transition` so `current_area` is still the old area.
-pub fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
+pub fn track_pvp_medals(event: &CombatEvent, cache: &mut Session) {
     if event.effect.type_id == effect_type_id::AREAENTERED {
         // A new match; re-entering the same area (Voidstar round swap) continues it
         if crate::game_data::is_pvp_area(event.effect.effect_id) && event.effect.effect_id != cache.current_area.area_id

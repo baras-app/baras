@@ -43,9 +43,10 @@ impl AreaResume {
     /// For the log that comes right after `log`, which `engine` has read to its end
     pub(crate) fn after(engine: &Engine, log: &Path) -> Option<Self> {
         let cache = engine.cache();
+        let instances = &cache.instances;
         Some(Self::new(
             log.file_name()?.to_str()?.to_owned(),
-            cache.roaming.as_ref().or(cache.visits.last())?.clone(),
+            instances.roaming.as_ref().or(instances.visits.last())?.clone(),
             cache.player_disciplines.get(&cache.player.id)?.clone(),
             engine.last_line_at()?,
         ))

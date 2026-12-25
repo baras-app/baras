@@ -65,9 +65,9 @@ fn live_data(
     let player_area = engine.area();
     let metrics: Vec<PlayerMetrics> = fight
         .metrics()
-        .iter()
+        .into_iter()
         .filter(|m| m.entity_type != EntityType::Npc)
-        .map(|m| m.to_player_metrics())
+        .map(|m| m.numbers)
         .collect();
     let pvp = fight.pvp();
 

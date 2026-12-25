@@ -1,12 +1,12 @@
 use crate::encounter::roster;
 use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 use super::phase;
 
-pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return;

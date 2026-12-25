@@ -31,7 +31,7 @@ use crate::encounter::{CombatEncounter, EncounterState};
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
 use crate::log::CombatEvent;
-use crate::session::{EventProcessor, SessionCache};
+use crate::session::{EventProcessor, Session};
 use crate::signal::GameSignal;
 use crate::timers::{TimerBar, TimerManager};
 
@@ -56,7 +56,7 @@ const MAX_MOMENTS: usize = 500;
 
 #[derive(Default)]
 pub struct Engine {
-    cache: SessionCache,
+    cache: Session,
     processor: EventProcessor,
     clock: EngineClock,
     encounters: Option<EncounterPart>,
@@ -376,7 +376,7 @@ impl Engine {
             return;
         };
         let encounter = self.cache.current_encounter();
-        let local_player_id = self.cache.player_initialized.then_some(self.cache.player.id);
+        let local_player_id = self.cache.local_player().map(|player| player.id);
         // Also without signals: effects settle a multi-target refresh by the time that has passed
         if let Some(effects) = &mut self.effects {
             effects.handle_signals(&signals, encounter, local_player_id, now);
@@ -494,7 +494,7 @@ impl Engine {
         self.fights().iter().rfind(|fight| fight.encounter_id == encounter_id)
     }
 
-    pub(crate) fn cache(&self) -> &SessionCache {
+    pub(crate) fn cache(&self) -> &Session {
         &self.cache
     }
 
@@ -542,8 +542,7 @@ impl Engine {
 
     /// The player who logs, when the log does not say it (yet)
     pub fn set_player(&mut self, player: &PlayerInfo) {
-        self.cache.player.clone_from(player);
-        self.cache.player_initialized = player.id != 0;
+        self.cache.set_player(player);
         if let Some(effects) = &mut self.effects {
             effects.set_player_context(player.id, player.discipline_id);
         }

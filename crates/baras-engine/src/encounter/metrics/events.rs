@@ -49,7 +49,7 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
                 source.damage_crit_total += event.details.dmg_amount as i64;
             }
             if enc.ident.is_boss_npc(event.target_entity.class_id) {
-                source.damge_dealt_boss += event.details.dmg_amount as i64;
+                source.damage_dealt_boss += event.details.dmg_amount as i64;
             }
         }
 

@@ -2,12 +2,12 @@ use crate::encounter::{lifecycle, pvp, revives};
 use crate::game_data::effect_id;
 use crate::intern::resolve;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 use super::{check_all_players_dead, set_entity_death, track_event_entities};
 
-pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     if event.effect.effect_id == effect_id::DEATH {
         // Already dead (e.g. a synthetic 0 HP death on an earlier event): no second EntityDeath signal
         let enc = cache.current_encounter();
@@ -79,7 +79,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
 
 /// SWTOR sometimes fails to log deaths, particularly in 16-man content. An entity at 0 HP with a valid max HP gets a
 /// synthetic `EntityDeath`; `is_dead` latches so later 0 HP events are no-ops.
-pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     for entity in [&event.source_entity, &event.target_entity] {
         if entity.health.0 != 0 || entity.health.1 <= 0 {
             continue;
@@ -146,7 +146,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out:
 }
 
 /// Per instance (log_id), so each spawn of an NPC type fires it.
-pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     for entity in [&event.source_entity, &event.target_entity] {
         if entity.entity_type != EntityType::Npc || entity.class_id == 0 || entity.log_id == 0 {
             continue;
@@ -177,7 +177,7 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
         }
     }
     // Ahead of boss detection, so a pull in the new instance starts its clock
-    if let Some(run_started) = cache.take_instance_reset() {
+    if let Some(run_started) = cache.instances.take_reset() {
         out.push(GameSignal::InstanceReset {
             run_started,
             timestamp: event.timestamp,
@@ -185,7 +185,7 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
     }
 }
 
-pub fn handle_target_changed(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
+pub fn handle_target_changed(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
     match event.effect.effect_id {
         effect_id::TARGETSET => {
             out.push(GameSignal::TargetChanged {

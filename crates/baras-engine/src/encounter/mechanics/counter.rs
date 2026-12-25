@@ -5,7 +5,7 @@ use crate::dsl::{CounterDefinition, Trigger};
 use crate::encounter::CombatEncounter;
 use crate::encounter::matching::EntityFilterMatching;
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::signal::GameSignal;
@@ -40,7 +40,7 @@ fn counter_changed(
 /// Called once per event at the start of the counter↔phase loop.
 pub fn check_counter_increments(
     event: &CombatEvent,
-    cache: &mut SessionCache,
+    cache: &mut Session,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     apply_fired_triggers(cache, event.timestamp, |trigger, ctx| {
@@ -51,7 +51,7 @@ pub fn check_counter_increments(
 
 /// New signals only, on each iteration of the counter↔phase loop, so nothing is counted twice.
 pub fn check_counter_signal_triggers(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     new_signals: &[GameSignal],
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
@@ -67,7 +67,7 @@ pub fn check_counter_timer_triggers(
     expired_timer_ids: &[String],
     started_timer_ids: &[String],
     canceled_timer_ids: &[String],
-    cache: &mut SessionCache,
+    cache: &mut Session,
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
     if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
@@ -80,11 +80,11 @@ pub fn check_counter_timer_triggers(
 
 /// Triggers never read counter values, so evaluating them all before applying any gives the same result.
 fn apply_fired_triggers(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     timestamp: NaiveDateTime,
     fires: impl Fn(&Trigger, &FilterContext) -> bool,
 ) -> Vec<GameSignal> {
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let local_player_id = cache.local_player_id();
     let enc = cache.current_encounter();
     let definitions = enc.boss_definitions_arc();
     let Some(def) = enc.active_boss_idx().and_then(|idx| definitions.get(idx)) else {
@@ -138,11 +138,11 @@ fn apply_fired_triggers(
 
 /// Called after effect signals are emitted, before the counter↔phase loop.
 pub fn check_effect_stack_counters(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     signals: &[GameSignal],
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let local_player_id = cache.local_player_id();
     let definitions = cache.current_encounter().boss_definitions_arc();
     let active_idx = cache.current_encounter().active_boss_idx();
     // Before the boss is known, the stacks any boss of the area counts are kept for it: they can go up ahead of the

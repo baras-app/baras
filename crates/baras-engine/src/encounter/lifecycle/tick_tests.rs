@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 
 use super::{EncounterState, EndReason, end_open_combat, open_grace_window, tick_combat_state};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 /// The Civil War (Alderaan)
@@ -14,16 +14,16 @@ fn t(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(&format!("2026-12-18T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
 }
 
-fn in_combat() -> SessionCache {
-    let mut cache = SessionCache::default();
+fn in_combat() -> Session {
+    let mut cache = Session::default();
     let enc = cache.current_encounter_mut();
     enc.lifecycle.state = EncounterState::InCombat;
     enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
     cache
 }
 
-fn in_combat_on_hold_boss() -> SessionCache {
-    let mut cache = SessionCache::default();
+fn in_combat_on_hold_boss() -> Session {
+    let mut cache = Session::default();
     cache.load_boss_definitions(
         vec![LoadedBoss::new(BossEncounterDefinition {
             hold_combat_until_victory: true,
@@ -144,7 +144,7 @@ fn medcenter_revive_after_victory_does_not_end_the_pull() {
 
 #[test]
 fn nothing_ends_between_pulls() {
-    let mut cache = SessionCache::default();
+    let mut cache = Session::default();
     // Leftovers from waiting at the checkpoint must not start or end anything
     let enc = cache.current_encounter_mut();
     enc.lifecycle.last_damage_time = Some(t("20:00:00"));

@@ -3,18 +3,18 @@ use baras_types::PvpFaction;
 use crate::encounter::roster::player_states;
 use crate::encounter::{CombatEncounter, EncounterState, PlayerState, PvpOutcome, PvpScore};
 use crate::game_data::PvpAreaKind;
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// What only a PvP fight has
 #[derive(Clone, Copy)]
 pub struct PvpView<'a> {
-    cache: &'a SessionCache,
+    cache: &'a Session,
     encounter: &'a CombatEncounter,
     kind: PvpAreaKind,
 }
 
 impl<'a> PvpView<'a> {
-    pub(super) fn new(cache: &'a SessionCache, encounter: &'a CombatEncounter) -> Option<Self> {
+    pub(super) fn new(cache: &'a Session, encounter: &'a CombatEncounter) -> Option<Self> {
         let kind = encounter.pvp_kind()?;
         Some(Self { cache, encounter, kind })
     }

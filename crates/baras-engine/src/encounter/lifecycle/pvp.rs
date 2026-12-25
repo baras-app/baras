@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use crate::encounter::{PvpFaction, metrics, roster};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
 use crate::log::{CombatEvent, EntityType};
-use crate::session::SessionCache;
+use crate::session::Session;
 
 use crate::signal::GameSignal;
 
@@ -12,7 +12,7 @@ use super::{EndReason, end_combat};
 /// A warzone match is one encounter: respawn EnterCombat/ExitCombat never split it. The boundary is the "Rebirth"
 /// full heal the game fires at every player when the match ends; zoning out is the fallback (quits/disconnects),
 /// backdated to the final ExitCombat so scoreboard idle time isn't counted.
-pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
+pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
 
@@ -40,7 +40,7 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
 /// Each round of a best-of-3 is its own encounter; stealth-outs and combat drops never split it. The game heals every
 /// player to full via "Heal Target" the instant a round ends ("Rebirth" first when the match ends): the first such
 /// heal ends the round, the rest of the burst lands in the next encounter's pre-combat buffer.
-pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
+pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut Session) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let timestamp = event.timestamp;
 
@@ -79,7 +79,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
 }
 
 /// Re-entering the same area (Voidstar round swap) is not a zone-out: the match continues.
-fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
+fn zoned_out(event: &CombatEvent, cache: &Session) -> bool {
     event.effect.type_id == effect_type_id::AREAENTERED
         && cache
             .current_encounter()
@@ -91,7 +91,7 @@ fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
 /// Warzones always report success (win/loss isn't derivable from the log); arena rounds fail when the friendly team
 /// was wiped.
 fn end_pvp_match(
-    cache: &mut SessionCache,
+    cache: &mut Session,
     signals: &mut Vec<GameSignal>,
     exit_time: NaiveDateTime,
     success: bool,
@@ -102,7 +102,7 @@ fn end_pvp_match(
     end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }
 
-fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool {
+fn accumulate_match_event(event: &CombatEvent, cache: &mut Session) -> bool {
     let local_player_id = cache.player.id;
     let enc = cache.current_encounter_mut();
 

@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 use crate::encounter::matching::trigger_eval;
 use crate::encounter::{EncounterState, lifecycle};
 use crate::log::CombatEvent;
-use crate::session::SessionCache;
+use crate::session::Session;
 use crate::signal::GameSignal;
 
 /// `event` is None for what a timer or combat time caused between two lines
@@ -11,7 +11,7 @@ pub fn check_victory_trigger(
     event: Option<&CombatEvent>,
     signals: &[GameSignal],
     at: NaiveDateTime,
-    cache: &mut SessionCache,
+    cache: &mut Session,
 ) {
     let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {
@@ -33,7 +33,7 @@ pub fn check_victory_trigger(
         return;
     };
 
-    let filter_ctx = trigger_eval::FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
+    let filter_ctx = trigger_eval::FilterContext::of(enc, cache.local_player_id());
 
     let trigger_fired = if let Some(ref trigger) = boss_def.victory_trigger {
         event.is_some_and(|event| trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)))

@@ -15,12 +15,12 @@ use crate::game_data::{BossInfo, Difficulty};
 use crate::game_time::GameTime;
 use crate::intern::resolve;
 use crate::log::EntityType;
-use crate::session::SessionCache;
+use crate::session::Session;
 
 /// A fight as it stands now, or as it ended
 #[derive(Clone, Copy)]
 pub struct FightView<'a> {
-    cache: &'a SessionCache,
+    cache: &'a Session,
     encounter: &'a CombatEncounter,
     now: GameTime,
     last_line_at: GameTime,
@@ -46,7 +46,7 @@ pub struct EffectStacks<'a> {
 
 impl<'a> FightView<'a> {
     pub(super) fn new(
-        cache: &'a SessionCache,
+        cache: &'a Session,
         encounter: &'a CombatEncounter,
         now: GameTime,
         last_line_at: GameTime,
@@ -311,9 +311,9 @@ impl<'a> FightView<'a> {
     /// The players of `metrics`
     pub fn players(&self) -> Vec<PlayerMetrics> {
         self.metrics()
-            .iter()
+            .into_iter()
             .filter(|m| m.entity_type == EntityType::Player)
-            .map(|m| m.to_player_metrics())
+            .map(|m| m.numbers)
             .collect()
     }
 
