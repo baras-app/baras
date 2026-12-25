@@ -193,6 +193,14 @@ refresh_abilities = [
   { ability = 2027022700249088, on_first_damage = true },
   { ability = 3391477975613440, on_first_damage = true },
 ]
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+    814201245270016,
+    2296252725198848,
+    2292571938226176,
+    801294868545536,
+  ] }, conditions = [{ type = "gear", id = "sweeping_carnage" }] },
+]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 color = [204, 145, 37, 255]
@@ -211,6 +219,14 @@ disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 3418278571540480, on_first_damage = true },
   { ability = 3394707791020032, on_first_damage = true },
+]
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+    814201245270016,
+    2296252725198848,
+    2292571938226176,
+    801294868545536,
+  ] }, conditions = [{ type = "gear", id = "sweeping_carnage" }] },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true

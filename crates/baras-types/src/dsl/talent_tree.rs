@@ -10,6 +10,9 @@ pub struct TalentTree {
     pub discipline: Discipline,
     #[serde(rename = "talent")]
     pub talents: Vec<Talent>,
+    /// Only what changes an effect we ship
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gear: Vec<Gear>,
 }
 
 /// Mirror talents share one id
@@ -29,14 +32,97 @@ pub struct Talent {
     pub is_default: bool,
 }
 
+/// A tactical or legendary implant. No id is also a talent's
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Gear {
+    pub id: String,
+    pub name: String,
+    pub slot: GearSlot,
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub is_default: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GearSlot {
+    Tactical,
+    Implant,
+}
+
+impl GearSlot {
+    pub const ALL: [Self; 2] = [Self::Tactical, Self::Implant];
+
+    /// How many are worn at once
+    pub fn limit(self) -> usize {
+        match self {
+            Self::Tactical => 1,
+            Self::Implant => 2,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Tactical => "Tactical",
+            Self::Implant => "Implant",
+        }
+    }
+}
+
+/// What a player picked for a discipline. The default is the build we ship
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct BuildPicks {
+    #[serde(default)]
+    pub talents: Vec<String>,
+    /// None = the gear of the build we ship, empty = none of what we list
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gear: Option<Vec<String>>,
+}
+
 impl TalentTree {
-    /// The talent picked on every level. A level without a known pick has the default
-    pub fn resolve(&self, picks: &[String]) -> HashSet<String> {
-        let is_picked = |t: &Talent| picks.contains(&t.id);
+    /// The talent of every level and the gear. A level without a known pick has the default
+    pub fn resolve(&self, picks: &BuildPicks) -> HashSet<String> {
+        let is_picked = |t: &Talent| picks.talents.contains(&t.id);
         let has_pick = |level| self.talents.iter().any(|t| t.level == level && is_picked(t));
         (self.talents.iter())
             .filter(|t| if has_pick(t.level) { is_picked(t) } else { t.is_default })
-            .map(|t| t.id.clone())
+            .map(|t| &t.id)
+            .chain(
+                (self.gear.iter())
+                    .filter(|g| picks.gear.as_ref().map_or(g.is_default, |ids| ids.contains(&g.id)))
+                    .map(|g| &g.id),
+            )
+            .cloned()
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gear_is_the_shipped_build_until_it_is_picked() {
+        let gear = |id: &str, is_default| Gear {
+            id: id.into(),
+            name: id.into(),
+            slot: GearSlot::Implant,
+            is_default,
+        };
+        let tree = TalentTree {
+            discipline: Discipline::Pyrotech,
+            talents: Vec::new(),
+            gear: vec![gear("worn", true), gear("other", false)],
+        };
+        let resolved = |gear: Option<&[&str]>| {
+            let gear = gear.map(|ids| ids.iter().map(|id| id.to_string()).collect());
+            let picks = BuildPicks {
+                talents: Vec::new(),
+                gear,
+            };
+            tree.resolve(&picks)
+        };
+        assert_eq!(resolved(None), HashSet::from(["worn".to_string()]));
+        assert_eq!(resolved(Some(&["other"])), HashSet::from(["other".to_string()]));
+        assert!(resolved(Some(&[])).is_empty());
     }
 }

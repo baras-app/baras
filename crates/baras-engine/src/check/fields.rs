@@ -280,6 +280,7 @@ static CONDITION: Shape = Shape::Tagged(&[
     ("entities_seen", &[f("selector", &LEAF)]),
     ("entities_dead", &[f("selector", &LEAF)]),
     ("talent", &[f("id", &LEAF)]),
+    ("gear", &[f("id", &LEAF)]),
     ("discipline", &[f("disciplines", &DISCIPLINES)]),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),

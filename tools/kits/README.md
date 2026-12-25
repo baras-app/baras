@@ -16,4 +16,7 @@ covered no longer shows up in the drafts.
 The comment above each draft names the ability in the game data, its stacks or charges, and the passives already counted
 into its length. Mirrored talents share the Imperial id, which is what `conditions` on effects refer to.
 
+Tacticals and legendary implants (`[[tree.gear]]`) are listed by hand, and running it again keeps them. List only gear that
+people wear and that changes an effect in `definitions/effects/`.
+
 A new pair goes into `PAIRS` in `gamedata.py`.

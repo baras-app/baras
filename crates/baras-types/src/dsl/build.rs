@@ -6,8 +6,9 @@ use crate::{Condition, Discipline, EffectModifier};
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Build<'a> {
     pub discipline: Option<Discipline>,
-    /// None = unknown, as for everyone but the local player: they are never logged
-    pub talents: Option<&'a HashSet<String>>,
+    /// Ids of the talents, the tactical and the implants. None = unknown, as for everyone but the local player: they are
+    /// never logged
+    pub picks: Option<&'a HashSet<String>>,
 }
 
 impl Build<'_> {
@@ -18,7 +19,7 @@ impl Build<'_> {
 
     fn meets(self, condition: &Condition) -> bool {
         match condition {
-            Condition::Talent { id } => self.talents.is_some_and(|picked| picked.contains(id)),
+            Condition::Talent { id } | Condition::Gear { id } => self.picks.is_some_and(|picked| picked.contains(id)),
             Condition::Discipline { disciplines } => self.discipline.is_some_and(|d| disciplines.contains(&d)),
             Condition::AllOf { conditions } => self.meets_all(conditions),
             Condition::AnyOf { conditions } => conditions.iter().any(|c| self.meets(c)),
@@ -46,14 +47,14 @@ impl Build<'_> {
 }
 
 impl Condition {
-    /// Every talent it names
-    pub fn talent_ids(&self) -> Vec<&str> {
+    /// Every talent, tactical and implant it names
+    pub fn pick_ids(&self) -> Vec<&str> {
         match self {
-            Self::Talent { id } => vec![id],
+            Self::Talent { id } | Self::Gear { id } => vec![id],
             Self::AllOf { conditions } | Self::AnyOf { conditions } => {
-                conditions.iter().flat_map(Self::talent_ids).collect()
+                conditions.iter().flat_map(Self::pick_ids).collect()
             }
-            Self::Not { condition } => condition.talent_ids(),
+            Self::Not { condition } => condition.pick_ids(),
             _ => Vec::new(),
         }
     }

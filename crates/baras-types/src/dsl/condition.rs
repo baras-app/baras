@@ -50,6 +50,8 @@ pub enum Condition {
     // ─── Player (effects only) ──────────────────────────────────────────────
     /// Picked for the current discipline. False while the discipline is unknown
     Talent { id: String },
+    /// This tactical or legendary implant is picked for the current discipline
+    Gear { id: String },
     /// The local player's. False while it is unknown
     Discipline { disciplines: Vec<Discipline> },
 
@@ -72,6 +74,7 @@ impl Condition {
             Self::EntitiesSeen { .. } => "Entities Seen",
             Self::EntitiesDead { .. } => "Entities Dead",
             Self::Talent { .. } => "Talent",
+            Self::Gear { .. } => "Gear",
             Self::Discipline { .. } => "Discipline",
             Self::AllOf { .. } => "All Of (AND)",
             Self::AnyOf { .. } => "Any Of (OR)",
@@ -88,6 +91,7 @@ impl Condition {
             Self::EntitiesSeen { .. } => "entities_seen",
             Self::EntitiesDead { .. } => "entities_dead",
             Self::Talent { .. } => "talent",
+            Self::Gear { .. } => "gear",
             Self::Discipline { .. } => "discipline",
             Self::AllOf { .. } => "all_of",
             Self::AnyOf { .. } => "any_of",

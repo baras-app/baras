@@ -203,6 +203,24 @@ description = "Allows Kolto Overload to be activated while stunned and causes Ko
 level = 73
 column = 3
 
+[[tree.gear]]
+id = "flame_dissipation"
+name = "Flame Dissipation"
+slot = "tactical"
+is_default = true
+
+[[tree.gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
+is_default = true
+
 [[tree]]
 discipline = "Plasmatech"
 
@@ -404,6 +422,24 @@ icon = "abl_tr_vg_sonic_rebounder"
 description = "Sonic Round protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
 level = 73
 column = 3
+is_default = true
+
+[[tree.gear]]
+id = "flame_dissipation"
+name = "Flame Dissipation"
+slot = "tactical"
+is_default = true
+
+[[tree.gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
 is_default = true
 
 [[tree]]
@@ -609,6 +645,23 @@ description = "Allows Kolto Overload to be activated while stunned and causes Ko
 level = 73
 column = 3
 
+[[tree.gear]]
+id = "energized_vambrace"
+name = "Energized Vambrace"
+slot = "tactical"
+
+[[tree.gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
+is_default = true
+
 [[tree]]
 discipline = "Tactics"
 
@@ -810,6 +863,23 @@ icon = "abl_tr_vg_sonic_rebounder"
 description = "Sonic Round protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
 level = 73
 column = 3
+is_default = true
+
+[[tree.gear]]
+id = "energized_vambrace"
+name = "Energized Vambrace"
+slot = "tactical"
+
+[[tree.gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
 is_default = true
 
 [[tree]]

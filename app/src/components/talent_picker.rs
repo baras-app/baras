@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 
-use baras_types::Talent;
+use baras_types::{BuildPicks, Talent};
 use dioxus::prelude::*;
 
 use super::effect_kit::{KitBuild, is_changed_by};
@@ -41,7 +41,7 @@ pub(crate) fn TalentIcon(icon: String, size: u32) -> Element {
 pub(crate) fn TalentPicker(
     kit: KitBuild,
     effects: Vec<EffectListItem>,
-    on_pick: EventHandler<Vec<String>>,
+    on_pick: EventHandler<BuildPicks>,
     on_close: EventHandler<()>,
 ) -> Element {
     let Some(tree) = &kit.tree else { return rsx! {} };
@@ -56,7 +56,7 @@ pub(crate) fn TalentPicker(
             on_close,
             footer: rsx! {
                 if !kit.is_meta() {
-                    button { class: "btn btn-sm", onclick: move |_| on_pick.call(Vec::new()), "Use Meta Build" }
+                    button { class: "btn btn-sm", onclick: move |_| on_pick.call(BuildPicks::default()), "Use Meta Build" }
                 }
                 button { class: "btn btn-sm btn-primary", onclick: move |_| on_close.call(()), "Done" }
             },
@@ -80,7 +80,7 @@ fn talent_button(
     kit: &KitBuild,
     talent: &Talent,
     effects: &[EffectListItem],
-    on_pick: EventHandler<Vec<String>>,
+    on_pick: EventHandler<BuildPicks>,
 ) -> Element {
     let is_picked = kit.is_picked(&talent.id);
     let picks = kit.picks_with(talent);

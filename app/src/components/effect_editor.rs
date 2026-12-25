@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use baras_types::{Discipline, EffectList, TalentTree};
+use baras_types::{BuildPicks, Discipline, EffectList, TalentTree};
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
@@ -195,7 +195,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let player = props.player_discipline.as_deref().and_then(Discipline::from_name);
     let shown_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
     // (tree, saved picks) of one discipline
-    let mut talents = use_signal(|| None::<(Rc<TalentTree>, Vec<String>)>);
+    let mut talents = use_signal(|| None::<(Rc<TalentTree>, BuildPicks)>);
     let mut picking = use_signal(|| false);
     use_effect(move || {
         let Some(discipline) = shown_discipline() else { return };
@@ -211,7 +211,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     });
     let kit = use_memo(move || KitBuild::new(shown_discipline(), talents.read().as_ref()));
 
-    let mut save_picks = move |picks: Vec<String>| {
+    let save_picks = move |picks: BuildPicks| {
         let Some(discipline) = shown_discipline() else { return };
         let Some((tree, before)) = talents.peek().clone() else {
             return;
@@ -444,7 +444,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         // Back on the player's own, it follows them again
                         on_discipline: move |d| kit_discipline.set((Some(d) != player).then_some(d)),
                         on_change_talents: move |_| picking.set(true),
-                        on_use_meta: move |_| save_picks(Vec::new()),
+                        on_pick: save_picks,
                     }
                 }
                 div { class: "history-toolbar effect-filter-bar",

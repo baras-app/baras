@@ -57,7 +57,7 @@ fn read_talent_trees(dir: &Path) -> Vec<TalentTree> {
 pub(crate) fn picked_talents(trees: &[TalentTree], picks: &TalentPicks) -> Talents {
     trees
         .iter()
-        .map(|tree| (tree.discipline, tree.resolve(picks.get(tree.discipline))))
+        .map(|tree| (tree.discipline, tree.resolve(&picks.get(tree.discipline))))
         .collect()
 }
 

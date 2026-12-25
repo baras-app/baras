@@ -66,6 +66,22 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
+[[effect]]
+id = "energized_vambrace"
+name = "Energized Vambrace"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4325981254844416, 4325981254844682], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "energized_vambrace" }]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+icon_ability_id = 2029831608860672
+display_targets = ["effects_a"]
+disciplines = ["AdvancedPrototype", "Tactics"]
+
 # ─── Pyrotech / Plasmatech ─────────────────────────────────────────────────
 
 # Every hit taken refills it to 10 s, capped at 30 s from application; no ICD (measured)
@@ -186,6 +202,36 @@ is_affected_by_alacrity = true
 color = [232, 96, 60, 255]
 icon_ability_id = 4502517295611904
 display_targets = ["dot_tracker"]
+disciplines = ["Plasmatech", "Pyrotech"]
+
+[[effect]]
+id = "flame_dissipation_stacks"
+name = "Flame Dissipation / Pulse Activation Stacks"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4325989844779268, 4325989844779286], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "flame_dissipation" }]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+icon_ability_id = 3915721683763200
+display_targets = ["effects_a"]
+disciplines = ["Plasmatech", "Pyrotech"]
+
+[[effect]]
+id = "flame_dissipation_buff"
+name = "Flame Dissipation / Pulse Activation"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4325989844779272, 4325989844779294], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "flame_dissipation" }]
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [232, 96, 60, 255]
+icon_ability_id = 3915721683763200
+display_targets = ["effects_a"]
 disciplines = ["Plasmatech", "Pyrotech"]
 
 # ─── Shield Tech / Shield Specialist ───────────────────────────────────────
@@ -530,3 +576,33 @@ disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist"
 modifiers = [
   { adjust_duration_secs = -2.0, retrigger_lockout_secs = 3.0, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "chilled_retribution" }] },
 ]
+
+# ─── Legendary implants ──────────────────────────────────────────────────────
+
+[[effect]]
+id = "shock_trooper"
+name = "Shock Trooper"
+display_text = "Shock Trooper"
+enabled = false
+trigger = { type = "effect_applied", effects = [4518838171336966], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "shock_trooper" }]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3384704812187648
+display_targets = ["effects_a"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]
+
+[[effect]]
+id = "autocannon"
+name = "Autocannon"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4574075745730844, 4574075745730850], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "mandalorian_armaments" }]
+duration_secs = 60.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3066482095292416
+display_targets = ["effects_a"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]

@@ -59,7 +59,7 @@ def talent_ids(gd: GameData, imperial: str) -> dict[str, str]:
     return out
 
 
-def tree(gd: GameData, name: str, ids: dict[str, str]) -> str:
+def tree(gd: GameData, name: str, ids: dict[str, str], gear: list[dict]) -> str:
     disc, body = gd.disciplines[name], [table("[[tree]]", {"discipline": name})]
     for level, row in disc.choices.items():
         for column, fqn in enumerate(row, 1):
@@ -68,7 +68,14 @@ def tree(gd: GameData, name: str, ids: dict[str, str]) -> str:
                 "id": ids[fqn], "name": ability["name"], "icon": ability["icon"], "description": gd.description(fqn),
                 "level": level, "column": column, "is_default": disc.defaults.get(level) == fqn or None,
             }))
-    return "\n".join(body)
+    return "\n".join([*body, *(table("[[tree.gear]]", g) for g in gear)])
+
+
+def curated_gear(path: Path) -> dict[str, list[dict]]:
+    """Discipline → the tacticals and implants listed by hand"""
+    if not path.exists():
+        return {}
+    return {t["discipline"]: t.get("gear", []) for t in tomllib.loads(path.read_text(encoding="utf-8"))["tree"]}
 
 
 # ─── Effects ───────────────────────────────────────────────────────────────
@@ -201,8 +208,9 @@ def main():
     gd = GameData.load(args.extractor.expanduser().resolve())
     drafts = Drafts(gd, args.pair)
     drafts.write(out / f"{args.pair}.toml")
-    trees = [tree(gd, d, ids) for i, ids in drafts.ids.items() for d in (i, DISC_MIRROR[i])]
     path = DEFINITIONS / "talents" / f"{args.pair}.toml"
+    gear = curated_gear(path)
+    trees = [tree(gd, d, ids, gear.get(d, [])) for i, ids in drafts.ids.items() for d in (i, DISC_MIRROR[i])]
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(["version = 1\n", *trees]), encoding="utf-8")
     print(f"{path}: {len(trees)} trees")

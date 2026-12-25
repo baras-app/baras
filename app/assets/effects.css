@@ -40,6 +40,8 @@
 .kit-panel .kit-build select {
   flex: 0 1 auto;
   width: auto;
+  padding-right: 2em;
+  background: var(--bg-input) var(--select-caret) no-repeat right 0.5em center;
 }
 
 .kit-build .discipline-icon {

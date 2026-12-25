@@ -49,7 +49,7 @@ fn conditions(list: &[Condition], spot: &Spot, out: &mut Vec<Finding>) {
 
 fn condition(item: &Condition, spot: &Spot, out: &mut Vec<Finding>) {
     match item {
-        Condition::Talent { .. } => {}
+        Condition::Talent { .. } | Condition::Gear { .. } => {}
         Condition::Discipline { disciplines } => {
             if disciplines.is_empty() {
                 let spot = spot.key("disciplines");

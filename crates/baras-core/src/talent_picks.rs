@@ -1,10 +1,10 @@
-//! The talents a player picked by hand (`definitions/talents.toml`). A discipline they never changed is not in it: it
+//! The talents, tactical and implants a player picked by hand (`definitions/talents.toml`). A discipline they never changed is not in it: it
 //! has the build we ship. A file that cannot be read is an error and stays as it is, never an empty one.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use baras_types::Discipline;
+use baras_types::{BuildPicks, Discipline};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -39,7 +39,10 @@ pub struct TalentPicks {
 #[serde(deny_unknown_fields)]
 struct PickedBuild {
     discipline: Discipline,
+    #[serde(default)]
     talents: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gear: Option<Vec<String>>,
 }
 
 impl Default for TalentPicks {
@@ -75,19 +78,27 @@ impl TalentPicks {
             .map_err(|e| TalentPicksError::Io(path.to_path_buf(), e))
     }
 
-    /// Empty when the player never changed them
-    pub fn get(&self, discipline: Discipline) -> &[String] {
+    /// The default when the player never changed them
+    pub fn get(&self, discipline: Discipline) -> BuildPicks {
         (self.builds.iter())
             .find(|build| build.discipline == discipline)
-            .map(|build| build.talents.as_slice())
+            .map(|build| BuildPicks {
+                talents: build.talents.clone(),
+                gear: build.gear.clone(),
+            })
             .unwrap_or_default()
     }
 
-    /// Empty = back to the build we ship
-    pub fn set(&mut self, discipline: Discipline, talents: Vec<String>) {
+    /// The default = back to the build we ship
+    pub fn set(&mut self, discipline: Discipline, picks: BuildPicks) {
         self.builds.retain(|build| build.discipline != discipline);
-        if !talents.is_empty() {
-            self.builds.push(PickedBuild { discipline, talents });
+        if picks != BuildPicks::default() {
+            let BuildPicks { talents, gear } = picks;
+            self.builds.push(PickedBuild {
+                discipline,
+                talents,
+                gear,
+            });
         }
     }
 }
@@ -100,22 +111,27 @@ mod tests {
     fn picks_are_kept_per_discipline_until_they_are_cleared() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("definitions/talents.toml");
+        let picked = |talents: &[&str], gear: Option<&[&str]>| BuildPicks {
+            talents: talents.iter().map(|id| id.to_string()).collect(),
+            gear: gear.map(|ids| ids.iter().map(|id| id.to_string()).collect()),
+        };
         let mut picks = TalentPicks::load(&path).unwrap();
-        assert!(picks.get(Discipline::Pyrotech).is_empty());
+        assert_eq!(picks.get(Discipline::Pyrotech), BuildPicks::default());
 
-        picks.set(Discipline::Pyrotech, vec!["open_flame".into(), "heatstroke".into()]);
-        picks.set(Discipline::Tactics, vec!["manhunter".into()]);
-        picks.set(Discipline::Pyrotech, vec!["open_flame".into()]);
+        picks.set(Discipline::Pyrotech, picked(&["open_flame", "heatstroke"], None));
+        picks.set(Discipline::Tactics, picked(&["manhunter"], None));
+        // No gear at all is a pick too
+        picks.set(Discipline::Pyrotech, picked(&[], Some(&[])));
         picks.save(&path).unwrap();
         let mut read = TalentPicks::load(&path).unwrap();
         assert_eq!(read, picks);
-        assert_eq!(read.get(Discipline::Pyrotech), ["open_flame"]);
+        assert_eq!(read.get(Discipline::Pyrotech), picked(&[], Some(&[])));
 
-        read.set(Discipline::Pyrotech, Vec::new());
+        read.set(Discipline::Pyrotech, BuildPicks::default());
         read.save(&path).unwrap();
         let read = TalentPicks::load(&path).unwrap();
-        assert!(read.get(Discipline::Pyrotech).is_empty());
-        assert_eq!(read.get(Discipline::Tactics), ["manhunter"]);
+        assert_eq!(read.get(Discipline::Pyrotech), BuildPicks::default());
+        assert_eq!(read.get(Discipline::Tactics), picked(&["manhunter"], None));
     }
 
     #[test]

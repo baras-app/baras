@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use baras_types::{Build, Condition, Discipline, Talent, TalentTree};
+use baras_types::{Build, BuildPicks, Condition, Discipline, Gear, GearSlot, Talent, TalentTree};
 use dioxus::prelude::*;
 
 use super::class_icons::get_class_icon;
@@ -9,7 +9,7 @@ use super::discipline_selector::ALL_DISCIPLINES;
 use super::talent_picker::TalentIcon;
 use crate::types::EffectListItem;
 
-/// The discipline the lists are shown for, with its talents
+/// The discipline the lists are shown for, with its talents and gear
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct KitBuild {
     pub discipline: Option<Discipline>,
@@ -30,7 +30,7 @@ pub(crate) fn secs_text(secs: f32) -> String {
 }
 
 impl KitBuild {
-    pub fn new(discipline: Option<Discipline>, talents: Option<&(Rc<TalentTree>, Vec<String>)>) -> Self {
+    pub fn new(discipline: Option<Discipline>, talents: Option<&(Rc<TalentTree>, BuildPicks)>) -> Self {
         // The previous discipline's tree stays loaded until the new one arrives
         let talents = talents.filter(|(tree, _)| Some(tree.discipline) == discipline);
         Self {
@@ -43,7 +43,7 @@ impl KitBuild {
     fn build(&self) -> Build<'_> {
         Build {
             discipline: self.discipline,
-            talents: self.tree.is_some().then_some(&self.picked),
+            picks: self.tree.is_some().then_some(&self.picked),
         }
     }
 
@@ -52,27 +52,54 @@ impl KitBuild {
     }
 
     pub fn is_meta(&self) -> bool {
-        self.tree.as_ref().is_none_or(|t| t.resolve(&[]) == self.picked)
+        self.tree
+            .as_ref()
+            .is_none_or(|t| t.resolve(&BuildPicks::default()) == self.picked)
     }
 
     fn picked_talents(&self) -> impl Iterator<Item = &Talent> {
         (self.tree.iter().flat_map(|t| &t.talents)).filter(move |t| self.is_picked(&t.id))
     }
 
-    /// The picks to save once `talent` replaces the one on its level. Empty when that is the meta build
-    pub fn picks_with(&self, talent: &Talent) -> Vec<String> {
-        let Some(tree) = &self.tree else { return Vec::new() };
-        let picks: Vec<String> = (tree.talents.iter())
-            .filter(|t| match t.level == talent.level {
+    fn gear(&self, slot: GearSlot) -> impl Iterator<Item = &Gear> {
+        (self.tree.iter().flat_map(|t| &t.gear)).filter(move |g| g.slot == slot)
+    }
+
+    fn worn(&self, slot: GearSlot) -> Vec<&Gear> {
+        self.gear(slot).filter(|g| self.is_picked(&g.id)).collect()
+    }
+
+    /// The picks to save once `talent` replaces the one on its level
+    pub fn picks_with(&self, talent: &Talent) -> BuildPicks {
+        self.picks(
+            |t| match t.level == talent.level {
                 true => t.id == talent.id,
                 false => self.is_picked(&t.id),
-            })
-            .map(|t| t.id.clone())
-            .collect();
-        if tree.resolve(&picks) == tree.resolve(&[]) {
-            Vec::new()
-        } else {
-            picks
+            },
+            |g| self.is_picked(&g.id),
+        )
+    }
+
+    /// The picks to save once `id` replaces `worn`. Empty = gear that changes nothing here
+    fn picks_with_gear(&self, worn: Option<&str>, id: &str) -> BuildPicks {
+        self.picks(
+            |t| self.is_picked(&t.id),
+            |g| g.id == id || (self.is_picked(&g.id) && worn != Some(g.id.as_str())),
+        )
+    }
+
+    /// Whatever equals the meta build is left out, so a later meta build still reaches it
+    fn picks(&self, has_talent: impl Fn(&Talent) -> bool, has_gear: impl Fn(&Gear) -> bool) -> BuildPicks {
+        let Some(tree) = &self.tree else {
+            return BuildPicks::default();
+        };
+        let is_meta = tree.talents.iter().all(|t| has_talent(t) == t.is_default);
+        let has_meta_gear = tree.gear.iter().all(|g| has_gear(g) == g.is_default);
+        let talents = tree.talents.iter().filter(|t| !is_meta && has_talent(t));
+        let gear = tree.gear.iter().filter(|g| has_gear(g));
+        BuildPicks {
+            talents: talents.map(|t| t.id.clone()).collect(),
+            gear: (!has_meta_gear).then(|| gear.map(|g| g.id.clone()).collect()),
         }
     }
 
@@ -81,7 +108,7 @@ impl KitBuild {
         effect.disciplines.is_empty() || effect.disciplines.iter().any(|d| d == discipline.name())
     }
 
-    /// Its talent is not picked
+    /// Its talent or gear is not picked
     pub fn is_locked(&self, effect: &EffectListItem) -> bool {
         self.tree.is_some() && !self.build().meets_all(&effect.conditions)
     }
@@ -97,16 +124,18 @@ impl KitBuild {
 
     /// Names of those of `ids` that are in the tree, in its order
     fn names(&self, ids: &[&str]) -> Vec<&str> {
-        (self.tree.iter().flat_map(|t| &t.talents))
-            .filter(|t| ids.contains(&t.id.as_str()))
-            .map(|t| t.name.as_str())
+        let talents = self.tree.iter().flat_map(|t| &t.talents).map(|t| (&t.id, &t.name));
+        let gear = self.tree.iter().flat_map(|t| &t.gear).map(|g| (&g.id, &g.name));
+        (talents.chain(gear))
+            .filter(|(id, _)| ids.contains(&id.as_str()))
+            .map(|(_, name)| name.as_str())
             .collect()
     }
 
     /// Text of the build column
     pub fn because(&self, effect: &EffectListItem) -> String {
         if self.is_locked(effect) {
-            let ids = talent_ids(&effect.conditions);
+            let ids = pick_ids(&effect.conditions);
             let missing: Vec<&str> = ids.iter().copied().filter(|id| !self.is_picked(id)).collect();
             return match self.names(&missing).as_slice() {
                 [] => match self.names(&ids).as_slice() {
@@ -114,7 +143,7 @@ impl KitBuild {
                     picked => format!("Not with {}", picked.join(", ")),
                 },
                 [name] if *name == effect.name || effect.display_text.as_deref() == Some(*name) => {
-                    "Talent not picked".to_string()
+                    "Not picked".to_string()
                 }
                 names => format!("Needs {}", names.join(", ")),
             };
@@ -123,7 +152,7 @@ impl KitBuild {
         let ids: Vec<&str> = (effect.modifiers.iter())
             .filter(|m| m.trigger.is_some() || !effect.is_duration_from_player)
             .filter(|m| build.meets_all(&m.conditions))
-            .flat_map(|m| talent_ids(&m.conditions))
+            .flat_map(|m| pick_ids(&m.conditions))
             .filter(|id| self.is_picked(id))
             .collect();
         self.names(&ids).join(", ")
@@ -139,20 +168,20 @@ impl KitBuild {
             return Vec::new();
         }
         let mut ids: Vec<&str> = Vec::new();
-        for id in flat.iter().flat_map(|m| talent_ids(&m.conditions)) {
+        for id in flat.iter().flat_map(|m| pick_ids(&m.conditions)) {
             if !ids.contains(&id) {
                 ids.push(id);
             }
         }
-        // Without a talent, then with each one alone
+        // Without a pick, then with each one alone
         let picks: Vec<HashSet<String>> = std::iter::once(HashSet::new())
             .chain(ids.iter().map(|id| HashSet::from([id.to_string()])))
             .collect();
         let lengths_of = |discipline: Option<Discipline>| -> Vec<f32> {
             (picks.iter())
-                .map(|talents| {
-                    let talents = Some(talents);
-                    Build { discipline, talents }.length_secs(base, &effect.modifiers)
+                .map(|picks| {
+                    let picks = Some(picks);
+                    Build { discipline, picks }.length_secs(base, &effect.modifiers)
                 })
                 .collect()
         };
@@ -222,14 +251,14 @@ impl KitBuild {
     }
 }
 
-fn talent_ids(conditions: &[Condition]) -> Vec<&str> {
-    conditions.iter().flat_map(|c| c.talent_ids()).collect()
+fn pick_ids(conditions: &[Condition]) -> Vec<&str> {
+    conditions.iter().flat_map(|c| c.pick_ids()).collect()
 }
 
 /// The talent decides whether the effect is there, or what it does
 pub(crate) fn is_changed_by(effect: &EffectListItem, talent_id: &str) -> bool {
-    talent_ids(&effect.conditions).contains(&talent_id)
-        || (effect.modifiers.iter()).any(|m| talent_ids(&m.conditions).contains(&talent_id))
+    pick_ids(&effect.conditions).contains(&talent_id)
+        || (effect.modifiers.iter()).any(|m| pick_ids(&m.conditions).contains(&talent_id))
 }
 
 #[component]
@@ -237,7 +266,7 @@ pub(crate) fn KitHeader(
     kit: KitBuild,
     on_discipline: EventHandler<Discipline>,
     on_change_talents: EventHandler<()>,
-    on_use_meta: EventHandler<()>,
+    on_pick: EventHandler<BuildPicks>,
 ) -> Element {
     let name = kit.discipline.map_or("", |d| d.name());
     rsx! {
@@ -267,15 +296,45 @@ pub(crate) fn KitHeader(
                         }
                     }
                 }
+                button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change Talents" }
+                for slot in GearSlot::ALL {
+                    for i in 0..slot.limit().min(kit.gear(slot).count()) {
+                        {gear_select(&kit, slot, i, on_pick)}
+                    }
+                }
                 if kit.is_meta() {
                     span { class: "tag tag-success", "Meta Build" }
                 } else {
                     span { class: "tag", "Your Build" }
                 }
-                button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change Talents" }
                 if !kit.is_meta() {
-                    button { class: "btn btn-sm", onclick: move |_| on_use_meta.call(()), "Use Meta Build" }
+                    button {
+                        class: "btn btn-sm",
+                        onclick: move |_| on_pick.call(BuildPicks::default()),
+                        "Use Meta Build"
+                    }
                 }
+            }
+        }
+    }
+}
+
+fn gear_select(kit: &KitBuild, slot: GearSlot, index: usize, on_pick: EventHandler<BuildPicks>) -> Element {
+    let worn = kit.worn(slot);
+    let current = worn.get(index).map(|g| g.id.clone());
+    let options: Vec<(String, String)> = (kit.gear(slot))
+        .filter(|g| current.as_ref() == Some(&g.id) || !kit.is_picked(&g.id))
+        .map(|g| (g.id.clone(), g.name.clone()))
+        .collect();
+    let (label, kit, replaced) = (slot.label(), kit.clone(), current.clone());
+    rsx! {
+        select {
+            key: "{label}-{index}",
+            title: label,
+            onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
+            option { value: "", selected: current.is_none(), "Other {label}" }
+            for (id, name) in options {
+                option { key: "{id}", value: "{id}", selected: current.as_ref() == Some(&id), "{name}" }
             }
         }
     }

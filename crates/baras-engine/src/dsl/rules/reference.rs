@@ -119,7 +119,7 @@ impl<'a> Known<'a> {
                     out.push(spot.at(i).error("unknown-reference", message));
                 }
             }
-            Condition::Talent { .. } | Condition::Discipline { .. } => {
+            Condition::Talent { .. } | Condition::Gear { .. } | Condition::Discipline { .. } => {
                 let message = format!("`{}` only works in effects", condition.type_name());
                 out.push(spot.error("never-true", message));
             }
