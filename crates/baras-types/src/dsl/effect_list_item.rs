@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AlertTrigger, AudioConfig, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition, EffectModifier,
-    RefreshAbility, RefreshScope, Trigger,
+    AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition,
+    EffectModifier, RefreshAbility, RefreshScope, Trigger,
 };
 
 /// An effect as the editor shows it: disciplines by display name, and where it comes from
@@ -17,6 +17,8 @@ pub struct EffectListItem {
     pub is_bundled: bool,
     pub enabled: bool,
     pub trigger: Trigger,
+    #[serde(default)]
+    pub conditions: Vec<Condition>,
     pub ignore_effect_removed: bool,
     pub refresh_abilities: Vec<RefreshAbility>,
     pub is_aoe_refresh: bool,
@@ -89,6 +91,7 @@ impl EffectListItem {
             is_bundled,
             enabled: def.enabled,
             trigger: def.trigger.clone(),
+            conditions: def.conditions.clone(),
             ignore_effect_removed: def.ignore_effect_removed,
             refresh_abilities: def.refresh_abilities.clone(),
             is_aoe_refresh: def.is_aoe_refresh,
@@ -138,6 +141,7 @@ impl EffectListItem {
             note: self.note.clone(),
             enabled: self.enabled,
             trigger: self.trigger.clone(),
+            conditions: self.conditions.clone(),
             ignore_effect_removed: self.ignore_effect_removed,
             refresh_abilities: self.refresh_abilities.clone(),
             is_aoe_refresh: self.is_aoe_refresh,

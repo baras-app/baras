@@ -232,6 +232,7 @@ impl SharedState {
         Settings {
             alacrity_percent: config.alacrity_percent,
             latency_ms: config.latency_ms,
+            talents: Default::default(),
             timers: TimerPreferences::new(),
             timer_display: config.timer_display.clone(),
             boss_board: self.boss_board_enabled.load(Ordering::SeqCst),

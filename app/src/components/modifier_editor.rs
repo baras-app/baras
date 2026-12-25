@@ -230,6 +230,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                                 icd_affected_by_alacrity: false,
                                 max_duration_secs: None,
                                 cancel: false,
+                                conditions: vec![],
                             });
                             on_change.call(mods);
                         }

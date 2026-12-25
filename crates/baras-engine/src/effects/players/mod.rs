@@ -1,7 +1,9 @@
+mod conditions;
 mod filters;
 
 use std::collections::HashMap;
 
+use crate::engine::Talents;
 use crate::fight::Fight;
 use crate::game_data::Discipline;
 use crate::log::EntityKind;
@@ -14,6 +16,7 @@ pub(in crate::effects) struct Players {
     pub(in crate::effects) local_discipline: Option<Discipline>,
     pub(in crate::effects) disciplines: HashMap<i64, Discipline>,
     pub(in crate::effects) targets: HashMap<i64, Party>,
+    pub(in crate::effects) talents: Talents,
 }
 
 impl Players {

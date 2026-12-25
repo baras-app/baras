@@ -59,6 +59,7 @@ impl EffectTracker {
                         scale: 1.0,
                     };
                     if modifier.trigger.matches_self_charges_changed(old_stacks, charges)
+                        && self.players.meet(&modifier.conditions)
                         && effect.proc(key, def, &mut self.timing, &proc)
                         && modifier.cancel
                     {

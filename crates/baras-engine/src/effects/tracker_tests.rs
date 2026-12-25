@@ -43,6 +43,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         note: None,
         enabled: true,
         trigger,
+        conditions: vec![],
         ignore_effect_removed: false,
         refresh_abilities: vec![],
         is_aoe_refresh: false,
@@ -1288,6 +1289,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     }];
 
     let mut tracker = make_tracker(vec![def]);
@@ -1437,6 +1439,7 @@ fn test_resource_spent_modifier_scales_by_amount() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     });
 
     let ts = now();
@@ -1468,6 +1471,7 @@ fn test_resource_spent_modifier_cancels_effect() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: true,
+        conditions: vec![],
     });
 
     let ts = now();
@@ -1499,6 +1503,7 @@ fn test_killing_blow_modifier_extends_effect() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     });
     let ts = now();
     tracker.handle_batch(
@@ -1536,6 +1541,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     });
     let ts = now();
     tracker.handle_batch(
@@ -1582,6 +1588,7 @@ fn test_icd_from_application_gates_first_proc() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     });
     let ts = now();
     tracker.handle_batch(
@@ -1616,6 +1623,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: false,
+        conditions: vec![],
     });
     let ts = now();
     tracker.handle_batch(
@@ -1655,6 +1663,7 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
         icd_affected_by_alacrity: true,
         max_duration_secs: Some(60.0),
         cancel: false,
+        conditions: vec![],
     });
     tracker.set_alacrity(25.0);
     let ts = now();
@@ -1992,6 +2001,7 @@ fn lockouts_outlast_the_bar() {
         icd_affected_by_alacrity: false,
         max_duration_secs: None,
         cancel: true,
+        conditions: vec![],
     }];
     let mut tracker = make_tracker(vec![def]);
     tracker.set_player_context(1, 0);
@@ -2007,4 +2017,42 @@ fn lockouts_outlast_the_bar() {
     assert!(runs_after(3, 99999));
     assert!(runs_after(8, reset as i64), "the reset is locked out");
     assert!(!runs_after(9, reset as i64));
+}
+
+#[test]
+fn conditions_read_the_talents_of_the_discipline_played() {
+    use baras_types::{Condition, Discipline};
+    let talent = |id: &str| Condition::Talent { id: id.to_string() };
+    let mut def = make_effect(
+        "shield",
+        "Shield",
+        Trigger::AbilityCast {
+            abilities: vec![baras_types::AbilitySelector::Id(99999)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(120.0),
+    );
+    def.conditions = vec![Condition::AnyOf {
+        conditions: vec![
+            talent("rebounder"),
+            Condition::Discipline {
+                disciplines: vec![Discipline::Tactics],
+            },
+        ],
+    }];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    tracker.set_talents([(Discipline::Arsenal, ["rebounder".to_string()].into())].into());
+    let mut starts_as = |discipline| {
+        tracker.players.local_discipline = discipline;
+        tracker.active_effects.clear();
+        tracker.handle_batch(&[ability_activated_signal(99999, now())], &idle());
+        tracker.has_active_effects()
+    };
+    assert!(starts_as(Some(Discipline::Arsenal)));
+    assert!(starts_as(Some(Discipline::Tactics)));
+    assert!(!starts_as(Some(Discipline::Lightning)));
+    assert!(!starts_as(None));
 }

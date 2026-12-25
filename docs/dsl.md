@@ -408,7 +408,8 @@ and `threat_modified`.
 ## Conditions
 
 A condition is something that is true or false right now. It decides whether a trigger may fire. Timers, phases,
-`hp_markers` and `victory_conditions` take a list, and all of it must be true.
+`hp_markers`, `victory_conditions`, effects and their modifiers take a list, and all of it must be true. Effects only read
+`talent` and `discipline`, also inside `all_of`, `any_of` and `not`.
 
 | Type | True when | Fields |
 | --- | --- | --- |
@@ -419,12 +420,15 @@ A condition is something that is true or false right now. It decides whether a t
 | `all_of`, `any_of` | All, or any, of a list | `conditions` |
 | `not` | The one inside is false | `condition` |
 | `entities_seen`, `entities_dead` | Only for `victory_conditions` | `selector`, names from `entities` |
+| `talent` | Only in effects. The player picked this talent for the discipline they play | `id` |
+| `discipline` | Only in effects. The player has one of these disciplines | `disciplines` |
 
 Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining`.
 
 - An empty `phase_ids` is always true.
 - A counter that doesn't exist reads as 0, so a typo can make a condition true.
 - `timer_time_remaining` is false when the timer is not running. `value = 0.01` asks "is it running?".
+- `talent` and `discipline` are false until the log has named the player's discipline.
 
 ## Phases
 
@@ -612,6 +616,7 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 
 | Field | Meaning |
 | --- | --- |
+| `conditions` | The trigger only fires while all of these [conditions](#conditions) are true |
 | `disciplines` | Only when the local player has one of these. Empty = always |
 | `source_disciplines`, `target_disciplines` | Only for a source or target with one of these. Unknown never matches |
 
@@ -675,6 +680,7 @@ modifiers = [
 | `max_duration_secs` | Never longer than this, counted from when it was applied |
 | `cancel` | End the effect |
 | `requires_crit` | Only critical hits or heals |
+| `conditions` | Only while all of these [conditions](#conditions) are true |
 | `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired, also when the effect ended and started again in between. Formerly `icd_secs` |
 | `icd_from_application`, `icd_affected_by_alacrity` | Count that time from the start, and shorten it by alacrity |
 

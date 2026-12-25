@@ -49,7 +49,7 @@ pub use fights::fights_of;
 pub use pvp::PvpView;
 pub use run_timer::{Run, RunTimer};
 pub use session::{AreaView, PlayerView};
-pub use settings::Settings;
+pub use settings::{Settings, Talents};
 pub use step::{ClosedFight, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
@@ -567,6 +567,7 @@ impl Engine {
         let mut tracker = EffectTracker::new(definitions);
         tracker.set_alacrity(self.settings.alacrity_percent);
         tracker.set_latency(self.settings.latency_ms);
+        tracker.set_talents(self.settings.talents.clone());
         self.effects = Some(tracker);
         self.brief_effects();
     }

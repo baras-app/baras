@@ -1,5 +1,5 @@
 use crate::serde_defaults::{is_false, is_zero_f32};
-use crate::{EffectSelector, EntityFilter, Trigger};
+use crate::{Condition, EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -50,6 +50,10 @@ pub struct EffectModifier {
     pub max_duration_secs: Option<f32>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub cancel: bool,
+
+    /// All must be true
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<Condition>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

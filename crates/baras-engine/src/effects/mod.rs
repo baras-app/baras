@@ -15,6 +15,7 @@ mod tracker_tests;
 use std::collections::HashMap;
 
 use crate::cue::{CueQueue, CueSource};
+use crate::engine::Talents;
 use crate::game_data::Discipline;
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
@@ -110,6 +111,10 @@ impl EffectTracker {
 
     pub(crate) fn set_latency(&mut self, latency_ms: i16) {
         self.timing.latency_ms = latency_ms;
+    }
+
+    pub(crate) fn set_talents(&mut self, talents: Talents) {
+        self.players.talents = talents;
     }
 
     pub(crate) fn set_opened_at(&mut self, last_line: GameTime, age: chrono::Duration) {

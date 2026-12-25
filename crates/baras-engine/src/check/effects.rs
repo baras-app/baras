@@ -1,3 +1,4 @@
+use crate::dsl::Condition;
 use crate::dsl::rules::{Finding, Known, Place, Spot, TriggerCheck};
 use crate::effects::EffectDefinition;
 
@@ -11,9 +12,42 @@ pub(super) fn check_effect(effect: &EffectDefinition, index: usize) -> Vec<Findi
         may_be_empty: !effect.refresh_abilities.is_empty(),
     };
     trigger.run(&effect.trigger, &spot.key("trigger"), &mut out);
+    conditions(&effect.conditions, &spot.key("conditions"), &mut out);
     for (i, modifier) in effect.modifiers.iter().enumerate() {
-        let spot = spot.key("modifiers").at(i).key("trigger");
-        TriggerCheck::new(Place::EffectModifier, known).run(&modifier.trigger, &spot, &mut out);
+        let spot = spot.key("modifiers").at(i);
+        TriggerCheck::new(Place::EffectModifier, known).run(&modifier.trigger, &spot.key("trigger"), &mut out);
+        conditions(&modifier.conditions, &spot.key("conditions"), &mut out);
     }
     out
+}
+
+fn conditions(list: &[Condition], spot: &Spot, out: &mut Vec<Finding>) {
+    for (i, item) in list.iter().enumerate() {
+        condition(item, &spot.at(i), out);
+    }
+}
+
+fn condition(item: &Condition, spot: &Spot, out: &mut Vec<Finding>) {
+    match item {
+        Condition::Talent { .. } => {}
+        Condition::Discipline { disciplines } => {
+            if disciplines.is_empty() {
+                let spot = spot.key("disciplines");
+                out.push(spot.error("empty-list", "an empty list is never true"));
+            }
+        }
+        Condition::AllOf { conditions: list } => conditions(list, &spot.key("conditions"), out),
+        Condition::AnyOf { conditions: list } => {
+            let spot = spot.key("conditions");
+            if list.is_empty() {
+                out.push(spot.error("empty-list", "an empty list is never true"));
+            }
+            conditions(list, &spot, out);
+        }
+        Condition::Not { condition: inner } => condition(inner, &spot.key("condition"), out),
+        _ => {
+            let message = format!("`{}` only works in encounters", item.type_name());
+            out.push(spot.error("never-true", message));
+        }
+    }
 }

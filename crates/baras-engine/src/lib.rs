@@ -29,7 +29,7 @@ pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
 pub use engine::{
     AreaLoader, AreaResume, AreaView, Checkpoint, ClosedFight, DefinitionsError, EffectStacks, Effects, Encounters,
     Engine, EventContext, FightView, Opening, PlayerView, PvpView, Run, RunTimer, SeenPhase, Settings, Status, Step,
-    TimerScope, fights_of,
+    Talents, TimerScope, fights_of,
 };
 pub use game_time::GameTime;
 pub use live::Live;

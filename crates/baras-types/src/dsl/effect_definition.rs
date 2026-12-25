@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AbilitySelector, AlertTrigger, AudioConfig, Discipline, DisciplineFilter, DisplayTarget, EffectModifier,
+    AbilitySelector, AlertTrigger, AudioConfig, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectModifier,
     EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
 };
 
@@ -28,6 +28,10 @@ pub struct EffectDefinition {
 
     // ─── Trigger ────────────────────────────────────────────────────────────
     pub trigger: Trigger,
+
+    /// All must be true for the trigger to fire
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<Condition>,
 
     /// Only expire via duration_secs (cooldowns that shouldn't end when the buff is consumed).
     /// Cooldowns (DisplayTarget::Cooldowns) always ignore effect removed events.

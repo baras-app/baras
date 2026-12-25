@@ -34,6 +34,7 @@ fn default_effect(name: String) -> EffectListItem {
             target: EntityFilter::Any,
             position: vec![],
         },
+        conditions: vec![],
         ignore_effect_removed: false,
         refresh_abilities: vec![],
         duration_secs: Some(15.0),

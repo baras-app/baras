@@ -279,6 +279,8 @@ static CONDITION: Shape = Shape::Tagged(&[
     ),
     ("entities_seen", &[f("selector", &LEAF)]),
     ("entities_dead", &[f("selector", &LEAF)]),
+    ("talent", &[f("id", &LEAF)]),
+    ("discipline", &[f("disciplines", &DISCIPLINES)]),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
     ("not", &[f("condition", &CONDITION)]),
@@ -560,6 +562,7 @@ static MODIFIER: Shape = Shape::Table(&[
     f("icd_affected_by_alacrity", &LEAF),
     f("max_duration_secs", &LEAF),
     f("cancel", &LEAF),
+    f("conditions", &CONDITIONS),
 ]);
 static MODIFIERS: Shape = Shape::List(&MODIFIER);
 
@@ -572,6 +575,7 @@ static EFFECTS: Shape = Shape::Items(
         f("note", &LEAF),
         f("enabled", &LEAF),
         f("trigger", &TRIGGER),
+        f("conditions", &CONDITIONS),
         f("ignore_effect_removed", &LEAF).formerly("fixed_duration"),
         f("refresh_abilities", &REFRESH_ABILITIES),
         f("is_aoe_refresh", &LEAF),

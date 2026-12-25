@@ -51,6 +51,9 @@ impl EffectTracker {
             }
 
             for (idx, modifier) in def.modifiers.iter().enumerate() {
+                if !self.players.meet(&modifier.conditions) {
+                    continue;
+                }
                 let mut hits: Vec<matching::Hit> = Vec::new();
                 matching::collect_hits(
                     &modifier.trigger,
