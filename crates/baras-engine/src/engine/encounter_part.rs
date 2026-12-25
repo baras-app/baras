@@ -131,6 +131,19 @@ impl EncounterPart {
         self.installed_area = area_id;
         let loaded = self.definitions(area_id);
         self.found = loaded.is_some();
+        match &loaded {
+            Some(definitions) => {
+                tracing::info!(
+                    area_id,
+                    bosses = definitions.bosses.len(),
+                    "Definitions of the area loaded"
+                );
+            }
+            None => tracing::info!(
+                area_id,
+                "No definitions for the area: its fights have no boss, phases or timers"
+            ),
+        }
         if let Some(definitions) = loaded {
             self.loaded_area = area_id;
             self.install(area_id, definitions, edited, cache);

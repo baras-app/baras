@@ -219,7 +219,7 @@ impl TimerManager {
         }
         self.reactive = ReactiveTracker::new(models, wanted, self.board_enabled);
 
-        tracing::info!(
+        tracing::debug!(
             timer_count = self.definitions.len(),
             boss_count = bosses.len(),
             duplicates_skipped = duplicate_count,

@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use super::Resume;
 use super::runner::{OnStep, Runner};
 use crate::log::{Follower, LogDate, LogError, LogLine, Read, game_log_started, map, newest_log};
+use crate::shown;
 
 const PIECE: usize = 64 * 1024;
 /// In one update, so the caller gets to draw in between
@@ -141,6 +142,7 @@ impl Follow {
         let from = self.resume.as_ref().filter(|_| resumes);
         let from = from.map(|resume| resume.checkpoint.position);
         let follower = Follower::open(next.path, self.date, from)?;
+        tracing::info!(path = %shown(follower.path()), resumed = resumes, "Following a log");
         // Only now: after an error it is needed for the next try
         let resume = self.resume.take().filter(|_| resumes);
         runner.restart(self.path().filter(|_| next.directly_after));

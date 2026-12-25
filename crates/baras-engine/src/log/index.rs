@@ -8,6 +8,7 @@ use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::{LogContents, LogError, game_log_started};
+use crate::shown;
 
 /// The game's logs in one folder. A plain value: whoever has it says where it is saved and when it is brought up to date.
 ///
@@ -41,7 +42,12 @@ impl LogIndex {
     pub fn list(folder: &Path, known: LogIndex) -> io::Result<Self> {
         let mut known: HashMap<PathBuf, LogEntry> = known.logs.into_iter().map(|log| (log.path.clone(), log)).collect();
         let mut logs = Vec::new();
-        for entry in std::fs::read_dir(folder)?.flatten() {
+        let (mut new, mut skipped) = (0, 0);
+        for entry in std::fs::read_dir(folder)? {
+            let Ok(entry) = entry else {
+                skipped += 1;
+                continue;
+            };
             let path = entry.path();
             let Some(started_at) = game_log_started(&path) else {
                 continue;
@@ -52,13 +58,18 @@ impl LogIndex {
                 .or_else(|| std::fs::metadata(&path).ok())
                 .filter(Metadata::is_file)
             else {
+                skipped += 1;
                 continue;
             };
-            let mut log = known.remove(&path).unwrap_or_else(|| LogEntry::new(path, started_at));
+            let mut log = known.remove(&path).unwrap_or_else(|| {
+                new += 1;
+                LogEntry::new(path, started_at)
+            });
             log.found(&file);
             logs.push(log);
         }
         logs.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+        tracing::info!(folder = %shown(folder), logs = logs.len(), new, skipped, "Listed the log folder");
         Ok(Self { logs })
     }
 
@@ -97,8 +108,18 @@ impl LogIndex {
     /// Reads all of them, one after the other. Returns those that could not be read
     pub fn read_unread(&mut self) -> Vec<(PathBuf, LogError)> {
         let unread = self.logs.iter_mut().rev().filter(|log| log.needs_reading());
-        unread
-            .filter_map(|log| log.read().err().map(|e| (log.path.clone(), e)))
+        let results: Vec<_> = unread.map(|log| (log.read(), &log.path)).collect();
+        if !results.is_empty() {
+            let failed = results.iter().filter(|(read, _)| read.is_err()).count();
+            tracing::info!(
+                read = results.len() - failed,
+                failed,
+                "Read the logs that were new or had grown"
+            );
+        }
+        let failed = results.into_iter();
+        failed
+            .filter_map(|(read, path)| Some((path.clone(), read.err()?)))
             .collect()
     }
 
