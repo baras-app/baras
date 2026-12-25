@@ -29,6 +29,9 @@ mod uptime;
 mod usage;
 mod windows;
 
+#[cfg(test)]
+mod every_query_tests;
+
 pub use death_verdict::RecapFight;
 pub use error::QueryError;
 pub use live_snapshot::LiveSnapshot;
@@ -254,6 +257,9 @@ impl FightQuery<'_> {
         };
         // Here because some callers go on without the answer
         result.map_err(|e| {
+            if cfg!(test) {
+                panic!("{e}\n{query}");
+            }
             tracing::error!(error = %e, "Query failed");
             e.into()
         })

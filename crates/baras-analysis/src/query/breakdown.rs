@@ -624,7 +624,7 @@ impl FightQuery<'_> {
             )
             SELECT COALESCE(h.{name_col}, s.{name_col}) as {name_col},
                    COALESCE(h.{id_col}, s.{id_col}) as {id_col},
-                   COALESCE(h.kind, s.kind) as entity_type,
+                   COALESCE(h.entity_type, s.entity_type) as entity_type,
                    COALESCE(h.heal_total, 0) + COALESCE(s.shield_total, 0) as total_value,
                    COALESCE(h.abilities_used, 0) as abilities_used,
                    LEAST(h.first_hit, s.first_hit) as first_hit_secs
@@ -656,15 +656,15 @@ impl FightQuery<'_> {
             ),
             {ENTITIES_CTE},
             shielding AS (
-                SELECT sr.sid as {id_col}, e.source_name as {name_col}, e.kind,
+                SELECT sr.sid as {id_col}, e.source_name as {name_col}, e.entity_type,
                        SUM(sr.absorbed) as shield_total
                 FROM shield_raw sr
                 JOIN entities e ON sr.sid = e.source_id
-                GROUP BY sr.sid, e.source_name, e.kind
+                GROUP BY sr.sid, e.source_name, e.entity_type
             )
             SELECT COALESCE(h.{name_col}, s.{name_col}) as {name_col},
                    COALESCE(h.{id_col}, s.{id_col}) as {id_col},
-                   COALESCE(h.kind, s.kind) as entity_type,
+                   COALESCE(h.entity_type, s.entity_type) as entity_type,
                    COALESCE(h.heal_total, 0) + COALESCE(s.shield_total, 0) as total_value,
                    COALESCE(h.abilities_used, 0) as abilities_used,
                    h.first_hit as first_hit_secs

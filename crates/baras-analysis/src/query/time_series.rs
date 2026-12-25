@@ -254,7 +254,7 @@ impl FightQuery<'_> {
                             CAST(SUM(CAST(c.shield['amount'] AS BIGINT)) AS DOUBLE)
                      FROM credits c
                      JOIN entities e ON CAST(c.shield['source_id'] AS BIGINT) = e.source_id
-                     WHERE e.kind IN ('Player', 'Companion') {}
+                     WHERE e.entity_type IN ('Player', 'Companion') {}
                      GROUP BY e.source_name, bucket",
                     name_filter("e.source_name"),
                     credits = shield_credits_sql(
