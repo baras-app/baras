@@ -241,7 +241,7 @@ fn build_option(
 
 #[component]
 pub fn OverviewGroupChart(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: TimeRange,
     rows: Vec<RaidOverviewRow>,
     mut chart_col: Signal<OverviewColumn>,
@@ -262,10 +262,10 @@ pub fn OverviewGroupChart(
         let _ = t();
     }
 
-    let data = use_resource(use_reactive!(|(encounter_idx, time_range, metric, rows)| async move {
+    let data = use_resource(use_reactive!(|(fight_id, time_range, metric, rows)| async move {
         let _ = rows;
         let tr = (time_range.end > 0.0).then_some(time_range);
-        api::query_group_over_time(encounter_idx, 1000, metric, tr.as_ref()).await
+        api::query_group_over_time(fight_id, 1000, metric, tr.as_ref()).await
     }));
 
     // Brush span in x-axis slots (the axis is a category, one per bucket),

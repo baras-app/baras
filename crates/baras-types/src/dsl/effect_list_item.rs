@@ -1,0 +1,201 @@
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    AlertTrigger, AudioConfig, Discipline, DisciplineFilter, DisplayTarget, EffectDefinition, EffectModifier,
+    RefreshAbility, RefreshScope, Trigger,
+};
+
+/// An effect as the editor shows it: disciplines by display name, and where it comes from
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EffectListItem {
+    pub id: String,
+    pub name: String,
+    pub display_text: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    pub is_user_override: bool,
+    pub is_bundled: bool,
+    pub enabled: bool,
+    pub trigger: Trigger,
+    pub ignore_effect_removed: bool,
+    pub refresh_abilities: Vec<RefreshAbility>,
+    pub is_aoe_refresh: bool,
+    #[serde(default)]
+    pub aoe_refresh_immediate: bool,
+    pub duration_secs: Option<f32>,
+    pub is_refreshed_on_modify: bool,
+    #[serde(default)]
+    pub single_instance_per_target: bool,
+    pub default_charges: Option<u8>,
+    pub color: Option<[u8; 4]>,
+    pub show_at_secs: f32,
+    #[serde(default, alias = "display_target")]
+    pub display_targets: Vec<DisplayTarget>,
+    pub icon_ability_id: Option<u64>,
+    pub show_icon: bool,
+    pub display_source: bool,
+    #[serde(default)]
+    pub show_target: bool,
+    #[serde(default)]
+    pub track_uptime: bool,
+    #[serde(default)]
+    pub track_uptime_after_first: bool,
+    #[serde(default)]
+    pub stack_priority: bool,
+    #[serde(default = "crate::serde_defaults::default_true")]
+    pub show_countdown: bool,
+    #[serde(default)]
+    pub show_single_stack: bool,
+    pub is_affected_by_alacrity: bool,
+    pub cooldown_ready_secs: f32,
+    /// Empty = all
+    #[serde(default)]
+    pub disciplines: Vec<String>,
+    /// Empty = no constraint
+    #[serde(default)]
+    pub source_disciplines: Vec<String>,
+    /// Empty = no constraint
+    #[serde(default)]
+    pub target_disciplines: Vec<String>,
+    #[serde(default)]
+    pub ignore_refreshes: bool,
+    #[serde(default)]
+    pub refresh_scope: RefreshScope,
+    pub persist_past_death: bool,
+    pub track_outside_combat: bool,
+    pub on_apply_trigger_timer: Option<String>,
+    pub on_expire_trigger_timer: Option<String>,
+    #[serde(default)]
+    pub is_alert: bool,
+    pub alert_text: Option<String>,
+    pub alert_on: AlertTrigger,
+    #[serde(default)]
+    pub alert_countdown_secs: Option<f32>,
+    pub audio: AudioConfig,
+    #[serde(default)]
+    pub modifiers: Vec<EffectModifier>,
+}
+
+impl EffectListItem {
+    pub fn from_definition(def: &EffectDefinition, is_user_override: bool, is_bundled: bool) -> Self {
+        Self {
+            id: def.id.clone(),
+            name: def.name.clone(),
+            display_text: def.display_text.clone(),
+            note: def.note.clone(),
+            is_user_override,
+            is_bundled,
+            enabled: def.enabled,
+            trigger: def.trigger.clone(),
+            ignore_effect_removed: def.ignore_effect_removed,
+            refresh_abilities: def.refresh_abilities.clone(),
+            is_aoe_refresh: def.is_aoe_refresh,
+            aoe_refresh_immediate: def.aoe_refresh_immediate,
+            duration_secs: def.duration_secs,
+            is_refreshed_on_modify: def.is_refreshed_on_modify,
+            single_instance_per_target: def.single_instance_per_target,
+            default_charges: def.default_charges,
+            color: def.color,
+            show_at_secs: def.show_at_secs,
+            display_targets: def.display_targets.clone(),
+            icon_ability_id: def.icon_ability_id,
+            show_icon: def.show_icon,
+            display_source: def.display_source,
+            show_target: def.show_target,
+            track_uptime: def.track_uptime,
+            track_uptime_after_first: def.track_uptime_after_first,
+            stack_priority: def.stack_priority,
+            show_countdown: def.show_countdown,
+            show_single_stack: def.show_single_stack,
+            is_affected_by_alacrity: def.is_affected_by_alacrity,
+            cooldown_ready_secs: def.cooldown_ready_secs,
+            disciplines: def.disciplines.iter().map(|d| d.name().to_string()).collect(),
+            source_disciplines: def.source_disciplines.iter().map(|d| d.name().to_string()).collect(),
+            target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
+            ignore_refreshes: def.ignore_refreshes,
+            refresh_scope: def.refresh_scope,
+            persist_past_death: def.persist_past_death,
+            track_outside_combat: def.track_outside_combat,
+            on_apply_trigger_timer: def.on_apply_trigger_timer.clone(),
+            on_expire_trigger_timer: def.on_expire_trigger_timer.clone(),
+            is_alert: def.is_alert,
+            alert_text: def.alert_text.clone(),
+            alert_on: def.alert_on,
+            alert_countdown_secs: def.alert_countdown_secs,
+            audio: def.audio.clone(),
+            modifiers: def.modifiers.clone(),
+        }
+    }
+
+    pub fn to_definition(&self) -> EffectDefinition {
+        EffectDefinition {
+            id: self.id.clone(),
+            name: self.name.clone(),
+            display_text: self.display_text.clone(),
+            note: self.note.clone(),
+            enabled: self.enabled,
+            trigger: self.trigger.clone(),
+            ignore_effect_removed: self.ignore_effect_removed,
+            refresh_abilities: self.refresh_abilities.clone(),
+            is_aoe_refresh: self.is_aoe_refresh,
+            aoe_refresh_immediate: self.aoe_refresh_immediate,
+            duration_secs: self.duration_secs,
+            is_refreshed_on_modify: self.is_refreshed_on_modify,
+            single_instance_per_target: self.single_instance_per_target,
+            default_charges: self.default_charges,
+            color: self.color,
+            show_at_secs: self.show_at_secs,
+            disciplines: self
+                .disciplines
+                .iter()
+                .filter_map(|name| Discipline::from_name(name))
+                .collect(),
+            source_disciplines: self
+                .source_disciplines
+                .iter()
+                .filter_map(|name| DisciplineFilter::from_name(name))
+                .collect(),
+            target_disciplines: self
+                .target_disciplines
+                .iter()
+                .filter_map(|name| DisciplineFilter::from_name(name))
+                .collect(),
+            ignore_refreshes: self.ignore_refreshes,
+            refresh_scope: self.refresh_scope,
+            persist_past_death: self.persist_past_death,
+            track_outside_combat: self.track_outside_combat,
+            on_apply_trigger_timer: self.on_apply_trigger_timer.clone(),
+            on_expire_trigger_timer: self.on_expire_trigger_timer.clone(),
+            is_alert: self.is_alert,
+            alert_text: self.alert_text.clone(),
+            alert_on: self.alert_on,
+            alert_countdown_secs: self.alert_countdown_secs,
+            audio: self.audio.clone(),
+            display_targets: self.display_targets.clone(),
+            icon_ability_id: self.icon_ability_id,
+            is_affected_by_alacrity: self.is_affected_by_alacrity,
+            cooldown_ready_secs: self.cooldown_ready_secs,
+            show_icon: self.show_icon,
+            display_source: self.display_source,
+            show_target: self.show_target,
+            track_uptime: self.track_uptime,
+            track_uptime_after_first: self.track_uptime_after_first,
+            stack_priority: self.stack_priority,
+            show_countdown: self.show_countdown,
+            show_single_stack: self.show_single_stack,
+            modifiers: self.modifiers.clone(),
+        }
+    }
+
+    pub fn has_valid_trigger(&self) -> bool {
+        match &self.trigger {
+            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
+                !effects.is_empty() || !self.refresh_abilities.is_empty()
+            }
+            Trigger::AbilityCast { abilities, .. }
+            | Trigger::DamageTaken { abilities, .. }
+            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty() || !self.refresh_abilities.is_empty(),
+            _ => false,
+        }
+    }
+}

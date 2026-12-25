@@ -100,7 +100,7 @@ fn use_encounter_list(ctx: ExplorerCtx) {
             let Some(list) = api::get_encounter_history().await else {
                 return;
             };
-            let latest_id = list.last().map(|e| e.encounter_id as u32);
+            let latest_id = list.last().map(|e| e.fight_id as u32);
             encounters.set(list);
             let now = *feed.peek();
             if matches!(now, Feed::Following | Feed::Settling)

@@ -125,7 +125,10 @@ async fn process_registry_action(
 async fn request_capture_permission(service_handle: &ServiceHandle, overlay_state: &SharedOverlayState) {
     use baras_overlay::capture;
 
-    if capture::portal_required() && capture::has_portal_restore_token() && capture::enable_portal().await.is_ok() {
+    if capture::portal_required()
+        && let Some(token) = crate::paths::screen_capture_token().filter(|path| path.is_file())
+        && capture::enable_portal(Some(&token)).await.is_ok()
+    {
         let raid_tx = overlay_state
             .lock()
             .ok()
@@ -145,16 +148,16 @@ async fn request_capture_permission(service_handle: &ServiceHandle, overlay_stat
 }
 
 struct RaidOcrResult {
-    observations: Vec<baras_core::raid_detect::RowObservation>,
-    assignments: Vec<baras_core::raid_detect::RowAssignment>,
-    decisions: Vec<baras_core::raid_detect::RowDecision>,
+    observations: Vec<baras_raid_ocr::raid_detect::RowObservation>,
+    assignments: Vec<baras_raid_ocr::raid_detect::RowAssignment>,
+    decisions: Vec<baras_raid_ocr::raid_detect::RowDecision>,
 }
 
 fn raid_row_lines(
-    observations: &[baras_core::raid_detect::RowObservation],
-    decisions: &[baras_core::raid_detect::RowDecision],
+    observations: &[baras_raid_ocr::raid_detect::RowObservation],
+    decisions: &[baras_raid_ocr::raid_detect::RowDecision],
 ) -> Vec<String> {
-    use baras_core::raid_detect::{CandidateScore, Contribution};
+    use baras_raid_ocr::raid_detect::{CandidateScore, Contribution};
 
     let health = |row: usize| {
         observations
@@ -247,11 +250,17 @@ async fn detect_raid_names(
 
     // The first press ever downloads the models; without a word about it,
     // the wait reads as a hang and the failure as a broken feature.
-    let downloading = !baras_raid_ocr::engine::model_is_present();
+    let Some(config_dir) = baras_core::paths::config_dir() else {
+        tracing::warn!("Raid name detection unavailable: no config directory");
+        let _ = result_tx.send("OCR unavailable: assign names manually".into());
+        return;
+    };
+    let models_dir = config_dir.join("models");
+    let downloading = !baras_raid_ocr::engine::model_is_present(&models_dir);
     if downloading {
         let _ = result_tx.send("Downloading OCR models (first run)...".into());
     }
-    if let Err(e) = baras_raid_ocr::engine::ensure_model().await {
+    if let Err(e) = baras_raid_ocr::engine::ensure_model(&models_dir).await {
         tracing::warn!("Raid name detection unavailable: {e}");
         let message = if downloading {
             "Model download failed: check connection and try again"
@@ -288,7 +297,7 @@ async fn detect_raid_names(
 
     let result = tokio::task::spawn_blocking(move || {
         let mut dump = dump_enabled
-            .then(|| baras_raid_ocr::DebugDump::new(slot_count, dump_max))
+            .then(|| baras_raid_ocr::DebugDump::new(&config_dir.join("ocr-debug"), slot_count, dump_max))
             .flatten();
         let read_started = std::time::Instant::now();
         let mut reading = baras_raid_ocr::observe_slots_dumping(&image, &slots, dump.as_mut());
@@ -356,7 +365,7 @@ async fn detect_raid_names(
     // exempt from eviction below.
     let ambiguous: Vec<u8> = decisions
         .iter()
-        .filter(|d| d.rejected == Some(baras_core::raid_detect::Rejection::Ambiguous))
+        .filter(|d| d.rejected == Some(baras_raid_ocr::raid_detect::Rejection::Ambiguous))
         .filter_map(|d| u8::try_from(d.row).ok())
         .collect();
 
@@ -439,19 +448,21 @@ async fn process_overlay_update(
             });
             send_all(overlay_state, shared, payloads);
         }
-        OverlayUpdate::AlertsFired(fired_alerts) => {
+        OverlayUpdate::AlertsFired(cues) => {
             use baras_overlay::AlertEntry;
             use std::time::Instant;
 
-            let entries: Vec<AlertEntry> = fired_alerts
+            let entries: Vec<AlertEntry> = cues
                 .into_iter()
-                .filter(|a| a.alert_text_enabled)
-                .map(|a| {
+                .filter_map(|cue| {
+                    let baras_engine::CueKind::Text(a) = cue.kind else {
+                        return None;
+                    };
                     let icon = a
                         .icon_ability_id
                         .and_then(|id| icon_cache.and_then(|cache| cache.get_icon(id)));
-                    AlertEntry {
-                        id: Some(a.id),
+                    Some(AlertEntry {
+                        id: Some(cue.id),
                         text: a.text,
                         color: a.color.unwrap_or([255, 255, 255, 255]),
                         created_at: Instant::now(),
@@ -459,7 +470,7 @@ async fn process_overlay_update(
                         remaining_secs: a.remaining_secs,
                         icon_ability_id: a.icon_ability_id,
                         icon,
-                    }
+                    })
                 })
                 .collect();
 

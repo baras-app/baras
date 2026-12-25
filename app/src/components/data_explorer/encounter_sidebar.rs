@@ -92,7 +92,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         feed.set(Feed::Live);
                                         selected_encounter.set(None);
                                     } else if let Some(list) = api::get_encounter_history().await {
-                                        let latest_id = list.last().map(|e| e.encounter_id as u32);
+                                        let latest_id = list.last().map(|e| e.fight_id as u32);
                                         encounters.set(list);
                                         if let Some(id) = latest_id {
                                             selected_encounter.set(Some(id));
@@ -140,7 +140,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                     area_encounters
                                         .iter()
                                         .rev()
-                                        .find_map(|e| links.iter().find(|l| l.encounter_id == e.encounter_id))
+                                        .find_map(|e| links.iter().find(|l| l.encounter_id == e.fight_id))
                                         .cloned()
                                 });
 
@@ -169,7 +169,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             } else {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
-                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::history::short_difficulty(&diff)} • " }
+                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::short_difficulty(&diff)} • " }
                                                 }
                                                 if let Some(secs) = instance_secs {
                                                     span { class: "section-difficulty", title: "Time in this instance",
@@ -226,8 +226,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                     if !is_collapsed {
                                         for (enc, alt) in area_encounters.iter().zip(boss_bands(area_encounters)) {
                                             {
-                                                let enc_idx = enc.encounter_id as u32;
-                                                let enc_id = enc.encounter_id;
+                                                let enc_idx = enc.fight_id as u32;
+                                                let enc_id = enc.fight_id;
                                                 let is_selected = *selected_encounter.read() == Some(enc_idx);
                                                 // Arena rounds carry a tri-state outcome; everything else uses success
                                                 let (result_class, result_icon, result_title) = match enc.pvp_outcome.as_deref() {
@@ -257,11 +257,11 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                             selected_encounter.set(Some(enc_idx));
                                                         },
                                                         div { class: "encounter-main",
-                                                            span { class: "encounter-name", title: "{enc.display_name}", "{enc.display_name}" }
+                                                            span { class: "encounter-name", title: "{enc.name}", "{enc.name}" }
                                                         }
                                                         div { class: "encounter-meta",
                                                             span { class: "encounter-duration", title: "Fight duration", "{formatting::format_duration(enc.duration_seconds)}" }
-                                                            if let Some(time) = &enc.start_time {
+                                                            if let Some(time) = &enc.start {
                                                                 {
                                                                     let display_time = crate::display::clock_iso(crate::display::clock_12h(), time, true);
                                                                     // Inside an instance: time since it was entered, clock time on hover
@@ -319,7 +319,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                                 class: "parsely-upload-btn",
                                                                                 title: "Upload to Parsely",
                                                                                 onclick: {
-                                                                                    let encounter_name = enc.display_name.clone();
+                                                                                    let encounter_name = enc.name.clone();
                                                                                     move |e| {
                                                                                         e.stop_propagation();
                                                                                         let name = encounter_name.clone();
@@ -369,7 +369,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
 }
 
 /// The band flips each time the boss changes; trash stays with the boss before it
-fn boss_bands(encounters: &[crate::components::encounter_types::EncounterSummary]) -> Vec<bool> {
+fn boss_bands(encounters: &[crate::components::encounter_types::FinishedFight]) -> Vec<bool> {
     let mut prev = None;
     let mut alt = false;
     encounters

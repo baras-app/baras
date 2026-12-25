@@ -358,7 +358,6 @@ trigger = { type = "effect_applied", effects = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [137, 166, 201, 255]
-version = 1
 
 [[effect]]
 id = "revive_cd"

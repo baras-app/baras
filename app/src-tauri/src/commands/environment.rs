@@ -1,6 +1,6 @@
 //! Game environments (Live, PTS, …). Switching restarts the app.
 
-use baras_core::context::environment;
+use baras_core::log_folder::environment;
 use baras_core::paths;
 use baras_types::GameEnvironments;
 use tauri::{AppHandle, State};

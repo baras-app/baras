@@ -1,5 +1,5 @@
 //! Debug builds only: rebuild the parse worker before each use and refuse one built from other
-//! code than the app (`BARAS_DEV_BUILD_ID`, from `parse-worker/build_id.rs`).
+//! code than the app (`BARAS_DEV_BUILD_ID`, from `crates/baras-parse-worker/build_id.rs`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

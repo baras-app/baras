@@ -36,13 +36,13 @@ pub(super) fn dummy_target(ctx: ExplorerCtx) -> Option<(u32, DummyPlayer)> {
     let encounters = ctx.encounters.read();
     let enc = encounters
         .iter()
-        .find(|e| e.encounter_id == idx as u64 && e.encounter_type == "DummyParse")?;
+        .find(|e| e.fight_id == idx as u64 && e.kind == "dummy")?;
     let selected = (ctx.selected_source)();
     let p = enc
-        .player_metrics
+        .players
         .iter()
         .find(|p| Some(&p.name) == selected.as_ref())
-        .or_else(|| enc.player_metrics.iter().max_by_key(|p| p.dps))?;
+        .or_else(|| enc.players.iter().max_by_key(|p| p.dps))?;
     Some((
         idx,
         DummyPlayer {
@@ -87,7 +87,7 @@ fn ability_cell(id: i64, name: &str) -> Element {
 
 #[component]
 pub(super) fn DummyParseView(
-    encounter_idx: u32,
+    fight_id: u32,
     player: DummyPlayer,
     /// Set when narrowed from the whole fight
     range: Option<TimeRange>,
@@ -97,11 +97,7 @@ pub(super) fn DummyParseView(
 
     // Props are plain values, so the fetch is keyed on a memo of them
     let name = player.name.clone();
-    let key = use_memo(use_reactive!(|(encounter_idx, name, range)| (
-        encounter_idx,
-        name,
-        range
-    )));
+    let key = use_memo(use_reactive!(|(fight_id, name, range)| (fight_id, name, range)));
     let resource = use_resource(move || {
         let (idx, name, range) = key();
         async move { api::query_dummy_parse(idx, &name, range.as_ref()).await }

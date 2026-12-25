@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
-use baras_core::context::resolve;
-use baras_core::game_data::Discipline;
-use baras_core::query::RaidOverviewRow;
-use baras_core::{EncounterSummary, PlayerMetrics, SessionCache};
+use baras_engine::Engine;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
 use baras_overlay::Role;
+use baras_types::{Discipline, RaidOverviewRow};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct PlayerIcons {
@@ -56,9 +56,9 @@ pub(super) fn icons_by_id(metrics: &[PlayerMetrics]) -> HashMap<i64, PlayerIcons
 }
 
 /// The discipline each player had in this encounter, by name
-pub(super) fn icons_by_name(summary: &EncounterSummary) -> HashMap<String, PlayerIcons> {
+pub(super) fn icons_by_name(summary: &FinishedFight) -> HashMap<String, PlayerIcons> {
     summary
-        .player_metrics
+        .players
         .iter()
         .filter(|pm| pm.class_icon.is_some() && pm.role_icon.is_some())
         .map(|pm| (pm.name.clone(), PlayerIcons::from_metrics(pm)))
@@ -66,14 +66,11 @@ pub(super) fn icons_by_name(summary: &EncounterSummary) -> HashMap<String, Playe
 }
 
 /// Each player's current discipline from the session registry, by name
-pub(super) fn live_icons_by_name(cache: &SessionCache) -> HashMap<String, PlayerIcons> {
-    cache
-        .player_disciplines
-        .values()
-        .filter_map(|p| {
-            let disc = Discipline::from_guid(p.discipline_id)?;
-            Some((resolve(p.name).to_string(), PlayerIcons::from_discipline(disc)))
-        })
+pub(super) fn live_icons_by_name(engine: &Engine) -> HashMap<String, PlayerIcons> {
+    engine
+        .known_players()
+        .into_iter()
+        .filter_map(|p| Some((p.name.to_string(), PlayerIcons::from_discipline(p.discipline?))))
         .collect()
 }
 

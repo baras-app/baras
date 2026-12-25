@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use baras_core::raid_detect::{CandidateSet, PlayerCandidate};
-use chrono::NaiveDateTime;
+use baras_engine::GameTime;
+use baras_raid_ocr::raid_detect::{CandidateSet, PlayerCandidate};
 
 use crate::state::MutexExt;
 use crate::state::SharedState;
@@ -18,36 +18,27 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
         return Vec::new();
     };
     let session = session.read().await;
-    let Some(cache) = session.session_cache.as_ref() else {
-        return Vec::new();
-    };
-    let Some(last_event) = session.last_event_time else {
+    let Some(last_event) = session.last_line_at() else {
         return Vec::new();
     };
 
     // PvP rosters are match-specific. Players from before this area are not candidates.
-    let pvp_roster_started_at = shared
-        .pvp_ocr_roster_started_at
-        .locked()
-        .or(cache.current_area.entered_at);
-    let cutoff = candidate_cutoff(last_event, cache.current_area.area_id, pvp_roster_started_at);
+    let area = session.area();
+    let entered_at = area.as_ref().and_then(|area| area.entered_at);
+    let pvp_roster_started_at = shared.pvp_ocr_roster_started_at.locked().or(entered_at);
+    let cutoff = candidate_cutoff(last_event, area.map_or(0, |area| area.id), pvp_roster_started_at);
     let mut set = CandidateSet::new();
-    for player in cache.player_disciplines.values() {
+    for player in session.known_players() {
         if let Some(last_seen) = player.last_seen_at
             && last_seen >= cutoff
         {
-            set.observe_raw(
-                player.id,
-                baras_core::context::resolve(player.name),
-                (player.current_hp, player.max_hp),
-                last_seen,
-            );
+            set.observe_raw(player.id, player.name, (player.hp, player.max_hp), last_seen.naive());
         }
     }
 
     // Ability targets may not exist in the discipline roster yet.
     let mut roster = shared.ability_roster.locked();
-    roster.expire_before(cutoff);
+    roster.expire_before(cutoff.naive());
     for candidate in roster.candidates() {
         set.observe_raw(
             candidate.entity_id,
@@ -59,10 +50,10 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
     set.candidates()
 }
 
-fn candidate_cutoff(last_event: NaiveDateTime, area_id: i64, entered_at: Option<NaiveDateTime>) -> NaiveDateTime {
+fn candidate_cutoff(last_event: GameTime, area_id: i64, entered_at: Option<GameTime>) -> GameTime {
     let rolling_cutoff = last_event - chrono::Duration::minutes(ROSTER_WINDOW_MINUTES);
 
-    if baras_core::game_data::is_pvp_area(area_id) {
+    if baras_engine::game_data::is_pvp_area(area_id) {
         entered_at.map_or(rolling_cutoff, |entered_at| rolling_cutoff.max(entered_at))
     } else {
         rolling_cutoff
@@ -70,7 +61,7 @@ fn candidate_cutoff(last_event: NaiveDateTime, area_id: i64, entered_at: Option<
 }
 
 pub(super) fn should_reset_on_area_entry(current_area_id: i64, entered_area_id: i64, is_live: bool) -> bool {
-    is_live && current_area_id != entered_area_id && baras_core::game_data::is_pvp_area(entered_area_id)
+    is_live && current_area_id != entered_area_id && baras_engine::game_data::is_pvp_area(entered_area_id)
 }
 
 #[cfg(test)]
@@ -79,10 +70,8 @@ mod tests {
 
     const PVP_AREA_ID: i64 = 137_438_956_902;
 
-    fn ts(offset_secs: i64) -> NaiveDateTime {
-        chrono::DateTime::from_timestamp(1_700_000_000 + offset_secs, 0)
-            .expect("valid timestamp")
-            .naive_utc()
+    fn ts(offset_secs: i64) -> GameTime {
+        GameTime::from_iso("2026-12-24T20:00:00").unwrap() + chrono::Duration::seconds(offset_secs)
     }
 
     #[test]

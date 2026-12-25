@@ -74,8 +74,8 @@ pub(super) fn EntityEditForm(
                 CheckField {
                     label: "Is Kill Target",
                     help: "Death of all kill targets ends the encounter",
-                    checked: d.is_kill_target,
-                    on_change: move |v| draft.write().is_kill_target = v,
+                    checked: d.is_kill_target(),
+                    on_change: move |v| draft.write().is_kill_target = Some(v),
                 }
                 CheckField {
                     label: "Show on HP Overlay",

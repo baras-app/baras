@@ -24,7 +24,7 @@ fn is_light([r, g, b, _]: [u8; 4]) -> bool {
 
 pub(super) fn use_timer_replay(state: &ReplayState) {
     let (show_box, show_log, mut timers) = (state.show_timers, state.show_timer_log, state.timers);
-    let encounter_idx = state.encounter_idx;
+    let fight_id = state.fight_id;
     let mut asked = use_signal(|| false);
     use_effect(move || {
         if !(show_box() || show_log()) || *asked.peek() {
@@ -32,7 +32,7 @@ pub(super) fn use_timer_replay(state: &ReplayState) {
         }
         asked.set(true);
         spawn(async move {
-            let replayed = match encounter_idx {
+            let replayed = match fight_id {
                 Some(idx) => api::query_replay_timers(idx).await,
                 None => Default::default(),
             };

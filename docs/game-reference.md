@@ -1,7 +1,7 @@
 # SWTOR game reference
 
-For AI tools. SWTOR is not World of Warcraft: if a mechanic is not stated here, in the
-encounter definitions or in game data, do not assume it exists.
+Game terms and rules BARAS relies on, for contributors and the AI tools they use. SWTOR is not World of
+Warcraft: if a mechanic is not stated here, in the encounter definitions or in game data, do not assume it exists.
 
 ## Not WoW
 
@@ -79,8 +79,8 @@ in the order of their definition file.
 - **Orbital Core:** 4-player content unlike anything else in the game.
 - **Lair bosses:** The Eyeless, Xenoanalyst II, Mutated Geonosian Queen, Colossal Monolith,
   Golden Fury, Propagator Core XR-53. World (open-world) bosses are separate.
-- **Uprisings:** short group content, one file each in `encounters/uprisings/`.
-- **Flashpoints:** one file each in `encounters/flashpoints/`. Only master mode matters for timers.
+- **Uprisings:** short group content, one file each in `definitions/encounters/uprisings/`.
+- **Flashpoints:** one file each in `definitions/encounters/flashpoints/`. Only master mode matters for timers.
 
 ## Combat log
 
@@ -101,22 +101,22 @@ in the order of their definition file.
 
 ## Already implemented
 
-Check here before building or rescanning. Paths are under `core/src/` unless noted.
+Check here before building or rescanning. Paths are under `crates/baras-engine/src/` unless noted.
 
 | Game concept | Where |
 |---|---|
-| Log parsing | `combat_log/` |
-| Combat start/end, deaths, revives | `signal_processor/`, `encounter/lifecycle/`, `encounter/roster/`, `encounter/revives/` |
-| Boss phases, counters, challenges | `encounter/mechanics/`, `encounter/challenges/` |
+| Log parsing | `log/` |
+| Combat start/end, deaths, revives | `session/`, `fight/lifecycle/`, `fight/roster/`, `fight/revives/` |
+| Boss phases, counters, challenges | `fight/mechanics/`, `fight/challenges/` |
 | Boss timers, reactive forecasts | `timers/`, `timers/reactive/` |
 | Buffs, DoTs, cooldowns | `effects/`, definitions in `definitions/effects/` |
-| Alacrity and GCD | `effects/alacrity.rs`, `game_data/off_gcd_abilities.rs`, `query/gcd.rs` |
-| Shield absorbs | `encounter/shielding/`, `game_data/shield_absorbs.rs` |
+| Alacrity and GCD | `effects/alacrity.rs`, `game_data/off_gcd_abilities.rs`, `crates/baras-analysis/src/query/gcd.rs` |
+| Shield absorbs | `fight/shielding/`, `game_data/shield_absorbs.rs` |
 | Mirror abilities | `game_data/mirror_abilities.rs` (generated) |
 | Taunts, interrupts, raid debuffs, DCDs | `game_data/` (`taunt_effects`, `interrupt_abilities`, `raid_debuffs`, `defensive_cooldowns`) |
-| Threat, death recap, rotation, uptime | `query/` |
-| Bosses and difficulties by NPC id | `game_data/` (`bosses`, `raid_bosses`, `lair_bosses`, `flashpoint_bosses`, `world_bosses`) |
-| Lockouts, character roster | `characters/` |
-| Pull history, PvP, dummy parses, patch dates | `history/`, `game_data/patches.rs` |
-| Raid frame player assignment | `raid-ocr/` |
+| Threat, death recap, rotation, uptime | `crates/baras-analysis/src/query/` |
+| Bosses and difficulties by NPC id | `game_data/` (`bosses`, `raids`, `world_bosses`) |
+| Lockouts, character roster | `crates/baras-core/src/characters/` |
+| Pull history, PvP, dummy parses, patch dates | `crates/baras-core/src/history/`, `game_data/patches.rs` |
+| Raid frame player assignment | `crates/baras-raid-ocr/` |
 | Parsely upload and ratings | `app/src-tauri/src/service/` |

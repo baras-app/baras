@@ -3,12 +3,19 @@ use std::sync::Arc;
 
 use super::player_icons::{PlayerIcons, icons_by_id};
 use crate::state::SharedState;
-use baras_core::context::{ParsingSession, resolve};
-use baras_core::encounter::summary::{ChallengePlayerSummary, classify_encounter, open_world_name};
-use baras_core::encounter::{EncounterState, PhaseType, PvpScore};
-use baras_core::game_data::{BossInfo, Difficulty, Discipline};
-use baras_core::{CombatEncounter, EncounterSummary, EntityType, IncomingDamageRow, PlayerMetrics, SessionCache};
-use baras_overlay::{ChallengeData, ChallengeEntry, Color, PersonalStats, PlayerContribution, PvpScorecardData};
+use baras_engine::fight::PvpScore;
+use baras_engine::fight::metrics::{IncomingDamageRow, PlayerMetrics};
+use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_engine::game_data::{Difficulty, PvpAreaKind, is_pvp_area, pvp_area_kind};
+use baras_engine::log::EntityKind;
+use baras_engine::{Engine, FightView, GameTime, PvpView};
+use baras_overlay::{
+    ChallengeData, ChallengeEntry, Color, EnemyFrame, PersonalStats, PlayerContribution, PvpScorecardData,
+};
+
+#[cfg(test)]
+#[path = "combat_data_recording_tests.rs"]
+mod recording_tests;
 
 /// Dimmed with a counter after this long absent from the log.
 const ENEMY_STALE_SECS: i64 = 20;
@@ -17,20 +24,26 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
-    let cache = session.session_cache.as_ref()?;
+    combat_data(&session)
+}
 
+fn combat_data(engine: &Engine) -> Option<CombatData> {
+    let player = engine.player();
+    let player_entity_id = player.as_ref().map_or(0, |player| player.id);
     // Spec shows the discipline alone; class is the fallback before it's known
-    let class_discipline = [&cache.player.discipline_name, &cache.player.class_name]
+    let class_discipline = player
         .into_iter()
+        .flat_map(|player| [player.discipline_name, player.class_name])
         .find(|s| !s.is_empty())
-        .cloned();
+        .map(str::to_string);
 
     // Live encounter first, the last summary for initial hydration
-    if let Some(encounter) = cache.last_combat_encounter() {
-        live_data(&session, cache, encounter, class_discipline)
-    } else {
-        let summary = cache.encounter_history.summaries().last()?;
-        Some(summary_data(cache, summary, class_discipline))
+    match engine.latest_fight() {
+        Some(fight) => live_data(engine, &fight, player_entity_id, class_discipline),
+        None => {
+            let summary = engine.fights().last()?;
+            Some(summary_data(engine, summary, player_entity_id, class_discipline))
+        }
     }
 }
 
@@ -39,355 +52,128 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 // ═══════════════════════════════════════════════════════════════════════════
 
 fn live_data(
-    session: &ParsingSession,
-    cache: &SessionCache,
-    encounter: &CombatEncounter,
+    engine: &Engine,
+    fight: &FightView,
+    player_entity_id: i64,
     class_discipline: Option<String>,
 ) -> Option<CombatData> {
-    let player_entity_id = cache.player.id;
-    let now = session.interpolated_game_time();
-    let encounter_count = cache
-        .encounters()
-        .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
-        .map(|e| e.id + 1)
-        .max()
-        .unwrap_or(0) as usize;
-    let encounter_time_secs = encounter.lifecycle.duration_seconds(now).unwrap_or(0) as u64;
-
-    let area_id = encounter.ident.area_id.unwrap_or(cache.current_area.area_id);
-    let difficulty_id = encounter
-        .ident
-        .difficulty_id
-        .unwrap_or(cache.current_area.difficulty_id);
-    let (encounter_type, boss_info) = classify_encounter(encounter, area_id, difficulty_id);
-    let encounter_name = live_encounter_name(cache, encounter, encounter_type, boss_info, area_id);
-
-    // The localized area name is the fallback for unknown ids (blank in open world)
-    let difficulty = short_difficulty(difficulty_id, &cache.current_area.difficulty_name);
-
-    let entity_metrics =
-        baras_core::encounter::metrics::calculate_entity_metrics(encounter, &cache.player_disciplines, now)?;
-    let is_pvp = encounter.is_pvp();
-    let metrics: Vec<PlayerMetrics> = entity_metrics
+    let duration_ms = fight.duration_ms();
+    if duration_ms <= 0 {
+        return None;
+    }
+    let area = fight.area();
+    let player_area = engine.area();
+    let metrics: Vec<PlayerMetrics> = fight
+        .metrics()
         .into_iter()
-        .filter(|m| m.entity_type != EntityType::Npc)
-        .map(|m| {
-            let mut pm = m.to_player_metrics();
-            if is_pvp {
-                pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, player_entity_id);
-            }
-            pm
-        })
+        .filter(|m| m.kind != EntityKind::Npc)
+        .map(|m| m.numbers)
         .collect();
+    let pvp = fight.pvp();
 
     // Only while still inside the PvP area: after zoning out, a re-shown overlay must not resurrect
     // the ended match's frames from the lingering encounter.
-    let in_pvp_area = baras_core::game_data::is_pvp_area(cache.current_area.area_id);
-    let enemy_frames = if is_pvp && in_pvp_area {
-        enemy_frames(session, cache, encounter)
-    } else {
-        Vec::new()
-    };
-
-    // Game-clock anchored so the sliding window stays in sync with the display timer
-    let incoming_damage: Vec<IncomingDamageRow> = now
-        .or(session.last_event_time)
-        .map(|now| {
-            encounter
-                .metrics
-                .incoming_damage
-                .snapshot(now)
-                .into_iter()
-                .filter_map(|(id, rate, total)| {
-                    let name = encounter.roster.get_entity_name(id)?;
-                    Some(IncomingDamageRow {
-                        entity_id: id,
-                        name: resolve(name).to_string(),
-                        rate,
-                        total,
-                    })
-                })
-                .collect()
-        })
+    let in_pvp_area = player_area.as_ref().is_some_and(|area| is_pvp_area(area.id));
+    let enemy_frames = pvp
+        .filter(|_| in_pvp_area)
+        .map(|pvp| enemy_frames(engine, &pvp, player_entity_id))
         .unwrap_or_default();
-
-    let challenges = encounter
-        .challenges
-        .is_active()
-        .then(|| live_challenges(session, encounter, &metrics, player_entity_id));
-
-    let current_phase = encounter.mechanics.current_phase.as_ref().and_then(|phase_id| {
-        encounter
-            .active_boss_definition()
-            .and_then(|def| def.phases.iter().find(|p| &p.id == phase_id).map(|p| p.name.clone()))
-    });
-    let phase_time_secs = now
-        .or(session.last_event_time)
-        .map_or(0.0, |now| encounter.mechanics.phase_duration_secs(now));
-
-    // The live round's medal count is the session's running value; a
-    // finished one keeps the count frozen at its end
-    let pvp_scorecard = encounter
-        .is_pvp()
-        .then(|| {
-            let medals = if encounter.lifecycle.state == EncounterState::InCombat {
-                cache.pvp_medals
-            } else {
-                encounter.pvp.score.medals
-            };
-            pvp_scorecard(
-                &metrics,
-                player_entity_id,
-                &encounter.pvp.score,
-                medals,
-                area_id,
-                encounter.ident.area_name.as_deref().unwrap_or_default(),
-            )
-        })
-        .flatten();
+    let pvp_scorecard = pvp.and_then(|pvp| pvp_scorecard(&metrics, player_entity_id, &pvp.score(), area.id, area.name));
 
     Some(CombatData {
+        challenges: live_challenges(fight, &metrics, player_entity_id),
         metrics,
         player_entity_id,
-        encounter_time_secs,
-        encounter_count,
+        encounter_time_secs: (duration_ms / 1000) as u64,
+        encounter_count: fight.fight_id() as usize + 1,
         class_discipline,
-        encounter_name,
-        difficulty,
-        challenges,
-        current_phase,
-        phase_time_secs,
-        incoming_damage,
-        is_warzone: encounter.is_warzone(),
+        encounter_name: Some(fight.name()),
+        // The localized name is the fallback for unknown ids (blank in open world)
+        difficulty: short_difficulty(
+            area.difficulty_id.unwrap_or(0),
+            player_area.map_or("", |area| area.difficulty_name),
+        ),
+        current_phase: fight.phase_name().map(str::to_string),
+        phase_time_secs: fight.phase_secs(),
+        incoming_damage: fight.incoming_damage(),
+        is_warzone: pvp.is_some_and(|pvp| pvp.kind() == PvpAreaKind::Warzone),
         enemy_frames,
         pvp_scorecard,
     })
 }
 
-/// Definition name > hardcoded boss name > phase type
-fn live_encounter_name(
-    cache: &SessionCache,
-    encounter: &CombatEncounter,
-    encounter_type: PhaseType,
-    boss_info: Option<&BossInfo>,
-    area_id: i64,
-) -> Option<String> {
-    // During the grace period the encounter is PostCombat but still current; it is only added to
-    // history once push_new_encounter() replaces it.
-    let is_finalized = encounter.id != cache.current_encounter().id;
-
-    if is_finalized {
-        cache
-            .encounter_history
-            .summaries()
-            .last()
-            .map(|s| s.display_name.clone())
-    } else if let Some(def) = encounter.active_boss_definition() {
-        let pull_count = cache.encounter_history.peek_pull_count(&def.name);
-        Some(format!("{} - {}", def.name, pull_count))
-    } else if let Some(boss) = boss_info {
-        let pull_count = cache.encounter_history.peek_pull_count(boss.boss);
-        Some(format!("{} - {}", boss.boss, pull_count))
-    } else {
-        let trash_count = cache.encounter_history.peek_trash_count();
-        match encounter_type {
-            PhaseType::Raid => Some(format!("Raid Trash {trash_count}")),
-            PhaseType::Flashpoint => Some(format!("Flashpoint Trash {trash_count}")),
-            PhaseType::DummyParse => Some(format!("Dummy Parse {trash_count}")),
-            PhaseType::PvP => Some(format!(
-                "{} - {}",
-                baras_core::game_data::pvp_match_label(area_id),
-                trash_count
-            )),
-            PhaseType::OpenWorld => Some(open_world_name(
-                encounter
-                    .ident
-                    .area_name
-                    .as_deref()
-                    .unwrap_or(&cache.current_area.area_name),
-                trash_count,
-            )),
-        }
-    }
-}
-
-/// Stable first-seen slot order; discipline from the session registry (source of truth).
-fn enemy_frames(
-    session: &ParsingSession,
-    cache: &SessionCache,
-    encounter: &CombatEncounter,
-) -> Vec<baras_overlay::EnemyFrame> {
-    let player_entity_id = cache.player.id;
-    let mut enemies: Vec<_> = encounter
-        .roster
-        .players
-        .values()
-        .filter(|p| {
-            encounter.pvp.factions.faction_of(p.id, player_entity_id) == Some(baras_core::encounter::PvpFaction::Enemy)
-        })
-        .collect();
-    // The grid holds one team; anyone beyond that was replaced mid-match
-    // and the enemies we have not seen for longest are the ones who left.
-    let team_size = match encounter.pvp_kind() {
-        Some(baras_core::game_data::PvpAreaKind::Arena) => 4,
-        _ => 8,
-    };
-    if enemies.len() > team_size {
-        enemies.sort_by_key(|p| std::cmp::Reverse((p.last_seen_at, p.id)));
-        enemies.truncate(team_size);
-    }
-    enemies.sort_by_key(|p| (p.first_seen_at, p.id));
-    let now = session.interpolated_game_time().or(session.last_event_time);
-    let stale_secs = |seen: Option<chrono::NaiveDateTime>| {
-        let gone = (now? - seen?).num_seconds();
+fn enemy_frames(engine: &Engine, pvp: &PvpView, player_entity_id: i64) -> Vec<EnemyFrame> {
+    let stale_secs = |seen: Option<GameTime>| {
+        let gone = (engine.now()? - seen?).num_seconds();
         (gone >= ENEMY_STALE_SECS).then_some(gone as u32)
     };
-    enemies
+    pvp.enemies()
         .into_iter()
-        .map(|p| {
-            let disc = cache
-                .player_disciplines
-                .get(&p.id)
-                .and_then(|info| Discipline::from_guid(info.discipline_id));
-            let target_id = if p.current_target_id != 0 {
-                p.current_target_id
-            } else {
-                p.last_offensive_target_id
-            };
-            let target_name = (target_id != 0)
-                .then(|| encounter.roster.get_entity_name(target_id))
-                .flatten()
-                .map(|n| resolve(n).to_string());
-            baras_overlay::EnemyFrame {
-                entity_id: p.id,
-                name: resolve(p.name).to_string(),
-                class_name: disc.map(|d| format!("{:?}", d.class())),
-                discipline_icon: disc.map(|d| d.icon_name().to_string()),
-                current_hp: p.current_hp as i64,
-                max_hp: p.max_hp as i64,
-                target_name,
-                targeting_you: target_id == player_entity_id,
-                // Last observed HP only: no revive tracking in PvP, a
-                // respawn simply shows up alive in the next event.
-                is_dead: p.current_hp == 0 && p.max_hp > 0,
-                guarded: false,
-                stale_secs: stale_secs(p.last_seen_at),
-            }
+        .map(|p| EnemyFrame {
+            entity_id: p.id,
+            name: p.name.to_string(),
+            class_name: p.discipline.map(|d| format!("{:?}", d.class())),
+            discipline_icon: p.discipline.map(|d| d.icon_name().to_string()),
+            current_hp: p.hp as i64,
+            max_hp: p.max_hp as i64,
+            target_name: p.target.and_then(|target| target.name).map(str::to_string),
+            targeting_you: p.target.is_some_and(|target| target.id == player_entity_id),
+            is_dead: p.is_dead,
+            guarded: false,
+            stale_secs: stale_secs(p.last_seen_at),
         })
         .collect()
 }
 
-fn live_challenges(
-    session: &ParsingSession,
-    encounter: &CombatEncounter,
-    metrics: &[PlayerMetrics],
-    player_entity_id: i64,
-) -> ChallengeData {
-    let boss_name = encounter
-        .active_boss_idx()
-        .and_then(|idx| encounter.boss_definitions().get(idx).map(|def| def.name.clone()));
-    let overall_duration = encounter.lifecycle.combat_time_secs.max(1.0);
-    // Exit time in PostCombat so duration stops ticking; else the last event (game time), never
-    // the system clock, which can skew from SWTOR's timestamps.
-    let current_time = encounter
-        .lifecycle
-        .exit_combat_time
-        .or(session.last_event_time)
-        .unwrap_or_else(|| chrono::Local::now().naive_local());
-
-    let players = Contributions::new(metrics, player_entity_id);
-    let player_lines = |by_player: &HashMap<i64, i64>, total: i64, duration: f32| {
-        let mut lines: Vec<PlayerContribution> = by_player
-            .iter()
-            .map(|(&entity_id, &value)| {
-                let name = encounter
-                    .roster
-                    .players
-                    .get(&entity_id)
-                    .map(|p| resolve(p.name).to_string())
-                    .unwrap_or_else(|| format!("Player {}", entity_id));
-                let percent = if total > 0 {
-                    value as f32 / total as f32 * 100.0
-                } else {
-                    0.0
-                };
-                let per_second = (value > 0).then(|| value as f32 / duration);
-                players.line(entity_id, name, value, percent, per_second)
-            })
-            .collect();
-        lines.sort_by_key(|x| std::cmp::Reverse(x.value));
-        lines
-    };
-
-    let entries = encounter
-        .challenges
-        .snapshot_live(current_time)
-        .into_iter()
-        .flat_map(|val| {
-            // Phase-scoped or total
-            let challenge_duration = val.duration_secs.max(1.0);
-            let total = ChallengeEntry {
-                name: val.name.clone(),
-                value: val.value,
-                event_count: val.event_count,
-                per_second: (val.value > 0).then(|| val.value as f32 / challenge_duration),
-                by_player: player_lines(&val.by_player, val.value, challenge_duration),
-                duration_secs: challenge_duration,
-                enabled: val.enabled,
-                color: val.color.map(rgba),
-                columns: val.columns,
-                is_occurrence: false,
-            };
-            let latest = val.occurrences.last().map(|o| {
-                let duration = o.duration_secs(current_time).max(1.0);
-                LatestWindow {
-                    number: val.occurrences.len(),
-                    value: o.value,
-                    per_second: (o.value > 0).then(|| o.value as f32 / duration),
-                    by_player: player_lines(&o.by_player, o.value, duration),
-                    duration_secs: duration,
-                }
-            });
-            with_latest(total, val.per_occurrence, latest)
-        })
-        .collect();
-
-    ChallengeData {
-        entries,
-        boss_name,
-        duration_secs: overall_duration,
-        phase_durations: encounter.challenges.phase_durations().clone(),
+/// None for a fight without a boss
+fn live_challenges(fight: &FightView, metrics: &[PlayerMetrics], player_entity_id: i64) -> Option<ChallengeData> {
+    let boss = fight.boss();
+    let challenges = fight.challenges();
+    if boss.is_none() && challenges.is_empty() {
+        return None;
     }
+    let players = Contributions::new(metrics, player_entity_id);
+    Some(ChallengeData {
+        entries: challenges
+            .iter()
+            .flat_map(|c| players.entries(&c.so_far, c.definition.enabled, c.definition.per_occurrence))
+            .collect(),
+        boss_name: boss.map(|boss| boss.name.clone()),
+        duration_secs: fight.combat_secs().max(1.0),
+        phase_durations: fight
+            .phase_totals()
+            .into_iter()
+            .map(|(id, secs)| (id.to_string(), secs))
+            .collect(),
+    })
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Summary fallback
 // ═══════════════════════════════════════════════════════════════════════════
 
-fn summary_data(cache: &SessionCache, summary: &EncounterSummary, class_discipline: Option<String>) -> CombatData {
-    let player_entity_id = cache.player.id;
-    let metrics = summary.player_metrics.clone();
-    let pvp_scorecard = summary.pvp_score.as_ref().and_then(|s| {
-        pvp_scorecard(
-            &metrics,
-            player_entity_id,
-            s,
-            s.medals,
-            summary.area_id,
-            &summary.area_name,
-        )
-    });
+fn summary_data(
+    engine: &Engine,
+    summary: &FinishedFight,
+    player_entity_id: i64,
+    class_discipline: Option<String>,
+) -> CombatData {
+    let metrics = summary.players.clone();
+    let pvp_scorecard = summary
+        .pvp_score
+        .as_ref()
+        .and_then(|score| pvp_scorecard(&metrics, player_entity_id, score, summary.area_id, &summary.area_name));
     let challenges = (!summary.challenges.is_empty()).then(|| summary_challenges(summary, player_entity_id));
 
     CombatData {
         player_entity_id,
         encounter_time_secs: summary.duration_seconds.max(0) as u64,
-        encounter_count: cache.encounter_history.summaries().len(),
+        encounter_count: engine.fights().len(),
         class_discipline,
-        encounter_name: Some(summary.display_name.clone()),
+        encounter_name: Some(summary.name.clone()),
         difficulty: short_difficulty(
-            cache.current_area.difficulty_id,
-            summary.difficulty.as_deref().unwrap_or_default(),
+            engine.area().and_then(|area| area.difficulty_id).unwrap_or(0),
+            summary.difficulty_name.as_deref().unwrap_or_default(),
         ),
         challenges,
         current_phase: None,
@@ -401,42 +187,14 @@ fn summary_data(cache: &SessionCache, summary: &EncounterSummary, class_discipli
     }
 }
 
-fn summary_challenges(summary: &EncounterSummary, player_entity_id: i64) -> ChallengeData {
-    let players = Contributions::new(&summary.player_metrics, player_entity_id);
-    let contributions = |lines: &[ChallengePlayerSummary]| -> Vec<PlayerContribution> {
-        lines
-            .iter()
-            .map(|p| players.line(p.entity_id, p.name.clone(), p.value, p.percent, p.per_second))
-            .collect()
-    };
-    let entries = summary
-        .challenges
-        .iter()
-        .flat_map(|cs| {
-            let total = ChallengeEntry {
-                name: cs.name.clone(),
-                value: cs.total_value,
-                event_count: cs.event_count,
-                per_second: cs.per_second,
-                by_player: contributions(&cs.by_player),
-                duration_secs: cs.duration_secs,
-                enabled: true,
-                color: cs.color.map(rgba),
-                columns: cs.columns(),
-                is_occurrence: false,
-            };
-            let latest = cs.occurrences.last().map(|o| LatestWindow {
-                number: cs.occurrences.len(),
-                value: o.total_value,
-                per_second: o.per_second,
-                by_player: contributions(&o.by_player),
-                duration_secs: o.duration_secs,
-            });
-            with_latest(total, !cs.occurrences.is_empty(), latest)
-        })
-        .collect();
+fn summary_challenges(summary: &FinishedFight, player_entity_id: i64) -> ChallengeData {
+    let players = Contributions::new(&summary.players, player_entity_id);
     ChallengeData {
-        entries,
+        entries: summary
+            .challenges
+            .iter()
+            .flat_map(|c| players.entries(c, true, !c.occurrences.is_empty()))
+            .collect(),
         boss_name: summary.boss_name.clone(),
         duration_secs: summary.duration_seconds.max(1) as f32,
         phase_durations: Default::default(),
@@ -460,60 +218,66 @@ impl Contributions {
         }
     }
 
-    fn line(
+    fn lines(&self, players: &[ChallengePlayerSummary]) -> Vec<PlayerContribution> {
+        players
+            .iter()
+            .map(|p| {
+                let icons = self.icons.get(&p.entity_id);
+                PlayerContribution {
+                    entity_id: p.entity_id,
+                    name: p.name.clone(),
+                    value: p.value,
+                    percent: p.percent,
+                    per_second: p.per_second,
+                    is_local: p.entity_id == self.local_id,
+                    class_icon: icons.and_then(|i| i.class_icon.clone()),
+                    discipline_icon: icons.and_then(PlayerIcons::discipline_icon),
+                    role: icons.and_then(PlayerIcons::role),
+                    class_name: icons.and_then(|i| i.class_name.clone()),
+                }
+            })
+            .collect()
+    }
+
+    /// The challenge, named "(Total)" when it is per occurrence, then its latest window
+    fn entries(
         &self,
-        entity_id: i64,
-        name: String,
-        value: i64,
-        percent: f32,
-        per_second: Option<f32>,
-    ) -> PlayerContribution {
-        let icons = self.icons.get(&entity_id);
-        PlayerContribution {
-            entity_id,
-            name,
-            value,
-            percent,
-            per_second,
-            is_local: entity_id == self.local_id,
-            class_icon: icons.and_then(|i| i.class_icon.clone()),
-            discipline_icon: icons.and_then(PlayerIcons::discipline_icon),
-            role: icons.and_then(PlayerIcons::role),
-            class_name: icons.and_then(|i| i.class_name.clone()),
-        }
+        challenge: &ChallengeSummary,
+        enabled: bool,
+        per_occurrence: bool,
+    ) -> impl Iterator<Item = ChallengeEntry> + use<> {
+        let c = challenge;
+        let color = c.color.map(rgba);
+        let columns = c.columns;
+        let total = ChallengeEntry {
+            name: match per_occurrence {
+                true => format!("{} (Total)", c.name),
+                false => c.name.clone(),
+            },
+            value: c.total_value,
+            event_count: c.event_count,
+            per_second: c.per_second,
+            by_player: self.lines(&c.by_player),
+            duration_secs: c.duration_secs,
+            enabled,
+            color,
+            columns,
+            is_occurrence: false,
+        };
+        let latest = c.occurrences.last().map(|o| ChallengeEntry {
+            name: format!("{} (Individual #{})", c.name, c.occurrences.len()),
+            value: o.total_value,
+            event_count: 0,
+            per_second: o.per_second,
+            by_player: self.lines(&o.by_player),
+            duration_secs: o.duration_secs,
+            enabled,
+            color,
+            columns,
+            is_occurrence: true,
+        });
+        std::iter::once(total).chain(latest)
     }
-}
-
-struct LatestWindow {
-    number: usize,
-    value: i64,
-    per_second: Option<f32>,
-    by_player: Vec<PlayerContribution>,
-    duration_secs: f32,
-}
-
-/// Renamed "(Total)" for a per-occurrence challenge, followed by its latest window
-fn with_latest(
-    mut total: ChallengeEntry,
-    per_occurrence: bool,
-    latest: Option<LatestWindow>,
-) -> impl Iterator<Item = ChallengeEntry> {
-    let latest = latest.map(|w| ChallengeEntry {
-        name: format!("{} (Individual #{})", total.name, w.number),
-        value: w.value,
-        event_count: 0,
-        per_second: w.per_second,
-        by_player: w.by_player,
-        duration_secs: w.duration_secs,
-        enabled: total.enabled,
-        color: total.color,
-        columns: total.columns,
-        is_occurrence: true,
-    });
-    if per_occurrence {
-        total.name = format!("{} (Total)", total.name);
-    }
-    std::iter::once(total).chain(latest)
 }
 
 fn rgba(c: [u8; 4]) -> Color {
@@ -525,18 +289,17 @@ fn pvp_scorecard(
     metrics: &[PlayerMetrics],
     player_id: i64,
     score: &PvpScore,
-    medals: u32,
     area_id: i64,
     area_name: &str,
 ) -> Option<PvpScorecardData> {
     let me = metrics.iter().find(|m| m.entity_id == player_id)?;
-    let kind = match baras_core::game_data::pvp_area_kind(area_id) {
-        Some(baras_core::game_data::PvpAreaKind::Arena) => "Arena",
+    let kind = match pvp_area_kind(area_id) {
+        Some(PvpAreaKind::Arena) => "Arena",
         _ => "Warzone",
     };
     Some(PvpScorecardData {
         title: format!("{kind} · {area_name}"),
-        medals,
+        medals: score.medals,
         damage: me.total_damage,
         healing: me.total_healing_effective - me.total_shielding,
         protection: me.total_shielding,
@@ -550,7 +313,7 @@ fn pvp_scorecard(
 /// `None` when the raw game string is empty (open world).
 fn short_difficulty(difficulty_id: i64, fallback: &str) -> Option<String> {
     Difficulty::from_difficulty_id(difficulty_id)
-        .map(|d| d.short_label().to_string())
+        .map(|d| d.short_label())
         .or_else(|| (!fallback.is_empty()).then(|| fallback.to_string()))
 }
 
@@ -569,7 +332,7 @@ pub struct CombatData {
     pub phase_time_secs: f32,
     pub incoming_damage: Vec<IncomingDamageRow>,
     pub is_warzone: bool,
-    pub enemy_frames: Vec<baras_overlay::EnemyFrame>,
+    pub enemy_frames: Vec<EnemyFrame>,
     pub pvp_scorecard: Option<PvpScorecardData>,
 }
 

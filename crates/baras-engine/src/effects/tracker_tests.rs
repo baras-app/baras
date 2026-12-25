@@ -1,0 +1,1873 @@
+use crate::game_time::GameTime;
+use chrono::Local;
+
+use super::definition::EffectDefinition;
+use super::{DefinitionSet, EffectTracker};
+use crate::cue::{Cue, CueKind};
+use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
+use crate::name::Name;
+use crate::signal::{Party, Signal};
+use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
+
+impl EffectTracker {
+    fn handle_signal(&mut self, signal: &Signal, encounter: &crate::fight::Fight) {
+        self.on_signal(signal, encounter);
+    }
+
+    /// Log lines read the moment they were written
+    fn handle_batch(&mut self, signals: &[Signal], encounter: &crate::fight::Fight) {
+        let now = signals.iter().map(Signal::timestamp).max().unwrap();
+        self.handle_signals(signals, encounter, self.local_player_id, now);
+    }
+}
+
+fn now() -> GameTime {
+    GameTime::from_log(Local::now().naive_local())
+}
+
+fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32>) -> EffectDefinition {
+    EffectDefinition {
+        id: id.to_string(),
+        name: name.to_string(),
+        display_text: None,
+        note: None,
+        enabled: true,
+        trigger,
+        ignore_effect_removed: false,
+        refresh_abilities: vec![],
+        is_aoe_refresh: false,
+        aoe_refresh_immediate: false,
+        is_refreshed_on_modify: false,
+        single_instance_per_target: false,
+        default_charges: None,
+        duration_secs,
+        is_affected_by_alacrity: false,
+        cooldown_ready_secs: 0.0,
+        color: None,
+        show_at_secs: 0.0,
+        display_targets: vec![],
+        icon_ability_id: None,
+        show_icon: true,
+        display_source: false,
+        show_target: false,
+        track_uptime: false,
+        track_uptime_after_first: false,
+        stack_priority: false,
+        show_countdown: true,
+        show_single_stack: false,
+        disciplines: vec![],
+        source_disciplines: vec![],
+        target_disciplines: vec![],
+        ignore_refreshes: false,
+        refresh_scope: RefreshScope::Both,
+        persist_past_death: false,
+        track_outside_combat: true,
+        on_apply_trigger_timer: None,
+        on_expire_trigger_timer: None,
+        is_alert: false,
+        alert_text: None,
+        alert_on: AlertTrigger::None,
+        alert_countdown_secs: None,
+        audio: AudioConfig::default(),
+        modifiers: vec![],
+    }
+}
+
+fn make_tracker(defs: Vec<EffectDefinition>) -> EffectTracker {
+    let mut def_set = DefinitionSet::new();
+    def_set.add_definitions(defs, true);
+    EffectTracker::new(def_set)
+}
+
+fn effect_applied_signal(effect_id: i64, timestamp: GameTime) -> Signal {
+    Signal::EffectApplied {
+        effect_id,
+        effect_name: Name::default(),
+        ability_id: 0,
+        ability_name: Name::default(),
+        source: Party::player(1),
+        target: Party::player(2),
+        timestamp,
+        charges: None,
+    }
+}
+
+fn ability_activated_signal(ability_id: i64, timestamp: GameTime) -> Signal {
+    Signal::AbilityActivated {
+        ability_id,
+        ability_name: Name::default(),
+        source: Party::player(1),
+        target: Party::player(2),
+        timestamp,
+    }
+}
+
+fn shown(cues: &[Cue]) -> Vec<&str> {
+    cues.iter()
+        .filter_map(|cue| match &cue.kind {
+            CueKind::Text(alert) => Some(alert.text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// (speech, file) of each sound
+fn heard(cues: &[Cue]) -> Vec<(&str, Option<&str>)> {
+    cues.iter()
+        .filter_map(|cue| match &cue.kind {
+            CueKind::Sound { file } => Some((cue.speech.as_str(), file.as_deref())),
+            _ => None,
+        })
+        .collect()
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Instant Alert: EffectApplied trigger
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_instant_alert_effect_applied_fires_alert_no_active_effect() {
+    let mut def = make_effect(
+        "test_alert",
+        "Test Alert",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    def.is_alert = true;
+    def.alert_text = Some("Danger!".to_string());
+
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+
+    tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
+
+    assert_eq!(shown(&tracker.take_cues()), ["Danger!"]);
+
+    let active_count = tracker.active_effects().count();
+    assert_eq!(active_count, 0, "Instant alert should not create active effect");
+}
+
+#[test]
+fn test_instant_alert_no_text_when_alert_text_is_none() {
+    let mut def = make_effect(
+        "test_alert",
+        "My Alert Name",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    def.is_alert = true;
+    def.audio.enabled = true;
+    def.audio.file = Some("beep.mp3".to_string());
+    // alert_text is None — text overlay should NOT fire, but audio should
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
+
+    let cues = tracker.take_cues();
+    assert!(shown(&cues).is_empty(), "No text overlay when alert_text is None");
+    assert_eq!(heard(&cues), [("My Alert Name", Some("beep.mp3"))]);
+}
+
+#[test]
+fn test_instant_alert_carries_audio_config() {
+    let mut def = make_effect(
+        "test_alert",
+        "Test Alert",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    def.is_alert = true;
+    def.alert_text = Some("Watch out!".to_string());
+    def.audio.enabled = true;
+    def.audio.file = Some("warning.mp3".to_string());
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
+
+    let cues = tracker.take_cues();
+    assert_eq!(shown(&cues), ["Watch out!"]);
+    assert_eq!(heard(&cues), [("Watch out!", Some("warning.mp3"))]);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Instant Alert: AbilityCast trigger
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_instant_alert_ability_cast_fires_alert_no_active_effect() {
+    let mut def = make_effect(
+        "test_ability_alert",
+        "Ability Alert",
+        Trigger::AbilityCast {
+            abilities: vec![crate::dsl::AbilitySelector::Id(99999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    def.is_alert = true;
+    def.alert_text = Some("Ability fired!".to_string());
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
+
+    assert_eq!(shown(&tracker.take_cues()), ["Ability fired!"]);
+
+    let active_count = tracker.active_effects().count();
+    assert_eq!(active_count, 0, "Instant alert should not create active effect");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Non-instant (is_alert=false) — regression tests
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn a_trigger_checks_target_mitigation_and_position() {
+    let fired = |trigger: &str| {
+        let mut def = make_effect("alert", "Alert", toml::from_str(trigger).unwrap(), None);
+        def.is_alert = true;
+        def.alert_text = Some("!".to_string());
+        let mut tracker = make_tracker(vec![def]);
+        tracker.handle_signal(&ability_activated_signal(7, now()), &idle());
+        tracker.handle_signal(&damage_taken_signal(8, 1, 2, now()), &idle());
+        !tracker.take_cues().is_empty()
+    };
+    let cast = |target| format!("type = 'ability_cast'\nabilities = [7]\ntarget = '{target}'");
+    assert!(fired(&cast("any_player")));
+    assert!(!fired(&cast("any_npc")));
+    let hit = |result| format!("type = 'damage_taken'\nabilities = [8]\nmitigation = ['{result}']");
+    assert!(fired(&hit("hit")));
+    assert!(!fired(&hit("parry")));
+    let nowhere = "position = [{ entity = 'target', axis = 'x', op = 'gt', value = 0.0 }]";
+    assert!(!fired(&format!("{}\n{nowhere}", hit("hit"))));
+}
+
+#[test]
+fn test_non_instant_effect_creates_active_effect() {
+    let def = make_effect(
+        "normal_effect",
+        "Normal Effect",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(15.0),
+    );
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.handle_signal(&effect_applied_signal(12345, now()), &idle());
+
+    let active_count = tracker.active_effects().count();
+    assert_eq!(active_count, 1, "Normal effect should create an active effect");
+
+    assert!(tracker.take_cues().is_empty(), "No alert expected for alert_on=None");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OnApply alert fix for AbilityCast triggers
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_on_apply_alert_fires_for_ability_cast_trigger() {
+    let mut def = make_effect(
+        "proc_with_alert",
+        "Proc Alert",
+        Trigger::AbilityCast {
+            abilities: vec![crate::dsl::AbilitySelector::Id(99999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(10.0),
+    );
+    def.alert_on = AlertTrigger::OnApply;
+    def.alert_text = Some("Proc activated!".to_string());
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.handle_signal(&ability_activated_signal(99999, now()), &idle());
+
+    let active_count = tracker.active_effects().count();
+    assert_eq!(active_count, 1, "Should create active effect");
+
+    assert_eq!(shown(&tracker.take_cues()), ["Proc activated!"]);
+}
+
+fn voiced_effect(name: &str, duration_secs: f32, offset: u8, file: Option<&str>) -> EffectDefinition {
+    let mut def = make_effect(
+        "voiced",
+        name,
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(duration_secs),
+    );
+    def.audio.enabled = true;
+    def.audio.offset = offset;
+    def.audio.file = file.map(str::to_string);
+    def
+}
+
+#[test]
+fn test_effect_offset_without_file_speaks_the_name() {
+    let def = voiced_effect("Kolto Residue", 10.0, 3, None);
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
+
+    tracker.tick_at(ts + chrono::Duration::seconds(6));
+    assert!(
+        tracker.take_cues().is_empty(),
+        "remaining 4s is still outside a 3s offset"
+    );
+
+    tracker.tick_at(ts + chrono::Duration::milliseconds(7500));
+    let due = tracker.take_cues();
+    assert!(shown(&due).is_empty());
+    assert_eq!(heard(&due), [("Kolto Residue", None)]);
+    tracker.tick_at(ts + chrono::Duration::milliseconds(7600));
+    assert!(tracker.take_cues().is_empty(), "the offset cue plays once");
+}
+
+#[test]
+fn test_effect_expiration_without_file_speaks_the_name() {
+    let def = voiced_effect("Static Barrier", 10.0, 0, None);
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
+    assert!(tracker.take_cues().is_empty());
+
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    let cues = tracker.take_cues();
+    assert!(shown(&cues).is_empty());
+    assert_eq!(heard(&cues), [("Static Barrier", None)]);
+
+    tracker.tick_at(ts + chrono::Duration::seconds(11));
+    assert!(tracker.take_cues().is_empty(), "expiration audio plays once");
+}
+
+#[test]
+fn test_effects_from_an_old_log_are_dropped_quietly() {
+    let untimed = |effect: u64| Trigger::EffectApplied {
+        effects: vec![EffectSelector::Id(effect)],
+        source: EntityFilter::Any,
+        target: EntityFilter::Any,
+        position: vec![],
+    };
+    let last_line = now() - chrono::Duration::hours(2);
+    let open = |age_mins: i64| {
+        let mut tracker = make_tracker(vec![
+            voiced_effect("Static Barrier", 10.0, 0, None),
+            EffectDefinition {
+                trigger: untimed(777),
+                ..voiced_effect("Long Cooldown", 600.0, 0, None)
+            },
+            make_effect("guard", "Guard", untimed(888), None),
+        ]);
+        tracker.set_opened_at(last_line, chrono::Duration::minutes(age_mins));
+        for id in [12345, 777, 888] {
+            tracker.handle_signal(&effect_applied_signal(id, last_line), &idle());
+        }
+        tracker.tick_at(last_line + chrono::Duration::minutes(age_mins));
+        tracker
+    };
+
+    // Reopened within the session: the 10s effect is gone, Guard stays
+    let mut tracker = open(4);
+    assert_eq!(tracker.active_effects().count(), 2);
+    let now = last_line + chrono::Duration::minutes(4);
+    let left = tracker.active_effects().find_map(|e| e.remaining_secs(now)).unwrap();
+    assert!((359.0..=360.0).contains(&left), "4 of 10 minutes are gone, got {left}");
+    assert!(tracker.take_cues().is_empty(), "no expiration audio for a stale effect");
+
+    // Session timed out: effects with no duration go too
+    let tracker = open(21);
+    assert_eq!(tracker.active_effects().count(), 0);
+}
+
+#[test]
+fn test_effect_offset_keeps_a_configured_file() {
+    let def = voiced_effect("Beep", 10.0, 2, Some("sounds/Alert.mp3"));
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
+
+    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    let due = tracker.take_cues();
+    assert!(shown(&due).is_empty());
+    assert_eq!(heard(&due), [("Beep", Some("sounds/Alert.mp3"))]);
+}
+
+#[test]
+fn test_disabled_effect_audio_stays_silent() {
+    let mut def = voiced_effect("Silent", 10.0, 3, None);
+    def.audio.enabled = false;
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
+
+    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    assert!(tracker.take_cues().is_empty());
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    assert!(tracker.take_cues().is_empty());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: build signals with explicit source/target IDs
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn effect_applied_signal_with_source(effect_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
+    Signal::EffectApplied {
+        effect_id,
+        effect_name: Name::default(),
+        ability_id: 0,
+        ability_name: Name::default(),
+        source: Party::player(source_id),
+        target: Party::player(target_id),
+        timestamp,
+        charges: None,
+    }
+}
+
+fn effect_removed_signal_with_source(effect_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
+    Signal::EffectRemoved {
+        effect_id,
+        effect_name: Name::default(),
+        ability_id: 0,
+        ability_name: Name::default(),
+        source: Party::player(source_id),
+        target: Party::player(target_id),
+        timestamp,
+    }
+}
+
+fn ability_activated_signal_with_source(
+    ability_id: i64,
+    source_id: i64,
+    target_id: i64,
+    timestamp: GameTime,
+) -> Signal {
+    Signal::AbilityActivated {
+        ability_id,
+        ability_name: Name::default(),
+        source: Party::player(source_id),
+        target: Party::player(target_id),
+        timestamp,
+    }
+}
+
+fn charges_changed_signal(effect_id: i64, source_id: i64, target_id: i64, charges: u8, timestamp: GameTime) -> Signal {
+    Signal::EffectChargesChanged {
+        effect_id,
+        effect_name: Name::default(),
+        ability_id: 0,
+        ability_name: Name::default(),
+        source: Party::player(source_id),
+        target: Party::player(target_id),
+        timestamp,
+        charges,
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bug 1: Phantom _others effects from same-class refresh
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let mut kolto_shell = make_effect(
+        "kolto_shell",
+        "Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.default_charges = Some(7);
+    kolto_shell.single_instance_per_target = true;
+    kolto_shell.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut kolto_shell_others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell_others.single_instance_per_target = true;
+
+    let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Should have 1 effect after local player applies"
+    );
+
+    // Another player of the same class recasts on the same target: a refresh in game
+    let ts2 = ts + chrono::Duration::seconds(5);
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Should still have 1 effect — no phantom _others created"
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell");
+    assert_eq!(effect.source_entity_id, local_player_id);
+}
+
+#[test]
+fn test_kolto_shell_others_creates_normally_when_no_local_active() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let mut kolto_shell = make_effect(
+        "kolto_shell",
+        "Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.single_instance_per_target = true;
+
+    let mut kolto_shell_others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell_others.single_instance_per_target = true;
+
+    let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Should create kolto_shell_others when no local shell active"
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell_others");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bug 2: Refresh abilities resurrecting removed effects
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_refresh_does_not_resurrect_removed_effect() {
+    let effect_id: u64 = 814832605462528;
+    let local_player_id: i64 = 1;
+    let target_id: i64 = 2;
+
+    let mut kolto_probe = make_effect(
+        "kolto_probe",
+        "Kolto Probe",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(21.0),
+    );
+    kolto_probe.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_probe.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut tracker = make_tracker(vec![kolto_probe]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().count(), 1, "Effect should be active");
+
+    let ts_remove = ts + chrono::Duration::seconds(22);
+    tracker.handle_signal(
+        &effect_removed_signal_with_source(effect_id as i64, local_player_id, target_id, ts_remove),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert!(effect.is_removed(), "Effect should be marked as removed");
+
+    let ts_recast = ts_remove + chrono::Duration::milliseconds(500);
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts_recast),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert!(
+        effect.is_removed(),
+        "Removed effect should NOT be resurrected by refresh ability"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bug 3: Charges from another player updating local effect
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_charges_from_other_player_do_not_update_local_effect() {
+    let effect_id: u64 = 814832605462528;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let kolto_probe = make_effect(
+        "kolto_probe",
+        "Kolto Probe",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(21.0),
+    );
+
+    let mut tracker = make_tracker(vec![kolto_probe]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+    let ts2 = ts + chrono::Duration::seconds(1);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.stacks, 2, "Should have 2 stacks from local player");
+
+    let ts3 = ts + chrono::Duration::seconds(3);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 4, ts3),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(
+        effect.stacks, 2,
+        "Charges from other player should NOT update local effect"
+    );
+}
+
+#[test]
+fn test_charges_from_local_player_do_update_local_effect() {
+    let effect_id: u64 = 814832605462528;
+    let local_player_id: i64 = 1;
+    let target_id: i64 = 2;
+
+    let kolto_probe = make_effect(
+        "kolto_probe",
+        "Kolto Probe",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(21.0),
+    );
+
+    let mut tracker = make_tracker(vec![kolto_probe]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+
+    let ts2 = ts + chrono::Duration::seconds(1);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.stacks, 2, "Charges from local player should update normally");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Source-agnostic refresh: other players' effects refresh via AbilityActivated
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_kolto_shell_others_refreshes_via_ability_activated() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let mut kolto_shell = make_effect(
+        "kolto_shell",
+        "Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell.single_instance_per_target = true;
+
+    let mut kolto_shell_others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.single_instance_per_target = true;
+    kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(tracker.active_effects().count(), 1);
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell_others");
+    let original_expires = effect.expires_at;
+
+    let ts2 = ts + chrono::Duration::seconds(60);
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
+        &idle(),
+    );
+
+    assert_eq!(tracker.active_effects().count(), 1);
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert!(
+        effect.expires_at > original_expires,
+        "Timer should be refreshed — expires_at should be later than original"
+    );
+    assert_eq!(
+        effect.last_refreshed_at, ts2,
+        "last_refreshed_at should match the recast timestamp"
+    );
+}
+
+#[test]
+fn test_single_instance_activation_does_not_late_register() {
+    // A cast with no tracked instance may be refreshing one whose apply predates the log (caster unknown).
+    // No instance is fabricated; only the target is registered for raid frames.
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let mut kolto_shell_others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.single_instance_per_target = true;
+    kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut tracker = make_tracker(vec![kolto_shell_others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        0,
+        "Activation alone must not fabricate a single-instance effect"
+    );
+    let targets = tracker.take_new_targets();
+    assert!(
+        targets.iter().any(|t| t.id == target_id),
+        "Target should still be registered for raid frames"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Single-instance buffs: imperfect information (zoned in after apply)
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinition) {
+    let mut local = make_effect(
+        "kolto_shell",
+        "Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    local.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    local.default_charges = Some(7);
+    local.single_instance_per_target = true;
+    local.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    others.single_instance_per_target = true;
+    others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    (local, others)
+}
+
+#[test]
+fn test_single_instance_local_apply_refreshes_others_instance() {
+    // Another player's instance is active and the local player applies: it refreshes, the original caster keeps credit.
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts),
+        &idle(),
+    );
+    let original_expires = tracker.active_effects().next().unwrap().expires_at;
+
+    let ts2 = ts + chrono::Duration::seconds(5);
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts2),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Local apply over other's instance must refresh, not duplicate"
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert_eq!(effect.source_entity_id, other_player_id, "Original caster keeps credit");
+    assert!(effect.expires_at > original_expires, "Timer should refresh");
+}
+
+#[test]
+fn test_single_instance_local_activation_registers_target_without_instance() {
+    // Cast on a target with no tracked instance (applied before we zoned in): no instance, but
+    // registered for raid frames.
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let target_id: i64 = 2;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        0,
+        "No instance without ApplyEffect/ModifyCharges — credit is unknown"
+    );
+    let targets = tracker.take_new_targets();
+    assert!(
+        targets.iter().any(|t| t.id == target_id),
+        "Target should be registered for raid frames"
+    );
+}
+
+#[test]
+fn test_non_raid_frame_effect_does_not_register_target() {
+    let local_player_id: i64 = 1;
+
+    let mut stim = make_effect(
+        "stim",
+        "Stim",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(4256329770205184)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    stim.display_targets = vec![super::definition::DisplayTarget::Cooldowns];
+
+    let mut hot = make_effect(
+        "hot",
+        "HOT",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(814832605462528)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(21.0),
+    );
+    hot.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+
+    let mut tracker = make_tracker(vec![stim, hot]);
+    tracker.set_player_context(local_player_id, 0);
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(4256329770205184, local_player_id, local_player_id, now()),
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().count(), 1, "Stim is still tracked");
+    assert!(
+        tracker.take_new_targets().is_empty(),
+        "Non-raid-frame effects must not register their target"
+    );
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(814832605462528, local_player_id, local_player_id, now()),
+        &idle(),
+    );
+    assert!(
+        tracker.take_new_targets().iter().any(|t| t.id == local_player_id),
+        "Raid-frame effects register their target"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PvP: only classified teammates may register to raid frames
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn warzone_encounter() -> crate::fight::Fight {
+    let mut enc = crate::fight::Fight::new(1);
+    enc.ident.area_id = Some(137438988866);
+    enc
+}
+
+#[test]
+fn test_pvp_other_source_registers_only_classified_teammates() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_healer_id: i64 = 50;
+    let target_id: i64 = 51;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+    let mut enc = warzone_encounter();
+
+    // Another player's shell on an unclassified target: tracked, but no raid-frame slot via the fresh apply...
+    let ts = now();
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_healer_id, target_id, ts),
+        &enc,
+    );
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(
+            effect_id as i64,
+            other_healer_id,
+            target_id,
+            ts + chrono::Duration::seconds(5),
+        ),
+        &enc,
+    );
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(
+            effect_id as i64,
+            other_healer_id,
+            target_id,
+            ts + chrono::Duration::seconds(10),
+        ),
+        &enc,
+    );
+    assert!(
+        tracker.take_new_targets().is_empty(),
+        "A cast with no known-friendly endpoint must not register in PvP"
+    );
+
+    // Once the source is classified as a teammate, their next recast proves the target friendly too.
+    enc.pvp
+        .factions
+        .observe_pair(other_healer_id, local_player_id, false, local_player_id);
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(
+            effect_id as i64,
+            other_healer_id,
+            target_id,
+            ts + chrono::Duration::seconds(15),
+        ),
+        &enc,
+    );
+    assert!(
+        tracker.take_new_targets().iter().any(|t| t.id == target_id),
+        "A friendly healer's cast registers its (still unclassified) target"
+    );
+}
+
+#[test]
+fn test_pvp_local_source_registers_unclassified_target() {
+    // Local beneficial casts only land on teammates, so they register before faction classification.
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let target_id: i64 = 2;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+    let enc = warzone_encounter();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, now()),
+        &enc,
+    );
+    assert!(
+        tracker.take_new_targets().iter().any(|t| t.id == target_id),
+        "Local casts register their target without classification"
+    );
+}
+
+#[test]
+fn test_single_instance_charges_create_missing_instance() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 6, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "ModifyCharges should create the missing instance"
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell_others");
+    assert_eq!(effect.source_entity_id, other_player_id);
+    assert_ne!(Some(effect.source_entity_id), Some(local_player_id));
+    assert_eq!(effect.stacks, 6, "Stacks come from the event");
+    assert!(
+        effect.expires_at > Some(ts + chrono::Duration::seconds(179)),
+        "Starts a full duration (real remaining time is unknown)"
+    );
+
+    let mut tracker = {
+        let (local, others) = make_single_instance_pair(effect_id);
+        make_tracker(vec![local, others])
+    };
+    tracker.set_player_context(local_player_id, 0);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 5, ts),
+        &idle(),
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell");
+    assert_eq!(effect.source_entity_id, local_player_id);
+    assert_eq!(effect.stacks, 5);
+}
+
+#[test]
+fn test_single_instance_merged_charges_update() {
+    // Merged instance is keyed under the local source; the other player's ModifyCharges must still update stacks.
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let other_player_id: i64 = 99;
+    let target_id: i64 = 2;
+
+    let (local, others) = make_single_instance_pair(effect_id);
+    let mut tracker = make_tracker(vec![local, others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+    let ts2 = ts + chrono::Duration::seconds(5);
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().count(), 1, "Merged into one instance");
+
+    let ts3 = ts + chrono::Duration::seconds(10);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 5, ts3),
+        &idle(),
+    );
+
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell");
+    assert_eq!(
+        effect.stacks, 5,
+        "Charges from the other source must reach the merged instance"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Modifier refill_duration must work without is_refreshed_on_modify
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
+    // Tactical Advantage style: refills only when charges increase, via a SelfChargesChanged(Increased) modifier.
+    let effect_id: u64 = 12345;
+    let local_player_id: i64 = 1;
+
+    let mut def = make_effect(
+        "tactical_advantage",
+        "Tactical Advantage",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::LocalPlayer,
+            position: vec![],
+        },
+        Some(10.0),
+    );
+    def.modifiers = vec![baras_types::EffectModifier {
+        trigger: baras_types::Trigger::SelfChargesChanged {
+            direction: Some(baras_types::ChargeDirection::Increased),
+        },
+        adjust_duration_secs: 0.0,
+        requires_crit: false,
+        refill_duration: true,
+        icd_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    }];
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, local_player_id, ts),
+        &idle(),
+    );
+    let original_expires = tracker.active_effects().next().unwrap().expires_at;
+
+    let ts2 = ts + chrono::Duration::seconds(4);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
+        &idle(),
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.stacks, 2);
+    assert!(
+        effect.expires_at > original_expires,
+        "refill_duration modifier should extend expires_at on charge increase"
+    );
+    let refilled_expires = effect.expires_at;
+
+    let ts3 = ts + chrono::Duration::seconds(6);
+    tracker.handle_signal(
+        &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
+        &idle(),
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.stacks, 1);
+    assert_eq!(
+        effect.expires_at, refilled_expires,
+        "charge decrease should not refill duration"
+    );
+}
+
+#[test]
+fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
+    let effect_id: u64 = 985226842996736;
+    let local_player_id: i64 = 1;
+    let target_id: i64 = 2;
+
+    let mut kolto_shell = make_effect(
+        "kolto_shell",
+        "Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut kolto_shell_others = make_effect(
+        "kolto_shell_others",
+        "Other's Kolto Shell",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::OtherPlayers,
+            target: EntityFilter::AnyPlayer,
+            position: vec![],
+        },
+        Some(180.0),
+    );
+    kolto_shell_others.display_targets = vec![super::definition::DisplayTarget::RaidFrames];
+    kolto_shell_others.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
+
+    let mut tracker = make_tracker(vec![kolto_shell, kolto_shell_others]);
+    tracker.set_player_context(local_player_id, 0);
+
+    let ts = now();
+
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Should have exactly 1 effect (kolto_shell)"
+    );
+    assert_eq!(tracker.active_effects().next().unwrap().definition_id, "kolto_shell");
+
+    let ts2 = ts + chrono::Duration::seconds(30);
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts2),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().count(),
+        1,
+        "Should still have exactly 1 effect — no phantom kolto_shell_others"
+    );
+    let effect = tracker.active_effects().next().unwrap();
+    assert_eq!(effect.definition_id, "kolto_shell");
+    assert_eq!(effect.last_refreshed_at, ts2, "kolto_shell should be refreshed");
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// ResourceSpent modifier + cancel
+// ─────────────────────────────────────────────────────────────────────────
+
+fn resource_spent_signal(source_id: i64, amount: f32, timestamp: GameTime) -> Signal {
+    Signal::ResourceSpent {
+        source: Party::player(source_id),
+        amount,
+        timestamp,
+    }
+}
+
+fn spend_modifier_def(modifier: baras_types::EffectModifier) -> (u64, i64, EffectTracker) {
+    let effect_id: u64 = 4242;
+    let local_player_id: i64 = 1;
+    let mut def = make_effect(
+        "spend_defensive",
+        "Spend Defensive",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(effect_id)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::LocalPlayer,
+            position: vec![],
+        },
+        Some(10.0),
+    );
+    def.modifiers = vec![modifier];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(local_player_id, 0);
+    (effect_id, local_player_id, tracker)
+}
+
+#[test]
+fn test_resource_spent_modifier_scales_by_amount() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::ResourceSpent { per_amount: 10.0 },
+        adjust_duration_secs: 1.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    });
+
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    // 44 spent at 1s/10 → +4.4s
+    let ts2 = ts + chrono::Duration::seconds(1);
+    tracker.handle_batch(&[resource_spent_signal(player, 44.0, ts2)], &idle());
+    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((extended - original).num_milliseconds(), 4400);
+
+    tracker.handle_batch(&[resource_spent_signal(99, 100.0, ts2)], &idle());
+    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), extended);
+}
+
+#[test]
+fn test_resource_spent_modifier_cancels_effect() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        adjust_duration_secs: 0.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: true,
+    });
+
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    assert!(!tracker.active_effects().next().unwrap().is_removed());
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &idle(),
+    );
+    assert!(
+        tracker.active_effects().next().unwrap().is_removed(),
+        "cancel modifier should mark the effect removed"
+    );
+}
+
+#[test]
+fn test_killing_blow_modifier_extends_effect() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::KillingBlow,
+        adjust_duration_secs: 3.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    });
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    let death = |killer_id: i64, t| Signal::EntityDeath {
+        entity: Party::npc(500, 123).named("Add"),
+        killer_id: Some(killer_id),
+        timestamp: t,
+    };
+    tracker.handle_batch(&[death(99, ts + chrono::Duration::seconds(1))], &idle());
+    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+    tracker.handle_batch(&[death(player, ts + chrono::Duration::seconds(2))], &idle());
+    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((extended - original).num_milliseconds(), 3000);
+}
+
+#[test]
+fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::AnyOf {
+            conditions: vec![
+                baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+                baras_types::Trigger::KillingBlow,
+            ],
+        },
+        adjust_duration_secs: 2.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: Some(5.0),
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    });
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &idle(),
+    );
+    let after_spend = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((after_spend - original).num_milliseconds(), 2000);
+
+    // Killing blow 1s later is blocked by the ICD shared with the spend
+    let death = Signal::EntityDeath {
+        entity: Party::npc(500, 123).named("Add"),
+        killer_id: Some(player),
+        timestamp: ts + chrono::Duration::seconds(2),
+    };
+    tracker.handle_batch(&[death], &idle());
+    assert_eq!(
+        tracker.active_effects().next().unwrap().expires_at.unwrap(),
+        after_spend
+    );
+
+    let death = Signal::EntityDeath {
+        entity: Party::npc(501, 123).named("Add"),
+        killer_id: Some(player),
+        timestamp: ts + chrono::Duration::seconds(7),
+    };
+    tracker.handle_batch(&[death], &idle());
+    let after_kill = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((after_kill - after_spend).num_milliseconds(), 2000);
+}
+
+#[test]
+fn test_icd_from_application_gates_first_proc() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        adjust_duration_secs: 2.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: Some(3.0),
+        icd_from_application: true,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    });
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(3))],
+        &idle(),
+    );
+    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((extended - original).num_milliseconds(), 2000);
+}
+
+#[test]
+fn test_modifier_revives_interpolation_expired_effect() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        adjust_duration_secs: 5.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: None,
+        icd_from_application: false,
+        icd_affected_by_alacrity: false,
+        max_duration_secs: None,
+        cancel: false,
+    });
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    tracker.active_effects_mut().next().unwrap().mark_timer_expired();
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(8))],
+        &idle(),
+    );
+    let e = tracker.active_effects().next().unwrap();
+    assert!(
+        !e.is_timer_expired(),
+        "modifier should revive an interpolation-expired effect"
+    );
+    assert_eq!((e.expires_at.unwrap() - original).num_milliseconds(), 5000);
+
+    tracker.active_effects_mut().next().unwrap().mark_timer_expired();
+    let late = tracker.active_effects().next().unwrap().expires_at.unwrap() + chrono::Duration::seconds(1);
+    tracker.handle_batch(&[resource_spent_signal(player, 5.0, late)], &idle());
+    assert!(tracker.active_effects().next().unwrap().is_timer_expired());
+}
+
+#[test]
+fn test_icd_affected_by_alacrity_shortens_cooldown() {
+    let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
+        trigger: baras_types::Trigger::ResourceSpent { per_amount: 0.0 },
+        adjust_duration_secs: 1.0,
+        requires_crit: false,
+        refill_duration: false,
+        icd_secs: Some(10.0),
+        icd_from_application: true,
+        icd_affected_by_alacrity: true,
+        max_duration_secs: Some(60.0),
+        cancel: false,
+    });
+    tracker.set_alacrity(25.0);
+    let ts = now();
+    tracker.handle_batch(
+        &[effect_applied_signal_with_source(effect_id as i64, player, player, ts)],
+        &idle(),
+    );
+    let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(7))],
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().next().unwrap().expires_at.unwrap(), original);
+
+    tracker.handle_batch(
+        &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(8))],
+        &idle(),
+    );
+    let extended = tracker.active_effects().next().unwrap().expires_at.unwrap();
+    assert_eq!((extended - original).num_milliseconds(), 1000);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Area change handling
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn area_entered_signal(area_id: i64, timestamp: GameTime) -> Signal {
+    Signal::AreaEntered {
+        area_id,
+        area_name: String::new(),
+        difficulty_id: None,
+        difficulty_name: String::new(),
+        timestamp,
+    }
+}
+
+/// Instanced areas log AreaEntered twice (plain, then difficulty-qualified) with the effect restatement
+/// in between; the duplicate must not wipe the restated effects.
+#[test]
+fn test_duplicate_area_entered_keeps_restated_effects() {
+    let def = make_effect(
+        "stim",
+        "Stim",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        None,
+    );
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+
+    tracker.handle_signal(&effect_applied_signal(999, ts), &idle());
+    assert_eq!(tracker.active_effects().filter(|e| !e.is_removed()).count(), 1);
+
+    tracker.handle_signal(
+        &area_entered_signal(100, ts + chrono::Duration::milliseconds(10)),
+        &idle(),
+    );
+    tracker.handle_signal(
+        &effect_applied_signal(999, ts + chrono::Duration::milliseconds(30)),
+        &idle(),
+    );
+    tracker.handle_signal(
+        &area_entered_signal(100, ts + chrono::Duration::milliseconds(50)),
+        &idle(),
+    );
+
+    assert_eq!(
+        tracker.active_effects().filter(|e| !e.is_removed()).count(),
+        1,
+        "duplicate AreaEntered for the same area must not wipe restated effects"
+    );
+
+    tracker.handle_signal(&area_entered_signal(200, ts + chrono::Duration::seconds(5)), &idle());
+    assert_eq!(
+        tracker.active_effects().filter(|e| !e.is_removed()).count(),
+        0,
+        "entering a different area must clear active effects"
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Deferred DOT refresh: target snapshot
+// ═══════════════════════════════════════════════════════════════════════════
+
+fn target_changed_signal(source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
+    Signal::TargetChanged {
+        source: Party::player(source_id),
+        target: Party::npc(target_id, 0),
+        timestamp,
+    }
+}
+
+fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
+    Signal::DamageTaken {
+        ability_id,
+        ability_name: Name::default(),
+        source: Party::player(source_id),
+        target: Party::npc(target_id, 0),
+        timestamp,
+        absorbed: 0,
+        defense_type_id: 0,
+        is_crit: false,
+    }
+}
+
+fn dot_tracker_with_two_targets(scorch: u64, local: i64, dummy_a: i64, dummy_b: i64, ts: GameTime) -> EffectTracker {
+    let mut def = make_effect(
+        "scorch",
+        "Scorch",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(scorch)],
+            source: EntityFilter::LocalPlayer,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(30.0),
+    );
+    def.display_targets = vec![super::definition::DisplayTarget::DotTracker];
+    def.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(scorch))];
+
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(local, 0);
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(scorch as i64, local, dummy_a, ts),
+        &idle(),
+    );
+    tracker.handle_signal(
+        &effect_applied_signal_with_source(scorch as i64, local, dummy_b, ts + chrono::Duration::seconds(3)),
+        &idle(),
+    );
+    assert_eq!(tracker.active_effects().count(), 2);
+    tracker
+}
+
+fn expires_at(tracker: &EffectTracker, target_id: i64) -> GameTime {
+    tracker
+        .active_effects()
+        .find(|e| e.target_entity_id == target_id)
+        .and_then(|e| e.expires_at)
+        .expect("effect with expiry")
+}
+
+#[test]
+fn test_deferred_dot_refresh_ignores_bystander_tick() {
+    // Multi-dummy Scorch log: the first damage after a refresh cast is usually another target's tick.
+    let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
+    let ts = now();
+    let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
+    let b_expiry = expires_at(&tracker, b);
+
+    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    tracker.handle_signal(&target_changed_signal(local, a, s(100)), &idle());
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(scorch as i64, local, local, s(110)),
+        &idle(),
+    );
+    tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(113)), &idle());
+    assert_eq!(
+        expires_at(&tracker, b),
+        b_expiry,
+        "bystander tick must not claim the refresh"
+    );
+    tracker.handle_signal(&damage_taken_signal(scorch as i64, local, a, s(121)), &idle());
+    assert_eq!(
+        expires_at(&tracker, a),
+        s(121) + chrono::Duration::seconds(30),
+        "A refreshed on its own hit"
+    );
+    assert_eq!(expires_at(&tracker, b), b_expiry);
+}
+
+#[test]
+fn test_deferred_dot_refresh_falls_back_when_target_is_self() {
+    // A TargetSet on self carries no information: keep legacy first-damage behavior.
+    let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
+    let ts = now();
+    let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
+
+    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    tracker.handle_signal(&target_changed_signal(local, local, s(100)), &idle());
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(scorch as i64, local, local, s(110)),
+        &idle(),
+    );
+    tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(113)), &idle());
+    assert_eq!(expires_at(&tracker, b), s(113) + chrono::Duration::seconds(30));
+}
+
+#[test]
+fn test_logged_apply_clears_deferred_refresh() {
+    let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
+    let ts = now();
+    let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
+    let b_expiry = expires_at(&tracker, b);
+
+    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    tracker.handle_signal(
+        &effect_removed_signal_with_source(scorch as i64, local, a, s(300)),
+        &idle(),
+    );
+    tracker.handle_signal(&target_changed_signal(local, a, s(302)), &idle());
+    tracker.handle_signal(
+        &ability_activated_signal_with_source(scorch as i64, local, local, s(305)),
+        &idle(),
+    );
+    let mut apply = effect_applied_signal_with_source(scorch as i64, local, a, s(305));
+    if let Signal::EffectApplied { ability_id, .. } = &mut apply {
+        *ability_id = scorch as i64;
+    }
+    tracker.handle_signal(&apply, &idle());
+    tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(311)), &idle());
+    assert_eq!(expires_at(&tracker, b), b_expiry, "B must not get a phantom refresh");
+    assert_eq!(expires_at(&tracker, a), s(305) + chrono::Duration::seconds(30));
+}
+
+#[test]
+fn test_view_tells_the_holder_from_the_cast_target() {
+    let mut def = make_effect(
+        "resurgence",
+        "Resurgence",
+        Trigger::AbilityCast {
+            abilities: vec![crate::dsl::AbilitySelector::Id(99999)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(15.0),
+    );
+    def.display_targets = vec![super::definition::DisplayTarget::EffectsA];
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);
+    if let Signal::AbilityActivated { source, target, .. } = &mut cast {
+        *source = source.named("Healer");
+        *target = target.named("Tank");
+    }
+    tracker.handle_signal(&cast, &idle());
+
+    let view = tracker.views(ts).next().expect("the effect is shown");
+    assert_eq!((view.holder.id, view.holder.name), (1, Name::new("Healer")));
+    assert_eq!((view.target.id, view.target.name), (20, Name::new("Tank")));
+}
+
+fn idle() -> crate::fight::Fight {
+    crate::fight::Fight::new(0)
+}

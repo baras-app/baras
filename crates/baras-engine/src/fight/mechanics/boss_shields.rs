@@ -1,0 +1,187 @@
+use crate::dsl::{ShieldDefinitionExt, Trigger};
+use crate::fight::Fight;
+use crate::fight::matching::trigger_eval::{FilterContext, check_signal_trigger};
+use crate::log::EntityKind;
+use crate::session::Session;
+use crate::signal::Signal;
+
+/// Keyed by entity name too, so shields on different entity definitions with the same slot index stay independent.
+pub fn activate_shield(enc: &mut Fight, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {
+    enc.mechanics
+        .boss_shields
+        .insert((npc_log_id, entity_name.to_string(), shield_idx), (total, total));
+    if let Some(npc) = enc.roster.npcs.get_mut(&npc_log_id) {
+        npc.is_displayed = true;
+    }
+}
+
+/// Runs after signal emission so every `Signal` (PhaseChanged, CounterChanged, ...) is available to start/end
+/// triggers.
+pub fn check_shield_triggers(signals: &[Signal], cache: &mut Session) {
+    let enc = cache.current_fight();
+    let Some(def_idx) = enc.active_boss_idx() else {
+        return;
+    };
+    let difficulty = enc.ident.difficulty;
+    let boss_def = &enc.boss_definitions()[def_idx];
+    let entities = boss_def.entities.as_slice();
+    if entities.iter().all(|e| e.shields.is_empty()) {
+        return;
+    }
+    let ctx = FilterContext::of(enc, cache.local_player_id());
+
+    enum ShieldChange {
+        Activate(i64, String, usize, i64),
+        Deactivate(i64, String, usize),
+        Absorb(i64, i64),
+    }
+
+    // Changes are applied after the loop, so nothing mutates mid-scan and no per-event snapshot is needed
+    let mut changes: Vec<ShieldChange> = Vec::new();
+
+    for signal in signals {
+        match signal {
+            // ── Damage absorption: deplete shields on the specific NPC instance ──
+            Signal::DamageTaken { target, absorbed, .. }
+                if *absorbed > 0 && target.npc_id != 0 && target.kind == EntityKind::Npc =>
+            {
+                changes.push(ShieldChange::Absorb(target.id, *absorbed as i64));
+            }
+
+            _ => {
+                for entity in entities {
+                    for (shield_idx, shield) in entity.shields.iter().enumerate() {
+                        // ── Start trigger: activate on the specific NPC instance ──
+                        // Non-NPC signals (timer/phase/counter/combat_start) activate on every live instance of this
+                        // entity.
+                        if shield_signal_matches(&shield.start_trigger, signal, &ctx) {
+                            let total = shield.effective_total(difficulty);
+                            if let Some(log_id) = signal_npc_log_id(signal) {
+                                changes.push(ShieldChange::Activate(log_id, entity.name.clone(), shield_idx, total));
+                            } else {
+                                // Prefer class_id against entity.ids (locale-independent); fall back to
+                                // case-insensitive name for entities without ids
+                                for npc in enc.roster.npcs.values().filter(|n| !n.is_dead) {
+                                    let matches = if !entity.ids.is_empty() {
+                                        entity.ids.contains(&npc.npc_id)
+                                    } else {
+                                        npc.name.as_str().eq_ignore_ascii_case(&entity.name)
+                                    };
+                                    if matches {
+                                        changes.push(ShieldChange::Activate(
+                                            npc.id,
+                                            entity.name.clone(),
+                                            shield_idx,
+                                            total,
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── End trigger: deactivate active instances of this shield ──
+                        // Scoped to the matching entity definition ("Melee Add : slot 0" vs "Ranged Add : slot 0"),
+                        // and to the NPC instance when the signal has one, so an effect_removed on one NPC leaves
+                        // same-labeled shields on others. Non-NPC triggers deactivate all instances.
+                        if shield_signal_matches(&shield.end_trigger, signal, &ctx) {
+                            let sig_log_id = signal_npc_log_id(signal);
+                            for (log_id, entity_name, idx) in enc.mechanics.boss_shields.keys() {
+                                if *idx != shield_idx || entity_name != &entity.name {
+                                    continue;
+                                }
+                                if let Some(sid) = sig_log_id
+                                    && *log_id != sid
+                                {
+                                    continue;
+                                }
+                                changes.push(ShieldChange::Deactivate(*log_id, entity_name.clone(), *idx));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if changes.is_empty() {
+        return;
+    }
+    let enc = cache.current_fight_mut();
+    for change in changes {
+        match change {
+            ShieldChange::Activate(npc_id, entity_name, idx, total) => {
+                activate_shield(enc, npc_id, &entity_name, idx, total);
+            }
+            ShieldChange::Deactivate(npc_id, entity_name, idx) => {
+                enc.mechanics.deactivate_shield(npc_id, &entity_name, idx);
+            }
+            ShieldChange::Absorb(npc_id, amount) => {
+                enc.mechanics.absorb_shield_damage(npc_id, amount);
+            }
+        }
+    }
+}
+
+/// The NPC instance a signal is about, so NPCs of the same type have independent shield state. `None` for
+/// phase/counter-style signals.
+fn signal_npc_log_id(signal: &Signal) -> Option<i64> {
+    match signal {
+        // Effect signals: the NPC is the target
+        Signal::EffectApplied { target, .. }
+        | Signal::EffectRemoved { target, .. }
+        | Signal::EffectChargesChanged { target, .. }
+            if target.kind == EntityKind::Npc =>
+        {
+            Some(target.id)
+        }
+        // Ability/damage/heal: the source NPC
+        Signal::AbilityActivated { source, .. }
+        | Signal::DamageTaken { source, .. }
+        | Signal::HealingDone { source, .. }
+            if source.kind == EntityKind::Npc =>
+        {
+            Some(source.id)
+        }
+        Signal::EntityDeath { entity, .. } if entity.kind == EntityKind::Npc => Some(entity.id),
+        Signal::NpcFirstSeen { entity, .. } | Signal::BossHpChanged { entity, .. } => Some(entity.id),
+        _ => None,
+    }
+}
+
+/// `CombatStart` and `TimeElapsed` produce no signal here and are rejected by `validate_triggers()` at load.
+fn shield_signal_matches(trigger: &Trigger, signal: &Signal, ctx: &FilterContext) -> bool {
+    match trigger {
+        Trigger::AnyOf { conditions } => conditions.iter().any(|c| shield_signal_matches(c, signal, ctx)),
+        // A phase ending counts here, unlike in counters and phases
+        Trigger::AnyPhaseChange => matches!(signal, Signal::PhaseChanged { .. } | Signal::PhaseEndTriggered { .. }),
+        _ => check_signal_trigger(trigger, std::slice::from_ref(signal), ctx),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::name::Name;
+    use crate::signal::Party;
+
+    #[test]
+    fn effect_trigger_checks_the_target() {
+        let trigger: Trigger =
+            toml::from_str("type = \"effect_applied\"\neffects = [7]\ntarget = { selector = [100] }").unwrap();
+        let enc = Fight::new(0);
+        let ctx = FilterContext::of(&enc, None);
+        let applied_to = |target_npc_id: i64| Signal::EffectApplied {
+            effect_id: 7,
+            effect_name: Name::default(),
+            ability_id: 0,
+            ability_name: Name::default(),
+            source: Party::npc(1, 300),
+            target: Party::npc(2, target_npc_id),
+            timestamp: Default::default(),
+            charges: None,
+        };
+
+        assert!(shield_signal_matches(&trigger, &applied_to(100), &ctx));
+        assert!(!shield_signal_matches(&trigger, &applied_to(200), &ctx));
+    }
+}

@@ -300,6 +300,13 @@ pub fn App() -> Element {
         }
     });
 
+    let mut files_toast = toast;
+    use_future(move || async move {
+        for message in api::get_unreadable_files().await {
+            files_toast.show(message, ToastSeverity::Critical);
+        }
+    });
+
     use_future(move || async move {
         let Some(response) = api::get_changelog(false).await else {
             return;
@@ -1259,27 +1266,14 @@ pub fn App() -> Element {
                                                 }
                                                 // Only instances and PvP maps, not open world
                                                 {
-                                                    // Prefers the ID-derived tier (language-independent), falls back to English names
                                                     fn difficulty_class(area: &AreaVisitInfo) -> &'static str {
                                                         match area.difficulty_tier.as_deref() {
-                                                            Some("arena" | "warzone") => return "area-tag diff-pvp",
-                                                            Some("fp") => return "area-tag diff-fp",
-                                                            Some("nim") => return "area-tag diff-nim",
-                                                            Some("hm") => return "area-tag diff-hm",
-                                                            Some("sm") => return "area-tag diff-sm",
-                                                            _ => {}
-                                                        }
-                                                        let lower = area.difficulty.to_lowercase();
-                                                        if lower.contains("4 player") {
-                                                            "area-tag diff-fp"
-                                                        } else if lower.contains("master") {
-                                                            "area-tag diff-nim"
-                                                        } else if lower.contains("veteran") {
-                                                            "area-tag diff-hm"
-                                                        } else if lower.contains("story") {
-                                                            "area-tag diff-sm"
-                                                        } else {
-                                                            "area-tag"
+                                                            Some("arena" | "warzone") => "area-tag diff-pvp",
+                                                            Some("fp") => "area-tag diff-fp",
+                                                            Some("nim") => "area-tag diff-nim",
+                                                            Some("hm") => "area-tag diff-hm",
+                                                            Some("sm") => "area-tag diff-sm",
+                                                            _ => "area-tag",
                                                         }
                                                     }
 

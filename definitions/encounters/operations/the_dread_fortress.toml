@@ -1555,10 +1555,6 @@ decrement = false
 type = "entity_death"
 selector = ["Droids"]
 
-# Burn challenge window, matching Parsely: from the first landed hit on Brontes
-# once Fingers or the burn transition starts (the Burn phase's own condition) (the barrier drop is only logged by players
-# engaged with her; the first landed hit is in every log). Damage counts on
-# every target, as Parsely does.
 [[boss.counter]]
 id = "brontes_burn_armed"
 name = "Burn Armed"
@@ -1571,9 +1567,14 @@ set_value = 1
 [[boss.counter]]
 id = "brontes_burn_hit"
 name = "Burn Hit Landed"
-increment_on = { type = "damage_taken", target = { selector = [
-  "Dread Master Brontes"
-  ] }, mitigation = ["hit"] }
+increment_on = { type = "any_of", conditions = [
+  { type = "effect_removed", effects = [
+    3301507000697147,
+  ] },
+  { type = "damage_taken", target = { selector = [
+    "Dread Master Brontes"
+    ] }, mitigation = ["hit"] },
+] }
 reset_on = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "fingers" },
   { type = "phase_entered", phase_id = "brontes_burn_transition" },

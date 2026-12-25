@@ -39,9 +39,3 @@ Each of these caused real bugs found in the November 2026 audit.
    not fit" into "cannot be reached". Use `overflow: auto`.
 6. **Sizes in `rem`/`em`, never `px` or `vh`/`vw` for text.** `max-height` in bare `vh` ignores
    whatever sits above the element: use `min()` or let the container decide.
-
-## Not yet verified
-
-On Windows at 150% scaling (1280 × 720 logical screen): that the app opens fully on screen on
-first run and with a window size saved on a larger monitor (`fit_to_monitor` in
-`app/src-tauri/src/lib.rs`), and that the window cannot be dragged below 960 × 600.
