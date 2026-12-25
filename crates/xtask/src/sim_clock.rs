@@ -5,12 +5,12 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use chrono::NaiveDateTime;
+use baras_engine::GameTime;
 
 /// 0 = the real clock
 static MONOTONIC_NS: AtomicU64 = AtomicU64::new(0);
 static REALTIME_NS: AtomicU64 = AtomicU64::new(0);
-static STARTED: OnceLock<(u64, NaiveDateTime)> = OnceLock::new();
+static STARTED: OnceLock<(u64, GameTime)> = OnceLock::new();
 
 /// The kernel ends waits by its own monotonic clock: one that ran behind it would end every wait at once
 #[cfg(target_os = "linux")]
@@ -49,7 +49,7 @@ pub unsafe extern "C" fn clock_gettime(clock: libc::clockid_t, out: *mut libc::t
 
 /// Both clocks stand at `at` until `set`. The local zone must be UTC, so that `Local::now()` is the game's time.
 #[cfg(target_os = "linux")]
-pub fn start(at: NaiveDateTime) -> Result<(), String> {
+pub fn start(at: GameTime) -> Result<(), String> {
     use std::time::{Duration, Instant};
 
     let mut real = libc::timespec { tv_sec: 0, tv_nsec: 0 };
@@ -66,24 +66,24 @@ pub fn start(at: NaiveDateTime) -> Result<(), String> {
     MONOTONIC_NS.fetch_add(1_000_000, Ordering::SeqCst);
     let moved = Instant::now() - before;
     MONOTONIC_NS.fetch_sub(1_000_000, Ordering::SeqCst);
-    if moved != Duration::from_millis(1) || chrono::Local::now().naive_local() != at {
+    if moved != Duration::from_millis(1) || chrono::Local::now().naive_local() != at.naive() {
         return Err("the simulated clock does not reach std or chrono in this build".into());
     }
     Ok(())
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn start(_: NaiveDateTime) -> Result<(), String> {
+pub fn start(_: GameTime) -> Result<(), String> {
     Err("time can only be simulated on Linux".into())
 }
 
 /// Never moves back
-pub fn set(at: NaiveDateTime) {
+pub fn set(at: GameTime) {
     let Some((base, started)) = STARTED.get() else {
         return;
     };
     let since = (at - *started).num_nanoseconds().unwrap_or(0).max(0) as u64;
     MONOTONIC_NS.fetch_max(base + since, Ordering::SeqCst);
-    let realtime = at.and_utc().timestamp_nanos_opt().unwrap_or(0).max(0) as u64;
+    let realtime = at.naive().and_utc().timestamp_nanos_opt().unwrap_or(0).max(0) as u64;
     REALTIME_NS.fetch_max(realtime, Ordering::SeqCst);
 }

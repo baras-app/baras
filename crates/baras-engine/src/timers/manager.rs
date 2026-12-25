@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::cue::{CueQueue, CueSource, FiredAlert};
 use crate::dsl::LoadedBoss;
@@ -283,7 +283,7 @@ impl TimerManager {
         &self,
         kind: TriggerKind,
         encounter: &crate::fight::Fight,
-        now: NaiveDateTime,
+        now: GameTime,
         matches: impl Fn(&TimerTrigger) -> bool,
     ) -> Vec<Arc<LoadedTimer>> {
         self.definitions_for_kind(kind)
@@ -299,7 +299,7 @@ impl TimerManager {
 
     /// `known` is the time of the last log line: what the boss model knows. Shown bars hold and end on it, never on
     /// `now`, which runs ahead of lines the game writes late (replay and live agree)
-    pub fn tick_at(&mut self, now: NaiveDateTime, known: NaiveDateTime, encounter: &crate::fight::Fight) {
+    pub fn tick_at(&mut self, now: GameTime, known: GameTime, encounter: &crate::fight::Fight) {
         self.signal_events.clear();
         self.batch_events.clear();
         // No signal of this fight yet: its first one clears whatever would start here
@@ -322,7 +322,7 @@ impl TimerManager {
     }
 
     /// When the next fixed timer runs out. Dynamic ones end with their shown bar and nothing depends on them
-    pub(crate) fn next_end(&self) -> Option<NaiveDateTime> {
+    pub(crate) fn next_end(&self) -> Option<GameTime> {
         self.run
             .active_timers
             .values()
@@ -332,7 +332,7 @@ impl TimerManager {
     }
 
     /// A moment between two lines or ticks: what ends or starts at `at` carries that time
-    pub(crate) fn run_out(&mut self, at: NaiveDateTime, now: NaiveDateTime, encounter: &crate::fight::Fight) {
+    pub(crate) fn run_out(&mut self, at: GameTime, now: GameTime, encounter: &crate::fight::Fight) {
         self.signal_events.clear();
         self.batch_events.clear();
         if self.run.fight_id.is_none() {
@@ -349,7 +349,7 @@ impl TimerManager {
     }
 
     /// For `Fight.timer_remaining` conditions. Per-target timers report their max remaining instance.
-    pub fn timer_remaining_snapshot_at(&self, now: NaiveDateTime) -> hashbrown::HashMap<String, f32> {
+    pub fn timer_remaining_snapshot_at(&self, now: GameTime) -> hashbrown::HashMap<String, f32> {
         let mut snapshot = hashbrown::HashMap::new();
         for timer in self.run.active_timers.values().filter(|t| !t.is_dropped()) {
             let remaining = timer.remaining_secs(now);
@@ -374,7 +374,7 @@ impl TimerManager {
         &self,
         def: &LoadedTimer,
         encounter: &crate::fight::Fight,
-        now: NaiveDateTime,
+        now: GameTime,
     ) -> bool {
         if !def.runs_in(encounter) || !self.preferences.is_enabled(def) {
             return false;
@@ -391,10 +391,10 @@ impl TimerManager {
     pub(super) fn start_timer(
         &mut self,
         def: &Arc<LoadedTimer>,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         target_id: Option<i64>,
         trigger_context: Option<TriggerContext>,
-        now: NaiveDateTime,
+        now: GameTime,
     ) {
         let key = TimerKey::new(&def.id, target_id);
         if let Some(lockout) = def.retrigger_lockout_secs {
@@ -499,8 +499,8 @@ impl TimerManager {
     fn start_timers_on_start(
         &mut self,
         from: usize,
-        at: NaiveDateTime,
-        now: NaiveDateTime,
+        at: GameTime,
+        now: GameTime,
         encounter: &crate::fight::Fight,
     ) -> usize {
         let mut i = from;
@@ -523,7 +523,7 @@ impl TimerManager {
 
     /// Timers that start on another starting, then those that start or cancel on one being canceled, and what those
     /// start
-    fn follow_chains(&mut self, at: NaiveDateTime, now: NaiveDateTime, encounter: &crate::fight::Fight) {
+    fn follow_chains(&mut self, at: GameTime, now: GameTime, encounter: &crate::fight::Fight) {
         let started_done = self.start_timers_on_start(0, at, now, encounter);
         for timer_id in self.signal_events.canceled.clone() {
             self.start_timers_on_cancel(&timer_id, at, now, encounter);
@@ -535,11 +535,11 @@ impl TimerManager {
     pub(super) fn start_event_timer(
         &mut self,
         def: &Arc<LoadedTimer>,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         source_id: i64,
         target_id: i64,
         mut ctx: Option<TriggerContext>,
-        now: NaiveDateTime,
+        now: GameTime,
     ) {
         let instance_id = if def.per_source {
             if let Some(ctx) = &mut ctx {
@@ -561,7 +561,7 @@ impl TimerManager {
         same_name.take_while(|(_, other)| *other != id).count() + 1
     }
 
-    pub(super) fn cancel_caster_timers(&mut self, caster_id: i64, now: NaiveDateTime) {
+    pub(super) fn cancel_caster_timers(&mut self, caster_id: i64, now: GameTime) {
         let keys: Vec<_> = self
             .run
             .active_timers
@@ -579,7 +579,7 @@ impl TimerManager {
 
     /// A canceled bar stays dimmed with an X for one GCD (silent, blocks nothing), then leaves. Bars with
     /// `show_cancelled` off go at once; one already showing its X is not canceled again
-    pub(super) fn cancel_active(&mut self, key: TimerKey, now: NaiveDateTime) {
+    pub(super) fn cancel_active(&mut self, key: TimerKey, now: GameTime) {
         let show_x = self.display.show_cancelled;
         match self.run.active_timers.get_mut(&key) {
             None => return,
@@ -592,7 +592,7 @@ impl TimerManager {
         self.signal_events.canceled.push(key.definition_id);
     }
 
-    pub(super) fn cancel_timers_matching<F>(&mut self, now: NaiveDateTime, trigger_matches: F)
+    pub(super) fn cancel_timers_matching<F>(&mut self, now: GameTime, trigger_matches: F)
     where
         F: Fn(&TimerTrigger) -> bool,
     {
@@ -617,13 +617,7 @@ impl TimerManager {
         }
     }
 
-    fn process_expirations(
-        &mut self,
-        at: NaiveDateTime,
-        now: NaiveDateTime,
-        known: NaiveDateTime,
-        encounter: &crate::fight::Fight,
-    ) {
+    fn process_expirations(&mut self, at: GameTime, now: GameTime, known: GameTime, encounter: &crate::fight::Fight) {
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.run.active_timers.retain(|_, t| !t.drop_done(now));
         for timer in self.run.active_timers.values_mut().filter(|t| !t.is_dropped()) {
@@ -637,7 +631,7 @@ impl TimerManager {
 
     /// Fixed timers that ended by `at`, which is also when they repeat and what they start begins. Dynamic ones end by
     /// `now`, what the player sees
-    fn expire(&mut self, at: NaiveDateTime, now: NaiveDateTime, with_dynamic: bool, encounter: &crate::fight::Fight) {
+    fn expire(&mut self, at: GameTime, now: GameTime, with_dynamic: bool, encounter: &crate::fight::Fight) {
         self.signal_events.expired.clear();
         let expired_keys: Vec<_> = self
             .run
@@ -724,8 +718,8 @@ impl TimerManager {
     pub(crate) fn start_timers_on_cancel(
         &mut self,
         canceled_timer_id: &str,
-        at: NaiveDateTime,
-        now: NaiveDateTime,
+        at: GameTime,
+        now: GameTime,
         encounter: &crate::fight::Fight,
     ) {
         let keys_to_start: Vec<_> = self.active_definitions(TriggerKind::TimerCanceled, encounter, at, |t| {
@@ -742,8 +736,8 @@ impl TimerManager {
         &mut self,
         signals: &[Signal],
         encounter: &crate::fight::Fight,
-        now: NaiveDateTime,
-        known: NaiveDateTime,
+        now: GameTime,
+        known: GameTime,
     ) {
         self.batch_events.clear();
         for signal in signals {
@@ -757,8 +751,8 @@ impl TimerManager {
         &mut self,
         signal: &Signal,
         encounter: &crate::fight::Fight,
-        now: NaiveDateTime,
-        known: NaiveDateTime,
+        now: GameTime,
+        known: GameTime,
     ) {
         self.cast_unmodelled = match signal {
             Signal::AbilityActivated { source, .. } => {

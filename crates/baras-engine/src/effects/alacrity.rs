@@ -1,7 +1,7 @@
 //! Known alacrity buffs (`assets/game-data/alacrity_abilities.csv`) on the local player add to the
 //! baseline for new entries only; existing entries are not recomputed.
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use hashbrown::HashMap;
 
 use crate::game_data::{ALACRITY_BUFFS, AlacrityBuff};
@@ -11,7 +11,7 @@ struct ActiveAlacrityBuff {
     buff: &'static AlacrityBuff,
     stacks: u8,
     /// Apply time, or last ModifyCharges for stacking buffs; for the timeout when a remove is missed.
-    last_update: NaiveDateTime,
+    last_update: GameTime,
 }
 
 #[derive(Debug, Default)]
@@ -20,7 +20,7 @@ pub(crate) struct AlacrityBuffTracker {
 }
 
 impl AlacrityBuffTracker {
-    pub fn on_applied(&mut self, effect_id: i64, charges: Option<u8>, timestamp: NaiveDateTime) {
+    pub fn on_applied(&mut self, effect_id: i64, charges: Option<u8>, timestamp: GameTime) {
         if let Some(buff) = ALACRITY_BUFFS.get(&effect_id) {
             self.active.insert(
                 effect_id,
@@ -33,7 +33,7 @@ impl AlacrityBuffTracker {
         }
     }
 
-    pub fn on_charges_changed(&mut self, effect_id: i64, charges: u8, timestamp: NaiveDateTime) {
+    pub fn on_charges_changed(&mut self, effect_id: i64, charges: u8, timestamp: GameTime) {
         if let Some(entry) = self.active.get_mut(&effect_id) {
             entry.stacks = charges;
             entry.last_update = timestamp;
@@ -58,12 +58,12 @@ impl AlacrityBuffTracker {
         self.active.clear();
     }
 
-    pub(crate) fn prune_expired(&mut self, now: NaiveDateTime) {
+    pub(crate) fn prune_expired(&mut self, now: GameTime) {
         self.active.retain(|_, e| !Self::is_expired(e, now));
     }
 
     /// Percent (20.0 for +20%). Expired entries are skipped, not removed (`prune_expired` cleans up).
-    pub(crate) fn bonus_percent(&self, now: NaiveDateTime) -> f32 {
+    pub(crate) fn bonus_percent(&self, now: GameTime) -> f32 {
         self.active
             .values()
             .filter(|e| !Self::is_expired(e, now))
@@ -74,8 +74,8 @@ impl AlacrityBuffTracker {
             .sum()
     }
 
-    fn is_expired(entry: &ActiveAlacrityBuff, now: NaiveDateTime) -> bool {
-        let elapsed_secs = now.signed_duration_since(entry.last_update).num_milliseconds() as f32 / 1000.0;
+    fn is_expired(entry: &ActiveAlacrityBuff, now: GameTime) -> bool {
+        let elapsed_secs = (now - entry.last_update).num_milliseconds() as f32 / 1000.0;
         elapsed_secs > entry.buff.duration_secs
     }
 }
@@ -88,11 +88,8 @@ mod tests {
     const POLARITY_SHIFT: i64 = 961325349994496; // 0.2, non-stack, 20s
     const FOCAL_POINT: i64 = 3428431874228224; // 0.01/stack, 15s
 
-    fn ts() -> NaiveDateTime {
-        chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-            .unwrap()
-            .and_hms_opt(12, 0, 0)
-            .unwrap()
+    fn ts() -> GameTime {
+        GameTime::from_iso("2026-01-01T12:00:00").unwrap()
     }
 
     fn assert_close(actual: f32, expected: f32) {

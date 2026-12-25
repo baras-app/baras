@@ -203,7 +203,7 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
         }
     };
     for log in view.logs.folder.logs().iter().rev() {
-        let date = log.started_at.date();
+        let date = log.started_at.naive().date();
         let age = today.signed_duration_since(date).num_days();
         if let Some(action) = rule_for(rules, age, log.size) {
             // Read before it grew, it can have been anywhere since: unknown

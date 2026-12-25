@@ -1,10 +1,11 @@
 use super::*;
 use crate::game_data::{defense_type, effect_id, effect_type_id};
+use crate::game_time::GameTime;
 use crate::log::LogDate;
 use crate::name::Name;
 use baras_types::Position;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
-use chrono::{Days, NaiveDateTime, NaiveTime};
+use chrono::{Days, NaiveTime};
 use memchr::{memchr, memmem};
 use memchr::{memchr_iter, memchr2_iter};
 use std::path::Path;
@@ -77,7 +78,7 @@ pub struct LogParser {
     date: LogDate,
     /// The log's first line, dated. The midnight reference (a line earlier than it is next day), not the filename time:
     /// the game stamps the first lines before creating the file.
-    anchor: OnceLock<NaiveDateTime>,
+    anchor: OnceLock<GameTime>,
     hidden_names: Option<HiddenNames>,
 }
 
@@ -92,7 +93,7 @@ impl LogParser {
     }
 
     /// For parsing out of order or from the middle: `LogDate::started_at` finds the time.
-    pub fn resumed(first_line_at: NaiveDateTime) -> Self {
+    pub fn resumed(first_line_at: GameTime) -> Self {
         Self {
             date: LogDate::Started(first_line_at),
             anchor: OnceLock::from(first_line_at),
@@ -198,14 +199,14 @@ impl LogParser {
         Some(event)
     }
 
-    fn parse_timestamp(&self, segment: &str) -> Option<NaiveDateTime> {
+    fn parse_timestamp(&self, segment: &str) -> Option<GameTime> {
         let time = parse_time(segment.as_bytes())?;
-        let anchor = *self.anchor.get_or_init(|| self.date.first_line_at(time));
+        let anchor = self.anchor.get_or_init(|| self.date.first_line_at(time)).naive();
         let date = anchor.date().and_time(time);
         if time < anchor.time() {
-            date.checked_add_days(Days::new(1))
+            date.checked_add_days(Days::new(1)).map(GameTime::from_log)
         } else {
-            Some(date)
+            Some(GameTime::from_log(date))
         }
     }
 

@@ -4,6 +4,7 @@ use std::str::FromStr;
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 
 use super::{LogError, lines, map};
+use crate::game_time::GameTime;
 use crate::log::line_time;
 
 /// A first line this far from the time in the file name is across midnight from it (the name's clock has been seen an
@@ -17,7 +18,7 @@ const STAMP_LEN: usize = 19;
 /// When a log was started. Its lines carry the time of day only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogDate {
-    Started(NaiveDateTime),
+    Started(GameTime),
     /// The first line gives the time
     Day(NaiveDate),
 }
@@ -40,14 +41,15 @@ impl LogDate {
     }
 
     /// When the log's first line was written; None when no line has a time
-    pub fn started_at(self, log: &[u8]) -> Option<NaiveDateTime> {
+    pub fn started_at(self, log: &[u8]) -> Option<GameTime> {
         lines(log).find_map(line_time).map(|first| self.first_line_at(first))
     }
 
-    pub(crate) fn first_line_at(self, first: NaiveTime) -> NaiveDateTime {
+    pub(crate) fn first_line_at(self, first: NaiveTime) -> GameTime {
         let day = match self {
             Self::Day(day) => day,
             Self::Started(started) => {
+                let started = started.naive();
                 let day = started.date();
                 let lead = first.signed_duration_since(started.time()).num_hours();
                 if lead >= OTHER_DAY_LEAD_HOURS {
@@ -59,12 +61,12 @@ impl LogDate {
                 }
             }
         };
-        day.and_time(first)
+        GameTime::from_log(day.and_time(first))
     }
 }
 
 /// When the log was started, by `LogDate::find`. Only a day without a time reads the file.
-pub fn log_started_at(path: &Path, given: Option<LogDate>) -> Result<NaiveDateTime, LogError> {
+pub fn log_started_at(path: &Path, given: Option<LogDate>) -> Result<GameTime, LogError> {
     let name = path.file_name().map(|name| name.to_string_lossy());
     match LogDate::find(given, name.as_deref())? {
         LogDate::Started(at) => Ok(at),
@@ -74,8 +76,8 @@ pub fn log_started_at(path: &Path, given: Option<LogDate>) -> Result<NaiveDateTi
     }
 }
 
-impl From<NaiveDateTime> for LogDate {
-    fn from(started: NaiveDateTime) -> Self {
+impl From<GameTime> for LogDate {
+    fn from(started: GameTime) -> Self {
         Self::Started(started)
     }
 }
@@ -102,34 +104,34 @@ impl FromStr for LogDate {
         ]
         .iter()
         .find_map(|format| NaiveDateTime::parse_from_str(s, format).ok())
-        .map(Self::Started)
+        .map(|at| Self::Started(GameTime::from_log(at)))
         .ok_or_else(|| LogError::BadDate(s.to_owned()))
     }
 }
 
 /// The date in a name exactly as the game writes it
-pub fn from_game_name(name: &str) -> Option<NaiveDateTime> {
+pub fn from_game_name(name: &str) -> Option<GameTime> {
     let text = name.strip_suffix(".txt").unwrap_or(name).strip_prefix(GAME_PREFIX)?;
     let (at, rest) = stamp(text)?;
     (rest.is_empty() && text.len() > STAMP_LEN).then_some(at)
 }
 
 /// `2026-12-24_20_13_05` with an optional `_123456`, and what follows it
-fn stamp(text: &str) -> Option<(NaiveDateTime, &str)> {
+fn stamp(text: &str) -> Option<(GameTime, &str)> {
     let at = NaiveDateTime::parse_from_str(text.get(..STAMP_LEN)?, "%Y-%m-%d_%H_%M_%S").ok()?;
     let rest = &text[STAMP_LEN..];
     let digits = rest
         .strip_prefix('_')
         .map_or(0, |fraction| fraction.bytes().take_while(u8::is_ascii_digit).count());
     if digits == 0 {
-        return Some((at, rest));
+        return Some((GameTime::from_log(at), rest));
     }
     let nanos = rest[1..=digits]
         .bytes()
         .chain(std::iter::repeat(b'0'))
         .take(9)
         .fold(0, |nanos, b| nanos * 10 + u32::from(b - b'0'));
-    Some((at.with_nanosecond(nanos)?, &rest[digits + 1..]))
+    Some((GameTime::from_log(at.with_nanosecond(nanos)?), &rest[digits + 1..]))
 }
 
 #[cfg(test)]

@@ -1,13 +1,13 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::{LogDate, from_game_name};
 
 /// Only for a name exactly as the game writes it: a copy keeps the date of its original, but nothing is added to it, and
 /// it is the player's own
-pub fn game_log_started(path: &Path) -> Option<NaiveDateTime> {
+pub fn game_log_started(path: &Path) -> Option<GameTime> {
     let name = path.file_name()?.to_str()?;
     from_game_name(name).filter(|_| name.ends_with(".txt"))
 }
@@ -40,7 +40,7 @@ pub(crate) struct NewestLog {
 
 /// The game's newest log started after `after`. The game creates a log before it has a line for it: one that is still
 /// empty is left out.
-pub(crate) fn newest_log(dir: &Path, after: Option<NaiveDateTime>) -> io::Result<Option<NewestLog>> {
+pub(crate) fn newest_log(dir: &Path, after: Option<GameTime>) -> io::Result<Option<NewestLog>> {
     let mut logs = Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let path = entry?.path();

@@ -1,3 +1,4 @@
+use crate::game_time::GameTime;
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::Read;
@@ -39,7 +40,7 @@ fn collect_signals_from_fixture_ext(
 }
 
 fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<Signal> {
-    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
     let mut cache = Session::default();
 
     if !bosses.is_empty() {
@@ -108,7 +109,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     const LOCAL_ID: i64 = 1002;
     const REMOTE_ID: i64 = 1001;
 
-    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
     let mut cache = Session::default();
 
     let enter = "[19:54:00.824] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [Event {836045448945472}: EnterCombat {836045448945489}]";
@@ -375,10 +376,7 @@ fn test_counter_phase_entered_trigger() {
     use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
     use crate::name::Name;
 
-    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(12, 0, 0)
-        .unwrap();
+    let ts = GameTime::from_iso("2026-01-01T12:00:00").unwrap();
 
     const ADD_NPC_CLASS_ID: i64 = 999001;
     const ADD_NPC_LOG_ID: i64 = 888001;
@@ -611,10 +609,7 @@ fn test_phase_cascade_in_single_event() {
     use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
     use crate::name::Name;
 
-    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(12, 0, 0)
-        .unwrap();
+    let ts = GameTime::from_iso("2026-01-01T12:00:00").unwrap();
 
     const ADD_NPC_CLASS_ID: i64 = 999001;
     const ADD_NPC_LOG_ID: i64 = 888001;
@@ -843,10 +838,7 @@ fn test_counter_reaches_enables_phase() {
     use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
     use crate::name::Name;
 
-    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(12, 0, 0)
-        .unwrap();
+    let ts = GameTime::from_iso("2026-01-01T12:00:00").unwrap();
 
     const ADD_NPC_CLASS_ID: i64 = 999001;
 
@@ -1049,10 +1041,7 @@ fn test_phase_ended_counter_no_double_increment() {
     use crate::log::{Ability, CombatEvent, Details, Effect, Entity, EntityKind};
     use crate::name::Name;
 
-    let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(12, 0, 0)
-        .unwrap();
+    let ts = GameTime::from_iso("2026-01-01T12:00:00").unwrap();
 
     // Mimics the fs_shield → fs_tanks cycle from Explosive Conflict
 
@@ -1265,7 +1254,7 @@ fn test_phase_ended_counter_no_double_increment() {
 #[test]
 fn test_damage_signal_emitted_for_empty_source() {
     let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
-    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
     let mut cache = Session::default();
 
     let event = parser.parse_line(1, line).expect("line should parse");
@@ -1332,7 +1321,7 @@ start_trigger = { type = "effect_removed", effects = [4126462844076032] }
         .filter_map(|s| match s {
             Signal::PhaseChanged {
                 new_phase, timestamp, ..
-            } => Some((new_phase.clone(), timestamp.time())),
+            } => Some((new_phase.clone(), timestamp.naive().time())),
             _ => None,
         })
         .collect();
@@ -1390,7 +1379,7 @@ fn combat_ended_seconds(signals: &[Signal]) -> Vec<u32> {
     signals
         .iter()
         .filter_map(|s| match s {
-            Signal::CombatEnded { timestamp, .. } => Some(timestamp.second()),
+            Signal::CombatEnded { timestamp, .. } => Some(timestamp.naive().second()),
             _ => None,
         })
         .collect()
@@ -1422,7 +1411,7 @@ fn test_battle_rez_with_stale_target_and_two_dead_players_is_unattributed() {
 fn item_rating_stays_with_its_pull() {
     const ALPHA: i64 = 1002;
     const BRAVO: i64 = 1001;
-    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
     let mut cache = Session::default();
 
     let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";

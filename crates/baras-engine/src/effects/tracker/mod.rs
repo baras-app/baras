@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::cue::{Cue, CueQueue, CueSource, FiredAlert};
 use crate::dsl::seconds;
@@ -55,10 +55,10 @@ pub struct EffectTracker {
     active_effects: HashMap<EffectKey, ActiveEffect>,
 
     /// When a log already on disk was opened; effects that ended by then drop without an end alert
-    opened_at: Option<NaiveDateTime>,
+    opened_at: Option<GameTime>,
 
     /// Opened after its session timed out: no-duration effects last seen by then drop with it
-    session_ended_at: Option<NaiveDateTime>,
+    session_ended_at: Option<GameTime>,
 
     pub(super) local_player_id: Option<i64>,
 
@@ -143,15 +143,15 @@ impl EffectTracker {
     pub(crate) fn set_latency(&mut self, latency_ms: i16) {
         self.latency_ms = latency_ms;
     }
-    pub(crate) fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
+    pub(crate) fn set_opened_at(&mut self, last_line: GameTime, age: chrono::Duration) {
         let now = last_line + age;
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
     }
-    fn total_alacrity(&self, at: NaiveDateTime) -> f32 {
+    fn total_alacrity(&self, at: GameTime) -> f32 {
         self.alacrity_percent + self.alacrity_buffs.bonus_percent(at)
     }
-    fn effective_icd(&self, modifier: &baras_types::EffectModifier, at: NaiveDateTime) -> Option<f32> {
+    fn effective_icd(&self, modifier: &baras_types::EffectModifier, at: GameTime) -> Option<f32> {
         let icd = modifier.icd_secs?;
         let alacrity = if modifier.icd_affected_by_alacrity {
             self.total_alacrity(at)
@@ -166,7 +166,7 @@ impl EffectTracker {
     }
     /// (base_duration / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the triggering event's log
     /// time; temporary alacrity buffs are evaluated against it, never `now`.
-    fn effective_duration(&self, def: &EffectDefinition, at: NaiveDateTime) -> Option<Duration> {
+    fn effective_duration(&self, def: &EffectDefinition, at: GameTime) -> Option<Duration> {
         def.duration_secs.map(|base_secs| {
             let total_alacrity = self.total_alacrity(at);
             let adjusted = if def.is_affected_by_alacrity && total_alacrity > 0.0 {

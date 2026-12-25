@@ -1,9 +1,8 @@
 //! A timer as the player sees it: all a UI needs to draw one
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::{ActiveTimer, TimerDisplayTarget, TimerManager};
-use crate::game_time::GameTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {
@@ -84,11 +83,9 @@ impl TimerBar {
 }
 
 impl ActiveTimer {
-    fn bar(&self, now: NaiveDateTime) -> TimerBar {
+    fn bar(&self, now: GameTime) -> TimerBar {
         let state = match self.dropped_at {
-            Some(at) => BarState::Canceled {
-                at: GameTime::from_log(at),
-            },
+            Some(at) => BarState::Canceled { at },
             None if self.is_held(now) => BarState::Held,
             None => BarState::Running,
         };
@@ -103,8 +100,8 @@ impl ActiveTimer {
             target_name: self.trigger_context.and_then(|c| named(c.target_name)),
             color: self.look.color,
             icon_ability_id: self.look.icon_ability_id,
-            started_at: GameTime::from_log(self.started_at),
-            ends_at: GameTime::from_log(self.shown_end()),
+            started_at: self.started_at,
+            ends_at: self.shown_end(),
             state,
             display_targets: self
                 .look
@@ -131,7 +128,7 @@ impl TimerManager {
             .active_timers
             .values()
             .filter(|timer| !timer.role_hidden)
-            .map(|timer| timer.bar(now.naive()))
+            .map(|timer| timer.bar(now))
             .filter(|bar| bar.state != BarState::Running || bar.remaining(now) > 0.0)
             .collect()
     }

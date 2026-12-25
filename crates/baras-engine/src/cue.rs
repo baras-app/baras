@@ -2,8 +2,6 @@
 //! what it has already said. Timers, priority blocks, effects and the editor
 //! preview all count down and sound by the rules here.
 
-use chrono::NaiveDateTime;
-
 use super::GameTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +52,7 @@ pub(crate) struct FiredAlert {
     pub name: String,
     pub text: String,
     pub color: Option<[u8; 4]>,
-    pub timestamp: NaiveDateTime,
+    pub timestamp: GameTime,
     pub alert_text_enabled: bool,
     pub audio_enabled: bool,
     pub audio_file: Option<String>,
@@ -86,7 +84,7 @@ impl CueQueue {
         let cue = |kind| Cue {
             source,
             id: alert.id.clone(),
-            time: GameTime::from_log(alert.timestamp),
+            time: alert.timestamp,
             kind,
             speech: speech.clone(),
         };
@@ -115,11 +113,11 @@ impl CueQueue {
         }
     }
 
-    pub fn count(&mut self, id: String, seconds: u8, voice: String, time: NaiveDateTime) {
+    pub fn count(&mut self, id: String, seconds: u8, voice: String, time: GameTime) {
         self.cues.push(Cue {
             source: self.source,
             id,
-            time: GameTime::from_log(time),
+            time,
             kind: CueKind::Countdown { seconds, voice },
             speech: seconds.to_string(),
         });

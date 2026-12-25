@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::{Fight, FightState};
 use crate::game_data::{BATTLE_REZ_ABILITY_IDS, SCRIPTED_REVIVE_EFFECT_IDS, effect_id, effect_type_id};
@@ -66,7 +66,7 @@ fn battle_rez_implies_local(enc: &Fight, caster_id: i64, local_id: i64) -> bool 
 }
 
 /// A pending battle rez landed (combat continues), otherwise a medcenter/probe revive out of combat.
-pub fn local_player_revived(enc: &mut Fight, timestamp: NaiveDateTime) {
+pub fn local_player_revived(enc: &mut Fight, timestamp: GameTime) {
     if !enc.revives.battle_rez_casters.is_empty() {
         enc.revives.battle_rez_casters.clear();
         tracing::debug!(fight = enc.id, at = %timestamp, "Battle rez landed on the local player");

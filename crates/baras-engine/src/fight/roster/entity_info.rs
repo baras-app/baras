@@ -1,11 +1,11 @@
+use crate::game_time::GameTime;
 use crate::log::EntityKind;
 use crate::name::Name;
-use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::PlayerGear;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PlayerInfo {
     pub name: Name,
     pub id: i64,
@@ -19,44 +19,19 @@ pub struct PlayerInfo {
     /// Disciplines still consistent with the abilities seen (see `narrow_disciplines`); 0 = nothing seen yet.
     pub discipline_candidates: u64,
     pub is_dead: bool,
-    pub death_time: Option<NaiveDateTime>,
+    pub death_time: Option<GameTime>,
     pub received_revive_immunity: bool,
     pub current_target_id: i64,
     /// Target fallback when TargetSet events don't cover them (enemy players in PvP)
     pub last_offensive_target_id: i64,
     /// Stable slot ordering
-    pub first_seen_at: Option<NaiveDateTime>,
+    pub first_seen_at: Option<GameTime>,
     /// For filtering stale players
-    pub last_seen_at: Option<NaiveDateTime>,
+    pub last_seen_at: Option<GameTime>,
     pub current_hp: i32,
     pub max_hp: i32,
     /// Session-wide; pulls keep their own in `Fight::gear`
     pub gear: PlayerGear,
-}
-
-impl Default for PlayerInfo {
-    fn default() -> Self {
-        PlayerInfo {
-            name: Name::default(),
-            id: 0,
-            class_id: 0,
-            class_name: String::new(),
-            discipline_id: 0,
-            discipline_name: String::new(),
-            discipline_inferred: false,
-            discipline_candidates: 0,
-            is_dead: false,
-            death_time: None,
-            received_revive_immunity: false,
-            current_target_id: 0,
-            last_offensive_target_id: 0,
-            first_seen_at: None,
-            last_seen_at: None,
-            current_hp: 0,
-            max_hp: 0,
-            gear: PlayerGear::default(),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -67,9 +42,9 @@ pub struct NpcInfo {
     pub npc_id: i64,
     pub is_dead: bool,
     pub is_boss: bool,
-    pub first_seen_at: Option<NaiveDateTime>,
-    pub last_seen_at: Option<NaiveDateTime>,
-    pub death_time: Option<NaiveDateTime>,
+    pub first_seen_at: Option<GameTime>,
+    pub last_seen_at: Option<GameTime>,
+    pub death_time: Option<GameTime>,
     pub current_hp: i32,
     pub max_hp: i32,
     /// And the combat second it happened (pull progress for the History tab)

@@ -3,6 +3,7 @@
 //! first position). Unlike the Replay tab, a page only contains positions where its image draws
 //! something: rectangles overlap into blank corners. `just bake-boss-maps` unions these over many logs.
 
+use baras_engine::GameTime;
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::Read;
@@ -72,7 +73,7 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)
         .map(|(_, dt)| dt)
-        .unwrap_or_else(|| chrono::Local::now().naive_local());
+        .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()));
     let parser = LogParser::new(session_date);
 
     let encounters = Encounters::folder(root.join("encounters"))?.scope(TimerScope::ForPhases);

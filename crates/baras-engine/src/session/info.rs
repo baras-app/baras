@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10,7 +10,7 @@ pub struct AreaInfo {
     /// Server code from the log, e.g. `he3000` (see `game_data::server_name`)
     #[serde(default)]
     pub server: String,
-    pub entered_at: Option<NaiveDateTime>,
+    pub entered_at: Option<GameTime>,
     /// For per-encounter Parsely uploads
     pub entered_at_line: Option<u64>,
 }

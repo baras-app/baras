@@ -77,7 +77,7 @@ impl<'a> EffectView<'a> {
         };
         let ready =
             chrono::Duration::milliseconds((seconds::bounded(effect.cooldown_ready_secs) * 1000.0).round() as i64);
-        let ends_at = effect.expires_at.map(|at| GameTime::from_log(at - ready));
+        let ends_at = effect.expires_at.map(|at| at - ready);
         Self {
             id: &effect.definition_id,
             game_id: effect.game_effect_id,
@@ -99,13 +99,13 @@ impl<'a> EffectView<'a> {
             } else {
                 EffectState::Active
             },
-            started_at: GameTime::from_log(effect.applied_at),
+            started_at: effect.applied_at,
             ends_at,
-            ready_until: effect.expires_at.map(GameTime::from_log),
+            ready_until: effect.expires_at,
             total_secs: effect
                 .duration
                 .map(|d| (d.as_secs_f32() - effect.cooldown_ready_secs).max(0.0)),
-            max_ends_at: effect.max_expires_at.map(GameTime::from_log),
+            max_ends_at: effect.max_expires_at,
             display_targets: &effect.display_targets,
             show_at_secs: effect.show_at_secs,
             show_icon: effect.show_icon,

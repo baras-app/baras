@@ -101,7 +101,7 @@ mod tests {
         }];
         let event = |position| CombatEvent {
             line_number: 1,
-            timestamp: chrono::NaiveDateTime::default(),
+            timestamp: Default::default(),
             source: Entity {
                 position,
                 ..Default::default()

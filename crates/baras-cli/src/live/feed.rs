@@ -42,10 +42,9 @@ impl Feed {
 
     /// For lines read before anyone listened: who logs, where, and the disciplines known
     pub fn where_it_stands(&mut self, engine: &Engine, out: &mut Vec<LiveMessage>) {
-        let Some(now) = engine.now().filter(|_| self.sends(Part::Signals)) else {
+        let Some(timestamp) = engine.now().filter(|_| self.sends(Part::Signals)) else {
             return;
         };
-        let timestamp = now.naive();
         let mut known = Vec::new();
         if let Some(player) = engine.player().filter(|_| engine.player_confirmed()) {
             known.push(Signal::PlayerInitialized {

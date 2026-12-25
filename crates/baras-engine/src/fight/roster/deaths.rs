@@ -1,5 +1,5 @@
+use crate::game_time::GameTime;
 use baras_types::history::FightDeath;
-use chrono::NaiveDateTime;
 
 use crate::fight::{Fight, FightState};
 use crate::log::EntityKind;
@@ -36,7 +36,7 @@ pub(crate) fn set_entity_death(
     enc: &mut Fight,
     entity_id: i64,
     entity_type: &EntityKind,
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
     killer_id: i64,
 ) {
     match entity_type {
@@ -90,7 +90,7 @@ pub(crate) fn set_entity_death(
 }
 
 /// For a pull that ended before the line that showed it was over. A Death line late for the last hits stays.
-pub(crate) fn drop_deaths_after(enc: &mut Fight, end: NaiveDateTime) {
+pub(crate) fn drop_deaths_after(enc: &mut Fight, end: GameTime) {
     let last = enc.lifecycle.combat_secs_at(end) + DEATH_LINE_DELAY_SECS as f32;
     enc.roster.deaths.retain(|(_, secs, _)| *secs <= last);
 }

@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::{PvpFaction, metrics, roster};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
@@ -90,13 +90,7 @@ fn zoned_out(event: &CombatEvent, cache: &Session) -> bool {
 
 /// Warzones always report success (win/loss isn't derivable from the log); arena rounds fail when the friendly team
 /// was wiped.
-fn end_pvp_match(
-    cache: &mut Session,
-    signals: &mut Vec<Signal>,
-    exit_time: NaiveDateTime,
-    success: bool,
-    reason: &str,
-) {
+fn end_pvp_match(cache: &mut Session, signals: &mut Vec<Signal>, exit_time: GameTime, success: bool, reason: &str) {
     tracing::debug!(fight = cache.current_fight().id, at = %exit_time, reason, "PvP fight over");
     end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }

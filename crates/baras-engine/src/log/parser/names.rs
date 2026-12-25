@@ -170,10 +170,10 @@ mod tests {
 [20:00:03.000] [Sparky {3273941900591104}:5320000112163|(1.00,2.00,3.00,4.00)|(70/70)] [@Oru#689501114780828|(1.00,2.00,3.00,4.00)|(60/60)] [] [Event {836045448945472}: TargetSet {836045448953668}]
 ";
 
+    use crate::game_time::GameTime;
+
     fn entities(log: &str, hidden: Option<HiddenNames>) -> Vec<(EntityKind, String, i64)> {
-        let started = chrono::NaiveDate::from_ymd_opt(2026, 1, 26)
-            .and_then(|d| d.and_hms_opt(20, 0, 0))
-            .unwrap();
+        let started = GameTime::from_iso("2026-01-26T20:00:00").unwrap();
         let mut parser = LogParser::new(started);
         if let Some(hidden) = hidden {
             parser = parser.with_hidden_names(hidden);

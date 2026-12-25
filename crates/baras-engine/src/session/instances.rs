@@ -1,5 +1,5 @@
+use crate::game_time::GameTime;
 use baras_types::history::{AreaSeen, InstanceVisit, TimerStart};
-use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::{AreaInfo, InstanceLineage};
@@ -31,8 +31,8 @@ pub(super) struct LiveInstance {
 
 impl InstanceLog {
     /// An instanced entry (carrying its difficulty) opens a visit, anything else is roaming.
-    pub fn enter_area(&mut self, area: &AreaInfo, at: NaiveDateTime, instanced: bool) {
-        let at_iso = to_iso(at);
+    pub fn enter_area(&mut self, area: &AreaInfo, at: GameTime, instanced: bool) {
+        let at_iso = at.iso();
         if let Some(prev) = self.visits.last_mut()
             && prev.left.is_empty()
         {
@@ -71,11 +71,11 @@ impl InstanceLog {
         }
     }
 
-    pub fn record_timer_start(&mut self, area: &AreaInfo, at: NaiveDateTime) {
+    pub fn record_timer_start(&mut self, area: &AreaInfo, at: GameTime) {
         self.timer_starts.push(TimerStart {
             area_id: area.area_id,
             difficulty_id: area.difficulty_id,
-            time: to_iso(at),
+            time: at.iso(),
         });
     }
 
@@ -106,7 +106,7 @@ impl InstanceLog {
     }
 
     /// Whether `encounter` is the first in another instance of its area, and when that instance was entered
-    pub(super) fn end_fight(&mut self, encounter: &Fight) -> (bool, Option<NaiveDateTime>) {
+    pub(super) fn end_fight(&mut self, encounter: &Fight) -> (bool, Option<GameTime>) {
         let area_id = encounter.ident.area_id;
         let Some(idx) = self.visits.iter().rposition(|v| Some(v.area_id) == area_id) else {
             return (false, None);
@@ -116,7 +116,10 @@ impl InstanceLog {
         let Some(live) = &mut self.lineage else {
             return (false, None);
         };
-        (std::mem::take(&mut live.opens_section), from_iso(&live.entered))
+        (
+            std::mem::take(&mut live.opens_section),
+            GameTime::from_iso(&live.entered),
+        )
     }
 
     /// Kills identify the instance: trash and a killed boss never come back without a reset
@@ -201,7 +204,7 @@ impl InstanceLog {
     }
 
     /// When its clock started, if the instance being played turned out to be a new one since the last call
-    pub fn take_reset(&mut self) -> Option<Option<NaiveDateTime>> {
+    pub fn take_reset(&mut self) -> Option<Option<GameTime>> {
         if !std::mem::take(&mut self.instance_reset) {
             return None;
         }
@@ -211,7 +214,7 @@ impl InstanceLog {
             self.timer_starts
                 .iter()
                 .find(|t| t.area_id == area_id && t.time >= live.entered)
-                .and_then(|t| from_iso(&t.time)),
+                .and_then(|t| GameTime::from_iso(&t.time)),
         )
     }
 
@@ -226,32 +229,18 @@ impl InstanceLog {
         {
             return Some(live.entered.clone());
         }
-        area.entered_at.map(to_iso)
+        area.entered_at.map(GameTime::iso)
     }
 
     /// The first start in the instance being played, or the first of `pulls` in it
-    pub(super) fn run_start(
-        &self,
-        area: &AreaInfo,
-        pulls: impl Iterator<Item = NaiveDateTime>,
-    ) -> Option<NaiveDateTime> {
+    pub(super) fn run_start(&self, area: &AreaInfo, pulls: impl Iterator<Item = GameTime>) -> Option<GameTime> {
         let entered = self.entered(area)?;
-        let entered_at = from_iso(&entered);
+        let entered_at = GameTime::from_iso(&entered);
         self.timer_starts
             .iter()
             .filter(|t| t.area_id == area.area_id && t.time >= entered)
-            .filter_map(|t| from_iso(&t.time))
+            .filter_map(|t| GameTime::from_iso(&t.time))
             .chain(pulls.filter(|pull| entered_at.is_some_and(|entered| *pull >= entered)))
             .min()
     }
-}
-
-const ISO: &str = "%Y-%m-%dT%H:%M:%S";
-
-fn to_iso(time: NaiveDateTime) -> String {
-    time.format(ISO).to_string()
-}
-
-fn from_iso(time: &str) -> Option<NaiveDateTime> {
-    NaiveDateTime::parse_from_str(time, ISO).ok()
 }

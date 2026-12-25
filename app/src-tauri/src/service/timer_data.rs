@@ -3,7 +3,6 @@ use baras_engine::{Engine, GameTime};
 use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, TimerData, TimerEntry};
 use baras_types::{LeadIn, TimerDisplayTarget};
-use chrono::NaiveDateTime;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -40,7 +39,7 @@ pub(super) fn timer_data(
         engine
             .boss_board()
             .zip(now)
-            .map(|(board, now)| board_data(board, now.naive(), icon_cache))
+            .map(|(board, now)| board_data(board, now, icon_cache))
             .unwrap_or_default()
     });
 
@@ -89,8 +88,8 @@ fn timer_entry(bar: &TimerBar, now: GameTime, key: u64, icon: Option<IconData>) 
 }
 
 /// Seconds from `now`
-fn board_data(board: &BossBoard, now: NaiveDateTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
-    let t = now.signed_duration_since(board.start).num_milliseconds() as f64 / 1000.0;
+fn board_data(board: &BossBoard, now: GameTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
+    let t = (now - board.start).num_milliseconds() as f64 / 1000.0;
     let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {
         name: a.name.clone(),
         icon_ability_id: a.icon_ability_id,

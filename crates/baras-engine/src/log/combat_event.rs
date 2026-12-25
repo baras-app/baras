@@ -1,19 +1,10 @@
+use crate::game_time::GameTime;
 use crate::name::Name;
-use chrono::NaiveDateTime;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Ability {
     pub name: Name,
     pub id: i64,
-}
-
-impl Default for Ability {
-    fn default() -> Self {
-        Self {
-            name: Name::default(),
-            id: 0,
-        }
-    }
 }
 
 pub use baras_types::Position;
@@ -28,7 +19,7 @@ pub enum EntityKind {
     SelfReference,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Entity {
     pub name: Name,
     /// Of this one player, companion or NPC
@@ -40,23 +31,10 @@ pub struct Entity {
     pub position: Option<Position>,
 }
 
-impl Default for Entity {
-    fn default() -> Self {
-        Self {
-            name: Name::default(),
-            id: 0,
-            npc_id: 0,
-            kind: EntityKind::default(),
-            health: (0, 0),
-            position: None,
-        }
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct CombatEvent {
     pub line_number: u64,
-    pub timestamp: NaiveDateTime,
+    pub timestamp: GameTime,
     pub source: Entity,
     pub target: Entity,
     pub ability: Ability,
@@ -64,7 +42,7 @@ pub struct CombatEvent {
     pub details: Details,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Effect {
     pub type_name: Name,
     pub type_id: i64,
@@ -76,22 +54,6 @@ pub struct Effect {
     pub discipline_id: i64,
     /// e.g. `he3000` (empty otherwise)
     pub server: Name,
-}
-
-impl Default for Effect {
-    fn default() -> Self {
-        Self {
-            type_name: Name::default(),
-            type_id: 0,
-            name: Name::default(),
-            id: 0,
-            difficulty_name: Name::default(),
-            difficulty_id: 0,
-            discipline_name: Name::default(),
-            discipline_id: 0,
-            server: Name::default(),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]

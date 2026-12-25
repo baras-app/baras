@@ -1,8 +1,7 @@
 use std::time::{Duration, Instant};
 
-use chrono::{NaiveDateTime, TimeDelta};
-
 use crate::game_time::GameTime;
+use chrono::TimeDelta;
 
 /// The game's time between two lines: the last one known, carried on by the monotonic clock. The system's time of day
 /// can differ from the game's and never comes in.
@@ -22,8 +21,8 @@ impl LiveClock {
     }
 
     /// A line read at `at`. One that comes late does not turn the clock back
-    pub fn line(&mut self, line: NaiveDateTime, at: Instant) -> GameTime {
-        let now = self.now(at).max(GameTime::from_log(line));
+    pub fn line(&mut self, line: GameTime, at: Instant) -> GameTime {
+        let now = self.now(at).max(line);
         *self = Self::new(now, at);
         now
     }
@@ -32,6 +31,6 @@ impl LiveClock {
 pub(super) fn later(time: GameTime, by: Duration) -> GameTime {
     TimeDelta::from_std(by)
         .ok()
-        .and_then(|by| time.naive().checked_add_signed(by))
-        .map_or(time, GameTime::from_log)
+        .and_then(|by| time.checked_add(by))
+        .unwrap_or(time)
 }

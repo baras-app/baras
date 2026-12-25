@@ -8,7 +8,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         encounter: &Fight,
         trigger_type: RefreshTrigger,
         is_immune_or_resist: bool,
@@ -127,7 +127,7 @@ impl EffectTracker {
             // separate AoE damage correlation path.
             if trigger_type == RefreshTrigger::Activation && r.defer_to_first_damage && !r.self_only {
                 self.pending_dot_refresh = Some(PendingDotRefresh {
-                    ability_id: ability_id,
+                    ability_id,
                     source_id,
                     timestamp,
                     // The game logs a TargetSet on self alongside a fresh application,

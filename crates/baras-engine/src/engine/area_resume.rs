@@ -84,7 +84,7 @@ impl AreaResume {
         self.player_seen |= sides
             .iter()
             .any(|e| e.kind == EntityKind::Player && e.id == self.player.id);
-        if !(0..=MAX_RESUME_GAP_SECS).contains(&(event.timestamp - self.last_seen.naive()).num_seconds()) {
+        if !(0..=MAX_RESUME_GAP_SECS).contains(&(event.timestamp - self.last_seen).num_seconds()) {
             return Some(Err(()));
         }
         if self.visit.prefix != 0 {

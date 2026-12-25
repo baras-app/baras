@@ -3,11 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use chrono::NaiveDateTime;
-
 use baras_analysis::storage::{FightRecorder, StorageError};
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::{Effects, Encounters, Engine, Live, Step};
+use baras_engine::{Effects, Encounters, Engine, GameTime, Live, Step};
 
 use crate::cue_log::CueLog;
 use crate::isolated::Error;
@@ -16,7 +14,7 @@ use crate::live_path::LiveOutput;
 /// Follows a growing log. `at` is the game time that has come; no line is seen early.
 pub struct GamePath {
     live: Live,
-    opened_at: NaiveDateTime,
+    opened_at: GameTime,
     instant: Instant,
     rows: Rows,
     cues: CueLog,
@@ -46,7 +44,7 @@ impl GamePath {
         parsed: Option<ParseWorkerOutput>,
         rows_dir: &Path,
         definitions: &Path,
-        at: NaiveDateTime,
+        at: GameTime,
     ) -> Result<Self, Error> {
         let instant = Instant::now();
         let mut live = Live::file(log)
@@ -75,7 +73,7 @@ impl GamePath {
     }
 
     /// Reads all complete lines, then ticks
-    pub fn advance(&mut self, at: NaiveDateTime) -> Result<(), Error> {
+    pub fn advance(&mut self, at: GameTime) -> Result<(), Error> {
         let passed = (at - self.opened_at).to_std().unwrap_or_default();
         self.live
             .update_with(self.instant + passed, |engine, step| self.rows.add(engine, &step))?;

@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use hashbrown::{HashMap, HashSet};
 
 use crate::fight::{Fight, FightState};
@@ -118,7 +118,7 @@ impl Roster {
 }
 
 /// Returns `Some((old_hp, new_hp))` if HP changed significantly
-pub fn update_entity_hp(enc: &mut Fight, npc_id: i64, current: i32, max: i32, at: NaiveDateTime) -> Option<(f32, f32)> {
+pub fn update_entity_hp(enc: &mut Fight, npc_id: i64, current: i32, max: i32, at: GameTime) -> Option<(f32, f32)> {
     let combat_secs = enc.lifecycle.combat_secs_at(at);
     let in_combat = matches!(enc.lifecycle.state, FightState::InCombat);
     let npc = enc.roster.npcs.get_mut(&npc_id)?;
@@ -161,7 +161,7 @@ pub fn track_event_entities(enc: &mut Fight, event: &CombatEvent) {
 }
 
 #[inline]
-fn try_track_entity(enc: &mut Fight, entity: &Entity, timestamp: NaiveDateTime) {
+fn try_track_entity(enc: &mut Fight, entity: &Entity, timestamp: GameTime) {
     // Don't register zero health entities. A known player at 0 HP is still an observation (the killing blow): record
     // it so their last-seen HP reads dead until next seen alive.
     if entity.health.0 == 0 {

@@ -9,7 +9,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         charges: Option<u8>,
         encounter: &Fight,
     ) {
@@ -161,7 +161,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         encounter: &Fight,
     ) {
         let local_player_id = self.local_player_id;
@@ -211,9 +211,7 @@ impl EffectTracker {
                 };
                 if let Some(effect) = matched {
                     // DOT reapplication logs the old instance's RemoveEffect up to ~1s after ApplyEffect: ignore it.
-                    let since_refresh_ms = timestamp
-                        .signed_duration_since(effect.last_refreshed_at)
-                        .num_milliseconds();
+                    let since_refresh_ms = (timestamp - effect.last_refreshed_at).num_milliseconds();
                     if since_refresh_ms > 1000 {
                         effect.confirm_removed();
                     }

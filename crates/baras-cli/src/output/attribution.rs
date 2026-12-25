@@ -1,7 +1,5 @@
-use chrono::NaiveDateTime;
-
 use super::{SignalConverter, SignalMessage};
-use baras_engine::Signal;
+use baras_engine::{GameTime, Signal};
 
 /// Gives signals the fight they belong to. That is known only once the fight has ended: its end is often dated back,
 /// and by then the run back and the seconds after it have been read too.
@@ -14,7 +12,7 @@ pub struct FightAttribution {
 #[derive(Debug)]
 struct OpenPull {
     id: u64,
-    start: NaiveDateTime,
+    start: GameTime,
     held: Vec<SignalMessage>,
 }
 
@@ -58,7 +56,7 @@ impl FightAttribution {
 }
 
 impl OpenPull {
-    fn close(self, end: NaiveDateTime, boss_fight: bool) -> impl Iterator<Item = SignalMessage> {
+    fn close(self, end: GameTime, boss_fight: bool) -> impl Iterator<Item = SignalMessage> {
         let Self { id, start, held } = self;
         held.into_iter()
             .filter(move |m| boss_fight || !m.signal.needs_boss())
@@ -77,10 +75,8 @@ mod tests {
     use baras_engine::Name;
     use baras_engine::log::{Entity, EntityKind};
 
-    fn at(sec: u32) -> NaiveDateTime {
-        chrono::NaiveDate::from_ymd_opt(2026, 1, 26)
-            .and_then(|d| d.and_hms_opt(20, 0, sec))
-            .unwrap()
+    fn at(sec: u32) -> GameTime {
+        GameTime::from_iso(&format!("2026-01-26T20:00:{sec:02}")).unwrap()
     }
 
     fn death(sec: u32) -> Signal {

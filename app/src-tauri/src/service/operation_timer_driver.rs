@@ -1,8 +1,7 @@
 use super::operation_timer::{Now, OperationTimerState};
 use baras_engine::dsl::LoadedBoss;
-use baras_engine::{Engine, Signal};
+use baras_engine::{Engine, GameTime, Signal};
 use baras_types::InstanceKind;
-use chrono::NaiveDateTime;
 
 #[derive(Debug, PartialEq)]
 pub(super) enum Transition {
@@ -16,11 +15,11 @@ pub(super) enum Transition {
     AutoStart,
     FinalKill {
         kind: InstanceKind,
-        ended_at: NaiveDateTime,
+        ended_at: GameTime,
     },
     InstanceReset {
         kind: InstanceKind,
-        run_started: Option<NaiveDateTime>,
+        run_started: Option<GameTime>,
     },
 }
 

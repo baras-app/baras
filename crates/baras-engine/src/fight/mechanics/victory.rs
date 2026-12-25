@@ -1,11 +1,11 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::matching::trigger_eval;
 use crate::fight::{FightState, lifecycle};
 use crate::session::Session;
 use crate::signal::Signal;
 
-pub fn check_victory_trigger(signals: &[Signal], at: NaiveDateTime, cache: &mut Session) {
+pub fn check_victory_trigger(signals: &[Signal], at: GameTime, cache: &mut Session) {
     let enc = cache.current_fight();
     if !lifecycle::victory_trigger_armed(enc) {
         return;

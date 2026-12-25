@@ -1,10 +1,10 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::log_names::LogNames;
 use super::{AlertTrigger, EffectDefinition};
 use crate::cue::FiredAlert;
 
-pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: NaiveDateTime) -> FiredAlert {
+pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: GameTime) -> FiredAlert {
     FiredAlert {
         id: def.id.clone(),
         name: def.name.clone(),
@@ -20,7 +20,7 @@ pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: NaiveD
 }
 
 /// Without `alert_text` only audio fires: the text carries the definition name for TTS but isn't shown.
-pub(super) fn instant(def: &EffectDefinition, timestamp: NaiveDateTime, names: LogNames, stacks: u8) -> FiredAlert {
+pub(super) fn instant(def: &EffectDefinition, timestamp: GameTime, names: LogNames, stacks: u8) -> FiredAlert {
     let raw_text = def.alert_text.as_deref().unwrap_or(&def.name);
     FiredAlert {
         alert_text_enabled: def.alert_text.is_some(),
@@ -30,12 +30,7 @@ pub(super) fn instant(def: &EffectDefinition, timestamp: NaiveDateTime, names: L
     }
 }
 
-pub(super) fn on_apply(
-    def: &EffectDefinition,
-    timestamp: NaiveDateTime,
-    names: LogNames,
-    stacks: u8,
-) -> Option<FiredAlert> {
+pub(super) fn on_apply(def: &EffectDefinition, timestamp: GameTime, names: LogNames, stacks: u8) -> Option<FiredAlert> {
     if def.alert_on != AlertTrigger::OnApply {
         return None;
     }

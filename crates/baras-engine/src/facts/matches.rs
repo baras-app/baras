@@ -79,7 +79,7 @@ fn goes_on_with(open: &PvpMatch, rounds: &[MatchRound], next: &MatchRound) -> bo
     let Some(prev) = open.rounds.last().map(|&i| &rounds[i]) else {
         return false;
     };
-    let gap = next.start.naive() - prev.start.plus_secs(prev.duration_secs).naive();
+    let gap = next.start - prev.start.plus_secs(prev.duration_secs);
     open.arena
         && prev.area_id == next.area_id
         && gap < ROUND_GAP

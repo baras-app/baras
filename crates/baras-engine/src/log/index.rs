@@ -4,7 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 use super::{LogContents, LogError, game_log_started};
@@ -25,7 +25,7 @@ pub struct LogIndex {
 pub struct LogEntry {
     pub path: PathBuf,
     /// By its name
-    pub started_at: NaiveDateTime,
+    pub started_at: GameTime,
     /// When it was last looked at
     pub size: u64,
     /// From the last time it was read, which can be before it grew: see `current_contents`
@@ -184,7 +184,7 @@ impl LogEntry {
         Some(log)
     }
 
-    fn new(path: PathBuf, started_at: NaiveDateTime) -> Self {
+    fn new(path: PathBuf, started_at: GameTime) -> Self {
         Self {
             path,
             started_at,

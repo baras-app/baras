@@ -1,8 +1,8 @@
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
+use crate::game_time::GameTime;
 use baras_types::InstanceKind;
-use chrono::NaiveDateTime;
 use hashbrown::HashSet;
 
 use super::area_rules::AreaRules;
@@ -13,7 +13,6 @@ use crate::fight::summarize::finished_fight;
 use crate::fight::summary::FinishedFight;
 use crate::fight::{Fight, FightKind, FightState};
 use crate::game_data::instance_context;
-use crate::game_time::GameTime;
 
 /// Reads and writes like the `SavedSession` in it. A new field goes in there, or here if no checkpoint needs it
 #[derive(Debug, Clone)]
@@ -114,7 +113,7 @@ impl Session {
             &saved.player_disciplines,
             saved.player.id,
             new_instance,
-            instance_entered.map(GameTime::from_log),
+            instance_entered,
         ) {
             if fight.success && fight.boss_name.is_some() {
                 saved.instances.record_boss_kill(fight.kind);
@@ -229,7 +228,7 @@ impl Session {
     // Instances
     // ═══════════════════════════════════════════════════════════════════════
 
-    pub(crate) fn enter_area(&mut self, at: NaiveDateTime, instanced: bool) {
+    pub(crate) fn enter_area(&mut self, at: GameTime, instanced: bool) {
         let saved = &mut self.saved;
         saved.instances.enter_area(&saved.current_area, at, instanced);
     }
@@ -239,19 +238,19 @@ impl Session {
         saved.instances.observe_npc(&saved.current_area, log_id);
     }
 
-    pub(crate) fn mark_timer_start_fired(&mut self, at: NaiveDateTime) {
+    pub(crate) fn mark_timer_start_fired(&mut self, at: GameTime) {
         self.instances.timer_start_fired = true;
         self.record_timer_start(at);
     }
 
-    pub(crate) fn record_timer_start(&mut self, at: NaiveDateTime) {
+    pub(crate) fn record_timer_start(&mut self, at: GameTime) {
         let saved = &mut self.saved;
         saved.instances.record_timer_start(&saved.current_area, at);
     }
 
     /// A flashpoint or warzone runs from its entry, an operation from its start-region crossing,
     /// else its first boss pull.
-    pub fn recorded_run_start(&self) -> Option<NaiveDateTime> {
+    pub fn recorded_run_start(&self) -> Option<GameTime> {
         let area = &self.current_area;
         match instance_context(area.area_id, area.difficulty_id).0 {
             InstanceKind::Flashpoint | InstanceKind::Pvp => area.entered_at,
@@ -259,7 +258,7 @@ impl Session {
                 let fights = self.encounter_history.summaries().iter();
                 let pulls = fights
                     .filter(|f| f.kind == FightKind::Operation && f.area_id == area.area_id)
-                    .map(|f| f.started_at.whole_second().naive());
+                    .map(|f| f.started_at.whole_second());
                 self.instances.run_start(area, pulls)
             }
             InstanceKind::OpenWorld => None,

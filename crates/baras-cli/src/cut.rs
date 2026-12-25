@@ -57,7 +57,7 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
         cut = HiddenNames::scan(&log, hide).rewrite(&cut);
     }
     let out = match args.out.is_dir() {
-        true => args.out.join(log_file_name(fight.started_at.whole_second().naive())),
+        true => args.out.join(log_file_name(fight.started_at.whole_second())),
         false => args.out.clone(),
     };
     write_new(&out, &cut).map_err(CliError::write(&out))

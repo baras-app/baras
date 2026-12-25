@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::{ActiveTimer, TimerKey, TimerManager};
 
@@ -17,7 +17,7 @@ const BLOCK_RELEASE_MS: i64 = 6000;
 impl TimerManager {
     /// Soonest first: bars forecast into the same slot get the same id
     pub(super) fn group_ties(&mut self) {
-        let mut slots: Vec<NaiveDateTime> = self.run.active_timers.values().filter_map(|t| t.tie_slot).collect();
+        let mut slots: Vec<GameTime> = self.run.active_timers.values().filter_map(|t| t.tie_slot).collect();
         slots.sort_unstable();
         slots.dedup_by(|later, first| (*later - *first).num_milliseconds() <= TIE_SLOT_MS);
         for timer in self.run.active_timers.values_mut() {
@@ -32,13 +32,13 @@ impl TimerManager {
     /// next turn. A member stays whatever later forecasts say (a tie on the edge flips with every cast), until its
     /// own cast or the model drops it. A bar joins when it shares a slot with a member and is due at the block's next
     /// turn; one due a turn later (still on cooldown) waits in a block of its own
-    pub(super) fn latch_blocks(&mut self, now: NaiveDateTime) {
+    pub(super) fn latch_blocks(&mut self, now: GameTime) {
         if self.run.blocks.is_empty() && self.run.active_timers.values().all(|t| t.tie == 0) {
             return;
         }
         let mut blocks = std::mem::take(&mut self.run.blocks);
         let far = |timer: &ActiveTimer| timer.shown_remaining_secs(now) > baras_types::SLOT_SHOW_SECS;
-        let same_turn = |a: NaiveDateTime, b: NaiveDateTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
+        let same_turn = |a: GameTime, b: GameTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
 
         // uncontested and far out again for a while: the forecast moved away for good (a stage change), not a tie on
         // the edge flipping with the next cast
@@ -54,7 +54,7 @@ impl TimerManager {
             }
         }
         // (block, slot, zero) of every bar in a block
-        let bars = |timers: &HashMap<TimerKey, ActiveTimer>| -> Vec<(u8, u8, NaiveDateTime)> {
+        let bars = |timers: &HashMap<TimerKey, ActiveTimer>| -> Vec<(u8, u8, GameTime)> {
             timers
                 .values()
                 .filter(|t| t.block != 0)
@@ -62,7 +62,7 @@ impl TimerManager {
                 .collect()
         };
         // a block's next turn: its soonest bar
-        let turn = |bars: &[(u8, u8, NaiveDateTime)], id: u8| bars.iter().filter(|b| b.0 == id).map(|b| b.2).min();
+        let turn = |bars: &[(u8, u8, GameTime)], id: u8| bars.iter().filter(|b| b.0 == id).map(|b| b.2).min();
 
         // blocks sharing a slot and due together are one pool: the younger joins the older (oldest first)
         let latched = bars(&self.run.active_timers);

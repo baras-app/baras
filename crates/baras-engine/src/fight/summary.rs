@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
+use crate::game_time::GameTime;
 use baras_types::history::{FightDeath, FightEnd, FightProgress};
 pub use baras_types::{ChallengePlayerSummary, ChallengeSummary};
-use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::challenges::ChallengeValue;
@@ -10,14 +10,13 @@ use super::challenges::occurrence_summary::{occurrence_summary, player_summaries
 use super::metrics::PlayerMetrics;
 use super::{Fight, FightKind, PvpOutcome};
 use crate::dsl::ChallengeDefinition;
-use crate::game_time::GameTime;
 
 /// A window still open is cut off at `now`
 pub(super) fn challenge_summary(
     encounter: &Fight,
     def: &ChallengeDefinition,
     val: ChallengeValue,
-    now: Option<NaiveDateTime>,
+    now: Option<GameTime>,
 ) -> ChallengeSummary {
     let name_of = |entity_id: i64| {
         encounter
@@ -56,10 +55,10 @@ pub struct FinishedFight {
     pub name: String,
     pub kind: FightKind,
     /// Its JSON has whole seconds, as all times here
-    #[serde(rename = "start", with = "iso_seconds")]
+    #[serde(rename = "start", serialize_with = "iso_seconds::time")]
     pub started_at: GameTime,
     /// None when the log stops before the fight does
-    #[serde(rename = "end", with = "iso_seconds::option")]
+    #[serde(rename = "end", serialize_with = "iso_seconds::option")]
     pub ended_at: Option<GameTime>,
     pub duration_seconds: i64,
     /// Same span to the millisecond
@@ -98,7 +97,7 @@ pub struct FinishedFight {
     /// The first one in another area or instance than the fight before it
     pub starts_section: bool,
     /// None in the open world. The section's time in the instance counts from it
-    #[serde(with = "iso_seconds::option")]
+    #[serde(serialize_with = "iso_seconds::option")]
     pub instance_entered: Option<GameTime>,
     pub npc_names: Vec<String>,
 
@@ -132,30 +131,15 @@ pub struct FinishedFight {
 }
 
 mod iso_seconds {
-    use chrono::NaiveDateTime;
-    use serde::{Deserialize, Deserializer, Serializer};
+    use serde::{Serialize, Serializer};
 
     use crate::game_time::GameTime;
 
-    pub fn serialize<S: Serializer>(at: &GameTime, to: S) -> Result<S::Ok, S::Error> {
+    pub fn time<S: Serializer>(at: &GameTime, to: S) -> Result<S::Ok, S::Error> {
         to.serialize_str(&at.iso())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<GameTime, D::Error> {
-        NaiveDateTime::deserialize(from).map(GameTime::from_log)
-    }
-
-    pub mod option {
-        use serde::Serialize;
-
-        use super::*;
-
-        pub fn serialize<S: Serializer>(at: &Option<GameTime>, to: S) -> Result<S::Ok, S::Error> {
-            at.map(GameTime::iso).serialize(to)
-        }
-
-        pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Option<GameTime>, D::Error> {
-            Ok(Option::<NaiveDateTime>::deserialize(from)?.map(GameTime::from_log))
-        }
+    pub fn option<S: Serializer>(at: &Option<GameTime>, to: S) -> Result<S::Ok, S::Error> {
+        at.map(GameTime::iso).serialize(to)
     }
 }

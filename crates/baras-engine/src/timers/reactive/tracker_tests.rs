@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use chrono::{Duration, NaiveDate, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 use serde_json::json;
 
 use super::{AreaModels, Forecast, ReactiveTracker};
@@ -17,14 +18,11 @@ const NPC: i64 = 500;
 pub(super) const A: i64 = 1;
 pub(super) const H: i64 = 2;
 
-pub(super) fn t0() -> NaiveDateTime {
-    NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(20, 0, 0)
-        .unwrap()
+pub(super) fn t0() -> GameTime {
+    GameTime::from_iso("2026-01-01T20:00:00").unwrap()
 }
 
-pub(super) fn at(secs: f64) -> NaiveDateTime {
+pub(super) fn at(secs: f64) -> GameTime {
     t0() + Duration::milliseconds((secs * 1000.0) as i64)
 }
 
@@ -58,7 +56,7 @@ wait_for_ability = [1]
     manager
 }
 
-pub(super) fn encounter(id: u64, state: FightState, start: Option<NaiveDateTime>) -> Fight {
+pub(super) fn encounter(id: u64, state: FightState, start: Option<GameTime>) -> Fight {
     let mut enc = boss_fight(Fight::new(id));
     enc.lifecycle.enter_combat_time = start;
     enc.lifecycle.state = state;
@@ -75,7 +73,7 @@ pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> Signal {
     }
 }
 
-fn end_of(manager: &TimerManager) -> Option<NaiveDateTime> {
+fn end_of(manager: &TimerManager) -> Option<GameTime> {
     manager.active_timers().first().map(|t| t.expires_at)
 }
 

@@ -1,7 +1,7 @@
 //! Wall-clock fallback for the live app: the event path only runs when a line arrives, so a quiet log would leave a
 //! finished pull open
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::session::Session;
 use crate::signal::Signal;
@@ -12,7 +12,7 @@ use super::{
 
 /// `now` is the interpolated game time, never the system clock (it can differ from SWTOR's timestamps by tens of
 /// seconds).
-pub fn tick_combat_state(cache: &mut Session, now: NaiveDateTime) -> Vec<Signal> {
+pub fn tick_combat_state(cache: &mut Session, now: GameTime) -> Vec<Signal> {
     let mut signals = Vec::new();
     let enc = cache.current_fight();
     let grace_over = enc.lifecycle.grace_exit.is_some() && !within_grace_window(enc, now);

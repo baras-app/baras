@@ -1,11 +1,11 @@
-use chrono::{NaiveDateTime, TimeDelta};
+use crate::game_time::GameTime;
+use chrono::TimeDelta;
 
 use super::{Checkpoint, Encounters, Engine, Opening, Status};
-use crate::game_time::GameTime;
 use crate::log::{CombatEvent, LogParser, Position};
 
 fn events() -> Vec<CombatEvent> {
-    let started = NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
+    let started = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
     let parser = LogParser::new(started);
     let player = "@Tester#689000000000001|(1.00,2.00,3.00,4.00)|(1000/1000)";
     let target = "Training Dummy {111}:222000000001|(1.00,2.00,3.00,4.00)|(500/1000)";
@@ -161,7 +161,7 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
         let mut clock = lines[0].timestamp;
         for line in &lines {
             while ticks && clock < line.timestamp {
-                engine.tick(GameTime::from_log(clock));
+                engine.tick(clock);
                 clock += TimeDelta::milliseconds(70);
             }
             engine.push(line.clone());

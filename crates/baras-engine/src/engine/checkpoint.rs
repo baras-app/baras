@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 use super::clock::EngineClock;
@@ -13,7 +13,7 @@ use crate::session::{Session, SessionState};
 pub struct Checkpoint {
     pub position: Position,
     /// When the log's first line was written, to tell logs apart
-    pub log_started: Option<NaiveDateTime>,
+    pub log_started: Option<GameTime>,
     /// `starts_combat` of an `Opening::ThisLine`: the line at `position` has ended a pull already
     reopens: Option<bool>,
     clock: EngineClock,
@@ -32,7 +32,7 @@ impl Checkpoint {
 impl Engine {
     /// Right after the step that closed a pull. `position` is that step's line for `Opening::ThisLine`, else the line
     /// after it.
-    pub fn checkpoint(&self, opening: Opening, position: Position, log_started: Option<NaiveDateTime>) -> Checkpoint {
+    pub fn checkpoint(&self, opening: Opening, position: Position, log_started: Option<GameTime>) -> Checkpoint {
         Checkpoint {
             position,
             log_started,

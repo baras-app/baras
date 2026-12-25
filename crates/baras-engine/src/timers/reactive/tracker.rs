@@ -1,7 +1,8 @@
 //! Feeds a boss's logged casts and effects into its model and answers when a timer's ability comes
 //! next. State lives only inside one combat: a new combat start drops every instance.
 
-use chrono::{Duration, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 use hashbrown::{HashMap, HashSet};
 
 use super::data::AreaModels;
@@ -15,18 +16,18 @@ pub(crate) enum Forecast {
     Unknown,
     /// The NPC cannot cast it now (wrong stage, locked)
     NotPossible,
-    At(NaiveDateTime),
+    At(GameTime),
     /// A near tie with a higher-priority rival: an opted-in bar moves later to it, never earlier
-    Tied(NaiveDateTime),
+    Tied(GameTime),
     /// The slot is shared with this many equal-priority rivals: a random pick decides who takes it
-    Shared(NaiveDateTime, u8),
+    Shared(GameTime, u8),
 }
 
 pub(crate) struct ReactiveTracker {
     models: AreaModels,
     instances: HashMap<i64, NpcModel>,
     hp: HashMap<i64, f64>,
-    combat_start: Option<NaiveDateTime>,
+    combat_start: Option<GameTime>,
     /// Ability cast by a tracked NPC in the signal last observed
     just_cast: Option<i64>,
     /// NPC deaths this combat (class id, secs): an NPC seen later may start its clocks from them
@@ -94,14 +95,14 @@ impl ReactiveTracker {
 
     /// Feed one signal. `combat_start` is None outside combat: nothing is tracked then.
     /// Returns true when a tracked NPC's state changed.
-    pub fn observe(&mut self, signal: &Signal, combat_start: Option<NaiveDateTime>, master: bool) -> bool {
+    pub fn observe(&mut self, signal: &Signal, combat_start: Option<GameTime>, master: bool) -> bool {
         self.just_cast = None;
         if combat_start != self.combat_start {
             self.reset();
             self.combat_start = combat_start;
         }
         let Some(start) = combat_start else { return false };
-        let secs = |ts: &NaiveDateTime| ts.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        let secs = |ts: &GameTime| (*ts - start).num_milliseconds() as f64 / 1000.0;
         match signal {
             Signal::AbilityActivated {
                 ability_id,
@@ -229,9 +230,9 @@ impl ReactiveTracker {
     }
 
     /// The priority board of the first live NPC with one (its times in seconds since combat start)
-    pub(crate) fn board(&mut self, now: NaiveDateTime) -> Option<(NaiveDateTime, Board)> {
+    pub(crate) fn board(&mut self, now: GameTime) -> Option<(GameTime, Board)> {
         let start = self.combat_start?;
-        let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        let t = (now - start).num_milliseconds() as f64 / 1000.0;
         let mut entities: Vec<i64> = self.instances.keys().copied().collect();
         entities.sort_unstable();
         entities.into_iter().find_map(|entity| {
@@ -243,11 +244,11 @@ impl ReactiveTracker {
     }
 
     /// The earliest uncontested prediction for any of `abilities` over the live NPCs
-    pub(crate) fn forecast(&mut self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
+    pub(crate) fn forecast(&mut self, abilities: &[u64], now: GameTime) -> Forecast {
         let Some(start) = self.combat_start else {
             return Forecast::Unknown;
         };
-        let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        let t = (now - start).num_milliseconds() as f64 / 1000.0;
         let (mut earliest, mut modelled, mut open) = (None::<(f64, bool, u8)>, false, false);
         for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);

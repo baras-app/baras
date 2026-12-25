@@ -11,7 +11,7 @@ pub fn start_ms_of(iso: &str) -> Option<i64> {
 }
 
 pub(crate) fn ms_of(at: GameTime) -> i64 {
-    at.naive().and_utc().timestamp_millis()
+    at.millis()
 }
 
 /// Inverse of `ms_of`; 1970 for an out-of-range value

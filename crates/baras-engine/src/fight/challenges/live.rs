@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::dsl::ChallengeDefinition;
 use crate::fight::Fight;
@@ -13,7 +13,7 @@ pub struct LiveChallenge<'a> {
 }
 
 /// Those with a value, in the order of the definitions
-pub(crate) fn live_challenges(enc: &Fight, now: NaiveDateTime) -> Vec<LiveChallenge<'_>> {
+pub(crate) fn live_challenges(enc: &Fight, now: GameTime) -> Vec<LiveChallenge<'_>> {
     let definitions = enc.challenges.definitions();
     enc.challenges
         .snapshot_live(now)

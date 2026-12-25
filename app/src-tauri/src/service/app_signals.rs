@@ -7,10 +7,9 @@ use crate::state::SharedState;
 use baras_core::config::ProfileContextTracker;
 use baras_engine::game_data::effect_id::CONVERSATION;
 use baras_engine::game_data::is_pvp_area;
-use baras_engine::{Engine, Name, Signal, Step};
+use baras_engine::{Engine, GameTime, Name, Signal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{Discipline, InstanceKind, OverlayType, ProfileContext};
-use chrono::NaiveDateTime;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tracing::info;
@@ -152,7 +151,7 @@ impl AppSignals {
         out.push(Outgoing::Overlay(OverlayUpdate::AutoHideInputChanged));
     }
 
-    fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: NaiveDateTime, out: &mut Vec<Outgoing>) {
+    fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: GameTime, out: &mut Vec<Outgoing>) {
         self.profile_context.set_area(area_id, difficulty_id);
         let current = self.shared.current_area_id.load(Ordering::SeqCst);
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);

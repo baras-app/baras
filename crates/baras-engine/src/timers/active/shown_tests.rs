@@ -1,13 +1,9 @@
-use chrono::{NaiveDate, NaiveDateTime};
+use crate::game_time::GameTime;
 
 use super::shown::{BarChange, ShownBar};
 
-fn at(secs: f32) -> NaiveDateTime {
-    NaiveDate::from_ymd_opt(2026, 1, 1)
-        .unwrap()
-        .and_hms_opt(12, 0, 0)
-        .unwrap()
-        + chrono::Duration::milliseconds((secs * 1000.0).round() as i64)
+fn at(secs: f32) -> GameTime {
+    GameTime::from_iso("2026-01-01T12:00:00").unwrap() + chrono::Duration::milliseconds((secs * 1000.0).round() as i64)
 }
 
 /// A bar started at 0 whose zero shows at `zero`, window 1 GCD

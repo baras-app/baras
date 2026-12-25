@@ -1,7 +1,7 @@
 //! Every cue goes off the bar as shown. Bars in a priority block are silent here; `block_cue` speaks for them.
 
+use crate::game_time::GameTime;
 use baras_types::AlertTrigger;
-use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
 use crate::cue::{Cue, FiredAlert};
@@ -40,7 +40,7 @@ impl ActiveTimer {
         )
     }
 
-    pub(in crate::timers) fn alert(&self, text: String, timestamp: NaiveDateTime) -> FiredAlert {
+    pub(in crate::timers) fn alert(&self, text: String, timestamp: GameTime) -> FiredAlert {
         FiredAlert {
             id: self.id().to_string(),
             name: self.look.name.clone(),
@@ -63,7 +63,7 @@ impl TimerManager {
     }
 
     /// Off the bars as shown at `now`. A number said here locks its bar (`follow_forecast`)
-    pub(in crate::timers) fn cue_running_bars(&mut self, now: NaiveDateTime, encounter: &Fight) {
+    pub(in crate::timers) fn cue_running_bars(&mut self, now: GameTime, encounter: &Fight) {
         if self.run.active_timers.is_empty() {
             return;
         }
@@ -76,7 +76,7 @@ impl TimerManager {
         }
     }
 
-    fn countdowns(&mut self, interp_time: NaiveDateTime) -> Vec<SpokenNumber> {
+    fn countdowns(&mut self, interp_time: GameTime) -> Vec<SpokenNumber> {
         let mut due: Vec<_> = self
             .run
             .active_timers
@@ -123,7 +123,7 @@ impl TimerManager {
         countdowns
     }
 
-    fn offset_sounds(&mut self, interp_time: NaiveDateTime) -> Vec<FiredAlert> {
+    fn offset_sounds(&mut self, interp_time: GameTime) -> Vec<FiredAlert> {
         let mut alerts: Vec<FiredAlert> = self
             .run
             .active_timers
@@ -142,7 +142,7 @@ impl TimerManager {
     }
 
     /// Carries the definition id, so the alerts overlay replaces the entry in place instead of stacking.
-    pub(in crate::timers) fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
+    pub(in crate::timers) fn process_countdown_alerts(&mut self, current_time: GameTime) {
         for timer in self.run.active_timers.values() {
             // a bar held at "~0" has counted down already: no repeating "(0.0)"
             if timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
@@ -167,7 +167,7 @@ impl TimerManager {
     }
 
     /// Its real expiry stays silent
-    pub(in crate::timers) fn cue_shown_bars(&mut self, now: NaiveDateTime) {
+    pub(in crate::timers) fn cue_shown_bars(&mut self, now: GameTime) {
         let due: Vec<TimerKey> = self
             .run
             .active_timers

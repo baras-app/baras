@@ -1,10 +1,10 @@
+use crate::game_time::GameTime;
 use chrono::Local;
 
 use super::definition::EffectDefinition;
 use super::{DefinitionSet, EffectTracker};
 use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
-use crate::game_time::GameTime;
 use crate::name::Name;
 use crate::signal::{Party, Signal};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
@@ -21,8 +21,8 @@ impl EffectTracker {
     }
 }
 
-fn now() -> chrono::NaiveDateTime {
-    Local::now().naive_local()
+fn now() -> GameTime {
+    GameTime::from_log(Local::now().naive_local())
 }
 
 fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32>) -> EffectDefinition {
@@ -79,7 +79,7 @@ fn make_tracker(defs: Vec<EffectDefinition>) -> EffectTracker {
     EffectTracker::new(def_set)
 }
 
-fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+fn effect_applied_signal(effect_id: i64, timestamp: GameTime) -> Signal {
     Signal::EffectApplied {
         effect_id,
         effect_name: Name::default(),
@@ -92,7 +92,7 @@ fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Si
     }
 }
 
-fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+fn ability_activated_signal(ability_id: i64, timestamp: GameTime) -> Signal {
     Signal::AbilityActivated {
         ability_id,
         ability_name: Name::default(),
@@ -436,12 +436,7 @@ fn test_disabled_effect_audio_stays_silent() {
 // Helper: build signals with explicit source/target IDs
 // ─────────────────────────────────────────────────────────────────────────────
 
-fn effect_applied_signal_with_source(
-    effect_id: i64,
-    source_id: i64,
-    target_id: i64,
-    timestamp: chrono::NaiveDateTime,
-) -> Signal {
+fn effect_applied_signal_with_source(effect_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
     Signal::EffectApplied {
         effect_id,
         effect_name: Name::default(),
@@ -454,12 +449,7 @@ fn effect_applied_signal_with_source(
     }
 }
 
-fn effect_removed_signal_with_source(
-    effect_id: i64,
-    source_id: i64,
-    target_id: i64,
-    timestamp: chrono::NaiveDateTime,
-) -> Signal {
+fn effect_removed_signal_with_source(effect_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
     Signal::EffectRemoved {
         effect_id,
         effect_name: Name::default(),
@@ -475,7 +465,7 @@ fn ability_activated_signal_with_source(
     ability_id: i64,
     source_id: i64,
     target_id: i64,
-    timestamp: chrono::NaiveDateTime,
+    timestamp: GameTime,
 ) -> Signal {
     Signal::AbilityActivated {
         ability_id,
@@ -486,13 +476,7 @@ fn ability_activated_signal_with_source(
     }
 }
 
-fn charges_changed_signal(
-    effect_id: i64,
-    source_id: i64,
-    target_id: i64,
-    charges: u8,
-    timestamp: chrono::NaiveDateTime,
-) -> Signal {
+fn charges_changed_signal(effect_id: i64, source_id: i64, target_id: i64, charges: u8, timestamp: GameTime) -> Signal {
     Signal::EffectChargesChanged {
         effect_id,
         effect_name: Name::default(),
@@ -1378,7 +1362,7 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
 // ResourceSpent modifier + cancel
 // ─────────────────────────────────────────────────────────────────────────
 
-fn resource_spent_signal(source_id: i64, amount: f32, timestamp: chrono::NaiveDateTime) -> Signal {
+fn resource_spent_signal(source_id: i64, amount: f32, timestamp: GameTime) -> Signal {
     Signal::ResourceSpent {
         source: Party::player(source_id),
         amount,
@@ -1666,7 +1650,7 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
 // Area change handling
 // ─────────────────────────────────────────────────────────────────────────────
 
-fn area_entered_signal(area_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+fn area_entered_signal(area_id: i64, timestamp: GameTime) -> Signal {
     Signal::AreaEntered {
         area_id,
         area_name: String::new(),
@@ -1728,7 +1712,7 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
 // Deferred DOT refresh: target snapshot
 // ═══════════════════════════════════════════════════════════════════════════
 
-fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+fn target_changed_signal(source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
     Signal::TargetChanged {
         source: Party::player(source_id),
         target: Party::npc(target_id, 0),
@@ -1736,7 +1720,7 @@ fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::Naiv
     }
 }
 
-fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestamp: GameTime) -> Signal {
     Signal::DamageTaken {
         ability_id,
         ability_name: Name::default(),
@@ -1749,13 +1733,7 @@ fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestam
     }
 }
 
-fn dot_tracker_with_two_targets(
-    scorch: u64,
-    local: i64,
-    dummy_a: i64,
-    dummy_b: i64,
-    ts: chrono::NaiveDateTime,
-) -> EffectTracker {
+fn dot_tracker_with_two_targets(scorch: u64, local: i64, dummy_a: i64, dummy_b: i64, ts: GameTime) -> EffectTracker {
     let mut def = make_effect(
         "scorch",
         "Scorch",
@@ -1784,7 +1762,7 @@ fn dot_tracker_with_two_targets(
     tracker
 }
 
-fn expires_at(tracker: &EffectTracker, target_id: i64) -> chrono::NaiveDateTime {
+fn expires_at(tracker: &EffectTracker, target_id: i64) -> GameTime {
     tracker
         .active_effects()
         .find(|e| e.target_entity_id == target_id)
@@ -1888,10 +1866,7 @@ fn test_view_tells_the_holder_from_the_cast_target() {
     }
     tracker.handle_signal(&cast, &idle());
 
-    let view = tracker
-        .views(GameTime::from_log(ts))
-        .next()
-        .expect("the effect is shown");
+    let view = tracker.views(ts).next().expect("the effect is shown");
     assert_eq!((view.holder.id, view.holder.name()), (1, "Healer"));
     assert_eq!((view.target.id, view.target.name()), (20, "Tank"));
 }

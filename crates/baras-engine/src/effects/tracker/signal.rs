@@ -6,7 +6,7 @@ impl EffectTracker {
         signals: &[Signal],
         encounter: &Fight,
         local_player_id: Option<i64>,
-        now: NaiveDateTime,
+        now: GameTime,
     ) {
         self.local_player_id = local_player_id;
         for signal in signals {

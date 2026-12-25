@@ -1,3 +1,4 @@
+use baras_engine::GameTime;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -21,8 +22,8 @@ fn character_name(log: &LogEntry, pulls: &PullIndex) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn shown_date(at: chrono::NaiveDateTime) -> String {
-    at.format("%Y-%m-%d %-H:%M").to_string()
+fn shown_date(at: GameTime) -> String {
+    at.naive().format("%Y-%m-%d %-H:%M").to_string()
 }
 
 impl ServiceHandle {
@@ -57,7 +58,9 @@ impl ServiceHandle {
                     let character_name = character_name(log, &pulls);
                     let display_name = match &character_name {
                         Some(name) => {
-                            let session = sessions.entry((name.clone(), log.started_at.date())).or_default();
+                            let session = sessions
+                                .entry((name.clone(), log.started_at.naive().date()))
+                                .or_default();
                             *session += 1;
                             format!("{name} Session {session}")
                         }
@@ -82,7 +85,7 @@ impl ServiceHandle {
                         display_name,
                         character_name,
                         date: shown_date(log.started_at),
-                        day_of_week: log.started_at.format("%A").to_string(),
+                        day_of_week: log.started_at.naive().format("%A").to_string(),
                         is_empty: log.is_empty(),
                         file_size: log.size,
                         areas,
@@ -142,8 +145,8 @@ impl ServiceHandle {
         tokio::task::block_in_place(|| {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
-            let patch = |at: chrono::NaiveDateTime| {
-                baras_engine::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
+            let patch = |at: GameTime| {
+                baras_engine::game_data::game_version_at(&at.naive().format("%Y-%m-%dT%H:%M").to_string()).to_string()
             };
             let mut rows_out: Vec<LibraryRow> = logs
                 .folder

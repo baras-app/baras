@@ -1,16 +1,14 @@
 //! The Replay tab's timers for every pull of a log, in an order that does not depend on the run.
 //! The clock stands still, so only the log's own times count.
 
-use std::path::{Path, PathBuf};
-
-use chrono::NaiveDateTime;
 use clap::Args;
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 
-use baras_engine::AreaLoader;
 use baras_engine::fight::summary::FinishedFight;
 use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_engine::timers::TimerPreferences;
+use baras_engine::{AreaLoader, GameTime};
 use baras_types::{ReplayTimers, TimerDisplay};
 
 use crate::isolated::{
@@ -98,7 +96,7 @@ pub fn run(args: ReplayDumpArgs) -> Result<(), Error> {
 /// The inner error says why a pull has no replay.
 fn query_replay_timers(
     log: &Path,
-    session_date: NaiveDateTime,
+    session_date: GameTime,
     summary: &FinishedFight,
     loader: &AreaLoader,
     local_player_id: Option<i64>,
@@ -121,7 +119,7 @@ fn query_replay_timers(
         area_entered: summary.area_entered_line,
         start,
         end,
-        fight_start: Some(summary.started_at.whole_second().naive()),
+        fight_start: Some(summary.started_at.whole_second()),
         warm_from: None,
     };
     let display = TimerDisplay {

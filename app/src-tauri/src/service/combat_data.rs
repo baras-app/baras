@@ -101,7 +101,7 @@ fn live_data(
 
 fn enemy_frames(engine: &Engine, pvp: &PvpView, player_entity_id: i64) -> Vec<EnemyFrame> {
     let stale_secs = |seen: Option<GameTime>| {
-        let gone = (engine.now()?.naive() - seen?.naive()).num_seconds();
+        let gone = (engine.now()? - seen?).num_seconds();
         (gone >= ENEMY_STALE_SECS).then_some(gone as u32)
     };
     pvp.enemies()

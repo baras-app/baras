@@ -1,3 +1,4 @@
+use crate::game_time::GameTime;
 use hashbrown::HashMap;
 
 use super::EntityFilterMatching;
@@ -289,10 +290,7 @@ fn test_real_log_challenge_matching() {
     let bytes = fs::read(fixture_path).expect("read fixture");
     let content = String::from_utf8_lossy(&bytes);
 
-    let session_date = chrono::NaiveDate::from_ymd_opt(2025, 12, 10)
-        .unwrap()
-        .and_hms_opt(18, 43, 0)
-        .unwrap();
+    let session_date = GameTime::from_iso("2025-12-10T18:43:00").unwrap();
     let parser = LogParser::new(session_date);
 
     const BESTIA_NPC_ID: i64 = 3273941900591104;
@@ -446,10 +444,7 @@ fn test_phase_transition_and_counters() {
     let bytes = fs::read(fixture_path).expect("read fixture");
     let content = String::from_utf8_lossy(&bytes);
 
-    let session_date = chrono::NaiveDate::from_ymd_opt(2025, 12, 10)
-        .unwrap()
-        .and_hms_opt(18, 48, 0)
-        .unwrap();
+    let session_date = GameTime::from_iso("2025-12-10T18:48:00").unwrap();
     let parser = LogParser::new(session_date);
 
     const BESTIA_NPC_ID: i64 = 3273941900591104;

@@ -1,3 +1,4 @@
+use crate::game_time::GameTime;
 use std::sync::Arc;
 
 use chrono::Local;
@@ -61,11 +62,11 @@ impl TimerManager {
     }
 }
 
-fn now() -> chrono::NaiveDateTime {
-    Local::now().naive_local()
+fn now() -> GameTime {
+    GameTime::from_log(Local::now().naive_local())
 }
 
-fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> Fight {
+fn make_encounter(combat_start: GameTime, combat_time_secs: f32) -> Fight {
     let mut enc = boss_fight(Fight::new(1));
     enc.lifecycle.enter_combat_time = Some(combat_start);
     enc.lifecycle.combat_time_secs = combat_time_secs;
@@ -939,7 +940,7 @@ fn run_timer_integration(fixture_path: &Path, timer: BossTimerDefinition) -> Vec
     file.read_to_end(&mut bytes).expect("Failed to read file");
     let content = String::from_utf8_lossy(&bytes);
 
-    let parser = LogParser::new(Local::now().naive_local());
+    let parser = LogParser::new(GameTime::from_log(Local::now().naive_local()));
     let mut cache = Session::default();
     let mut manager = TimerManager::new();
 

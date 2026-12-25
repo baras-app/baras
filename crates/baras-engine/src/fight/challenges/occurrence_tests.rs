@@ -1,18 +1,14 @@
 use std::collections::HashMap;
 
-use chrono::{NaiveDate, NaiveDateTime};
+use crate::game_time::GameTime;
 
 use super::ChallengeTracker;
 use super::hit::Hit;
 use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp};
 use crate::fight::matching::{ChallengeContext, EntityInfo};
 
-fn at(secs: i64) -> NaiveDateTime {
-    NaiveDate::from_ymd_opt(2026, 12, 2)
-        .unwrap()
-        .and_hms_opt(20, 0, 0)
-        .unwrap()
-        + chrono::Duration::seconds(secs)
+fn at(secs: i64) -> GameTime {
+    GameTime::from_iso("2026-12-02T20:00:00").unwrap() + chrono::Duration::seconds(secs)
 }
 
 fn def(conditions: Vec<ChallengeCondition>, per_occurrence: bool) -> ChallengeDefinition {

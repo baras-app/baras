@@ -1,6 +1,6 @@
 //! Dynamic bars follow what the boss model says about their ability
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::active::secs_until;
 use super::reactive::Forecast;
@@ -11,7 +11,7 @@ use crate::signal::Signal;
 
 impl TimerManager {
     /// None out of combat (the model sees nothing then)
-    pub(super) fn model_combat_start(&self, encounter: &crate::fight::Fight) -> Option<NaiveDateTime> {
+    pub(super) fn model_combat_start(&self, encounter: &crate::fight::Fight) -> Option<GameTime> {
         encounter
             .lifecycle
             .enter_combat_time
@@ -19,12 +19,7 @@ impl TimerManager {
     }
 
     /// Runs before expirations, so a timer whose ability was just cast completes through the normal expiry path.
-    pub(super) fn apply_forecasts(
-        &mut self,
-        signal: &Signal,
-        encounter: &crate::fight::Fight,
-        clock_now: NaiveDateTime,
-    ) {
+    pub(super) fn apply_forecasts(&mut self, signal: &Signal, encounter: &crate::fight::Fight, clock_now: GameTime) {
         if self.reactive.is_none() {
             return;
         }

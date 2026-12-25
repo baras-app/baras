@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::audio::block_cue::BlockCue;
 use super::{ActiveTimer, TimerKey, TimerManager};
@@ -14,7 +14,7 @@ pub(super) struct FightRun {
 
     /// Countdown timers with duration > 0
     pub active_timers: HashMap<TimerKey, ActiveTimer>,
-    pub last_fired: HashMap<TimerKey, NaiveDateTime>,
+    pub last_fired: HashMap<TimerKey, GameTime>,
 
     /// In first-cast order (numbers them for `{n}`)
     pub casters: Vec<(Name, i64)>,

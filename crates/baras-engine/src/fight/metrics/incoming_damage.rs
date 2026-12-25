@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::VecDeque;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 /// "Recent" incoming damage window
@@ -22,17 +22,17 @@ pub struct IncomingDamageRow {
 pub struct IncomingDamageTracker {
     totals: hashbrown::HashMap<i64, i64>,
     /// (timestamp, source entity id, effective damage)
-    window: VecDeque<(NaiveDateTime, i64, i32)>,
+    window: VecDeque<(GameTime, i64, i32)>,
 }
 
 impl IncomingDamageTracker {
-    pub fn record(&mut self, timestamp: NaiveDateTime, source_id: i64, effective: i32) {
+    pub fn record(&mut self, timestamp: GameTime, source_id: i64, effective: i32) {
         *self.totals.entry(source_id).or_default() += effective as i64;
         self.window.push_back((timestamp, source_id, effective));
         self.trim(timestamp);
     }
 
-    fn trim(&mut self, now: NaiveDateTime) {
+    fn trim(&mut self, now: GameTime) {
         let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
         while self.window.front().is_some_and(|(ts, _, _)| *ts < cutoff) {
             self.window.pop_front();
@@ -40,7 +40,7 @@ impl IncomingDamageTracker {
     }
 
     /// Sorted by rate then total, descending. `now` is game time, not wall clock.
-    pub(crate) fn snapshot(&self, now: NaiveDateTime) -> Vec<(i64, i64, i64)> {
+    pub(crate) fn snapshot(&self, now: GameTime) -> Vec<(i64, i64, i64)> {
         let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
         let mut window_sums: hashbrown::HashMap<i64, i64> = hashbrown::HashMap::new();
         for (ts, source_id, effective) in &self.window {

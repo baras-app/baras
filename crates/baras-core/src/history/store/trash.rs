@@ -79,7 +79,7 @@ mod tests {
     use baras_engine::GameTime;
 
     fn at(iso: &str) -> GameTime {
-        GameTime::from_log(iso.parse().unwrap())
+        GameTime::from_iso(iso).unwrap()
     }
 
     fn fight(start: &str, damage: i64) -> FinishedFight {

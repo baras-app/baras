@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
 use crate::fight::{Fight, FightState};
@@ -34,7 +34,7 @@ fn on_event(
     encounter: &Fight,
     kind: TriggerKind,
     signal: &Signal,
-    now: NaiveDateTime,
+    now: GameTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
     let Some((source, target)) = signal.parties() else {
@@ -55,8 +55,8 @@ fn on_trigger(
     manager: &mut TimerManager,
     encounter: &Fight,
     kind: TriggerKind,
-    timestamp: NaiveDateTime,
-    now: NaiveDateTime,
+    timestamp: GameTime,
+    now: GameTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
     for def in manager.active_definitions(kind, encounter, now, &matches) {
@@ -67,7 +67,7 @@ fn on_trigger(
 
 // ─── Per signal ──────────────────────────────────────────────────────────────
 
-pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, signal: &Signal, now: NaiveDateTime) {
+pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, signal: &Signal, now: GameTime) {
     use TriggerKind as K;
     let entities = get_entities(encounter);
     match signal {
@@ -258,11 +258,7 @@ fn earliest_combat_time(trigger: &TimerTrigger) -> Option<f32> {
 
 /// Called on every tick and signal; `start_timer` ignores already-active timers. Starts are backdated to
 /// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
-pub(in crate::timers) fn handle_combat_time_triggers(
-    manager: &mut TimerManager,
-    encounter: &Fight,
-    now: NaiveDateTime,
-) {
+pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &Fight, now: GameTime) {
     let lifecycle = &encounter.lifecycle;
     if lifecycle.state != FightState::InCombat {
         return;

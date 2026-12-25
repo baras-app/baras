@@ -1,8 +1,8 @@
 use super::{CombatService, OverlayUpdate};
 use crate::mailbox;
 use crate::state::MutexExt;
+use baras_engine::GameTime;
 use baras_types::InstanceKind;
-use chrono::NaiveDateTime;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
@@ -21,19 +21,19 @@ const OP_EXIT_TIMEOUT_SECS: u64 = 600;
 #[derive(Debug, Clone, Copy)]
 pub struct Now {
     pub instant: Instant,
-    pub wall: NaiveDateTime,
+    pub wall: GameTime,
 }
 
 impl Now {
     pub fn current() -> Self {
         Self {
             instant: Instant::now(),
-            wall: chrono::Local::now().naive_local(),
+            wall: GameTime::from_log(chrono::Local::now().naive_local()),
         }
     }
 
     /// When a line already in the log was written
-    pub(super) fn at(line: NaiveDateTime) -> Self {
+    pub(super) fn at(line: GameTime) -> Self {
         let now = Self::current();
         let past = Duration::from_secs(now.run_secs_since(line));
         Self {
@@ -43,11 +43,11 @@ impl Now {
     }
 
     /// 0 for a future one
-    fn secs_since(self, at: NaiveDateTime) -> u64 {
-        self.wall.signed_duration_since(at).num_seconds().max(0) as u64
+    fn secs_since(self, at: GameTime) -> u64 {
+        (self.wall - at).num_seconds().max(0) as u64
     }
 
-    fn run_secs_since(self, at: NaiveDateTime) -> u64 {
+    fn run_secs_since(self, at: GameTime) -> u64 {
         self.secs_since(at).min(MAX_RUN_OFFSET_SECS)
     }
 
@@ -212,7 +212,7 @@ impl OperationTimerState {
 
     /// `ended_at` is the kill's game time: the signal comes later (combat-exit grace, a zone-out),
     /// so that lag is taken off the clock.
-    pub(super) fn on_final_kill(&mut self, kind: InstanceKind, ended_at: NaiveDateTime, now: Now) -> bool {
+    pub(super) fn on_final_kill(&mut self, kind: InstanceKind, ended_at: GameTime, now: Now) -> bool {
         if !matches!(kind, InstanceKind::Operation | InstanceKind::Flashpoint) {
             return false;
         }
@@ -225,12 +225,7 @@ impl OperationTimerState {
 
     /// The running clock belongs to the abandoned instance: restart it from the new instance's start
     /// line, or zero it until that (or the first boss pull).
-    pub(super) fn on_instance_reset(
-        &mut self,
-        kind: InstanceKind,
-        run_started: Option<NaiveDateTime>,
-        now: Now,
-    ) -> bool {
+    pub(super) fn on_instance_reset(&mut self, kind: InstanceKind, run_started: Option<GameTime>, now: Now) -> bool {
         if kind != InstanceKind::Operation || !self.is_running() {
             return false;
         }
@@ -242,7 +237,7 @@ impl OperationTimerState {
     }
 
     /// After a restart mid-run: put the run so far on a stopped clock, unless paused by hand
-    pub(super) fn backfill(&mut self, run_started: NaiveDateTime, instance: (i64, i64), now: Now) -> bool {
+    pub(super) fn backfill(&mut self, run_started: GameTime, instance: (i64, i64), now: Now) -> bool {
         if self.is_running() || self.manually_stopped {
             return false;
         }

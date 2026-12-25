@@ -8,7 +8,7 @@ use crate::timers::BossBoard;
 impl Engine {
     /// Stands still while nothing is logged, unlike `now`
     pub fn last_line_at(&self) -> Option<GameTime> {
-        self.clock.known().map(GameTime::from_log)
+        self.clock.known()
     }
 
     /// Made `with_effects`

@@ -3,13 +3,11 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use chrono::NaiveDateTime;
-
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::AreaLoader;
 use baras_engine::dsl::{build_area_index, load_area_definitions};
 use baras_engine::timers::TimerPreferences;
+use baras_engine::{AreaLoader, GameTime};
 
 pub type Error = Box<dyn std::error::Error>;
 
@@ -63,7 +61,7 @@ pub fn definitions_root(given: Option<&Path>) -> PathBuf {
         .unwrap_or_else(|| repo_root().join("definitions"))
 }
 
-pub fn started_at(log: &Path) -> Result<NaiveDateTime, Error> {
+pub fn started_at(log: &Path) -> Result<GameTime, Error> {
     log.file_name()
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)

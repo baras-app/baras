@@ -1,6 +1,6 @@
 //! The tick runs only in the live app, so log comparisons never exercise it.
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::{EndReason, FightState, end_open_combat, open_grace_window, tick_combat_state};
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
@@ -10,8 +10,8 @@ use crate::signal::Signal;
 /// The Civil War (Alderaan)
 const WARZONE_AREA_ID: i64 = 137438956902;
 
-fn t(s: &str) -> NaiveDateTime {
-    NaiveDateTime::parse_from_str(&format!("2026-12-18T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
+fn t(s: &str) -> GameTime {
+    GameTime::from_iso(&format!("2026-12-18T{s}")).unwrap()
 }
 
 fn in_combat() -> Session {
@@ -38,7 +38,7 @@ fn in_combat_on_hold_boss() -> Session {
     cache
 }
 
-fn ended(signals: &[Signal]) -> Option<(NaiveDateTime, bool)> {
+fn ended(signals: &[Signal]) -> Option<(GameTime, bool)> {
     match signals {
         [Signal::CombatEnded { timestamp, success, .. }] => Some((*timestamp, *success)),
         _ => None,

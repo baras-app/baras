@@ -1,14 +1,12 @@
 //! Replays a log through the `Engine` as if it were live and writes one line per observable tracker change.
 //! Only public outputs are read, so an unchanged timeline means unchanged behavior across refactors.
 
+use clap::Args;
+use encoding_rs::WINDOWS_1252;
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Read, Write};
 use std::path::PathBuf;
-
-use chrono::NaiveDateTime;
-use clap::Args;
-use encoding_rs::WINDOWS_1252;
 
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::effects::DefinitionSet;
@@ -36,7 +34,7 @@ pub struct EffectsTimelineArgs {
 type Key = (String, i64, i64);
 
 struct Snap {
-    expires_at: Option<NaiveDateTime>,
+    expires_at: Option<GameTime>,
     stacks: u8,
     displayed: bool,
 }
@@ -69,7 +67,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)
         .map(|(_, dt)| dt)
-        .unwrap_or_else(|| chrono::Local::now().naive_local());
+        .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()));
     let parser = LogParser::new(session_date);
 
     // This scope drops the timers' cues: only those of effects are left
@@ -91,7 +89,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         .peekable();
     while let Some(event) = events.next() {
         let ts = event.timestamp;
-        let now = GameTime::from_log(ts);
+        let now = ts;
         engine.push_live(event, now);
         // The game flushes a timestamp's lines together: tick once per timestamp, not per line.
         if events.peek().is_some_and(|next| next.timestamp == ts) {
@@ -202,7 +200,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         if !lines_out.is_empty() {
             // HashMap iteration order inside the tracker is arbitrary
             lines_out.sort();
-            let stamp = ts.format("%H:%M:%S%.3f");
+            let stamp = ts.naive().format("%H:%M:%S%.3f");
             for l in lines_out.drain(..) {
                 writeln!(w, "{stamp} {l}")?;
             }
@@ -214,8 +212,8 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
     Ok(())
 }
 
-fn fmt_time(t: Option<NaiveDateTime>) -> String {
-    t.map_or_else(|| "-".to_string(), |t| t.format("%H:%M:%S%.3f").to_string())
+fn fmt_time(t: Option<GameTime>) -> String {
+    t.map_or_else(|| "-".to_string(), |t| t.naive().format("%H:%M:%S%.3f").to_string())
 }
 
 /// A zero row means this log can't confirm behavior on that code path.

@@ -1,10 +1,8 @@
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use chrono::NaiveDateTime;
-use serde::{Deserialize, Serialize};
-
 use baras_engine::log::EntityKind;
-use baras_engine::{Name, Signal};
+use baras_engine::{GameTime, Signal};
 use baras_types::Discipline;
 
 /// One line of signals.ndjson
@@ -12,7 +10,7 @@ use baras_types::Discipline;
 pub struct SignalMessage {
     #[serde(flatten)]
     pub signal: SignalRecord,
-    pub t: NaiveDateTime,
+    pub t: GameTime,
     /// `fight_id` of the fight it belongs to
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fight_id: Option<u64>,
@@ -55,7 +53,7 @@ pub enum SignalRecord {
         difficulty: Option<String>,
     },
     InstanceReset {
-        run_started: Option<NaiveDateTime>,
+        run_started: Option<GameTime>,
     },
     LocalPlayer {
         id: i64,

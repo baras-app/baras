@@ -1,3 +1,4 @@
+use baras_engine::GameTime;
 use std::collections::HashMap;
 
 use baras_overlay::Role;
@@ -5,13 +6,11 @@ use baras_overlay::summary_card::{
     BossResult, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, RunCard, RunCardBoss, RunCardPlayer, SummaryCard,
 };
 
-use chrono::NaiveDateTime;
-
 use super::ServiceHandle;
 use crate::state::MutexExt;
 
-pub(super) fn card_date(at: NaiveDateTime) -> String {
-    at.format("%b %-d, %Y").to_string()
+pub(super) fn card_date(at: GameTime) -> String {
+    at.naive().format("%b %-d, %Y").to_string()
 }
 
 fn item_ratings(players: &[baras_engine::fight::metrics::PlayerMetrics]) -> HashMap<String, u16> {
@@ -36,7 +35,7 @@ impl ServiceHandle {
             .locked()
             .parsely_link_for(&run.filename, run.start_ms)
             .map(str::to_string);
-        let date = run.started.parse::<NaiveDateTime>().ok().map(card_date);
+        let date = GameTime::from_iso(&run.started).map(card_date);
         let subtitle = [Some(run.difficulty.clone()), date]
             .into_iter()
             .flatten()
@@ -107,7 +106,7 @@ impl ServiceHandle {
                 if summary.partial {
                     return Err("Encounter still in progress".to_string());
                 }
-                let date = Some(card_date(summary.started_at.naive()));
+                let date = Some(card_date(summary.started_at));
                 let subtitle = [Some(summary.area_name.clone()), summary.difficulty_name.clone(), date]
                     .into_iter()
                     .flatten()
@@ -230,7 +229,7 @@ impl ServiceHandle {
                     ),
                 };
                 let time = baras_types::formatting::format_duration(summary.duration_seconds);
-                let date = Some(card_date(summary.started_at.naive()));
+                let date = Some(card_date(summary.started_at));
                 let ended = if summary.success {
                     format!("Kill {time}")
                 } else {

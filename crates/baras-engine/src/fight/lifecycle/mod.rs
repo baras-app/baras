@@ -5,7 +5,8 @@ mod tick;
 #[cfg(test)]
 mod tick_tests;
 
-use chrono::{NaiveDateTime, TimeDelta};
+use crate::game_time::GameTime;
+use chrono::TimeDelta;
 
 use crate::fight::{Fight, identification, metrics, roster};
 use crate::log::CombatEvent;
@@ -32,32 +33,32 @@ pub enum FightState {
     NotStarted,
     InCombat,
     PostCombat {
-        exit_time: NaiveDateTime,
+        exit_time: GameTime,
     },
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct Lifecycle {
     pub state: FightState,
-    pub enter_combat_time: Option<NaiveDateTime>,
-    pub exit_combat_time: Option<NaiveDateTime>,
+    pub enter_combat_time: Option<GameTime>,
+    pub exit_combat_time: Option<GameTime>,
     /// Last combat activity
-    pub last_damage_time: Option<NaiveDateTime>,
+    pub last_damage_time: Option<GameTime>,
     pub combat_time_secs: f32,
     /// Part of the kill or wipe verdict
     pub ended: Option<EndReason>,
     /// Decides success; for `hold_combat_until_victory` bosses it also lets ExitCombat end the pull.
     pub victory_triggered: bool,
     /// Used as the encounter end time
-    pub victory_triggered_at: Option<NaiveDateTime>,
+    pub victory_triggered_at: Option<GameTime>,
     /// Warzones only: they never split on ExitCombat, so zoning out backdates the end to the final ExitCombat.
-    pub last_exit_combat_time: Option<NaiveDateTime>,
+    pub last_exit_combat_time: Option<GameTime>,
     /// Stays set when an EnterCombat inside the window restores combat (a fake split: loot chest "enemies", Kephess
     /// SM walker), so a second exit inside it ends the pull.
-    pub grace_exit: Option<NaiveDateTime>,
+    pub grace_exit: Option<GameTime>,
     /// Dummy parses only: local player's last damage after ExitCombat, so duration/APM match Parsely (EnterCombat →
     /// last damage).
-    pub grace_damage_end: Option<NaiveDateTime>,
+    pub grace_damage_end: Option<GameTime>,
 }
 
 impl Lifecycle {
@@ -77,7 +78,7 @@ impl Lifecycle {
     // ─── Combat time ────────────────────────────────────────────────────────
 
     /// 0 before EnterCombat
-    pub fn combat_secs_at(&self, timestamp: NaiveDateTime) -> f32 {
+    pub fn combat_secs_at(&self, timestamp: GameTime) -> f32 {
         self.enter_combat_time
             .map(|start| (timestamp - start).num_milliseconds().max(0) as f32 / 1000.0)
             .unwrap_or(0.0)
@@ -85,7 +86,7 @@ impl Lifecycle {
 
     /// Capped at `effective_end_time()` once combat has ended, so grace-period events don't inflate
     /// `MAX(combat_time_secs)` (the query layer's duration). `None` before combat starts.
-    pub fn compute_combat_time_secs(&self, event_timestamp: NaiveDateTime) -> Option<f32> {
+    pub fn compute_combat_time_secs(&self, event_timestamp: GameTime) -> Option<f32> {
         self.enter_combat_time.map(|start| {
             let effective_ts = self
                 .effective_end_time()
@@ -97,7 +98,7 @@ impl Lifecycle {
 
     /// Returns (old_time, new_time) for threshold checking. Never goes back: a line written late would cross a
     /// threshold twice
-    pub(crate) fn update_combat_time(&mut self, current_timestamp: NaiveDateTime) -> (f32, f32) {
+    pub(crate) fn update_combat_time(&mut self, current_timestamp: GameTime) -> (f32, f32) {
         let old_time = self.combat_time_secs;
         self.combat_time_secs = old_time.max(self.combat_secs_at(current_timestamp));
         (old_time, self.combat_time_secs)
@@ -107,7 +108,7 @@ impl Lifecycle {
 
     /// The victory trigger time when set (when the boss actually died), else exit_combat_time, extended on dummy
     /// parses to the local player's last grace-window damage.
-    pub(crate) fn effective_end_time(&self) -> Option<NaiveDateTime> {
+    pub(crate) fn effective_end_time(&self) -> Option<GameTime> {
         self.victory_triggered_at.or_else(|| {
             self.exit_combat_time
                 .map(|exit| self.grace_damage_end.map_or(exit, |d| d.max(exit)))
@@ -115,9 +116,9 @@ impl Lifecycle {
     }
 
     /// `now` is game time, used while the fight is in progress. `None` before EnterCombat
-    pub(crate) fn duration_ms(&self, now: NaiveDateTime) -> Option<i64> {
+    pub(crate) fn duration_ms(&self, now: GameTime) -> Option<i64> {
         let enter = self.enter_combat_time?;
-        let mut duration = self.effective_end_time().unwrap_or(now).signed_duration_since(enter);
+        let mut duration = self.effective_end_time().unwrap_or(now) - enter;
 
         if duration.num_milliseconds().is_negative() {
             duration = duration.checked_add(&TimeDelta::days(1))?;
@@ -126,7 +127,7 @@ impl Lifecycle {
         Some(duration.num_milliseconds())
     }
 
-    pub fn duration_seconds(&self, now: NaiveDateTime) -> Option<i64> {
+    pub fn duration_seconds(&self, now: GameTime) -> Option<i64> {
         Some(self.duration_ms(now)? / 1000)
     }
 }
@@ -156,7 +157,7 @@ pub(crate) fn open_with(event: &CombatEvent, cache: &mut Session, starts_combat:
 
 // ─── Time rules, shared by the event path and the wall-clock tick ───────────
 
-pub(crate) fn within_grace_window(enc: &Fight, now: NaiveDateTime) -> bool {
+pub(crate) fn within_grace_window(enc: &Fight, now: GameTime) -> bool {
     let Some(exit_time) = enc.lifecycle.grace_exit else {
         return false;
     };
@@ -164,7 +165,7 @@ pub(crate) fn within_grace_window(enc: &Fight, now: NaiveDateTime) -> bool {
 }
 
 /// The window counts whole seconds, so its last one is included
-fn grace_over_at(enc: &Fight, exit_time: NaiveDateTime) -> NaiveDateTime {
+fn grace_over_at(enc: &Fight, exit_time: GameTime) -> GameTime {
     let grace_secs = if enc.active_boss_idx().is_some() {
         BOSS_COMBAT_EXIT_GRACE_SECS
     } else {
@@ -174,8 +175,8 @@ fn grace_over_at(enc: &Fight, exit_time: NaiveDateTime) -> NaiveDateTime {
 }
 
 struct Timeout {
-    due: NaiveDateTime,
-    exit_time: NaiveDateTime,
+    due: GameTime,
+    exit_time: GameTime,
     reason: EndReason,
 }
 
@@ -210,14 +211,14 @@ fn timeouts(enc: &Fight) -> impl Iterator<Item = Timeout> {
     quiet.into_iter().chain(revived)
 }
 
-fn due_timeout(enc: &Fight, now: NaiveDateTime) -> Option<(NaiveDateTime, EndReason)> {
+fn due_timeout(enc: &Fight, now: GameTime) -> Option<(GameTime, EndReason)> {
     timeouts(enc)
         .find(|timeout| now >= timeout.due)
         .map(|timeout| (timeout.exit_time, timeout.reason))
 }
 
 /// When the fight ends if no more lines come
-pub(crate) fn ends_quietly_at(enc: &Fight) -> Option<NaiveDateTime> {
+pub(crate) fn ends_quietly_at(enc: &Fight) -> Option<GameTime> {
     match enc.lifecycle.state {
         FightState::NotStarted => None,
         FightState::InCombat if enc.is_pvp() => None,
@@ -260,7 +261,7 @@ pub enum EndReason {
 }
 
 /// Leaves combat unless a grace window already did, emits `CombatEnded` and makes a fresh encounter current.
-fn end_combat(cache: &mut Session, signals: &mut Vec<Signal>, exit_time: NaiveDateTime, reason: EndReason) {
+fn end_combat(cache: &mut Session, signals: &mut Vec<Signal>, exit_time: GameTime, reason: EndReason) {
     let enc = cache.current_fight_mut();
     enc.lifecycle.ended = Some(reason);
     if reason == EndReason::PulledDuringTrash {
@@ -316,7 +317,7 @@ fn ended_because(enc: &Fight, reason: EndReason, success: bool) -> &'static str 
 }
 
 /// Once no more events can arrive. Returns its `CombatEnded` for the caller to dispatch.
-pub fn end_open_combat(cache: &mut Session, exit_time: NaiveDateTime) -> Option<Signal> {
+pub fn end_open_combat(cache: &mut Session, exit_time: GameTime) -> Option<Signal> {
     let (exit_time, reason) = match cache.current_fight().lifecycle.state {
         FightState::NotStarted => return None,
         FightState::InCombat => (exit_time, EndReason::LogEnd),
@@ -328,7 +329,7 @@ pub fn end_open_combat(cache: &mut Session, exit_time: NaiveDateTime) -> Option<
 }
 
 /// An EnterCombat inside the grace window restores combat, otherwise the window running out ends the pull.
-fn open_grace_window(enc: &mut Fight, exit_time: NaiveDateTime) {
+fn open_grace_window(enc: &mut Fight, exit_time: GameTime) {
     enc.lifecycle.grace_exit = Some(exit_time);
     exit_combat(enc, exit_time);
 }
@@ -341,7 +342,7 @@ fn forget_corrected_exit(enc: &mut Fight) {
     }
 }
 
-fn exit_combat(enc: &mut Fight, exit_time: NaiveDateTime) {
+fn exit_combat(enc: &mut Fight, exit_time: GameTime) {
     enc.lifecycle.exit_combat_time = Some(exit_time);
     enc.lifecycle.state = FightState::PostCombat { exit_time };
     let duration = enc.lifecycle.duration_seconds(exit_time).unwrap_or(0) as f32;

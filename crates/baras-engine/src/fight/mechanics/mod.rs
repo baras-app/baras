@@ -6,7 +6,7 @@ pub mod phase;
 mod timer_events;
 mod victory;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use hashbrown::HashMap;
 
 use crate::dsl::CounterDefinition;
@@ -27,7 +27,7 @@ pub struct MechanicsState {
     pub current_phase: Option<String>,
     /// For preceded_by checks
     pub previous_phase: Option<String>,
-    pub phase_started_at: Option<NaiveDateTime>,
+    pub phase_started_at: Option<GameTime>,
     /// In entry order with combat seconds (History tab pull progress)
     pub phases_seen: Vec<(String, f32)>,
     pub counters: HashMap<String, u32>,
@@ -51,7 +51,7 @@ impl MechanicsState {
         self.current_phase.as_deref()
     }
 
-    pub fn phase_duration_secs(&self, current_time: NaiveDateTime) -> f32 {
+    pub fn phase_duration_secs(&self, current_time: GameTime) -> f32 {
         self.phase_started_at
             .map(|start| (current_time - start).num_milliseconds() as f32 / 1000.0)
             .unwrap_or(0.0)

@@ -7,9 +7,8 @@ use crate::service::operation_timer::{Now, OperationTimerState};
 use baras_core::config::ProfileContextTracker;
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::log::LogParser;
-use baras_engine::{Encounters, Engine, Signal, Step};
+use baras_engine::{Encounters, Engine, GameTime, Signal, Step};
 use baras_types::InstanceKind;
-use chrono::NaiveDateTime;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -18,15 +17,15 @@ use std::time::{Duration, Instant};
 struct Replay {
     driver: OperationTimerDriver,
     area: ProfileContextTracker,
-    start: Option<(Instant, NaiveDateTime)>,
+    start: Option<(Instant, GameTime)>,
     timer: OperationTimerState,
     last: Option<Now>,
 }
 
 impl Replay {
-    fn now(&mut self, at: NaiveDateTime) -> Now {
+    fn now(&mut self, at: GameTime) -> Now {
         let (instant, wall) = *self.start.get_or_insert((Instant::now(), at));
-        let secs = at.signed_duration_since(wall).num_milliseconds().max(0) as u64;
+        let secs = (at - wall).num_milliseconds().max(0) as u64;
         Now {
             instant: instant + Duration::from_millis(secs),
             wall: at,

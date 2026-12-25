@@ -1,10 +1,10 @@
 //! Files the releases from 2026-09-29 to 2026-11-05 wrote, before `PullRecord` and its version number. A log that is
 //! gone can't be scanned again, so they stay readable.
 
+use baras_engine::GameTime;
 use std::path::PathBuf;
 
 use baras_types::history::FightEnd;
-use chrono::NaiveDateTime;
 use serde::Deserialize;
 
 use super::{ChallengeLine, LogHistory, PullRecord, RosterLine};
@@ -18,7 +18,7 @@ pub(super) struct LegacyLogHistory {
     #[serde(default)]
     path: Option<PathBuf>,
     character_name: Option<String>,
-    started_at: Option<NaiveDateTime>,
+    started_at: Option<GameTime>,
     pulls: Vec<LegacyPull>,
 }
 

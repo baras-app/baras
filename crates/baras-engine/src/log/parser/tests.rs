@@ -1,8 +1,8 @@
 use super::*;
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 fn test_parser() -> LogParser {
-    let date = NaiveDateTime::parse_from_str("2024-01-01 00:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+    let date = GameTime::from_iso("2024-01-01T00:00:00").unwrap();
     LogParser::new(date)
 }
 

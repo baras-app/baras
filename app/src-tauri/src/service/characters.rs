@@ -25,7 +25,7 @@ impl ServiceHandle {
                 let last_event = log.contents.as_ref().and_then(|contents| contents.last_event_at);
                 let t = last_event.unwrap_or(log.started_at);
                 // Keyed like the pull index: by history file name
-                (history_file_name(log.file_name()), t.and_utc().timestamp_millis())
+                (history_file_name(log.file_name()), t.millis())
             })
             .collect();
         self.with_pull_index(move |index| {

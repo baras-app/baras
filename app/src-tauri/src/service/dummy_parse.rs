@@ -83,7 +83,7 @@ impl ServiceHandle {
                 .dummy_hp
                 .filter(|hp| *hp > 0)
                 .map(|hp| format!("{} Dummy", baras_types::formatting::format_compact(hp, european)));
-            let date = Some(super::summary_card::card_date(summary.started_at.naive()));
+            let date = Some(super::summary_card::card_date(summary.started_at));
             let subtitle = [player.discipline_name.clone(), dummy, date]
                 .into_iter()
                 .flatten()

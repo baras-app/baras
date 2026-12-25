@@ -227,7 +227,7 @@ mod tests {
     }
 
     fn at(time: &str) -> GameTime {
-        GameTime::from_log(time.parse().unwrap())
+        GameTime::from_iso(time).unwrap()
     }
 
     #[test]

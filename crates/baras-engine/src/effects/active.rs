@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::log_names::LogNames;
 use super::{DefId, DisplayTarget, EffectDefinition, Lifecycle};
@@ -31,10 +31,10 @@ pub struct ActiveEffect {
     pub effect_name: Name,
 
     // ─── Timing (game time) ─────────────────────────────────────────────────
-    pub applied_at: NaiveDateTime,
+    pub applied_at: GameTime,
     /// None = indefinite
-    pub expires_at: Option<NaiveDateTime>,
-    pub last_refreshed_at: NaiveDateTime,
+    pub expires_at: Option<GameTime>,
+    pub last_refreshed_at: GameTime,
     pub duration: Option<Duration>,
     pub lifecycle: Lifecycle,
     pub stacks: u8,
@@ -62,9 +62,9 @@ pub struct ActiveEffect {
 
     // ─── Modifier state ─────────────────────────────────────────────────────
     /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
-    pub max_expires_at: Option<NaiveDateTime>,
+    pub max_expires_at: Option<GameTime>,
     /// Parallel to the definition's `modifiers`, for `icd_secs`; sized lazily
-    pub modifier_last_proc: Vec<Option<NaiveDateTime>>,
+    pub modifier_last_proc: Vec<Option<GameTime>>,
 }
 
 impl ActiveEffect {
@@ -74,7 +74,7 @@ impl ActiveEffect {
         game_effect_id: u64,
         (source_entity_id, target_entity_id): (i64, i64),
         names: LogNames,
-        event_timestamp: NaiveDateTime,
+        event_timestamp: GameTime,
         duration: Option<Duration>,
     ) -> Self {
         let expires_at = duration.map(|d| event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
@@ -150,7 +150,7 @@ impl ActiveEffect {
         mod_idx: usize,
         icd: Option<f32>,
         from_application: bool,
-        now: NaiveDateTime,
+        now: GameTime,
     ) -> bool {
         let Some(icd) = icd else { return true };
         let last = self.modifier_last_proc[mod_idx].or(if from_application { Some(self.applied_at) } else { None });
@@ -160,7 +160,7 @@ impl ActiveEffect {
         }
     }
 
-    pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime, duration: Option<Duration>) {
+    pub(crate) fn refresh(&mut self, event_timestamp: GameTime, duration: Option<Duration>) {
         self.last_refreshed_at = event_timestamp;
 
         if let Some(d) = duration {
@@ -175,7 +175,7 @@ impl ActiveEffect {
 
     /// Leaves `last_refreshed_at` alone so the stale-removal window that guards
     /// DoT reapplication is unaffected (ModifyCharges with `is_refreshed_on_modify`).
-    pub(crate) fn refresh_duration(&mut self, event_timestamp: NaiveDateTime, duration: Duration) {
+    pub(crate) fn refresh_duration(&mut self, event_timestamp: GameTime, duration: Duration) {
         self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64));
         self.duration = Some(duration);
 
@@ -274,19 +274,19 @@ impl ActiveEffect {
         self.lifecycle == Lifecycle::Live
     }
 
-    pub(crate) fn has_duration_expired(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn has_duration_expired(&self, current_game_time: GameTime) -> bool {
         self.expires_at
             .map(|expires| current_game_time >= expires)
             .unwrap_or(false)
     }
 
-    pub fn is_active(&self, current_game_time: NaiveDateTime) -> bool {
+    pub fn is_active(&self, current_game_time: GameTime) -> bool {
         !self.is_removed() && !self.has_duration_expired(current_game_time)
     }
 
     /// For `ignore_refreshes`: a trigger during the ready state is a fresh
     /// activation, not a refresh.
-    pub(crate) fn is_in_base_duration(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn is_in_base_duration(&self, current_game_time: GameTime) -> bool {
         if !self.is_active(current_game_time) {
             return false;
         }
@@ -294,9 +294,9 @@ impl ActiveEffect {
         !self.has_base_duration_ended(remaining_total)
     }
 
-    pub fn remaining_secs(&self, current_game_time: NaiveDateTime) -> Option<f32> {
+    pub fn remaining_secs(&self, current_game_time: GameTime) -> Option<f32> {
         self.expires_at.map(|expires| {
-            let remaining = expires.signed_duration_since(current_game_time);
+            let remaining = expires - current_game_time;
             (remaining.num_milliseconds().max(0) as f32) / 1000.0
         })
     }

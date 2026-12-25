@@ -12,9 +12,9 @@ use baras_analysis::query::QueryContext;
 use baras_core::characters::CharacterStore;
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::log_folder::KnownLogs;
-use baras_engine::Settings;
 use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
+use baras_engine::{GameTime, Settings};
 use baras_types::{AppConfig, OverlayType};
 
 use crate::service::LiveSession;
@@ -94,7 +94,7 @@ pub struct SharedState {
     /// so pre-combat HOT/buff targets live only here; clearing the frames would make them unmatchable.
     pub ability_roster: Mutex<baras_raid_ocr::raid_detect::CandidateSet>,
     /// Candidates observed before this belong to an earlier group or match.
-    pub pvp_ocr_roster_started_at: Mutex<Option<chrono::NaiveDateTime>>,
+    pub pvp_ocr_roster_started_at: Mutex<Option<GameTime>>,
     pub roster_changed: AtomicBool,
     /// 0 = unknown
     pub current_area_id: AtomicI64,

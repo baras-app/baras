@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use baras_engine::log::Position;
 use baras_engine::{Encounters, Engine, GameTime, Log, Signal, Step};
-use chrono::{NaiveDateTime, TimeDelta};
+use chrono::TimeDelta;
 
 use super::{ChallengeEntry, CombatData, combat_data};
 use crate::service::LiveSession;
@@ -24,9 +24,9 @@ struct Recording {
 }
 
 impl Recording {
-    fn sample(&mut self, at: NaiveDateTime, moment: &str, data: Option<&CombatData>) {
+    fn sample(&mut self, at: GameTime, moment: &str, data: Option<&CombatData>) {
         let fields = data.map(fields).unwrap_or_default();
-        let at = at.format("%Y-%m-%d %H:%M:%S%.3f");
+        let at = at.naive().format("%Y-%m-%d %H:%M:%S%.3f");
         if !moment.is_empty() {
             writeln!(self.out, "{at} ── {moment}").unwrap();
         }
@@ -54,14 +54,14 @@ impl Recording {
         let Some(now) = engine.now().filter(|_| !moments.is_empty()) else {
             return;
         };
-        self.sample(now.naive(), &moments.join(", "), combat_data(engine).as_ref());
+        self.sample(now, &moments.join(", "), combat_data(engine).as_ref());
         if let Some(closed) = step.closed {
             // As a log just opened shows its last fight
             let mut opened = Engine::new();
             let checkpoint = engine.checkpoint(closed.opening, Position { byte: 0, line: 0 }, None);
             opened.resume(checkpoint, engine.fights().to_vec());
-            self.sample(now.naive(), "opened here", combat_data(&opened).as_ref());
-            self.sample(now.naive(), "live again", combat_data(engine).as_ref());
+            self.sample(now, "opened here", combat_data(&opened).as_ref());
+            self.sample(now, "live again", combat_data(engine).as_ref());
         }
     }
 }
@@ -156,15 +156,13 @@ fn record_combat_data() {
         shown: BTreeMap::new(),
     };
 
-    let mut ticked: Option<NaiveDateTime> = None;
-    let mut sampled: Option<NaiveDateTime> = None;
+    let mut ticked: Option<GameTime> = None;
+    let mut sampled: Option<GameTime> = None;
     for event in Log::open(&log).expect("log").events().expect("date in the log's name") {
         let event = event.expect("readable line");
         let at = event.timestamp;
         while let Some(due) = ticked.map(|ticked| ticked + TICK).filter(|due| *due < at) {
-            session.tick(GameTime::from_log(due), &mut |engine, step| {
-                recording.step(engine, step)
-            });
+            session.tick(due, &mut |engine, step| recording.step(engine, step));
             ticked = Some(due);
             if sampled.is_none_or(|sampled| due >= sampled + SAMPLE) {
                 recording.sample(due, "", combat_data(&session).as_ref());

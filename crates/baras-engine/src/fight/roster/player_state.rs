@@ -60,12 +60,12 @@ pub(crate) fn player_states<'a>(
                 } else {
                     p.is_dead
                 },
-                died_at: p.death_time.map(GameTime::from_log),
+                died_at: p.death_time,
                 revived_out_of_combat: p.received_revive_immunity,
                 target: target(enc, registry, target_id),
                 position: enc.roster.entity_position(p.id),
-                first_seen_at: p.first_seen_at.map(GameTime::from_log),
-                last_seen_at: p.last_seen_at.map(GameTime::from_log),
+                first_seen_at: p.first_seen_at,
+                last_seen_at: p.last_seen_at,
                 faction: is_pvp
                     .then(|| enc.pvp.factions.faction_of(p.id, local_player_id))
                     .flatten(),

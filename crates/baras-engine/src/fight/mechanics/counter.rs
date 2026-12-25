@@ -1,5 +1,5 @@
+use crate::game_time::GameTime;
 use baras_types::{EffectStackConfig, StackAggregation};
-use chrono::NaiveDateTime;
 
 use crate::dsl::{CounterDefinition, Trigger};
 use crate::fight::Fight;
@@ -20,7 +20,7 @@ enum CounterOp {
     Reset,
 }
 
-fn counter_changed(counter: &CounterDefinition, old_value: u32, new_value: u32, timestamp: NaiveDateTime) -> Signal {
+fn counter_changed(counter: &CounterDefinition, old_value: u32, new_value: u32, timestamp: GameTime) -> Signal {
     Signal::CounterChanged {
         counter_id: counter.id.clone(),
         old_value,
@@ -34,11 +34,7 @@ fn counter_changed(counter: &CounterDefinition, old_value: u32, new_value: u32, 
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Each signal once, or it is counted twice: the counter↔phase loop passes only new ones.
-pub fn check_counter_signal_triggers(
-    cache: &mut Session,
-    new_signals: &[Signal],
-    timestamp: NaiveDateTime,
-) -> Vec<Signal> {
+pub fn check_counter_signal_triggers(cache: &mut Session, new_signals: &[Signal], timestamp: GameTime) -> Vec<Signal> {
     if new_signals.is_empty() {
         return Vec::new();
     }
@@ -50,7 +46,7 @@ pub fn check_counter_signal_triggers(
 /// Triggers never read counter values, so evaluating them all before applying any gives the same result.
 fn apply_fired_triggers(
     cache: &mut Session,
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
     fires: impl Fn(&Trigger, &FilterContext) -> bool,
 ) -> Vec<Signal> {
     let local_player_id = cache.local_player_id();
@@ -106,7 +102,7 @@ fn apply_fired_triggers(
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Called after effect signals are emitted, before the counter↔phase loop.
-pub fn check_effect_stack_counters(cache: &mut Session, signals: &[Signal], timestamp: NaiveDateTime) -> Vec<Signal> {
+pub fn check_effect_stack_counters(cache: &mut Session, signals: &[Signal], timestamp: GameTime) -> Vec<Signal> {
     let local_player_id = cache.local_player_id();
     let definitions = cache.current_fight().boss_definitions_arc();
     let active_idx = cache.current_fight().active_boss_idx();

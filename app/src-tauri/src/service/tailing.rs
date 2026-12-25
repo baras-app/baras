@@ -11,7 +11,7 @@ use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::game_data::instance_context;
 use baras_engine::log::{Follower, LogError, Position};
-use baras_engine::{CombatEvent, Effects, Engine, GameTime, Settings};
+use baras_engine::{CombatEvent, Effects, Engine, Settings};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -250,7 +250,7 @@ impl CombatService {
     /// drive it.
     fn backfill_operation_timer(&self, engine: &Engine) {
         let instance = engine.area().map_or((0, 0), |area| (area.id, area.difficulty_id));
-        if let Some(at) = engine.run_started_at().map(GameTime::naive)
+        if let Some(at) = engine.run_started_at()
             && self
                 .shared
                 .operation_timer

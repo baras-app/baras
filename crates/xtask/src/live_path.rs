@@ -1,11 +1,12 @@
 //! Writes a log again piece by piece, as the game does, and reads it back live under simulated time. The result has
 //! the parse worker's shape, so a live run can be compared with a whole parse or with another live run.
 
+use baras_engine::GameTime;
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use chrono::{NaiveDateTime, TimeDelta};
+use chrono::TimeDelta;
 use clap::Args;
 use encoding_rs::WINDOWS_1252;
 
@@ -106,7 +107,7 @@ fn play(
     game: &mut GamePath,
     growing: &mut GrowingLog,
     lines: &[Line],
-    opened_at: NaiveDateTime,
+    opened_at: GameTime,
     random: &mut Random,
 ) -> Result<(), Error> {
     let step = TimeDelta::milliseconds(TICK_MS);
@@ -157,7 +158,7 @@ impl GrowingLog<'_> {
 struct Line {
     /// First byte after it
     end: usize,
-    arrives: NaiveDateTime,
+    arrives: GameTime,
     parsed: bool,
 }
 
@@ -166,7 +167,7 @@ fn lines_of(log: &Path, bytes: &[u8], lag: u64, random: &mut Random) -> Result<V
     let started = started_at(log)?;
     let parser = LogParser::for_file(log, started);
     let mut end = 0;
-    let mut times: Vec<(usize, Option<NaiveDateTime>)> = Vec::new();
+    let mut times: Vec<(usize, Option<GameTime>)> = Vec::new();
     for raw in bytes.split_inclusive(|b| *b == b'\n') {
         end += raw.len();
         let Some(line) = raw.strip_suffix(b"\n").filter(|line| !without_ending(line).is_empty()) else {

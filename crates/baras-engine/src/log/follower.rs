@@ -180,7 +180,7 @@ impl Follower {
         match &mut self.clock {
             Some(clock) => clock.line(event.timestamp, at),
             None => {
-                let now = GameTime::from_log(event.timestamp);
+                let now = event.timestamp;
                 self.clock = Some(LiveClock::new(now, at));
                 now
             }

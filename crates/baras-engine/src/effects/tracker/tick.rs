@@ -1,7 +1,7 @@
 use super::*;
 
 impl EffectTracker {
-    pub fn tick_at(&mut self, now: NaiveDateTime) {
+    pub fn tick_at(&mut self, now: GameTime) {
         let (opened_at, session_ended_at) = (self.opened_at, self.session_ended_at);
         for (key, effect) in self.active_effects.iter_mut() {
             let stale = match effect.expires_at {
@@ -18,7 +18,7 @@ impl EffectTracker {
                 effect.mark_timer_expired();
 
                 if let Some(expires_at) = effect.expires_at {
-                    let since_expiry_ms = now.signed_duration_since(expires_at).num_milliseconds();
+                    let since_expiry_ms = (now - expires_at).num_milliseconds();
                     if since_expiry_ms > TIMER_EXPIRY_GRACE_MS {
                         effect.mark_removed();
                     }

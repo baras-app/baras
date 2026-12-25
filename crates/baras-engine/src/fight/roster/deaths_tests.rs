@@ -1,15 +1,15 @@
 //! Pull deaths are only the deaths inside combat: a player who jumps off to
 //! reset at the checkpoint between pulls is not a death in the next pull.
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::deaths::pull_deaths;
 use super::{PlayerInfo, set_entity_death, update_entity_hp};
 use crate::fight::{Fight, FightState};
 use crate::log::EntityKind;
 
-fn t(s: &str) -> NaiveDateTime {
-    NaiveDateTime::parse_from_str(&format!("2026-11-27T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
+fn t(s: &str) -> GameTime {
+    GameTime::from_iso(&format!("2026-11-27T{s}")).unwrap()
 }
 
 fn encounter() -> Fight {

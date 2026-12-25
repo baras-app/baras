@@ -22,31 +22,29 @@ impl ServiceHandle {
 
         let start_datetime = session.started();
         // Plain local timestamps: the frontend formats them in the user's clock setting
-        const ISO: &str = "%Y-%m-%dT%H:%M:%S";
-        let session_start = start_datetime.map(|dt| dt.format(ISO).to_string());
+        let session_start = start_datetime.map(GameTime::iso);
 
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
 
-        let end_naive = if !is_live {
+        let end_datetime = if !is_live {
             let modified = session.path().metadata().ok().and_then(|m| m.modified().ok());
-            modified.map(|at| chrono::DateTime::<chrono::Local>::from(at).naive_local())
+            modified.map(|at| GameTime::from_log(chrono::DateTime::<chrono::Local>::from(at).naive_local()))
         } else {
             None
         };
 
-        let session_end = end_naive.map(|dt| dt.format(ISO).to_string());
+        let session_end = end_datetime.map(GameTime::iso);
 
         let duration_formatted = start_datetime.and_then(|start| {
             let end = if is_live {
                 // Last log line timestamp, so duration freezes when the session goes stale
                 session
                     .last_line_at()
-                    .map(GameTime::naive)
-                    .unwrap_or_else(|| chrono::Local::now().naive_local())
+                    .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()))
             } else {
-                end_naive?
+                end_datetime?
             };
-            let duration = end.signed_duration_since(start);
+            let duration = end - start;
             let total_mins = duration.num_minutes();
             if total_mins < 60 {
                 Some(format!("{}m", total_mins.max(1)))

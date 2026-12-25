@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::game_time::GameTime;
 use baras_types::BoardAbility;
-use chrono::NaiveDateTime;
 
 use super::Board;
 use crate::game_data::model_ability_name;
@@ -13,7 +13,7 @@ use crate::timers::definition::LoadedTimer;
 /// In seconds since `start` (the combat's start)
 #[derive(Debug, Clone, PartialEq)]
 pub struct BossBoard {
-    pub start: NaiveDateTime,
+    pub start: GameTime,
     /// (ability, start, end of its hold)
     pub turn: Option<(BoardAbility, f64, f64)>,
     /// One per ability on a cooldown, highest priority first
@@ -68,7 +68,7 @@ pub struct BossBoardRow {
 /// Colored like the boss timer its cast starts (the first by id), so the board matches Timers A/B and follows the
 /// user's color edits
 pub(in crate::timers) fn label(
-    start: NaiveDateTime,
+    start: GameTime,
     board: Board,
     definitions: &HashMap<String, Arc<LoadedTimer>>,
 ) -> BossBoard {

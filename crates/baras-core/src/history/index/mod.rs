@@ -121,10 +121,10 @@ impl PullIndex {
                         .map(|r| r.server.clone())
                         .find(|s| !s.is_empty())
                         .unwrap_or_default();
-                    let started_ms = history.started_at.map(|t| t.and_utc().timestamp_millis()).unwrap_or(0);
+                    let started_ms = history.started_at.map(|t| t.millis()).unwrap_or(0);
                     let character = history.character();
                     let rating = history.player.as_ref().and_then(|p| {
-                        let ms = p.last_seen_at.map_or(started_ms, |t| t.and_utc().timestamp_millis());
+                        let ms = p.last_seen_at.map_or(started_ms, |t| t.millis());
                         Some((ms, p.item_rating?, p.discipline_name.clone()))
                     });
                     self.logs.insert(

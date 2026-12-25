@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::hit::{Hit, StackChange};
 use crate::fight::FightState;
@@ -128,7 +128,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut Session) {
 }
 
 /// For counters that moved between two lines
-pub(crate) fn update_windows(cache: &mut Session, at: NaiveDateTime) {
+pub(crate) fn update_windows(cache: &mut Session, at: GameTime) {
     let enc = cache.current_fight_mut();
     if !enc.challenges.is_active() || enc.lifecycle.state != FightState::InCombat {
         return;

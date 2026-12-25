@@ -1,8 +1,8 @@
 //! `AnyOf` recurses into its children and sums their hits, so one modifier (and one ICD slot) can react
 //! to several event kinds.
 
+use crate::game_time::GameTime;
 use baras_types::{ChargeDirection, Trigger};
-use chrono::NaiveDateTime;
 
 use crate::dsl::{AbilitySelector, EffectSelector};
 use crate::name::Name;
@@ -13,7 +13,7 @@ pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
 
 pub(super) struct Hit {
     /// Procs and ICDs are measured in log time, never `now`.
-    pub at: NaiveDateTime,
+    pub at: GameTime,
     /// Duration-adjust scale (1.0 unless `ResourceSpent` with `per_amount > 0`).
     pub scale: f32,
 }

@@ -1,14 +1,14 @@
 use std::time::Duration;
 
+use crate::game_time::GameTime;
 use baras_types::EffectModifier;
-use chrono::NaiveDateTime;
 
 use super::ActiveEffect;
 use crate::dsl::seconds::delta;
 
 pub(super) struct ModifierAdjustment {
     pub mod_idx: usize,
-    pub at: NaiveDateTime,
+    pub at: GameTime,
     pub adjust_duration_secs: f32,
     pub refill_duration: bool,
     pub icd_secs: Option<f32>,
@@ -19,13 +19,7 @@ pub(super) struct ModifierAdjustment {
 
 impl ModifierAdjustment {
     /// `scale` multiplies the duration adjustment (`ResourceSpent` per-amount); `icd_secs` is alacrity-scaled
-    pub fn new(
-        modifier: &EffectModifier,
-        mod_idx: usize,
-        at: NaiveDateTime,
-        scale: f32,
-        icd_secs: Option<f32>,
-    ) -> Self {
+    pub fn new(modifier: &EffectModifier, mod_idx: usize, at: GameTime, scale: f32, icd_secs: Option<f32>) -> Self {
         Self {
             mod_idx,
             at,
@@ -57,9 +51,7 @@ impl ActiveEffect {
             adj.at + dur
         } else if adj.adjust_duration_secs != 0.0 {
             // Can fire on every hit of a log
-            expires
-                .checked_add_signed(delta(adj.adjust_duration_secs))
-                .unwrap_or(expires)
+            expires.checked_add(delta(adj.adjust_duration_secs)).unwrap_or(expires)
         } else {
             return;
         };

@@ -1,7 +1,6 @@
 //! Contract for parse-worker output; both sides serialize with these exact types.
 
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
-use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use baras_engine::fight::PlayerInfo;
@@ -42,7 +41,7 @@ pub struct WorkerPlayerDiscipline {
     pub discipline_id: i64,
     pub discipline_name: String,
     #[serde(default)]
-    pub last_seen_at: Option<NaiveDateTime>,
+    pub last_seen_at: Option<GameTime>,
     #[serde(default)]
     pub current_hp: i32,
     #[serde(default)]
@@ -64,7 +63,7 @@ impl From<PlayerView<'_>> for WorkerPlayerDiscipline {
             class_name: player.class_name.to_string(),
             discipline_id: player.discipline_id,
             discipline_name: player.discipline_name.to_string(),
-            last_seen_at: player.last_seen_at.map(GameTime::naive),
+            last_seen_at: player.last_seen_at,
             current_hp: player.hp,
             max_hp: player.max_hp,
             discipline_inferred: player.discipline_inferred,
@@ -99,7 +98,7 @@ pub struct WorkerAreaInfo {
     pub server: String,
     pub entered_at_line: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entered_at: Option<NaiveDateTime>,
+    pub entered_at: Option<GameTime>,
 }
 
 impl From<AreaView<'_>> for WorkerAreaInfo {
@@ -111,7 +110,7 @@ impl From<AreaView<'_>> for WorkerAreaInfo {
             difficulty_name: area.difficulty_name.to_string(),
             server: area.server.to_string(),
             entered_at_line: area.entered_at_line,
-            entered_at: area.entered_at.map(GameTime::naive),
+            entered_at: area.entered_at,
         }
     }
 }

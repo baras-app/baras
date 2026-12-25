@@ -6,7 +6,7 @@ impl EffectTracker {
         ability_id: i64,
         ability_name: Name,
         source_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         primary_target: i64,
     ) {
         if self
@@ -30,7 +30,7 @@ impl EffectTracker {
         ability_id: i64,
         ability_name: Name,
         target_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     ) {
         // Longer than any grenade travel time
         const PENDING_TIMEOUT_MS: i64 = 2000;
@@ -87,7 +87,7 @@ impl EffectTracker {
         ability_name: Name,
         source_id: i64,
         target_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     ) {
         let refreshable: Vec<_> = self
             .definitions
@@ -143,7 +143,7 @@ impl EffectTracker {
         ability_id: i64,
         ability_name: Name,
         target_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     ) {
         const PENDING_TIMEOUT_MS: i64 = 2000;
 

@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::Fight;
 use crate::fight::roster::PlayerInfo;
@@ -11,7 +11,7 @@ pub(crate) fn calculate_entity_metrics(
     enc: &Fight,
     player_disciplines: &hashbrown::HashMap<i64, PlayerInfo>,
     local_player_id: i64,
-    now: NaiveDateTime,
+    now: GameTime,
 ) -> Option<Vec<EntityMetrics>> {
     let is_pvp = enc.is_pvp();
 

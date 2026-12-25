@@ -2,8 +2,8 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
+use crate::game_time::GameTime;
 use baras_types::history::AreaSeen;
-use chrono::NaiveDateTime;
 use encoding_rs::WINDOWS_1252;
 use memchr::{memchr, memmem, memrchr};
 use serde::{Deserialize, Serialize};
@@ -25,8 +25,8 @@ pub struct LogContents {
     pub player: Option<LogOwner>,
     /// Its code, e.g. `he3000` (see `game_data::server_name`)
     pub server: Option<String>,
-    pub first_line_at: Option<NaiveDateTime>,
-    pub last_event_at: Option<NaiveDateTime>,
+    pub first_line_at: Option<GameTime>,
+    pub last_event_at: Option<GameTime>,
     /// Each area and difficulty once, in the order they were entered
     pub areas: Vec<AreaSeen>,
     /// Of the log when it was read
@@ -200,7 +200,7 @@ fn parse(parser: &LogParser, line: &[u8]) -> Option<CombatEvent> {
     parser.parse_line(0, &text)
 }
 
-fn first_line_at(log: &[u8], date: LogDate) -> Option<NaiveDateTime> {
+fn first_line_at(log: &[u8], date: LogDate) -> Option<GameTime> {
     lines(log).find_map(line_time).map(|first| date.first_line_at(first))
 }
 

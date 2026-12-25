@@ -4,7 +4,8 @@
 
 use std::collections::HashMap;
 
-use chrono::{Duration, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 
 use super::countdown_turn::CountdownOwner;
 use super::cues::SpokenNumber;
@@ -19,7 +20,7 @@ const NEW_TURN_MS: i64 = (0.5 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
 pub(in crate::timers) struct BlockCue {
     id: u8,
     /// `None` until one plays
-    cued_turn: Option<NaiveDateTime>,
+    cued_turn: Option<GameTime>,
     rearm: bool,
     said: CueState,
 }
@@ -56,7 +57,7 @@ impl BlockCue {
 }
 
 struct BlockAudio<'a> {
-    turn: NaiveDateTime,
+    turn: GameTime,
     key: &'a TimerKey,
     /// A block without one is silent
     voice: Option<&'a str>,
@@ -90,7 +91,7 @@ impl TimerManager {
     }
 
     /// After `latch_blocks`
-    pub(in crate::timers) fn sync_block_cues(&mut self, now: NaiveDateTime) {
+    pub(in crate::timers) fn sync_block_cues(&mut self, now: GameTime) {
         let blocks = &self.run.blocks;
         self.run.block_cues.retain(|c| blocks.contains(&c.id));
         for &id in &self.run.blocks {
@@ -127,7 +128,7 @@ impl TimerManager {
     }
 
     /// Cast just before the block's turn, or reached its zero at `now`: whether the block's sound is still owed
-    pub(in crate::timers) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool, now: NaiveDateTime) -> bool {
+    pub(in crate::timers) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool, now: GameTime) -> bool {
         let voiced = cast_bar_audio || block_audio(&self.run.active_timers, id).is_some_and(|a| a.voice.is_some());
         let Some(cue) = self.run.block_cues.iter_mut().find(|c| c.id == id) else {
             return false;
@@ -142,8 +143,8 @@ impl TimerManager {
 
     pub(in crate::timers) fn block_countdowns(
         &mut self,
-        now: NaiveDateTime,
-    ) -> Vec<(CountdownOwner, NaiveDateTime, SpokenNumber)> {
+        now: GameTime,
+    ) -> Vec<(CountdownOwner, GameTime, SpokenNumber)> {
         let mut out = Vec::new();
         for cue in &mut self.run.block_cues {
             let Some(audio) = block_audio(&self.run.active_timers, cue.id) else {
@@ -169,7 +170,7 @@ impl TimerManager {
         out
     }
 
-    pub(in crate::timers) fn block_sounds(&mut self, now: NaiveDateTime) -> Vec<FiredAlert> {
+    pub(in crate::timers) fn block_sounds(&mut self, now: GameTime) -> Vec<FiredAlert> {
         let mut out = Vec::new();
         for cue in &mut self.run.block_cues {
             let Some(audio) = block_audio(&self.run.active_timers, cue.id) else {

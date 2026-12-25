@@ -1,6 +1,6 @@
+use crate::game_time::GameTime;
 use crate::log::{Entity, EntityKind};
 use crate::name::Name;
-use chrono::NaiveDateTime;
 
 /// One side of what happened
 #[derive(Debug, Clone, Copy)]
@@ -56,13 +56,13 @@ impl Party {
 #[non_exhaustive]
 pub enum Signal {
     CombatStarted {
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         fight_id: u64,
     },
     CombatEnded {
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         /// As the summary records it (the kill on a victory trigger); `timestamp` is when the end was detected
-        end_time: NaiveDateTime,
+        end_time: GameTime,
         fight_id: u64,
         /// Kill targets dead or victory trigger fired; false for wipes, timeouts and area exits
         success: bool,
@@ -71,15 +71,15 @@ pub enum Signal {
         entity: Party,
         /// Source of the Death event; 0 when the death was inferred from HP reaching 0
         killer_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     EntityRevived {
         entity: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     NpcFirstSeen {
         entity: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     EffectApplied {
         effect_id: i64,
@@ -88,7 +88,7 @@ pub enum Signal {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         charges: Option<u8>,
     },
     EffectRemoved {
@@ -99,7 +99,7 @@ pub enum Signal {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     EffectChargesChanged {
         effect_id: i64,
@@ -108,7 +108,7 @@ pub enum Signal {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         charges: u8,
     },
 
@@ -116,7 +116,7 @@ pub enum Signal {
     ResourceSpent {
         source: Party,
         amount: f32,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     AbilityActivated {
@@ -124,21 +124,21 @@ pub enum Signal {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// An NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel on its ability
     AbilityFailed {
         ability_id: i64,
         source: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     DamageTaken {
         ability_id: i64,
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         /// Damage absorbed by boss shields
         absorbed: i32,
         /// 0 = normal hit; see `game_data::defense_type`
@@ -151,7 +151,7 @@ pub enum Signal {
         source: Party,
         target: Party,
         is_crit: bool,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     ThreatModified {
         ability_id: i64,
@@ -159,43 +159,43 @@ pub enum Signal {
         source: Party,
         target: Party,
         threat: f32,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     TargetChanged {
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// TARGETCLEARED
     TargetCleared {
         source_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Crossed the area's `[area.timer_start]` region
     OperationTimerStart {
         entity_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// The group reset the area. `run_started` is the run clock start when that already happened (the start region is
     /// often crossed before any NPC is seen).
     InstanceReset {
-        run_started: Option<NaiveDateTime>,
-        timestamp: NaiveDateTime,
+        run_started: Option<GameTime>,
+        timestamp: GameTime,
     },
     AreaEntered {
         area_id: i64,
         area_name: String,
         difficulty_id: i64,
         difficulty_name: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     PlayerInitialized {
         entity_id: i64,
         name: Name,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Fires for all players, not just local
@@ -203,7 +203,7 @@ pub enum Signal {
         entity_id: i64,
         class_id: i64,
         discipline_id: i64,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     // ─── Boss Encounter Signals ────────────────────────────────────────────────
@@ -213,7 +213,7 @@ pub enum Signal {
         entity_id: i64,
         npc_id: i64,
         boss_npc_class_ids: Vec<i64>,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     BossHpChanged {
         entity: Party,
@@ -221,43 +221,43 @@ pub enum Signal {
         max_hp: i32,
         old_hp_percent: f32,
         new_hp_percent: f32,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     PhaseChanged {
         boss_id: String,
         old_phase: Option<String>,
         new_phase: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Either via the phase's end_trigger or by being replaced; the canonical signal for PhaseEnded matching.
     PhaseEndTriggered {
         phase_id: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
     CounterChanged {
         counter_id: String,
         old_value: u32,
         new_value: u32,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Synthesized in the timer feedback loop
     TimerStarted {
         timer_id: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Synthesized in the timer feedback loop
     TimerExpired {
         timer_id: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 
     /// Synthesized in the timer feedback loop
     TimerCanceled {
         timer_id: String,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
     },
 }
 
@@ -277,7 +277,7 @@ impl Signal {
         }
     }
 
-    pub fn timestamp(&self) -> NaiveDateTime {
+    pub fn timestamp(&self) -> GameTime {
         match self {
             Self::CombatStarted { timestamp, .. }
             | Self::CombatEnded { timestamp, .. }

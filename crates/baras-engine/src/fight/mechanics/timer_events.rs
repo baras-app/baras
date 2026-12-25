@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::challenges::update_windows;
 use crate::session::Session;
@@ -33,7 +33,7 @@ impl TimerEvents {
         self.canceled.append(&mut other.canceled);
     }
 
-    pub(crate) fn into_signals(self, timestamp: NaiveDateTime) -> Vec<Signal> {
+    pub(crate) fn into_signals(self, timestamp: GameTime) -> Vec<Signal> {
         let started = self.started.into_iter();
         let expired = self.expired.into_iter();
         let canceled = self.canceled.into_iter();
@@ -47,7 +47,7 @@ impl TimerEvents {
 
 /// Lets counters and phases settle on what the timers did. Returns `signals`, those of the timers, and everything they
 /// caused for the caller to dispatch; sent back to the timers, they may produce the next round.
-pub fn react_to_timer_events(cache: &mut Session, mut signals: Vec<Signal>, timestamp: NaiveDateTime) -> Vec<Signal> {
+pub fn react_to_timer_events(cache: &mut Session, mut signals: Vec<Signal>, timestamp: GameTime) -> Vec<Signal> {
     let caused_from = signals.len();
     signals.extend(check_counter_signal_triggers(cache, &signals, timestamp));
     signals.extend(check_timer_phase_transitions(cache, &signals[..caused_from], timestamp));
@@ -56,7 +56,7 @@ pub fn react_to_timer_events(cache: &mut Session, mut signals: Vec<Signal>, time
 }
 
 /// For a moment between two lines: phases that start on combat time, and everything that follows
-pub(crate) fn react_to_time(cache: &mut Session, at: NaiveDateTime) -> Vec<Signal> {
+pub(crate) fn react_to_time(cache: &mut Session, at: GameTime) -> Vec<Signal> {
     let mut signals = check_time_phase_transitions(cache, at);
     if !signals.is_empty() {
         settle(cache, &mut signals, 0, at);
@@ -66,7 +66,7 @@ pub(crate) fn react_to_time(cache: &mut Session, at: NaiveDateTime) -> Vec<Signa
 
 /// Counter/phase fixed point, mirroring the loop in processor.rs, then what waits for all of its signals. Those before
 /// `caused_from` have moved counters and phases already; shields still see them, victory never does.
-fn settle(cache: &mut Session, new_signals: &mut Vec<Signal>, caused_from: usize, timestamp: NaiveDateTime) {
+fn settle(cache: &mut Session, new_signals: &mut Vec<Signal>, caused_from: usize, timestamp: GameTime) {
     let mut watermark = caused_from;
     for _ in 0..10 {
         if new_signals.len() == watermark {

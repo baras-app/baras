@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
 use crate::fight::Fight;
@@ -73,7 +73,7 @@ fn find_transition(
 fn apply_transition(
     cache: &mut Session,
     transition: Option<Transition>,
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
     current_signals: &[Signal],
 ) -> Vec<Signal> {
     let Some(Transition {
@@ -138,7 +138,7 @@ pub fn check_hp_phase_transitions(
     new_hp: f32,
     npc_id: i64,
     entity_name: &str,
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
 ) -> Vec<Signal> {
     let found = find_transition(cache, PhaseGate::Live, |trigger, ctx| {
         trigger.matches_boss_hp_below(ctx.entities, npc_id, entity_name, old_hp, new_hp)
@@ -150,7 +150,7 @@ pub fn check_hp_phase_transitions(
 pub fn check_entity_phase_transitions(
     cache: &mut Session,
     current_signals: &[Signal],
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
 ) -> Vec<Signal> {
     let found = find_transition(cache, PhaseGate::Precomputed, |trigger, ctx| {
         trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
@@ -158,7 +158,7 @@ pub fn check_entity_phase_transitions(
     apply_transition(cache, found, timestamp, current_signals)
 }
 
-pub fn check_time_phase_transitions(cache: &mut Session, timestamp: NaiveDateTime) -> Vec<Signal> {
+pub fn check_time_phase_transitions(cache: &mut Session, timestamp: GameTime) -> Vec<Signal> {
     // Combat time only advances in combat, without a boss gate: TimeElapsed timers work from combat start
     let (old_time, new_time) = {
         let enc = cache.current_fight_mut();
@@ -183,7 +183,7 @@ pub fn check_time_phase_transitions(cache: &mut Session, timestamp: NaiveDateTim
 pub fn check_timer_phase_transitions(
     cache: &mut Session,
     timer_signals: &[Signal],
-    timestamp: NaiveDateTime,
+    timestamp: GameTime,
 ) -> Vec<Signal> {
     let found = find_transition(cache, PhaseGate::Live, |trigger, ctx| {
         trigger_eval::check_signal_trigger(trigger, timer_signals, ctx)
@@ -204,7 +204,7 @@ pub fn check_timer_phase_transitions(
 }
 
 /// Skips emission when `current_signals` already holds one (called before and inside the fixed-point loop).
-pub fn check_phase_end_triggers(cache: &Session, current_signals: &[Signal], timestamp: NaiveDateTime) -> Vec<Signal> {
+pub fn check_phase_end_triggers(cache: &Session, current_signals: &[Signal], timestamp: GameTime) -> Vec<Signal> {
     let enc = cache.current_fight();
     let Some((phase_id, end_trigger)) = current_end_trigger(enc) else {
         return Vec::new();
@@ -223,7 +223,7 @@ pub fn check_phase_end_triggers(cache: &Session, current_signals: &[Signal], tim
     Vec::new()
 }
 
-pub fn set_phase(enc: &mut Fight, phase_id: &str, timestamp: NaiveDateTime) {
+pub fn set_phase(enc: &mut Fight, phase_id: &str, timestamp: GameTime) {
     enc.mechanics.previous_phase = enc.mechanics.current_phase.take();
     enc.mechanics.current_phase = Some(phase_id.to_string());
     enc.mechanics.phase_started_at = Some(timestamp);

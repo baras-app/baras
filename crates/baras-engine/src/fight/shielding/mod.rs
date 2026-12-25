@@ -6,11 +6,10 @@ pub(crate) use events::track_shields;
 
 use std::collections::BTreeMap;
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use serde::{Deserialize, Serialize};
 
 use crate::game_data::{base_ability_id, get_shield_info};
-use crate::game_time::GameTime;
 
 /// Removed shields stay creditable this long
 const REMOVED_GRACE_MS: i64 = 1_000;
@@ -46,8 +45,8 @@ struct ShieldInstance {
     effect_id: i64,
     source_id: i64,
     source_rating: Option<u16>,
-    applied_at: NaiveDateTime,
-    removed_at: Option<NaiveDateTime>,
+    applied_at: GameTime,
+    removed_at: Option<GameTime>,
     /// Estimated; `i64::MAX` for unlimited shields
     remaining: i64,
     /// Fully absorbed hits left for charge-based shields (Decoy, Ballistic Dampers)
@@ -55,13 +54,11 @@ struct ShieldInstance {
 }
 
 impl ShieldInstance {
-    fn is_live(&self, at: NaiveDateTime) -> bool {
+    fn is_live(&self, at: GameTime) -> bool {
         let removed_ok = self
             .removed_at
-            .is_none_or(|r| at.signed_duration_since(r).num_milliseconds() <= REMOVED_GRACE_MS);
-        removed_ok
-            && self.charges != Some(0)
-            && at.signed_duration_since(self.applied_at).num_milliseconds() <= UNREMOVED_TIMEOUT_MS
+            .is_none_or(|r| (at - r).num_milliseconds() <= REMOVED_GRACE_MS);
+        removed_ok && self.charges != Some(0) && (at - self.applied_at).num_milliseconds() <= UNREMOVED_TIMEOUT_MS
     }
 }
 
@@ -73,7 +70,7 @@ pub struct ShieldTracker {
     /// Of the current event (cleared on every damage line)
     credits: Vec<ShieldCredit>,
     /// (caster, ability id, time) still waiting for its ApplyEffect
-    pending_recast: Option<(i64, i64, NaiveDateTime)>,
+    pending_recast: Option<(i64, i64, GameTime)>,
 }
 
 impl ShieldTracker {
@@ -85,7 +82,7 @@ impl ShieldTracker {
         source_id: i64,
         charges: i32,
         caster_rating: Option<u16>,
-        at: NaiveDateTime,
+        at: GameTime,
     ) {
         let Some(info) = get_shield_info(effect_id) else {
             return;
@@ -110,17 +107,17 @@ impl ShieldTracker {
     }
 
     /// A shield cast with no ApplyEffect following it refreshes the caster's most recently applied instance
-    pub(crate) fn recast(&mut self, source_id: i64, ability_id: i64, at: NaiveDateTime) {
+    pub(crate) fn recast(&mut self, source_id: i64, ability_id: i64, at: GameTime) {
         if get_shield_info(ability_id).is_some() {
             self.pending_recast = Some((source_id, ability_id, at));
         }
     }
 
-    pub(crate) fn resolve_recast(&mut self, at: NaiveDateTime) {
+    pub(crate) fn resolve_recast(&mut self, at: GameTime) {
         let Some((source_id, ability_id, cast_at)) = self.pending_recast else {
             return;
         };
-        if at.signed_duration_since(cast_at).num_milliseconds() <= RECAST_APPLY_MS {
+        if (at - cast_at).num_milliseconds() <= RECAST_APPLY_MS {
             return;
         }
         self.pending_recast = None;
@@ -139,7 +136,7 @@ impl ShieldTracker {
         }
     }
 
-    pub fn remove(&mut self, target_id: i64, effect_id: i64, source_id: i64, at: NaiveDateTime) {
+    pub fn remove(&mut self, target_id: i64, effect_id: i64, source_id: i64, at: GameTime) {
         if let Some(shield) = self.targets.get_mut(&target_id).and_then(|shields| {
             shields
                 .iter_mut()
@@ -151,7 +148,7 @@ impl ShieldTracker {
 
     /// `full`: the whole hit was absorbed (spends a charge). Credits stay readable through [`Self::credits`] until
     /// the next call.
-    pub fn attribute(&mut self, target_id: i64, absorbed: i64, full: bool, at: NaiveDateTime) -> &[ShieldCredit] {
+    pub fn attribute(&mut self, target_id: i64, absorbed: i64, full: bool, at: GameTime) -> &[ShieldCredit] {
         self.credits.clear();
         if absorbed <= 0 {
             return &self.credits;
@@ -200,7 +197,7 @@ impl ShieldTracker {
         &self.credits
     }
 
-    pub fn attribute_unlogged_break(&mut self, target_id: i64, at: NaiveDateTime) -> &[ShieldCredit] {
+    pub fn attribute_unlogged_break(&mut self, target_id: i64, at: GameTime) -> &[ShieldCredit] {
         self.credits.clear();
         let Some(shields) = self.targets.get_mut(&target_id) else {
             return &self.credits;
@@ -208,7 +205,7 @@ impl ShieldTracker {
         for shield in shields.iter_mut() {
             let broke = shield
                 .removed_at
-                .is_some_and(|r| at.signed_duration_since(r).num_milliseconds() <= UNLOGGED_BREAK_MS);
+                .is_some_and(|r| (at - r).num_milliseconds() <= UNLOGGED_BREAK_MS);
             if broke && shield.remaining > 0 && shield.remaining != i64::MAX {
                 self.credits.push(ShieldCredit {
                     effect_id: shield.effect_id,
@@ -221,7 +218,7 @@ impl ShieldTracker {
         &self.credits
     }
 
-    pub(crate) fn active(&self, at: NaiveDateTime) -> impl Iterator<Item = AbsorbShield> {
+    pub(crate) fn active(&self, at: GameTime) -> impl Iterator<Item = AbsorbShield> {
         self.targets.iter().flat_map(move |(&target_id, shields)| {
             shields
                 .iter()
@@ -230,7 +227,7 @@ impl ShieldTracker {
                     target_id,
                     source_id: s.source_id,
                     effect_id: s.effect_id,
-                    applied_at: GameTime::from_log(s.applied_at),
+                    applied_at: s.applied_at,
                     remaining: Some(s.remaining).filter(|left| *left != i64::MAX),
                     charges: s.charges,
                 })

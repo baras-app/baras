@@ -1,3 +1,4 @@
+use crate::game_time::GameTime;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -29,14 +30,14 @@ pub struct ChallengeValue {
     pub duration_secs: f32,
 
     /// For display filtering
-    pub first_event_time: Option<chrono::NaiveDateTime>,
+    pub first_event_time: Option<GameTime>,
 
     /// Set when the phase starts, an HP threshold is crossed, or at encounter start for unconditional challenges
-    pub activated_time: Option<chrono::NaiveDateTime>,
+    pub activated_time: Option<GameTime>,
 
     /// While non-phase conditions (BossHpRange, Counter) are satisfied
     pub condition_active_secs: f32,
-    pub condition_active_start: Option<chrono::NaiveDateTime>,
+    pub condition_active_start: Option<GameTime>,
     pub per_occurrence: bool,
 
     /// Empty unless `per_occurrence`
@@ -67,11 +68,11 @@ pub struct ChallengeTracker {
     boss_npc_ids: Arc<[i64]>,
     active: bool,
     phase_durations: HashMap<String, f32>,
-    current_phase_start: Option<(String, chrono::NaiveDateTime)>,
+    current_phase_start: Option<(String, GameTime)>,
     total_duration_secs: f32,
 
     /// And the phase running then; trailing hits on the dead boss extend both durations from here.
-    finalized_at: Option<(chrono::NaiveDateTime, Option<String>)>,
+    finalized_at: Option<(GameTime, Option<String>)>,
 
     /// Values and phase durations as of `finalize`, for a pull whose verdict turns out to be a wipe
     at_exit: Option<(HashMap<String, ChallengeValue>, HashMap<String, f32>)>,
@@ -94,7 +95,7 @@ impl ChallengeTracker {
         challenges: Vec<ChallengeDefinition>,
         entities: Vec<EntityDefinition>,
         boss_npc_ids: Vec<i64>,
-        timestamp: chrono::NaiveDateTime,
+        timestamp: GameTime,
         current_difficulty: Option<&Difficulty>,
     ) {
         let challenges: Vec<ChallengeDefinition> = challenges
@@ -138,7 +139,7 @@ impl ChallengeTracker {
         }
     }
 
-    pub fn set_phase(&mut self, phase_id: &str, timestamp: chrono::NaiveDateTime) {
+    pub fn set_phase(&mut self, phase_id: &str, timestamp: GameTime) {
         self.end_current_phase(timestamp);
         self.current_phase_start = Some((phase_id.to_string(), timestamp));
 
@@ -165,15 +166,15 @@ impl ChallengeTracker {
         }
     }
 
-    fn end_current_phase(&mut self, timestamp: chrono::NaiveDateTime) {
+    fn end_current_phase(&mut self, timestamp: GameTime) {
         if let Some((phase_id, start_time)) = self.current_phase_start.take() {
-            let duration = timestamp.signed_duration_since(start_time);
+            let duration = timestamp - start_time;
             let duration_secs = duration.num_milliseconds() as f32 / 1000.0;
             *self.phase_durations.entry(phase_id).or_insert(0.0) += duration_secs;
         }
     }
 
-    fn close_all_occurrences(&mut self, timestamp: chrono::NaiveDateTime) {
+    fn close_all_occurrences(&mut self, timestamp: GameTime) {
         for val in self.values.values_mut() {
             val.close_occurrence(timestamp);
         }
@@ -183,7 +184,7 @@ impl ChallengeTracker {
         &self.phase_durations
     }
 
-    pub fn finalize(&mut self, timestamp: chrono::NaiveDateTime, duration_secs: f32) {
+    pub fn finalize(&mut self, timestamp: GameTime, duration_secs: f32) {
         let phase = self.current_phase_start.as_ref().map(|(id, _)| id.clone());
         self.end_current_phase(timestamp);
         self.flush_all_pending_stacks();
@@ -249,11 +250,11 @@ impl ChallengeTracker {
         self.boss_death_logged = true;
     }
 
-    pub fn extend_finalized(&mut self, timestamp: chrono::NaiveDateTime) {
+    pub fn extend_finalized(&mut self, timestamp: GameTime) {
         let Some((end, phase)) = &mut self.finalized_at else {
             return;
         };
-        let delta = timestamp.signed_duration_since(*end).num_milliseconds() as f32 / 1000.0;
+        let delta = (timestamp - *end).num_milliseconds() as f32 / 1000.0;
         if delta <= 0.0 {
             return;
         }
@@ -284,7 +285,7 @@ impl ChallengeTracker {
 
     /// Phase-scoped challenges use cumulative phase time (burn1 20s + burn2 20s = 40s); others elapsed time from
     /// activation.
-    fn calculate_duration(&self, val: &ChallengeValue, current_time: chrono::NaiveDateTime) -> f32 {
+    fn calculate_duration(&self, val: &ChallengeValue, current_time: GameTime) -> f32 {
         let phase_ids = self
             .definitions
             .iter()
@@ -297,7 +298,7 @@ impl ChallengeTracker {
             if let Some((ref current_id, start_time)) = self.current_phase_start
                 && phase_ids.iter().any(|pid| pid == current_id)
             {
-                let elapsed = current_time.signed_duration_since(start_time);
+                let elapsed = current_time - start_time;
                 total += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
             }
 
@@ -307,7 +308,7 @@ impl ChallengeTracker {
             if def.is_some_and(has_scoping_condition) {
                 let mut total = val.condition_active_secs;
                 if let Some(start) = val.condition_active_start {
-                    let elapsed = current_time.signed_duration_since(start);
+                    let elapsed = current_time - start;
                     total += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
                 }
                 total
@@ -315,7 +316,7 @@ impl ChallengeTracker {
                 val.activated_time
                     .or(val.first_event_time)
                     .map(|start| {
-                        let elapsed = current_time.signed_duration_since(start);
+                        let elapsed = current_time - start;
                         (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0)
                     })
                     .unwrap_or(0.0)
@@ -328,7 +329,7 @@ impl ChallengeTracker {
     }
 
     /// Only challenges that have received at least one matching event
-    pub fn snapshot_live(&self, current_time: chrono::NaiveDateTime) -> Vec<ChallengeValue> {
+    pub fn snapshot_live(&self, current_time: GameTime) -> Vec<ChallengeValue> {
         self.in_definition_order()
             .filter(|val| val.first_event_time.is_some())
             .map(|val| {
@@ -371,7 +372,7 @@ impl ChallengeTracker {
     }
 
     /// Called after each event to track when BossHpRange/Counter conditions are met.
-    pub fn update_condition_tracking(&mut self, ctx: &ChallengeContext, timestamp: chrono::NaiveDateTime) {
+    pub fn update_condition_tracking(&mut self, ctx: &ChallengeContext, timestamp: GameTime) {
         let can_open = self.finalized_at.is_none();
         for def in &self.definitions {
             if def.has_phase_condition() || !has_scoping_condition(def) {
@@ -398,7 +399,7 @@ impl ChallengeTracker {
                 }
             } else if let Some(start) = val.condition_active_start.take() {
                 val.close_occurrence(timestamp);
-                let elapsed = timestamp.signed_duration_since(start);
+                let elapsed = timestamp - start;
                 val.condition_active_secs += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
             }
         }
@@ -523,8 +524,8 @@ impl ChallengeTracker {
     }
 }
 
-fn secs_between(start: chrono::NaiveDateTime, end: chrono::NaiveDateTime) -> f32 {
-    (end.signed_duration_since(start).num_milliseconds() as f32 / 1000.0).max(0.0)
+fn secs_between(start: GameTime, end: GameTime) -> f32 {
+    ((end - start).num_milliseconds() as f32 / 1000.0).max(0.0)
 }
 
 fn has_scoping_condition(def: &ChallengeDefinition) -> bool {

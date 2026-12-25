@@ -6,7 +6,8 @@
 
 use std::path::Path;
 
-use chrono::{Duration, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 use encoding_rs::WINDOWS_1252;
 use hashbrown::HashMap;
 
@@ -32,7 +33,7 @@ const STEP_MS: i64 = 100;
 /// The lines of a log an encounter was parsed from (1-based, inclusive, empty lines not counted)
 pub struct ReplayLines<'a> {
     pub path: &'a Path,
-    pub session_date: NaiveDateTime,
+    pub session_date: GameTime,
     pub area_entered: Option<u64>,
     pub start: u64,
     pub end: u64,
@@ -40,22 +41,22 @@ pub struct ReplayLines<'a> {
     /// reaches a pull: with whatever the fight before and the wait left behind
     pub warm_from: Option<u64>,
     /// When the fight began as first parsed; a replay that begins it elsewhere is dropped
-    pub fight_start: Option<NaiveDateTime>,
+    pub fight_start: Option<GameTime>,
 }
 
 struct OpenTimer {
     index: usize,
-    started_at: NaiveDateTime,
+    started_at: GameTime,
     /// The zero as shown
-    expires_at: NaiveDateTime,
+    expires_at: GameTime,
     /// From here a leaving bar was on time: the shaded window's start, or the forecast without one
-    on_time_from: NaiveDateTime,
+    on_time_from: GameTime,
     /// Held at zero at the last look
     held: bool,
 }
 
 /// Why a run left the list: restarted, on time (from the window's start), or canceled early
-fn end_reason(restarted: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) -> ReplayTimerEnd {
+fn end_reason(restarted: bool, now: GameTime, on_time_from: GameTime) -> ReplayTimerEnd {
     match (restarted, now >= on_time_from) {
         (true, _) => ReplayTimerEnd::Restarted,
         (false, true) => ReplayTimerEnd::Expired,
@@ -64,7 +65,7 @@ fn end_reason(restarted: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) 
 }
 
 /// A phase or counter change, its time still to be made relative to the fight
-fn state_change(signal: &Signal) -> Option<(NaiveDateTime, ReplayStateChange)> {
+fn state_change(signal: &Signal) -> Option<(GameTime, ReplayStateChange)> {
     let (at, counter, id, value) = match signal {
         Signal::PhaseChanged {
             new_phase, timestamp, ..
@@ -89,20 +90,20 @@ fn state_change(signal: &Signal) -> Option<(NaiveDateTime, ReplayStateChange)> {
 #[derive(Default)]
 struct Recorder {
     /// The fight's enter-combat time and encounter id, once it has started
-    fight: Option<(NaiveDateTime, u64)>,
+    fight: Option<(GameTime, u64)>,
     /// After a warm-up: a fight that began before this is not the one to record
-    not_before: Option<NaiveDateTime>,
+    not_before: Option<GameTime>,
     open: HashMap<TimerKey, OpenTimer>,
     out: ReplayTimers,
 }
 
 impl Recorder {
-    fn secs(&self, at: NaiveDateTime) -> f32 {
+    fn secs(&self, at: GameTime) -> f32 {
         self.fight
             .map_or(0.0, |(start, _)| (at - start).num_milliseconds() as f32 / 1000.0)
     }
 
-    fn close(&mut self, timer: OpenTimer, now: NaiveDateTime, restarted: bool) {
+    fn close(&mut self, timer: OpenTimer, now: GameTime, restarted: bool) {
         // A timer that ran out was dropped on the first look after it
         // held at zero ("~0"): listed until it left
         let stop = if timer.held { now } else { now.min(timer.expires_at) };
@@ -114,7 +115,7 @@ impl Recorder {
 
     /// Looks at the timers after `step` moved the clock to `now`. False once the
     /// fight is over: nothing after it belongs to the replay.
-    fn observe(&mut self, engine: &mut Engine, step: &Step, now: NaiveDateTime) -> bool {
+    fn observe(&mut self, engine: &mut Engine, step: &Step, now: GameTime) -> bool {
         let Some((timers, enc)) = engine.timers_and_encounter() else {
             return true;
         };
@@ -159,7 +160,7 @@ impl Recorder {
                 }
                 // A countdown alert repeats every tick: its timer's bar shows the same
                 CueKind::Text(alert) if alert.remaining_secs.is_none() => {
-                    let t = self.secs(cue.time.naive()).max(0.0);
+                    let t = self.secs(cue.time).max(0.0);
                     self.out.alerts.push(ReplayAlert {
                         t,
                         id: cue.id,
@@ -311,7 +312,7 @@ impl Recorder {
 
     /// When the timers next need a look before `until`: the next one to run
     /// out, or a step of the clock
-    fn next_step(&self, now: NaiveDateTime, until: NaiveDateTime) -> Option<NaiveDateTime> {
+    fn next_step(&self, now: GameTime, until: GameTime) -> Option<GameTime> {
         let step = now + Duration::milliseconds(STEP_MS);
         let next = self
             .open
@@ -352,7 +353,7 @@ pub fn replay_timers(
         Some(first_line_at) => LogParser::resumed(first_line_at),
         None => LogParser::new(date),
     };
-    let mut clock: Option<NaiveDateTime> = None;
+    let mut clock: Option<GameTime> = None;
     for (number, raw) in (1u64..).zip(crate::log::lines(&log)) {
         if number > lines.end {
             break;
@@ -424,12 +425,8 @@ pub fn replay_timers(
 mod tests {
     use super::*;
 
-    fn at(secs: i64) -> NaiveDateTime {
-        chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-            .unwrap()
-            .and_hms_opt(12, 0, 0)
-            .unwrap()
-            + Duration::seconds(secs)
+    fn at(secs: i64) -> GameTime {
+        GameTime::from_iso("2026-01-01T12:00:00").unwrap() + Duration::seconds(secs)
     }
 
     #[test]

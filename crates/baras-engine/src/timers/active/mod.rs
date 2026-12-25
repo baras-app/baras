@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::game_time::GameTime;
 use baras_types::AlertTrigger;
-use chrono::NaiveDateTime;
 
 use super::audio::cues::format_alert_text;
 use super::definition::LoadedTimer;
@@ -31,8 +31,8 @@ pub struct ActiveTimer {
     pub instance_id: Option<i64>,
 
     // ─── Timing (game time from combat log) ─────────────────────────────────
-    pub started_at: NaiveDateTime,
-    pub expires_at: NaiveDateTime,
+    pub started_at: GameTime,
+    pub expires_at: GameTime,
 
     /// Moved by the boss model for model-driven bars
     pub duration: Duration,
@@ -59,20 +59,20 @@ pub struct ActiveTimer {
     /// `wait_for_ability` with the model on
     pub model: bool,
     /// The slot the boss model sees this bar's ability share with equal-priority ones: a random pick decides
-    pub(crate) tie_slot: Option<NaiveDateTime>,
+    pub(crate) tie_slot: Option<GameTime>,
     /// Bars with the same nonzero id share one slot in the latest forecast
     pub(crate) tie: u8,
     /// 0 = none. The boss's pool of equal-priority abilities ready together; the bar leaves it by its own cast
     /// (display only)
     pub block: u8,
     /// Since when the bar's forecast has been far out of its block
-    pub(crate) away_since: Option<NaiveDateTime>,
+    pub(crate) away_since: Option<GameTime>,
 
     /// The shown bar's hold ran out (or its cast came)
     over: bool,
 
     /// Its slot shows an X until one GCD later
-    pub(crate) dropped_at: Option<NaiveDateTime>,
+    pub(crate) dropped_at: Option<GameTime>,
 
     /// The expiry cue fired at the cue point: the real expiry stays silent
     pub shown_expiry_fired: bool,
@@ -84,7 +84,7 @@ impl ActiveTimer {
         def: Arc<LoadedTimer>,
         look: TimerLook,
         instance_id: Option<i64>,
-        at: NaiveDateTime,
+        at: GameTime,
         trigger_context: Option<TriggerContext>,
         role_hidden: bool,
     ) -> Self {
@@ -131,7 +131,7 @@ impl ActiveTimer {
         self.look.countdown_voice.as_deref().unwrap_or("Amy")
     }
 
-    pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime) {
+    pub(crate) fn refresh(&mut self, event_timestamp: GameTime) {
         self.started_at = event_timestamp;
         self.duration = seconds::duration(self.def.duration_secs);
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
@@ -150,7 +150,7 @@ impl ActiveTimer {
     }
 
     /// Returns false if max repeats reached
-    pub(crate) fn repeat(&mut self, event_timestamp: NaiveDateTime) -> bool {
+    pub(crate) fn repeat(&mut self, event_timestamp: GameTime) -> bool {
         if !self.can_repeat() {
             return false;
         }
@@ -162,7 +162,7 @@ impl ActiveTimer {
 
     /// A shown bar ends when its hold runs out or its cast comes; a dropped one leaves after its X, never through
     /// expiry
-    pub(crate) fn has_expired(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn has_expired(&self, current_game_time: GameTime) -> bool {
         match &self.shown {
             _ if self.dropped_at.is_some() => false,
             Some(_) => self.over,
@@ -170,8 +170,8 @@ impl ActiveTimer {
         }
     }
 
-    pub fn remaining_secs(&self, current_game_time: NaiveDateTime) -> f32 {
-        let remaining = self.expires_at.signed_duration_since(current_game_time);
+    pub fn remaining_secs(&self, current_game_time: GameTime) -> f32 {
+        let remaining = self.expires_at - current_game_time;
         (remaining.num_milliseconds().max(0) as f32) / 1000.0
     }
 
@@ -184,8 +184,8 @@ impl ActiveTimer {
     }
 }
 
-pub(super) fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
-    (end.signed_duration_since(now).num_milliseconds().max(0) as f32) / 1000.0
+pub(super) fn secs_until(end: GameTime, now: GameTime) -> f32 {
+    ((end - now).num_milliseconds().max(0) as f32) / 1000.0
 }
 
 /// The log id of the caster or target the timer is tracked per, `None` for shared timers

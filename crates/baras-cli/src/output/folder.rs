@@ -35,13 +35,12 @@ impl From<&LogIndex> for FolderReport {
 
 impl From<&LogEntry> for ListedLog {
     fn from(log: &LogEntry) -> Self {
-        let iso = |at| GameTime::from_log(at).iso();
         let contents = log.contents.as_ref();
         Self {
             file: log.file_name().to_owned(),
             size: log.size,
-            start: iso(log.started_at),
-            last_event: contents.and_then(|contents| contents.last_event_at).map(iso),
+            start: log.started_at.iso(),
+            last_event: contents.and_then(|contents| contents.last_event_at).map(GameTime::iso),
             player: contents
                 .and_then(|contents| contents.player.as_ref())
                 .map(LogPlayer::from),

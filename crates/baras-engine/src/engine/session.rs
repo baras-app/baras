@@ -64,7 +64,7 @@ impl<'a> PlayerView<'a> {
             gear: player.gear,
             hp: player.current_hp,
             max_hp: player.max_hp,
-            last_seen_at: player.last_seen_at.map(GameTime::from_log),
+            last_seen_at: player.last_seen_at,
         }
     }
 }
@@ -78,7 +78,7 @@ impl<'a> AreaView<'a> {
             difficulty_id: area.difficulty_id,
             difficulty_name: &area.difficulty_name,
             server: &area.server,
-            entered_at: area.entered_at.map(GameTime::from_log),
+            entered_at: area.entered_at,
             entered_at_line: area.entered_at_line,
         }
     }
@@ -158,7 +158,7 @@ impl Engine {
 
     /// When the run going on began: at the entry, or for an operation at its start region, else its first boss pull
     pub fn run_started_at(&self) -> Option<GameTime> {
-        self.cache.recorded_run_start().map(GameTime::from_log)
+        self.cache.recorded_run_start()
     }
 
     /// Start regions crossed

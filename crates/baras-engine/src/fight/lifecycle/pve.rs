@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::fight::{Fight, identification, metrics, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
@@ -212,7 +212,7 @@ fn is_boss_encounter(enc: &Fight) -> bool {
 
 /// A first exit opens the grace window; an exit inside a window that an EnterCombat interrupted is the real one after
 /// a fake enter (holocron case) and ends the pull.
-fn exit_or_open_grace(cache: &mut Session, signals: &mut Vec<Signal>, timestamp: NaiveDateTime) {
+fn exit_or_open_grace(cache: &mut Session, signals: &mut Vec<Signal>, timestamp: GameTime) {
     let enc = cache.current_fight();
     if within_grace_window(enc, timestamp)
         && let Some(exit_time) = enc.lifecycle.grace_exit
@@ -254,7 +254,7 @@ fn handle_post_combat(
     event: &CombatEvent,
     cache: &mut Session,
     effect_id: i64,
-    exit_time: NaiveDateTime,
+    exit_time: GameTime,
 ) -> (Vec<Signal>, bool) {
     let mut signals = Vec::new();
     let mut was_accumulated = false;

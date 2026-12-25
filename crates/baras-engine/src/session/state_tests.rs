@@ -1,5 +1,6 @@
 //! Area definitions install in one step, and an operation runs from its start in the instance being played
 
+use crate::game_time::GameTime;
 use baras_types::history::{InstanceVisit, TimerStart};
 
 use super::instances::LiveInstance;
@@ -7,7 +8,6 @@ use super::{InstanceLineage, Session};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::fight::FightKind;
 use crate::fight::summary::FinishedFight;
-use crate::game_time::GameTime;
 
 const AREA: i64 = 833571547775792;
 
@@ -67,7 +67,7 @@ fn a_second_session_keeps_its_boss_list_to_itself() {
 
 #[test]
 fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
-    let at = chrono::NaiveDateTime::parse_from_str("2026-12-18T20:00:00", "%Y-%m-%dT%H:%M:%S").unwrap();
+    let at = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
     let mut cache = cache_in(AREA);
     cache.install_area_definitions(AREA, defs(), false);
     cache.mark_timer_start_fired(at);
@@ -88,8 +88,8 @@ fn entry_rearms_and_edit_reload_keeps_a_fired_start() {
 
 const HM: i64 = crate::game_data::difficulty_id::VETERAN_8;
 
-fn time(iso: &str) -> chrono::NaiveDateTime {
-    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S").unwrap()
+fn time(iso: &str) -> GameTime {
+    GameTime::from_iso(iso).unwrap()
 }
 
 fn visit(area_id: i64, entered: &str) -> InstanceVisit {
@@ -105,8 +105,8 @@ fn pull(area_id: i64, instance_entered: &str, start: &str) -> FinishedFight {
     FinishedFight {
         kind: FightKind::Operation,
         area_id,
-        instance_entered: Some(GameTime::from_log(time(instance_entered))),
-        started_at: GameTime::from_log(time(start)),
+        instance_entered: Some(time(instance_entered)),
+        started_at: time(start),
         ..Default::default()
     }
 }

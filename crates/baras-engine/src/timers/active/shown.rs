@@ -2,7 +2,8 @@
 //! shaded window before the zero, small moves ignored, late moves near the end absorbed as a hold at zero ("~0"), a
 //! jump only for large moves. Every cue follows the shown bar, never the forecast.
 
-use chrono::{Duration, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 
 use crate::dsl::seconds::bounded;
 
@@ -25,13 +26,13 @@ pub enum BarChange {
 
 #[derive(Debug, Clone)]
 pub struct ShownBar {
-    started_at: NaiveDateTime,
-    zero: NaiveDateTime,
+    started_at: GameTime,
+    zero: GameTime,
     window: Duration,
 }
 
 impl ShownBar {
-    pub fn new(started_at: NaiveDateTime, zero: NaiveDateTime, window_gcds: f32) -> Self {
+    pub fn new(started_at: GameTime, zero: GameTime, window_gcds: f32) -> Self {
         Self {
             started_at,
             zero,
@@ -39,7 +40,7 @@ impl ShownBar {
         }
     }
 
-    pub fn update(&mut self, forecast: NaiveDateTime, now: NaiveDateTime) -> BarChange {
+    pub fn update(&mut self, forecast: GameTime, now: GameTime) -> BarChange {
         if self.hold_over(now) {
             // judged at the hold's limit, not at the line that reported it (logs and live clocks differ in density)
             if forecast > self.zero + Duration::milliseconds(HOLD_LIMIT_MS) {
@@ -66,7 +67,7 @@ impl ShownBar {
     }
 
     /// A later forecast shows at once (a bar waiting in a block counts to the pool's next turn)
-    pub fn update_unheld(&mut self, forecast: NaiveDateTime, now: NaiveDateTime) -> BarChange {
+    pub fn update_unheld(&mut self, forecast: GameTime, now: GameTime) -> BarChange {
         if self.is_later(forecast) {
             self.zero = forecast;
             return BarChange::Moved;
@@ -74,22 +75,22 @@ impl ShownBar {
         self.update(forecast, now)
     }
 
-    pub(crate) fn is_later(&self, forecast: NaiveDateTime) -> bool {
+    pub(crate) fn is_later(&self, forecast: GameTime) -> bool {
         (forecast - self.zero).num_milliseconds() >= DEADBAND_MS
     }
 
     /// The awaited cast came or the timer restarted
-    pub(crate) fn reset(&mut self, started_at: NaiveDateTime, zero: NaiveDateTime) {
+    pub(crate) fn reset(&mut self, started_at: GameTime, zero: GameTime) {
         self.started_at = started_at;
         self.zero = zero;
     }
 
-    pub(crate) fn zero(&self) -> NaiveDateTime {
+    pub(crate) fn zero(&self) -> GameTime {
         self.zero
     }
 
     /// Never before the bar did
-    pub(crate) fn window_start(&self) -> NaiveDateTime {
+    pub(crate) fn window_start(&self) -> GameTime {
         (self.zero - self.window).max(self.started_at)
     }
 
@@ -97,11 +98,11 @@ impl ShownBar {
         (self.zero - self.window_start()).num_milliseconds() as f32 / 1000.0
     }
 
-    pub(crate) fn hold_over(&self, now: NaiveDateTime) -> bool {
+    pub(crate) fn hold_over(&self, now: GameTime) -> bool {
         now >= self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
     }
 
-    pub fn is_held(&self, now: NaiveDateTime) -> bool {
+    pub fn is_held(&self, now: GameTime) -> bool {
         self.zero <= now && now < self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
     }
 }

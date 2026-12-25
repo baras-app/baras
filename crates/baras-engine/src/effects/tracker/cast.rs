@@ -7,7 +7,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         encounter: &Fight,
     ) {
         let ability_name_str = ability_name.as_str();
@@ -116,7 +116,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         encounter: &Fight,
         trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {

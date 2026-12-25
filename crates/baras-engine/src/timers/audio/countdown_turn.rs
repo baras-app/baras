@@ -1,6 +1,7 @@
 //! One spoken countdown at a time: two counting over each other is noise
 
-use chrono::{Duration, NaiveDateTime};
+use crate::game_time::GameTime;
+use chrono::Duration;
 
 use crate::timers::TimerKey;
 
@@ -13,12 +14,12 @@ pub(in crate::timers) enum CountdownOwner {
 /// Runs until its "1" has been said; one whose bar went away gives up the turn after two seconds of silence.
 #[derive(Debug, Default)]
 pub(in crate::timers) struct CountdownTurn {
-    running: Option<(CountdownOwner, u8, NaiveDateTime)>,
+    running: Option<(CountdownOwner, u8, GameTime)>,
 }
 
 impl CountdownTurn {
     /// A countdown that is turned away stays silent for the rest of its run.
-    pub(in crate::timers) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: NaiveDateTime) -> bool {
+    pub(in crate::timers) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: GameTime) -> bool {
         if let Some((holder, last, said_at)) = &self.running {
             let hold = Duration::milliseconds(if *last > 1 { 2000 } else { 700 });
             if holder != owner && now - *said_at < hold {
@@ -34,8 +35,8 @@ impl CountdownTurn {
 mod tests {
     use super::*;
 
-    fn at(ms: i64) -> NaiveDateTime {
-        NaiveDateTime::default() + Duration::milliseconds(ms)
+    fn at(ms: i64) -> GameTime {
+        GameTime::default() + Duration::milliseconds(ms)
     }
 
     #[test]

@@ -123,12 +123,12 @@ impl<'a> FightView<'a> {
     // ═══════════════════════════════════════════════════════════════════════
 
     pub fn started_at(&self) -> Option<GameTime> {
-        self.encounter.lifecycle.enter_combat_time.map(GameTime::from_log)
+        self.encounter.lifecycle.enter_combat_time
     }
 
     /// Already set in the grace window after combat, which a fight that goes on can take back
     pub fn ended_at(&self) -> Option<GameTime> {
-        self.encounter.lifecycle.effective_end_time().map(GameTime::from_log)
+        self.encounter.lifecycle.effective_end_time()
     }
 
     /// False in the grace window
@@ -145,13 +145,13 @@ impl<'a> FightView<'a> {
     pub fn elapsed_secs(&self) -> f32 {
         self.encounter
             .lifecycle
-            .compute_combat_time_secs(self.now.naive())
+            .compute_combat_time_secs(self.now)
             .unwrap_or(0.0)
     }
 
     /// As in its summary, and what everything per second is over. A clock shows its whole seconds
     pub fn duration_ms(&self) -> i64 {
-        self.encounter.lifecycle.duration_ms(self.now.naive()).unwrap_or(0)
+        self.encounter.lifecycle.duration_ms(self.now).unwrap_or(0)
     }
 
     /// The clock its timers and phases go by. Runs on after a kill, as long as the raid is in combat
@@ -160,12 +160,12 @@ impl<'a> FightView<'a> {
     }
 
     pub fn last_damage_at(&self) -> Option<GameTime> {
-        self.encounter.lifecycle.last_damage_time.map(GameTime::from_log)
+        self.encounter.lifecycle.last_damage_time
     }
 
     /// When the definition's victory trigger fired
     pub fn victory_at(&self) -> Option<GameTime> {
-        self.encounter.lifecycle.victory_triggered_at.map(GameTime::from_log)
+        self.encounter.lifecycle.victory_triggered_at
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -183,7 +183,7 @@ impl<'a> FightView<'a> {
 
     /// Since it began; 0 without one
     pub fn phase_secs(&self) -> f32 {
-        self.encounter.mechanics.phase_duration_secs(self.now.naive())
+        self.encounter.mechanics.phase_duration_secs(self.now)
     }
 
     /// In the order entered, with the one going on. One entered twice is there twice
@@ -243,7 +243,7 @@ impl<'a> FightView<'a> {
     pub fn challenges(&self) -> Vec<LiveChallenge<'a>> {
         // Not `now`: durations stand still while nothing is logged
         let until = self.encounter.lifecycle.exit_combat_time;
-        let until = until.unwrap_or(self.last_line_at.naive());
+        let until = until.unwrap_or(self.last_line_at);
         live_challenges(self.encounter, until)
     }
 
@@ -295,7 +295,7 @@ impl<'a> FightView<'a> {
             self.encounter,
             &self.cache.player_disciplines,
             self.cache.player.id,
-            self.now.naive(),
+            self.now,
         )
         .unwrap_or_default()
     }
@@ -312,7 +312,7 @@ impl<'a> FightView<'a> {
     /// Who hurts the player who logs, by the last seconds (`INCOMING_DAMAGE_WINDOW_SECS`). In a summary the rate is over
     /// the whole fight
     pub fn incoming_damage(&self) -> Vec<IncomingDamageRow> {
-        let rows = self.encounter.metrics.incoming_damage.snapshot(self.now.naive());
+        let rows = self.encounter.metrics.incoming_damage.snapshot(self.now);
         rows.into_iter()
             .filter_map(|(entity_id, rate, total)| {
                 Some(IncomingDamageRow {

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use baras_engine::log::{LogDate, LogError, log_started_at};
-use baras_engine::{GameTime, Live, RULES_VERSION, SCHEMA_VERSION, VERSION};
+use baras_engine::{Live, RULES_VERSION, SCHEMA_VERSION, VERSION};
 
 use crate::output::{LiveMessage, ProblemCode};
 
@@ -40,7 +40,7 @@ impl FollowedLog {
             path: path
                 .filter(|_| !self.names_hidden)
                 .map(|path| path.to_string_lossy().into_owned()),
-            started: started.map(|at| GameTime::from_log(at).iso()),
+            started: started.map(|at| at.iso()),
         });
     }
 }

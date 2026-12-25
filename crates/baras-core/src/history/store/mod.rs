@@ -13,20 +13,18 @@ mod record;
 mod stored_kind;
 mod trash;
 
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
-
-use chrono::NaiveDateTime;
-use serde::{Deserialize, Serialize};
 
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::{history_dir, is_recordable};
 use crate::log_folder::parse_log_filename;
 use crate::worker::WorkerPlayerDiscipline;
-use baras_engine::Engine;
 use baras_engine::facts::close_open_visit;
 use baras_engine::fight::summary::FinishedFight;
+use baras_engine::{Engine, GameTime};
 use legacy::LegacyLogHistory;
 use trash::trash_records;
 
@@ -51,7 +49,7 @@ pub struct LogHistory {
     /// Enough to replay for a later log that starts mid-instance without either line
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<WorkerPlayerDiscipline>,
-    pub started_at: Option<NaiveDateTime>,
+    pub started_at: Option<GameTime>,
     #[serde(default)]
     pub source_len: u64,
     #[serde(default)]

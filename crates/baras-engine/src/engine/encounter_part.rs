@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use chrono::{NaiveDateTime, TimeDelta};
+use crate::game_time::GameTime;
+use chrono::TimeDelta;
 
 use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
@@ -161,7 +162,7 @@ impl EncounterPart {
         cache.install_area_definitions(area_id, definitions, edited);
     }
 
-    pub fn next_combat_time(&self, lifecycle: &Lifecycle) -> Option<NaiveDateTime> {
+    pub fn next_combat_time(&self, lifecycle: &Lifecycle) -> Option<GameTime> {
         if self.combat_times.is_empty() || lifecycle.state != FightState::InCombat {
             return None;
         }
@@ -176,10 +177,10 @@ impl EncounterPart {
         }
         lifecycle
             .enter_combat_time?
-            .checked_add_signed(TimeDelta::try_milliseconds(ms)?)
+            .checked_add(TimeDelta::try_milliseconds(ms)?)
     }
 
-    pub fn update_timer_snapshot(&self, cache: &mut Session, at: NaiveDateTime) {
+    pub fn update_timer_snapshot(&self, cache: &mut Session, at: GameTime) {
         if self.reads_timers {
             let snapshot = self.timers.timer_remaining_snapshot_at(at);
             cache.current_fight_mut().mechanics.update_timer_snapshot(snapshot);

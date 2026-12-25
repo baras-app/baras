@@ -1,9 +1,9 @@
 use std::time::Instant;
 
-use chrono::{NaiveDateTime, TimeDelta};
+use crate::game_time::GameTime;
+use chrono::TimeDelta;
 
 use super::runner::{OnStep, Runner};
-use crate::game_time::GameTime;
 use crate::log::{CombatEvent, Events, LogError};
 
 /// A finished log whose lines come when they are due
@@ -13,7 +13,7 @@ pub(super) struct Replay {
     next: Option<Result<CombatEvent, LogError>>,
     speed: f64,
     /// The first line's time, and when it was played
-    began: Option<(NaiveDateTime, Instant)>,
+    began: Option<(GameTime, Instant)>,
     pub over: bool,
 }
 
@@ -38,11 +38,11 @@ impl Replay {
                 let (first_line, played) = *self.began.get_or_insert((next.timestamp, at));
                 let passed = at.saturating_duration_since(played).as_secs_f64() * self.speed;
                 let now = TimeDelta::try_milliseconds((passed * 1000.0) as i64)
-                    .and_then(|passed| first_line.checked_add_signed(passed))
-                    .unwrap_or(NaiveDateTime::MAX);
+                    .and_then(|passed| first_line.checked_add(passed))
+                    .unwrap_or(GameTime::MAX);
                 if next.timestamp > now {
                     self.next = Some(line);
-                    runner.tick(GameTime::from_log(now), on_step);
+                    runner.tick(now, on_step);
                     return Ok(());
                 }
             }

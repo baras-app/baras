@@ -258,8 +258,7 @@ impl Columns {
 
     #[inline]
     pub fn append(&mut self, event: &CombatEvent, fight_id: u32, context: &EventContext<'_>) {
-        self.timestamp
-            .append_value(event.timestamp.and_utc().timestamp_millis());
+        self.timestamp.append_value(event.timestamp.millis());
         self.line_number.append_value(event.line_number);
 
         self.source_id.append_value(event.source.id);

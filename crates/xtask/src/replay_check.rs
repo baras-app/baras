@@ -1,6 +1,7 @@
 //! One pull of a log through the Replay tab's timers, every run printed as a tab-separated row.
 //! The timer scoring scripts read these rows: keep their columns.
 
+use baras_engine::GameTime;
 use std::path::PathBuf;
 
 use chrono::{NaiveDate, NaiveTime};
@@ -53,7 +54,7 @@ pub fn run(args: ReplayCheckArgs) -> Result<(), Error> {
     }
     let lines = ReplayLines {
         path: &args.log,
-        session_date: args.date.and_time(NaiveTime::MIN),
+        session_date: GameTime::from_log(args.date.and_time(NaiveTime::MIN)),
         area_entered: Some(args.area_entered_line),
         start: args.start_line,
         end: args.end_line,

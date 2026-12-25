@@ -2,10 +2,8 @@
 
 use std::collections::HashSet;
 
-use chrono::NaiveDateTime;
-
 use baras_engine::effects::NewTargetInfo;
-use baras_engine::{Cue, CueKind};
+use baras_engine::{Cue, CueKind, GameTime};
 
 #[derive(Default)]
 pub struct CueLog {
@@ -15,7 +13,7 @@ pub struct CueLog {
 }
 
 impl CueLog {
-    pub fn add(&mut self, at: NaiveDateTime, cues: Vec<Cue>, targets: Vec<NewTargetInfo>) {
+    pub fn add(&mut self, at: GameTime, cues: Vec<Cue>, targets: Vec<NewTargetInfo>) {
         let mut heard: Vec<String> = targets
             .iter()
             .map(|target| format!("target {} {}", target.entity_id, target.name.as_str()))
@@ -42,7 +40,7 @@ impl CueLog {
 
         // Within one tick the order is that of a hash map
         heard.sort();
-        let at = at.format("%H:%M:%S%.3f");
+        let at = at.naive().format("%H:%M:%S%.3f");
         self.lines.extend(heard.into_iter().map(|line| format!("{at} {line}")));
     }
 }

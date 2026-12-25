@@ -1,6 +1,6 @@
 //! Only the PvP paths write it, and only in combat, so it stays empty in PvE and between rounds.
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +15,7 @@ pub struct PvpScore {
     /// "Medals Earned This Match" charges, frozen when the round/match ends
     pub medals: u32,
     #[serde(skip)]
-    last_hit: HashMap<i64, NaiveDateTime>,
+    last_hit: HashMap<i64, GameTime>,
 }
 
 impl PvpScore {
@@ -30,11 +30,11 @@ impl PvpScore {
         }
     }
 
-    pub(crate) fn record_hit(&mut self, target_id: i64, at: NaiveDateTime) {
+    pub(crate) fn record_hit(&mut self, target_id: i64, at: GameTime) {
         self.last_hit.insert(target_id, at);
     }
 
-    pub(crate) fn record_enemy_death(&mut self, target_id: i64, killer_id: i64, local_id: i64, at: NaiveDateTime) {
+    pub(crate) fn record_enemy_death(&mut self, target_id: i64, killer_id: i64, local_id: i64, at: GameTime) {
         if killer_id == local_id {
             self.killing_blows += 1;
         }

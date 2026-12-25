@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use crate::dsl::{ChallengeCondition, ChallengeDefinition, EntityDefinition, EntityFilter};
 use crate::fight::matching::{ChallengeContext, ChallengeDefinitionExt, EntityInfo};
@@ -11,7 +11,7 @@ pub(crate) struct Hit<'a> {
     pub target: Option<&'a EntityInfo>,
     pub ability_id: Option<u64>,
     pub effect_id: Option<u64>,
-    pub at: NaiveDateTime,
+    pub at: GameTime,
 }
 
 /// Who gets the credit

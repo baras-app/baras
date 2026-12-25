@@ -25,7 +25,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, fight_id: u32
         let Some(bosses) = session.load_area_definitions(summary.area_id).map(|d| d.bosses) else {
             return Ok(ReplayTimers::default());
         };
-        let fight_start = Some(summary.started_at.whole_second().naive());
+        let fight_start = Some(summary.started_at.whole_second());
         let player = session.player().filter(|_| session.player_confirmed());
         let local_player_id = player.map(|player| player.id);
         let settings = session.settings();

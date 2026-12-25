@@ -8,7 +8,6 @@ use baras_core::log_folder::parse_log_filename;
 use baras_engine::fight::summary::FinishedFight;
 use baras_engine::live::LiveTicks;
 use baras_engine::{Checkpoint, CombatEvent, Engine, GameTime, Step};
-use chrono::NaiveDateTime;
 
 /// Small enough that the copy of the last chunk each live query takes stays cheap
 const CHUNK_ROWS: usize = 4096;
@@ -63,7 +62,7 @@ impl LiveSession {
     }
 
     /// From the file name
-    pub fn started(&self) -> Option<NaiveDateTime> {
+    pub fn started(&self) -> Option<GameTime> {
         parse_log_filename(self.path.file_name()?.to_str()?).map(|(_, started)| started)
     }
 

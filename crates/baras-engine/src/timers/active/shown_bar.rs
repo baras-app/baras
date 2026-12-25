@@ -1,6 +1,6 @@
 //! How a model-driven bar moves, holds at "~0" and drops: the `ShownBar` side of `ActiveTimer`
 
-use chrono::NaiveDateTime;
+use crate::game_time::GameTime;
 
 use super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
@@ -15,7 +15,7 @@ impl ActiveTimer {
     }
 
     /// A bar started this instant shows the new forecast as is; any other goes through its `ShownBar`
-    pub(crate) fn move_end(&mut self, end: NaiveDateTime, now: NaiveDateTime) {
+    pub(crate) fn move_end(&mut self, end: GameTime, now: GameTime) {
         self.expires_at = end;
         self.duration = (end - self.started_at).to_std().unwrap_or_default();
         if self.started_at == now
@@ -28,7 +28,7 @@ impl ActiveTimer {
     }
 
     /// Every forecast move and every tick
-    pub(crate) fn follow_forecast(&mut self, now: NaiveDateTime) {
+    pub(crate) fn follow_forecast(&mut self, now: GameTime) {
         let cued = self.has_cued();
         let Some(shown) = &mut self.shown else { return };
         // once its audio has played the bar is locked, both ways, until its hold at zero runs out. Not a bar waiting
@@ -68,7 +68,7 @@ impl ActiveTimer {
         play
     }
 
-    pub(crate) fn end_at_cast(&mut self, now: NaiveDateTime) {
+    pub(crate) fn end_at_cast(&mut self, now: GameTime) {
         self.expires_at = now;
         if let Some(shown) = &mut self.shown {
             shown.reset(self.started_at, now);
@@ -76,7 +76,7 @@ impl ActiveTimer {
         }
     }
 
-    pub(crate) fn drop_at(&mut self, now: NaiveDateTime) {
+    pub(crate) fn drop_at(&mut self, now: GameTime) {
         self.dropped_at = Some(now);
     }
 
@@ -84,17 +84,17 @@ impl ActiveTimer {
         self.dropped_at.is_some()
     }
 
-    pub(crate) fn drop_done(&self, now: NaiveDateTime) -> bool {
+    pub(crate) fn drop_done(&self, now: GameTime) -> bool {
         self.dropped_at
             .is_some_and(|at| now >= at + chrono::Duration::milliseconds(DROP_LINGER_MS))
     }
 
-    pub(crate) fn shown_end(&self) -> NaiveDateTime {
+    pub(crate) fn shown_end(&self) -> GameTime {
         self.shown.as_ref().map_or(self.expires_at, ShownBar::zero)
     }
 
     /// A dropped bar holds still at its drop
-    pub fn shown_remaining_secs(&self, now: NaiveDateTime) -> f32 {
+    pub fn shown_remaining_secs(&self, now: GameTime) -> f32 {
         secs_until(self.shown_end(), self.dropped_at.map_or(now, |at| now.min(at)))
     }
 
@@ -107,7 +107,7 @@ impl ActiveTimer {
     }
 
     /// Labeled "~0" until the next tick settles the hold (no gap between the hold's limit and that tick)
-    pub fn is_held(&self, now: NaiveDateTime) -> bool {
+    pub fn is_held(&self, now: GameTime) -> bool {
         !self.over && self.dropped_at.is_none() && self.shown.as_ref().is_some_and(|s| s.zero() <= now)
     }
 
@@ -117,7 +117,7 @@ impl ActiveTimer {
     }
 
     /// The shown zero without one
-    pub(crate) fn window_start(&self) -> NaiveDateTime {
+    pub(crate) fn window_start(&self) -> GameTime {
         match &self.shown {
             Some(shown) => shown.window_start(),
             // never before the bar started

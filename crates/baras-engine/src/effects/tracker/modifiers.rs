@@ -8,7 +8,7 @@ impl EffectTracker {
         ability_name: Name,
         source: Party,
         target: Party,
-        timestamp: NaiveDateTime,
+        timestamp: GameTime,
         charges: u8,
         encounter: &Fight,
     ) {

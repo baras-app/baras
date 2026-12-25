@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 
+use crate::game_time::GameTime;
 pub use baras_types::ChallengeOccurrenceSummary;
 use baras_types::ChallengePlayerSummary;
-use chrono::NaiveDateTime;
 
 use super::ChallengeOccurrence;
 
 /// A window still open is cut off at `now`
 pub(in crate::fight) fn occurrence_summary(
     o: &ChallengeOccurrence,
-    now: Option<NaiveDateTime>,
+    now: Option<GameTime>,
     name_of: impl Fn(i64) -> String,
 ) -> ChallengeOccurrenceSummary {
     let duration_secs = o.duration_secs(now.unwrap_or(o.start)).max(1.0);
