@@ -100,7 +100,8 @@ impl Engine {
         self
     }
 
-    /// For a log that starts mid-instance: what the log before it says about where the player is
+    /// For a log that starts mid-instance: what the log before it says about where the player is. `run` and `LiveTicks`
+    /// read the lines that follow from it; whoever calls `push` itself asks `entry_lines` before each line.
     pub fn with_area_resume(mut self, resume: AreaResume) -> Self {
         self.resume = Some(resume);
         self
@@ -124,8 +125,12 @@ impl Engine {
         mut on_step: impl FnMut(&Self, &Step),
     ) -> Result<(), E> {
         for event in events {
-            let step = self.push(event?);
-            step.before.iter().for_each(|before| on_step(self, before));
+            let event = event?;
+            for line in self.entry_lines(&event).into_iter().flatten() {
+                let step = self.push(line);
+                on_step(self, &step);
+            }
+            let step = self.push(event);
             on_step(self, &step);
         }
         let step = self.finish();
@@ -213,24 +218,15 @@ impl Engine {
         if let Some(starts_combat) = self.reopens.take() {
             return self.reopen(event, now, starts_combat);
         }
-        let before = match self.resumed_entry(&event) {
-            Some((previous, entry)) => {
-                let before = entry.into_iter().map(|line| self.run_line(line, now)).collect();
-                self.cache.missing_area = false;
-                self.cache.resumed_from = Some(previous);
-                before
-            }
-            None => Vec::new(),
-        };
-        Step {
-            before,
-            ..self.run_line(event, now)
-        }
+        self.run_line(event, now)
     }
 
-    /// The entry lines a crash or disconnect kept out of the log, once it shows the player still is in the previous
-    /// log's instance
-    fn resumed_entry(&mut self, event: &CombatEvent) -> Option<(String, [CombatEvent; 2])> {
+    /// The entry lines a crash or disconnect kept out of the log, once `event` shows the player still is in the previous
+    /// log's instance. To be pushed before it, once: only an engine made `with_area_resume` has any.
+    pub fn entry_lines(&mut self, event: &CombatEvent) -> Option<[CombatEvent; 2]> {
+        if self.reopens.is_some() {
+            return None;
+        }
         let resume = self.resume.as_mut()?;
         if matches!(
             event.effect.type_id,
@@ -250,7 +246,9 @@ impl Engine {
             previous,
             "Log started mid-session: resumed the previous log's area and player"
         );
-        Some((previous, entry))
+        self.cache.missing_area = false;
+        self.cache.resumed_from = Some(previous);
+        Some(entry)
     }
 
     fn run_line(&mut self, event: CombatEvent, now: Option<GameTime>) -> Step {

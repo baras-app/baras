@@ -82,9 +82,6 @@ impl Feed {
             return;
         }
         for step in steps {
-            for before in &step.before {
-                self.convert(&before.signals, out);
-            }
             self.convert(&step.signals, out);
         }
     }

@@ -31,12 +31,10 @@ struct Rows {
 
 impl Rows {
     fn add(&mut self, engine: &Engine, step: &Step) {
-        for step in step.before.iter().chain([step]) {
-            if let Some(pull) = self.recorder.record(engine, step)
-                && let Err(e) = pull.write(&self.dir)
-            {
-                self.failed.get_or_insert(e);
-            }
+        if let Some(pull) = self.recorder.record(engine, step)
+            && let Err(e) = pull.write(&self.dir)
+        {
+            self.failed.get_or_insert(e);
         }
     }
 }

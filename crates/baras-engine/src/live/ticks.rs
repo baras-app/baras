@@ -21,8 +21,12 @@ impl LiveTicks {
             self.tick(engine, GameTime::from_log(due), on_step);
         }
         let ticked = *self.ticked.get_or_insert(at);
-        let step = engine.push_live(event, GameTime::from_log(ticked.max(at)));
-        on_step(engine, step);
+        let now = GameTime::from_log(ticked.max(at));
+        let entry = engine.entry_lines(&event).into_iter().flatten();
+        for line in entry.chain([event]) {
+            let step = engine.push_live(line, now);
+            on_step(engine, step);
+        }
     }
 
     /// `on_step` is only called when something happened

@@ -51,9 +51,6 @@ impl AppSignals {
 
     /// `engine` is after the step
     pub(super) fn on_step(&mut self, step: &Step, engine: &Engine, out: &mut Vec<Outgoing>) {
-        for before in &step.before {
-            self.on_step(before, engine, out);
-        }
         for (i, signal) in step.signals.iter().enumerate() {
             let fight = detected_in(&step.signals[i..], engine.encounter_id());
             self.on_signal(signal, engine, fight, out);

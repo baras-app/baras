@@ -99,9 +99,12 @@ impl LiveSession {
 
     /// Of a finished log
     pub(super) fn old_line(&mut self, event: CombatEvent, on_step: OnStep<'_>) {
-        let step = self.engine.push(event);
-        self.pulls.record(&self.engine, &step);
-        on_step(&self.engine, &step);
+        let entry = self.engine.entry_lines(&event).into_iter().flatten();
+        for line in entry.chain([event]) {
+            let step = self.engine.push(line);
+            self.pulls.record(&self.engine, &step);
+            on_step(&self.engine, &step);
+        }
     }
 
     /// Closes a fight the finished log ends in
@@ -143,12 +146,10 @@ impl Pulls {
     }
 
     fn record(&mut self, engine: &Engine, step: &Step) {
-        for step in step.before.iter().chain(std::iter::once(step)) {
-            if let Some(pull) = self.recorder.record(engine, step) {
-                let pull = Arc::new(pull);
-                self.unwritten.push(pull.clone());
-                self.ended.push(pull);
-            }
+        if let Some(pull) = self.recorder.record(engine, step) {
+            let pull = Arc::new(pull);
+            self.unwritten.push(pull.clone());
+            self.ended.push(pull);
         }
     }
 }

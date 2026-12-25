@@ -4,8 +4,6 @@ use crate::signal::GameSignal;
 /// What one event, tick or `finish` did
 #[derive(Debug, Clone, Default)]
 pub struct Step {
-    /// The entry lines a log resumed after a crash never got, run before this one. Almost always empty
-    pub before: Vec<Step>,
     /// `None` for a tick and `finish`
     pub event: Option<CombatEvent>,
     /// In the order they happened, those caused by timers included
