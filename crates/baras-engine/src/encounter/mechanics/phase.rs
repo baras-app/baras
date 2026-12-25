@@ -4,7 +4,6 @@ use chrono::NaiveDateTime;
 
 use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
 use crate::encounter::CombatEncounter;
-use crate::log::CombatEvent;
 use crate::session::Session;
 
 use super::evaluate_conditions;
@@ -148,17 +147,6 @@ pub fn check_hp_phase_transitions(
     apply_transition(cache, found, timestamp, &[])
 }
 
-pub fn check_ability_phase_transitions(
-    event: &CombatEvent,
-    cache: &mut Session,
-    current_signals: &[GameSignal],
-) -> Vec<GameSignal> {
-    let found = find_transition(cache, PhaseGate::Precomputed, |trigger, ctx| {
-        trigger_eval::check_line_trigger(trigger, event, current_signals, ctx)
-    });
-    apply_transition(cache, found, event.timestamp, current_signals)
-}
-
 pub fn check_entity_phase_transitions(
     cache: &mut Session,
     current_signals: &[GameSignal],
@@ -217,9 +205,9 @@ pub fn check_timer_phase_transitions(
 
 /// Skips emission when `current_signals` already holds one (called before and inside the fixed-point loop).
 pub fn check_phase_end_triggers(
-    event: &CombatEvent,
     cache: &Session,
     current_signals: &[GameSignal],
+    timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
     let enc = cache.current_encounter();
     let Some((phase_id, end_trigger)) = current_end_trigger(enc) else {
@@ -230,10 +218,10 @@ pub fn check_phase_end_triggers(
     }
 
     let filter_ctx = FilterContext::of(enc, cache.local_player_id());
-    if trigger_eval::check_line_trigger(end_trigger, event, current_signals, &filter_ctx) {
+    if trigger_eval::check_signal_trigger(end_trigger, current_signals, &filter_ctx) {
         return vec![GameSignal::PhaseEndTriggered {
             phase_id: phase_id.clone(),
-            timestamp: event.timestamp,
+            timestamp,
         }];
     }
     Vec::new()

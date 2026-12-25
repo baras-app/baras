@@ -91,5 +91,5 @@ fn settle(cache: &mut Session, new_signals: &mut Vec<GameSignal>, caused_from: u
     }
     update_windows(cache, timestamp);
     check_shield_triggers(new_signals, cache);
-    check_victory_trigger(None, &new_signals[caused_from..], timestamp, cache);
+    check_victory_trigger(&new_signals[caused_from..], timestamp, cache);
 }

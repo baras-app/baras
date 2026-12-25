@@ -93,7 +93,7 @@ impl EventProcessor {
         // Must run after effect signals are emitted, before the counter/phase loop
         signals.extend(counter::check_effect_stack_counters(cache, &signals, event.timestamp));
 
-        signals.extend(phase::check_phase_end_triggers(&event, cache, &signals));
+        signals.extend(phase::check_phase_end_triggers(cache, &signals, event.timestamp));
 
         // ── Counter ↔ Phase fixed-point loop ────────────────────────────────
         // Counters and phases trigger each other, so loop until no new signals. The watermark makes each iteration
@@ -104,18 +104,18 @@ impl EventProcessor {
         let skip_time_phases = cache.is_in_grace_window();
 
         let mut counter_seen = signals.len();
-        signals.extend(counter::check_counter_increments(&event, cache, &signals));
+        signals.extend(counter::check_counter_signal_triggers(cache, &signals, event.timestamp));
 
         for iteration in 0..MAX_ITERATIONS {
             let watermark = signals.len();
 
-            signals.extend(phase::check_ability_phase_transitions(&event, cache, &signals));
+            signals.extend(phase::check_entity_phase_transitions(cache, &signals, event.timestamp));
             signals.extend(phase::check_entity_phase_transitions(cache, &signals, event.timestamp));
             if !skip_time_phases {
                 signals.extend(phase::check_time_phase_transitions(cache, event.timestamp));
             }
 
-            signals.extend(phase::check_phase_end_triggers(&event, cache, &signals));
+            signals.extend(phase::check_phase_end_triggers(cache, &signals, event.timestamp));
 
             let new_counter_signals =
                 counter::check_counter_signal_triggers(cache, &signals[counter_seen..], event.timestamp);
@@ -138,7 +138,7 @@ impl EventProcessor {
         mechanics::check_shield_triggers(&signals, cache);
 
         // After signal emission, for HP-based victory triggers
-        mechanics::check_victory_trigger(Some(&event), &signals, event.timestamp, cache);
+        mechanics::check_victory_trigger(&signals, event.timestamp, cache);
 
         // Grace-window events reach the tracker too; it keeps only trailing hits on the dead boss
         challenges::process_challenge_events(&event, cache);

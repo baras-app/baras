@@ -1,4 +1,5 @@
 mod detect;
+mod line_trigger;
 mod pull;
 
 use std::sync::Arc;

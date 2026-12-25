@@ -207,10 +207,8 @@ impl TriggerExt for Trigger {
     fn matches_target_set(&self, entities: &[EntityDefinition], source_npc_id: i64, source_name: Option<&str>) -> bool {
         match self {
             Self::TargetSet { selector, .. } => {
-                if selector.is_empty() {
-                    return false;
-                }
-                selector.matches_with_roster(entities, source_npc_id, source_name)
+                // No selector = anyone
+                selector.is_empty() || selector.matches_with_roster(entities, source_npc_id, source_name)
             }
             Self::AnyOf { conditions } => conditions
                 .iter()
