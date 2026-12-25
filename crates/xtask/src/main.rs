@@ -5,6 +5,7 @@ mod isolated;
 mod live_path;
 mod map_pages;
 mod page_alpha;
+mod replay_check;
 mod replay_dump;
 mod row_diff;
 mod sim_clock;
@@ -35,6 +36,8 @@ enum Command {
     LiveDiff { a: PathBuf, b: PathBuf },
     /// Write the Replay tab's timers of every pull in a log
     ReplayDump(replay_dump::ReplayDumpArgs),
+    /// Print the timers, phases, counters, cues and alerts of one pull, for the scoring scripts
+    ReplayCheck(replay_check::ReplayCheckArgs),
     /// Write every change the effect tracker makes over a log, and which effect rules the log covers
     EffectsTimeline(effects_timeline::EffectsTimelineArgs),
 }
@@ -49,6 +52,7 @@ fn main() -> ExitCode {
             result => result.map(|_| ()),
         },
         Command::ReplayDump(args) => replay_dump::run(args),
+        Command::ReplayCheck(args) => replay_check::run(args),
         Command::EffectsTimeline(args) => effects_timeline::run(args),
     };
     match result {
