@@ -38,7 +38,8 @@ use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::datasource::MemTable;
 use datafusion::prelude::*;
 
-use crate::storage::FinishedPull;
+use crate::storage::{FinishedPull, PullFile};
+use baras_engine::encounter::summary::FinishedFight;
 use column_helpers::*;
 use pre_combat::*;
 
@@ -94,6 +95,7 @@ enum RegisteredSource {
 struct QueryContextState {
     ctx: SessionContext,
     current_source: RegisteredSource,
+    fight: Option<FinishedFight>,
 }
 
 /// A different parquet file gets a fresh SessionContext (clears DataFusion caches); live data shares the sealed
@@ -121,10 +123,12 @@ impl QueryContext {
             state: tokio::sync::RwLock::new(QueryContextState {
                 ctx: create_session_context(),
                 current_source: RegisteredSource::None,
+                fight: None,
             }),
         }
     }
 
+    /// A file that a `FinishedPull` wrote
     pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, String> {
         {
             let state = self.state.read().await;
@@ -145,16 +149,18 @@ impl QueryContext {
             });
         }
 
+        let pull = PullFile::open(path).map_err(|e| e.to_string())?;
         // Fresh context: cached plans and statistics would otherwise accumulate
-        state.ctx = create_session_context();
-
-        state
-            .ctx
-            .register_parquet("events", path.to_string_lossy().as_ref(), ParquetReadOptions::default())
+        let ctx = create_session_context();
+        ctx.register_parquet("events", path.to_string_lossy().as_ref(), ParquetReadOptions::default())
             .await
             .map_err(|e| e.to_string())?;
 
-        state.current_source = RegisteredSource::Parquet(path.to_path_buf());
+        *state = QueryContextState {
+            ctx,
+            current_source: RegisteredSource::Parquet(pull.path),
+            fight: pull.fight,
+        };
         Ok(QueryContextGuard {
             guard: state.downgrade(),
         })
@@ -166,12 +172,12 @@ impl QueryContext {
             buffer_id: live.buffer_id,
             rows: live.batches.iter().map(RecordBatch::num_rows).sum(),
         };
-        self.register_batches(source, live.batches).await
+        self.register_batches(source, live.batches, None).await
     }
 
     /// For a pull whose file is not written yet
     pub async fn register_pull(&self, pull: &FinishedPull) -> Result<QueryContextGuard<'_>, String> {
-        self.register_batches(RegisteredSource::None, pull.batches.clone())
+        self.register_batches(RegisteredSource::None, pull.batches.clone(), pull.fight.clone())
             .await
     }
 
@@ -180,6 +186,7 @@ impl QueryContext {
         &self,
         source: RegisteredSource,
         batches: Vec<RecordBatch>,
+        fight: Option<FinishedFight>,
     ) -> Result<QueryContextGuard<'_>, String> {
         let schema = batches.first().ok_or("Live buffer is empty")?.schema();
         let mut state = self.state.write().await;
@@ -197,6 +204,7 @@ impl QueryContext {
             .map_err(|e| e.to_string())?;
 
         state.current_source = source;
+        state.fight = fight;
         Ok(QueryContextGuard {
             guard: state.downgrade(),
         })
@@ -206,6 +214,7 @@ impl QueryContext {
         let mut state = self.state.write().await;
         state.ctx = create_session_context();
         state.current_source = RegisteredSource::None;
+        state.fight = None;
     }
 }
 
@@ -216,6 +225,11 @@ pub struct QueryContextGuard<'a> {
 impl QueryContextGuard<'_> {
     pub fn query(&self) -> EncounterQuery<'_> {
         EncounterQuery { ctx: &self.guard.ctx }
+    }
+
+    /// Of the pull that is asked about. None while it goes on, and for one that was no real fight
+    pub fn fight(&self) -> Option<&FinishedFight> {
+        self.guard.fight.as_ref()
     }
 }
 
@@ -228,20 +242,13 @@ pub struct EncounterQuery<'a> {
 }
 
 impl EncounterQuery<'_> {
-    async fn has_column(&self, name: &str) -> bool {
-        match self.ctx.table("events").await {
-            Ok(df) => df.schema().field_with_unqualified_name(name).is_ok(),
-            Err(_) => false,
-        }
-    }
-
     async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, String> {
         match self.ctx.sql(query).await {
             Ok(df) => df.collect().await.map_err(|e| e.to_string()),
             Err(e) => {
                 let msg = e.to_string();
-                // Missing table (startup, empty encounters) or missing field (older parquet) -> empty results
-                if msg.contains("not found") || msg.contains("does not exist") || msg.contains("No field named") {
+                // Missing table (startup, empty encounters) -> empty results
+                if msg.contains("not found") || msg.contains("does not exist") {
                     Ok(vec![])
                 } else {
                     Err(msg)

@@ -2,6 +2,7 @@
 
 pub mod characters;
 pub mod config;
+pub mod definitions;
 pub mod history;
 pub mod library;
 pub mod log_folder;

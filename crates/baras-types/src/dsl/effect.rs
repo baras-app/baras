@@ -183,6 +183,10 @@ impl MitigationType {
         }
     }
 
+    pub fn from_defense_type_id(id: i64) -> Option<Self> {
+        Self::ALL.iter().copied().find(|kind| kind.defense_type_id() == id)
+    }
+
     pub fn display_name(self) -> &'static str {
         match self {
             Self::Hit => "Hit",

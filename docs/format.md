@@ -157,8 +157,33 @@ deletes nothing and stops with an error.
 **To know whether a stored result is out of date,** compare `rules_version` and `definitions_hash`, and parse the log again
 when either is different.
 
-They are in `summary.json`, in the `log` message of `live`, and as text in the key-value metadata of every Parquet file. In
-DuckDB: `SELECT decode(key), decode(value) FROM parquet_kv_metadata('out/0004.parquet')`. CSV files do not have them.
+They are in `summary.json`, in the `log` message of `live`, and as text in the [metadata of every Parquet file](#the-fight-in-a-parquet-file).
+CSV files do not have them.
+
+### The fight in a Parquet file
+
+A Parquet file explains itself without `summary.json`. Its key-value metadata has the versions above and `fight`: the
+fight as the engine sees it, as JSON text. The files the BARAS app writes have the same. Reading it does not read the rows.
+
+```sql
+WITH pull AS (
+    SELECT decode(value)::JSON AS fight FROM parquet_kv_metadata('out/0004.parquet') WHERE decode(key) = 'fight'
+)
+SELECT fight->>'display_name' AS name, (fight->>'duration_ms')::BIGINT AS duration_ms FROM pull;
+```
+
+```python
+import json
+import pyarrow.parquet as pq
+
+fight = json.loads(pq.read_metadata("out/0004.parquet").metadata[b"fight"])
+print(fight["display_name"], [player["name"] for player in fight["player_metrics"]])
+```
+
+- Its field names are the engine's and not those of `summary.json`: `display_name` is `name` there, `encounter_type` is
+  `kind`, `start_time` and `end_time` are `start` and `end`, `player_metrics` is `players`.
+- Times are in whole seconds, so divide by `duration_ms` here too.
+- `fight` is missing when the pull was no real fight, and `definitions_hash` when the definitions did not come from files.
 
 ### summary.json
 

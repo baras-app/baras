@@ -60,9 +60,9 @@ use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::config::AppConfigExt;
 use baras_core::log_folder::DirectoryIndex;
-use baras_engine::Cue;
 use baras_engine::effects::DefinitionSet;
 pub use baras_engine::encounter::metrics::IncomingDamageRow;
+use baras_engine::{Cue, Encounters};
 use baras_overlay::{NotesData, OverlayData};
 use baras_types::AppConfig;
 
@@ -161,6 +161,8 @@ pub struct CombatService {
     metrics_handle: Option<tokio::task::JoinHandle<()>>,
     effects_handle: Option<tokio::task::JoinHandle<()>>,
     definitions: DefinitionSet,
+    encounters: Encounters,
+    /// Those of `encounters`, for the log indexer
     area_index: Arc<baras_engine::dsl::AreaIndex>,
     icon_cache: Option<Arc<baras_overlay::icons::IconCache>>,
     pending_file: Option<PathBuf>,
@@ -188,7 +190,8 @@ impl CombatService {
 
         let definitions = Self::load_effect_definitions(&app_handle);
 
-        let area_index = Arc::new(Self::build_area_index(&app_handle));
+        let encounters = Self::load_encounters(&app_handle);
+        let area_index = Arc::new(encounters.areas().clone());
 
         let shared = Arc::new(SharedState::new(config, directory_index));
 
@@ -212,6 +215,7 @@ impl CombatService {
             metrics_handle: None,
             effects_handle: None,
             definitions,
+            encounters,
             area_index,
             icon_cache,
             pending_file: None,

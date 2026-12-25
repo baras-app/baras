@@ -23,42 +23,17 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
 pub const TIMER_PREFS_NOTICE: &str = "timer_prefs_notice.json";
 
 impl CombatService {
-    pub(super) fn build_area_index(app_handle: &AppHandle) -> baras_engine::dsl::AreaIndex {
-        use baras_engine::dsl::build_area_index;
-
-        let bundled_dir = crate::paths::bundled_encounters_dir(app_handle);
-
-        let custom_dir = baras_core::paths::user_encounters_dir();
-
+    pub(super) fn load_encounters(app_handle: &AppHandle) -> Encounters {
+        let bundled = crate::paths::bundled_encounters_dir(app_handle);
         // Once: cosmetic edits in custom timer copies become preferences, so timer fixes reach them
-        if let (Some(bundled), Some(user), Some(prefs)) =
-            (&bundled_dir, &custom_dir, baras_core::paths::timer_preferences_file())
-        {
-            Self::migrate_timer_preferences(bundled, user, &prefs);
+        if let (Some(bundled), Some(user), Some(prefs)) = (
+            &bundled,
+            baras_core::paths::user_encounters_dir(),
+            baras_core::paths::timer_preferences_file(),
+        ) {
+            Self::migrate_timer_preferences(bundled, &user, &prefs);
         }
-
-        let mut index = baras_engine::dsl::AreaIndex::new();
-
-        if let Some(ref path) = bundled_dir
-            && path.exists()
-        {
-            match build_area_index(path) {
-                Ok(area_index) => index.extend(area_index),
-                Err(e) => warn!(path = %path.display(), error = %e, "Failed to build bundled area index"),
-            }
-        }
-
-        // Can override bundled
-        if let Some(ref path) = custom_dir
-            && path.exists()
-        {
-            match build_area_index(path) {
-                Ok(area_index) => index.extend(area_index),
-                Err(e) => warn!(path = %path.display(), error = %e, "Failed to build custom area index"),
-            }
-        }
-
-        index
+        baras_core::definitions::encounters(bundled.as_deref())
     }
 
     /// On a blocking thread: whole-log reads must not hold an async worker, least of all while a
@@ -94,12 +69,8 @@ impl CombatService {
     }
 
     pub(super) fn encounters(&self, live: bool) -> Encounters {
-        let area_index = Arc::clone(&self.area_index);
-        let user_dir = baras_core::paths::user_encounters_dir();
-        Encounters::loader(move |area_id| {
-            baras_engine::dsl::load_area_definitions(&area_index, area_id, user_dir.as_deref())
-        })
-        .scope(if live { TimerScope::All } else { TimerScope::ForPhases })
+        let scope = if live { TimerScope::All } else { TimerScope::ForPhases };
+        self.encounters.clone().scope(scope)
     }
 
     /// None when they cannot be read
@@ -248,7 +219,8 @@ impl CombatService {
 
     pub(super) async fn reload_timer_definitions(&mut self) {
         self.shared.clear_definition_caches();
-        self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
+        self.encounters = Self::load_encounters(&self.app_handle);
+        self.area_index = Arc::new(self.encounters.areas().clone());
         // Every edit of the preferences ends up here too
         self.shared.apply_engine_settings(Self::load_timer_preferences()).await;
 

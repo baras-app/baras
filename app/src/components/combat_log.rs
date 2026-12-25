@@ -10,7 +10,7 @@ use crate::components::id_menu::CopyIdItem;
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::multi_select::{MultiSelect, plain_entries};
 use crate::types::CombatLogSessionState;
-use baras_types::{LogEventCategory, formatting};
+use baras_types::{EventKind, LogEventCategory, MitigationType, formatting};
 
 const ROW_HEIGHT: f64 = 24.0;
 
@@ -75,39 +75,12 @@ static COLUMNS: [LogColumn; 12] = [
 const OVERSCAN: usize = 10;
 const PAGE_SIZE: u64 = 200;
 
-const EFFECT_TYPE_APPLYEFFECT: i64 = 836045448945477;
-const EFFECT_TYPE_REMOVEEFFECT: i64 = 836045448945478;
-const EFFECT_TYPE_EVENT: i64 = 836045448945472;
-const EFFECT_TYPE_SPEND: i64 = 836045448945473;
-const EFFECT_TYPE_RESTORE: i64 = 836045448945476;
-const EFFECT_TYPE_MODIFYCHARGES: i64 = 836045448953666;
-
-const EFFECT_DAMAGE: i64 = 836045448945501;
-const EFFECT_HEAL: i64 = 836045448945500;
-const EFFECT_ABILITYACTIVATE: i64 = 836045448945479;
-const EFFECT_ABILITYDEACTIVATE: i64 = 836045448945480;
-const EFFECT_ABILITYINTERRUPT: i64 = 836045448945482;
-const EFFECT_DEATH: i64 = 836045448945493;
-const EFFECT_REVIVED: i64 = 836045448945494;
-
-/// Damage and heal lines are ApplyEffect too
 fn is_buff_effect(r: &CombatLogRow) -> bool {
     matches!(
-        r.effect_type_id,
-        EFFECT_TYPE_APPLYEFFECT | EFFECT_TYPE_REMOVEEFFECT | EFFECT_TYPE_MODIFYCHARGES
-    ) && !matches!(r.effect_id, EFFECT_DAMAGE | EFFECT_HEAL)
+        r.kind,
+        EventKind::EffectApplied | EventKind::EffectRemoved | EventKind::ChargesChanged
+    )
 }
-
-const DEFENSE_SHIELD: i64 = 836045448945509;
-const DEFENSE_IMMUNE: i64 = 836045448945506;
-const DEFENSE_DEFLECT: i64 = 836045448945508;
-const DEFENSE_PARRY: i64 = 836045448945503;
-const DEFENSE_DODGE: i64 = 836045448945505;
-const DEFENSE_MISS: i64 = 836045448945502;
-const DEFENSE_RESIST: i64 = 836045448945507;
-const DEFENSE_COVER: i64 = 836045448945510;
-const DEFENSE_ABSORBED: i64 = 836045448945511;
-const DEFENSE_REFLECTED: i64 = 836045448953649;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct CombatLogProps {
@@ -146,25 +119,22 @@ fn format_time_absolute(timestamp_ms: i64) -> String {
 }
 
 fn readable_event_type(row: &CombatLogRow) -> &str {
-    match row.effect_type_id {
-        EFFECT_TYPE_APPLYEFFECT => match row.effect_id {
-            EFFECT_DAMAGE => "Damage",
-            EFFECT_HEAL => "Healing",
-            _ => "Effect Gained",
-        },
-        EFFECT_TYPE_REMOVEEFFECT => "Effect Lost",
-        EFFECT_TYPE_EVENT => match row.effect_id {
-            EFFECT_ABILITYACTIVATE => "Activation",
-            EFFECT_ABILITYDEACTIVATE => "Deactivation",
-            EFFECT_ABILITYINTERRUPT => "Interrupt",
-            EFFECT_DEATH => "Death",
-            EFFECT_REVIVED => "Revive",
-            _ => "Event",
-        },
-        EFFECT_TYPE_SPEND => "Spend",
-        EFFECT_TYPE_RESTORE => "Restore",
-        EFFECT_TYPE_MODIFYCHARGES => "Modify Charges",
-        _ => &row.effect_type,
+    use EventKind as K;
+    match row.kind {
+        K::Damage => "Damage",
+        K::Heal => "Healing",
+        K::EffectApplied => "Effect Gained",
+        K::EffectRemoved => "Effect Lost",
+        K::ChargesChanged => "Modify Charges",
+        K::Spend => "Spend",
+        K::Restore => "Restore",
+        K::AbilityActivated => "Activation",
+        K::AbilityDeactivated => "Deactivation",
+        K::AbilityInterrupted => "Interrupt",
+        K::Death => "Death",
+        K::Revive => "Revive",
+        K::AreaEntered | K::DisciplineChanged | K::Durability | K::Other => &row.effect_type,
+        _ => "Event",
     }
 }
 
@@ -234,35 +204,23 @@ fn entity_tooltip(
     parts.join("\n")
 }
 
-fn readable_defense_type(id: i64) -> &'static str {
-    match id {
-        DEFENSE_SHIELD => "shield",
-        DEFENSE_IMMUNE => "immune",
-        DEFENSE_DEFLECT => "deflect",
-        DEFENSE_PARRY => "parry",
-        DEFENSE_DODGE => "dodge",
-        DEFENSE_MISS => "miss",
-        DEFENSE_RESIST => "resist",
-        DEFENSE_COVER => "cover",
-        DEFENSE_ABSORBED => "absorbed",
-        DEFENSE_REFLECTED => "reflected",
-        _ => "",
-    }
+fn mitigation_text(mitigation: Option<MitigationType>) -> String {
+    mitigation.map_or_else(String::new, |kind| kind.display_name().to_lowercase())
 }
 
 fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
     let mut classes = vec!["log-row"];
 
-    if row.effect_id == EFFECT_DAMAGE {
+    if row.kind == EventKind::Damage {
         classes.push("log-damage-row");
-    } else if row.effect_id == EFFECT_HEAL {
+    } else if row.kind == EventKind::Heal {
         classes.push("log-heal-row");
     }
 
     if row.value > 0 {
-        if row.effect_id == EFFECT_DAMAGE {
+        if row.kind == EventKind::Damage {
             classes.push("log-damage");
-        } else if row.effect_id == EFFECT_HEAL {
+        } else if row.kind == EventKind::Heal {
             classes.push("log-heal");
         }
     }
@@ -279,17 +237,19 @@ fn row_class(row: &CombatLogRow, highlighted_row_idx: Option<u64>) -> String {
 }
 
 fn event_type_class(row: &CombatLogRow) -> &'static str {
-    match row.effect_type_id {
-        EFFECT_TYPE_APPLYEFFECT => {
-            if row.effect_id == EFFECT_DAMAGE {
-                "log-type-damage"
-            } else {
-                "log-apply"
-            }
-        }
-        EFFECT_TYPE_REMOVEEFFECT => "log-remove",
-        EFFECT_TYPE_EVENT => "log-event",
-        _ => "",
+    use EventKind as K;
+    match row.kind {
+        K::Damage => "log-type-damage",
+        K::Heal | K::EffectApplied => "log-apply",
+        K::EffectRemoved => "log-remove",
+        K::ChargesChanged
+        | K::Spend
+        | K::Restore
+        | K::AreaEntered
+        | K::DisciplineChanged
+        | K::Durability
+        | K::Other => "",
+        _ => "log-event",
     }
 }
 
@@ -1104,7 +1064,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-absorbed", "{format_number(row.absorbed)}" }
                                 div { class: "log-cell log-overheal", "{format_number(row.overheal)}" }
-                                div { class: "log-cell log-mitigation", "{readable_defense_type(row.defense_type_id)}" }
+                                div { class: "log-cell log-mitigation", "{mitigation_text(row.mitigation)}" }
                                 div { class: "log-cell log-dmg-type", "{row.damage_type}" }
                                 div { class: "log-cell log-threat",
                                     {

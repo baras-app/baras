@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+use super::EventKind;
+use crate::MitigationType;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NpcHealthRow {
     pub name: String,
@@ -22,6 +25,8 @@ pub struct CombatLogRow {
     pub source_type: String,
     pub target_name: String,
     pub target_type: String,
+    pub kind: EventKind,
+    /// As the log names the kind of line, in the game's language
     pub effect_type: String,
     pub ability_name: String,
     pub ability_id: i64,
@@ -34,9 +39,9 @@ pub struct CombatLogRow {
     pub threat: f32,
     pub is_crit: bool,
     pub damage_type: String,
-    pub defense_type_id: i64,
+    /// None for a plain hit
+    pub mitigation: Option<MitigationType>,
     pub effect_id: i64,
-    pub effect_type_id: i64,
     /// Consistent across encounters
     pub source_class_id: i64,
     /// Consistent across encounters
@@ -55,7 +60,7 @@ pub struct CombatLogRow {
     pub target_hp: i32,
     #[serde(default)]
     pub target_max_hp: i32,
-    /// None for empty entities or pre-coordinate parquet files
+    /// None for empty entities
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_x: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -64,7 +69,7 @@ pub struct CombatLogRow {
     pub source_z: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_facing: Option<f32>,
-    /// None for empty entities or pre-coordinate parquet files
+    /// None for empty entities
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_x: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

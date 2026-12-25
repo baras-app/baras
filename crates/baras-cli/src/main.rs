@@ -10,17 +10,18 @@ use std::io::IsTerminal;
 use std::process::ExitCode;
 use std::sync::LazyLock;
 
-use baras_engine::RULES_VERSION;
 use baras_engine::check::{effect_schema, encounter_schema};
 use baras_engine::log::HideNames;
+use baras_engine::{RULES_VERSION, SCHEMA_VERSION};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use tracing_subscriber::EnvFilter;
 
 use error::CliError;
-use output::{ENGINE_VERSION, SCHEMA_VERSION};
 
-static VERSION: LazyLock<String> =
-    LazyLock::new(|| format!("{ENGINE_VERSION} (schema {SCHEMA_VERSION}, rules {RULES_VERSION})"));
+static VERSION: LazyLock<String> = LazyLock::new(|| {
+    let engine = baras_engine::VERSION;
+    format!("{engine} (schema {SCHEMA_VERSION}, rules {RULES_VERSION})")
+});
 
 /// Reads Star Wars: The Old Republic combat logs with the BARAS engine.
 #[derive(Parser)]

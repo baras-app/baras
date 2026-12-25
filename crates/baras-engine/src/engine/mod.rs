@@ -438,6 +438,11 @@ impl Engine {
         }
     }
 
+    /// `Encounters::hash` of the ones in use now
+    pub fn definitions_hash(&self) -> Option<&str> {
+        self.encounters.as_ref()?.hash.as_deref()
+    }
+
     /// The fight going on, or waiting out its grace window
     pub fn fight(&self) -> Option<FightView<'_>> {
         let current = self.cache.current_encounter();

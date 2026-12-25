@@ -138,6 +138,11 @@ impl Encounters {
         self.hash.as_ref().map(DefinitionsHash::hex)
     }
 
+    /// Where each area's definitions are. Without those of a `loader` or a text
+    pub fn areas(&self) -> &AreaIndex {
+        &self.files.index
+    }
+
     /// No area has definitions
     pub fn is_empty(&self) -> bool {
         self.files.texts.is_empty() && self.files.index.is_empty() && self.files.loader.is_none()

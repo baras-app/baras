@@ -1,10 +1,12 @@
 mod columns;
 mod error;
+mod pull_file;
 mod pull_rows;
 mod recorder;
 mod shield_column;
 
-pub use error::StorageError;
+pub use error::{PullFileError, StorageError};
+pub use pull_file::PullFile;
 pub use pull_rows::LiveRows;
 pub use recorder::{FinishedPull, PullRecorder};
 

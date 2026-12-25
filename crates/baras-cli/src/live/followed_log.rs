@@ -2,9 +2,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use baras_engine::log::{LogDate, LogError, log_started_at};
-use baras_engine::{GameTime, Live, RULES_VERSION};
+use baras_engine::{GameTime, Live, RULES_VERSION, SCHEMA_VERSION, VERSION};
 
-use crate::output::{ENGINE_VERSION, LiveMessage, ProblemCode, SCHEMA_VERSION};
+use crate::output::{LiveMessage, ProblemCode};
 
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 
@@ -35,7 +35,7 @@ impl FollowedLog {
         out.push(LiveMessage::Log {
             schema_version: SCHEMA_VERSION,
             rules_version: RULES_VERSION,
-            engine_version: ENGINE_VERSION.to_string(),
+            engine_version: VERSION.to_string(),
             definitions_hash: self.definitions_hash.clone(),
             path: path
                 .filter(|_| !self.names_hidden)

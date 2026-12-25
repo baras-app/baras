@@ -803,6 +803,8 @@ dependencies = [
  "hashbrown 0.17.2",
  "parquet",
  "phf 0.14.0",
+ "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

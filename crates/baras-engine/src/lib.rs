@@ -21,6 +21,7 @@ mod signal;
 pub mod timer_replay;
 pub mod timers;
 
+pub use baras_types::EventKind;
 pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
 pub use engine::{
     AreaLoader, AreaResume, AreaView, Checkpoint, ClosedPull, DefinitionsError, EffectStacks, Effects, Encounters,
@@ -29,8 +30,15 @@ pub use engine::{
 pub use game_time::GameTime;
 pub use intern::{IStr, empty_istr, intern, resolve};
 pub use live::Live;
-pub use log::{CombatEvent, EventKind, Log};
+pub use log::{CombatEvent, Log};
 pub use signal::{GameSignal, Party};
+
+/// Of the BARAS release this engine is from
+pub const VERSION: &str = env!("BARAS_VERSION");
+
+/// Of what other programs read, files and messages: raised when a field is renamed, removed or changes meaning. A new
+/// field does not raise it
+pub const SCHEMA_VERSION: u32 = 1;
 
 /// Raised when the same log and definitions give other numbers than before: read a log again when it changes
 pub const RULES_VERSION: u32 = 1;

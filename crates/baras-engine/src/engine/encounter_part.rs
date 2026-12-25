@@ -12,6 +12,8 @@ use crate::timers::{TimerManager, TimerMode};
 pub(super) struct EncounterPart {
     pub timers: TimerManager,
     loader: Arc<AreaLoader>,
+    /// `Encounters::hash`
+    pub hash: Option<String>,
     scope: TimerScope,
     /// The last one asked for, also when it had no definitions: the ones before it then stay loaded
     installed_area: i64,
@@ -34,6 +36,7 @@ impl EncounterPart {
         };
         let mut part = Self {
             timers: TimerManager::with_mode(mode),
+            hash: encounters.hash(),
             loader: encounters.files.into_loader(),
             scope: encounters.scope,
             installed_area: 0,
@@ -67,6 +70,7 @@ impl EncounterPart {
         let mut part = Self {
             timers,
             loader: Arc::new(|_: i64| None),
+            hash: None,
             scope: TimerScope::All,
             installed_area: 0,
             found: false,
@@ -108,6 +112,7 @@ impl EncounterPart {
         if encounters.scope != self.scope {
             return Some(encounters);
         }
+        self.hash = encounters.hash();
         self.loader = encounters.files.into_loader();
         None
     }

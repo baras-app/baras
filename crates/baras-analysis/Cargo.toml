@@ -26,6 +26,10 @@ datafusion = { version = "56", default-features = false, optional = true, featur
 hashbrown = { workspace = true, optional = true }
 parquet = { workspace = true }
 phf = { workspace = true, optional = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, optional = true, features = ["macros", "sync"] }
 tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

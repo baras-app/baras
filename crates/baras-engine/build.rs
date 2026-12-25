@@ -30,12 +30,25 @@ fn main() {
     generate_npc_radii(&out_dir);
     generate_shields(&out_dir);
 
+    emit_version();
+
     println!("cargo:rerun-if-changed={GAME_DATA}");
 
     if env::var_os("CARGO_FEATURE_BUNDLED").is_some() {
         generate_bundled_definitions(&out_dir);
         println!("cargo:rerun-if-changed={DEFINITIONS}");
     }
+}
+
+const APP_CONFIG: &str = "../../app/src-tauri/tauri.conf.json";
+
+/// The engine goes by the version of the app it is released with
+fn emit_version() {
+    println!("cargo:rerun-if-changed={APP_CONFIG}");
+    let config = fs::read_to_string(APP_CONFIG).unwrap_or_else(|e| panic!("{APP_CONFIG}: {e}"));
+    let config: serde_json::Value = serde_json::from_str(&config).unwrap_or_else(|e| panic!("{APP_CONFIG}: {e}"));
+    let version = config["version"].as_str().expect("a version in tauri.conf.json");
+    println!("cargo:rustc-env=BARAS_VERSION={version}");
 }
 
 const DEFINITIONS: &str = "../../definitions";

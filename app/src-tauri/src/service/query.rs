@@ -35,25 +35,28 @@ impl ServiceHandle {
         Ok(self.register_encounter_with(encounter_idx, |_| ()).await?.0)
     }
 
+    /// `live`: what a query needs to know of a pull still going. A finished one has its fight in the guard
     async fn register_encounter_with<T>(
         &self,
         encounter_idx: Option<u32>,
-        pick: impl FnOnce(&LiveSession) -> T,
-    ) -> Result<(QueryContextGuard<'_>, T), String> {
+        live: impl FnOnce(&LiveSession) -> T,
+    ) -> Result<(QueryContextGuard<'_>, Option<T>), String> {
         // The session is free again before the wait for another query: the log loop needs it every round
-        let (picked, rows) = self
+        let (live, rows) = self
             .shared
-            .read_session(|session| (pick(session), Rows::of(session, encounter_idx)))
+            .read_session(|session| {
+                let live = encounter_idx.is_none().then(|| live(session));
+                (live, Rows::of(session, encounter_idx))
+            })
             .await
             .ok_or("No active session")?;
         let context = &self.shared.query_context;
         let ctx = match rows {
             Rows::Live(rows) => context.register_live_rows(rows).await?,
             Rows::Unwritten(pull) => context.register_pull(&pull).await?,
-            Rows::File(path) if path.exists() => context.register_parquet(&path).await?,
-            Rows::File(path) => return Err(format!("Encounter file not found: {path:?}")),
+            Rows::File(path) => context.register_parquet(&path).await?,
         };
-        Ok((ctx, picked))
+        Ok((ctx, live))
     }
 
     /// Each player's discipline at the time (finished pull) or now (live)
@@ -63,15 +66,13 @@ impl ServiceHandle {
         time_range: Option<TimeRange>,
         duration_secs: Option<f32>,
     ) -> Result<Vec<RaidOverviewRow>, String> {
-        let (ctx, (is_pvp, icons)) = self
-            .register_encounter_with(encounter_idx, |session| match encounter_idx {
-                Some(idx) => session
-                    .finished_fight(idx.into())
-                    .map(|s| (s.kind == PhaseType::PvP, icons_by_name(s)))
-                    .unwrap_or_default(),
-                None => (live_is_pvp(session), live_icons_by_name(session)),
+        let (ctx, live) = self
+            .register_encounter_with(encounter_idx, |session| {
+                (live_is_pvp(session), live_icons_by_name(session))
             })
             .await?;
+        let finished = || ctx.fight().map(|fight| (is_pvp(fight), icons_by_name(fight)));
+        let (is_pvp, icons) = live.or_else(finished).unwrap_or_default();
 
         let mut results = ctx
             .query()
@@ -83,15 +84,11 @@ impl ServiceHandle {
 
     pub async fn query_player_deaths(&self, encounter_idx: Option<u32>) -> Result<Vec<PlayerDeath>, String> {
         // Finished pulls only: a live one never reads a death as a /stuck
-        let (ctx, (is_pvp, pull)) = self
-            .register_encounter_with(encounter_idx, |session| match encounter_idx {
-                Some(idx) => session
-                    .finished_fight(idx.into())
-                    .map(|s| (s.kind == PhaseType::PvP, Some(recap_pull(s))))
-                    .unwrap_or_default(),
-                None => (live_is_pvp(session), None),
-            })
+        let (ctx, live) = self
+            .register_encounter_with(encounter_idx, |session| live_is_pvp(session))
             .await?;
+        let is_pvp = live.unwrap_or_else(|| ctx.fight().is_some_and(is_pvp));
+        let pull = ctx.fight().map(recap_pull);
 
         let mut deaths = ctx.query().query_player_deaths(is_pvp).await?;
         if !is_pvp && let Some(pull) = pull {
@@ -111,35 +108,23 @@ impl ServiceHandle {
         player_name: String,
         death_time_secs: f32,
     ) -> Result<baras_types::DeathRecap, String> {
-        let pull = match encounter_idx {
-            Some(idx) => self
-                .shared
-                .read_session(|s| s.finished_fight(idx.into()).map(recap_pull))
-                .await
-                .flatten()
-                .unwrap_or_default(),
-            None => RecapPull::default(),
-        };
-        self.register_encounter(encounter_idx)
-            .await?
-            .query()
-            .query_death_recap(&player_name, death_time_secs, pull)
-            .await
+        let ctx = self.register_encounter(encounter_idx).await?;
+        let pull = ctx.fight().map(recap_pull).unwrap_or_default();
+        ctx.query().query_death_recap(&player_name, death_time_secs, pull).await
     }
 
     pub async fn query_replay(&self, encounter_idx: Option<u32>) -> Result<ReplayData, String> {
-        // Guard dropped before the session lock below is taken
-        let mut data = self.register_encounter(encounter_idx).await?.query().replay().await?;
-        self.shared
-            .read_session(|session| {
-                if let Some(summary) = encounter_idx.and_then(|idx| session.finished_fight(idx.into())) {
-                    apply_replay_icons(&mut data, summary);
-                }
-            })
-            .await
-            .ok_or("No active session")?;
+        let ctx = self.register_encounter(encounter_idx).await?;
+        let mut data = ctx.query().replay().await?;
+        if let Some(fight) = ctx.fight() {
+            apply_replay_icons(&mut data, fight);
+        }
         Ok(data)
     }
+}
+
+fn is_pvp(fight: &FinishedFight) -> bool {
+    fight.kind == PhaseType::PvP
 }
 
 fn live_is_pvp(engine: &Engine) -> bool {
