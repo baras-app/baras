@@ -15,15 +15,17 @@ impl ServiceHandle {
         // when that log recorded no pulls
         let last_events: HashMap<String, i64> = self
             .shared
-            .directory_index
+            .logs
             .read()
             .await
-            .entries()
-            .into_iter()
-            .map(|e| {
-                let t = e.last_event_time.unwrap_or(e.created_at);
+            .folder
+            .logs()
+            .iter()
+            .map(|log| {
+                let last_event = log.contents.as_ref().and_then(|contents| contents.last_event_at);
+                let t = last_event.unwrap_or(log.started_at);
                 // Keyed like the pull index: by history file name
-                (history_file_name(&e.filename), t.and_utc().timestamp_millis())
+                (history_file_name(log.file_name()), t.and_utc().timestamp_millis())
             })
             .collect();
         self.with_pull_index(move |index| {

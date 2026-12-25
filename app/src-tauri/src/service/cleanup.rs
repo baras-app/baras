@@ -1,5 +1,5 @@
 //! Automatic log housekeeping: joins every index into a `LibraryView`, plans what the configured
-//! rules would remove, and carries the plan out. Runs once the directory index has loaded at
+//! rules would remove, and carries the plan out. Runs once the log folder is listed at
 //! startup, and on demand from Log Management.
 
 use std::path::{Path, PathBuf};
@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use baras_core::history::{AreaCatalog, LibraryMeta, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
-use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 
@@ -79,26 +78,17 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
     // Sizes recorded while a log was live are stale once it is finished;
     // the small-log rule must judge each log by its size on disk now
     {
-        let mut directory = shared.directory_index.write().await;
-        tokio::task::block_in_place(|| directory.refresh_file_sizes());
+        let mut logs = shared.logs.write().await;
+        tokio::task::block_in_place(|| logs.folder.look_at_all());
     }
-    let directory = shared.directory_index.read().await;
-    let areas = shared.area_cache.read().await;
-    // The area indexer may still be running at startup; the on-disk copy is
-    // enough to classify logs for the retention list.
-    let disk_areas = areas.is_empty().then(|| {
-        baras_core::log_folder::default_cache_path()
-            .map(|p| LogAreaCache::load_from_disk(&p))
-            .unwrap_or_default()
-    });
+    let logs = shared.logs.read().await;
     let shared = shared.clone();
     tokio::task::block_in_place(|| {
         let archived = baras_core::library::archived_logs();
         let pulls = pull_index(&shared, &log_dir);
         let meta = shared.library_meta.locked();
         let view = LibraryView {
-            directory: &directory,
-            areas: disk_areas.as_ref().unwrap_or(&areas),
+            logs: &logs,
             archived: &archived,
             pulls: &pulls,
             meta: &meta,
@@ -184,35 +174,24 @@ pub async fn apply(
             bytes_freed = report.bytes_freed,
             "Log cleanup"
         );
-        let directory = shared.directory_index.read().await;
-        let areas = shared.area_cache.read().await;
-        save_log_caches(app, &directory, &areas);
+        save_logs(shared, app).await;
     }
     let _ = app.emit(CLEANUP_EVENT, &CleanupEvent::Done { report: report.clone() });
     report
 }
 
 pub async fn with_library<T>(shared: &SharedState, live: Option<&Path>, f: impl FnOnce(&mut LibraryMut<'_>) -> T) -> T {
-    let mut directory = shared.directory_index.write().await;
-    let mut areas = shared.area_cache.write().await;
+    let mut logs = shared.logs.write().await;
     let mut meta = shared.library_meta.locked();
     let mut lib = LibraryMut {
-        directory: &mut directory,
-        areas: &mut areas,
+        logs: &mut logs,
         meta: &mut meta,
         live,
     };
     f(&mut lib)
 }
 
-pub fn save_log_caches(app: &AppHandle, directory: &DirectoryIndex, areas: &LogAreaCache) {
-    if let Some(path) = DirectoryIndex::default_cache_path() {
-        directory.save_cache(&path);
-    }
-    if let Some(path) = baras_core::log_folder::default_cache_path()
-        && let Err(e) = areas.save_to_disk(&path)
-    {
-        tracing::warn!(error = %e, "Failed to save area cache");
-    }
+pub async fn save_logs(shared: &SharedState, app: &AppHandle) {
+    shared.save_logs(&*shared.logs.read().await);
     let _ = app.emit("log-files-changed", ());
 }

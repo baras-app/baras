@@ -26,14 +26,13 @@ pub fn validate_archive_dir(new: &Path, current: &Path, log_dir: &Path, data_dir
     Ok(())
 }
 
-pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, ArchiveMoveReport) {
+pub fn move_archives(from: &Path, to: &Path) -> ArchiveMoveReport {
     let mut report = ArchiveMoveReport {
         from: from.to_string_lossy().into_owned(),
         ..Default::default()
     };
-    let mut moved = Vec::new();
     let Ok(read) = fs::read_dir(from) else {
-        return (moved, report);
+        return report;
     };
     let sources: Vec<PathBuf> = read
         .flatten()
@@ -41,12 +40,12 @@ pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, Archiv
         .filter(|p| p.extension().and_then(|x| x.to_str()) == Some(EXT))
         .collect();
     if sources.is_empty() {
-        return (moved, report);
+        return report;
     }
     if let Err(e) = fs::create_dir_all(to) {
         tracing::warn!(dir = %to.display(), error = %e, "Cannot create archive folder");
         report.failed = sources.iter().map(|p| file_name(p)).collect();
-        return (moved, report);
+        return report;
     }
     for src in sources {
         let name = file_name(&src);
@@ -57,17 +56,14 @@ pub fn move_archives(from: &Path, to: &Path) -> (Vec<(PathBuf, PathBuf)>, Archiv
         }
         let result = fs::rename(&src, &dest).or_else(|_| copy_replace(&src, &dest));
         match result {
-            Ok(()) => {
-                report.moved += 1;
-                moved.push((src, dest));
-            }
+            Ok(()) => report.moved += 1,
             Err(e) => {
                 tracing::warn!(path = %src.display(), error = %e, "Failed to move archive");
                 report.failed.push(name);
             }
         }
     }
-    (moved, report)
+    report
 }
 
 /// Keeps the mtime; the copy is size-checked under a temp name before taking `dest`'s name. On any failure
@@ -149,16 +145,14 @@ mod tests {
         for n in ["a.txt.zst", "b.txt.zst", "c.txt.zst"] {
             zst(from.path(), n, n.as_bytes());
         }
-        let (pairs, report) = move_archives(from.path(), to.path());
+        let report = move_archives(from.path(), to.path());
         assert_eq!(report.moved, 3);
         assert!(report.skipped.is_empty() && report.failed.is_empty());
-        assert_eq!(pairs.len(), 3);
         assert!(names(from.path()).is_empty());
         for n in ["a.txt.zst", "b.txt.zst", "c.txt.zst"] {
             let p = to.path().join(n);
             assert_eq!(fs::read(&p).unwrap(), n.as_bytes());
             assert_eq!(fs::metadata(&p).unwrap().modified().unwrap(), old_mtime());
-            assert!(pairs.contains(&(from.path().join(n), p)));
         }
         assert_eq!(report.from, from.path().to_string_lossy());
     }
@@ -169,8 +163,7 @@ mod tests {
         let to = tempfile::tempdir().unwrap();
         zst(from.path(), "a.txt.zst", b"source");
         zst(to.path(), "a.txt.zst", b"already here");
-        let (pairs, report) = move_archives(from.path(), to.path());
-        assert!(pairs.is_empty());
+        let report = move_archives(from.path(), to.path());
         assert_eq!(report.moved, 0);
         assert_eq!(report.skipped, vec!["a.txt.zst".to_string()]);
         assert_eq!(fs::read(from.path().join("a.txt.zst")).unwrap(), b"source");
@@ -182,7 +175,7 @@ mod tests {
         let from = tempfile::tempdir().unwrap();
         let to = tempfile::tempdir().unwrap();
         fs::write(from.path().join("notes.txt"), b"x").unwrap();
-        let (_, report) = move_archives(from.path(), to.path());
+        let report = move_archives(from.path(), to.path());
         assert_eq!(report.moved, 0);
         assert_eq!(names(from.path()), vec!["notes.txt"]);
         assert!(names(to.path()).is_empty());
@@ -194,7 +187,7 @@ mod tests {
         let to = tempfile::tempdir().unwrap();
         zst(from.path(), "a.txt.zst", b"x");
         let dest = to.path().join("new/archive");
-        let (_, report) = move_archives(from.path(), &dest);
+        let report = move_archives(from.path(), &dest);
         assert_eq!(report.moved, 1);
         assert!(dest.join("a.txt.zst").exists());
     }

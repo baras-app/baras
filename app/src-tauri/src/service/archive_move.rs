@@ -1,16 +1,15 @@
 //! Changing the archive folder: validate, switch, then move every archive
-//! across and re-key the area cache. Cleanup and restores wait while it runs.
+//! across. Cleanup and restores wait while it runs.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use baras_core::library::{archive_path, default_archive_path, move_archives, set_archive_dir, validate_archive_dir};
-use baras_core::log_folder::LogAreaCache;
 use baras_types::history::ArchiveMoveReport;
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::{ServiceHandle, cleanup};
+use super::ServiceHandle;
 use crate::state::SharedState;
 
 /// So a move and a cleanup never overlap; released on every exit path
@@ -114,34 +113,9 @@ async fn run_move(
     from: PathBuf,
     to: PathBuf,
 ) -> Result<ArchiveMoveReport, String> {
-    let (moved, report) = tokio::task::spawn_blocking(move || move_archives(&from, &to))
+    let report = tokio::task::spawn_blocking(move || move_archives(&from, &to))
         .await
         .map_err(|e| e.to_string())?;
-    if !moved.is_empty() {
-        // The area indexer may not have loaded the cache yet: rekey the saved
-        // entries rather than an empty cache
-        {
-            let mut areas = shared.area_cache.write().await;
-            if areas.is_empty()
-                && let Some(path) = baras_core::log_folder::default_cache_path()
-            {
-                *areas = LogAreaCache::load_from_disk(&path);
-            }
-        }
-        let live = cleanup::live_path(shared).await;
-        cleanup::with_library(shared, live.as_deref(), |lib| lib.areas.rekey(&moved)).await;
-        let directory = shared.directory_index.read().await;
-        let areas = shared.area_cache.read().await;
-        // Before the full index is built the directory cache holds only the
-        // newest log, so only the areas are saved then
-        if shared.index_ready.load(Ordering::SeqCst) {
-            cleanup::save_log_caches(app, &directory, &areas);
-        } else if let Some(path) = baras_core::log_folder::default_cache_path()
-            && let Err(e) = areas.save_to_disk(&path)
-        {
-            tracing::warn!(error = %e, "Failed to save area cache");
-        }
-    }
     let pending = pending_after(&report);
     // The move is done either way: the report matters more than a failed save
     let saved = app

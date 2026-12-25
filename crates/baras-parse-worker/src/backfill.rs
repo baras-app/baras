@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use baras_core::history::{HistoryHeader, LogHistory, history_dir, history_file_for};
 use baras_core::library::{ArchivedLog, archived_logs};
 use baras_core::worker::ParseWorkerOutput;
+use baras_engine::log::LogIndex;
 use baras_types::history::BackfillEvent;
 
 /// False once the app closed the pipe, so the run stops instead of `println!` panicking.
@@ -19,17 +20,13 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let tmp_out = history_dir().map_err(|e| e.to_string())?.join(".backfill-tmp");
 
-    let mut files: Vec<Source> = std::fs::read_dir(log_dir)
-        .map_err(|e| format!("Cannot read {}: {e}", log_dir.display()))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .and_then(|f| f.to_str())
-                .is_some_and(|f| f.starts_with("combat_") && f.ends_with(".txt"))
-                && p.metadata().is_ok_and(|m| m.len() > 0)
-        })
-        .map(Source::Raw)
+    let index =
+        LogIndex::list(log_dir, LogIndex::default()).map_err(|e| format!("Cannot read {}: {e}", log_dir.display()))?;
+    let mut files: Vec<Source> = index
+        .logs()
+        .iter()
+        .filter(|log| !log.is_empty())
+        .map(|log| Source::Raw(log.path.clone()))
         .collect();
     baras_core::library::set_archive_dir_from_env();
     files.extend(archived_logs().into_iter().map(Source::Archived));

@@ -122,3 +122,27 @@ fn event_paths_use_the_watched_folder_form() {
         ))
     );
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rescan diffing
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn a_listing_is_compared_with_the_index() {
+    let folder = tempfile::tempdir().unwrap();
+    let [a, b] = [LOG, LOG2].map(|log| folder.path().join(Path::new(log).file_name().unwrap()));
+    std::fs::write(&a, "").unwrap();
+    std::fs::write(&b, "").unwrap();
+    let mut index = LogIndex::default();
+    assert!(index.add(&a));
+    let none = (Vec::new(), Vec::new());
+
+    let listing = std::slice::from_ref(&b);
+    assert_eq!(diff_listing(&index, listing, true), (vec![b.clone()], vec![a.clone()]));
+    assert_eq!(diff_listing(&index, listing, false), none);
+    assert_eq!(diff_listing(&index, std::slice::from_ref(&a), true), none);
+    // A folder that lists empty while logs are indexed is a mount or sync hiccup, never "every log was deleted"
+    assert_eq!(diff_listing(&index, &[], true), none);
+    let others = [a, folder.path().join("notes.txt"), b.with_extension("txt.zst")];
+    assert_eq!(diff_listing(&index, &others, true), none);
+}

@@ -106,7 +106,7 @@ pub struct AreaCatalog {
 
 impl AreaCatalog {
     #[cfg(test)]
-    pub(super) fn with_area(area_id: i64, name: &str, bosses: &[(&str, bool)]) -> Self {
+    pub(crate) fn with_area(area_id: i64, name: &str, bosses: &[(&str, bool)]) -> Self {
         let bosses = bosses
             .iter()
             .map(|(n, f)| CatalogBoss {
@@ -177,6 +177,11 @@ impl AreaCatalog {
             );
         }
         Self { areas }
+    }
+
+    /// No definitions could be read
+    pub(crate) fn is_empty(&self) -> bool {
+        self.areas.is_empty()
     }
 
     pub(crate) fn area(&self, area_id: i64) -> Option<&AreaDef> {

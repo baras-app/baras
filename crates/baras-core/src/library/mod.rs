@@ -1,5 +1,5 @@
-//! A combat log owns several artifacts: the file itself, its `DirectoryIndex`
-//! entry, its `LogAreaCache` entry, a parquet session dir under the data
+//! A combat log owns several artifacts: the file itself, its entry in
+//! `KnownLogs`, a parquet session dir under the data
 //! cache, a history JSON, and user metadata in `library.json`; deleting goes through here only.
 //!
 //! Removal is two-step: `plan` is a pure dry run of the cleanup rules over
@@ -23,32 +23,33 @@ pub use archive::{
 pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 
 use crate::history::{AreaCatalog, DUMMY_GROUP, LibraryMeta, LogFacts, PullIndex, history_file_for};
-use crate::log_folder::{DirectoryIndex, FileAreaEntry, FileAreaIndex, LogAreaCache, parse_log_filename};
+use crate::log_folder::{FileAreaEntry, KnownLogs, parse_log_filename};
 use crate::session_folders::data_dir;
 use baras_engine::game_data::{Difficulty, is_pvp_area};
+use baras_engine::log::LogContents;
 
-/// None when nothing has looked at it yet. The history's list wins over the `LogAreaCache` scan; only
-/// defined areas and PvP maps count, plus any recorded visit (a resumed log has no `AreaEntered` for it).
+/// None when nothing has looked at it yet, or no definitions tell which areas count. The history's list wins over
+/// the log's own; only defined areas and PvP maps count, plus any recorded visit (a resumed log has no `AreaEntered` for it).
 pub fn log_areas(
-    scanned: Option<&FileAreaIndex>,
+    contents: Option<&LogContents>,
     facts: Option<LogFacts<'_>>,
     catalog: &AreaCatalog,
 ) -> Option<Vec<FileAreaEntry>> {
+    if catalog.is_empty() {
+        return None;
+    }
     let recorded = facts.map(|f| f.areas).filter(|a| !a.is_empty());
-    let mut areas: Vec<FileAreaEntry> = match (recorded, scanned) {
-        (Some(recorded), _) => recorded
-            .iter()
-            .filter(|a| catalog.area(a.area_id).is_some() || is_pvp_area(a.area_id))
-            .map(|a| FileAreaEntry {
-                area_id: a.area_id,
-                area_name: a.area_name.clone(),
-                difficulty_id: a.difficulty_id,
-                difficulty_name: a.difficulty.clone(),
-            })
-            .collect(),
-        (None, Some(scanned)) => scanned.areas.clone(),
-        (None, None) => return None,
-    };
+    let seen = recorded.or(contents.map(|c| c.areas.as_slice()))?;
+    let mut areas: Vec<FileAreaEntry> = seen
+        .iter()
+        .filter(|a| catalog.area(a.area_id).is_some() || is_pvp_area(a.area_id))
+        .map(|a| FileAreaEntry {
+            area_id: a.area_id,
+            area_name: a.area_name.clone(),
+            difficulty_id: a.difficulty_id,
+            difficulty_name: a.difficulty.clone(),
+        })
+        .collect();
     for v in facts.map_or(&[][..], |f| f.visits) {
         if !areas
             .iter()
@@ -102,8 +103,7 @@ fn area_tag(area: &FileAreaEntry) -> ContentTag {
 }
 
 pub struct LibraryView<'a> {
-    pub directory: &'a DirectoryIndex,
-    pub areas: &'a LogAreaCache,
+    pub logs: &'a KnownLogs,
     pub archived: &'a [ArchivedLog],
     pub pulls: &'a PullIndex,
     pub meta: &'a LibraryMeta,
@@ -160,7 +160,13 @@ fn retained_action(
 
 pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> CleanupPlan {
     let mut out = CleanupPlan::default();
-    let mut consider = |path: &Path, filename: &str, date: NaiveDate, size: u64, action: Action, age: i64| {
+    let mut consider = |path: &Path,
+                        filename: &str,
+                        contents: Option<&LogContents>,
+                        date: NaiveDate,
+                        size: u64,
+                        action: Action,
+                        age: i64| {
         if view.live.is_some_and(|l| l == path) {
             out.skipped_live += 1;
             return;
@@ -169,7 +175,7 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
             out.skipped_favorites += 1;
             return;
         }
-        let areas = log_areas(view.areas.get(path), view.pulls.facts_for(filename), view.catalog);
+        let areas = log_areas(contents, view.pulls.facts_for(filename), view.catalog);
         let content = content_tags(areas.as_deref().unwrap_or_default(), view.pulls.rows_for(filename));
         let Some(action) = retained_action(action, &content, areas.is_some(), size, rules, age, &view.meta.retain)
         else {
@@ -194,10 +200,13 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
             }
         }
     };
-    for entry in view.directory.entries() {
-        let age = today.signed_duration_since(entry.date).num_days();
-        if let Some(action) = rule_for(rules, age, entry.file_size) {
-            consider(&entry.path, &entry.filename, entry.date, entry.file_size, action, age);
+    for log in view.logs.folder.logs().iter().rev() {
+        let date = log.started_at.date();
+        let age = today.signed_duration_since(date).num_days();
+        if let Some(action) = rule_for(rules, age, log.size) {
+            // Read before it grew, it can have been anywhere since: unknown
+            let contents = log.current_contents();
+            consider(&log.path, log.file_name(), contents, date, log.size, action, age);
         }
     }
     for a in view.archived {
@@ -206,7 +215,16 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
         };
         let age = today.signed_duration_since(date).num_days();
         if rules.delete_after_days.is_some_and(|d| age > i64::from(d)) {
-            consider(&a.path, &a.filename, date, a.compressed_size, Action::Delete, age);
+            let contents = view.logs.archived_contents(a);
+            consider(
+                &a.path,
+                &a.filename,
+                contents,
+                date,
+                a.compressed_size,
+                Action::Delete,
+                age,
+            );
         }
     }
     out.archive.sort_by_key(|x| std::cmp::Reverse(x.size));
@@ -215,8 +233,7 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
 }
 
 pub struct LibraryMut<'a> {
-    pub directory: &'a mut DirectoryIndex,
-    pub areas: &'a mut LogAreaCache,
+    pub logs: &'a mut KnownLogs,
     pub meta: &'a mut LibraryMeta,
     pub live: Option<&'a Path>,
 }
@@ -229,8 +246,12 @@ impl LibraryMut<'_> {
     }
 
     fn forget(&mut self, path: &Path, filename: &str) {
-        self.directory.remove_file(path);
-        self.areas.remove(path);
+        // A log can be in both places, after an interrupted archive
+        if path.extension().is_some_and(|ext| ext == archive::EXT) {
+            self.logs.archived.remove(filename);
+        } else {
+            self.logs.folder.remove(path);
+        }
         remove_parquet_session(filename);
     }
 }
@@ -275,3 +296,7 @@ fn remove_parquet_session(filename: &str) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "plan_tests.rs"]
+mod plan_tests;

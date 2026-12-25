@@ -74,7 +74,7 @@ impl AreaResume {
 
     /// Once the remembered player showed and `event` involves an NPC of the remembered area (any event when the
     /// area showed no NPC). `Err` when an NPC proves it is another place, or too much time has passed.
-    pub fn entry_events(&mut self, event: &CombatEvent) -> Option<Result<[CombatEvent; 2], ()>> {
+    pub(crate) fn entry_events(&mut self, event: &CombatEvent) -> Option<Result<[CombatEvent; 2], ()>> {
         let sides = [&event.source_entity, &event.target_entity];
         self.player_seen |= sides
             .iter()
