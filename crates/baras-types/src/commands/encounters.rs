@@ -49,6 +49,19 @@ pub struct AreaListItem {
     pub is_user: bool,
 }
 
+/// Something in the player's definition files that is not used, and why
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DefinitionProblem {
+    pub file: String,
+    #[serde(default)]
+    pub line: Option<usize>,
+    /// None when it is the whole file
+    #[serde(default)]
+    pub item: Option<String>,
+    pub message: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewAreaRequest {

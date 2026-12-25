@@ -88,7 +88,7 @@ pub struct BossConfig {
     #[serde(default)]
     pub area: Option<AreaConfig>,
 
-    #[serde(default, rename = "boss")]
+    #[serde(default, rename = "boss", skip_serializing_if = "Vec::is_empty")]
     pub bosses: Vec<BossEncounterDefinition>,
 }
 

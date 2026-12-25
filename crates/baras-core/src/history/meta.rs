@@ -38,14 +38,12 @@ fn meta_path() -> PathBuf {
 
 impl LibraryMeta {
     pub fn load() -> Self {
-        let path = meta_path();
-        match std::fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-                tracing::warn!(path = %path.display(), error = %e, "Unreadable library.json; starting empty");
-                Self::default()
-            }),
-            Err(_) => Self::default(),
-        }
+        crate::user_files::read_json(&meta_path()).unwrap_or_default()
+    }
+
+    /// Favorites and retained content are then unknown, so no cleanup may run
+    pub fn is_unreadable() -> bool {
+        crate::user_files::is_unreadable(&meta_path())
     }
 
     /// Atomic; empty entries are dropped first so the file only holds real user data.
@@ -55,7 +53,9 @@ impl LibraryMeta {
         self.pulls.retain(|_, m| !m.is_empty());
         self.runs.retain(|_, m| !m.is_empty());
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
-        baras_engine::atomic_write::write_atomic(&meta_path(), &bytes)
+        let path = meta_path();
+        crate::user_files::may_write(&path)?;
+        baras_engine::atomic_write::write_atomic(&path, &bytes)
     }
 
     pub fn log(&self, filename: &str) -> Option<&LogMeta> {

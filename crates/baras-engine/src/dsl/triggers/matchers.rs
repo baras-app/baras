@@ -76,7 +76,7 @@ mod tests {
             ids: vec![1001, 1002],
             is_boss: true,
             triggers_encounter: None,
-            is_kill_target: true,
+            is_kill_target: Some(true),
             show_on_hp_overlay: None,
             hp_markers: vec![],
             shields: vec![],

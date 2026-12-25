@@ -264,7 +264,7 @@ fn PhaseRow(
                                             toast.show("Saved", ToastSeverity::Success);
                                             on_refetch.call(());
                                         }
-                                        Err(_) => toast.show("Failed to save", ToastSeverity::Normal),
+                                        Err(e) => toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal),
                                     }
                                 });
                             },

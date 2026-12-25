@@ -231,11 +231,11 @@ impl Effects {
         let mut added = DefinitionSet::new();
         self.problems.extend(added.add_from_dir(&folder));
         self.definitions.add_definitions(added.iter().cloned().collect(), true);
-        self.add_user_file(&folder.join(user_overrides::FILE_NAME));
-        Ok(self)
+        Ok(self.and_user_file(&folder.join(user_overrides::FILE_NAME)))
     }
 
-    fn add_user_file(&mut self, path: &Path) {
+    /// An `effects.toml` on its own. No file is no problem
+    pub fn and_user_file(mut self, path: &Path) -> Self {
         let problems: Vec<Problem> = match UserEffects::read(path, &self.definitions) {
             Ok(user) => {
                 let (effects, skipped) = user.resolve_with_skipped(&self.definitions);
@@ -252,6 +252,7 @@ impl Effects {
         };
         problems.iter().for_each(Problem::log);
         self.problems.extend(problems);
+        self
     }
 
     /// The files in the folders, and the entries of an `effects.toml`, that are not used and why

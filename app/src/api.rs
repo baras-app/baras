@@ -901,11 +901,23 @@ pub async fn delete_encounter_item(
 // Encounter Editor Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-use crate::types::AreaListItem;
+use crate::types::{AreaListItem, DefinitionProblem};
 
 pub async fn get_area_index() -> Option<Vec<AreaListItem>> {
     let result = invoke("get_area_index", JsValue::NULL).await;
     from_js(result)
+}
+
+pub async fn get_encounter_problems() -> Vec<DefinitionProblem> {
+    from_js(invoke("get_encounter_problems", JsValue::NULL).await).unwrap_or_default()
+}
+
+pub async fn get_effect_problems() -> Vec<DefinitionProblem> {
+    from_js(invoke("get_effect_problems", JsValue::NULL).await).unwrap_or_default()
+}
+
+pub async fn get_unreadable_files() -> Vec<String> {
+    from_js(invoke("get_unreadable_files", JsValue::NULL).await).unwrap_or_default()
 }
 
 pub async fn get_timer_overlay_counts() -> Option<baras_types::TimerOverlayCounts> {

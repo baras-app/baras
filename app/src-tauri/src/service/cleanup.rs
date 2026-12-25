@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_core::history::{AreaCatalog, PullIndex};
+use baras_core::history::{AreaCatalog, LibraryMeta, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
 use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
@@ -67,6 +67,10 @@ pub async fn live_path(shared: &SharedState) -> Option<PathBuf> {
 }
 
 pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path>) -> CleanupPlan {
+    if LibraryMeta::is_unreadable() {
+        tracing::warn!("Log cleanup skipped: library.json could not be read");
+        return CleanupPlan::default();
+    }
     let catalog = area_catalog(shared, app);
     let (rules, log_dir) = {
         let config = shared.config.read().await;

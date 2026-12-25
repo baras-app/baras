@@ -140,26 +140,21 @@ pub fn build_area_index(dir: &Path) -> Result<AreaIndex, String> {
 pub fn index_areas(dir: &Path) -> Result<(AreaIndex, Vec<Problem>), String> {
     let mut index = HashMap::new();
     let mut problems = Vec::new();
-    if dir.exists() {
-        index_areas_recursive(dir, &mut index, &mut problems)?;
+    for path in definition_files(dir)? {
+        if !is_custom_file(&path) {
+            index_file(path, &mut index, &mut problems);
+        }
     }
     Ok((index, problems))
 }
 
-fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<Problem>) -> Result<(), String> {
-    let entries = fs::read_dir(dir).map_err(|e| format!("Failed to read directory {}: {}", dir.display(), e))?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        if path.is_dir() {
-            index_areas_recursive(&path, index, problems)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") && !is_custom_file(&path) {
-            index_file(path, index, problems);
-        }
+/// In path order, so the same file wins on every machine when two are for one area
+fn definition_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut files = Vec::new();
+    if dir.exists() {
+        toml_files(dir, &mut files).map_err(|e| format!("Failed to read directory {}: {e}", dir.display()))?;
     }
-
-    Ok(())
+    Ok(files)
 }
 
 pub(super) fn is_custom_file(path: &Path) -> bool {
@@ -204,50 +199,27 @@ pub(super) fn index_file(path: PathBuf, index: &mut AreaIndex, problems: &mut Ve
 pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {
     let mut results = Vec::new();
     let mut problems = Vec::new();
-    if dir.exists() {
-        load_bosses_with_paths_recursive(dir, &mut results, &mut problems)?;
+    for path in definition_files(dir)? {
+        match load_bosses_from_file(&path) {
+            Ok(file_bosses) => {
+                let category = load_area_config(&path)
+                    .ok()
+                    .flatten()
+                    .map(|a| a.area_type.to_category())
+                    .unwrap_or(AreaType::OpenWorld.to_category())
+                    .to_string();
+
+                results.extend(file_bosses.into_iter().map(|boss| BossWithPath {
+                    boss,
+                    file_path: path.clone(),
+                    category: category.clone(),
+                }));
+            }
+            Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
+        }
     }
     problems.iter().for_each(Problem::log);
     Ok(results)
-}
-
-fn load_bosses_with_paths_recursive(
-    current_dir: &Path,
-    results: &mut Vec<BossWithPath>,
-    problems: &mut Vec<Problem>,
-) -> Result<(), String> {
-    let entries =
-        fs::read_dir(current_dir).map_err(|e| format!("Failed to read directory {}: {}", current_dir.display(), e))?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        if path.is_dir() {
-            load_bosses_with_paths_recursive(&path, results, problems)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") {
-            match load_bosses_from_file(&path) {
-                Ok(file_bosses) => {
-                    let category = load_area_config(&path)
-                        .ok()
-                        .flatten()
-                        .map(|a| a.area_type.to_category())
-                        .unwrap_or(AreaType::OpenWorld.to_category())
-                        .to_string();
-
-                    for boss in file_bosses {
-                        results.push(BossWithPath {
-                            boss,
-                            file_path: path.clone(),
-                            category: category.clone(),
-                        });
-                    }
-                }
-                Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
-            }
-        }
-    }
-
-    Ok(())
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -306,6 +278,19 @@ pub(super) fn find_user_file(bundled_path: &Path, user_dir: &Path, suffix: &str)
         .into_iter()
         .chain([user_dir.join(&name)])
         .find(|p| p.exists())
+        .or_else(|| in_a_subfolder(user_dir, &name))
+}
+
+/// The app ships its definitions in one folder, so there `bundled_path` does not say which subfolder to look in
+fn in_a_subfolder(dir: &Path, name: &str) -> Option<PathBuf> {
+    let mut found: Vec<PathBuf> = fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path().join(name))
+        .filter(|p| p.is_file())
+        .collect();
+    found.sort();
+    found.into_iter().next()
 }
 
 pub fn load_bosses_with_custom(
@@ -364,7 +349,7 @@ fn merge_boss_lists(
     bundled
 }
 
-pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEncounterDefinition) {
+pub fn merge_boss_definition(base: &mut BossEncounterDefinition, mut custom: BossEncounterDefinition) {
     merge_by_id(&mut base.timers, custom.timers, |t| &t.id);
 
     merge_by_id(&mut base.challenges, custom.challenges, |c| &c.id);
@@ -373,6 +358,14 @@ pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEnc
 
     merge_by_id(&mut base.phases, custom.phases, |p| &p.id);
 
+    // Copies saved before the field existed would otherwise stop the boss from ever being killed
+    for entity in custom.entities.iter_mut().filter(|e| e.is_kill_target.is_none()) {
+        entity.is_kill_target = base
+            .entities
+            .iter()
+            .find(|e| e.name == entity.name)
+            .and_then(|e| e.is_kill_target);
+    }
     merge_by_id(&mut base.entities, custom.entities, |e| &e.name);
 
     // Map order decides which entry an entity is on, so a custom list replaces the whole list

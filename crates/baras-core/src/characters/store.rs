@@ -53,20 +53,15 @@ pub(crate) fn store_path() -> PathBuf {
 
 impl CharacterStore {
     pub fn load() -> Self {
-        let path = store_path();
-        match std::fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-                tracing::warn!(path = %path.display(), error = %e, "Unreadable characters.json; starting empty");
-                Self::default()
-            }),
-            Err(_) => Self::default(),
-        }
+        crate::user_files::read_json(&store_path()).unwrap_or_default()
     }
 
     pub fn save(&mut self) -> std::io::Result<()> {
         self.version = CHARACTERS_VERSION;
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
-        baras_engine::atomic_write::write_atomic(&store_path(), &bytes)
+        let path = store_path();
+        crate::user_files::may_write(&path)?;
+        baras_engine::atomic_write::write_atomic(&path, &bytes)
     }
 
     /// `previous_key` is the entry it replaces after a name/server edit. None for a blank name.

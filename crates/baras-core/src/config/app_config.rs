@@ -1,6 +1,7 @@
 use super::error::ConfigError;
 use super::{parsely_credentials, profile_store};
 use crate::log_folder::environment;
+use crate::user_files;
 use baras_engine::log::default_folder;
 use baras_types::ProfileMatch;
 use std::path::Path;
@@ -22,6 +23,7 @@ fn default_log_directory() -> String {
 /// (unless moving them failed); Parsely credentials go to `.parsely` first so they're never dropped.
 /// Unchanged bytes skip the write.
 pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
+    user_files::may_write(path).map_err(ConfigError::Write)?;
     parsely_credentials::write(path, &cfg.parsely)?;
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let mut table = toml::Table::try_from(cfg).map_err(to_io)?;
@@ -85,14 +87,8 @@ impl AppConfigExt for AppConfig {
             .unwrap_or_default();
         let mut config = match path.as_ref().map_err(|e| e.to_string()).and_then(|p| {
             confy::load_path::<Self>(p).map_err(|e| {
-                if p.exists() {
-                    let backup = p.with_extension("toml.bak");
-                    match std::fs::copy(p, &backup) {
-                        Err(e) => tracing::error!("Failed to back up config to {}: {e}", backup.display()),
-                        Ok(_) => tracing::info!("Backed up invalid config to {}", backup.display()),
-                    }
-                }
-                e.to_string()
+                let source = std::error::Error::source(&e).map(|s| format!(": {s}"));
+                format!("{e}{}", source.unwrap_or_default())
             })
         }) {
             Ok(mut config) => {
@@ -119,7 +115,9 @@ impl AppConfigExt for AppConfig {
                 config
             }
             Err(e) => {
-                tracing::warn!("Failed to load config: {e}");
+                if let Ok(p) = &path {
+                    user_files::mark_unreadable(p, e);
+                }
                 raw.clear();
                 Self::load_with_defaults()
             }

@@ -126,6 +126,8 @@ impl TimerPreferences {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), PreferencesError> {
+        // A file with a mistake holds settings this value does not
+        Self::load(path)?;
         let cleaned = self.without_empty();
 
         if let Some(parent) = path.parent() {

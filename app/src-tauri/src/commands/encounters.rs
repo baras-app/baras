@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 
 use baras_engine::dsl::{
-    BossConfig, BossWithPath, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
+    AreaConfig, BossConfig, BossWithPath, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
     load_bosses_from_file, load_bosses_with_custom, load_bosses_with_paths, merge_boss_definition, save_bosses_to_file,
-    save_bosses_to_file_with_area,
+    save_bosses_to_file_with_area, slugify,
 };
 use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_engine::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
@@ -114,15 +114,12 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
     let canonical_bundled = bundled_dir.canonicalize().unwrap_or_else(|_| bundled_dir.clone());
 
     if canonical_file.starts_with(&canonical_bundled) {
+        if let Some(existing) = find_custom_file(file_path, &user_dir) {
+            return Some(existing);
+        }
         let relative = file_path.strip_prefix(&bundled_dir).ok()?;
-        let stem = file_path.file_stem()?.to_string_lossy();
-        let custom_name = format!("{}_custom.toml", stem);
-        let custom_path = if let Some(parent) = relative.parent() {
-            user_dir.join(parent).join(custom_name)
-        } else {
-            user_dir.join(custom_name)
-        };
-        Some(custom_path)
+        let custom_name = format!("{}_custom.toml", file_path.file_stem()?.to_string_lossy());
+        Some(user_dir.join(relative).with_file_name(custom_name))
     } else {
         None
     }
@@ -135,7 +132,7 @@ fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_types::Role>> {
 }
 
 fn generate_dsl_id(boss_id: &str, name: &str) -> String {
-    format!("{}_{}", boss_id, baras_engine::dsl::slugify(name))
+    format!("{}_{}", boss_id, slugify(name))
 }
 
 /// Refuse a timer edit that would let a dynamic timer (one with a Follow ability) feed other timers:
@@ -274,11 +271,19 @@ fn save_item_to_custom_file(
                 c.enabled = b.enabled;
             }
         }
-        EncounterItem::Challenge(_) | EncounterItem::Entity(_) => {}
+        EncounterItem::Entity(e) => {
+            if let Some(b) = bundled_boss
+                .as_ref()
+                .and_then(|b| b.entities.iter().find(|x| x.name == e.name))
+                && b.is_kill_target() == e.is_kill_target()
+            {
+                e.is_kill_target = b.is_kill_target;
+            }
+        }
+        EncounterItem::Challenge(_) => {}
     }
 
-    let matches_bundled = !matches!(item_for_save, EncounterItem::Entity(_))
-        && bundled_boss.as_ref().is_some_and(|b| b.contains_item(&item_for_save));
+    let matches_bundled = bundled_boss.as_ref().is_some_and(|b| b.contains_item(&item_for_save));
     if matches_bundled {
         let kind = item_for_save.kind();
         if item_exists_in_custom(custom_path, boss_id, kind, item.id()) {
@@ -289,16 +294,15 @@ fn save_item_to_custom_file(
 
     let mut bosses = load_bosses_for_edit(custom_path)?;
 
-    let mut temp = BossEncounterDefinition {
-        id: boss_id.to_string(),
-        ..Default::default()
-    };
-    temp.upsert_item(item_for_save);
-
     if let Some(boss) = bosses.iter_mut().find(|b| b.id == boss_id) {
-        merge_boss_definition(boss, temp);
+        boss.upsert_item(item_for_save);
     } else {
-        bosses.push(temp);
+        let mut boss = BossEncounterDefinition {
+            id: boss_id.to_string(),
+            ..Default::default()
+        };
+        boss.upsert_item(item_for_save);
+        bosses.push(boss);
     }
 
     if let Some(parent) = custom_path.parent() {
@@ -311,10 +315,25 @@ fn save_item_to_custom_file(
 // Timer Preferences
 // ═══════════════════════════════════════════════════════════════════════════════
 
-pub(super) fn load_timer_preferences() -> TimerPreferences {
-    timer_preferences_file()
-        .and_then(|p| TimerPreferences::load(&p).ok())
-        .unwrap_or_default()
+/// For edits: a file with a mistake refuses them instead of being replaced
+pub(super) fn load_timer_preferences() -> Result<TimerPreferences, String> {
+    let path = timer_preferences_file().ok_or("Could not determine preferences path")?;
+    TimerPreferences::load(&path).map_err(|e| {
+        let reason = std::error::Error::source(&e).map_or_else(|| e.to_string(), |source| source.to_string());
+        format!(
+            "{} could not be read, so BARAS leaves it as it is. Fix it, or delete it to start over. {}",
+            path.display(),
+            super::file_problems::without_quote(&reason)
+        )
+    })
+}
+
+/// To show timers: one mistake in the preferences must not hide them
+fn shown_timer_preferences() -> TimerPreferences {
+    load_timer_preferences().unwrap_or_else(|e| {
+        tracing::warn!("{e}");
+        TimerPreferences::default()
+    })
 }
 
 pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), String> {
@@ -330,20 +349,59 @@ fn timer_eq_ignoring_prefs(a: &BossTimerDefinition, b: &BossTimerDefinition) -> 
 }
 
 /// None for the player's own files
-fn bundled_timer(
-    app_handle: &AppHandle,
-    file_path: &Path,
-    boss_id: &str,
-    timer_id: &str,
-) -> Option<BossTimerDefinition> {
+fn bundled_boss(app_handle: &AppHandle, file_path: &Path, boss_id: &str) -> Option<BossEncounterDefinition> {
     get_custom_path_if_bundled(file_path, app_handle)?;
     load_bosses_with_custom(file_path, None)
         .ok()?
         .into_iter()
-        .find(|b| b.id == boss_id)?
-        .timers
-        .into_iter()
-        .find(|t| t.id == timer_id)
+        .find(|b| b.id == boss_id)
+}
+
+/// The preferences with this edit in them. None for items that have none
+fn preferences_after_edit(
+    boss: &BossEncounterDefinition,
+    bundled: Option<&BossEncounterDefinition>,
+    item_id: &str,
+    item: &EncounterItem,
+) -> Result<Option<TimerPreferences>, String> {
+    use super::timer_prefs_edit::{apply_timer_edit_prefs, switch};
+
+    if matches!(item, EncounterItem::Entity(_) | EncounterItem::Challenge(_)) {
+        return Ok(None);
+    }
+    let mut prefs = load_timer_preferences()?;
+    match item {
+        EncounterItem::Timer(t) => {
+            let key = boss_timer_key(&boss.area_name, &boss.name, &t.id);
+            // A definition with default roles needs an explicit "all roles" pref to widen it.
+            let has_default_roles = boss.timers.iter().any(|x| x.id == item_id && !x.roles.is_empty());
+            let roles_option = roles_from_strings(&t.roles).or_else(|| {
+                use baras_types::Role;
+                has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
+            });
+            prefs.update_roles(&key, roles_option);
+            let base = bundled.and_then(|b| b.timers.iter().find(|x| x.id == t.id));
+            apply_timer_edit_prefs(&mut prefs, &key, base, t);
+        }
+        EncounterItem::Phase(p) => {
+            let key = boss_phase_key(&boss.area_name, &boss.name, &p.id);
+            let base = bundled.and_then(|b| b.phases.iter().find(|x| x.id == p.id));
+            match switch(p.enabled, base.map(|b| b.enabled)) {
+                Some(enabled) => prefs.update_phase_enabled(&key, enabled),
+                None => _ = prefs.phases.remove(&key),
+            }
+        }
+        EncounterItem::Counter(c) => {
+            let key = boss_counter_key(&boss.area_name, &boss.name, &c.id);
+            let base = bundled.and_then(|b| b.counters.iter().find(|x| x.id == c.id));
+            match switch(c.enabled, base.map(|b| b.enabled)) {
+                Some(enabled) => prefs.update_counter_enabled(&key, enabled),
+                None => _ = prefs.counters.remove(&key),
+            }
+        }
+        EncounterItem::Entity(_) | EncounterItem::Challenge(_) => {}
+    }
+    Ok(Some(prefs))
 }
 
 fn phase_eq_ignoring_prefs(a: &PhaseDefinition, b: &PhaseDefinition) -> bool {
@@ -396,7 +454,7 @@ pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Resu
     let mut bosses = load_file_with_custom(&path)?;
     debug!(count = bosses.len(), "Loaded bosses for area");
 
-    let prefs = load_timer_preferences();
+    let prefs = shown_timer_preferences();
 
     // Explicit roles prefs are tracked so an intentional empty vec (hidden for all roles) isn't normalized
     let mut has_roles_pref: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -601,43 +659,9 @@ pub async fn update_encounter_item(
 
     let item_id = original_id.as_deref().unwrap_or_else(|| item.id());
 
-    match &item {
-        EncounterItem::Timer(t) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &t.id);
-            prefs.update_enabled(&key, t.enabled);
-            prefs.update_audio_enabled(&key, t.audio.enabled);
-            // A definition with default roles needs an explicit "all roles" pref to widen it.
-            let has_default_roles = boss_with_path
-                .boss
-                .timers
-                .iter()
-                .any(|x| x.id == item_id && !x.roles.is_empty());
-            let roles_option = roles_from_strings(&t.roles).or_else(|| {
-                use baras_types::Role;
-                has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
-            });
-            prefs.update_roles(&key, roles_option);
-            let base = bundled_timer(&app_handle, &file_path_buf, &boss_id, &t.id);
-            super::timer_prefs_edit::apply_timer_edit_prefs(&mut prefs, &key, base.as_ref(), t);
-            save_timer_preferences(&prefs)?;
-        }
-        EncounterItem::Phase(p) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_phase_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &p.id);
-            prefs.update_phase_enabled(&key, p.enabled);
-            save_timer_preferences(&prefs)?;
-        }
-        EncounterItem::Counter(c) => {
-            let mut prefs = load_timer_preferences();
-            let key = boss_counter_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &c.id);
-            prefs.update_counter_enabled(&key, c.enabled);
-            save_timer_preferences(&prefs)?;
-        }
-        _ => {}
-    }
-
     ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item)?;
+    let bundled = bundled_boss(&app_handle, &file_path_buf, &boss_id);
+    let prefs = preferences_after_edit(&boss_with_path.boss, bundled.as_ref(), item_id, &item)?;
 
     if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, &app_handle) {
         save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item)?;
@@ -662,6 +686,10 @@ pub async fn update_encounter_item(
         save_bosses_to_file(&file_bosses, &file_path_buf)?;
     }
 
+    if let Some(prefs) = prefs {
+        save_timer_preferences(&prefs)?;
+    }
+
     let _ = service.reload_timer_definitions().await;
     Ok(item)
 }
@@ -683,7 +711,7 @@ pub async fn set_all_timer_roles(
         .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
     let roles_option = roles_from_strings(&roles);
-    let mut prefs = load_timer_preferences();
+    let mut prefs = load_timer_preferences()?;
 
     for timer in &boss_with_path.boss.timers {
         let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &timer.id);
@@ -759,7 +787,7 @@ pub async fn get_timer_overlay_counts(
     for area in get_area_index(app_handle, service.clone()).await? {
         bosses.extend(load_file_with_custom(Path::new(&area.file_path)).unwrap_or_default());
     }
-    let prefs = load_timer_preferences();
+    let prefs = shown_timer_preferences();
     let mut counts = baras_types::TimerOverlayCounts::default();
     for bwp in &mut bosses {
         let (mut on_a, mut on_b) = (false, false);
@@ -916,27 +944,23 @@ fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<Are
     Ok(())
 }
 
-#[tauri::command]
-pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest) -> Result<String, String> {
-    let user_dir = ensure_user_dir()?;
+/// A name ending in "custom" would make the file an overlay of another
+fn area_file_name(area_name: &str) -> Result<String, String> {
+    let mut slug = slugify(area_name);
+    if slug.is_empty() {
+        return Err("The area name needs a letter or a digit".to_string());
+    }
+    if slug.ends_with("_custom") {
+        slug.push_str("_area");
+    }
+    Ok(format!("{slug}.toml"))
+}
 
-    let filename: String = area
-        .name
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { '_' })
-        .collect::<String>()
-        .split('_')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("_");
-
-    let file_path = user_dir.join(format!("{}.toml", filename));
-
+fn write_new_area(user_dir: &Path, area: NewAreaRequest) -> Result<PathBuf, String> {
+    let file_path = user_dir.join(area_file_name(&area.name)?);
     if file_path.exists() {
         return Err(format!("Area file already exists: {}", file_path.display()));
     }
-
     let area_type = match area.area_type.as_str() {
         "operation" => AreaType::Operation,
         "flashpoint" => AreaType::Flashpoint,
@@ -945,25 +969,19 @@ pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest
         "training_dummy" => AreaType::TrainingDummy,
         _ => AreaType::OpenWorld,
     };
+    let header = AreaConfig {
+        name: area.name,
+        area_id: area.area_id,
+        area_type,
+        ..Default::default()
+    };
+    save_bosses_to_file_with_area(&[], &file_path, Some(header))?;
+    Ok(file_path)
+}
 
-    let content = format!(
-        r#"[area]
-name = "{}"
-area_id = {}
-area_type = "{}"
-"#,
-        area.name,
-        area.area_id,
-        area_type
-            .to_category()
-            .replace("ies", "y")
-            .replace("es", "")
-            .replace("s", "")
-    );
-
-    baras_engine::atomic_write::write_atomic(&file_path, content.as_bytes())
-        .map_err(|e| format!("Failed to write area file: {}", e))?;
-
+#[tauri::command]
+pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest) -> Result<String, String> {
+    let file_path = write_new_area(&ensure_user_dir()?, area)?;
     let _ = service.reload_timer_definitions().await;
     Ok(file_path.to_string_lossy().to_string())
 }
@@ -1232,7 +1250,7 @@ pub async fn export_encounter_toml(
 
     let is_bundled = get_custom_path_if_bundled(&path, &app_handle).is_some();
 
-    let prefs = load_timer_preferences();
+    let prefs = load_timer_preferences()?;
     let mut bosses = if let Some(custom_path) = get_custom_path_if_bundled(&path, &app_handle) {
         let mut bosses = match custom_path.exists() {
             true => load_bosses_from_file(&custom_path)?,
@@ -1547,21 +1565,10 @@ pub async fn import_encounter_toml(
                 .as_ref()
                 .ok_or("Import file has no [area] header, so a new area cannot be created")?;
             let user_dir = ensure_user_dir()?;
-            let filename: String = area
-                .name
-                .to_lowercase()
-                .chars()
-                .map(|c| if c.is_alphanumeric() { c } else { '_' })
-                .collect::<String>()
-                .split('_')
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("_");
-            let file_path = user_dir.join(format!("{}.toml", filename));
+            let filename = area_file_name(&area.name)?;
+            let file_path = user_dir.join(&filename);
             if file_path.exists() {
-                return Err(format!(
-                    "{filename}.toml already exists. Import into that area instead."
-                ));
+                return Err(format!("{filename} already exists. Import into that area instead."));
             }
 
             let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
@@ -1578,7 +1585,7 @@ pub async fn import_encounter_toml(
                 let history = bundled_encounters_dir(&app_handle)
                     .and_then(|d| TimerHistory::load(&d.join(TIMER_HISTORY_FILE)).ok())
                     .unwrap_or_default();
-                let mut prefs = load_timer_preferences();
+                let mut prefs = load_timer_preferences()?;
                 if super::timer_prefs_edit::split_import(&mut imported, &bundled, &history, &mut prefs) > 0 {
                     if let Some(prefs_path) = timer_preferences_file() {
                         super::timer_prefs_edit::backup_before_import(&prefs_path)?;

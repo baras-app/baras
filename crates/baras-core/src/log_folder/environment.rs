@@ -3,6 +3,7 @@
 //! there; `config.toml` keeps Live's log directory. Every other setting is shared.
 
 use crate::config::ConfigError;
+use crate::user_files;
 use baras_types::AppConfig;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -81,10 +82,7 @@ fn delete_in(root: &Path, name: &str, active: Option<&str>) -> Result<(), String
 /// On a non-Live environment, use its own log directory (empty until the user picks one)
 pub fn load(cfg: &mut AppConfig) {
     let Some(path) = file() else { return };
-    let env: EnvironmentFile = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|text| toml::from_str(&text).ok())
-        .unwrap_or_default();
+    let env: EnvironmentFile = user_files::read_toml(&path).unwrap_or_default();
     cfg.log_directory = env.log_directory;
 }
 
@@ -102,7 +100,10 @@ fn write_to(path: &Path, table: &mut toml::Table, cfg: &AppConfig, config_path: 
     };
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let text = toml::to_string_pretty(&env).map_err(to_io)?;
-    if std::fs::read(path).ok().as_deref() != Some(text.as_bytes()) {
+    // Nothing was picked: every other setting is still saved
+    let keep = env.log_directory.is_empty() && user_files::is_unreadable(path);
+    if !keep && std::fs::read(path).ok().as_deref() != Some(text.as_bytes()) {
+        user_files::may_write(path).map_err(ConfigError::Write)?;
         baras_engine::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)?;
     }
     let live = std::fs::read_to_string(config_path)
