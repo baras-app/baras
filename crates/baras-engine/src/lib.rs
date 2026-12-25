@@ -29,7 +29,7 @@ pub use engine::{
 pub use game_time::GameTime;
 pub use intern::{IStr, empty_istr, intern, resolve};
 pub use live::Live;
-pub use log::{CombatEvent, Log};
+pub use log::{CombatEvent, EventKind, Log};
 pub use signal::{GameSignal, Party};
 
 /// What BARAS's own crates need beyond the API above
