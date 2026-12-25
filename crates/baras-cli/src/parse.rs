@@ -19,6 +19,7 @@ use rayon::prelude::*;
 use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
+use crate::stderr;
 
 const STANDARD_INPUT: &str = "-";
 
@@ -100,7 +101,7 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
     // A single log has the engine on this thread
     let helpers = if is_folder { threads } else { threads.max(2) - 1 };
     if let Err(e) = rayon::ThreadPoolBuilder::new().num_threads(helpers).build_global() {
-        eprintln!("--threads not used: {e}");
+        stderr::warning(format_args!("--threads not used: {e}"));
     }
     if !is_folder {
         return job.parse(&args.path, &args.out);
@@ -111,7 +112,7 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
         .filter(|log| {
             let out = args.out.join(log.file_stem().unwrap_or_default());
             job.parse(log, &out)
-                .inspect_err(|e| eprintln!("skipped {}: {e}", shown(log)))
+                .inspect_err(|e| stderr::warning(format_args!("skipped {}: {e}", shown(log))))
                 .is_err()
         })
         .count();

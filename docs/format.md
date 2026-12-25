@@ -77,6 +77,21 @@ The program never reads the BARAS app's settings. It exits with 0 when everythin
 2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
 Definitions with mistakes, or a `definitions/encounters` folder with nothing in it, are an error: the fights would have no bosses.
 
+Everything that is not data goes to standard error, one line each. `error: …` is why the program stopped, `warning: …` is
+something it left out and went on without, `note: …` is for your information. A mistake in a definition file is written as
+`file:line: level[code] item: message`. `-v` adds the engine's own lines (which fights it found and why they ended, which
+files it read), `-vv` every decision, `-q` leaves only errors; `RUST_LOG` goes before all three. Paths in these lines have
+your home folder written as `~` (`%USERPROFILE%` on Windows).
+
+With `--errors json` each of these lines is one JSON object with `level` and `text`. A definition mistake also has `file`,
+`line`, `code`, `item` and `message`, and an engine line has its values as fields of their own. Only a wrong command line
+is still written as text.
+
+```json
+{"level":"error","text":"could not read ~/logs/combat.txt: No such file or directory (os error 2)"}
+{"level":"info","text":"Fight ended","fight":1,"boss":"Nefra, Who Bars The Way","reason":"boss killed","success":true,"at":"2026-01-26 12:20:43.330"}
+```
+
 ### Dates
 
 Lines in a combat log carry a time of day and no date. The date comes from the first of these that applies:

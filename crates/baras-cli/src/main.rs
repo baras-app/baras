@@ -6,16 +6,17 @@ mod live;
 mod logs;
 mod output;
 mod parse;
+mod stderr;
 
-use std::io::IsTerminal;
 use std::process::ExitCode;
 use std::sync::LazyLock;
 
 use baras_engine::check::{effect_schema, encounter_schema};
 use baras_engine::log::HideNames;
 use baras_engine::{RULES_VERSION, SCHEMA_VERSION};
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::prelude::*;
 
 use error::CliError;
 
@@ -30,6 +31,21 @@ static VERSION: LazyLock<String> = LazyLock::new(|| {
 struct Cli {
     #[command(subcommand)]
     command: Command,
+    /// What goes to standard error: lines to read, or one JSON object per line
+    #[arg(long, value_enum, default_value_t = ErrorsAs::Text, global = true, value_name = "AS")]
+    errors: ErrorsAs,
+    /// Say more: -v fights and files, -vv every decision. RUST_LOG goes before it
+    #[arg(short, long, action = ArgAction::Count, global = true)]
+    verbose: u8,
+    /// Only errors
+    #[arg(short, long, global = true, conflicts_with = "verbose")]
+    quiet: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+enum ErrorsAs {
+    Text,
+    Json,
 }
 
 #[derive(Subcommand)]
@@ -88,15 +104,24 @@ impl LogArgs {
 }
 
 fn main() -> ExitCode {
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn")))
-        .with_writer(std::io::stderr)
-        .with_ansi(std::io::stderr().is_terminal())
+    let cli = Cli::parse();
+    if cli.errors == ErrorsAs::Json {
+        stderr::write_json();
+    }
+    let level = match (cli.quiet, cli.verbose) {
+        (true, _) => "error",
+        (false, 0) => "warn",
+        (false, 1) => "info",
+        (false, _) => "debug",
+    };
+    tracing_subscriber::registry()
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level)))
+        .with(stderr::EngineLines)
         .init();
-    match run(Cli::parse().command) {
+    match run(cli.command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("error: {e}");
+            stderr::error(&e);
             if e.is_usage() {
                 ExitCode::from(2)
             } else {

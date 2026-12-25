@@ -17,7 +17,7 @@ pub enum CliError {
     NoDefinitions(PathBuf),
     #[error("no definitions in {}. Pass the folder that has encounters and effects with --definitions", shown(.0))]
     EmptyDefinitions(PathBuf),
-    #[error("{0} errors in the definitions")]
+    #[error("mistakes in the definitions: {0}")]
     BadDefinitions(usize),
     #[error(transparent)]
     Definitions(#[from] DefinitionsError),

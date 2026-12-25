@@ -17,6 +17,7 @@ use serde::Deserialize;
 use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
+use crate::stderr;
 
 use feed::Feed;
 use followed_log::{FollowedLog, Trouble};
@@ -152,10 +153,10 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
     let mut messages = Vec::new();
     let mut log_number = live.log_number();
     if let Some(folder) = folder.filter(|_| live.log().is_none()) {
-        eprintln!(
+        stderr::note(format_args!(
             "no log yet in {}, waiting for one. The game writes it with combat logging turned on",
             shown(&folder)
-        );
+        ));
     }
     log.introduce(&live, &mut messages);
     let mut was_catching_up = live.is_catching_up();

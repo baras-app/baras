@@ -6,12 +6,13 @@ use baras_engine::log::LogIndex;
 
 use crate::error::CliError;
 use crate::output::FolderReport;
+use crate::stderr;
 
 pub fn run(folder: &Path) -> Result<(), CliError> {
     let mut index = LogIndex::list(folder, LogIndex::default()).map_err(CliError::read(folder))?;
     let failed = index.read_unread();
     for (log, e) in &failed {
-        eprintln!("skipped {}: {e}", shown(log));
+        stderr::warning(format_args!("skipped {}: {e}", shown(log)));
     }
     let json = serde_json::to_string_pretty(&FolderReport::from(&index))
         .map_err(io::Error::from)

@@ -6,6 +6,7 @@ use clap::Args;
 
 use crate::definitions;
 use crate::error::CliError;
+use crate::stderr;
 
 #[derive(Args)]
 pub struct CheckArgs {
@@ -27,12 +28,8 @@ pub fn run(args: &CheckArgs) -> Result<(), CliError> {
 /// Prints every problem and note. Err when one of them is an error.
 pub fn report(path: &Path, bundled: Option<&Path>) -> Result<(), CliError> {
     let report = check_path(path, bundled).map_err(CliError::read(path))?;
-    for problem in &report.problems {
-        eprintln!("{problem}");
-    }
-    for note in &report.notes {
-        eprintln!("{note}");
-    }
+    report.problems.iter().for_each(stderr::problem);
+    report.notes.iter().for_each(stderr::note);
     let errors = report
         .problems
         .iter()
@@ -52,9 +49,7 @@ pub fn refuse_errors(path: &Path, bundled: Option<&Path>) -> Result<(), CliError
         .iter()
         .filter(|problem| matches!(problem.level, Level::Error))
         .collect();
-    for problem in &errors {
-        eprintln!("{problem}");
-    }
+    errors.iter().copied().for_each(stderr::problem);
     match errors.len() {
         0 => Ok(()),
         count => Err(CliError::BadDefinitions(count)),
