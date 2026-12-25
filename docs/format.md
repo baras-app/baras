@@ -157,7 +157,7 @@ settings of the player. A fight that is no boss fight, or in an area without def
 | `changes` | Phases entered (`kind` `phase`: `at_secs`, `id`) and counters changing (`kind` `counter`: also `value`), in the order the engine saw them |
 
 `effects` reads the log up to the end of the fight as if it were being written, and lists what the effect tracker had on
-somebody during the fight, one entry for each time, by start.
+somebody during the fight in `effects`, one entry for each time, by start.
 
 | Field | Meaning |
 | --- | --- |
@@ -168,6 +168,9 @@ somebody during the fight, one entry for each time, by start.
 | `stacks`, `stack_changes` | How many when it started, or when the fight did, and each change after: `at_secs`, `stacks` |
 | `refreshed_secs` | Each time its end was moved |
 | `ready_secs` | A cooldown: when it was up again. A cooldown used again while it showed as ready starts a new entry |
+
+`cues` lists the sounds, countdowns and alert texts of the effects by time: `at_secs`, and the fields of a
+[live cue](#timers-effects-and-cues).
 
 ### Hiding names
 

@@ -1,6 +1,6 @@
 mod feed;
 mod followed_log;
-mod messages;
+pub mod messages;
 mod port;
 mod stream;
 

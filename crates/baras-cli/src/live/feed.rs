@@ -1,14 +1,13 @@
-use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use chrono::{SecondsFormat, Utc};
 
 use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, SignalConverter};
 use baras_engine::timers::TimerBar;
-use baras_engine::{Cue, CueKind, Engine, Name, Signal, Step};
+use baras_engine::{Cue, Engine, Name, Signal, Step};
 
 use super::Part;
-use super::messages::{EffectEnd, live_cue, live_timer, shown_effects, shown_timers};
+use super::messages::{EffectEnd, NewCues, live_timer, shown_effects, shown_timers};
 
 fn with_remaining(effect: &LiveEffect, end: EffectEnd, engine: &Engine) -> LiveEffect {
     LiveEffect {
@@ -34,8 +33,7 @@ pub struct Feed {
     run: Option<(Option<LiveRun>, Instant)>,
     timers: Option<Vec<TimerBar>>,
     effects: Option<Vec<(LiveEffect, EffectEnd)>>,
-    /// Alerts that count down come again on every tick
-    counting: HashSet<String>,
+    cues: NewCues,
 }
 
 impl Feed {
@@ -49,7 +47,7 @@ impl Feed {
             run: None,
             timers: None,
             effects: None,
-            counting: HashSet::new(),
+            cues: NewCues::default(),
         }
     }
 
@@ -121,20 +119,7 @@ impl Feed {
         if !self.sends(Part::Cues) {
             return;
         }
-        let mut counting = HashSet::new();
-        for cue in cues {
-            if let CueKind::Text(alert) = &cue.kind
-                && alert.remaining_secs.is_some()
-            {
-                let again = self.counting.contains(&cue.id) || counting.contains(&cue.id);
-                counting.insert(cue.id.clone());
-                if again {
-                    continue;
-                }
-            }
-            out.push(LiveMessage::Cue { cue: live_cue(cue) });
-        }
-        self.counting = counting;
+        out.extend(self.cues.of(cues).into_iter().map(|cue| LiveMessage::Cue { cue }));
     }
 
     /// All of it as it is now, whatever was sent

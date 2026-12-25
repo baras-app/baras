@@ -7,7 +7,8 @@ use baras_types::DisplayTarget;
 use crate::definitions::Definitions;
 use crate::error::CliError;
 use crate::fights::{self, FightArgs};
-use crate::output::{EffectEnd, EffectRun, FightEffects, StackChange};
+use crate::live::messages::NewCues;
+use crate::output::{EffectCue, EffectEnd, EffectRun, FightEffects, StackChange};
 
 /// As often as `live` looks
 const TICK: chrono::TimeDelta = chrono::TimeDelta::milliseconds(100);
@@ -29,11 +30,15 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
         open: HashMap::new(),
         done: Vec::new(),
     };
+    let mut new_cues = NewCues::default();
+    let mut cues = Vec::new();
     // One that was on before the fight is met at its first moment, with the start it had
-    let mut look = |engine: &Engine, now: GameTime| {
+    let mut look = |engine: &mut Engine, now: GameTime| {
         let secs = now.secs_since(recorder.fight_start);
+        let due = new_cues.of(engine.take_cues());
         if (0.0..=duration_secs).contains(&secs) {
             recorder.look(engine, secs);
+            cues.extend(due.into_iter().map(|cue| EffectCue { at_secs: secs, cue }));
         }
         secs <= duration_secs
     };
@@ -46,7 +51,7 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
         while let Some(due) = last.map(|last| last + TICK).filter(|due| *due < now) {
             engine.tick(due);
             last = Some(due);
-            if !look(&engine, due) {
+            if !look(&mut engine, due) {
                 break 'log;
             }
         }
@@ -60,13 +65,17 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
         }
         engine.tick(now);
         last = last.max(Some(now));
-        if !look(&engine, now) {
+        if !look(&mut engine, now) {
             break;
         }
     }
+    cues.sort_by(|a, b| {
+        (a.at_secs.total_cmp(&b.at_secs)).then_with(|| (&a.cue.id, &a.cue.text).cmp(&(&b.cue.id, &b.cue.text)))
+    });
     fights::print_json(&FightEffects {
         fight: fight.into(),
         effects: recorder.finish(),
+        cues,
     })
 }
 
