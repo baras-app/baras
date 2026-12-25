@@ -39,7 +39,7 @@ fn test_boss(timers: Vec<BossTimerDefinition>) -> LoadedBoss {
 /// `encounter` as the fight against the test boss
 pub(super) fn boss_fight(mut encounter: CombatEncounter) -> CombatEncounter {
     let bosses = AreaBosses::from(vec![test_boss(Vec::new())]);
-    encounter.ident.set_area(Some(1), Some("Area".to_string()), None);
+    encounter.ident.area_id = Some(1);
     encounter.ident.load_boss_definitions(Arc::new(bosses));
     encounter.ident.set_active_boss_idx(Some(0));
     encounter

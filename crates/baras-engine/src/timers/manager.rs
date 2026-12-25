@@ -932,10 +932,6 @@ impl TimerManager {
         // Context-setting signals bypass the definitions check: boss/combat context must be set before definitions
         // load, or a load/combat-start race breaks timers.
         match signal {
-            GameSignal::PlayerInitialized { entity_id, .. } => {
-                self.local_player_id = Some(*entity_id);
-                return;
-            }
             GameSignal::DisciplineChanged {
                 entity_id,
                 discipline_id,
@@ -946,7 +942,7 @@ impl TimerManager {
                 }
                 return;
             }
-            GameSignal::AreaEntered { .. } => return,
+            GameSignal::AreaEntered { .. } | GameSignal::PlayerInitialized { .. } => return,
             GameSignal::CombatEnded { .. } => {
                 self.end_run();
                 return;

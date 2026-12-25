@@ -31,25 +31,15 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mu
     // Only before combat: an encounter in combat keeps its area (e.g. ReturnToMedCenter must not overwrite the raid
     // area)
     let local_id = cache.player.id;
+    let mut area = cache.current_area.clone();
+    // As the line says it, also when the session keeps the difficulty it knows
+    if event.effect.difficulty_id == 0 {
+        area.difficulty_id = 0;
+        area.difficulty_name.clear();
+    }
     let enc = cache.current_encounter_mut();
     if enc.lifecycle.state == EncounterState::NotStarted {
-        if event.effect.difficulty_id != 0 {
-            let difficulty = crate::game_data::Difficulty::from_difficulty_id(event.effect.difficulty_id);
-            let difficulty_id = Some(event.effect.difficulty_id);
-            let difficulty_name = Some(resolve(event.effect.difficulty_name).to_string());
-            enc.ident
-                .set_difficulty_info(difficulty, difficulty_id, difficulty_name);
-        } else {
-            enc.ident.set_difficulty_info(None, None, None);
-        }
-        let area_id = if event.effect.effect_id != 0 {
-            Some(event.effect.effect_id)
-        } else {
-            None
-        };
-        let area_name = Some(resolve(event.effect.effect_name).to_string());
-        let area_entered_line = Some(event.line_number);
-        enc.ident.set_area(area_id, area_name, area_entered_line);
+        enc.ident.set_area(&area);
 
         // Evict players leaked in via TargetSet/TargetCleared between encounters; combat re-discovers them
         enc.roster.players.retain(|&id, _| id == local_id);

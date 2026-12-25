@@ -8,6 +8,7 @@ use hashbrown::HashSet;
 
 use crate::dsl::{AreaBosses, LoadedBoss};
 use crate::game_data::{Difficulty, PvpAreaKind, Unknown, difficulty_allows, pvp_area_kind};
+use crate::session::AreaInfo;
 
 pub(crate) use detect::detect_boss;
 pub(crate) use pull::{demote_to_trash, detect_boss_pull, detect_boss_reset, detect_pull_during_trash};
@@ -33,25 +34,15 @@ pub struct Identification {
 impl Identification {
     // ─── Area and difficulty ────────────────────────────────────────────────
 
-    pub fn set_difficulty(&mut self, difficulty: Option<Difficulty>) {
-        self.difficulty = difficulty;
-    }
-
-    pub(crate) fn set_difficulty_info(
-        &mut self,
-        difficulty: Option<Difficulty>,
-        difficulty_id: Option<i64>,
-        difficulty_name: Option<String>,
-    ) {
-        self.difficulty = difficulty;
-        self.difficulty_id = difficulty_id;
-        self.difficulty_name = difficulty_name;
-    }
-
-    pub fn set_area(&mut self, area_id: Option<i64>, area_name: Option<String>, area_entered_line: Option<u64>) {
-        self.area_id = area_id;
-        self.area_name = area_name;
-        self.area_entered_line = area_entered_line;
+    pub(crate) fn set_area(&mut self, area: &AreaInfo) {
+        let known = |id: i64| Some(id).filter(|id| *id != 0);
+        let named = |name: &str| Some(name.to_string()).filter(|name| !name.is_empty());
+        self.area_id = known(area.area_id);
+        self.area_name = named(&area.area_name);
+        self.area_entered_line = area.entered_at_line;
+        self.difficulty = Difficulty::from_difficulty_id(area.difficulty_id);
+        self.difficulty_id = known(area.difficulty_id);
+        self.difficulty_name = named(&area.difficulty_name);
     }
 
     pub fn pvp_kind(&self) -> Option<PvpAreaKind> {
