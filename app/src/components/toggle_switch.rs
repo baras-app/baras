@@ -9,6 +9,7 @@ pub fn ToggleSwitch(
     /// Keep the click from reaching a clickable parent (a switch inside a button)
     #[props(default = false)]
     stop_propagation: bool,
+    #[props(default = false)] disabled: bool,
     on_change: EventHandler<bool>,
 ) -> Element {
     rsx! {
@@ -24,6 +25,7 @@ pub fn ToggleSwitch(
                 input {
                     r#type: "checkbox",
                     checked,
+                    disabled,
                     onchange: move |e| on_change.call(e.checked()),
                 }
                 span { class: "toggle-slider" }

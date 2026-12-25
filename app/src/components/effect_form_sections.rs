@@ -2,15 +2,16 @@ use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
 use super::effect_editor::slug_id;
+use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::effect_icon_id;
 use crate::components::ability_icon::use_icon_url;
-use crate::components::alert_sound_card::{self, AlertSound};
+use crate::components::alert_sound_card::{AlertFields, AlertSound, SoundFields};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
-    CheckField, Field, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
+    CheckField, Field, Help, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
 };
 use crate::types::{DisplayTarget, EffectListItem};
-use crate::utils::parse_hex_color;
+use crate::utils::{color_to_hex, parse_hex_color};
 
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay. Defaults to effect name. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
 const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Leave blank for no alert. Templates: {source}, {target}, {stack}, {ability}, {effect}. Templating does not appear in previews.";
@@ -87,16 +88,33 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Display: where and how it shows
+// Display: what most players change
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// An instant alert shows on no overlay: only its color and icon apply
+const COUNTDOWN_HELP: &str = "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.";
+const ABSENT_HELP: &str = "Always show this effect's icon when playing a matching discipline: grayed out while the effect is inactive, colored while active (e.g. tank guard, sniper cover). Requires the discipline to be detected.";
+
+#[component]
+fn ShowCheck(
+    label: &'static str,
+    #[props(default)] help: &'static str,
+    checked: bool,
+    on_change: EventHandler<bool>,
+) -> Element {
+    rsx! {
+        label { class: "field-check",
+            input { r#type: "checkbox", checked, onchange: move |e| on_change.call(e.checked()) }
+            "{label}"
+            if !help.is_empty() { Help { text: help } }
+        }
+    }
+}
+
+/// An instant alert shows on no overlay: only its color, icon and sound apply
 #[component]
 pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
-    let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
-    let color = d.color.unwrap_or([128, 128, 128, 255]);
-    let color_hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
+    let color_hex = color_to_hex(&d.color.unwrap_or([128, 128, 128, 255]));
     let targets = d.display_targets.clone();
 
     rsx! {
@@ -138,6 +156,47 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                 }
             }
+            Field { label: "Show",
+                ShowCheck { label: "Icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
+                if !d.is_alert && on_effects_overlay(&targets) {
+                    ShowCheck {
+                        label: "Countdown",
+                        help: COUNTDOWN_HELP,
+                        checked: d.show_countdown,
+                        on_change: move |v| draft.write().show_countdown = v,
+                    }
+                    ShowCheck {
+                        label: "When Absent",
+                        help: ABSENT_HELP,
+                        checked: d.track_uptime,
+                        on_change: move |v: bool| {
+                            let mut d = draft.write();
+                            d.track_uptime = v;
+                            if !v {
+                                d.track_uptime_after_first = false;
+                            }
+                        },
+                    }
+                }
+            }
+            SubSection { title: "Sound",
+                SoundFields {
+                    value: alert_sound(&d),
+                    on_change: move |a: AlertSound| draft.write().audio = a.audio,
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub(super) fn DisplayOptionsCard(mut draft: Signal<EffectListItem>) -> Element {
+    let d = draft.read().clone();
+    let (icon_preview_url, icon_loaded) = use_icon_url(effect_icon_id(d.icon_ability_id, &d.trigger));
+    let targets = d.display_targets.clone();
+
+    rsx! {
+        FormCard { icon: "fa-sliders", title: "Display Options",
             Field { label: "Icon ID", help: "Ability ID to use for the icon. Leave blank to auto-detect from trigger.",
                 if let Some(ref url) = icon_preview_url() {
                     img { src: "{url}", class: "icon-preview", width: "24", height: "24", alt: "Icon preview" }
@@ -154,63 +213,41 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                     span { class: "field-unit", "(not found)" }
                 }
             }
-
-            SubSection { title: "Options",
-                CheckField { label: "Show Icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
-                if !d.is_alert && (on_effects_overlay(&targets) || on_cooldowns(&targets)) {
-                    CheckField {
-                        label: "Display Source",
-                        help: "Show who applied this effect on the overlay",
-                        checked: d.display_source,
-                        on_change: move |v| draft.write().display_source = v,
-                    }
-                    CheckField {
-                        label: "Display Target",
-                        help: "Show who this effect targets (hidden when the target is the source)",
-                        checked: d.show_target,
-                        on_change: move |v| draft.write().show_target = v,
-                    }
+            if !d.is_alert && (on_effects_overlay(&targets) || on_cooldowns(&targets)) {
+                CheckField {
+                    label: "Display Source",
+                    help: "Show who applied this effect on the overlay",
+                    checked: d.display_source,
+                    on_change: move |v| draft.write().display_source = v,
                 }
-                if !d.is_alert && (on_effects_overlay(&targets) || targets.contains(&DisplayTarget::RaidFrames)) {
-                    CheckField {
-                        label: "Show Stack Count at 1",
-                        help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
-                        checked: d.show_single_stack,
-                        on_change: move |v| draft.write().show_single_stack = v,
-                    }
+                CheckField {
+                    label: "Display Target",
+                    help: "Show who this effect targets (hidden when the target is the source)",
+                    checked: d.show_target,
+                    on_change: move |v| draft.write().show_target = v,
                 }
-                if !d.is_alert && on_effects_overlay(&targets) {
+            }
+            if !d.is_alert && (on_effects_overlay(&targets) || targets.contains(&DisplayTarget::RaidFrames)) {
+                CheckField {
+                    label: "Show Stack Count at 1",
+                    help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
+                    checked: d.show_single_stack,
+                    on_change: move |v| draft.write().show_single_stack = v,
+                }
+            }
+            if !d.is_alert && on_effects_overlay(&targets) {
+                CheckField {
+                    label: "Emphasize Stacks",
+                    help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
+                    checked: d.stack_priority,
+                    on_change: move |v| draft.write().stack_priority = v,
+                }
+                if d.track_uptime {
                     CheckField {
-                        label: "Show Countdown",
-                        help: "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.",
-                        checked: d.show_countdown,
-                        on_change: move |v| draft.write().show_countdown = v,
-                    }
-                    CheckField {
-                        label: "Emphasize Stacks",
-                        help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
-                        checked: d.stack_priority,
-                        on_change: move |v| draft.write().stack_priority = v,
-                    }
-                    CheckField {
-                        label: "Show When Absent",
-                        help: "Always show this effect's icon when playing a matching discipline: grayed out while the effect is inactive, colored while active (e.g. tank guard, sniper cover). Requires the discipline to be detected.",
-                        checked: d.track_uptime,
-                        on_change: move |v: bool| {
-                            let mut d = draft.write();
-                            d.track_uptime = v;
-                            if !v {
-                                d.track_uptime_after_first = false;
-                            }
-                        },
-                    }
-                    if d.track_uptime {
-                        CheckField { nested: true,
-                            label: "Only Show After First Appearance",
-                            help: "Hide the grayed-out icon until this effect has been applied at least once this session. After that, it persists as usual while the effect is inactive.",
-                            checked: d.track_uptime_after_first,
-                            on_change: move |v| draft.write().track_uptime_after_first = v,
-                        }
+                        label: "Only Show After First Appearance",
+                        help: "Hide the grayed-out icon until this effect has been applied at least once this session. After that, it persists as usual while the effect is inactive.",
+                        checked: d.track_uptime_after_first,
+                        on_change: move |v| draft.write().track_uptime_after_first = v,
                     }
                 }
             }
@@ -223,8 +260,14 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
+pub(super) fn DurationCard(
+    mut draft: Signal<EffectListItem>,
+    kit: KitBuild,
+    /// The player's number is final: no talent or discipline changes it
+    is_own_duration: bool,
+) -> Element {
     let d = draft.read().clone();
+    let lengths = if is_own_duration { Vec::new() } else { kit.lengths(&d) };
     let cooldown = on_cooldowns(&d.display_targets);
     rsx! {
         FormCard { icon: "fa-clock", title: "Duration",
@@ -235,6 +278,13 @@ pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
                 unit: "sec",
                 min: "0",
                 on_input: move |v: String| draft.write().duration_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
+            }
+            if !lengths.is_empty() {
+                div { class: "kit-lengths",
+                    for l in lengths {
+                        div { class: if l.is_current { "active" }, span { "{l.label}" } span { class: "kit-length", {secs_text(l.secs)} } }
+                    }
+                }
             }
             CheckField {
                 label: "Duration Affected by Alacrity",
@@ -293,34 +343,36 @@ pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Alert & sound: how it announces itself
+// Alert
 // ─────────────────────────────────────────────────────────────────────────────
 
+fn alert_sound(d: &EffectListItem) -> AlertSound {
+    AlertSound {
+        is_alert: d.is_alert,
+        alert_text: d.alert_text.clone(),
+        alert_on: d.alert_on,
+        alert_countdown_secs: d.alert_countdown_secs,
+        audio: d.audio.clone(),
+    }
+}
+
 #[component]
-pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
-    let value = {
-        let d = draft.read();
-        AlertSound {
-            is_alert: d.is_alert,
-            alert_text: d.alert_text.clone(),
-            alert_on: d.alert_on,
-            alert_countdown_secs: d.alert_countdown_secs,
-            audio: d.audio.clone(),
-        }
-    };
+pub(super) fn AlertCard(mut draft: Signal<EffectListItem>) -> Element {
+    let value = alert_sound(&draft.read());
     rsx! {
-        alert_sound_card::AlertSoundCard {
-            value,
-            noun: "Effect",
-            text_help: ALERT_TEXT_HELP,
-            text_placeholder: "(none)",
-            on_change: move |a: AlertSound| {
-        let mut d = draft.write();
-        d.alert_text = a.alert_text;
-        d.alert_on = a.alert_on;
-        d.alert_countdown_secs = a.alert_countdown_secs;
-        d.audio = a.audio;
-            },
+        FormCard { icon: "fa-bell", title: "Alert",
+            AlertFields {
+                value,
+                noun: "Effect",
+                text_help: ALERT_TEXT_HELP,
+                text_placeholder: "(none)",
+                on_change: move |a: AlertSound| {
+                    let mut d = draft.write();
+                    d.alert_text = a.alert_text;
+                    d.alert_on = a.alert_on;
+                    d.alert_countdown_secs = a.alert_countdown_secs;
+                },
+            }
         }
     }
 }

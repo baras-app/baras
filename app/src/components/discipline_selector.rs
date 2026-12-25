@@ -72,13 +72,6 @@ pub(crate) const ALL_DISCIPLINES: &[(&str, &[&str])] = &[
     ),
 ];
 
-pub(crate) fn class_of(discipline: &str) -> Option<&'static str> {
-    ALL_DISCIPLINES
-        .iter()
-        .find(|(_, names)| names.contains(&discipline))
-        .map(|(class, _)| *class)
-}
-
 pub(crate) const ALL_ROLES: &[&str] = &["Tank", "Healer", "DPS"];
 
 /// A class heading picks all of its disciplines

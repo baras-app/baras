@@ -29,8 +29,7 @@ pub type TimerTrigger = Trigger;
 // UI-only state types, defined with the store in `state::ui`
 pub use crate::state::Ui;
 pub use crate::state::ui::{
-    CombatLogSessionState, EffectFilters, EffectScope, EnemyViewsState, MainTab, SortColumn, UiSessionState,
-    UsageSortColumn, ViewMode,
+    CombatLogSessionState, EnemyViewsState, MainTab, SortColumn, UiSessionState, UsageSortColumn, ViewMode,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

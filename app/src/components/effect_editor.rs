@@ -1,19 +1,23 @@
+use std::rc::Rc;
+
+use baras_types::{Discipline, EffectList, TalentTree};
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
 
-use super::def_list::{ListHead, name_sort, sort_by_column};
-use super::discipline_selector::class_of;
+use super::def_list::{ColSort, ListHead, sort_by_column};
 use super::effect_bulk::{BulkAction, BulkMenu};
+use super::effect_form::EffectEditForm;
 use super::effect_import_modal::EffectImportPreviewModal;
+use super::effect_kit::{KitBuild, KitHeader};
 use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
+use super::talent_picker::TalentPicker;
 use crate::api;
 use crate::components::definition_problems::DefinitionProblems;
 use crate::components::editor_common::Origin;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
-use crate::components::effect_filters::{EffectFilterBar, matches_filters, resolved};
 use crate::components::toast::{ToastManager, use_toast};
 use crate::types::{
     AlertTrigger, AudioConfig, DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui,
@@ -85,6 +89,12 @@ fn default_effect(name: String) -> EffectListItem {
 
 const DRAFT_EFFECT_ID: &str = "__new_draft__";
 
+const TABS: [(EffectList, &str); 3] = [
+    (EffectList::Kit, "My Kit"),
+    (EffectList::Group, "Group and Enemies"),
+    (EffectList::Custom, "Custom"),
+];
+
 /// Bundled + user override = edited built-in
 pub(crate) fn effect_origin(is_draft: bool, is_bundled: bool, is_user_override: bool) -> Origin {
     if is_draft {
@@ -130,7 +140,7 @@ pub(crate) fn slug_id(text: &str) -> String {
 #[derive(Props, Clone, PartialEq)]
 pub struct EffectEditorProps {
     pub state: Ui,
-    /// Its class starts the class filter
+    /// My Kit starts on it
     #[props(default)]
     pub player_discipline: Option<String>,
 }
@@ -146,10 +156,11 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut import_toml_content = use_signal(|| None::<String>);
 
     let ee = props.state.effects_editor();
-    let search_query = ee.search_query();
+    let mut tab = ee.tab();
+    let mut search_query = ee.search_query();
     let mut expanded_effect = ee.expanded_effect();
-    let hide_disabled_effects = ee.hide_disabled_effects();
-    let filters = ee.filters();
+    let mut kit_discipline = ee.kit_discipline();
+    let mut sort = use_signal(|| ColSort::None);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
@@ -180,35 +191,95 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         }
     });
 
-    let player_class = props.player_discipline.as_deref().and_then(class_of);
-
-    // Search + hide-disabled; the filter counts run against this list
-    let searched_effects = use_memo(move || {
-        let query = search_query().to_lowercase();
-        let hide_disabled = hide_disabled_effects();
-        let hit = |s: &str| s.to_lowercase().contains(&query);
-        effects()
-            .into_iter()
-            .filter(|e| {
-                (!hide_disabled || e.enabled)
-                    && (query.is_empty() || hit(&e.name) || hit(&e.id) || e.display_text.as_deref().is_some_and(hit))
-            })
-            .collect::<Vec<_>>()
+    // ─── The build My Kit is shown for ───────────────────────────────────────
+    let player = props.player_discipline.as_deref().and_then(Discipline::from_name);
+    let shown_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
+    // (tree, saved picks) of one discipline
+    let mut talents = use_signal(|| None::<(Rc<TalentTree>, Vec<String>)>);
+    let mut picking = use_signal(|| false);
+    use_effect(move || {
+        let Some(discipline) = shown_discipline() else { return };
+        spawn(async move {
+            let Some(tree) = api::get_talent_tree(discipline).await else {
+                return;
+            };
+            let picks = api::get_talent_picks(discipline).await;
+            if *shown_discipline.peek() == Some(discipline) {
+                talents.set(Some((Rc::new(tree), picks)));
+            }
+        });
     });
-    let filtered_effects = use_memo(use_reactive!(|player_class| {
-        let f = resolved(&filters.read(), player_class);
-        searched_effects()
-            .into_iter()
-            .filter(|e| matches_filters(&f, e))
-            .collect::<Vec<_>>()
-    }));
-    // Always A–Z (the backend order is arbitrary); a rename keeps its row in place
+    let kit = use_memo(move || KitBuild::new(shown_discipline(), talents.read().as_ref()));
+
+    let mut save_picks = move |picks: Vec<String>| {
+        let Some(discipline) = shown_discipline() else { return };
+        let Some((tree, before)) = talents.peek().clone() else {
+            return;
+        };
+        talents.set(Some((tree.clone(), picks.clone())));
+        spawn(async move {
+            let saved = toast.ok(api::set_talent_picks(discipline, &picks).await, "Failed to save");
+            if saved.is_none() && *shown_discipline.peek() == Some(discipline) {
+                talents.set(Some((tree, before)));
+            }
+        });
+    };
+
+    // ─── The list ────────────────────────────────────────────────────────────
+    // A–Z first (the backend order is arbitrary); a rename keeps its row in place
     let rank = use_stable_rank(effects.read().iter().map(|e| (e.id.as_str(), e.name.as_str())), true);
-    let mut shown_effects = filtered_effects();
-    apply_rank(&mut shown_effects, &rank.read(), |e| &e.id);
-    let sort = use_signal(|| name_sort(&effect_row::COLUMNS));
-    sort_by_column(&mut shown_effects, sort(), effect_row::sort_text);
-    let disabled_count = effects.read().iter().filter(|e| !e.enabled).count();
+    let tab_effects = use_memo(move || {
+        let (tab, kit) = (tab(), kit.read());
+        let mut list: Vec<EffectListItem> = (effects.read().iter())
+            .filter(|e| e.list == tab && (tab != EffectList::Kit || kit.has_effect(e)))
+            .cloned()
+            .collect();
+        apply_rank(&mut list, &rank.read(), |e| &e.id);
+        list.sort_by_key(|e| e.kind);
+        list
+    });
+    // Whoever casts a group effect has a build we do not know
+    let row_kit = if tab() == EffectList::Group {
+        KitBuild::default()
+    } else {
+        kit()
+    };
+    let query = search_query().trim().to_lowercase();
+    let hit = |s: &str| s.to_lowercase().contains(&query);
+    let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
+        .filter(|e| query.is_empty() || hit(&e.name) || hit(&e.id) || e.display_text.as_deref().is_some_and(hit))
+        .cloned()
+        .collect();
+    let (cols, columns) = effect_row::columns(tab());
+    sort_by_column(&mut shown_effects, sort(), |i, e| {
+        effect_row::sort_text(columns[i], e, &row_kit)
+    });
+    let shown_draft = draft_effect().filter(|_| tab() == EffectList::Custom);
+
+    let switch_tab = move |to: EffectList| {
+        if to == *tab.peek() {
+            return;
+        }
+        guard.confirm(move |_| {
+            draft_effect.set(None);
+            expanded_effect.set(None);
+            sort.set(None);
+            tab.set(to);
+        });
+    };
+
+    // The list shows the switch at once; the saved state comes back if saving fails
+    let on_switch = move |id: String, on: bool| {
+        spawn(async move {
+            if let Some(e) = effects.write().iter_mut().find(|e| e.id == id) {
+                e.enabled = on;
+            }
+            let ids = std::slice::from_ref(&id);
+            if (toast.ok(api::set_effect_toggles(ids, Some(on), None).await, "Failed to save")).is_none() {
+                reload().await;
+            }
+        });
+    };
 
     let on_save = move |updated: EffectListItem| {
         spawn(async move {
@@ -243,14 +314,23 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     // A copy opens as an unsaved draft, so its ID can be set before it is created
     let on_duplicate = move |effect: EffectListItem| {
         guard.confirm(move |_| {
-            draft_effect.set(Some(EffectListItem {
+            let mut copy = EffectListItem {
                 id: String::new(),
                 name: format!("{} (Copy)", effect.name),
                 is_bundled: false,
                 is_user_override: false,
+                list: EffectList::Custom,
+                is_duration_from_player: false,
                 ..effect.clone()
-            }));
+            };
+            // The player's own length holds in the copy too
+            if effect.is_duration_from_player {
+                copy.modifiers.retain(|m| m.trigger.is_some());
+            }
+            draft_effect.set(Some(copy));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
+            sort.set(None);
+            tab.set(EffectList::Custom);
         });
     };
 
@@ -266,10 +346,17 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         });
     };
 
-    let shown_ids: Vec<String> = shown_effects.iter().map(|e| e.id.clone()).collect();
-    let shown_count = shown_ids.len();
+    let shown_count = shown_effects.len();
+    // (id, locked): a locked row keeps its switch
+    let shown_ids: Vec<(String, bool)> = (shown_effects.iter())
+        .map(|e| (e.id.clone(), tab() == EffectList::Kit && row_kit.is_locked(e)))
+        .collect();
     let on_bulk = move |action: BulkAction| {
-        let ids = shown_ids.clone();
+        let is_switch = matches!(action, BulkAction::Enabled(_));
+        let ids: Vec<String> = (shown_ids.iter())
+            .filter(|(_, is_locked)| !(is_switch && *is_locked))
+            .map(|(id, _)| id.clone())
+            .collect();
         spawn(async move {
             let n = ids.len();
             let done = match action {
@@ -322,63 +409,92 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         });
     };
 
-    let on_cancel_draft = move |_: ()| {
+    let mut on_cancel_draft = move |_: ()| {
         draft_effect.set(None);
         expanded_effect.set(None);
     };
 
+    let open_effect = expanded_effect().and_then(|id| {
+        if id == DRAFT_EFFECT_ID {
+            draft_effect()
+        } else {
+            effects.read().iter().find(|e| e.id == id).cloned()
+        }
+    });
+
     rsx! {
         div { class: "editor-layout", style: layout_style(),
             DiscardPrompt {}
-            div { class: "editor-main effect-editor-panel",
-                div { class: "effect-editor-header",
-                    h2 { "Effect Definitions" }
-                    div { class: "header-right",
-                        BulkMenu { count: shown_count, total: effects.read().len(), on_pick: on_bulk }
+            div { class: "editor-main effect-editor-panel kit-panel",
+                div { class: "data-tab-selector kit-tabs",
+                    for (list, label) in TABS {
                         button {
-                            class: "btn btn-sm",
-                            title: "Import effects copied to the clipboard",
-                            onclick: move |_| {
-                                spawn(async move {
-                                    let Some(content) = toast.ok(api::read_clipboard_text().await, "") else { return };
-                                    preview_import(toast, content, import_toml_content, import_preview).await;
-                                });
-                            },
-                            i { class: "fa-solid fa-paste" }
-                            " Paste"
-                        }
-                        button {
-                            class: "btn btn-sm",
-                            onclick: move |_| {
-                                spawn(async move {
-                                    let Some(Some(content)) = toast.ok(api::read_import_file().await, "") else { return };
-                                    preview_import(toast, content, import_toml_content, import_preview).await;
-                                });
-                            },
-                            "Import"
-                        }
-                        InlineNameCreator {
-                            button_label: "+ New Effect",
-                            placeholder: "Effect name...",
-                            on_create: on_create,
+                            class: if tab() == list { "data-tab active" } else { "data-tab" },
+                            onclick: move |_| switch_tab(list),
+                            "{label}"
                         }
                     }
                 }
 
                 DefinitionProblems { problems: problems() }
-                EffectFilterBar {
-                    effects: searched_effects,
-                    filters,
-                    search: search_query,
-                    hide_disabled: hide_disabled_effects,
-                    disabled_count,
-                    player_class,
+
+                if tab() == EffectList::Kit {
+                    KitHeader {
+                        kit: kit(),
+                        // Back on the player's own, it follows them again
+                        on_discipline: move |d| kit_discipline.set((Some(d) != player).then_some(d)),
+                        on_change_talents: move |_| picking.set(true),
+                        on_use_meta: move |_| save_picks(Vec::new()),
+                    }
+                }
+                div { class: "history-toolbar effect-filter-bar",
+                    input {
+                        class: "search-input",
+                        r#type: "text",
+                        placeholder: "Search name or ID...",
+                        value: "{search_query}",
+                        oninput: move |e| search_query.set(e.value()),
+                    }
+                    div { class: "kit-actions",
+                        BulkMenu { count: shown_count, total: tab_effects.read().len(), on_pick: on_bulk }
+                        if tab() == EffectList::Custom {
+                            button {
+                                class: "btn btn-sm",
+                                title: "Import effects copied to the clipboard",
+                                onclick: move |_| {
+                                    spawn(async move {
+                                        let Some(content) = toast.ok(api::read_clipboard_text().await, "") else { return };
+                                        preview_import(toast, content, import_toml_content, import_preview).await;
+                                    });
+                                },
+                                i { class: "fa-solid fa-paste" }
+                                " Paste"
+                            }
+                            button {
+                                class: "btn btn-sm",
+                                onclick: move |_| {
+                                    spawn(async move {
+                                        let Some(Some(content)) = toast.ok(api::read_import_file().await, "") else { return };
+                                        preview_import(toast, content, import_toml_content, import_preview).await;
+                                    });
+                                },
+                                "Import"
+                            }
+                            InlineNameCreator {
+                                button_label: "+ New Effect",
+                                placeholder: "Effect name...",
+                                on_create: on_create,
+                            }
+                        }
+                    }
                 }
 
                 if loading() {
                     div { class: "empty-state loading-late", "Loading effects…" }
-                } else if filtered_effects().is_empty() && draft_effect().is_none() {
-                    if effects().is_empty() {
+                } else if shown_effects.is_empty() && shown_draft.is_none() {
+                    if !tab_effects.read().is_empty() {
+                        div { class: "empty-state", "No effects match the search" }
+                    } else if tab() == EffectList::Custom {
                         div { class: "empty-state-guidance",
                             div { class: "empty-state-icon",
                                 i { class: "fa-solid fa-sparkles" }
@@ -387,58 +503,84 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             p { class: "hint", "Click \"+ New Effect\" above to create your first effect" }
                         }
                     } else {
-                        div { class: "empty-state", "No effects match the search and filters" }
+                        div { class: "empty-state", "No effects in this list" }
                     }
                 } else {
                     div { class: "def-table",
-                    ListHead { cols: "effect-cols", columns: &effect_row::COLUMNS, sort }
-                    div { class: "def-list",
-                        if let Some(draft) = draft_effect() {
-                            {
-                                let is_draft_expanded = expanded_effect().as_deref() == Some(DRAFT_EFFECT_ID);
-                                rsx! {
-                                    EffectRow {
-                                        key: "{DRAFT_EFFECT_ID}",
-                                        effect: draft,
-                                        expanded: is_draft_expanded,
-                                        is_draft: true,
-                                        on_toggle: move |_| {
-                                            guard.switch(expanded_effect, (!is_draft_expanded).then(|| DRAFT_EFFECT_ID.to_string()));
-                                        },
-                                        on_save: on_save_draft,
-                                        on_delete: on_cancel_draft,
-                                        on_duplicate: move |_| {},
+                        ListHead { cols, columns, sort }
+                        div { class: "def-list",
+                            if let Some(draft) = shown_draft {
+                                {
+                                    let is_open = expanded_effect().as_deref() == Some(DRAFT_EFFECT_ID);
+                                    rsx! {
+                                        EffectRow {
+                                            key: "{DRAFT_EFFECT_ID}",
+                                            effect: draft,
+                                            tab: tab(),
+                                            kit: row_kit.clone(),
+                                            is_open,
+                                            is_draft: true,
+                                            on_open: move |_| {
+                                                guard.switch(expanded_effect, (!is_open).then(|| DRAFT_EFFECT_ID.to_string()));
+                                            },
+                                        }
+                                    }
+                                }
+                            }
+                            for effect in shown_effects {
+                                {
+                                    let id = effect.id.clone();
+                                    let id_to_switch = effect.id.clone();
+                                    let is_open = expanded_effect().as_deref() == Some(id.as_str());
+                                    rsx! {
+                                        EffectRow {
+                                            key: "{id}",
+                                            effect,
+                                            tab: tab(),
+                                            kit: row_kit.clone(),
+                                            is_open,
+                                            on_open: move |_| {
+                                                guard.switch(expanded_effect, (!is_open).then(|| id.clone()));
+                                            },
+                                            on_switch: move |on| on_switch(id_to_switch.clone(), on),
+                                        }
                                     }
                                 }
                             }
                         }
-
-                        for effect in shown_effects {
-                            {
-                                let effect_key = effect.id.clone();
-                                let is_effect_expanded = expanded_effect().as_deref() == Some(effect_key.as_str());
-                                let (for_delete, for_duplicate, for_export) = (effect.clone(), effect.clone(), effect.clone());
-
-                                rsx! {
-                                    EffectRow {
-                                        key: "{effect_key}",
-                                        effect,
-                                        expanded: is_effect_expanded,
-                                        on_toggle: move |_| {
-                                            guard.switch(expanded_effect, (!is_effect_expanded).then(|| effect_key.clone()));
-                                        },
-                                        on_save: on_save,
-                                        on_delete: move |_| on_delete(for_delete.clone()),
-                                        on_duplicate: move |_| on_duplicate(for_duplicate.clone()),
-                                        on_export: move |copy| on_export_effect(for_export.clone(), copy),
-                                    }
-                                }
-                            }
-                        }
-                    }
                     }
                 }
 
+                // A loop over the one open effect: only a list item's key makes the next one a new form
+                for effect in open_effect {
+                    {
+                        let is_draft = expanded_effect().as_deref() == Some(DRAFT_EFFECT_ID);
+                        let key = if is_draft { format!("{DRAFT_EFFECT_ID}{}", effect.name) } else { effect.id.clone() };
+                        let (for_delete, for_duplicate, for_export) = (effect.clone(), effect.clone(), effect.clone());
+                        rsx! {
+                            EffectEditForm {
+                                key: "{key}",
+                                effect,
+                                is_draft,
+                                kit: kit(),
+                                on_save: move |e| if is_draft { on_save_draft(e) } else { on_save(e) },
+                                on_delete: move |_| if is_draft { on_cancel_draft(()) } else { on_delete(for_delete.clone()) },
+                                on_duplicate: move |_| on_duplicate(for_duplicate.clone()),
+                                on_export: move |copy| on_export_effect(for_export.clone(), copy),
+                                on_close: move |_| expanded_effect.set(None),
+                            }
+                        }
+                    }
+                }
+
+                if picking() {
+                    TalentPicker {
+                        kit: kit(),
+                        effects: tab_effects(),
+                        on_pick: save_picks,
+                        on_close: move |_| picking.set(false),
+                    }
+                }
                 if let Some(preview) = import_preview() {
                     EffectImportPreviewModal {
                         preview,

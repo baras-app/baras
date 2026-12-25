@@ -2,8 +2,9 @@ use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTar
 use dioxus::prelude::*;
 
 use super::effect_editor::effect_origin;
-use super::effect_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, DurationCard};
+use super::effect_form_sections::{AlertCard, BasicsCard, DisplayCard, DisplayOptionsCard, DurationCard};
 use super::effect_form_trigger::{RefreshCard, TriggerCard};
+use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
 use crate::components::editor_common::{ItemActions, PreviewButton, preview_audio, use_item_draft};
 use crate::components::editor_drawer::EditorDrawer;
@@ -13,18 +14,16 @@ use crate::types::{AlertTrigger, DisplayTarget, EffectListItem};
 pub(crate) fn EffectEditForm(
     effect: EffectListItem,
     #[props(default = false)] is_draft: bool,
-    #[props(default = false)] is_bundled: bool,
-    #[props(default = false)] is_user_override: bool,
+    kit: KitBuild,
     on_save: EventHandler<EffectListItem>,
     on_delete: EventHandler<()>,
     on_duplicate: EventHandler<()>,
     #[props(default)] on_export: EventHandler<bool>,
     on_close: EventHandler<()>,
-    #[props(default)] on_dirty: EventHandler<bool>,
 ) -> Element {
     let (mut draft, edited) = use_item_draft(effect.clone());
 
-    // The row's enable and audio toggles save straight to the stored effect: follow
+    // The row's switch and the bulk actions save straight to the stored effect: follow
     // them, or the next Save here would write the draft's stale values back
     let (row_enabled, row_audio) = (effect.enabled, effect.audio.enabled);
     use_effect(use_reactive!(|(row_enabled, row_audio)| {
@@ -37,28 +36,33 @@ pub(crate) fn EffectEditForm(
 
     let has_changes = use_memo(move || is_draft || edited());
 
-    use_effect(move || {
-        on_dirty.call(has_changes());
-    });
-
     let tracked = !draft.read().is_alert;
+    // A changed length of a built-in is the player's own once saved
+    let is_own_duration =
+        effect.is_bundled && (effect.is_duration_from_player || draft.read().duration_secs != effect.duration_secs);
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
-            div { class: "edit-grid form-grid-2",
-                div { class: "edit-grid-left",
-                    BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
-                    DisplayCard { draft }
-                    AlertSoundCard { draft }
-                }
-                div { class: "edit-grid-right",
-                    TriggerCard { draft }
-                    if tracked {
-                        RefreshCard { draft }
-                        DurationCard { draft }
+            DisplayCard { draft }
+            details { class: "kit-advanced", open: is_draft,
+                summary { class: "collapsible-summary", "Advanced" }
+                div { class: "edit-grid form-grid-2",
+                    div { class: "edit-grid-left",
+                        if tracked {
+                            DurationCard { draft, kit, is_own_duration }
+                        }
+                        DisplayOptionsCard { draft }
+                        AlertCard { draft }
                     }
-                    super::modifier_editor::ModifierListEditor {
-                        modifiers: draft().modifiers.clone(),
-                        on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
+                    div { class: "edit-grid-right",
+                        TriggerCard { draft }
+                        if tracked {
+                            RefreshCard { draft }
+                        }
+                        super::modifier_editor::ModifierListEditor {
+                            modifiers: draft().modifiers.clone(),
+                            on_change: move |new_mods: Vec<baras_types::EffectModifier>| draft.write().modifiers = new_mods,
+                        }
+                        BasicsCard { draft, is_draft, effect_id: effect.id.clone() }
                     }
                 }
             }
@@ -73,13 +77,13 @@ pub(crate) fn EffectEditForm(
             actions: rsx! {
                 ItemActions {
                     has_changes: has_changes(),
-                    origin: effect_origin(is_draft, is_bundled, is_user_override),
+                    origin: effect_origin(is_draft, effect.is_bundled, effect.is_user_override),
                     on_save: move |_| {
                         on_save.call(draft());
                     },
                     on_delete: move |_| on_delete.call(()),
                     on_duplicate: (!is_draft).then_some(on_duplicate),
-                    menu: (!is_draft && is_user_override).then(|| rsx! {
+                    menu: (!is_draft && effect.is_user_override).then(|| rsx! {
                         button { class: "nav-menu-item", onclick: move |_| on_export.call(false),
                             i { class: "fa-solid fa-file-export" }
                             "Export"
