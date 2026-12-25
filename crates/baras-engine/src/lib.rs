@@ -1,0 +1,41 @@
+//! Turns the combat log of Star Wars: The Old Republic into fights, bosses, timers and effects.
+//!
+//! [`Live`] follows the log the game is writing or plays an old one, [`Engine`] reads the events of a [`Log`]. Both have
+//! no thread, no clock and no lock of their own, and hold no opinion on where a program keeps its files.
+
+pub mod atomic_write;
+pub mod check;
+mod cue;
+pub mod dsl;
+pub mod effects;
+pub mod encounter;
+mod engine;
+pub mod game_data;
+mod game_time;
+mod intern;
+pub mod live;
+pub mod log;
+pub mod serde_defaults;
+mod session;
+mod signal;
+pub mod timer_replay;
+pub mod timers;
+
+pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
+pub use engine::{
+    AreaLoader, AreaResume, AreaView, Checkpoint, ClosedPull, DefinitionsError, EffectStacks, Effects, Encounters,
+    Engine, EventContext, FightView, Opening, PlayerView, PvpView, SeenPhase, Settings, Status, Step, TimerScope,
+};
+pub use game_time::GameTime;
+pub use intern::{IStr, empty_istr, intern, resolve};
+pub use live::Live;
+pub use log::{CombatEvent, Log};
+pub use signal::GameSignal;
+
+/// What BARAS's own crates need beyond the API above
+#[cfg(feature = "internals")]
+pub mod internals {
+    pub use crate::dsl::version::refuse_newer;
+    pub use crate::log::date::from_game_name;
+    pub use crate::session::lineage::InstanceLineage;
+}

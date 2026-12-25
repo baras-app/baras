@@ -21,9 +21,10 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::{history_dir, is_recordable};
-use crate::context::{GameTime, parse_log_filename};
-use crate::encounter::summary::FinishedFight;
-use crate::state::ipc::WorkerPlayerDiscipline;
+use crate::log_folder::parse_log_filename;
+use crate::worker::WorkerPlayerDiscipline;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::{Engine, GameTime};
 use legacy::LegacyLogHistory;
 use trash::trash_records;
 
@@ -173,6 +174,23 @@ pub struct Loaded {
 }
 
 impl LogHistory {
+    /// Of the log at `path`, as far as `engine` has read it. None for a path that is no file's
+    pub fn of(engine: &Engine, path: &Path) -> Option<Self> {
+        let player = engine.player();
+        let confirmed = player.as_ref().filter(|_| engine.player_confirmed());
+        let character = confirmed.map(|player| player.name.to_string());
+        Self::from_fights(
+            path,
+            character.filter(|name| !name.is_empty()),
+            player.and_then(|player| engine.player_info(player.id)).map(Into::into),
+            engine.fights(),
+            engine.run_starts(),
+            engine.visits(),
+            engine.continuity(),
+            engine.areas_seen(),
+        )
+    }
+
     /// Header taken from the log on disk now; a log still being written reads as stale until its next save.
     pub fn from_fights(
         path: &Path,
@@ -244,7 +262,7 @@ impl LogHistory {
 
     fn save_to(&self, path: &Path) -> std::io::Result<()> {
         let bytes = serde_json::to_vec(self).map_err(std::io::Error::other)?;
-        crate::atomic_write::write_atomic(path, &bytes)
+        baras_engine::atomic_write::write_atomic(path, &bytes)
     }
 }
 

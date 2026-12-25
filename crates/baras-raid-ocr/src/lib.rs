@@ -2,6 +2,7 @@ pub mod analysis;
 pub mod cpu;
 pub mod debug_dump;
 pub mod engine;
+pub mod raid_detect;
 mod runtime;
 
 pub use debug_dump::DebugDump;
@@ -9,13 +10,13 @@ pub use runtime::{configure_threads, release_memory};
 
 use std::time::Instant;
 
+use crate::raid_detect::{
+    HEALTH_RESCUE_FLOOR, MIN_OCR_NAME_CHARS, MatchConfig, PlayerCandidate, RowAssignment, RowDecision, RowObservation,
+    assign_rows_explained,
+};
 use analysis::{
     Band, BandKind, BarPosition, PreparedCrop, detect_health_bar, harmonize_names, parse_health_text, prepare,
     reconcile_bars, slot_bands,
-};
-use baras_core::raid_detect::{
-    HEALTH_RESCUE_FLOOR, MIN_OCR_NAME_CHARS, MatchConfig, PlayerCandidate, RowAssignment, RowDecision, RowObservation,
-    assign_rows_explained,
 };
 use baras_overlay::capture::CapturedImage;
 
@@ -26,7 +27,7 @@ pub fn ocr_only_names(observations: &[RowObservation]) -> Vec<(u8, String)> {
         .iter()
         .filter_map(|row| {
             let name = clean_for_display(row.name_text.as_deref()?);
-            if baras_core::raid_detect::normalize(&name).len() < MIN_OCR_NAME_CHARS {
+            if raid_detect::normalize(&name).len() < MIN_OCR_NAME_CHARS {
                 return None;
             }
             Some((u8::try_from(row.row).ok()?, name))

@@ -21,7 +21,7 @@ use baras_types::history::{
 
 use super::history_dir;
 use super::store::{LogHistory, history_file_name};
-use crate::encounter::PhaseType;
+use baras_engine::encounter::PhaseType;
 use dummy::dummy_rows;
 use pvp::pvp_rows;
 use rows::row_from;

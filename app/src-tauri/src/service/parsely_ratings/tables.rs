@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use baras_core::boss::LoadedBoss;
-use baras_core::encounter::PhaseType;
-use baras_core::encounter::summary::ChallengeSummary;
-use baras_core::game_data::{Difficulty, is_live_patch};
-use baras_core::{Engine, FinishedFight};
+use baras_engine::Engine;
+use baras_engine::dsl::LoadedBoss;
+use baras_engine::encounter::PhaseType;
+use baras_engine::encounter::summary::{ChallengeSummary, FinishedFight};
+use baras_engine::game_data::{Difficulty, is_live_patch};
 
 use super::RatingsCache;
 use crate::state::MutexExt;

@@ -3,9 +3,9 @@
 
 use baras_types::history::DummyRow;
 
-use crate::encounter::PhaseType;
-use crate::game_data::{game_version_at, server_name};
 use crate::history::store::LogHistory;
+use baras_engine::encounter::PhaseType;
+use baras_engine::game_data::{game_version_at, server_name};
 
 /// Files below this store version marked every unabandoned parse a kill and
 /// recorded neither crit numbers nor the dummy's HP; they wait for a re-scan.

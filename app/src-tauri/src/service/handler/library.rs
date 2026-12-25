@@ -115,7 +115,7 @@ impl ServiceHandle {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
             let patch = |at: chrono::NaiveDateTime| {
-                baras_core::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
+                baras_engine::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
             };
             let mut rows_out: Vec<LibraryRow> = directory
                 .entries()
@@ -183,7 +183,7 @@ impl ServiceHandle {
                 let log_meta = meta.log(&a.filename);
                 let facts = pulls.facts_for(&a.filename);
                 let log_areas = baras_core::library::log_areas(areas.get(&a.path), facts, &catalog).unwrap_or_default();
-                let created = baras_core::context::parse_log_filename(&a.filename).map(|(_, dt)| dt);
+                let created = baras_core::log_folder::parse_log_filename(&a.filename).map(|(_, dt)| dt);
                 rows_out.push(LibraryRow {
                     link: facts.map(|f| f.link()).unwrap_or_default(),
                     content: baras_core::library::content_tags(&log_areas, rows),

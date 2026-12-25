@@ -1,9 +1,9 @@
 use base64::Engine;
 use tauri::{AppHandle, State};
 
-use baras_core::boss::{AreaIndex, AreaIndexEntry, build_area_index, load_area_config, load_bosses_with_custom};
-use baras_core::game_data::is_pvp_area;
-use baras_core::timers::{ReplayLines, replay_timers};
+use baras_engine::dsl::{AreaIndex, AreaIndexEntry, build_area_index, load_area_config, load_bosses_with_custom};
+use baras_engine::game_data::is_pvp_area;
+use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
 use crate::paths::bundled_encounters_dir;

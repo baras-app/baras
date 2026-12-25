@@ -1,0 +1,111 @@
+//! Compare pop-up, Timeline tab: each player's cooldown presses and the
+//! bosses' casts over one window of a pull.
+
+use super::off_gcd::player_off_gcd;
+use super::*;
+use baras_engine::game_data::{effect_id, is_long_cooldown, is_off_gcd};
+
+/// A boss ability whose casts are usually closer than this is left off the timeline
+const SPAM_GAP_SECS: f32 = 10.0;
+
+/// Whether the median gap between an ability's casts (in time order) is under
+/// [`SPAM_GAP_SECS`]: its own cadence, so a short window decides as a long one does
+fn spammed(times: &[f32]) -> bool {
+    let mut gaps: Vec<f32> = times.windows(2).map(|w| w[1] - w[0]).collect();
+    gaps.sort_by(f32::total_cmp);
+    gaps.get(gaps.len() / 2).is_some_and(|&g| g < SPAM_GAP_SECS)
+}
+use baras_types::{CastMark, CastRow};
+
+fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
+    match rows.iter_mut().find(|r| r.name == name) {
+        Some(row) => row.marks.push(mark),
+        None => rows.push(CastRow {
+            name: name.to_string(),
+            marks: vec![mark],
+        }),
+    }
+}
+
+impl EncounterQuery<'_> {
+    pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, String> {
+        let mut out: Vec<CastMark> = self
+            .player_presses(name, &window.sql_filter(), false)
+            .await?
+            .into_iter()
+            .map(|(time_secs, ability_id, ability_name)| CastMark {
+                time_secs,
+                ability_id,
+                ability_name,
+                off_gcd: is_off_gcd(ability_id),
+            })
+            .collect();
+        let woven = player_off_gcd(&out.iter().map(|m| (m.time_secs, m.ability_id)).collect::<Vec<_>>());
+        for m in &mut out {
+            m.off_gcd |= woven.contains(&m.ability_id);
+        }
+        Ok(out)
+    }
+
+    /// A cooldown is an off-GCD press or one with a 30s+ cooldown (adrenals included); boss abilities cast
+    /// every few seconds are left out as noise.
+    pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), String> {
+        let sql = format!(
+            "SELECT combat_time_secs, source_name, source_entity_type, source_class_id, \
+                    ability_id, ability_name \
+             FROM events WHERE effect_id = {} AND {} \
+             ORDER BY combat_time_secs ASC, line_number ASC",
+            effect_id::ABILITYACTIVATE,
+            window.sql_filter()
+        );
+        let boss_classes = self.boss_class_ids().await?;
+        let (mut players, mut bosses) = (Vec::new(), Vec::new());
+        for batch in &self.sql(&sql).await? {
+            let times = col_f32(batch, 0)?;
+            let names = col_strings(batch, 1)?;
+            let kinds = col_strings(batch, 2)?;
+            let classes = col_i64(batch, 3)?;
+            let ids = col_i64(batch, 4)?;
+            let abilities = col_strings(batch, 5)?;
+            for i in 0..times.len() {
+                let rows = match kinds[i].as_str() {
+                    "Player" if is_off_gcd(ids[i]) || is_long_cooldown(ids[i]) => &mut players,
+                    "Npc" if boss_classes.contains(&classes[i]) => &mut bosses,
+                    _ => continue,
+                };
+                push(
+                    rows,
+                    &names[i],
+                    CastMark {
+                        time_secs: times[i],
+                        ability_id: ids[i],
+                        ability_name: abilities[i].clone(),
+                        off_gcd: false,
+                    },
+                );
+            }
+        }
+        for row in &mut bosses {
+            let mut times: hashbrown::HashMap<i64, Vec<f32>> = hashbrown::HashMap::new();
+            for m in &row.marks {
+                times.entry(m.ability_id).or_default().push(m.time_secs);
+            }
+            row.marks.retain(|m| !spammed(&times[&m.ability_id]));
+        }
+        bosses.retain(|r| !r.marks.is_empty());
+        Ok((players, bosses))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spam_is_judged_by_the_gap_not_the_window() {
+        assert!(spammed(&[0.0, 5.0, 10.0]));
+        assert!(!spammed(&[0.0, 15.0]));
+        assert!(!spammed(&[0.0, 15.0, 30.0]));
+        assert!(!spammed(&[3.0]));
+    }
+}

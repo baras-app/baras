@@ -3,16 +3,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use baras_types::PvpFaction;
 use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
+use baras_types::{Discipline, PvpFaction};
 
 use super::ChallengeLine;
-use crate::context::GameTime;
-use crate::encounter::metrics::PlayerMetrics;
-use crate::encounter::summary::FinishedFight;
-use crate::encounter::{PhaseType, PvpOutcome};
-use crate::game_data::Discipline;
 use crate::history::time::start_ms;
+use baras_engine::GameTime;
+use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::encounter::{PhaseType, PvpOutcome};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PullRecord {
@@ -51,10 +50,10 @@ pub struct PullRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pvp_outcome: Option<PvpOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pvp_score: Option<crate::encounter::PvpScore>,
+    pub pvp_score: Option<baras_engine::encounter::PvpScore>,
     #[serde(default)]
     pub is_warzone: bool,
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    #[serde(default, skip_serializing_if = "baras_types::serde_defaults::is_false")]
     pub pvp_match_end: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dummy_hp: Option<i64>,

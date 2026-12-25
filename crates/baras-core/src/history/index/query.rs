@@ -6,10 +6,10 @@ use baras_types::history::{BossNode, DummyRow, PullFilter, PullHistoryOverview, 
 
 use super::filter::pull_matches;
 use super::{IndexedLog, PullIndex};
-use crate::dsl::AreaType;
 use crate::history::catalog::AreaCatalog;
 use crate::history::meta::LibraryMeta;
 use crate::history::{DUMMY_GROUP, difficulty_parts};
+use baras_types::AreaType;
 
 impl PullIndex {
     pub fn overview(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> PullHistoryOverview {
@@ -56,7 +56,7 @@ impl PullIndex {
                             is_flashpoint,
                             is_lair: area.is_some_and(|a| a.area_type == AreaType::LairBoss),
                             is_uprising: area.is_some_and(|a| a.area_type == AreaType::Uprising),
-                            release: crate::game_data::release_rank(area_id).map(|i| i as u16),
+                            release: baras_engine::game_data::release_rank(area_id).map(|i| i as u16),
                             operation_name: area.map(|a| a.name.clone()),
                             tier_pulls,
                         },

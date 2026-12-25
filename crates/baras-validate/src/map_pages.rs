@@ -11,10 +11,9 @@ use std::path::Path;
 use encoding_rs::WINDOWS_1252;
 use serde::Deserialize;
 
-use baras_core::combat_log::{EntityType, LogParser};
-use baras_core::context::parse_log_filename;
-use baras_core::engine::TimerScope;
-use baras_core::{Encounters, Engine};
+use baras_core::log_folder::parse_log_filename;
+use baras_engine::log::{EntityType, LogParser};
+use baras_engine::{Encounters, Engine, TimerScope};
 use baras_types::{MapDefinition, is_floor_known};
 
 use crate::page_alpha::PageImages;

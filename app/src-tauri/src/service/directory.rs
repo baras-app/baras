@@ -1,5 +1,5 @@
 use crate::service::ServiceCommand;
-use baras_core::directory_watcher::DirectoryEvent;
+use baras_core::log_folder::watcher::DirectoryEvent;
 use tracing::{debug, error, info};
 
 /// Convert a DirectoryEvent into a ServiceCommand (if action needed)

@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 
 use baras_core::history::{HistoryHeader, LogHistory, history_dir, history_file_for};
 use baras_core::library::{ArchivedLog, archived_logs};
-use baras_core::state::ParseWorkerOutput;
+use baras_core::worker::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
 /// False once the app closed the pipe, so the run stops instead of `println!` panicking.

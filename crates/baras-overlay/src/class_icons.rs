@@ -93,9 +93,9 @@ impl Role {
     }
 }
 
-impl From<baras_core::game_data::Role> for Role {
-    fn from(role: baras_core::game_data::Role) -> Self {
-        use baras_core::game_data::Role as GameRole;
+impl From<baras_types::Role> for Role {
+    fn from(role: baras_types::Role) -> Self {
+        use baras_types::Role as GameRole;
         match role {
             GameRole::Tank => Role::Tank,
             GameRole::Healer => Role::Healer,

@@ -2,12 +2,12 @@
 //! instance of an area, split after the final boss dies. Nothing is stored;
 //! runs are rebuilt from `PullRow`s and `InstanceVisit`s on every query.
 
-mod lineage;
 mod recap;
 mod summary;
 #[cfg(test)]
 mod tests;
 
+use baras_engine::internals::InstanceLineage;
 use hashbrown::HashMap;
 
 use baras_types::history::{InstanceVisit, PullRow, RunMeta, RunSummary, TimerStart};
@@ -16,7 +16,6 @@ use super::catalog::AreaCatalog;
 use super::time::start_ms_of;
 use summary::summarize;
 
-pub(crate) use lineage::InstanceLineage;
 pub(super) use recap::run_detail;
 
 pub(super) fn end_ms(r: &PullRow) -> i64 {

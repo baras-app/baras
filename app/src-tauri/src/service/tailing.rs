@@ -7,11 +7,11 @@ use super::pull_files::write_pulls;
 use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
-use baras_core::context::{GameTime, instance_context};
-use baras_core::history::AreaResume;
-use baras_core::log::{Follower, LogError, Position};
-use baras_core::state::ipc::ParseWorkerOutput;
-use baras_core::{Effects, Engine, Settings};
+use baras_core::history::area_resume_for;
+use baras_core::worker::ParseWorkerOutput;
+use baras_engine::game_data::instance_context;
+use baras_engine::log::{Follower, LogError, Position};
+use baras_engine::{Effects, Engine, GameTime, Settings};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -38,7 +38,7 @@ impl CombatService {
             .and_then(|f| f.to_str())
             .unwrap_or("unknown")
             .to_string();
-        let encounters_dir = baras_core::storage::encounters_dir(&session_id)
+        let encounters_dir = baras_core::session_folders::encounters_dir(&session_id)
             .unwrap_or_else(|_| std::env::temp_dir().join("baras-encounters"));
 
         let session = self.new_session(path.clone(), encounters_dir.clone(), live).await;
@@ -129,7 +129,7 @@ impl CombatService {
     // ─────────────────────────────────────────────────────────────────────────
 
     fn reset_for_new_file(&self) {
-        if let Err(e) = baras_core::storage::clear_data_dir() {
+        if let Err(e) = baras_core::session_folders::clear_data_dir() {
             warn!(error = %e, "Failed to clear data directory");
         }
 
@@ -158,7 +158,7 @@ impl CombatService {
             engine = engine.with_effects(Effects::definitions(self.definitions.clone()));
         }
         let log = path.clone();
-        let resume = tokio::task::spawn_blocking(move || AreaResume::for_log(&log)).await;
+        let resume = tokio::task::spawn_blocking(move || area_resume_for(&log)).await;
         if let Ok(Some(resume)) = resume {
             engine = engine.with_area_resume(resume);
         }

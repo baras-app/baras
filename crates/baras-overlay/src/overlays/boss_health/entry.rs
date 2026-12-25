@@ -1,5 +1,4 @@
-use baras_core::game_data::Role;
-use baras_types::BossHealthConfig;
+use baras_types::{BossHealthConfig, Role};
 
 use super::BossEffectIcon;
 use super::layout::EntryLayout;

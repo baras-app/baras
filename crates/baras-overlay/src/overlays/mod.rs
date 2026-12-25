@@ -57,14 +57,11 @@ pub enum RaidRegistryAction {
 
 use crate::frame::OverlayFrame;
 use crate::stepper::StepRequest;
-use baras_core::context::{
-    AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, OverlayAppearanceConfig, PersonalOverlayConfig,
-    TimerOverlayConfig,
-};
 use baras_types::{
-    AbilityCastOverlayConfig, ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig,
-    DotTrackerConfig, EffectsConfig, EnemyFramesConfig, MetricOptions, NotesOverlayConfig, OperationTimerOverlayConfig,
-    OverlayType, RaidOverlaySettings,
+    AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, ClassColorConfig,
+    ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig, EnemyFramesConfig,
+    MetricOptions, NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayType,
+    PersonalOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

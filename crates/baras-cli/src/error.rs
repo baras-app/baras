@@ -1,8 +1,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use baras_core::engine::DefinitionsError;
-use baras_core::output::LogDateError;
+use baras_engine::DefinitionsError;
+use baras_engine::log::LogError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
@@ -35,12 +35,12 @@ pub enum CliError {
     #[error("could not write the messages: {0}")]
     Messages(#[source] io::Error),
     #[error("{}", date_message(.0))]
-    Date(#[from] LogDateError),
+    Date(#[from] LogError),
 }
 
-fn date_message(error: &LogDateError) -> String {
+fn date_message(error: &LogError) -> String {
     match error {
-        LogDateError::NoDate { .. } => format!("{error}, with --date"),
+        LogError::NoDate { .. } => format!("{error}, with --date"),
         _ => error.to_string(),
     }
 }

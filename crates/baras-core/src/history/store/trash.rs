@@ -5,10 +5,11 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::Totals;
 
-use crate::encounter::summary::FinishedFight;
-use crate::encounter::{PhaseType, metrics::PlayerMetrics};
 use crate::history::is_recordable;
 use crate::history::time::start_ms;
+use baras_engine::encounter::PhaseType;
+use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::encounter::summary::FinishedFight;
 
 /// Safety valve on one log's trash records; the first ones are kept
 pub(super) const MAX_TRASH: usize = 2000;
@@ -74,8 +75,8 @@ pub(super) fn trash_records(fights: &[FinishedFight]) -> Vec<TrashRecord> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::context::GameTime;
     use crate::history::start_ms_of;
+    use baras_engine::GameTime;
 
     fn at(iso: &str) -> GameTime {
         GameTime::from_log(iso.parse().unwrap())

@@ -5,9 +5,9 @@ use crate::mailbox;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use baras_core::OverlayHealthEntry;
-use baras_core::context::CueState;
-use baras_core::dsl::Placeholders;
+use baras_engine::CueState;
+use baras_engine::dsl::Placeholders;
+use baras_engine::encounter::OverlayHealthEntry;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{
     AlertEntry, AlertsData, BossEffectIcon, BossHealthData, CooldownEntry, DotEntry, DotTarget, EffectEntry,

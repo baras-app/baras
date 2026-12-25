@@ -1,13 +1,12 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
-use baras_core::context::{AppConfig, AppConfigExt};
-use baras_types::SoundCategory;
+use baras_core::config::AppConfigExt;
+use baras_types::{AppConfig, ChangelogResponse, SoundCategory};
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::{FightRecord, LogFileInfo, ServiceHandle, SessionInfo};
-use baras_types::ChangelogResponse;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Log File Commands

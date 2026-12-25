@@ -27,7 +27,7 @@ codegen-units = 1      # Better optimization (slower compile)
 panic = "abort"        # No unwinding overhead
 strip = "symbols"      # Strip symbols from release binaries (smaller, no runtime cost)
 
-# The Tauri backend is glue around core/overlay, and by far the largest crate:
+# The Tauri backend is glue around engine/overlay, and by far the largest crate:
 # parallel codegen there shortens release builds, and thin LTO still inlines
 # across it. The parser and renderer keep a single unit.
 [profile.release.package.app]
@@ -41,6 +41,13 @@ inherits = "release"
 strip = false
 
 [workspace.dependencies]
+baras-types = { path = "crates/baras-types" }
+baras-engine = { path = "crates/baras-engine" }
+baras-analysis = { path = "crates/baras-analysis" }
+baras-core = { path = "crates/baras-core" }
+baras-overlay = { path = "crates/baras-overlay" }
+baras-raid-ocr = { path = "crates/baras-raid-ocr" }
+
 # 0.2.8 (yanked) hinted glyphs at stale sizes after cache eviction; fixed in 0.2.9
 swash = "0.2.9"
 tracing = "0.1"
@@ -53,6 +60,12 @@ rolling-file = "0.2"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1"
 toml = "1"
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+rayon = "1.11"
+phf = "0.14"
+schemars = "1"
+tempfile = "3"
 chrono = "0.4.42"
 tokio = "1.48"
 hashbrown = "0.17"

@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 
-use baras_core::game_data::Discipline;
-use baras_core::query::RaidOverviewRow;
-use baras_core::{Engine, FinishedFight, PlayerMetrics};
+use baras_engine::Engine;
+use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::encounter::summary::FinishedFight;
 use baras_overlay::Role;
+use baras_types::{Discipline, RaidOverviewRow};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct PlayerIcons {

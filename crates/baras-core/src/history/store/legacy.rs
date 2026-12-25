@@ -8,9 +8,9 @@ use chrono::NaiveDateTime;
 use serde::Deserialize;
 
 use super::{ChallengeLine, LogHistory, PullRecord, RosterLine};
-use crate::encounter::PhaseType;
-use crate::encounter::metrics::PlayerMetrics;
 use crate::history::time::start_ms_of;
+use baras_engine::encounter::PhaseType;
+use baras_engine::encounter::metrics::PlayerMetrics;
 
 #[derive(Deserialize)]
 pub(super) struct LegacyLogHistory {

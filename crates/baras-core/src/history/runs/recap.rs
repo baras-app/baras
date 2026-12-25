@@ -8,10 +8,10 @@ use baras_types::history::{
 };
 
 use super::end_ms;
-use crate::game_data::Discipline;
 use crate::history::catalog::AreaCatalog;
 use crate::history::store::{PullRecord, TrashRecord};
 use crate::history::time::iso_of;
+use baras_types::Discipline;
 
 #[derive(Default)]
 struct Acc {

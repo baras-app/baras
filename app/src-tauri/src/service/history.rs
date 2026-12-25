@@ -7,7 +7,7 @@ use tokio::sync::RwLock;
 use tracing::{info, warn};
 
 use baras_core::history::LogHistory;
-use baras_core::state::ipc::ParseWorkerOutput;
+use baras_core::worker::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
 use super::LiveSession;
@@ -30,7 +30,7 @@ pub fn save_in_background(history: LogHistory, app: AppHandle) {
 pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppHandle) {
     let history = {
         let session = session.read().await;
-        session.log_history(session.path())
+        LogHistory::of(&session, session.path())
     };
     if let Some(history) = history {
         save_in_background(history, app.clone());
@@ -38,11 +38,11 @@ pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppH
 }
 
 /// Awaited, unlike the per-fight saves: a log that resumes this one after a crash or disconnect
-/// looks up where it ended (`history::AreaResume`), and a pull cut off mid-fight has no save of its own.
+/// looks up where it ended (`history::area_resume_for`), and a pull cut off mid-fight has no save of its own.
 pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;
-        session.log_history(session.path()).map(|mut h| {
+        LogHistory::of(&session, session.path()).map(|mut h| {
             if session.fight().is_some() {
                 // The open pull is not recorded: leave the file stale so the next scan adds it
                 h.source_len = 0;

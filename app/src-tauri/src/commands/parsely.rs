@@ -26,7 +26,7 @@ pub struct ParselyUploadResponse {
 fn ensure_combat_log(path: &Path) -> Result<(), String> {
     path.file_name()
         .and_then(|n| n.to_str())
-        .and_then(baras_core::context::parse_log_filename)
+        .and_then(baras_core::log_folder::parse_log_filename)
         .map(|_| ())
         .ok_or_else(|| format!("Not a combat log: {}", path.display()))
 }

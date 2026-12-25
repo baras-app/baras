@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use baras_core::context::LogAreaCache;
 use baras_core::library::{archive_path, default_archive_path, move_archives, set_archive_dir, validate_archive_dir};
+use baras_core::log_folder::LogAreaCache;
 use baras_types::history::ArchiveMoveReport;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -54,7 +54,7 @@ pub async fn change_folder(
     }
     let from = archive_path();
     let to = new.as_deref().map_or_else(default_archive_path, PathBuf::from);
-    let data_dir = baras_core::storage::data_dir().map_err(|e| e.to_string())?;
+    let data_dir = baras_core::session_folders::data_dir().map_err(|e| e.to_string())?;
     validate_archive_dir(&to, &from, &log_dir, &data_dir)?;
     let _busy = Busy::take(&shared.archive_busy)?;
 
@@ -123,7 +123,7 @@ async fn run_move(
         {
             let mut areas = shared.area_cache.write().await;
             if areas.is_empty()
-                && let Some(path) = baras_core::context::default_cache_path()
+                && let Some(path) = baras_core::log_folder::default_cache_path()
             {
                 *areas = LogAreaCache::load_from_disk(&path);
             }
@@ -136,7 +136,7 @@ async fn run_move(
         // newest log, so only the areas are saved then
         if shared.index_ready.load(Ordering::SeqCst) {
             cleanup::save_log_caches(app, &directory, &areas);
-        } else if let Some(path) = baras_core::context::default_cache_path()
+        } else if let Some(path) = baras_core::log_folder::default_cache_path()
             && let Err(e) = areas.save_to_disk(&path)
         {
             tracing::warn!(error = %e, "Failed to save area cache");

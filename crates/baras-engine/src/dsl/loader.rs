@@ -1,0 +1,763 @@
+use std::borrow::Cow;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::{fs, io};
+
+use tracing;
+
+use super::rules::refuse_bad_bosses;
+use super::version::{parse_unchecked, refuse_newer};
+use super::{
+    AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, ENCOUNTER_DSL_VERSION, Level, LoadedBoss,
+    Problem, parse_boss_config,
+};
+
+#[derive(Debug, Clone)]
+pub struct BossWithPath {
+    pub boss: BossEncounterDefinition,
+    pub file_path: PathBuf,
+    pub category: String, // "operations", "flashpoints", "lair_bosses"
+}
+
+#[derive(Debug, Clone)]
+pub struct AreaIndexEntry {
+    pub name: String,
+    pub area_id: i64,
+    pub file_path: PathBuf,
+}
+
+pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
+
+/// Training dummy definitions' key: dummies stand only in content without its own definitions
+/// (fleet, strongholds, open world)
+pub(crate) const ANY_AREA_ID: i64 = 0;
+
+pub(crate) fn load_area_bosses(index: &AreaIndex, area_id: i64, user_dir: Option<&Path>) -> Option<Vec<LoadedBoss>> {
+    let entry = index.get(&area_id).or_else(|| index.get(&ANY_AREA_ID))?;
+    load_bosses_with_custom(&entry.file_path, user_dir)
+        .map(|bosses| LoadedBoss::for_file(bosses, &entry.file_path))
+        .map_err(|e| tracing::warn!(area_id, path = %entry.file_path.display(), error = %e, "Failed to load boss definitions"))
+        .ok()
+}
+
+pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+    let bosses = parse_bosses_file(path)?;
+    refuse_dynamic_state(&bosses).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(bosses)
+}
+
+pub(super) fn refuse_dynamic_state(bosses: &[BossEncounterDefinition]) -> Result<(), DslError> {
+    for boss in bosses {
+        if let Some(timer) = boss.dynamic_timer_conflicts().first() {
+            return Err(DslError::DynamicTimerFeedsState {
+                boss: boss.id.clone(),
+                timer: timer.to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// A definition file or a boss model, from disk or from the ones inside the program
+pub(crate) fn read_definition(path: &Path) -> io::Result<Cow<'static, str>> {
+    #[cfg(feature = "bundled")]
+    if let Some(text) = super::bundled::text(path) {
+        return Ok(Cow::Borrowed(text));
+    }
+    fs::read_to_string(path).map(Cow::Owned)
+}
+
+/// The boss model that belongs to a definition file
+pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
+    definition.with_extension("model.json")
+}
+
+pub(crate) fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    let mut paths = std::fs::read_dir(dir)?
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<io::Result<Vec<_>>>()?;
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            toml_files(&path, out)?;
+        } else if path.extension().is_some_and(|ext| ext == "toml") {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn definition_exists(path: &Path) -> bool {
+    #[cfg(feature = "bundled")]
+    if super::bundled::text(path).is_some() {
+        return true;
+    }
+    path.exists()
+}
+
+pub(crate) fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
+    let content = read_definition(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
+    parse_boss_config(&content).map_err(|e| match e {
+        DslError::Newer { .. } => format!("{}: {e}", path.display()),
+        e => format!("Failed to parse {}: {e}", path.display()),
+    })
+}
+
+pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+    let config = read_boss_config(path)?;
+    Ok(bosses_in_area(config.bosses, config.area.as_ref()))
+}
+
+pub(super) fn bosses_in_area(
+    mut bosses: Vec<BossEncounterDefinition>,
+    area: Option<&AreaConfig>,
+) -> Vec<BossEncounterDefinition> {
+    if let Some(area) = area {
+        for boss in &mut bosses {
+            if boss.area_name.is_empty() {
+                boss.area_name = area.name.clone();
+            }
+            if boss.area_id == 0 {
+                boss.area_id = area.area_id;
+            }
+            boss.area_type = area.area_type;
+        }
+    }
+    bosses
+}
+
+pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
+    Ok(read_boss_config(path)?.area)
+}
+
+pub fn build_area_index(dir: &Path) -> Result<AreaIndex, String> {
+    let (index, problems) = index_areas(dir)?;
+    problems.iter().for_each(Problem::log);
+    Ok(index)
+}
+
+/// As [`build_area_index`], with what went wrong instead of log lines
+pub fn index_areas(dir: &Path) -> Result<(AreaIndex, Vec<Problem>), String> {
+    let mut index = HashMap::new();
+    let mut problems = Vec::new();
+    if dir.exists() {
+        index_areas_recursive(dir, &mut index, &mut problems)?;
+    }
+    Ok((index, problems))
+}
+
+fn index_areas_recursive(dir: &Path, index: &mut AreaIndex, problems: &mut Vec<Problem>) -> Result<(), String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("Failed to read directory {}: {}", dir.display(), e))?;
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+
+        if path.is_dir() {
+            index_areas_recursive(&path, index, problems)?;
+        } else if path.extension().is_some_and(|ext| ext == "toml") && !is_custom_file(&path) {
+            index_file(path, index, problems);
+        }
+    }
+
+    Ok(())
+}
+
+pub(super) fn is_custom_file(path: &Path) -> bool {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.ends_with("_custom"))
+}
+
+pub(super) fn index_file(path: PathBuf, index: &mut AreaIndex, problems: &mut Vec<Problem>) {
+    let file = read_boss_config(&path).and_then(|config| {
+        refuse_dynamic_state(&config.bosses).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok((config.area, config.bosses.is_empty()))
+    });
+    match file {
+        Ok((Some(area), _)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
+            if let Some(existing) = index.get(&area.area_id) {
+                let message = format!(
+                    "area_id {} is also in {}, which this file replaces",
+                    area.area_id,
+                    existing.file_path.display()
+                );
+                problems.push(Problem::of_file(&path, Level::Error, "duplicate-area", message));
+            }
+            index.insert(
+                area.area_id,
+                AreaIndexEntry {
+                    name: area.name,
+                    area_id: area.area_id,
+                    file_path: path,
+                },
+            );
+        }
+        Ok((_, true)) => {}
+        Ok(_) => {
+            let message = "without an `[area]` that has an `area_id` this file is never used".to_string();
+            problems.push(Problem::of_file(&path, Level::Warning, "no-area", message));
+        }
+        Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
+    }
+}
+
+pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {
+    let mut results = Vec::new();
+    let mut problems = Vec::new();
+    if dir.exists() {
+        load_bosses_with_paths_recursive(dir, &mut results, &mut problems)?;
+    }
+    problems.iter().for_each(Problem::log);
+    Ok(results)
+}
+
+fn load_bosses_with_paths_recursive(
+    current_dir: &Path,
+    results: &mut Vec<BossWithPath>,
+    problems: &mut Vec<Problem>,
+) -> Result<(), String> {
+    let entries =
+        fs::read_dir(current_dir).map_err(|e| format!("Failed to read directory {}: {}", current_dir.display(), e))?;
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+
+        if path.is_dir() {
+            load_bosses_with_paths_recursive(&path, results, problems)?;
+        } else if path.extension().is_some_and(|ext| ext == "toml") {
+            match load_bosses_from_file(&path) {
+                Ok(file_bosses) => {
+                    let category = load_area_config(&path)
+                        .ok()
+                        .flatten()
+                        .map(|a| a.area_type.to_category())
+                        .unwrap_or(AreaType::OpenWorld.to_category())
+                        .to_string();
+
+                    for boss in file_bosses {
+                        results.push(BossWithPath {
+                            boss,
+                            file_path: path.clone(),
+                            category: category.clone(),
+                        });
+                    }
+                }
+                Err(e) => problems.push(Problem::of_file(&path, Level::Error, "unreadable", e)),
+            }
+        }
+    }
+
+    Ok(())
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Saving
+// ═══════════════════════════════════════════════════════════════════════════════
+
+pub fn save_bosses_to_file(bosses: &[BossEncounterDefinition], path: &Path) -> Result<(), String> {
+    save_bosses_to_file_with_area(bosses, path, None)
+}
+
+/// `Some(area)` is written as the header (custom files taking the bundled source's metadata);
+/// `None` preserves the header on disk.
+pub fn save_bosses_to_file_with_area(
+    bosses: &[BossEncounterDefinition],
+    path: &Path,
+    area: Option<AreaConfig>,
+) -> Result<(), String> {
+    let on_disk = fs::read_to_string(path).ok();
+    if let Some(content) = &on_disk {
+        refuse_newer(content).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    refuse_bad_bosses(bosses).map_err(|e| format!("Not saved. {e}"))?;
+    let resolved_area = area.or_else(|| parse_unchecked(on_disk.as_deref()?).ok()?.area);
+
+    let config = BossConfig {
+        version: ENCOUNTER_DSL_VERSION,
+        area: resolved_area,
+        bosses: bosses.to_vec(),
+    };
+
+    let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize boss config: {}", e))?;
+
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory {}: {}", parent.display(), e))?;
+    }
+
+    crate::atomic_write::write_atomic(path, content.as_bytes())
+        .map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
+
+    Ok(())
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Custom File Merging
+// ═══════════════════════════════════════════════════════════════════════════════
+
+pub fn find_custom_file(bundled_path: &Path, user_dir: &Path) -> Option<PathBuf> {
+    find_user_file(bundled_path, user_dir, "_custom.toml")
+}
+
+pub(super) fn find_user_file(bundled_path: &Path, user_dir: &Path, suffix: &str) -> Option<PathBuf> {
+    let name = format!("{}{suffix}", bundled_path.file_stem()?.to_str()?);
+    let category = bundled_path.parent()?.file_name();
+    category
+        .map(|c| user_dir.join(c).join(&name))
+        .into_iter()
+        .chain([user_dir.join(&name)])
+        .find(|p| p.exists())
+}
+
+pub fn load_bosses_with_custom(
+    file_path: &Path,
+    user_dir: Option<&Path>,
+) -> Result<Vec<BossEncounterDefinition>, String> {
+    let (bosses, problems) = load_merged(file_path, user_dir)?;
+    problems.iter().for_each(Problem::log);
+    Ok(bosses)
+}
+
+/// As [`load_bosses_with_custom`], with the overlays that were skipped instead of log lines
+pub fn load_merged(
+    file_path: &Path,
+    user_dir: Option<&Path>,
+) -> Result<(Vec<BossEncounterDefinition>, Vec<Problem>), String> {
+    let mut problems = Vec::new();
+    let mut bosses = load_bosses_from_file(file_path)?;
+
+    let is_user_file = user_dir.is_some_and(|ud| {
+        file_path
+            .canonicalize()
+            .ok()
+            .zip(ud.canonicalize().ok())
+            .is_some_and(|(fp, ud)| fp.starts_with(ud))
+    });
+
+    if !is_user_file
+        && let Some(user_dir) = user_dir
+        && let Some(custom) = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p, &mut problems))
+    {
+        bosses = merge_boss_lists(bosses, custom);
+    }
+
+    Ok((bosses, problems))
+}
+
+fn load_custom(path: &Path, problems: &mut Vec<Problem>) -> Option<Vec<BossEncounterDefinition>> {
+    load_bosses_from_file(path)
+        .inspect(|b| tracing::info!(count = b.len(), path = %path.display(), "Merging custom boss definitions"))
+        .map_err(|e| problems.push(Problem::of_file(path, Level::Error, "unreadable", e)))
+        .ok()
+}
+
+fn merge_boss_lists(
+    mut bundled: Vec<BossEncounterDefinition>,
+    custom: Vec<BossEncounterDefinition>,
+) -> Vec<BossEncounterDefinition> {
+    for custom_boss in custom {
+        if let Some(base) = bundled.iter_mut().find(|b| b.id == custom_boss.id) {
+            merge_boss_definition(base, custom_boss);
+        } else {
+            bundled.push(custom_boss);
+        }
+    }
+    bundled
+}
+
+pub fn merge_boss_definition(base: &mut BossEncounterDefinition, custom: BossEncounterDefinition) {
+    merge_by_id(&mut base.timers, custom.timers, |t| &t.id);
+
+    merge_by_id(&mut base.challenges, custom.challenges, |c| &c.id);
+
+    merge_by_id(&mut base.counters, custom.counters, |c| &c.id);
+
+    merge_by_id(&mut base.phases, custom.phases, |p| &p.id);
+
+    merge_by_id(&mut base.entities, custom.entities, |e| &e.name);
+
+    // Map order decides which entry an entity is on, so a custom list replaces the whole list
+    if !custom.maps.is_empty() {
+        base.maps = custom.maps;
+    }
+
+    if custom.notes.is_some() {
+        base.notes = custom.notes;
+    }
+
+    if !custom.enabled {
+        base.enabled = false;
+    }
+
+    if custom.is_final_boss {
+        base.is_final_boss = true;
+    }
+    if custom.is_optional_boss {
+        base.is_optional_boss = true;
+    }
+}
+
+fn merge_by_id<T, F>(base: &mut Vec<T>, custom: Vec<T>, get_id: F)
+where
+    F: Fn(&T) -> &String,
+{
+    for custom_item in custom {
+        let custom_id = get_id(&custom_item);
+        if let Some(base_item) = base.iter_mut().find(|b| get_id(b) == custom_id) {
+            *base_item = custom_item;
+        } else {
+            base.push(custom_item);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsl::{ChallengeCondition, ChallengeMetric, EntityFilter};
+
+    fn load_dynamic_boss(name: &str, phase: &str) -> Result<Vec<BossEncounterDefinition>, String> {
+        let path = std::env::temp_dir().join(format!("baras_{name}_{}.toml", std::process::id()));
+        let toml = format!(
+            r#"
+[[boss]]
+id = "b"
+name = "B"
+area_name = "A"
+
+[[boss.timer]]
+id = "t"
+name = "T"
+trigger = {{ type = "combat_start" }}
+duration_secs = 30.0
+wait_for_ability = [1]
+{phase}"#
+        );
+        fs::write(&path, toml).unwrap();
+        let result = load_bosses_from_file(&path);
+        let _ = fs::remove_file(&path);
+        result
+    }
+
+    #[test]
+    fn dynamic_timer_feeding_a_phase_is_rejected() {
+        let phase = r#"
+[[boss.phase]]
+id = "p2"
+name = "P2"
+trigger = { type = "timer_expires", timer_id = "t" }
+"#;
+        let err = load_dynamic_boss("dyn_phase", phase).unwrap_err();
+        assert!(err.contains("wait_for_ability"), "{err}");
+    }
+
+    #[test]
+    fn removed_ability_queue_fields_still_load() {
+        let path = std::env::temp_dir().join(format!("baras_old_queue_{}.toml", std::process::id()));
+        let toml = r#"
+[[boss]]
+id = "b"
+name = "B"
+area_name = "A"
+
+[[boss.timer]]
+id = "only_queue"
+name = "Q"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_targets = ["ability_queue"]
+gcd_secs = 1.5
+queue_on_expire = true
+queue_priority = 7
+queue_remove_trigger = { type = "ability_cast", abilities = [1] }
+queue_blocking_timers = ["mixed"]
+queue_blocking_condition = { type = "phase_active", phase_ids = ["p1"] }
+queue_next_audio = { enabled = true, at_gcd_remaining = 0.5 }
+queue_countdown_bar = true
+queue_hide_from_next = true
+
+[[boss.timer]]
+id = "mixed"
+name = "M"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_targets = ["timers_a", "ability_queue"]
+
+[[boss.timer]]
+id = "legacy"
+name = "L"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_target = "ability_queue"
+"#;
+        fs::write(&path, toml).unwrap();
+        let result = load_bosses_from_file(&path);
+        let _ = fs::remove_file(&path);
+        let timers = &result.unwrap()[0].timers;
+        assert!(timers[0].display_targets.is_empty());
+        assert_eq!(timers[1].display_targets, [crate::timers::TimerDisplayTarget::TimersA]);
+        assert!(timers[2].display_targets.is_empty());
+    }
+
+    #[test]
+    fn dynamic_timer_alone_loads() {
+        let bosses = load_dynamic_boss("dyn_alone", "").unwrap();
+        assert_eq!(bosses[0].timers[0].wait_for_ability, vec![1]);
+    }
+
+    #[test]
+    fn test_parse_boss_config() {
+        let toml = r#"
+[[boss]]
+id = "test_boss"
+name = "Test Boss"
+area_name = "Test Area"
+npc_names = ["Test Boss NPC"]
+
+[[boss.phase]]
+id = "p1"
+name = "Phase 1"
+trigger = { type = "combat_start" }
+
+[[boss.phase]]
+id = "p2"
+name = "Phase 2"
+trigger = { type = "boss_hp_below", hp_percent = 50.0 }
+resets_counters = ["add_count"]
+
+[[boss.counter]]
+id = "add_count"
+name = "Add Count"
+increment_on = { type = "ability_cast", abilities = [12345] }
+reset_on = { type = "any_phase_change" }
+
+[[boss.timer]]
+id = "test_timer"
+name = "Test Timer"
+trigger = { type = "ability_cast", abilities = [12345] }
+duration_secs = 30.0
+phases = ["p1"]
+"#;
+
+        let config: BossConfig = toml::from_str(toml).expect("Failed to parse TOML");
+        assert_eq!(config.bosses.len(), 1);
+
+        let boss = &config.bosses[0];
+        assert_eq!(boss.id, "test_boss");
+        assert_eq!(boss.area_name, "Test Area");
+        assert_eq!(boss.phases.len(), 2);
+        assert_eq!(boss.counters.len(), 1);
+        assert_eq!(boss.timers.len(), 1);
+
+        assert!(matches!(
+            boss.phases[0].start_trigger,
+            super::super::PhaseTrigger::CombatStart
+        ));
+        assert!(matches!(
+            boss.phases[1].start_trigger,
+            super::super::PhaseTrigger::BossHpBelow { hp_percent, .. } if (hp_percent - 50.0).abs() < 0.01
+        ));
+    }
+
+    #[test]
+    fn test_parse_boss_with_challenges() {
+        let toml = r#"
+[area]
+name = "Dread Palace"
+area_id = 833575842743088
+category = "operations"
+
+[[boss]]
+id = "bestia"
+name = "Dread Master Bestia"
+
+[[boss.entities]]
+name = "Dread Master Bestia"
+ids = [3273941900591104]
+is_boss = true
+is_kill_target = true
+
+[[boss.phase]]
+id = "p1"
+name = "Phase 1"
+trigger = { type = "combat_start" }
+
+[[boss.phase]]
+id = "burn"
+name = "Burn Phase"
+trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = [3273941900591104] }
+
+[[boss.counter]]
+id = "dread_scream_casts"
+name = "Dread Scream Casts"
+increment_on = { type = "ability_cast", abilities = [3302391763959808] }
+
+[[boss.challenge]]
+id = "boss_damage"
+name = "Boss Damage"
+metric = "damage"
+conditions = [
+    { type = "target", match = "boss" }
+]
+
+[[boss.challenge]]
+id = "add_damage"
+name = "Add Damage"
+description = "Damage to Dread Larva and Dread Monster"
+metric = "damage"
+conditions = [
+    { type = "target", match = { selector = [3292079547482112, 3291675820556288] } }
+]
+
+[[boss.challenge]]
+id = "burn_phase_dps"
+name = "Burn Phase DPS"
+metric = "damage"
+conditions = [
+    { type = "phase", phase_ids = ["burn"] },
+    { type = "target", match = "boss" }
+]
+
+[[boss.challenge]]
+id = "local_player_damage"
+name = "Your Boss Damage"
+metric = "damage"
+conditions = [
+    { type = "source", match = "local_player" },
+    { type = "target", match = "boss" }
+]
+"#;
+
+        let config: BossConfig = toml::from_str(toml).expect("Failed to parse TOML");
+        assert_eq!(config.bosses.len(), 1);
+
+        let boss = &config.bosses[0];
+        assert_eq!(boss.id, "bestia");
+        assert_eq!(boss.phases.len(), 2);
+        assert_eq!(boss.counters.len(), 1);
+        assert_eq!(boss.challenges.len(), 4);
+
+        let area = config.area.as_ref().expect("Area should be present");
+        assert_eq!(area.name, "Dread Palace");
+        assert_eq!(area.area_id, 833575842743088);
+
+        let boss_damage = &boss.challenges[0];
+        assert_eq!(boss_damage.id, "boss_damage");
+        assert_eq!(boss_damage.metric, ChallengeMetric::Damage);
+        assert_eq!(boss_damage.conditions.len(), 1);
+        assert!(matches!(
+            &boss_damage.conditions[0],
+            ChallengeCondition::Target {
+                matcher: EntityFilter::Boss
+            }
+        ));
+
+        let add_damage = &boss.challenges[1];
+        assert_eq!(add_damage.id, "add_damage");
+        assert!(matches!(
+            &add_damage.conditions[0],
+            ChallengeCondition::Target { matcher: EntityFilter::Selector(sels) } if sels.len() == 2
+        ));
+
+        let burn_dps = &boss.challenges[2];
+        assert_eq!(burn_dps.id, "burn_phase_dps");
+        assert_eq!(burn_dps.conditions.len(), 2);
+        assert!(matches!(
+            &burn_dps.conditions[0],
+            ChallengeCondition::Phase { phase_ids } if phase_ids == &["burn"]
+        ));
+
+        let local_player = &boss.challenges[3];
+        assert!(matches!(
+            &local_player.conditions[0],
+            ChallengeCondition::Source {
+                matcher: EntityFilter::LocalPlayer
+            }
+        ));
+    }
+
+    #[test]
+    fn test_area_index_skips_custom_overlay_files() {
+        // Custom overlay files must not be indexed: they'd replace the bundled entry for the area_id,
+        // so load_bosses_with_custom would load the near-empty custom file and lose all bosses.
+        let dir = std::env::temp_dir().join("baras_test_area_index_skip_custom");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let bundled = dir.join("r4_anomaly.toml");
+        fs::write(
+            &bundled,
+            r#"
+[area]
+name = "R-4 Anomaly"
+area_id = 833571547775799
+area_type = "operation"
+
+[[boss]]
+id = "ip_cpt"
+name = "IP-CPT"
+
+[[boss.phase]]
+id = "p1"
+name = "Phase 1"
+trigger = { type = "combat_start" }
+"#,
+        )
+        .unwrap();
+
+        let custom = dir.join("r4_anomaly_custom.toml");
+        fs::write(
+            &custom,
+            r#"
+[area]
+name = "R-4 Anomaly"
+area_id = 833571547775799
+area_type = "operation"
+"#,
+        )
+        .unwrap();
+
+        let index = build_area_index(&dir).unwrap();
+
+        assert_eq!(index.len(), 1);
+        let entry = index.get(&833571547775799).unwrap();
+
+        assert_eq!(entry.file_path, bundled);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The runtime loaders log and skip a file that fails to parse, so a
+    /// broken bundled definition is otherwise only noticed in game.
+    #[test]
+    fn bundled_definitions_parse() {
+        fn collect(dir: &Path, files: &mut Vec<PathBuf>) {
+            for entry in fs::read_dir(dir).expect("read definitions dir").flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    collect(&path, files);
+                } else if path.extension().is_some_and(|ext| ext == "toml") {
+                    files.push(path);
+                }
+            }
+        }
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions");
+        let (mut encounters, mut effects) = (Vec::new(), Vec::new());
+        collect(&root.join("encounters"), &mut encounters);
+        collect(&root.join("effects"), &mut effects);
+        assert!(!encounters.is_empty() && !effects.is_empty());
+
+        let mut errors: Vec<String> = encounters
+            .iter()
+            .filter_map(|path| load_bosses_from_file(path).err())
+            .collect();
+        errors.extend(effects.iter().filter_map(|path| {
+            let content = fs::read_to_string(path).expect("read effects file");
+            toml::from_str::<crate::effects::DefinitionConfig>(&content)
+                .err()
+                .map(|e| format!("Failed to parse {}: {}", path.display(), e))
+        }));
+
+        assert!(errors.is_empty(), "{}", errors.join("\n"));
+    }
+}

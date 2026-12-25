@@ -4,10 +4,8 @@
 
 use std::collections::HashMap;
 
-use baras_core::dsl::ChallengeMetric;
-use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
-use baras_core::game_data::Discipline;
-use baras_types::{ChallengeRating, ChallengeRatings};
+use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_types::{ChallengeMetric, ChallengeRating, ChallengeRatings, Discipline};
 
 use super::tables::is_live;
 use super::{RatingTable, Thresholds, disc_slug, percentile, rating_key};
@@ -76,11 +74,11 @@ pub(super) fn rate_challenge(
 mod tests {
     use std::collections::HashMap;
 
-    use baras_core::context::GameTime;
+    use baras_engine::GameTime;
 
-    use baras_core::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
-    use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
-    use baras_core::game_data::Discipline;
+    use baras_engine::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
+    use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+    use baras_types::Discipline;
 
     use super::super::RatingTable;
     use super::super::tables::rated_challenge;

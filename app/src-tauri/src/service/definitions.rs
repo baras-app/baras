@@ -1,10 +1,9 @@
 use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
-use baras_core::boss::LoadedBoss;
-use baras_core::effects::UserEffects;
-use baras_core::engine::TimerScope;
-use baras_core::timers::TimerPreferences;
-use baras_core::{DefinitionSet, Effects, Encounters};
+use baras_engine::dsl::LoadedBoss;
+use baras_engine::effects::{DefinitionSet, UserEffects};
+use baras_engine::timers::TimerPreferences;
+use baras_engine::{Effects, Encounters, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -29,8 +28,8 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
 pub const TIMER_PREFS_NOTICE: &str = "timer_prefs_notice.json";
 
 impl CombatService {
-    pub(super) fn build_area_index(app_handle: &AppHandle) -> baras_core::boss::AreaIndex {
-        use baras_core::boss::build_area_index;
+    pub(super) fn build_area_index(app_handle: &AppHandle) -> baras_engine::dsl::AreaIndex {
+        use baras_engine::dsl::build_area_index;
 
         let bundled_dir = crate::paths::bundled_encounters_dir(app_handle);
 
@@ -43,7 +42,7 @@ impl CombatService {
             Self::migrate_timer_preferences(bundled, user, &prefs);
         }
 
-        let mut index = baras_core::boss::AreaIndex::new();
+        let mut index = baras_engine::dsl::AreaIndex::new();
 
         if let Some(ref path) = bundled_dir
             && path.exists()
@@ -71,7 +70,7 @@ impl CombatService {
     /// cloud-only log downloads. One run at a time: a trigger during a run queues exactly one more pass.
     pub(super) fn spawn_area_indexer(
         shared: Arc<SharedState>,
-        area_index: Arc<baras_core::boss::AreaIndex>,
+        area_index: Arc<baras_engine::dsl::AreaIndex>,
         app_handle: AppHandle,
     ) {
         if shared.area_indexing.swap(true, Ordering::SeqCst) {
@@ -103,7 +102,7 @@ impl CombatService {
         let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
         Encounters::loader(move |area_id| {
-            baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref())
+            baras_engine::dsl::load_area_definitions(&area_index, area_id, user_dir.as_deref())
         })
         .scope(if live { TimerScope::All } else { TimerScope::ForPhases })
     }
@@ -153,21 +152,21 @@ impl CombatService {
 
     /// A history that cannot be read skips it whole. What it did is left in [`TIMER_PREFS_NOTICE`].
     fn migrate_timer_preferences(bundled: &std::path::Path, user: &std::path::Path, prefs: &std::path::Path) {
-        use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
-        if user.join(baras_core::boss::TIMER_PREFS_MARKER).exists() {
+        use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
+        if user.join(baras_core::timer_prefs_migration::MARKER).exists() {
             return;
         }
         let history = match TimerHistory::load(&bundled.join(TIMER_HISTORY_FILE)) {
             Ok(history) => history,
             Err(e) => return warn!(error = %e, "Timer history unreadable, timer preference migration skipped"),
         };
-        match baras_core::boss::migrate_timer_preferences(bundled, user, prefs, &history, false) {
+        match baras_core::timer_prefs_migration::migrate_timer_preferences(bundled, user, prefs, &history, false) {
             Ok(report) if report.is_empty() => {}
             Ok(report) => {
                 info!(?report, "Moved custom timer edits into preferences");
                 if let Some(dir) = baras_core::paths::data_dir()
                     && let Ok(json) = serde_json::to_vec(&report)
-                    && let Err(e) = baras_core::atomic_write::write_atomic(&dir.join(TIMER_PREFS_NOTICE), &json)
+                    && let Err(e) = baras_engine::atomic_write::write_atomic(&dir.join(TIMER_PREFS_NOTICE), &json)
                 {
                     warn!(error = %e, "Failed to write the timer preference notice");
                 }
@@ -240,7 +239,7 @@ impl CombatService {
         Self::cleanup_old_effects_dir();
 
         let bundled = load_bundled_effects(app_handle);
-        let Some(path) = UserEffects::default_path() else {
+        let Some(path) = baras_core::paths::user_effects_file() else {
             return bundled;
         };
         match UserEffects::load(&path, &bundled) {
@@ -315,8 +314,10 @@ pub(super) fn first_boss_notes(bosses: &[LoadedBoss]) -> Option<NotesData> {
 
 /// Blocking: call from a blocking thread. Results merge into the shared cache rather than
 /// replacing it, so a rekey, archive or restore that lands during the pass is kept.
-fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaIndex, app_handle: &AppHandle) {
-    use baras_core::context::{FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file};
+fn index_log_areas(shared: &SharedState, area_index: &baras_engine::dsl::AreaIndex, app_handle: &AppHandle) {
+    use baras_core::log_folder::{
+        FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file,
+    };
     use std::collections::HashSet;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     const NEWEST_FILE_SETTLE: Duration = Duration::from_secs(600);
@@ -346,7 +347,7 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
         return;
     }
     // Warzones and arenas have no definitions but are content too
-    known_area_ids.extend(baras_core::game_data::pvp_area_ids());
+    known_area_ids.extend(baras_engine::game_data::pvp_area_ids());
 
     let secs = |t: SystemTime| t.duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
 

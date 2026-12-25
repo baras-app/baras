@@ -32,7 +32,7 @@ pub use metrics::combat_payloads;
 // Appearance Helper
 // ─────────────────────────────────────────────────────────────────────────────
 
-use baras_core::context::{OverlayAppearanceConfig, OverlaySettings};
+use baras_types::{OverlayAppearanceConfig, OverlaySettings};
 
 /// The user's saved appearance, else the default with this type's bar color.
 pub fn get_appearance_for_type(settings: &OverlaySettings, overlay_type: MetricType) -> OverlayAppearanceConfig {

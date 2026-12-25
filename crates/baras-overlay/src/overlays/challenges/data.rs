@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use baras_core::context::ChallengeColumns;
+use baras_types::ChallengeColumns;
 use tiny_skia::Color;
 
 use crate::class_icons::Role;

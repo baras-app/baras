@@ -1,9 +1,8 @@
-use baras_core::Engine;
-use baras_core::effects::DisplayTarget;
-use baras_core::effects::tracker::{EffectState, ViewEntity};
-use baras_core::engine::{self, Cue, CueKind, GameTime};
-use baras_core::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
-use baras_core::timers::{self, TimerBar};
+use crate::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
+use baras_engine::effects::tracker::{EffectState, ViewEntity};
+use baras_engine::timers::{self, TimerBar};
+use baras_engine::{Cue, CueKind, Engine, GameTime};
+use baras_types::DisplayTarget;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Timers
@@ -97,8 +96,8 @@ fn entity(entity: ViewEntity) -> EntityRef {
 pub fn live_cue(cue: Cue) -> LiveCue {
     LiveCue {
         source: match cue.source {
-            engine::CueSource::Timer => CueSource::Timer,
-            engine::CueSource::Effect => CueSource::Effect,
+            baras_engine::CueSource::Timer => CueSource::Timer,
+            baras_engine::CueSource::Effect => CueSource::Effect,
         },
         id: cue.id,
         action: match cue.kind {

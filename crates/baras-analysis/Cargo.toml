@@ -1,0 +1,31 @@
+[package]
+name = "baras-analysis"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish.workspace = true
+description = "Writes the fights of baras-engine to Parquet and queries them"
+
+[lints]
+workspace = true
+
+[features]
+# DataFusion: hundreds of crates that only recording has no use for
+query = ["dep:datafusion", "dep:hashbrown", "dep:phf", "dep:tokio"]
+
+[dependencies]
+arrow = { workspace = true, features = ["ipc"] }
+baras-engine = { workspace = true }
+baras-types = { workspace = true }
+chrono = { workspace = true }
+datafusion = { version = "56", default-features = false, optional = true, features = [
+  "parquet",
+  "sql",
+  "nested_expressions",
+] }
+hashbrown = { workspace = true, optional = true }
+parquet = { workspace = true }
+phf = { workspace = true, optional = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, optional = true, features = ["macros", "sync"] }
+tracing = { workspace = true }

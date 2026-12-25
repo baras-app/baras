@@ -3,12 +3,13 @@ mod cut;
 mod definitions;
 mod error;
 mod live;
+mod output;
 mod parse;
 
 use std::process::ExitCode;
 
-use baras_core::HideNames;
-use baras_core::dsl::check::{effect_schema, encounter_schema};
+use baras_engine::check::{effect_schema, encounter_schema};
+use baras_engine::log::HideNames;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use tracing_subscriber::EnvFilter;
 
@@ -52,7 +53,7 @@ struct LogArgs {
     user_definitions: Option<std::path::PathBuf>,
     /// The day a renamed log was started, e.g. 2026-01-26 or 2026-01-26T20:15:00
     #[arg(long)]
-    date: Option<baras_core::output::LogDate>,
+    date: Option<baras_engine::log::LogDate>,
     /// Replace player names and ids with Player 1, Player 2, …
     #[arg(long, value_name = "WHO")]
     names: Option<NamesArg>,

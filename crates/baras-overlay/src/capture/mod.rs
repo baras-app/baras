@@ -186,23 +186,14 @@ pub fn portal_required() -> bool {
     false
 }
 
+/// `token_file` keeps the permission for later runs: with it there the portal does not ask again
 #[cfg(target_os = "linux")]
-pub fn has_portal_restore_token() -> bool {
-    unix::has_portal_restore_token()
+pub async fn enable_portal(token_file: Option<&std::path::Path>) -> Result<(), CaptureError> {
+    unix::enable_portal(token_file).await
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn has_portal_restore_token() -> bool {
-    false
-}
-
-#[cfg(target_os = "linux")]
-pub async fn enable_portal() -> Result<(), CaptureError> {
-    unix::enable_portal().await
-}
-
-#[cfg(not(target_os = "linux"))]
-pub async fn enable_portal() -> Result<(), CaptureError> {
+pub async fn enable_portal(_token_file: Option<&std::path::Path>) -> Result<(), CaptureError> {
     Err(CaptureError::Unsupported(
         "screen cast portal is only available on Linux".into(),
     ))

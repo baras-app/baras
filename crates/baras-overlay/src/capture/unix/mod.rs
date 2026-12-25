@@ -40,13 +40,8 @@ pub fn portal_required() -> bool {
 }
 
 #[cfg(target_os = "linux")]
-pub fn has_portal_restore_token() -> bool {
-    portal::has_restore_token()
-}
-
-#[cfg(target_os = "linux")]
-pub async fn enable_portal() -> Result<(), CaptureError> {
-    portal::enable().await
+pub async fn enable_portal(token_file: Option<&std::path::Path>) -> Result<(), CaptureError> {
+    portal::enable(token_file).await
 }
 
 /// Buffers are device pixels, overlay geometry logical. The factor comes from reported sizes:

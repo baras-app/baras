@@ -101,22 +101,22 @@ in the order of their definition file.
 
 ## Already implemented
 
-Check here before building or rescanning. Paths are under `crates/baras-core/src/` unless noted.
+Check here before building or rescanning. Paths are under `crates/baras-engine/src/` unless noted.
 
 | Game concept | Where |
 |---|---|
-| Log parsing | `combat_log/` |
-| Combat start/end, deaths, revives | `signal_processor/`, `encounter/lifecycle/`, `encounter/roster/`, `encounter/revives/` |
+| Log parsing | `log/` |
+| Combat start/end, deaths, revives | `session/`, `encounter/lifecycle/`, `encounter/roster/`, `encounter/revives/` |
 | Boss phases, counters, challenges | `encounter/mechanics/`, `encounter/challenges/` |
 | Boss timers, reactive forecasts | `timers/`, `timers/reactive/` |
 | Buffs, DoTs, cooldowns | `effects/`, definitions in `definitions/effects/` |
-| Alacrity and GCD | `effects/alacrity.rs`, `game_data/off_gcd_abilities.rs`, `query/gcd.rs` |
+| Alacrity and GCD | `effects/alacrity.rs`, `game_data/off_gcd_abilities.rs`, `crates/baras-analysis/src/query/gcd.rs` |
 | Shield absorbs | `encounter/shielding/`, `game_data/shield_absorbs.rs` |
 | Mirror abilities | `game_data/mirror_abilities.rs` (generated) |
 | Taunts, interrupts, raid debuffs, DCDs | `game_data/` (`taunt_effects`, `interrupt_abilities`, `raid_debuffs`, `defensive_cooldowns`) |
-| Threat, death recap, rotation, uptime | `query/` |
+| Threat, death recap, rotation, uptime | `crates/baras-analysis/src/query/` |
 | Bosses and difficulties by NPC id | `game_data/` (`bosses`, `raid_bosses`, `lair_bosses`, `flashpoint_bosses`, `world_bosses`) |
-| Lockouts, character roster | `characters/` |
-| Pull history, PvP, dummy parses, patch dates | `history/`, `game_data/patches.rs` |
-| Raid frame player assignment | `raid-ocr/` |
+| Lockouts, character roster | `crates/baras-core/src/characters/` |
+| Pull history, PvP, dummy parses, patch dates | `crates/baras-core/src/history/`, `game_data/patches.rs` |
+| Raid frame player assignment | `crates/baras-raid-ocr/` |
 | Parsely upload and ratings | `app/src-tauri/src/service/` |

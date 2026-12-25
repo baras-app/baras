@@ -9,8 +9,8 @@ use chrono::{NaiveDateTime, TimeDelta};
 use clap::Args;
 use encoding_rs::WINDOWS_1252;
 
-use baras_core::combat_log::LogParser;
-use baras_core::state::ParseWorkerOutput;
+use baras_core::worker::ParseWorkerOutput;
+use baras_engine::log::LogParser;
 
 use crate::game_path::GamePath;
 use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, run_worker, started_at, worker_binary};

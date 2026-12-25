@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use baras_core::OverlayHealthEntry;
+use baras_engine::encounter::OverlayHealthEntry;
 use baras_types::formatting;
 
 use crate::icons::IconData;

@@ -4,8 +4,8 @@
 //!
 //! Run with: cargo run --release -p baras-overlay --example soak -- [CYCLES]
 
-use baras_core::context::TimerOverlayConfig;
 use baras_overlay::{Overlay, OverlayConfig, PlatformError, TimerOverlay};
+use baras_types::TimerOverlayConfig;
 
 /// Resident memory in KiB and the number of overlay pixel buffers still mapped
 fn memory() -> (u64, usize) {

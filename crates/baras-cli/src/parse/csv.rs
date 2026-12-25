@@ -3,12 +3,12 @@ use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
+use crate::output::FightReport;
 use arrow::array::{Array, ArrayRef, AsArray, ListArray};
 use arrow::datatypes::{DataType, Int64Type};
 use arrow::error::ArrowError;
 use arrow::util::display::{ArrayFormatter, FormatOptions};
-use baras_core::output::FightReport;
-use baras_core::storage::FinishedPull;
+use baras_analysis::storage::FinishedPull;
 use serde::Serialize;
 use serde_json::value::RawValue;
 

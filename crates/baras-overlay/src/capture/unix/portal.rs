@@ -1,5 +1,5 @@
 use std::os::fd::OwnedFd;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
@@ -40,15 +40,7 @@ fn state() -> &'static Mutex<PortalState> {
     PORTAL.get_or_init(|| Mutex::new(PortalState::default()))
 }
 
-fn token_path() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|path| path.join("screen-capture-token"))
-}
-
-pub(crate) fn has_restore_token() -> bool {
-    token_path().is_some_and(|path| path.is_file())
-}
-
-pub async fn enable() -> Result<(), CaptureError> {
+pub async fn enable(token_file: Option<&Path>) -> Result<(), CaptureError> {
     {
         let mut state = state().lock().unwrap_or_else(|p| p.into_inner());
         if state.tx.is_some() {
@@ -60,7 +52,7 @@ pub async fn enable() -> Result<(), CaptureError> {
         state.starting = true;
     }
 
-    let result = start_portal().await;
+    let result = start_portal(token_file).await;
     let mut state = state().lock().unwrap_or_else(|p| p.into_inner());
     state.starting = false;
     match result {
@@ -79,7 +71,7 @@ pub async fn enable() -> Result<(), CaptureError> {
     }
 }
 
-async fn start_portal() -> Result<mpsc::Sender<CaptureRequest>, CaptureError> {
+async fn start_portal(token_file: Option<&Path>) -> Result<mpsc::Sender<CaptureRequest>, CaptureError> {
     let portal = Screencast::new()
         .await
         .map_err(|e| CaptureError::ConnectionFailed(format!("screen cast portal: {e}")))?;
@@ -87,7 +79,7 @@ async fn start_portal() -> Result<mpsc::Sender<CaptureRequest>, CaptureError> {
         .create_session(Default::default())
         .await
         .map_err(|e| CaptureError::Failed(format!("could not create screen cast: {e}")))?;
-    let restore_token = token_path()
+    let restore_token = token_file
         .and_then(|path| std::fs::read_to_string(path).ok())
         .map(|token| token.trim().to_owned())
         .filter(|token| !token.is_empty());
@@ -144,11 +136,11 @@ async fn start_portal() -> Result<mpsc::Sender<CaptureRequest>, CaptureError> {
         "screen capture portal ready"
     );
 
-    if let (Some(path), Some(token)) = (token_path(), new_token) {
+    if let (Some(path), Some(token)) = (token_file, new_token) {
         let saved = path
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|_| std::fs::write(&path, token));
+            .and_then(|_| std::fs::write(path, token));
         if let Err(error) = saved {
             tracing::warn!(
                 target: "baras::capture",

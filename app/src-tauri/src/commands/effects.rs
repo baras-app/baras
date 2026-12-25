@@ -5,11 +5,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
-use baras_core::effects::{
-    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects, eq_ignoring_toggles,
-    parse_effect_definitions,
+use baras_engine::effects::{
+    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
 };
-use baras_types::{EffectImportDiff, EffectImportPreview, EffectListItem};
+use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
 use crate::service::{ServiceHandle, load_bundled_effects};
 
@@ -22,7 +21,7 @@ const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
-    let user = match UserEffects::default_path() {
+    let user = match baras_core::paths::user_effects_file() {
         Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
@@ -30,7 +29,7 @@ fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), 
 }
 
 fn save_user_effects(user: &UserEffects) -> Result<(), String> {
-    let path = UserEffects::default_path().ok_or("Cannot determine user effects path")?;
+    let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
     user.save(&path).map_err(|e| e.to_string())
 }
 
@@ -115,7 +114,7 @@ pub async fn create_effect_definition(
     }
 
     if effect.id.is_empty() {
-        effect.id = baras_core::dsl::slugify(&effect.name);
+        effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;

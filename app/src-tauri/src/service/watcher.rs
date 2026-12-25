@@ -1,7 +1,6 @@
 use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
-use baras_core::context::DirectoryIndex;
-use baras_core::directory_watcher;
-use baras_core::directory_watcher::DirectoryWatcher;
+use baras_core::log_folder::watcher::DirectoryWatcher;
+use baras_core::log_folder::{DirectoryIndex, watcher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use tauri::Emitter;
@@ -247,7 +246,7 @@ impl CombatService {
             return;
         }
 
-        match directory_watcher::build_index_newest(&dir) {
+        match watcher::build_index_newest(&dir) {
             Ok((quick_index, newest)) => {
                 {
                     let mut index_guard = self.shared.directory_index.write().await;
@@ -273,7 +272,7 @@ impl CombatService {
         tokio::task::spawn_blocking(move || {
             let cache_path =
                 DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
-            match directory_watcher::build_index_cached(&backfill_dir, &cache_path) {
+            match watcher::build_index_cached(&backfill_dir, &cache_path) {
                 Ok((full_index, _)) => {
                     let shared = backfill_shared;
                     let app_handle = backfill_app_handle;

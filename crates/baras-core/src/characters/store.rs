@@ -8,8 +8,8 @@ use baras_types::characters::{
     MAX_CLASSES, MAX_CREW_SKILLS, ManualLock, character_key,
 };
 
-use crate::game_data::Class;
 use crate::history::Rename;
+use baras_types::Class;
 
 pub(crate) const CHARACTERS_VERSION: u32 = 1;
 
@@ -66,7 +66,7 @@ impl CharacterStore {
     pub fn save(&mut self) -> std::io::Result<()> {
         self.version = CHARACTERS_VERSION;
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
-        crate::atomic_write::write_atomic(&store_path(), &bytes)
+        baras_engine::atomic_write::write_atomic(&store_path(), &bytes)
     }
 
     /// `previous_key` is the entry it replaces after a name/server edit. None for a blank name.

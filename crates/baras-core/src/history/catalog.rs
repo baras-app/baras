@@ -5,7 +5,8 @@ use std::path::Path;
 
 use hashbrown::HashMap;
 
-use crate::dsl::{AreaType, build_area_index, load_area_config, load_bosses_with_custom};
+use baras_engine::dsl::{build_area_index, load_area_config, load_bosses_with_custom};
+use baras_types::AreaType;
 
 #[derive(Debug, Clone)]
 pub(crate) struct CatalogBoss {

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use baras_core::context::GameTime;
-use baras_core::raid_detect::{CandidateSet, PlayerCandidate};
+use baras_engine::GameTime;
+use baras_raid_ocr::raid_detect::{CandidateSet, PlayerCandidate};
 use chrono::NaiveDateTime;
 
 use crate::state::MutexExt;
@@ -54,7 +54,7 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
 fn candidate_cutoff(last_event: NaiveDateTime, area_id: i64, entered_at: Option<NaiveDateTime>) -> NaiveDateTime {
     let rolling_cutoff = last_event - chrono::Duration::minutes(ROSTER_WINDOW_MINUTES);
 
-    if baras_core::game_data::is_pvp_area(area_id) {
+    if baras_engine::game_data::is_pvp_area(area_id) {
         entered_at.map_or(rolling_cutoff, |entered_at| rolling_cutoff.max(entered_at))
     } else {
         rolling_cutoff
@@ -62,7 +62,7 @@ fn candidate_cutoff(last_event: NaiveDateTime, area_id: i64, entered_at: Option<
 }
 
 pub(super) fn should_reset_on_area_entry(current_area_id: i64, entered_area_id: i64, is_live: bool) -> bool {
-    is_live && current_area_id != entered_area_id && baras_core::game_data::is_pvp_area(entered_area_id)
+    is_live && current_area_id != entered_area_id && baras_engine::game_data::is_pvp_area(entered_area_id)
 }
 
 #[cfg(test)]

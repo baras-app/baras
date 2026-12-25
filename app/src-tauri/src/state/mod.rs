@@ -8,13 +8,13 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;
 
-use baras_core::Settings;
+use baras_analysis::query::QueryContext;
 use baras_core::characters::CharacterStore;
-use baras_core::context::{AppConfig, DirectoryIndex, LogAreaCache};
 use baras_core::history::{LibraryMeta, PullIndex};
-use baras_core::query::QueryContext;
-use baras_core::timers::TimerPreferences;
-use baras_types::OverlayType;
+use baras_core::log_folder::{DirectoryIndex, LogAreaCache};
+use baras_engine::Settings;
+use baras_engine::timers::TimerPreferences;
+use baras_types::{AppConfig, OverlayType};
 
 use crate::service::LiveSession;
 
@@ -82,7 +82,7 @@ pub struct SharedState {
     pub area_indexing: AtomicBool,
     pub area_index_rerun: AtomicBool,
     /// Skipped until they change
-    pub area_index_failed: Mutex<baras_core::context::FailedScans>,
+    pub area_index_failed: Mutex<baras_core::log_folder::FailedScans>,
     /// Cleanup waits, pruning keeps archive entries
     pub archive_busy: AtomicBool,
     pub history_backfill_cancel: AtomicBool,
@@ -93,7 +93,7 @@ pub struct SharedState {
     pub timer_overlay_counts: Mutex<Option<baras_types::TimerOverlayCounts>>,
     /// OCR candidates. `player_disciplines` only learns a player on DisciplineChanged (entering combat),
     /// so pre-combat HOT/buff targets live only here; clearing the frames would make them unmatchable.
-    pub ability_roster: Mutex<baras_core::raid_detect::CandidateSet>,
+    pub ability_roster: Mutex<baras_raid_ocr::raid_detect::CandidateSet>,
     /// Candidates observed before this belong to an earlier group or match.
     pub pvp_ocr_roster_started_at: Mutex<Option<chrono::NaiveDateTime>>,
     pub roster_changed: AtomicBool,
@@ -161,7 +161,7 @@ impl SharedState {
             pending_opens: Mutex::new(HashSet::new()),
             area_list: Mutex::new(None),
             timer_overlay_counts: Mutex::new(None),
-            ability_roster: Mutex::new(baras_core::raid_detect::CandidateSet::new()),
+            ability_roster: Mutex::new(baras_raid_ocr::raid_detect::CandidateSet::new()),
             pvp_ocr_roster_started_at: Mutex::new(None),
             roster_changed: AtomicBool::new(false),
             current_area_id: AtomicI64::new(0),

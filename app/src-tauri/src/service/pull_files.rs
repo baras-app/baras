@@ -1,5 +1,5 @@
 use super::LiveSession;
-use baras_core::storage::FinishedPull;
+use baras_analysis::storage::FinishedPull;
 use std::fmt::Display;
 use std::sync::Arc;
 use std::time::Duration;

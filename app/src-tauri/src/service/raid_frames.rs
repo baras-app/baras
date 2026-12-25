@@ -1,11 +1,11 @@
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_core::context::{GameTime, resolve};
-use baras_core::effects::tracker::EffectView;
-use baras_core::game_data::{Discipline, Role};
-use baras_core::{DisplayTarget, Engine, NewTargetInfo};
+use baras_engine::effects::NewTargetInfo;
+use baras_engine::effects::tracker::EffectView;
+use baras_engine::{Engine, GameTime, resolve};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
+use baras_types::{Discipline, DisplayTarget, Role};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tracing::{debug, info};
@@ -28,19 +28,19 @@ pub(super) async fn promote_provisional_slots(shared: &Arc<SharedState>) {
     }
 
     // Name only, as health total and percentage are not reliable at this stage.
-    let observations: Vec<baras_core::raid_detect::RowObservation> = provisional
+    let observations: Vec<baras_raid_ocr::raid_detect::RowObservation> = provisional
         .into_iter()
-        .map(|(slot, name)| baras_core::raid_detect::RowObservation {
+        .map(|(slot, name)| baras_raid_ocr::raid_detect::RowObservation {
             row: slot as usize,
             name_text: Some(name),
             ..Default::default()
         })
         .collect();
 
-    let assignments = baras_core::raid_detect::assign_rows(
+    let assignments = baras_raid_ocr::raid_detect::assign_rows(
         &observations,
         &candidates,
-        &baras_core::raid_detect::MatchConfig::default(),
+        &baras_raid_ocr::raid_detect::MatchConfig::default(),
     );
     // Event-driven now, so silence must differ from not running.
     if assignments.is_empty() {

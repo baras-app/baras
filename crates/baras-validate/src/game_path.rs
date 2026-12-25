@@ -5,9 +5,9 @@ use std::time::Instant;
 
 use chrono::NaiveDateTime;
 
-use baras_core::state::ParseWorkerOutput;
-use baras_core::storage::{PullRecorder, StorageError};
-use baras_core::{Effects, Encounters, Engine, Live, Step};
+use baras_analysis::storage::{PullRecorder, StorageError};
+use baras_core::worker::ParseWorkerOutput;
+use baras_engine::{Effects, Encounters, Engine, Live, Step};
 
 use crate::cue_log::CueLog;
 use crate::isolated::Error;
@@ -91,7 +91,7 @@ impl GamePath {
             return Err(e.into());
         }
         Ok(LiveOutput {
-            summary: self.live.engine().worker_output(event_count),
+            summary: ParseWorkerOutput::of(self.live.engine(), event_count),
             cues: self.cues.lines,
         })
     }
