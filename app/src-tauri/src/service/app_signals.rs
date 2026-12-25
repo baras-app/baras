@@ -5,7 +5,7 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::config::ProfileContextTracker;
 use baras_engine::game_data::effect_id::CONVERSATION;
-use baras_engine::game_data::is_pvp_area;
+use baras_engine::game_data::{instance_context, is_pvp_area};
 use baras_engine::{Engine, GameTime, Name, RunTimer, Signal, Step};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{Discipline, OverlayType, ProfileContext};
@@ -16,8 +16,9 @@ use tracing::info;
 /// The app's own reactions to a log's signals. Shared state changes at once; messages are only collected.
 pub(super) struct AppSignals {
     shared: Arc<SharedState>,
-    /// Set on first DisciplineChanged
     local_player_id: Option<i64>,
+    /// 0 = unknown
+    area_id: i64,
     profile_context: ProfileContextTracker,
     /// Sent when combat ends
     deferred_profile_context: Option<ProfileContext>,
@@ -26,17 +27,27 @@ pub(super) struct AppSignals {
 }
 
 impl AppSignals {
-    /// Starts from the last player and context known (previous log file, parse worker, or the last run)
-    pub(super) fn new(shared: Arc<SharedState>) -> Self {
-        let last_id = shared.last_player_id.load(Ordering::SeqCst);
-        let local_player_id = if last_id != 0 { Some(last_id) } else { None };
-        let mut profile_context = ProfileContextTracker::default();
-        if let Some(last) = shared.profile_context.locked().clone() {
-            profile_context.seed(last);
+    /// `engine` can be past lines whose signals nobody saw: those the parse worker read.
+    /// `last_context`: a new log with an unchanged context leaves a hand-picked profile alone.
+    pub(super) fn new(
+        shared: Arc<SharedState>,
+        engine: &Engine,
+        last_context: Option<ProfileContext>,
+        out: &mut Vec<Outgoing>,
+    ) -> Self {
+        let context = known_context(engine);
+        if let Some(context) = context.clone() {
+            out.push(Outgoing::Command(ServiceCommand::AutoSwitchProfile { context }));
         }
+        let mut profile_context = ProfileContextTracker::default();
+        if let Some(context) = context.or(last_context) {
+            profile_context.seed(context);
+        }
+        let player = engine.player().filter(|_| engine.player_confirmed());
         Self {
             shared,
-            local_player_id,
+            local_player_id: player.map(|player| player.id),
+            area_id: engine.area().map_or(0, |area| area.id),
             profile_context,
             deferred_profile_context: None,
             monitor_requested: false,
@@ -46,6 +57,7 @@ impl AppSignals {
 
     /// `engine` is after the step
     pub(super) fn on_step(&mut self, step: &Step, engine: &Engine, out: &mut Vec<Outgoing>) {
+        self.shared.in_combat.store(engine.fight().is_some(), Ordering::SeqCst);
         for signal in &step.signals {
             self.on_signal(signal, engine, out);
         }
@@ -66,7 +78,6 @@ impl AppSignals {
         } else if self.shared.in_combat.load(Ordering::SeqCst) {
             self.deferred_profile_context = Some(context);
         } else {
-            *self.shared.profile_context.locked() = Some(context.clone());
             out.push(Outgoing::Command(ServiceCommand::AutoSwitchProfile { context }));
         }
     }
@@ -76,7 +87,6 @@ impl AppSignals {
     // ─────────────────────────────────────────────────────────────────────────
 
     fn on_combat_started(&mut self, out: &mut Vec<Outgoing>) {
-        self.shared.in_combat.store(true, Ordering::SeqCst);
         out.push(Outgoing::Metrics(MetricsTrigger::CombatStarted));
         out.push(Outgoing::Session(SessionEvent::CombatStarted));
         // With `clear_after_combat` disabled the bar persists post-combat, but
@@ -90,7 +100,6 @@ impl AppSignals {
     }
 
     fn on_combat_ended(&mut self, out: &mut Vec<Outgoing>) {
-        self.shared.in_combat.store(false, Ordering::SeqCst);
         if let Some(context) = self.deferred_profile_context.take() {
             self.send_profile_context(context, out);
         }
@@ -101,11 +110,9 @@ impl AppSignals {
 
     fn on_player_initialized(&mut self, entity_id: i64, name: Name, out: &mut Vec<Outgoing>) {
         self.profile_context.set_character(name.as_str());
-        // Emitted only for the local player, before the paired DisciplineChanged. Adopting the ID here
-        // corrects the stale seed restored from SharedState when a new log file belongs to another character.
+        // Emitted only for the local player, before the paired DisciplineChanged
         if self.local_player_id != Some(entity_id) {
             self.local_player_id = Some(entity_id);
-            self.shared.last_player_id.store(entity_id, Ordering::SeqCst);
             // A different character's casts must not linger
             out.push(overlay_data(OverlayData::AbilityCast(Default::default())));
         }
@@ -133,7 +140,6 @@ impl AppSignals {
             && let Some(discipline) = Discipline::from_guid(discipline_id)
         {
             let new_role = discipline.role();
-            self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
             out.push(Outgoing::Command(ServiceCommand::ApplyAlacrityPreset));
             // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
             if let Some(context) = self.profile_context.set_role(new_role) {
@@ -149,7 +155,7 @@ impl AppSignals {
 
     fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: GameTime, out: &mut Vec<Outgoing>) {
         self.profile_context.set_area(area_id, difficulty_id);
-        let current = self.shared.current_area_id.load(Ordering::SeqCst);
+        let current = self.area_id;
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
         if raid_detection::should_reset_on_area_entry(current, area_id, is_live) {
             self.shared.raid_registry.locked().clear();
@@ -171,7 +177,7 @@ impl AppSignals {
         if is_live && is_pvp_area(current) && !is_pvp_area(area_id) {
             out.push(overlay_data(OverlayData::EnemyFrames(Default::default())));
         }
-        self.shared.current_area_id.store(area_id, Ordering::SeqCst);
+        self.area_id = area_id;
         out.push(Outgoing::Session(SessionEvent::AreaChanged));
         // Definitions are already installed; notes and ratings follow async
         out.push(Outgoing::Command(ServiceCommand::AreaChanged(area_id)));
@@ -247,4 +253,17 @@ impl AppSignals {
 
 fn overlay_data(data: OverlayData) -> Outgoing {
     Outgoing::Overlay(OverlayUpdate::Data(data))
+}
+
+/// None for a log without an area yet (after a disconnect): its AreaEntered decides then
+fn known_context(engine: &Engine) -> Option<ProfileContext> {
+    let player = engine.player().filter(|_| engine.player_confirmed())?;
+    let area = engine.area()?;
+    let (instance, group_size) = instance_context(area.id, area.difficulty_id.unwrap_or(0));
+    Some(ProfileContext {
+        character: player.name.to_string(),
+        instance,
+        group_size,
+        role: player.discipline?.role(),
+    })
 }

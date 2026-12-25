@@ -4,7 +4,7 @@ pub use raid_registry::{RaidSlotRegistry, RegisteredPlayer};
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;
 
@@ -66,6 +66,7 @@ pub struct SharedState {
     pub config: RwLock<AppConfig>,
     pub logs: RwLock<KnownLogs>,
     pub session: RwLock<Option<Arc<RwLock<LiveSession>>>>,
+    /// Whether the engine has a fight, for whoever does not want to wait for the session
     pub in_combat: AtomicBool,
     pub watching: AtomicBool,
     pub is_live_tailing: AtomicBool,
@@ -96,15 +97,6 @@ pub struct SharedState {
     /// Candidates observed before this belong to an earlier group or match.
     pub pvp_ocr_roster_started_at: Mutex<Option<GameTime>>,
     pub roster_changed: AtomicBool,
-    /// 0 = unknown
-    pub current_area_id: AtomicI64,
-    /// Survives handler recreation across start_tailing calls
-    pub last_player_id: AtomicI64,
-    /// 0=unknown, 1=Tank, 2=Healer, 3=Dps
-    pub last_player_role: std::sync::atomic::AtomicU8,
-    /// Each new signal handler starts from it, so a relog or new log file with an unchanged context
-    /// leaves a hand-picked profile alone.
-    pub profile_context: Mutex<Option<baras_types::ProfileContext>>,
 
     // ─── Overlay status flags (for skipping work when not needed) ───
     /// One bit per `OverlayType` (see `overlay_bit`)
@@ -134,7 +126,6 @@ impl SharedState {
 
     pub fn new(config: AppConfig) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
-        let profile_context = config.last_profile_context.clone();
         Self {
             config: RwLock::new(config),
             logs: RwLock::new(KnownLogs::default()),
@@ -160,10 +151,6 @@ impl SharedState {
             ability_roster: Mutex::new(baras_raid_ocr::raid_detect::CandidateSet::new()),
             pvp_ocr_roster_started_at: Mutex::new(None),
             roster_changed: AtomicBool::new(false),
-            current_area_id: AtomicI64::new(0),
-            last_player_id: AtomicI64::new(0),
-            last_player_role: std::sync::atomic::AtomicU8::new(0),
-            profile_context: Mutex::new(profile_context),
             active_overlays: AtomicU64::new(0),
             boss_board_enabled: AtomicBool::new(false),
             rearrange_mode: AtomicBool::new(false),

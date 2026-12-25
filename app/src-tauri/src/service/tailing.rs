@@ -1,17 +1,16 @@
+use super::app_signals::AppSignals;
 use super::combat_data::calculate_combat_data;
 use super::effects_loop::effects_loop;
 use super::log_loop::LogLoop;
-use super::outgoing::{Outbox, Outgoing};
+use super::outgoing::Outbox;
 use super::pull_files::write_pulls;
-use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
+use super::{CombatService, LiveSession, MetricsTrigger, OverlayUpdate, SessionEvent, history};
 use crate::mailbox;
 use crate::state::{MutexExt, SharedState};
 use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::game_data::instance_context;
 use baras_engine::log::{Follower, LogError, LogPosition};
 use baras_engine::{CombatEvent, Effects, Engine, Settings};
-use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -59,9 +58,10 @@ impl CombatService {
         let timer = Instant::now();
         let definitions_dir = crate::paths::bundled_encounters_dir(&self.app_handle);
         let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
+        // Waits for the lines after those the worker read: they can still change it
         let mut to_send = Vec::new();
         let from = match parsed {
-            Ok(parsed) => self.import_worker_result(&session, parsed, &mut to_send).await,
+            Ok(parsed) => self.import_worker_result(&session, parsed).await,
             // Any failure, a dev worker failing its build check included: read here from the first line
             Err(e) => {
                 error!(error = %e, "Parse worker failed, falling back to in-process parse");
@@ -84,7 +84,12 @@ impl CombatService {
         let opened = Instant::now();
         let log = match open_log(path.clone(), from).await {
             Ok(follower) => {
-                let mut log = LogLoop::new(session.clone(), follower, outbox);
+                let last_context = self.shared.config.read().await.last_profile_context.clone();
+                let signals = {
+                    let session = session.read().await;
+                    AppSignals::new(self.shared.clone(), &session, last_context, &mut to_send)
+                };
+                let mut log = LogLoop::new(session.clone(), follower, signals, outbox);
                 let entry = match from {
                     Some(_) => None,
                     None => self.entry_at_start(&session, path.clone()).await,
@@ -143,7 +148,6 @@ impl CombatService {
         // Entity ids do not survive a session change (a user frame clear deliberately keeps the roster)
         self.shared.ability_roster.locked().clear();
         *self.shared.pvp_ocr_roster_started_at.locked() = None;
-        self.shared.current_area_id.store(0, Ordering::SeqCst);
     }
 
     /// After the previous log's history is saved: a log that goes on after a crash looks up where it ended.
@@ -203,13 +207,11 @@ impl CombatService {
     // Worker Import
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Returns where to read on, None for the first line. `to_send` waits for the lines after that: they can still change
-    /// it.
+    /// Returns where to read on, None for the first line
     async fn import_worker_result(
         &self,
         session: &Arc<RwLock<LiveSession>>,
         parsed: ParseWorkerOutput,
-        to_send: &mut Vec<Outgoing>,
     ) -> Option<LogPosition> {
         info!(
             event_count = parsed.event_count,
@@ -225,47 +227,11 @@ impl CombatService {
         let mut session = session.write().await;
         session.resume(checkpoint, parsed.encounters);
         let area_id = session.area().map_or(0, |area| area.id);
-
-        // So timer definition reloads work
-        if area_id != 0 {
-            self.shared.current_area_id.store(area_id, Ordering::SeqCst);
-        }
-        if session.player_confirmed() {
-            self.sync_player_context(&session, to_send);
-        }
         if let Some(bosses) = session.area_bosses(area_id) {
             self.send_notes_from_bosses(bosses);
         }
 
         Some(position)
-    }
-
-    /// `AppSignals` never sees the signals the subprocess consumed
-    fn sync_player_context(&self, engine: &Engine, to_send: &mut Vec<Outgoing>) {
-        let Some(player) = engine.player() else {
-            return;
-        };
-        self.shared.last_player_id.store(player.id, Ordering::SeqCst);
-        let Some(discipline) = player.discipline else {
-            return;
-        };
-        let role = discipline.role();
-        self.shared.last_player_role.store(role.to_u8(), Ordering::SeqCst);
-        // Auto-switching signals were consumed by the subprocess, so a change while the app was closed
-        // would keep the wrong profile until the next area transition. Gated on is_live_tailing; a file
-        // without an area yet (disconnect log) waits for its AreaEntered.
-        if let Some(area) = engine.area() {
-            let (instance, group_size) = instance_context(area.id, area.difficulty_id.unwrap_or(0));
-            let context = ProfileContext {
-                character: player.name.to_string(),
-                instance,
-                group_size,
-                role,
-            };
-            // `AppSignals` starts from it, so the next pull doesn't re-decide
-            *self.shared.profile_context.locked() = Some(context.clone());
-            to_send.push(Outgoing::Command(ServiceCommand::AutoSwitchProfile { context }));
-        }
     }
 }
 

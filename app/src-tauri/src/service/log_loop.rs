@@ -35,9 +35,9 @@ pub(super) struct LogLoop {
 }
 
 impl LogLoop {
-    pub fn new(session: Arc<RwLock<LiveSession>>, follower: Follower, outbox: Outbox) -> Self {
+    pub fn new(session: Arc<RwLock<LiveSession>>, follower: Follower, signals: AppSignals, outbox: Outbox) -> Self {
         Self {
-            signals: AppSignals::new(outbox.shared.clone()),
+            signals,
             session,
             follower,
             outbox,
