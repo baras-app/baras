@@ -305,7 +305,7 @@ pub(in crate::timers) fn handle_combat_time_triggers(
         .iter()
         .filter(|d| {
             d.trigger.is_combat_time_met(combat_secs)
-                && !manager.combat_time_started.contains(&d.id)
+                && !manager.run.combat_time_started.contains(&d.id)
                 && manager.is_definition_active(d, encounter, now)
         })
         .cloned()
@@ -314,20 +314,9 @@ pub(in crate::timers) fn handle_combat_time_triggers(
     for def in matching {
         let threshold = earliest_combat_time(&def.trigger).unwrap_or(0.0);
         let start_ts = combat_start + seconds::delta(threshold);
-        manager.combat_time_started.insert(def.id.clone());
+        manager.run.combat_time_started.insert(def.id.clone());
         manager.start_timer(&def, start_ts, None, None, now);
     }
 
     manager.cancel_timers_matching(now, |t| t.is_time_elapsed_met(combat_secs));
-}
-
-pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
-    manager.active_timers.clear();
-    manager.cues.clear();
-    manager.combat_time_started.clear();
-    manager.casters.clear();
-    if let Some(reactive) = &mut manager.reactive {
-        reactive.reset();
-    }
-    manager.active_encounter_id = None;
 }

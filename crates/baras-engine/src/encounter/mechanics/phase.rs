@@ -7,7 +7,7 @@ use crate::encounter::CombatEncounter;
 use crate::log::CombatEvent;
 use crate::session::Session;
 
-use super::evaluate_merged_conditions;
+use super::evaluate_conditions;
 
 use crate::encounter::matching::trigger_eval::{self, FilterContext};
 use crate::signal::GameSignal;
@@ -58,7 +58,7 @@ fn find_transition(
                 .preceded_by
                 .as_ref()
                 .is_none_or(|required| last_phase == Some(required))
-            && evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref())
+            && evaluate_conditions(enc, &phase.conditions, &mechanics.timer_remaining)
             && fires(&phase.start_trigger, &filter_ctx)
     })?;
 

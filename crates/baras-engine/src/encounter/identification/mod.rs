@@ -6,7 +6,7 @@ use std::sync::Arc;
 use hashbrown::HashSet;
 
 use crate::dsl::{AreaBosses, LoadedBoss};
-use crate::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
+use crate::game_data::{Difficulty, PvpAreaKind, Unknown, difficulty_allows, pvp_area_kind};
 
 pub(crate) use detect::detect_boss;
 pub(crate) use pull::{demote_to_trash, detect_boss_pull, detect_boss_reset, detect_pull_during_trash};
@@ -98,25 +98,19 @@ impl Identification {
         self.active_boss_idx
     }
 
-    /// False when `victory_trigger_difficulties` is set and doesn't match (e.g. Trandoshan Squad only on Master).
+    /// The active boss has a victory trigger for this difficulty (Trandoshan Squad's is only for Master)
+    pub(crate) fn victory_trigger_applies(&self, unknown: Unknown) -> bool {
+        self.active_boss_definition().is_some_and(|boss| {
+            boss.victory_trigger.is_some()
+                && difficulty_allows(&boss.victory_trigger_difficulties, self.difficulty, unknown)
+        })
+    }
+
     pub(crate) fn holds_until_victory(&self) -> bool {
-        let Some(boss) = self.active_boss_definition() else {
-            return false;
-        };
-        if !boss.hold_combat_until_victory {
-            return false;
-        }
-        if boss.victory_trigger_difficulties.is_empty() {
-            return true;
-        }
-        self.difficulty
-            .as_ref()
-            .map(|d| {
-                boss.victory_trigger_difficulties
-                    .iter()
-                    .any(|vd| d.matches_config_key(vd))
-            })
-            .unwrap_or(true)
+        self.active_boss_definition().is_some_and(|boss| {
+            boss.hold_combat_until_victory
+                && difficulty_allows(&boss.victory_trigger_difficulties, self.difficulty, Unknown::Allowed)
+        })
     }
 
     pub(crate) fn wipe_revokes_victory(&self) -> bool {

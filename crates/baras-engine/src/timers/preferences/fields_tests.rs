@@ -1,13 +1,24 @@
+use std::sync::Arc;
+
 use super::fields::reset_cosmetic;
 use super::{TimerPreference, TimerPreferences};
-use crate::dsl::BossTimerDefinition;
-use crate::timers::definition::BossTimerDefinitionExt;
+use crate::dsl::{BossEncounterDefinition, BossTimerDefinition};
+use crate::timers::definition::{BossRef, LoadedTimer};
 
 fn timer(extra: &str) -> BossTimerDefinition {
     toml::from_str(&format!(
         "id = \"t\"\nname = \"T\"\nduration_secs = 10.0\ntrigger = {{ type = \"combat_start\" }}\n{extra}"
     ))
     .unwrap()
+}
+
+fn loaded(extra: &str) -> LoadedTimer {
+    let boss = BossEncounterDefinition {
+        id: "boss".to_string(),
+        name: "Boss".to_string(),
+        ..Default::default()
+    };
+    LoadedTimer::new(timer(extra), Arc::new(BossRef::of(&boss)))
 }
 
 #[test]
@@ -87,8 +98,7 @@ fn reset_cosmetic_restores_base() {
 #[test]
 fn look_prefers_preference_over_definition() {
     let mut prefs = TimerPreferences::new();
-    let def = timer("color = [255, 0, 0, 255]\nshow_at_secs = 20.0\naudio = { file = \"a.mp3\" }")
-        .to_timer_definition(1, "Area", "Boss", "boss");
+    let def = loaded("color = [255, 0, 0, 255]\nshow_at_secs = 20.0\naudio = { file = \"a.mp3\" }");
     assert!(!prefs.look(&def).show_at_from_pref);
     assert_eq!(prefs.look(&def).audio_file.as_deref(), Some("a.mp3"));
 
@@ -143,8 +153,7 @@ fn display_text_compared_as_shown() {
 #[test]
 fn look_carries_name_alert_on_and_audio_offset() {
     let mut prefs = TimerPreferences::new();
-    let def = timer("display_text = \"Short\"\nalert_on = \"on_apply\"\naudio = { offset = 2 }")
-        .to_timer_definition(1, "Area", "Boss", "boss");
+    let def = loaded("display_text = \"Short\"\nalert_on = \"on_apply\"\naudio = { offset = 2 }");
     let look = prefs.look(&def);
     assert_eq!(look.name, "Short");
     assert_eq!(look.alert_on, baras_types::AlertTrigger::OnApply);

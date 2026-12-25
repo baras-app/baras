@@ -4,7 +4,8 @@
 
 use super::{TimerPreference, TimerPreferences};
 use crate::dsl::BossTimerDefinition;
-use crate::timers::{TimerDefinition, TimerDisplayTarget};
+use crate::timers::TimerDisplayTarget;
+use crate::timers::definition::{LoadedTimer, shown_text};
 
 /// As serialized and as the editor reports them
 pub const COSMETIC_FIELDS: [&str; 13] = [
@@ -43,10 +44,6 @@ fn decode_countdown(v: f32) -> Option<f32> {
 
 fn changed<T: PartialEq + Clone>(base: &T, edited: &T) -> Option<T> {
     (base != edited).then(|| edited.clone())
-}
-
-fn shown_text(t: &BossTimerDefinition) -> &str {
-    t.display_text.as_deref().unwrap_or(&t.name)
 }
 
 /// None when the bar reads the same, `""` (the timer's own name) when cleared on the bundled name, else the shown
@@ -256,22 +253,23 @@ pub struct TimerLook {
     pub display_targets: Vec<TimerDisplayTarget>,
     pub alert_text: Option<String>,
     pub alert_countdown_secs: Option<f32>,
+    pub audio_enabled: bool,
     pub audio_file: Option<String>,
     pub countdown_start: u8,
     pub countdown_voice: Option<String>,
 }
 
 impl TimerPreferences {
-    pub fn look(&self, def: &TimerDefinition) -> TimerLook {
+    pub(crate) fn look(&self, def: &LoadedTimer) -> TimerLook {
         let key = Self::key_for_definition(def);
         let p = self.timers.get(&key);
         let pick = |f: fn(&TimerPreference) -> Option<&String>, own: &Option<String>| {
             p.and_then(f).map_or_else(|| own.clone(), |v| decode_text(v))
         };
         let name = match p.and_then(|p| p.display_text.as_deref()) {
-            Some("") => def.own_name.clone(),
+            Some("") => def.name.clone(),
             Some(v) => v.to_string(),
-            None => def.name.clone(),
+            None => shown_text(def).to_string(),
         };
         TimerLook {
             name,
@@ -290,6 +288,7 @@ impl TimerPreferences {
             alert_countdown_secs: p
                 .and_then(|p| p.alert_countdown_secs)
                 .map_or(def.alert_countdown_secs, decode_countdown),
+            audio_enabled: p.and_then(|p| p.audio_enabled).unwrap_or(def.audio.enabled),
             audio_file: pick(|p| p.audio_file.as_ref(), &def.audio.file),
             countdown_start: p.and_then(|p| p.countdown_start).unwrap_or(def.audio.countdown_start),
             countdown_voice: pick(|p| p.countdown_voice.as_ref(), &def.audio.countdown_voice),

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{AlertTrigger, AudioConfig, Condition, CounterCondition, TimerDisplayTarget, Trigger};
 
-/// Core fills in the area and boss from the parent encounter for its runtime `TimerDefinition`
+/// A timer of one boss: the area and the boss come from the encounter around it
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossTimerDefinition {
@@ -48,7 +48,7 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon_ability_id: Option<u64>,
 
-    /// AND'd. Legacy `phases` and `counter_condition` are merged into these at runtime
+    /// AND'd. The engine turns the old `phases` and `counter_condition` into these when it loads a boss
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
 

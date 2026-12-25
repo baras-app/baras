@@ -104,6 +104,11 @@ impl Default for NpcInfo {
 }
 
 impl NpcInfo {
+    /// 0 HP counts: the game sometimes never logs the death
+    pub(crate) fn is_down(&self) -> bool {
+        self.is_dead || self.current_hp <= 0
+    }
+
     #[inline]
     pub(crate) fn hp_percent(&self) -> f32 {
         if self.max_hp > 0 {

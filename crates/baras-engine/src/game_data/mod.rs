@@ -25,6 +25,7 @@ mod world_bosses;
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 pub use attack_types::ATTACK_TYPES;
 pub use bosses::{BossInfo, ContentType, Difficulty, difficulty_id, lookup_boss};
+pub(crate) use bosses::{Unknown, difficulty_allows};
 pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};
 pub use discipline::{Class, Discipline, DisciplineFilter, Role};

@@ -8,7 +8,7 @@ use chrono::NaiveDateTime;
 
 use super::Board;
 use crate::game_data::model_ability_name;
-use crate::timers::TimerDefinition;
+use crate::timers::definition::LoadedTimer;
 
 /// In seconds since `start` (the combat's start)
 #[derive(Debug, Clone, PartialEq)]
@@ -70,7 +70,7 @@ pub struct BossBoardRow {
 pub(in crate::timers) fn label(
     start: NaiveDateTime,
     board: Board,
-    definitions: &HashMap<String, Arc<TimerDefinition>>,
+    definitions: &HashMap<String, Arc<LoadedTimer>>,
 ) -> BossBoard {
     let ability = |shown: i64, cast: i64| {
         let name = model_ability_name(shown)?;

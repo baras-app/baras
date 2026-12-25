@@ -1,9 +1,14 @@
+use std::sync::Arc;
 use std::time::Duration;
 
+use baras_types::AlertTrigger;
 use chrono::NaiveDateTime;
 
+use super::audio::cues::format_alert_text;
+use super::definition::LoadedTimer;
+use super::preferences::TimerLook;
 use crate::cue::CueState;
-use crate::dsl::AudioConfig;
+use crate::dsl::seconds;
 
 mod shown;
 mod shown_bar;
@@ -17,10 +22,12 @@ pub use trigger_context::TriggerContext;
 
 #[derive(Debug, Clone)]
 pub struct ActiveTimer {
-    pub definition_id: String,
-    pub name: String,
+    /// As it was when the timer started: a reload changes only the next one
+    pub(super) def: Arc<LoadedTimer>,
+    /// With the player's preferences, the placeholders of the name filled in
+    pub look: TimerLook,
 
-    // ─── Entities (optional, for targeted timers) ───────────────────────────
+    /// The log id of the caster or target it runs per
     pub instance_id: Option<i64>,
 
     // ─── Timing (game time from combat log) ─────────────────────────────────
@@ -29,47 +36,15 @@ pub struct ActiveTimer {
 
     /// Moved by the boss model for model-driven bars
     pub duration: Duration,
-    /// The authored duration: every restart starts from it
-    base_duration: Duration,
 
     // ─── State ──────────────────────────────────────────────────────────────
     pub repeat_count: u8,
-    pub max_repeats: u8,
-    pub alert_on_expire: bool,
-
-    /// None = use timer name
-    pub alert_text: Option<String>,
-
-    /// Live-updating alert during the final N seconds (alert_on == Countdown)
-    pub alert_countdown_secs: Option<f32>,
-
-    // ─── Display (cached from definition) ───────────────────────────────────
-    pub color: [u8; 4],
-    pub icon_ability_id: Option<u64>,
-    pub triggers_timer: Option<String>,
-
-    /// 0 = always show
-    pub show_at_secs: f32,
-    /// The lead-in is the player's own preference: overlay-wide lead-in settings leave it alone
-    pub show_at_from_pref: bool,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
     pub(super) cue: CueState,
     /// Another countdown had the turn: this one stays silent for the run, and having spoken nothing the bar stays
     /// free to follow its forecast
     pub(super) countdown_skipped: bool,
-
-    /// 0 = disabled, 1-10
-    pub countdown_start: u8,
-    pub countdown_voice: String,
-    pub audio_enabled: bool,
-    pub audio_file: Option<String>,
-
-    /// Seconds before expiration (0 = on expiration)
-    pub audio_offset: u8,
-
-    /// Empty = alerts only
-    pub display_targets: Vec<crate::timers::TimerDisplayTarget>,
 
     /// Still ticks/chains/expires, but produces no visual or audio output
     pub role_hidden: bool,
@@ -105,53 +80,28 @@ pub struct ActiveTimer {
 }
 
 impl ActiveTimer {
-    pub fn new(
-        definition_id: String,
-        name: String,
+    pub(super) fn start(
+        def: Arc<LoadedTimer>,
+        look: TimerLook,
         instance_id: Option<i64>,
-        event_timestamp: NaiveDateTime,
-        duration: Duration,
-        max_repeats: u8,
-        color: [u8; 4],
-        icon_ability_id: Option<u64>,
-        triggers_timer: Option<String>,
-        show_at_secs: f32,
-        audio: &AudioConfig,
-        display_targets: Vec<crate::timers::TimerDisplayTarget>,
-        alert_on_expire: bool,
-        alert_text: Option<String>,
-        alert_countdown_secs: Option<f32>,
-        role_hidden: bool,
+        at: NaiveDateTime,
         trigger_context: Option<TriggerContext>,
+        role_hidden: bool,
     ) -> Self {
-        let expires_at = event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64);
-
+        let duration = seconds::duration(def.duration_secs);
         Self {
-            definition_id,
-            name,
+            look: TimerLook {
+                name: format_alert_text(&look.name, trigger_context.as_ref()),
+                ..look
+            },
+            def,
             instance_id,
-            started_at: event_timestamp,
-            expires_at,
+            started_at: at,
+            expires_at: at + chrono::Duration::milliseconds(duration.as_millis() as i64),
             duration,
-            base_duration: duration,
             repeat_count: 0,
-            max_repeats,
-            alert_on_expire,
-            alert_text,
-            alert_countdown_secs,
-            color,
-            icon_ability_id,
-            triggers_timer,
-            show_at_secs,
-            show_at_from_pref: false,
             cue: CueState::default(),
             countdown_skipped: false,
-            countdown_start: audio.countdown_start,
-            countdown_voice: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
-            audio_enabled: audio.enabled,
-            audio_file: audio.file.clone(),
-            audio_offset: audio.offset,
-            display_targets,
             role_hidden,
             shown: None,
             fixed_window: chrono::Duration::zero(),
@@ -168,9 +118,22 @@ impl ActiveTimer {
         }
     }
 
+    /// Its definition's
+    pub fn id(&self) -> &str {
+        &self.def.id
+    }
+
+    pub(super) fn alerts_on_expire(&self) -> bool {
+        self.look.alert_on == AlertTrigger::OnExpire
+    }
+
+    pub(super) fn voice(&self) -> &str {
+        self.look.countdown_voice.as_deref().unwrap_or("Amy")
+    }
+
     pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime) {
         self.started_at = event_timestamp;
-        self.duration = self.base_duration;
+        self.duration = seconds::duration(self.def.duration_secs);
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
         self.cue = CueState::default();
         self.countdown_skipped = false;
@@ -188,7 +151,7 @@ impl ActiveTimer {
 
     /// Returns false if max repeats reached
     pub(crate) fn repeat(&mut self, event_timestamp: NaiveDateTime) -> bool {
-        if self.repeat_count >= self.max_repeats {
+        if !self.can_repeat() {
             return false;
         }
 
@@ -213,11 +176,11 @@ impl ActiveTimer {
     }
 
     pub fn displays_on(&self, target: crate::timers::TimerDisplayTarget) -> bool {
-        self.display_targets.contains(&target)
+        self.look.display_targets.contains(&target)
     }
 
     pub(crate) fn can_repeat(&self) -> bool {
-        self.max_repeats > 0 && self.repeat_count < self.max_repeats
+        self.repeat_count < self.def.repeats
     }
 }
 

@@ -9,6 +9,8 @@ pub mod history;
 mod fields_tests;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod key_tests;
 
 pub use fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 
@@ -20,6 +22,7 @@ use thiserror::Error;
 
 use crate::dsl::LoadedBoss;
 use crate::game_data::Role;
+use crate::timers::definition::LoadedTimer;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Preference Types
@@ -98,8 +101,7 @@ impl TimerPreference {
     }
 }
 
-/// Keys: `{area_name}.{boss_id}.{timer_id}` for boss timers (e.g. `dxun.red.packmaster_leap`), `{timer_id}` for
-/// standalone ones.
+/// Keys: `{area_name}.{boss_name}.{timer_id}` (e.g. `dxun.red.packmaster_leap`), see `boss_timer_key`
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TimerPreferences {
     #[serde(default)]
@@ -252,10 +254,6 @@ pub fn boss_timer_key(area_name: &str, boss_name: &str, timer_id: &str) -> Strin
     )
 }
 
-pub fn standalone_timer_key(timer_id: &str) -> String {
-    normalize_key_part(timer_id)
-}
-
 pub fn boss_phase_key(area_name: &str, boss_name: &str, phase_id: &str) -> String {
     format!(
         "{}.{}.{}",
@@ -278,20 +276,12 @@ fn normalize_key_part(s: &str) -> String {
     s.to_lowercase().replace(' ', "_")
 }
 
-use crate::timers::TimerDefinition;
-
 impl TimerPreferences {
-    pub fn key_for_definition(def: &TimerDefinition) -> String {
-        if let Some(ref boss_name) = def.boss {
-            // area_name is the first encounter name
-            let area_name = def.encounters.first().map(|s| s.as_str()).unwrap_or("unknown");
-            boss_timer_key(area_name, boss_name, &def.id)
-        } else {
-            standalone_timer_key(&def.id)
-        }
+    pub(crate) fn key_for_definition(def: &LoadedTimer) -> String {
+        boss_timer_key(&def.boss.area_name, &def.boss.name, &def.id)
     }
 
-    pub fn is_enabled(&self, def: &TimerDefinition) -> bool {
+    pub(crate) fn is_enabled(&self, def: &LoadedTimer) -> bool {
         // Checked per definition per signal: skip building the key when there is nothing to look up
         if self.timers.is_empty() {
             return def.enabled;
@@ -300,16 +290,8 @@ impl TimerPreferences {
         self.timers.get(&key).and_then(|p| p.enabled).unwrap_or(def.enabled)
     }
 
-    pub fn is_audio_enabled(&self, def: &TimerDefinition) -> bool {
-        let key = Self::key_for_definition(def);
-        self.timers
-            .get(&key)
-            .and_then(|p| p.audio_enabled)
-            .unwrap_or(def.audio.enabled)
-    }
-
     /// None current_role (unknown) shows all; None roles pref = the definition's default roles (empty = all).
-    pub fn is_role_visible(&self, def: &TimerDefinition, current_role: Option<Role>) -> bool {
+    pub(crate) fn is_role_visible(&self, def: &LoadedTimer, current_role: Option<Role>) -> bool {
         let Some(role) = current_role else {
             return true;
         };
@@ -351,12 +333,6 @@ mod tests {
     fn boss_timer_key_normalizes_spaces() {
         let key = boss_timer_key("The Ravagers", "Master Blaster", "Ion Cutter");
         assert_eq!(key, "the_ravagers.master_blaster.ion_cutter");
-    }
-
-    #[test]
-    fn standalone_timer_key_format() {
-        let key = standalone_timer_key("my_custom_timer");
-        assert_eq!(key, "my_custom_timer");
     }
 
     #[test]

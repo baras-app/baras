@@ -1,4 +1,4 @@
-use crate::game_data::Difficulty;
+use crate::game_data::{Difficulty, Unknown, difficulty_allows};
 
 pub use baras_types::PhaseDefinition;
 
@@ -11,9 +11,7 @@ pub(crate) trait PhaseDefinitionExt {
 
 impl PhaseDefinitionExt for PhaseDefinition {
     fn is_active_for(&self, difficulty: Option<Difficulty>) -> bool {
-        self.enabled
-            && (self.difficulties.is_empty()
-                || difficulty.is_some_and(|d| self.difficulties.iter().any(|key| d.matches_config_key(key))))
+        self.enabled && difficulty_allows(&self.difficulties, difficulty, Unknown::Refused)
     }
 }
 

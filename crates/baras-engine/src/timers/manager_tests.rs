@@ -1,55 +1,58 @@
+use std::sync::Arc;
+
 use chrono::Local;
 
-use super::{TimerDefinition, TimerManager, TimerTrigger};
-use crate::dsl::AudioConfig;
-use crate::dsl::EntityFilter;
-use crate::dsl::{AbilitySelector, EffectSelector, EntitySelector};
+use super::{TimerManager, TimerTrigger};
+use crate::dsl::{
+    AbilitySelector, AreaBosses, BossEncounterDefinition, BossTimerDefinition, EffectSelector, EntityFilter,
+    EntitySelector, LoadedBoss,
+};
 use crate::encounter::CombatEncounter;
 use crate::signal::GameSignal;
 
-fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> TimerDefinition {
-    TimerDefinition {
+fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> BossTimerDefinition {
+    let blank: BossTimerDefinition =
+        toml::from_str("id = \"\"\nname = \"\"\ntrigger = { type = \"combat_start\" }").unwrap();
+    BossTimerDefinition {
         id: id.to_string(),
         name: name.to_string(),
-        own_name: name.to_string(),
         trigger,
         duration_secs: duration,
-        is_alert: false,
-        alert_on: Default::default(),
         color: [200, 200, 200, 255],
-        enabled: true,
-        can_be_refreshed: false,
-        triggers_timer: None,
-        cancel_trigger: None,
-        repeats: 0,
-        alert_at_secs: None,
-        alert_text: None,
-        alert_countdown_secs: None,
-        audio: AudioConfig::default(),
-        icon_ability_id: None,
-        show_at_secs: 0.0,
-        area_ids: Vec::new(),
-        encounters: Vec::new(),
-        boss: None,
-        boss_definition_id: None,
-        display_targets: vec![crate::timers::TimerDisplayTarget::TimersA],
-        difficulties: Vec::new(),
-        group_size: None,
-        conditions: Vec::new(),
-        phases: Vec::new(),
-        counter_condition: None,
         per_target: true,
-        per_source: false,
-        wait_for_ability: Vec::new(),
-        hold_on_near_tie: false,
-        window_gcds: None,
-        moves_timer: Vec::new(),
-        default_roles: Vec::new(),
-        retrigger_lockout_secs: None,
+        ..blank
     }
 }
 
+/// The boss every timer of these tests belongs to
+fn test_boss(timers: Vec<BossTimerDefinition>) -> LoadedBoss {
+    LoadedBoss::new(BossEncounterDefinition {
+        id: "boss".to_string(),
+        name: "Boss".to_string(),
+        area_id: 1,
+        area_name: "Area".to_string(),
+        timers,
+        ..Default::default()
+    })
+}
+
+/// `encounter` as the fight against the test boss
+pub(super) fn boss_fight(mut encounter: CombatEncounter) -> CombatEncounter {
+    let bosses = AreaBosses::from(vec![test_boss(Vec::new())]);
+    encounter.ident.set_area(Some(1), Some("Area".to_string()), None);
+    encounter.ident.load_boss_definitions(Arc::new(bosses));
+    encounter.ident.set_active_boss_idx(Some(0));
+    encounter
+}
+
 impl TimerManager {
+    /// The test boss's timers; a boss model set by hand stays
+    pub(super) fn load_timers(&mut self, timers: Vec<BossTimerDefinition>) {
+        let reactive = self.reactive.take();
+        self.load_boss_definitions(&[test_boss(timers)]);
+        self.reactive = reactive;
+    }
+
     /// A log line read the moment it was written
     pub(super) fn handle_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
         let now = signal.timestamp();
@@ -62,7 +65,7 @@ fn now() -> chrono::NaiveDateTime {
 }
 
 fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> CombatEncounter {
-    let mut enc = CombatEncounter::new(1);
+    let mut enc = boss_fight(CombatEncounter::new(1));
     enc.lifecycle.enter_combat_time = Some(combat_start);
     enc.lifecycle.combat_time_secs = combat_time_secs;
     enc.lifecycle.state = crate::encounter::EncounterState::InCombat;
@@ -74,7 +77,7 @@ fn test_combat_start_triggers_timer() {
     let mut manager = TimerManager::new();
 
     let timer = make_timer("enrage", "Enrage Timer", TimerTrigger::CombatStart, 300.0);
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     assert!(manager.active_timers().is_empty());
 
@@ -89,7 +92,7 @@ fn test_combat_start_triggers_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected 1 active timer");
-    assert_eq!(active[0].name, "Enrage Timer");
+    assert_eq!(active[0].look.name, "Enrage Timer");
 }
 
 #[test]
@@ -107,7 +110,7 @@ fn test_ability_cast_triggers_timer() {
         },
         15.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let signal = GameSignal::AbilityActivated {
         ability_id: 3302391763959808,
@@ -126,7 +129,7 @@ fn test_ability_cast_triggers_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected 1 active timer");
-    assert_eq!(active[0].name, "Dread Scream");
+    assert_eq!(active[0].look.name, "Dread Scream");
 }
 
 #[test]
@@ -144,7 +147,7 @@ fn test_effect_applied_triggers_timer() {
         },
         10.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let signal = GameSignal::EffectApplied {
         effect_id: 999999,
@@ -166,7 +169,7 @@ fn test_effect_applied_triggers_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
-    assert_eq!(active[0].name, "Debuff Active");
+    assert_eq!(active[0].look.name, "Debuff Active");
 }
 
 #[test]
@@ -182,7 +185,7 @@ fn test_npc_first_seen_triggers_timer() {
         },
         30.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let signal = GameSignal::NpcFirstSeen {
         entity_id: 12345,
@@ -194,7 +197,7 @@ fn test_npc_first_seen_triggers_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
-    assert_eq!(active[0].name, "Dread Monster Spawned");
+    assert_eq!(active[0].look.name, "Dread Monster Spawned");
 }
 
 #[test]
@@ -221,7 +224,7 @@ fn test_npc_appears_position_constraint() {
 
     // Register the NPC's position via an event, as the processor does before signals are dispatched
     let make_encounter = |x: f32| {
-        let mut enc = CombatEncounter::new(1);
+        let mut enc = boss_fight(CombatEncounter::new(1));
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
@@ -251,18 +254,18 @@ fn test_npc_appears_position_constraint() {
     };
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_position_timer()]);
+    manager.load_timers(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(150.0));
     assert_eq!(manager.active_timers().len(), 1);
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_position_timer()]);
+    manager.load_timers(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(350.0));
     assert_eq!(manager.active_timers().len(), 0);
 
     // No position data: the constraint fails
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_position_timer()]);
+    manager.load_timers(vec![make_position_timer()]);
     manager.handle_signal(&signal, &idle());
     assert_eq!(manager.active_timers().len(), 0);
 }
@@ -293,7 +296,7 @@ fn test_ability_cast_position_constraint_live_path() {
         10.0,
     );
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let mut cache = Session::new();
     let mut processor = EventProcessor::new();
@@ -329,7 +332,8 @@ fn test_ability_cast_position_constraint_live_path() {
     };
 
     let (signals, _, _) = processor.process_event(event, &mut cache);
-    manager.handle_signals(&signals, cache.current_encounter(), now(), now());
+    let encounter = boss_fight(cache.current_encounter().clone());
+    manager.handle_signals(&signals, &encounter, now(), now());
     assert_eq!(
         manager.active_timers().len(),
         1,
@@ -360,7 +364,7 @@ fn test_entity_death_position_constraint() {
     };
 
     let make_encounter = |y: f32| {
-        let mut enc = CombatEncounter::new(1);
+        let mut enc = boss_fight(CombatEncounter::new(1));
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
@@ -392,12 +396,12 @@ fn test_entity_death_position_constraint() {
     };
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_position_timer()]);
+    manager.load_timers(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(10.0));
     assert_eq!(manager.active_timers().len(), 1);
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_position_timer()]);
+    manager.load_timers(vec![make_position_timer()]);
     manager.handle_signal(&signal, &make_encounter(-120.0));
     assert_eq!(manager.active_timers().len(), 0);
 }
@@ -427,7 +431,7 @@ fn test_anyof_condition_triggers_on_either() {
         },
         10.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let signal1 = GameSignal::AbilityActivated {
         ability_id: 111,
@@ -494,7 +498,7 @@ fn test_anyof_mixed_trigger_types() {
         },
         20.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let start = now();
     let enc = make_encounter(start, 0.5);
@@ -514,7 +518,7 @@ fn test_cancel_on_timer() {
 
     let start = now();
 
-    let timer_a = TimerDefinition {
+    let timer_a = BossTimerDefinition {
         id: "timer_a".to_string(),
         name: "Timer A".to_string(),
         trigger: TimerTrigger::CombatStart,
@@ -537,7 +541,7 @@ fn test_cancel_on_timer() {
         30.0,
     );
 
-    manager.load_definitions(vec![timer_a, timer_b]);
+    manager.load_timers(vec![timer_a, timer_b]);
 
     let enc = make_encounter(start, 0.5);
 
@@ -551,7 +555,7 @@ fn test_cancel_on_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
-    assert_eq!(active[0].name, "Timer A");
+    assert_eq!(active[0].look.name, "Timer A");
 
     let enc2 = make_encounter(start, 1.0);
 
@@ -576,8 +580,8 @@ fn test_cancel_on_timer() {
     let active = manager.active_timers();
     let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
     assert_eq!(running.len(), 1, "Only Timer B should still run");
-    assert_eq!(running[0].name, "Timer B");
-    assert!(active.iter().any(|t| t.name == "Timer A" && t.is_dropped()));
+    assert_eq!(running[0].look.name, "Timer B");
+    assert!(active.iter().any(|t| t.look.name == "Timer A" && t.is_dropped()));
 }
 
 #[test]
@@ -595,7 +599,7 @@ fn test_wrong_ability_does_not_trigger() {
         },
         10.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let signal = GameSignal::AbilityActivated {
         ability_id: 99999,
@@ -621,7 +625,7 @@ fn test_combat_end_clears_timers() {
 
     let start = now();
     let timer = make_timer("combat_timer", "Combat Timer", TimerTrigger::CombatStart, 300.0);
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let enc = make_encounter(start, 0.5);
 
@@ -651,8 +655,8 @@ fn test_combat_end_clears_timers() {
 fn test_timer_expires_triggers_chain() {
     let mut manager = TimerManager::new();
 
-    let timer_a = TimerDefinition {
-        triggers_timer: Some("timer_b".to_string()),
+    let timer_a = BossTimerDefinition {
+        chains_to: Some("timer_b".to_string()),
         ..make_timer("timer_a", "Timer A", TimerTrigger::CombatStart, 2.0)
     };
 
@@ -665,7 +669,7 @@ fn test_timer_expires_triggers_chain() {
         10.0,
     );
 
-    manager.load_definitions(vec![timer_a, timer_b]);
+    manager.load_timers(vec![timer_a, timer_b]);
 
     let start_time = now();
     let enc = make_encounter(start_time, 0.5);
@@ -680,7 +684,7 @@ fn test_timer_expires_triggers_chain() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
-    assert_eq!(active[0].name, "Timer A");
+    assert_eq!(active[0].look.name, "Timer A");
 
     let after_expiry = start_time + chrono::Duration::seconds(3);
     let enc2 = make_encounter(start_time, 3.0);
@@ -704,7 +708,7 @@ fn test_timer_expires_triggers_chain() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected Timer B to be active after Timer A expires");
-    assert_eq!(active[0].name, "Timer B");
+    assert_eq!(active[0].look.name, "Timer B");
 }
 
 #[test]
@@ -712,7 +716,7 @@ fn test_timer_expires_without_chain() {
     let mut manager = TimerManager::new();
 
     let timer = make_timer("short_timer", "Short Timer", TimerTrigger::CombatStart, 1.0);
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let start_time = now();
     let enc = make_encounter(start_time, 0.1);
@@ -761,7 +765,7 @@ fn test_phase_ended_triggers_timer() {
         },
         30.0,
     );
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     assert!(manager.active_timers().is_empty());
 
@@ -798,7 +802,7 @@ fn test_phase_ended_triggers_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "PhaseEnded timer should trigger when phase_1 ends");
-    assert_eq!(active[0].name, "Phase 1 Ended Timer");
+    assert_eq!(active[0].look.name, "Phase 1 Ended Timer");
 }
 
 #[test]
@@ -823,7 +827,7 @@ fn test_phase_entered_and_ended_both_trigger() {
         15.0,
     );
 
-    manager.load_definitions(vec![enter_timer, end_timer]);
+    manager.load_timers(vec![enter_timer, end_timer]);
 
     manager.handle_signal(
         &GameSignal::PhaseEndTriggered {
@@ -851,7 +855,7 @@ fn test_any_phase_change_starts_timer() {
     let mut manager = TimerManager::new();
 
     let timer = make_timer("any_phase", "Any Phase Change", TimerTrigger::AnyPhaseChange, 10.0);
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     assert!(manager.active_timers().is_empty());
 
@@ -867,7 +871,7 @@ fn test_any_phase_change_starts_timer() {
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "AnyPhaseChange timer should start on phase transition");
-    assert_eq!(active[0].name, "Any Phase Change");
+    assert_eq!(active[0].look.name, "Any Phase Change");
 }
 
 #[test]
@@ -878,7 +882,7 @@ fn test_any_phase_change_starts_on_every_transition() {
     let mut timer = make_timer("any_phase", "Any Phase Change", TimerTrigger::AnyPhaseChange, 10.0);
     timer.can_be_refreshed = true;
     timer.per_target = false;
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     manager.handle_signal(
         &GameSignal::PhaseChanged {
@@ -924,7 +928,7 @@ fn test_any_phase_change_cancel_trigger() {
     );
     timer.cancel_trigger = Some(TimerTrigger::AnyPhaseChange);
     timer.per_target = false;
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     manager.handle_signal(
         &GameSignal::AbilityActivated {
@@ -961,7 +965,7 @@ fn test_any_phase_change_cancel_trigger() {
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "the canceled bar shows its X");
     assert!(active[0].is_dropped());
-    assert_eq!(manager.signal_events().canceled, ["ability_timer"]);
+    assert_eq!(manager.signal_events.canceled, ["ability_timer"]);
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -971,10 +975,7 @@ fn test_any_phase_change_cancel_trigger() {
         },
         &idle(),
     );
-    assert!(
-        manager.signal_events().canceled.is_empty(),
-        "an X is not canceled again"
-    );
+    assert!(manager.signal_events.canceled.is_empty(), "an X is not canceled again");
     let later = now() + chrono::Duration::milliseconds(1600);
     manager.tick_at(later, later, &idle());
     assert!(
@@ -993,7 +994,7 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<String> {
+fn run_timer_integration(fixture_path: &Path, timer: BossTimerDefinition) -> Vec<String> {
     let mut file = File::open(fixture_path).expect("Failed to open fixture file");
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).expect("Failed to read file");
@@ -1004,7 +1005,7 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
     let mut cache = Session::default();
     let mut manager = TimerManager::new();
 
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let mut activated_timers = Vec::new();
 
@@ -1018,8 +1019,8 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
 
                 if after > before {
                     for t in manager.active_timers() {
-                        if !activated_timers.contains(&t.name) {
-                            activated_timers.push(t.name.clone());
+                        if !activated_timers.contains(&t.look.name) {
+                            activated_timers.push(t.look.name.clone());
                         }
                     }
                 }
@@ -1062,13 +1063,13 @@ fn test_multi_timer_chain_a_b_c() {
     let mut manager = TimerManager::new();
 
     // Chain: A (2s) → B (3s) → C (5s)
-    let timer_a = TimerDefinition {
-        triggers_timer: Some("timer_b".to_string()),
+    let timer_a = BossTimerDefinition {
+        chains_to: Some("timer_b".to_string()),
         ..make_timer("timer_a", "Timer A", TimerTrigger::CombatStart, 2.0)
     };
 
-    let timer_b = TimerDefinition {
-        triggers_timer: Some("timer_c".to_string()),
+    let timer_b = BossTimerDefinition {
+        chains_to: Some("timer_c".to_string()),
         ..make_timer(
             "timer_b",
             "Timer B",
@@ -1088,7 +1089,7 @@ fn test_multi_timer_chain_a_b_c() {
         5.0,
     );
 
-    manager.load_definitions(vec![timer_a, timer_b, timer_c]);
+    manager.load_timers(vec![timer_a, timer_b, timer_c]);
 
     let start_time = now();
     let enc = make_encounter(start_time, 0.1);
@@ -1102,7 +1103,7 @@ fn test_multi_timer_chain_a_b_c() {
     );
 
     assert_eq!(manager.active_timers().len(), 1);
-    assert_eq!(manager.active_timers()[0].name, "Timer A");
+    assert_eq!(manager.active_timers()[0].look.name, "Timer A");
 
     let t1 = start_time + chrono::Duration::seconds(3);
     manager.handle_signal(
@@ -1124,7 +1125,7 @@ fn test_multi_timer_chain_a_b_c() {
     manager.tick_at(t1, t1, &enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer B should be active");
-    assert_eq!(manager.active_timers()[0].name, "Timer B");
+    assert_eq!(manager.active_timers()[0].look.name, "Timer B");
 
     let t2 = t1 + chrono::Duration::seconds(4);
     manager.handle_signal(
@@ -1146,7 +1147,7 @@ fn test_multi_timer_chain_a_b_c() {
     manager.tick_at(t2, t2, &enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer C should be active");
-    assert_eq!(manager.active_timers()[0].name, "Timer C");
+    assert_eq!(manager.active_timers()[0].look.name, "Timer C");
 
     let t3 = t2 + chrono::Duration::seconds(6);
     manager.handle_signal(
@@ -1176,12 +1177,12 @@ fn test_cancel_on_timer_with_chain() {
 
     // A and B start on combat; A expiring starts C, which cancels B
 
-    let timer_a = TimerDefinition {
-        triggers_timer: Some("timer_c".to_string()),
+    let timer_a = BossTimerDefinition {
+        chains_to: Some("timer_c".to_string()),
         ..make_timer("timer_a", "Timer A", TimerTrigger::CombatStart, 2.0)
     };
 
-    let timer_b = TimerDefinition {
+    let timer_b = BossTimerDefinition {
         cancel_trigger: Some(TimerTrigger::TimerStarted {
             timer_id: "timer_c".to_string(),
         }),
@@ -1197,7 +1198,7 @@ fn test_cancel_on_timer_with_chain() {
         10.0,
     );
 
-    manager.load_definitions(vec![timer_a, timer_b, timer_c]);
+    manager.load_timers(vec![timer_a, timer_b, timer_c]);
 
     let start_time = now();
     let enc = make_encounter(start_time, 0.1);
@@ -1235,15 +1236,15 @@ fn test_cancel_on_timer_with_chain() {
     let active = manager.active_timers();
     let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
     assert_eq!(running.len(), 1, "Only Timer C should still run (Timer B canceled)");
-    assert_eq!(running[0].name, "Timer C");
-    assert!(active.iter().any(|t| t.name == "Timer B" && t.is_dropped()));
+    assert_eq!(running[0].look.name, "Timer C");
+    assert!(active.iter().any(|t| t.look.name == "Timer B" && t.is_dropped()));
 }
 
 #[test]
 fn test_timer_refresh_resets_expiration() {
     let mut manager = TimerManager::new();
 
-    let timer = TimerDefinition {
+    let timer = BossTimerDefinition {
         can_be_refreshed: true,
         ..make_timer(
             "refreshable",
@@ -1258,7 +1259,7 @@ fn test_timer_refresh_resets_expiration() {
         )
     };
 
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let start_time = now();
 
@@ -1315,7 +1316,7 @@ fn test_timer_refresh_resets_expiration() {
 fn test_timer_no_refresh_when_disabled() {
     let mut manager = TimerManager::new();
 
-    let timer = TimerDefinition {
+    let timer = BossTimerDefinition {
         can_be_refreshed: false,
         ..make_timer(
             "no_refresh",
@@ -1330,7 +1331,7 @@ fn test_timer_no_refresh_when_disabled() {
         )
     };
 
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
 
     let start_time = now();
 
@@ -1416,7 +1417,7 @@ fn test_damage_taken_empty_source_selector_zero() {
     };
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(0)]))]);
+    manager.load_timers(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(0)]))]);
     manager.handle_signal(&make_signal(), &idle());
     assert_eq!(
         manager.active_timers().len(),
@@ -1425,12 +1426,12 @@ fn test_damage_taken_empty_source_selector_zero() {
     );
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_def(EntityFilter::Any)]);
+    manager.load_timers(vec![make_def(EntityFilter::Any)]);
     manager.handle_signal(&make_signal(), &idle());
     assert_eq!(manager.active_timers().len(), 1, "any should match empty source");
 
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(999)]))]);
+    manager.load_timers(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(999)]))]);
     manager.handle_signal(&make_signal(), &idle());
     assert_eq!(
         manager.active_timers().len(),
@@ -1447,7 +1448,7 @@ fn test_damage_taken_empty_source_selector_zero() {
         position: vec![],
     };
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![dealt]);
+    manager.load_timers(vec![dealt]);
     manager.handle_signal(&make_signal(), &idle());
     assert!(manager.active_timers().is_empty(), "damage_dealt keeps its filters");
     manager.set_local_player_id(12345);
@@ -1464,7 +1465,7 @@ fn started_timer_uses_preference_look() {
     def.audio.file = Some("a.mp3".into());
     let run = |prefs: super::TimerPreferences| {
         let mut manager = TimerManager::new();
-        manager.load_definitions(vec![def.clone()]);
+        manager.load_timers(vec![def.clone()]);
         manager.set_preferences(prefs);
         let signal = GameSignal::CombatStarted {
             timestamp: start,
@@ -1475,13 +1476,13 @@ fn started_timer_uses_preference_look() {
     };
 
     let own = run(super::TimerPreferences::new());
-    assert_eq!(own.color, [255, 0, 0, 255]);
-    assert_eq!(own.show_at_secs, 20.0);
-    assert!(!own.show_at_from_pref);
+    assert_eq!(own.look.color, [255, 0, 0, 255]);
+    assert_eq!(own.look.show_at_secs, 20.0);
+    assert!(!own.look.show_at_from_pref);
 
     let mut prefs = super::TimerPreferences::new();
     prefs.set(
-        super::TimerPreferences::key_for_definition(&def),
+        super::boss_timer_key("Area", "Boss", "enrage"),
         super::TimerPreference {
             color: Some([0, 0, 255, 255]),
             show_at_secs: Some(5.0),
@@ -1493,13 +1494,13 @@ fn started_timer_uses_preference_look() {
         },
     );
     let mine = run(prefs);
-    assert_eq!(mine.name, "Mine");
-    assert!(mine.alert_on_expire);
-    assert_eq!(mine.audio_offset, 4);
-    assert_eq!(mine.color, [0, 0, 255, 255]);
-    assert_eq!(mine.show_at_secs, 5.0);
-    assert!(mine.show_at_from_pref);
-    assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
+    assert_eq!(mine.look.name, "Mine");
+    assert!(mine.alerts_on_expire());
+    assert_eq!(mine.look.audio_offset, 4);
+    assert_eq!(mine.look.color, [0, 0, 255, 255]);
+    assert_eq!(mine.look.show_at_secs, 5.0);
+    assert!(mine.look.show_at_from_pref);
+    assert_eq!(mine.look.audio_file.as_deref(), Some("b.mp3"));
 }
 
 #[test]
@@ -1511,7 +1512,7 @@ fn boss_hp_above_starts_and_cancels() {
     let mut timer = make_timer("heal", "Heal Check", above(50.0), 30.0);
     timer.cancel_trigger = Some(above(80.0));
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
     let start = now();
     let enc = make_encounter(start, 1.0);
     let mut running_after = |old_hp_percent, new_hp_percent| {
@@ -1541,7 +1542,7 @@ fn a_target_set_cancel_checks_the_target() {
         target: EntityFilter::LocalPlayer,
     });
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
     manager.set_local_player_id(5);
     let start = now();
     let enc = make_encounter(start, 1.0);
@@ -1577,7 +1578,7 @@ fn a_branch_of_any_of_keeps_its_filters() {
         conditions: vec![hit(1, EntityFilter::LocalPlayer), hit(2, EntityFilter::Any)],
     };
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_timer("any", "Any", trigger, 30.0)]);
+    manager.load_timers(vec![make_timer("any", "Any", trigger, 30.0)]);
     manager.set_local_player_id(5);
     let mut started_by = |ability_id, target_id| {
         let signal = GameSignal::DamageTaken {
@@ -1613,7 +1614,7 @@ fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
         ],
     };
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![make_timer("late", "Late", trigger, 20.0)]);
+    manager.load_timers(vec![make_timer("late", "Late", trigger, 20.0)]);
     let start = now();
     let started = GameSignal::CombatStarted {
         timestamp: start + chrono::Duration::seconds(31),
@@ -1629,7 +1630,7 @@ fn combat_start_cancels_nothing() {
     let mut timer = make_timer("enrage", "Enrage", TimerTrigger::CombatStart, 300.0);
     timer.cancel_trigger = Some(TimerTrigger::CombatStart);
     let mut manager = TimerManager::new();
-    manager.load_definitions(vec![timer]);
+    manager.load_timers(vec![timer]);
     let start = now();
     let started = GameSignal::CombatStarted {
         timestamp: start,
@@ -1639,6 +1640,6 @@ fn combat_start_cancels_nothing() {
     assert!(manager.active_timers().iter().any(|t| !t.is_dropped()));
 }
 
-fn idle() -> crate::encounter::CombatEncounter {
-    crate::encounter::CombatEncounter::new(0)
+fn idle() -> CombatEncounter {
+    boss_fight(CombatEncounter::new(0))
 }

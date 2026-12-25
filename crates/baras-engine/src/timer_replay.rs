@@ -21,7 +21,7 @@ use crate::encounter::EncounterState;
 use crate::engine::{Engine, Step};
 use crate::log::{LogDate, LogError, LogParser, without_ending};
 use crate::signal::GameSignal;
-use crate::timers::{TimerKey, TimerManager, TimerPreferences};
+use crate::timers::{TimerKey, TimerManager, TimerMode, TimerPreferences};
 
 /// How far the replayed start of the fight may be from the one first parsed
 const START_SLACK_MS: i64 = 1000;
@@ -228,7 +228,7 @@ impl Recorder {
             if !listed || timer.is_dropped() {
                 continue;
             }
-            let key = TimerKey::new(&timer.definition_id, timer.instance_id);
+            let key = TimerKey::new(timer.id(), timer.instance_id);
             match self.open.get_mut(&key) {
                 Some(open) if open.started_at == timer.started_at => {
                     open.on_time_from = timer.window_start().min(timer.expires_at);
@@ -271,15 +271,15 @@ impl Recorder {
                         },
                     );
                     self.out.timers.push(ReplayTimer {
-                        id: timer.definition_id.clone(),
-                        name: timer.name.clone(),
+                        id: timer.id().to_string(),
+                        name: timer.look.name.clone(),
                         start: start.max(0.0),
                         end,
                         stop: end,
                         ended: ReplayTimerEnd::default(),
-                        show_at_secs: timer.show_at_secs,
-                        color: timer.color,
-                        icon_ability_id: timer.icon_ability_id,
+                        show_at_secs: timer.look.show_at_secs,
+                        color: timer.look.color,
+                        icon_ability_id: timer.look.icon_ability_id,
                         moves: Vec::new(),
                         upcoming: false,
                         window_secs: timer.window_secs(),
@@ -335,10 +335,7 @@ pub fn replay_timers(
 ) -> Result<ReplayTimers, LogError> {
     let log = crate::log::map(lines.path)?;
 
-    let mut manager = TimerManager::new()
-        .without_role_filtering()
-        .without_spoken_numbers()
-        .with_model_removals();
+    let mut manager = TimerManager::with_mode(TimerMode::Replay);
     manager.set_preferences(preferences);
     manager.set_display(display);
     manager.set_board_enabled(true);

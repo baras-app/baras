@@ -2,7 +2,7 @@ use hashbrown::HashMap;
 
 use crate::dsl::HpMarker;
 use crate::encounter::{CombatEncounter, mechanics};
-use crate::game_data::Discipline;
+use crate::game_data::{Discipline, Unknown, difficulty_allows};
 use crate::game_time::GameTime;
 use crate::intern::resolve;
 use crate::log::EntityType;
@@ -161,10 +161,9 @@ fn in_boss_health(enc: &CombatEncounter, npc: &NpcInfo) -> bool {
 /// To this difficulty, group size and state of the fight
 fn applies(enc: &CombatEncounter, marker: &HpMarker) -> bool {
     let difficulty = enc.ident.difficulty;
-    (marker.difficulties.is_empty()
-        || difficulty.is_none_or(|d| marker.difficulties.iter().any(|key| d.matches_config_key(key))))
+    difficulty_allows(&marker.difficulties, difficulty, Unknown::Allowed)
         && marker
             .group_size
             .is_none_or(|size| difficulty.is_none_or(|d| d.group_size() == size))
-        && mechanics::evaluate_conditions(enc, &marker.conditions)
+        && mechanics::evaluate_conditions(enc, &marker.conditions, &enc.mechanics.timer_remaining)
 }
