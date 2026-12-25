@@ -83,8 +83,7 @@ alert_text = "Pipe Smash"
 ## Check your file
 
 ```text
-baras-cli check the_dread_fortress_custom.toml
-baras-cli check the_dread_fortress_custom.toml --log combat_2026-01-01_20_00_00_000000.txt
+baras-cli check the_dread_fortress_custom.toml --definitions definitions
 ```
 
 Many mistakes don't stop a file from loading. A misspelled field is skipped, and a trigger in the wrong place never fires.
@@ -98,8 +97,18 @@ Many mistakes don't stop a file from loading. A misspelled field is skipped, and
   `value` of `timer_time_remaining` may be negative
 
 For a `_custom` file it also says what was merged, for example `merged into grobthok: +1 counter`, and warns when the boss
-id is unknown. With `--log` it shows how often each item fired in that log. That is the best test there is: a phase that
-fired 0 times is wrong, whatever the file looks like.
+id is unknown.
+
+`check` does not read a log, so it cannot say whether an item ever fires. Try your file on one:
+
+```text
+baras-cli parse <combat log> --out out --with fights,signals --definitions definitions --user-definitions <user folder>
+baras-cli live --replay <combat log> --speed 10 --definitions definitions --user-definitions <user folder>
+```
+
+`out/signals.ndjson` then has every phase and counter that changed, and `live` prints the timers and alerts
+([format.md](format.md) describes both). That is the best test there is: a phase that never comes is wrong, whatever the file
+looks like.
 
 `baras-cli schema encounter` and `baras-cli schema effect` print a JSON Schema, which many editors use for completion.
 
@@ -691,4 +700,4 @@ The file loads, no error is shown, and it doesn't work.
 14. **`alert_at_secs`, `audio.alert_text`, `on_apply_trigger_timer` and `on_expire_trigger_timer`.** Some old files have these
     fields. Nothing reads them.
 
-`baras-cli check` finds most of these. For the rest, run it with `--log` and look at what fired.
+`baras-cli check` finds most of these. For the rest, try the file on a log and look at what fired.

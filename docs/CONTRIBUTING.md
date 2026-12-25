@@ -81,17 +81,19 @@ The engine is separate from the app. There are three ways to build on it.
 **With a definition file.** New timers, phases, counters and effects need no code. [dsl.md](dsl.md) is the reference and
 starts with an example. Check your file with `baras-cli check`.
 
-**From any language: `baras-cli`.** It is in every release, together with the definitions:
+**From any language: `baras-cli`.** It is not in the BARAS releases yet, so build it here. It reads the definitions of this
+repository:
 
 ```text
-baras-cli parse <combat log> --out <folder>
-baras-cli live
+cargo build --release -p baras-cli
+target/release/baras-cli parse <combat log> --out <folder> --definitions definitions
+target/release/baras-cli live --definitions definitions
 ```
 
 - `parse` reads finished logs. It writes `summary.json` with every pull, and a Parquet file per pull with its events, which
   Python, DuckDB and most data tools can open.
-- `live` follows the game and prints one JSON message per line: the fight, timers, effects and sounds to play. With
-  `--serve <port>` a browser overlay can connect to it. `live --replay <combat log>` plays an old log as if it were live.
+- `live` follows the game and prints one JSON message per line: the fight and its result, timers, effects and sounds to play.
+  `live --replay <combat log>` plays an old log as if it were live.
 - Keep the game's original file name (`combat_2026-…txt`), because the date is read from it.
 - [format.md](format.md) describes the output.
 
