@@ -1,7 +1,6 @@
 mod combat_event;
 mod contents;
 pub(crate) mod date;
-mod dropped;
 mod error;
 mod event_kind;
 mod events;
@@ -12,6 +11,7 @@ mod live_clock;
 mod newest;
 mod parser;
 mod source;
+mod unread;
 
 use std::io;
 use std::path::PathBuf;
@@ -19,17 +19,17 @@ use std::path::PathBuf;
 pub use combat_event::*;
 pub use contents::{LogContents, LogOwner};
 pub use date::{LogDate, log_started_at};
-pub use dropped::DroppedLines;
 pub use error::LogError;
 pub use event_kind::event_kind;
 pub use events::Events;
 pub use folder::default_folder;
-pub use follower::{Follower, LogLine, Position, Read};
+pub use follower::{Follower, LogLine, LogPosition, Progress};
 pub use index::{LogEntry, LogIndex};
 pub use live_clock::LiveClock;
 pub use newest::{comes_right_after, game_log_started};
 pub use parser::{HiddenNames, HideNames, LogParser, line_time, player_ids};
 pub use source::{Lines, lines, without_ending};
+pub use unread::UnreadLines;
 
 pub(crate) use date::from_game_name;
 pub(crate) use newest::newest_log;

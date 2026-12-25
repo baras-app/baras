@@ -42,7 +42,7 @@ impl FightRecorder {
         }
     }
 
-    /// Right after the step, and for each of its `before` first. Returns the fight it ended.
+    /// Right after each step. Returns the fight it ended.
     pub fn record(&mut self, engine: &Engine, step: &Step) -> Option<FightRows> {
         // A recorded line that ended a fight is the first of the next
         let finished = step.closed.and_then(|closed| self.cut(engine, closed.fight_id));

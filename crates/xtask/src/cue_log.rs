@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use baras_engine::effects::NewTargetInfo;
+use baras_engine::EntityRef;
 use baras_engine::{Cue, CueKind, GameTime};
 
 #[derive(Default)]
@@ -13,10 +13,10 @@ pub struct CueLog {
 }
 
 impl CueLog {
-    pub fn add(&mut self, at: GameTime, cues: Vec<Cue>, targets: Vec<NewTargetInfo>) {
+    pub fn add(&mut self, at: GameTime, cues: Vec<Cue>, targets: Vec<EntityRef>) {
         let mut heard: Vec<String> = targets
             .iter()
-            .map(|target| format!("target {} {}", target.entity_id, target.name.as_str()))
+            .map(|target| format!("target {} {}", target.id, target.name.as_str()))
             .collect();
         let mut counting = HashSet::new();
         for cue in cues {

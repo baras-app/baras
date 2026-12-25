@@ -29,7 +29,7 @@ impl Definitions {
 
     pub fn encounters(&self) -> Result<Encounters, CliError> {
         let folder = self.folder.join("encounters");
-        let encounters = Encounters::folder(&folder)?;
+        let encounters = Encounters::from_folder(&folder)?;
         if encounters.is_empty() {
             return Err(CliError::EmptyDefinitions(folder));
         }
@@ -42,7 +42,7 @@ impl Definitions {
     }
 
     pub fn effects(&self) -> Result<Effects, DefinitionsError> {
-        let effects = Effects::folder(self.folder.join("effects"))?;
+        let effects = Effects::from_folder(self.folder.join("effects"))?;
         let effects = match self.user("effects") {
             Some(user) => effects.and_folder(user)?,
             None => effects,

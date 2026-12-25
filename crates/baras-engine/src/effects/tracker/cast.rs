@@ -101,8 +101,8 @@ impl EffectTracker {
 
             // Same raid-frame registration rule as a logged application
             if on_raid_frames && self.local_player_id == Some(source.id) {
-                self.new_targets.push(NewTargetInfo {
-                    entity_id: holder_id,
+                self.new_targets.push(EntityRef {
+                    id: holder_id,
                     name: holder_name,
                 });
             }

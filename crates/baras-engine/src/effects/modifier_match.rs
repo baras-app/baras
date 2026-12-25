@@ -61,7 +61,7 @@ fn hit_scale(
             let scale = if *per_amount > 0.0 { amount / per_amount } else { 1.0 };
             return (source.id == eid).then_some(scale);
         }
-        (Trigger::KillingBlow, S::EntityDeath { killer_id, .. }) => *killer_id == eid,
+        (Trigger::KillingBlow, S::EntityDeath { killer_id, .. }) => *killer_id == Some(eid),
         (
             Trigger::AbilityCast { abilities, .. },
             S::AbilityActivated {

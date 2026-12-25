@@ -106,7 +106,7 @@ impl From<AreaView<'_>> for WorkerAreaInfo {
         Self {
             area_name: area.name.to_string(),
             area_id: area.id,
-            difficulty_id: area.difficulty_id,
+            difficulty_id: area.difficulty_id.unwrap_or(0),
             difficulty_name: area.difficulty_name.to_string(),
             server: area.server.to_string(),
             entered_at_line: area.entered_at_line,

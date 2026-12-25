@@ -35,7 +35,7 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut Session, out: &m
         if !already_dead {
             out.push(Signal::EntityDeath {
                 entity: (&event.target).into(),
-                killer_id: event.source.id,
+                killer_id: Some(event.source.id).filter(|id| *id != 0),
                 timestamp: event.timestamp,
             });
         }
@@ -93,7 +93,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
 
                 out.push(Signal::EntityDeath {
                     entity: dead,
-                    killer_id: 0,
+                    killer_id: None,
                     timestamp: event.timestamp,
                 });
             }
@@ -120,7 +120,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut Session, out: &mut
 
                 out.push(Signal::EntityDeath {
                     entity: dead,
-                    killer_id: 0,
+                    killer_id: None,
                     timestamp: event.timestamp,
                 });
             }

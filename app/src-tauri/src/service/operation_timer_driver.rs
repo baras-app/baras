@@ -80,7 +80,7 @@ impl OperationTimerDriver {
                 prev,
                 new: kind,
                 area_id: *area_id,
-                difficulty_id: *difficulty_id,
+                difficulty_id: difficulty_id.unwrap_or(0),
                 name: area_display_name(engine.bosses(), *area_id, area_name),
             }),
             Signal::BossEncounterDetected { definition_id, .. } => {

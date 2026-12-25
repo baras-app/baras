@@ -5,6 +5,7 @@
 //! log timestamp. A defensive applied after the exit opens at the end and so
 //! adds no time.
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use baras_types::{DefenseCounts, DefensiveAbilityRow, DefensiveBucket, DefensiveReport, DefensiveUse};
@@ -40,7 +41,7 @@ impl FightQuery<'_> {
         player: &str,
         time_range: Option<&TimeRange>,
         duration_secs: f32,
-    ) -> Result<DefensiveReport, String> {
+    ) -> Result<DefensiveReport, QueryError> {
         let duration = duration_secs.max(0.001);
         let (start, end) = time_range.map_or((0.0, duration), |tr| (tr.start, tr.end.min(duration)));
         let name = sql_escape(player);
@@ -178,7 +179,7 @@ impl FightQuery<'_> {
 
     /// Log timestamp (ms) of the combat exit: grace events after it carry a
     /// combat time capped at the end, so only their timestamp tells them apart
-    async fn combat_exit_ms(&self, duration: f32) -> Result<Option<i64>, String> {
+    async fn combat_exit_ms(&self, duration: f32) -> Result<Option<i64>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT timestamp, CAST(combat_time_secs AS REAL) FROM events

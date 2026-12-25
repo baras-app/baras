@@ -2,20 +2,7 @@
 
 use super::*;
 use crate::game_time::GameTime;
-use crate::name::Name;
-
-/// The name is looked up only when asked for: some overlays never need it
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ViewEntity {
-    pub id: i64,
-    name: Name,
-}
-
-impl ViewEntity {
-    pub fn name(self) -> &'static str {
-        self.name.as_str()
-    }
-}
+use crate::signal::EntityRef;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EffectState {
@@ -32,11 +19,11 @@ pub struct EffectView<'a> {
     pub game_id: u64,
     pub name: &'a str,
     pub display_text: &'a str,
-    pub source: ViewEntity,
+    pub source: EntityRef,
     /// Whose frame or health bar the effect belongs on
-    pub holder: ViewEntity,
+    pub holder: EntityRef,
     /// Who it was cast on. Not always the holder: a cast shown on no per-target overlay is held by its caster
-    pub target: ViewEntity,
+    pub target: EntityRef,
     /// Cast by the local player
     pub is_mine: bool,
     pub color: [u8; 4],
@@ -67,11 +54,11 @@ pub struct EffectView<'a> {
 
 impl<'a> EffectView<'a> {
     fn new(effect: &'a ActiveEffect, def: &'a EffectDefinition, local_player_id: Option<i64>, now: GameTime) -> Self {
-        let source = ViewEntity {
+        let source = EntityRef {
             id: effect.source_entity_id,
             name: effect.source_name,
         };
-        let target = ViewEntity {
+        let target = EntityRef {
             id: effect.cast_target_id.unwrap_or(effect.target_entity_id),
             name: effect.target_name,
         };

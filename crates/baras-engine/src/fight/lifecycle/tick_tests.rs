@@ -107,7 +107,7 @@ fn a_timed_out_pull_drops_the_deaths_after_its_end() {
     enc.roster.deaths = vec![(7, 182.0, 0), (8, 210.0, 0)];
 
     assert!(ended(&tick_combat_state(&mut cache, t("20:04:00"))).is_some());
-    let pull = cache.encounters().next().unwrap();
+    let pull = cache.fights().next().unwrap();
     assert_eq!(pull.roster.deaths, vec![(7, 182.0, 0)]);
 }
 
@@ -128,7 +128,7 @@ fn medcenter_revive_on_a_hold_until_victory_boss_ends_the_pull_as_a_wipe() {
     assert!(tick_combat_state(&mut cache, t("20:10:04")).is_empty());
     let signals = tick_combat_state(&mut cache, t("20:10:05"));
     assert_eq!(ended(&signals), Some((t("20:10:00"), false)));
-    let pull = cache.encounters().next().unwrap();
+    let pull = cache.fights().next().unwrap();
     assert_eq!(pull.lifecycle.ended, Some(EndReason::ReviveTimeout));
 }
 

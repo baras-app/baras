@@ -43,7 +43,7 @@ pub(super) fn summarize(run: &Run, g: &[&PullRow], source: &RunSource, catalog: 
             .map(|(entered, left)| (ms_of(left) - ms_of(entered)) / 1000),
         timer: RunTimer {
             started: run.clock.started.iso(),
-            from_first_pull: run.clock.from_first_pull,
+            from_first_pull: run.clock.from_first_fight,
             elapsed_secs: run.clock.elapsed_secs,
             limit_secs: run.clock.limit_secs,
             achieved: run.clock.achieved,

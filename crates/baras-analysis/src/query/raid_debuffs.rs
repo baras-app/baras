@@ -4,6 +4,7 @@
 //! then clipped to the time the group was acting on that instance: a debuff
 //! left on a dead add, or one still open at the end, does not count past it.
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use baras_types::{RaidDebuff, RaidDebuffCell, RaidDebuffReport, RaidDebuffSource, RaidDebuffTarget, RaidDebuffWorth};
@@ -26,7 +27,7 @@ struct Row {
 }
 
 impl FightQuery<'_> {
-    pub async fn raid_debuffs(&self, time_range: Option<&TimeRange>) -> Result<RaidDebuffReport, String> {
+    pub async fn raid_debuffs(&self, time_range: Option<&TimeRange>) -> Result<RaidDebuffReport, QueryError> {
         let (start, end) = time_range.map_or((0.0, f32::MAX), |tr| (tr.start, tr.end));
         // enemy instance → (its row's label, the part of the range it was fought in)
         let mut present: HashMap<i64, (String, f32, f32)> = HashMap::new();

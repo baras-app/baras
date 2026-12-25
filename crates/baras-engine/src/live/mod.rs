@@ -3,7 +3,7 @@
 //! ```no_run
 //! use baras_engine::{Encounters, Live};
 //!
-//! let encounters = Encounters::folder("definitions/encounters")?;
+//! let encounters = Encounters::from_folder("definitions/encounters")?;
 //! let mut live = Live::follow("CombatLogs").with_encounters(encounters).start()?;
 //! loop {
 //!     live.update()?;
@@ -29,10 +29,10 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::cue::Cue;
-use crate::effects::NewTargetInfo;
 use crate::engine::{Checkpoint, Effects, Encounters, Engine, Settings, Step};
 use crate::fight::summary::FinishedFight;
 use crate::log::{Log, LogDate, LogError};
+use crate::signal::EntityRef;
 
 use follow::Follow;
 use replay::Replay;
@@ -213,7 +213,7 @@ impl Live {
     }
 
     /// Players the local player put an effect on since the last call, for raid frames
-    pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
+    pub fn take_new_targets(&mut self) -> Vec<EntityRef> {
         self.runner.engine.take_new_targets()
     }
 
@@ -233,8 +233,8 @@ impl Live {
     /// Lines so far of the log followed now that could not be read. More than a handful means the game changed its format
     pub fn unparsed_lines(&self) -> u64 {
         match &self.source {
-            Source::Follow(follow) => follow.dropped(),
-            Source::Replay(replay) => replay.dropped(),
+            Source::Follow(follow) => follow.unread_lines(),
+            Source::Replay(replay) => replay.unread_lines(),
         }
     }
 

@@ -47,7 +47,7 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mu
     out.push(Signal::AreaEntered {
         area_id: event.effect.id,
         area_name: event.effect.name.to_string(),
-        difficulty_id: event.effect.difficulty_id,
+        difficulty_id: Some(event.effect.difficulty_id).filter(|id| *id != 0),
         difficulty_name: event.effect.difficulty_name.to_string(),
         timestamp: event.timestamp,
     });

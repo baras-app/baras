@@ -51,7 +51,7 @@ impl Replay {
             area_id, difficulty_id, ..
         } = signal
         {
-            self.area.set_area(*area_id, *difficulty_id);
+            self.area.set_area(*area_id, difficulty_id.unwrap_or(0));
         }
         let kind = self.kind();
         self.timer.tick(now);
@@ -74,7 +74,7 @@ fn replay_clock(log: &Path) -> Option<u64> {
         .map(|(_, at)| at)?;
 
     let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id);
-    let mut engine = Engine::new().with_encounters(Encounters::loader(loader));
+    let mut engine = Engine::new().with_encounters(Encounters::from_loader(loader));
     let mut replay = Replay::default();
     let parser = LogParser::new(session_date);
     for (line, text) in String::from_utf8_lossy(&bytes).lines().enumerate() {

@@ -10,7 +10,7 @@ use crate::state::{MutexExt, SharedState};
 use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::game_data::instance_context;
-use baras_engine::log::{Follower, LogError, Position};
+use baras_engine::log::{Follower, LogError, LogPosition};
 use baras_engine::{CombatEvent, Effects, Engine, Settings};
 use baras_types::ProfileContext;
 use std::path::PathBuf;
@@ -162,7 +162,7 @@ impl CombatService {
             .with_encounters(self.encounters(live));
         // Old logs never show effect overlays
         if live {
-            engine = engine.with_effects(Effects::definitions(self.definitions.clone()));
+            engine = engine.with_effects(Effects::from_definitions(self.definitions.clone()));
         }
         let log = path.clone();
         let resume = tokio::task::spawn_blocking(move || area_resume_for(&log)).await;
@@ -213,7 +213,7 @@ impl CombatService {
         parsed: ParseWorkerOutput,
         live: bool,
         to_send: &mut Vec<Outgoing>,
-    ) -> Option<Position> {
+    ) -> Option<LogPosition> {
         info!(
             event_count = parsed.event_count,
             encounter_count = parsed.encounter_count,
@@ -249,7 +249,9 @@ impl CombatService {
     /// Resuming live mid-instance (app restart, reconnect): the clock picks up the run so far. Historical opens never
     /// drive it.
     fn backfill_operation_timer(&self, engine: &Engine) {
-        let instance = engine.area().map_or((0, 0), |area| (area.id, area.difficulty_id));
+        let instance = engine
+            .area()
+            .map_or((0, 0), |area| (area.id, area.difficulty_id.unwrap_or(0)));
         if let Some(at) = engine.run_started_at()
             && self
                 .shared
@@ -277,7 +279,7 @@ impl CombatService {
         // would keep the wrong profile until the next area transition. Gated on is_live_tailing; a file
         // without an area yet (disconnect log) waits for its AreaEntered.
         if let Some(area) = engine.area() {
-            let (instance, group_size) = instance_context(area.id, area.difficulty_id);
+            let (instance, group_size) = instance_context(area.id, area.difficulty_id.unwrap_or(0));
             let context = ProfileContext {
                 character: player.name.to_string(),
                 instance,
@@ -292,7 +294,7 @@ impl CombatService {
 }
 
 /// On a blocking thread: opening in the middle looks for the log's first line
-async fn open_log(path: PathBuf, from: Option<Position>) -> Result<Follower, LogError> {
+async fn open_log(path: PathBuf, from: Option<LogPosition>) -> Result<Follower, LogError> {
     let failed = path.clone();
     tokio::task::spawn_blocking(move || Follower::open(path, None, from))
         .await

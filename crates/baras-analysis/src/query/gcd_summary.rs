@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use baras_types::{ChannelOutcome, GcdSlot, GcdSummary, is_long_gap, quantile};
 
 use super::enemies::FROM_GROUP;
@@ -47,7 +48,7 @@ impl FightQuery<'_> {
         &self,
         source_name: &str,
         time_range: Option<&TimeRange>,
-    ) -> Result<RaidActivity, String> {
+    ) -> Result<RaidActivity, QueryError> {
         let escaped = sql_escape(source_name);
         let time_filter = time_range
             .map(|tr| format!(" AND {}", tr.sql_filter()))

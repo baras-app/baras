@@ -130,7 +130,7 @@ fn in_op(
     });
     cache.instances.visits = visits;
     for summary in pulls {
-        cache.encounter_history.add(summary);
+        cache.fight_history.add(summary);
     }
     cache.instances.timer_starts = starts;
     cache

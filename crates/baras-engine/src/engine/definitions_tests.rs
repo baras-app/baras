@@ -43,7 +43,7 @@ fn encounter_files_that_are_not_used_are_named() {
     write(user.path(), "broken.toml", "[area\n");
     write(user.path(), "homeless.toml", &format!("{TIMER}10.0\n"));
 
-    let encounters = Encounters::folder(bundled.path()).unwrap();
+    let encounters = Encounters::from_folder(bundled.path()).unwrap();
     assert!(encounters.problems().is_empty());
     let encounters = encounters.and_folder(user.path()).unwrap();
     let expected = [
@@ -68,7 +68,7 @@ fn the_hash_changes_with_every_file_that_makes_rules() {
         for (name, content) in files {
             write(bundled.path(), name, content);
         }
-        let encounters = Encounters::folder(bundled.path()).unwrap();
+        let encounters = Encounters::from_folder(bundled.path()).unwrap();
         let encounters = match own {
             Some(content) => {
                 write(user.path(), "one_custom.toml", content);
@@ -88,7 +88,7 @@ fn the_hash_changes_with_every_file_that_makes_rules() {
     assert_ne!(hash(&[rules[0], ("operations/one.model.json", "{ }")], None), same);
     assert_ne!(hash(&[("other/one.toml", "version = 1"), rules[1]], None), same);
     assert_ne!(hash(&rules, Some("version = 1")), same);
-    assert_eq!(Encounters::loader(|_| None).hash(), None);
+    assert_eq!(Encounters::from_loader(|_| None).hash(), None);
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn files_for_one_area_lie_on_top_of_each_other_whatever_their_names() {
         "op_custom.toml",
         &format!("{TIMER}15.0\n").replace("Mine", "Old Edit"),
     );
-    let encounters = Encounters::folder(bundled.path())
+    let encounters = Encounters::from_folder(bundled.path())
         .unwrap()
         .and_folder(user.path())
         .unwrap();
@@ -139,7 +139,7 @@ fn an_effects_file_changes_only_the_fields_it_names() {
     write(user.path(), "effects.toml", &own);
 
     let load = || {
-        Effects::folder(bundled.path())
+        Effects::from_folder(bundled.path())
             .unwrap()
             .and_folder(user.path())
             .unwrap()

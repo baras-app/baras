@@ -4,6 +4,7 @@
 //! Same-named targets (adds) share a row: their windows are merged, so the
 //! row reads "on at least one of them".
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, REMOVE_EFFECT};
@@ -25,7 +26,7 @@ impl FightQuery<'_> {
         source: &str,
         time_range: Option<&TimeRange>,
         duration_secs: f32,
-    ) -> Result<Vec<EffectUptimeCell>, String> {
+    ) -> Result<Vec<EffectUptimeCell>, QueryError> {
         let duration = duration_secs.max(0.001);
         let (start, end) = time_range.map_or((0.0, duration), |tr| (tr.start, tr.end));
         let span = (end - start).max(0.001);

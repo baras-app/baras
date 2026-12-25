@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 use super::clock::EngineClock;
 use super::{Engine, Opening};
 use crate::fight::summary::FinishedFight;
-use crate::log::Position;
+use crate::log::LogPosition;
 use crate::session::{Session, SessionState};
 
 /// An engine right after a pull ended, and the line it goes on from. The next pull is not in it: its timers, effects and
 /// challenges come from reading its lines.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Checkpoint {
-    pub position: Position,
+    pub position: LogPosition,
     /// When the log's first line was written, to tell logs apart
     pub log_started: Option<GameTime>,
     /// `starts_combat` of an `Opening::ThisLine`: the line at `position` has ended a pull already
@@ -24,7 +24,7 @@ pub struct Checkpoint {
 
 impl Checkpoint {
     /// How many pulls ended before it: the next one's encounter id and its file's number
-    pub fn pulls(&self) -> u32 {
+    pub fn fights(&self) -> u32 {
         self.session.fight_id() as u32
     }
 }
@@ -32,7 +32,7 @@ impl Checkpoint {
 impl Engine {
     /// Right after the step that closed a pull. `position` is that step's line for `Opening::ThisLine`, else the line
     /// after it.
-    pub fn checkpoint(&self, opening: Opening, position: Position, log_started: Option<GameTime>) -> Checkpoint {
+    pub fn checkpoint(&self, opening: Opening, position: LogPosition, log_started: Option<GameTime>) -> Checkpoint {
         Checkpoint {
             position,
             log_started,

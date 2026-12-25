@@ -4,6 +4,7 @@
 //! threat: the log books heal threat on the healed player, so per-enemy
 //! threat totals do not say who an enemy was on.
 
+use crate::query::QueryError;
 use std::collections::{HashMap, HashSet};
 
 use baras_types::{
@@ -105,7 +106,7 @@ fn rows(lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -
 }
 
 impl FightQuery<'_> {
-    pub async fn threat_report(&self) -> Result<ThreatReport, String> {
+    pub async fn threat_report(&self) -> Result<ThreatReport, QueryError> {
         let enemies = self.enemy_instances().await?;
         let labels: HashMap<i64, String> = enemies.iter().map(|e| (e.id, e.label.clone())).collect();
         let label = |id: i64, name: &str| labels.get(&id).cloned().unwrap_or_else(|| name.to_string());

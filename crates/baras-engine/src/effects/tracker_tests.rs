@@ -877,7 +877,7 @@ fn test_single_instance_activation_does_not_late_register() {
     );
     let targets = tracker.take_new_targets();
     assert!(
-        targets.iter().any(|t| t.entity_id == target_id),
+        targets.iter().any(|t| t.id == target_id),
         "Target should still be registered for raid frames"
     );
 }
@@ -982,7 +982,7 @@ fn test_single_instance_local_activation_registers_target_without_instance() {
     );
     let targets = tracker.take_new_targets();
     assert!(
-        targets.iter().any(|t| t.entity_id == target_id),
+        targets.iter().any(|t| t.id == target_id),
         "Target should be registered for raid frames"
     );
 }
@@ -1035,10 +1035,7 @@ fn test_non_raid_frame_effect_does_not_register_target() {
         &idle(),
     );
     assert!(
-        tracker
-            .take_new_targets()
-            .iter()
-            .any(|t| t.entity_id == local_player_id),
+        tracker.take_new_targets().iter().any(|t| t.id == local_player_id),
         "Raid-frame effects register their target"
     );
 }
@@ -1108,7 +1105,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
         &enc,
     );
     assert!(
-        tracker.take_new_targets().iter().any(|t| t.entity_id == target_id),
+        tracker.take_new_targets().iter().any(|t| t.id == target_id),
         "A friendly healer's cast registers its (still unclassified) target"
     );
 }
@@ -1130,7 +1127,7 @@ fn test_pvp_local_source_registers_unclassified_target() {
         &enc,
     );
     assert!(
-        tracker.take_new_targets().iter().any(|t| t.entity_id == target_id),
+        tracker.take_new_targets().iter().any(|t| t.id == target_id),
         "Local casts register their target without classification"
     );
 }
@@ -1474,7 +1471,7 @@ fn test_killing_blow_modifier_extends_effect() {
 
     let death = |killer_id: i64, t| Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
-        killer_id,
+        killer_id: Some(killer_id),
         timestamp: t,
     };
     tracker.handle_batch(&[death(99, ts + chrono::Duration::seconds(1))], &idle());
@@ -1519,7 +1516,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     // Killing blow 1s later is blocked by the ICD shared with the spend
     let death = Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
-        killer_id: player,
+        killer_id: Some(player),
         timestamp: ts + chrono::Duration::seconds(2),
     };
     tracker.handle_batch(&[death], &idle());
@@ -1530,7 +1527,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
 
     let death = Signal::EntityDeath {
         entity: Party::npc(501, 123).named("Add"),
-        killer_id: player,
+        killer_id: Some(player),
         timestamp: ts + chrono::Duration::seconds(7),
     };
     tracker.handle_batch(&[death], &idle());
@@ -1654,7 +1651,7 @@ fn area_entered_signal(area_id: i64, timestamp: GameTime) -> Signal {
     Signal::AreaEntered {
         area_id,
         area_name: String::new(),
-        difficulty_id: 0,
+        difficulty_id: None,
         difficulty_name: String::new(),
         timestamp,
     }
@@ -1867,8 +1864,8 @@ fn test_view_tells_the_holder_from_the_cast_target() {
     tracker.handle_signal(&cast, &idle());
 
     let view = tracker.views(ts).next().expect("the effect is shown");
-    assert_eq!((view.holder.id, view.holder.name()), (1, "Healer"));
-    assert_eq!((view.target.id, view.target.name()), (20, "Tank"));
+    assert_eq!((view.holder.id, view.holder.name), (1, Name::new("Healer")));
+    assert_eq!((view.target.id, view.target.name), (20, Name::new("Tank")));
 }
 
 fn idle() -> crate::fight::Fight {

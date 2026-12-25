@@ -88,7 +88,7 @@ mod tests {
         };
         Signal::EntityDeath {
             entity: (&player).into(),
-            killer_id: 0,
+            killer_id: None,
             timestamp: at(sec),
         }
     }

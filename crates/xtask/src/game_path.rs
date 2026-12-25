@@ -48,13 +48,13 @@ impl GamePath {
     ) -> Result<Self, Error> {
         let instant = Instant::now();
         let mut live = Live::file(log)
-            .with_encounters(Encounters::folder(definitions.join("encounters"))?)
-            .with_effects(Effects::folder(definitions.join("effects"))?);
+            .with_encounters(Encounters::from_folder(definitions.join("encounters"))?)
+            .with_effects(Effects::from_folder(definitions.join("effects"))?);
         let mut pulls = 0;
         if let Some(parsed) = parsed
             && let Some(checkpoint) = parsed.checkpoint
         {
-            pulls = checkpoint.pulls();
+            pulls = checkpoint.fights();
             live = live.resume_from(checkpoint, parsed.encounters);
         }
         let mut rows = Rows {

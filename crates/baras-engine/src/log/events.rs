@@ -4,7 +4,7 @@ use encoding_rs::WINDOWS_1252;
 
 use super::LogError;
 use super::source::Source;
-use crate::log::{CombatEvent, DroppedLines, LogParser};
+use crate::log::{CombatEvent, LogParser, UnreadLines};
 
 /// A log's events in order. Ends after a read error.
 pub struct Events {
@@ -15,7 +15,7 @@ pub struct Events {
     line_number: u64,
     dropped: u64,
     /// None when names are hidden: a warning shows the line
-    warnings: Option<DroppedLines>,
+    warnings: Option<UnreadLines>,
     ended: bool,
 }
 
@@ -27,13 +27,13 @@ impl Events {
             name: name.unwrap_or_default().into(),
             line_number: 0,
             dropped: 0,
-            warnings: (!names_hidden).then(DroppedLines::default),
+            warnings: (!names_hidden).then(UnreadLines::default),
             ended: false,
         }
     }
 
     /// Lines so far that could not be read
-    pub fn dropped(&self) -> u64 {
+    pub fn unread_lines(&self) -> u64 {
         self.dropped
     }
 }

@@ -1,11 +1,12 @@
 use super::*;
+use crate::query::QueryError;
 
 /// Max gap between combat start and first phase assignment that is treated as
 /// detection lag rather than a real unphased interval.
 const PHASE_LAG_SNAP_SECS: f32 = 5.0;
 
 impl FightQuery<'_> {
-    pub async fn encounter_timeline(&self) -> Result<EncounterTimeline, String> {
+    pub async fn timeline(&self) -> Result<EncounterTimeline, QueryError> {
         let duration_secs = scalar_f32(
             &self
                 .sql("SELECT COALESCE(MAX(combat_time_secs), 0) FROM events WHERE combat_time_secs IS NOT NULL")

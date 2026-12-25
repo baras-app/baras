@@ -75,7 +75,7 @@ impl LiveSession {
     // ─────────────────────────────────────────────────────────────────────────
 
     pub(super) fn resume(&mut self, checkpoint: Checkpoint, fights: Vec<FinishedFight>) {
-        self.pulls = Pulls::from_file(checkpoint.pulls());
+        self.pulls = Pulls::from_file(checkpoint.fights());
         self.engine.resume(checkpoint, fights);
     }
 

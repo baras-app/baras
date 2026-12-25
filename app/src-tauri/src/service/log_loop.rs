@@ -6,7 +6,7 @@ use super::raid_frames::register_targets;
 use super::{LiveSession, MetricsTrigger, ServiceCommand, SessionEvent};
 use crate::audio::AudioSender;
 use baras_analysis::storage::FightRows;
-use baras_engine::log::{Follower, LogLine, Read};
+use baras_engine::log::{Follower, LogLine, Progress};
 use baras_engine::{CombatEvent, Engine, Step};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -74,11 +74,11 @@ impl LogLoop {
                 break;
             }
             match self.follower.read(&mut lines, left) {
-                Ok(Read::Lines(n)) => {
+                Ok(Progress::Lines(n)) => {
                     count += n;
                     failed = 0;
                 }
-                Ok(Read::Idle | Read::Replaced) => break,
+                Ok(Progress::Idle | Progress::Replaced) => break,
                 // Lines left unread here are read as new ones, with their cues
                 Err(e) if failed < CATCH_UP_RETRIES => {
                     failed += 1;
@@ -165,12 +165,12 @@ impl LogLoop {
             let at = Instant::now();
             let (lines, read) = self.read(at);
             // The lines still to come are older than now
-            let all_read = !matches!(read, Read::Lines(_));
+            let all_read = !matches!(read, Progress::Lines(_));
             self.round(lines, all_read, at, &audio_tx, &writer_tx).await;
             match read {
-                Read::Lines(_) => tokio::task::yield_now().await,
-                Read::Idle => tokio::time::sleep(ROUND).await,
-                Read::Replaced => {
+                Progress::Lines(_) => tokio::task::yield_now().await,
+                Progress::Idle => tokio::time::sleep(ROUND).await,
+                Progress::Replaced => {
                     let path = self.follower.path().to_path_buf();
                     info!(path = %path.display(), "The log was replaced or shortened, opening it again");
                     self.outbox
@@ -181,11 +181,11 @@ impl LogLoop {
         }
     }
 
-    /// `Read::Lines` when there may be more. After an error the next one waits, while the bars go on.
-    fn read(&mut self, at: Instant) -> (Vec<LogLine>, Read) {
+    /// `Progress::Lines` when there may be more. After an error the next one waits, while the bars go on.
+    fn read(&mut self, at: Instant) -> (Vec<LogLine>, Progress) {
         let mut all = Vec::new();
         if self.read_again.is_some_and(|again| at < again) {
-            return (all, Read::Idle);
+            return (all, Progress::Idle);
         }
         let mut lines = Vec::new();
         for _ in 0..MAX_PIECES {
@@ -198,7 +198,7 @@ impl LogLoop {
                     self.failed_reads += 1;
                     let pause = ROUND * 2u32.pow(self.failed_reads.min(8));
                     self.read_again = Some(at + pause.min(MAX_READ_PAUSE));
-                    return (all, Read::Idle);
+                    return (all, Progress::Idle);
                 }
             };
             if self.failed_reads > 0 {
@@ -207,12 +207,12 @@ impl LogLoop {
                 self.read_again = None;
             }
             all.append(&mut lines);
-            if !matches!(read, Read::Lines(_)) {
+            if !matches!(read, Progress::Lines(_)) {
                 return (all, read);
             }
         }
         let count = all.len();
-        (all, Read::Lines(count))
+        (all, Progress::Lines(count))
     }
 
     async fn round(

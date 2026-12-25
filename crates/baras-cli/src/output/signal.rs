@@ -178,7 +178,7 @@ impl SignalConverter {
             } => SignalRecord::AreaEntered {
                 area_id: *area_id,
                 area_name: area_name.clone(),
-                difficulty_id: nonzero(*difficulty_id),
+                difficulty_id: *difficulty_id,
                 difficulty: Some(difficulty_name.clone()).filter(|name| !name.is_empty()),
             },
             Signal::InstanceReset { run_started, .. } => SignalRecord::InstanceReset {
@@ -268,7 +268,7 @@ impl SignalConverter {
                 name: entity.name.as_str().to_string(),
                 kind: entity.kind.into(),
                 npc_id: nonzero(entity.npc_id),
-                killer_id: nonzero(*killer_id),
+                killer_id: *killer_id,
             },
             Signal::EntityRevived { entity, .. } => SignalRecord::EntityRevived {
                 entity_id: entity.id,

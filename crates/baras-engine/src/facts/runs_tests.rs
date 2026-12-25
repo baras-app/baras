@@ -28,7 +28,7 @@ fn areas() -> AreaCatalog {
     [(AREA, area)].into_iter().collect()
 }
 
-fn pull(start: i64, boss: &'static str, success: bool, duration_secs: i64) -> RunFight<'static> {
+fn fight(start: i64, boss: &'static str, success: bool, duration_secs: i64) -> RunFight<'static> {
     RunFight {
         start: at(start),
         duration_secs,
@@ -60,23 +60,23 @@ fn visit_p(entered: i64, left: i64, prefix: i64) -> InstanceVisit {
     }
 }
 
-fn log<'a>(pulls: &[RunFight<'a>], visits: &'a [InstanceVisit]) -> RunLog<'a> {
+fn log<'a>(fights: &[RunFight<'a>], visits: &'a [InstanceVisit]) -> RunLog<'a> {
     RunLog {
         character: "Me",
-        pulls: pulls.to_vec(),
+        fights: fights.to_vec(),
         visits,
         run_starts: &[],
     }
 }
 
-fn runs_of(pulls: &[RunFight], visits: &[InstanceVisit]) -> Vec<Run> {
-    runs(&[log(pulls, visits)], &areas())
+fn runs_of(fights: &[RunFight], visits: &[InstanceVisit]) -> Vec<Run> {
+    runs(&[log(fights, visits)], &areas())
 }
 
 #[test]
 fn window_from_entry_to_final_kill() {
-    let pulls = [pull(600, "A", true, 100), pull(1500, "B", true, 200)];
-    let runs = runs_of(&pulls, &[visit(0, Some(4000))]);
+    let fights = [fight(600, "A", true, 100), fight(1500, "B", true, 200)];
+    let runs = runs_of(&fights, &[visit(0, Some(4000))]);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].in_instance, Some((at(0), at(1700))));
     assert_eq!((runs[0].cleared, runs[0].kills, runs[0].bosses_total), (true, 2, 2));
@@ -84,44 +84,44 @@ fn window_from_entry_to_final_kill() {
 
 #[test]
 fn second_run_in_visit_starts_at_previous_kill() {
-    // Trash and pulls out of order change nothing
+    // Trash and fights out of order change nothing
     let trash = RunFight {
         boss: None,
-        ..pull(300, "", true, 20)
+        ..fight(300, "", true, 20)
     };
-    let pulls = [
-        pull(2000, "A", false, 60),
+    let fights = [
+        fight(2000, "A", false, 60),
         trash,
-        pull(600, "A", true, 100),
-        pull(1500, "B", true, 200),
+        fight(600, "A", true, 100),
+        fight(1500, "B", true, 200),
     ];
-    let runs = runs_of(&pulls, &[visit(0, Some(4000))]);
+    let runs = runs_of(&fights, &[visit(0, Some(4000))]);
     assert_eq!(runs.len(), 2);
     assert_eq!(runs[0].in_instance, Some((at(0), at(1700))));
     assert_eq!(
-        runs[0].pulls,
-        [FightAt { log: 0, pull: 2 }, FightAt { log: 0, pull: 3 }]
+        runs[0].fights,
+        [FightAt { log: 0, fight: 2 }, FightAt { log: 0, fight: 3 }]
     );
     assert_eq!(runs[1].in_instance, Some((at(1700), at(4000))));
-    assert_eq!(runs[1].pulls, [FightAt { log: 0, pull: 0 }]);
+    assert_eq!(runs[1].fights, [FightAt { log: 0, fight: 0 }]);
     assert!(!runs[1].cleared);
 }
 
 #[test]
 fn uncleared_run_ends_at_visit_left() {
-    let pulls = [pull(100, "A", false, 60)];
-    let runs = runs_of(&pulls, &[visit(0, Some(3000))]);
+    let fights = [fight(100, "A", false, 60)];
+    let runs = runs_of(&fights, &[visit(0, Some(3000))]);
     assert_eq!(runs[0].in_instance, Some((at(0), at(3000))));
     // No exit logged and no final kill: no honest window
-    let runs = runs_of(&pulls, &[visit(0, None)]);
+    let runs = runs_of(&fights, &[visit(0, None)]);
     assert_eq!(runs[0].in_instance, None);
 }
 
 #[test]
 fn trash_visit_before_first_boss_joins_run() {
     // Trash, a trip to the fleet, then the bosses in the same instance
-    let pulls = [pull(600, "A", true, 100), pull(1500, "B", true, 200)];
-    let runs = runs_of(&pulls, &[visit_p(0, 400, 5), visit_p(500, 4000, 5)]);
+    let fights = [fight(600, "A", true, 100), fight(1500, "B", true, 200)];
+    let runs = runs_of(&fights, &[visit_p(0, 400, 5), visit_p(500, 4000, 5)]);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].in_instance, Some((at(0), at(1700))));
 }
@@ -132,7 +132,7 @@ fn relog_trash_visit_joins_open_run() {
     let first_visits = [visit_p(0, 800, 5)];
     let second_visits = [visit_p(900, 2000, 9)];
     let logs = [
-        log(&[pull(600, "A", true, 100)], &first_visits),
+        log(&[fight(600, "A", true, 100)], &first_visits),
         log(&[], &second_visits),
     ];
     let runs = runs(&logs, &areas());
@@ -144,9 +144,9 @@ fn relog_trash_visit_joins_open_run() {
 #[test]
 fn cleared_run_from_old_history_has_no_window() {
     // BARAS's history version 8: its visits carry no exit, and older ones have no visits
-    let pulls = [pull(600, "A", true, 100), pull(1500, "B", true, 200)];
-    assert_eq!(runs_of(&pulls, &[visit(0, None)])[0].in_instance, None);
-    let runs = runs_of(&pulls, &[]);
+    let fights = [fight(600, "A", true, 100), fight(1500, "B", true, 200)];
+    assert_eq!(runs_of(&fights, &[visit(0, None)])[0].in_instance, None);
+    let runs = runs_of(&fights, &[]);
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].in_instance, None);
 }

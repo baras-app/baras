@@ -1,5 +1,6 @@
 //! Enemy instances the group fought, shared by the Raid Debuffs and Aggro tabs.
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::effects::REMOVE_EFFECT;
@@ -20,7 +21,7 @@ pub(super) struct EnemyInstance {
 
 impl FightQuery<'_> {
     /// NPC classes the parse marked as bosses (see `storage::target_is_boss`)
-    pub(super) async fn boss_class_ids(&self) -> Result<std::collections::HashSet<i64>, String> {
+    pub(super) async fn boss_class_ids(&self) -> Result<std::collections::HashSet<i64>, QueryError> {
         let mut ids = std::collections::HashSet::new();
         for batch in &self
             .sql("SELECT DISTINCT target_npc_id FROM events WHERE target_is_boss")
@@ -33,7 +34,7 @@ impl FightQuery<'_> {
 
     /// Every enemy instance the group damaged, by first appearance. An
     /// instance logged under several names or classes stays one instance.
-    pub(super) async fn enemy_instances(&self) -> Result<Vec<EnemyInstance>, String> {
+    pub(super) async fn enemy_instances(&self) -> Result<Vec<EnemyInstance>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT target_id, target_name, bool_or(target_is_boss),

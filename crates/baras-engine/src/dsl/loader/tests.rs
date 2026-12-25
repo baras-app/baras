@@ -246,7 +246,7 @@ fn bundled_definitions_parse() {
 
     let mut errors: Vec<String> = encounters
         .iter()
-        .filter_map(|path| load_bosses_from_file(path).err())
+        .filter_map(|path| load_bosses_from_file(path).err().map(|e| e.to_string()))
         .collect();
     errors.extend(effects.iter().filter_map(|path| {
         let content = fs::read_to_string(path).expect("read effects file");

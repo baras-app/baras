@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -116,7 +117,7 @@ impl FightQuery<'_> {
         event_filters: Option<&CombatLogFilters>,
         sort_column: CombatLogSortColumn,
         sort_direction: SortDirection,
-    ) -> Result<Vec<CombatLogRow>, String> {
+    ) -> Result<Vec<CombatLogRow>, QueryError> {
         let where_clause = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
         let order_col = sort_column.sql_column();
         let order_dir = sort_direction.sql();
@@ -262,7 +263,7 @@ impl FightQuery<'_> {
         search_filter: Option<&str>,
         time_range: Option<&TimeRange>,
         event_filters: Option<&CombatLogFilters>,
-    ) -> Result<u64, String> {
+    ) -> Result<u64, QueryError> {
         let where_clause = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
 
         let batches = self
@@ -278,16 +279,16 @@ impl FightQuery<'_> {
         Ok(count)
     }
 
-    pub async fn query_source_names(&self) -> Result<GroupedEntityNames, String> {
+    pub async fn query_source_names(&self) -> Result<GroupedEntityNames, QueryError> {
         self.query_entity_names("source").await
     }
 
-    pub async fn query_target_names(&self) -> Result<GroupedEntityNames, String> {
+    pub async fn query_target_names(&self) -> Result<GroupedEntityNames, QueryError> {
         self.query_entity_names("target").await
     }
 
     /// Plus per-spawn rows for NPC names with several instance ids (the dropdown offers "this spawn").
-    async fn query_entity_names(&self, prefix: &str) -> Result<GroupedEntityNames, String> {
+    async fn query_entity_names(&self, prefix: &str) -> Result<GroupedEntityNames, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT {prefix}_name, {prefix}_entity_type, {prefix}_id, MIN(combat_time_secs) as first_hit \
@@ -353,7 +354,7 @@ impl FightQuery<'_> {
         event_filters: Option<&CombatLogFilters>,
         sort_column: CombatLogSortColumn,
         sort_direction: SortDirection,
-    ) -> Result<Vec<CombatLogFindMatch>, String> {
+    ) -> Result<Vec<CombatLogFindMatch>, QueryError> {
         if find_text.is_empty() {
             return Ok(vec![]);
         }

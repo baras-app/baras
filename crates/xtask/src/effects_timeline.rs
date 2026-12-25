@@ -71,10 +71,10 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
     let parser = LogParser::new(session_date);
 
     // This scope drops the timers' cues: only those of effects are left
-    let encounters = Encounters::folder(root.join("encounters"))?.scope(TimerScope::ForPhases);
+    let encounters = Encounters::from_folder(root.join("encounters"))?.with_scope(TimerScope::ForPhases);
     let mut engine = Engine::new()
         .with_encounters(encounters)
-        .with_effects(Effects::definitions(defs.clone()));
+        .with_effects(Effects::from_definitions(defs.clone()));
 
     let mut w = BufWriter::new(File::create(out)?);
     let mut prev: BTreeMap<Key, Snap> = BTreeMap::new();
@@ -131,7 +131,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         countdowns_prev = countdowns;
 
         for target in engine.take_new_targets() {
-            lines_out.push(format!("REGISTER {} {}", target.name.as_str(), target.entity_id));
+            lines_out.push(format!("REGISTER {} {}", target.name.as_str(), target.id));
         }
 
         // ─── Effect state diff ──────────────────────────────────────────────

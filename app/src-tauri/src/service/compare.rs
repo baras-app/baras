@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_analysis::query::{QueryContext, QueryContextGuard, RecapFight};
+use baras_analysis::query::{QueryContext, QueryContextGuard, QueryError, RecapFight};
 use baras_analysis::storage::{FightFile, FightRows, fight_filename};
 use baras_core::history::{DUMMY_GROUP, start_ms};
 use baras_engine::fight::summary::{ChallengePlayerSummary, FinishedFight};
@@ -397,23 +397,19 @@ impl ServiceHandle {
     }
 
     pub async fn compare_pulls(&self, a: CompareSide, b: CompareSide, cut: CompareCut) -> Result<CompareData, String> {
-        let load = |label: &'static str| {
-            move |e: String| {
-                warn!(error = %e, side = label, "Compare failed to load a pull");
-                format!("Failed to load pull {label}: {e}")
-            }
-        };
-        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
-        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
-        let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
-        let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
-        let ta = ga.query().encounter_timeline().await.map_err(load("A"))?;
-        let tb = gb.query().encounter_timeline().await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("pull A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("pull B"))?;
+        let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("pull A"))?;
+        let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("pull B"))?;
+        let ta = ga.query().timeline().await.map_err(load("pull A"))?;
+        let tb = gb.query().timeline().await.map_err(load("pull B"))?;
         let (wa, wb) = compare_windows(&cut, &ta, &tb);
-        let (da, db) = tokio::join!(side_data(&ga, ta, wa), side_data(&gb, tb, wb));
+        let fa = fight_of(&ga).map_err(load("pull A"))?;
+        let fb = fight_of(&gb).map_err(load("pull B"))?;
+        let (da, db) = tokio::join!(side_data(&ga, fa, ta, wa), side_data(&gb, fb, tb, wb));
         Ok(CompareData {
-            a: da.map_err(load("A"))?,
-            b: db.map_err(load("B"))?,
+            a: da.map_err(load("pull A"))?,
+            b: db.map_err(load("pull B"))?,
         })
     }
 }
@@ -427,46 +423,45 @@ impl ServiceHandle {
         player_a: String,
         player_b: String,
     ) -> Result<ComparePlayers, String> {
-        let load = |label: &'static str| {
-            move |e: String| {
-                warn!(error = %e, side = label, "Compare failed to load a player");
-                format!("Failed to load player {label}: {e}")
-            }
-        };
-        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
-        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
-        let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
-        let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
-        let ta = ga.query().encounter_timeline().await.map_err(load("A"))?;
-        let tb = gb.query().encounter_timeline().await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("player A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("player B"))?;
+        let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("player A"))?;
+        let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("player B"))?;
+        let ta = ga.query().timeline().await.map_err(load("player A"))?;
+        let tb = gb.query().timeline().await.map_err(load("player B"))?;
         let (wa, wb) = compare_windows(&cut, &ta, &tb);
         let (da, db) = tokio::join!(player_data(&ga, wa, &player_a), player_data(&gb, wb, &player_b));
         Ok(ComparePlayers {
-            a: da.map_err(load("A"))?,
-            b: db.map_err(load("B"))?,
+            a: da.map_err(load("player A"))?,
+            b: db.map_err(load("player B"))?,
         })
     }
 }
 
 impl ServiceHandle {
     pub async fn compare_replay(&self, a: CompareSide, b: CompareSide) -> Result<CompareReplay, String> {
-        let load = |label: &'static str| {
-            move |e: String| {
-                warn!(error = %e, side = label, "Compare failed to load a replay");
-                format!("Failed to load the replay of pull {label}: {e}")
-            }
-        };
-        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
-        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("the replay of pull A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("the replay of pull B"))?;
         let (mut ra, mut rb, boss) = {
-            let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
-            let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
+            let ga = la
+                .ctx
+                .register_parquet(&la.parquet)
+                .await
+                .map_err(load("the replay of pull A"))?;
+            let gb = lb
+                .ctx
+                .register_parquet(&lb.parquet)
+                .await
+                .map_err(load("the replay of pull B"))?;
             let (qa, qb) = (ga.query(), gb.query());
             let (ra, rb) = tokio::join!(qa.replay(), qb.replay());
-            let (mut ra, mut rb) = (ra.map_err(load("A"))?, rb.map_err(load("B"))?);
-            let fight = fight_of(&ga).map_err(load("A"))?;
+            let (mut ra, mut rb) = (
+                ra.map_err(load("the replay of pull A"))?,
+                rb.map_err(load("the replay of pull B"))?,
+            );
+            let fight = fight_of(&ga).map_err(load("the replay of pull A"))?;
             apply_replay_icons(&mut ra, fight);
-            apply_replay_icons(&mut rb, fight_of(&gb).map_err(load("B"))?);
+            apply_replay_icons(&mut rb, fight_of(&gb).map_err(load("the replay of pull B"))?);
             let boss = fight.boss_name.clone().map(|name| (fight.area_id, name));
             (ra, rb, boss)
         };
@@ -494,6 +489,13 @@ impl ServiceHandle {
     }
 }
 
+fn load<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -> String {
+    move |e| {
+        warn!(error = %e, what, "Compare failed to load a side");
+        format!("Failed to load {what}: {e}")
+    }
+}
+
 fn fight_of<'a>(guard: &'a QueryContextGuard<'_>) -> Result<&'a FinishedFight, String> {
     guard.fight().ok_or_else(|| "The pull has no summary".to_string())
 }
@@ -502,10 +504,10 @@ async fn running_lines(
     q: &baras_analysis::query::FightQuery<'_>,
     w: &TimeRange,
     player: Option<&str>,
-) -> Result<CompareLines, String> {
+) -> Result<CompareLines, QueryError> {
     let line = async |metric| {
         let group = q.group_over_time(BUCKET_MS, metric, Some(w), player).await?;
-        Ok::<_, String>(raid_running(&group, w))
+        Ok::<_, QueryError>(raid_running(&group, w))
     };
     Ok(CompareLines {
         damage: line(GroupMetric::Damage).await?,
@@ -521,7 +523,7 @@ async fn player_data(
     guard: &QueryContextGuard<'_>,
     window: Option<TimeRange>,
     name: &str,
-) -> Result<ComparePlayerSide, String> {
+) -> Result<ComparePlayerSide, QueryError> {
     let Some(w) = window else {
         return Ok(ComparePlayerSide::default());
     };
@@ -568,11 +570,11 @@ fn in_pull(mut deaths: Vec<PlayerDeath>, duration_secs: f32) -> Vec<PlayerDeath>
 
 async fn side_data(
     guard: &QueryContextGuard<'_>,
+    summary: &FinishedFight,
     timeline: EncounterTimeline,
     window: Option<TimeRange>,
-) -> Result<CompareSideData, String> {
+) -> Result<CompareSideData, QueryError> {
     let q = guard.query();
-    let summary = fight_of(guard)?;
     // The whole pull's deaths: the strips draw the whole pull, dimmed outside the window
     let mut deaths = in_pull(q.query_player_deaths(false).await?, timeline.duration_secs);
     let Some(w) = window else {

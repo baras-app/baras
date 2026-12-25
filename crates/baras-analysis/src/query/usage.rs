@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -8,7 +9,7 @@ impl FightQuery<'_> {
         &self,
         source_name: &str,
         time_range: Option<&TimeRange>,
-    ) -> Result<Vec<AbilityUsageRow>, String> {
+    ) -> Result<Vec<AbilityUsageRow>, QueryError> {
         let mut conditions = vec![
             format!("effect_id = {}", effect_id::ABILITYACTIVATE),
             format!("source_name = '{}'", sql_escape(source_name)),

@@ -178,7 +178,7 @@ fn activate_boss(
         boss_name,
         entity_id,
         npc_id,
-        boss_npc_class_ids: npc_ids,
+        boss_npc_ids: npc_ids,
         timestamp: event.timestamp,
     });
 

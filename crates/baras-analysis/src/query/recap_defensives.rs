@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -9,7 +10,7 @@ impl FightQuery<'_> {
         &self,
         player_name: &str,
         death_time: f32,
-    ) -> Result<Vec<DeathRecapDefensive>, String> {
+    ) -> Result<Vec<DeathRecapDefensive>, QueryError> {
         let sql = format!(
             "SELECT ability_id, ability_name, CAST(COALESCE(combat_time_secs, 0.0) AS REAL)
              FROM events

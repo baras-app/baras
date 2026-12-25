@@ -1,4 +1,5 @@
 use super::*;
+use crate::query::QueryError;
 
 impl FightQuery<'_> {
     /// Outgoing values where the entity is the source (DPS without self-damage), incoming where it is the target.
@@ -7,7 +8,7 @@ impl FightQuery<'_> {
         bucket_ms: i64,
         entity: Option<&str>,
         time_range: Option<&TimeRange>,
-    ) -> Result<EntityTimeSeries, String> {
+    ) -> Result<EntityTimeSeries, QueryError> {
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
         let tr_filter = in_combat_filter(time_range);
         let (src, tgt, entity_filter) = match entity {
@@ -69,7 +70,7 @@ impl FightQuery<'_> {
         bucket_ms: i64,
         entity_name: Option<&str>,
         time_range: Option<&TimeRange>,
-    ) -> Result<Vec<HpPoint>, String> {
+    ) -> Result<Vec<HpPoint>, QueryError> {
         use datafusion::arrow::array::{Float64Array, Int32Array, Int64Array};
 
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
@@ -185,7 +186,7 @@ impl FightQuery<'_> {
         metric: GroupMetric,
         time_range: Option<&TimeRange>,
         name: Option<&str>,
-    ) -> Result<GroupTimeSeries, String> {
+    ) -> Result<GroupTimeSeries, QueryError> {
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
         let tr_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -297,7 +298,7 @@ impl FightQuery<'_> {
         &self,
         bucket_secs: f64,
         tr_filter: &str,
-    ) -> Result<Vec<(String, i64, f64)>, String> {
+    ) -> Result<Vec<(String, i64, f64)>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT source_name,

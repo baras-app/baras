@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use baras_types::{AbilityInterval, GcdAnalysis, GcdPress, quantile};
@@ -21,7 +22,11 @@ fn combat_filter(range: Option<&TimeRange>) -> String {
 
 impl FightQuery<'_> {
     /// `(crit rate, crit damage share)` of a player's damage, each 0-100.
-    pub async fn query_crit_shares(&self, source_name: &str, range: Option<&TimeRange>) -> Result<(f32, f32), String> {
+    pub async fn query_crit_shares(
+        &self,
+        source_name: &str,
+        range: Option<&TimeRange>,
+    ) -> Result<(f32, f32), QueryError> {
         let sql = format!(
             "SELECT COUNT(*), SUM(CASE WHEN is_crit THEN 1 ELSE 0 END), \
                     SUM(damage), SUM(CASE WHEN is_crit THEN damage ELSE 0 END) \
@@ -51,7 +56,7 @@ impl FightQuery<'_> {
         &self,
         source_name: &str,
         range: Option<&TimeRange>,
-    ) -> Result<GcdAnalysis, String> {
+    ) -> Result<GcdAnalysis, QueryError> {
         let filter = combat_filter(range);
         let mut presses = self.player_presses(source_name, &filter, false).await?;
         let woven = player_off_gcd(&presses.iter().map(|p| (p.0, p.1)).collect::<Vec<_>>());

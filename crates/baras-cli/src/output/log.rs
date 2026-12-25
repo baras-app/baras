@@ -50,7 +50,7 @@ impl From<&AreaView<'_>> for LogArea {
         Self {
             id: area.id,
             name: area.name.to_string(),
-            difficulty_id: Some(area.difficulty_id).filter(|id| *id != 0),
+            difficulty_id: area.difficulty_id,
             difficulty: named(area.difficulty_name),
             server: named(area.server),
         }

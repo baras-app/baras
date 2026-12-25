@@ -6,11 +6,11 @@ const MAX_LINE_CHARS: usize = 200;
 
 /// Counts rejected lines so a format change shows up in the app log instead of vanishing silently.
 #[derive(Debug, Default)]
-pub struct DroppedLines {
+pub struct UnreadLines {
     count: u64,
 }
 
-impl DroppedLines {
+impl UnreadLines {
     pub fn record(&mut self, path: &Path, line_number: u64, line: &str) {
         let line = line.trim_end();
         if line.is_empty() {

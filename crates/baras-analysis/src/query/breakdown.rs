@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -30,7 +31,7 @@ impl FightQuery<'_> {
         entity_types: Option<&[&str]>,
         breakdown_mode: Option<&BreakdownMode>,
         duration_secs: Option<f32>,
-    ) -> Result<Vec<AbilityBreakdown>, String> {
+    ) -> Result<Vec<AbilityBreakdown>, QueryError> {
         let mut mode = breakdown_mode.copied().unwrap_or(BreakdownMode::ability_only());
         if mode.by_entity {
             mode.by_ability = true;
@@ -350,7 +351,7 @@ impl FightQuery<'_> {
         duration: f64,
         is_incoming: bool,
         mode: BreakdownMode,
-    ) -> Result<Vec<AbilityBreakdown>, String> {
+    ) -> Result<Vec<AbilityBreakdown>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
@@ -478,7 +479,7 @@ impl FightQuery<'_> {
         entity_col: &str,
         time_range: Option<&TimeRange>,
         is_healing: bool,
-    ) -> Result<HashMap<(i64, String, i64), i64>, String> {
+    ) -> Result<HashMap<(i64, String, i64), i64>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
@@ -574,7 +575,7 @@ impl FightQuery<'_> {
         &self,
         tab: DataTab,
         time_range: Option<&TimeRange>,
-    ) -> Result<Vec<EntityBreakdown>, String> {
+    ) -> Result<Vec<EntityBreakdown>, QueryError> {
         if tab == DataTab::Charts {
             return self.actor_roster(time_range).await;
         }
@@ -691,7 +692,7 @@ impl FightQuery<'_> {
         self.collect_entity_rows(&query).await
     }
 
-    async fn actor_roster(&self, time_range: Option<&TimeRange>) -> Result<Vec<EntityBreakdown>, String> {
+    async fn actor_roster(&self, time_range: Option<&TimeRange>) -> Result<Vec<EntityBreakdown>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
@@ -714,7 +715,7 @@ impl FightQuery<'_> {
         self.collect_entity_rows(&query).await
     }
 
-    async fn collect_entity_rows(&self, query: &str) -> Result<Vec<EntityBreakdown>, String> {
+    async fn collect_entity_rows(&self, query: &str) -> Result<Vec<EntityBreakdown>, QueryError> {
         let batches = self.sql(query).await?;
 
         let mut results = Vec::new();
@@ -748,7 +749,7 @@ impl FightQuery<'_> {
         target_types: &[&str],
         time_range: Option<&TimeRange>,
         entity_types: Option<&[&str]>,
-    ) -> Result<DamageTakenSummary, String> {
+    ) -> Result<DamageTakenSummary, QueryError> {
         let target_filter = match (target_id, target_name) {
             (Some(id), _) => format!("target_id = {id}"),
             (None, Some(name)) => format!("target_name = '{}'", sql_escape(name)),

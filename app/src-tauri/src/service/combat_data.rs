@@ -89,7 +89,10 @@ fn live_data(
         class_discipline,
         encounter_name: Some(fight.name()),
         // The localized name is the fallback for unknown ids (blank in open world)
-        difficulty: short_difficulty(area.difficulty_id, player_area.map_or("", |area| area.difficulty_name)),
+        difficulty: short_difficulty(
+            area.difficulty_id.unwrap_or(0),
+            player_area.map_or("", |area| area.difficulty_name),
+        ),
         current_phase: fight.phase_name().map(str::to_string),
         phase_time_secs: fight.phase_secs(),
         incoming_damage: fight.incoming_damage(),
@@ -169,7 +172,7 @@ fn summary_data(
         class_discipline,
         encounter_name: Some(summary.name.clone()),
         difficulty: short_difficulty(
-            engine.area().map_or(0, |area| area.difficulty_id),
+            engine.area().and_then(|area| area.difficulty_id).unwrap_or(0),
             summary.difficulty_name.as_deref().unwrap_or_default(),
         ),
         challenges,

@@ -41,8 +41,14 @@ impl ServiceHandle {
         {
             let ctx = self.register_encounter(Some(fight_id)).await?;
             let query = ctx.query();
-            (parse.crit_pct, parse.crit_damage_pct) = query.query_crit_shares(&source_name, range.as_ref()).await?;
-            parse.gcd = query.query_gcd_analysis(&source_name, range.as_ref()).await?;
+            (parse.crit_pct, parse.crit_damage_pct) = query
+                .query_crit_shares(&source_name, range.as_ref())
+                .await
+                .map_err(|e| e.to_string())?;
+            parse.gcd = query
+                .query_gcd_analysis(&source_name, range.as_ref())
+                .await
+                .map_err(|e| e.to_string())?;
         }
 
         if let Some(tr) = range {

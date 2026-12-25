@@ -3,6 +3,7 @@
 
 use super::off_gcd::player_off_gcd;
 use super::*;
+use crate::query::QueryError;
 use baras_engine::game_data::{effect_id, is_long_cooldown, is_off_gcd};
 
 /// A boss ability whose casts are usually closer than this is left off the timeline
@@ -28,7 +29,7 @@ fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
 }
 
 impl FightQuery<'_> {
-    pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, String> {
+    pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, QueryError> {
         let mut out: Vec<CastMark> = self
             .player_presses(name, &window.sql_filter(), false)
             .await?
@@ -49,7 +50,7 @@ impl FightQuery<'_> {
 
     /// A cooldown is an off-GCD press or one with a 30s+ cooldown (adrenals included); boss abilities cast
     /// every few seconds are left out as noise.
-    pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), String> {
+    pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), QueryError> {
         let sql = format!(
             "SELECT combat_time_secs, source_name, source_entity_type, source_npc_id, \
                     ability_id, ability_name \

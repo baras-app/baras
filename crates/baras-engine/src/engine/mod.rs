@@ -23,7 +23,7 @@ use crate::game_time::GameTime;
 
 use crate::cue::Cue;
 use crate::effects::tracker::EffectView;
-use crate::effects::{DisplayTarget, EffectTracker, NewTargetInfo};
+use crate::effects::{DisplayTarget, EffectTracker};
 use crate::fight::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::fight::mechanics::{react_to_time, react_to_timer_events};
 use crate::fight::roster::PlayerInfo;
@@ -32,6 +32,7 @@ use crate::fight::{Fight, FightState};
 use crate::game_data::effect_type_id;
 use crate::log::CombatEvent;
 use crate::session::{Session, read_line};
+use crate::signal::EntityRef;
 use crate::signal::Signal;
 use crate::timers::{TimerBar, TimerManager};
 
@@ -193,7 +194,7 @@ impl Engine {
     }
 
     /// Players the local player put an effect on, for raid frames
-    pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
+    pub fn take_new_targets(&mut self) -> Vec<EntityRef> {
         self.effects
             .as_mut()
             .map(EffectTracker::take_new_targets)
@@ -506,7 +507,7 @@ impl Engine {
 
     /// The finished ones, in order
     pub fn fights(&self) -> &[FinishedFight] {
-        self.cache.encounter_history.summaries()
+        self.cache.fight_history.summaries()
     }
 
     /// `None` for one that is still going, or that was no real fight

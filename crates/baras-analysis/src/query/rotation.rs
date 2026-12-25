@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::{HashMap, HashSet};
 
 use super::channels::{channel_ids, classify_channels};
@@ -23,7 +24,7 @@ impl FightQuery<'_> {
         name: &str,
         time_filter: &str,
         pre_combat: bool,
-    ) -> Result<Vec<(f32, i64, String)>, String> {
+    ) -> Result<Vec<(f32, i64, String)>, QueryError> {
         let (cte, from) = if pre_combat { (LOG_CTE, "log") } else { ("", "events") };
         let sql = format!(
             "{cte} SELECT combat_time_secs, ability_id, ability_name \
@@ -50,7 +51,7 @@ impl FightQuery<'_> {
         &self,
         source_name: &str,
         time_range: Option<&TimeRange>,
-    ) -> Result<Vec<(i64, String)>, String> {
+    ) -> Result<Vec<(i64, String)>, QueryError> {
         let sql = format!(
             "{LOG_CTE} SELECT DISTINCT ability_id, ability_name \
              FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
@@ -77,7 +78,7 @@ impl FightQuery<'_> {
         source_name: &str,
         anchor_ability_id: i64,
         time_range: Option<&TimeRange>,
-    ) -> Result<RotationAnalysis, String> {
+    ) -> Result<RotationAnalysis, QueryError> {
         let abilities = self.query_player_abilities(source_name, time_range).await?;
 
         let escaped = sql_escape(source_name);

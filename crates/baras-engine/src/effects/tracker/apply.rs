@@ -72,8 +72,8 @@ impl EffectTracker {
                     && target.kind == EntityKind::Player
                     && Self::can_register_target(local_player_id, source.id, target.id, encounter)
                 {
-                    self.new_targets.push(NewTargetInfo {
-                        entity_id: target.id,
+                    self.new_targets.push(EntityRef {
+                        id: target.id,
                         name: target.name,
                     });
                 }
@@ -147,8 +147,8 @@ impl EffectTracker {
         // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
         // zone-in) must not claim a slot. Players only.
         if should_register && is_from_local && target.kind == EntityKind::Player {
-            self.new_targets.push(NewTargetInfo {
-                entity_id: target.id,
+            self.new_targets.push(EntityRef {
+                id: target.id,
                 name: target.name,
             });
         }

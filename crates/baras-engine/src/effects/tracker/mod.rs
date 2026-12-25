@@ -1,3 +1,4 @@
+use crate::signal::EntityRef;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -33,7 +34,7 @@ mod tick;
 mod view;
 
 use pending::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
-pub use view::{EffectState, EffectView, ViewEntity};
+pub use view::{EffectState, EffectView};
 
 /// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
 /// timer is a heuristic and the in-game buff may outlast it. `EffectRemoved` removes immediately.
@@ -41,12 +42,6 @@ const TIMER_EXPIRY_GRACE_MS: i64 = 8000;
 
 /// A log untouched for this long when opened is a session that is over
 const SESSION_TIMEOUT: chrono::Duration = chrono::Duration::minutes(20);
-
-#[derive(Debug, Clone)]
-pub struct NewTargetInfo {
-    pub entity_id: i64,
-    pub name: Name,
-}
 
 #[derive(Debug)]
 pub struct EffectTracker {
@@ -73,7 +68,7 @@ pub struct EffectTracker {
     /// Milliseconds, may be negative; corrects a consistent discrepancy in alacrity-scaled durations
     latency_ms: i16,
 
-    new_targets: Vec<NewTargetInfo>,
+    new_targets: Vec<EntityRef>,
 
     pending_aoe_refresh: Option<PendingAoeRefresh>,
 
@@ -219,7 +214,7 @@ impl EffectTracker {
         self.definitions = definitions;
     }
 
-    pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
+    pub fn take_new_targets(&mut self) -> Vec<EntityRef> {
         std::mem::take(&mut self.new_targets)
     }
 }

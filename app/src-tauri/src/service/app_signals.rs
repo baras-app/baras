@@ -215,7 +215,7 @@ impl AppSignals {
                 difficulty_id,
                 timestamp,
                 ..
-            } => self.on_area_entered(*area_id, *difficulty_id, *timestamp, out),
+            } => self.on_area_entered(*area_id, difficulty_id.unwrap_or(0), *timestamp, out),
             Signal::BossEncounterDetected {
                 definition_id,
                 boss_name,

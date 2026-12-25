@@ -3,6 +3,7 @@
 //! Positions only exist on log lines an entity takes part in, so a track is a
 //! sparse series of observations, not a fixed-rate recording.
 
+use crate::query::QueryError;
 use std::collections::{HashMap, HashSet};
 
 use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
@@ -119,7 +120,7 @@ fn add_at(series: &mut Vec<u32>, t: f32, amount: i32) {
 }
 
 impl FightQuery<'_> {
-    pub async fn replay(&self) -> Result<ReplayData, String> {
+    pub async fn replay(&self) -> Result<ReplayData, QueryError> {
         let batches = self
             .sql(
                 "SELECT combat_time_secs, effect_id, damage, heal_effective,

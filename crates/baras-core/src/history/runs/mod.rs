@@ -58,7 +58,7 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
         .iter()
         .map(|source| RunLog {
             character: source.character,
-            pulls: source.rows.iter().map(run_pull).collect(),
+            fights: source.rows.iter().map(run_pull).collect(),
             visits: source.visits,
             run_starts: source.timer_starts,
         })
@@ -66,8 +66,8 @@ pub(super) fn build_runs<'a>(sources: &[RunSource<'a>], catalog: &AreaCatalog) -
     runs(&logs, catalog)
         .into_iter()
         .map(|run| {
-            let rows: Vec<&PullRow> = run.pulls.iter().map(|at| &sources[at.log].rows[at.pull]).collect();
-            let source = &sources[run.pulls[0].log];
+            let rows: Vec<&PullRow> = run.fights.iter().map(|at| &sources[at.log].rows[at.fight]).collect();
+            let source = &sources[run.fights[0].log];
             BuiltRun {
                 summary: summarize(&run, &rows, source, catalog),
                 rows,

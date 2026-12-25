@@ -28,8 +28,8 @@ impl Replay {
         }
     }
 
-    pub fn dropped(&self) -> u64 {
-        self.events.dropped()
+    pub fn unread_lines(&self) -> u64 {
+        self.events.unread_lines()
     }
 
     pub fn update(&mut self, runner: &mut Runner, at: Instant, on_step: OnStep<'_>) -> Result<(), LogError> {

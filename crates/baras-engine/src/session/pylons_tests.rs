@@ -31,7 +31,7 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
             let Signal::CombatEnded { fight_id, success, .. } = signal else {
                 continue;
             };
-            let enc = cache.encounters().find(|e| e.id == *fight_id).unwrap();
+            let enc = cache.fights().find(|e| e.id == *fight_id).unwrap();
             if enc.active_boss_definition().is_some_and(|b| b.id == "pylons") {
                 let start = enc.lifecycle.enter_combat_time.unwrap().naive().time().to_string();
                 outcomes.push((start, *success));

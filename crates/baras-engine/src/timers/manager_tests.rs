@@ -373,7 +373,7 @@ fn test_entity_death_position_constraint() {
 
     let signal = Signal::EntityDeath {
         entity: Party::npc(777, 999).named("Add"),
-        killer_id: 0,
+        killer_id: None,
         timestamp: now(),
     };
 

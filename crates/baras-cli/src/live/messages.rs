@@ -1,5 +1,5 @@
 use crate::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
-use baras_engine::effects::tracker::{EffectState, ViewEntity};
+use baras_engine::effects::tracker::EffectState;
 use baras_engine::timers::{self, TimerBar};
 use baras_engine::{Cue, CueKind, Engine, GameTime};
 use baras_types::DisplayTarget;
@@ -82,10 +82,10 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
     effects
 }
 
-fn entity(entity: ViewEntity) -> EntityRef {
+fn entity(entity: baras_engine::EntityRef) -> EntityRef {
     EntityRef {
         id: entity.id,
-        name: entity.name().to_owned(),
+        name: entity.name.as_str().to_owned(),
     }
 }
 

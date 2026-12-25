@@ -10,7 +10,7 @@ use baras_analysis::storage::{FightRecorder, FightRows};
 use baras_core::history::entry_before;
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::log::{LogDate, LogParser, Position, without_ending};
+use baras_engine::log::{LogDate, LogParser, LogPosition, without_ending};
 use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope};
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
@@ -94,7 +94,7 @@ fn main() {
         std::process::exit(1);
     }
 
-    let encounters = baras_core::definitions::encounters(definitions_dir.as_deref()).scope(TimerScope::ForPhases);
+    let encounters = baras_core::definitions::encounters(definitions_dir.as_deref()).with_scope(TimerScope::ForPhases);
     if encounters.areas().is_empty() {
         tracing::warn!("No encounter definitions");
     }
@@ -167,7 +167,7 @@ fn parse_file(
 
     // Rejected lines are rare: find them in a second pass only when some were dropped
     if events.len() < line_ranges.len() {
-        let mut dropped = baras_engine::log::DroppedLines::default();
+        let mut dropped = baras_engine::log::UnreadLines::default();
         for (idx, &(start, end)) in line_ranges.iter().enumerate() {
             let (line, _, _) = WINDOWS_1252.decode(&bytes[start..end]);
             if parser.parse_line(idx as u64 + 1, &line).is_none() {
@@ -191,7 +191,7 @@ fn parse_file(
         let byte = line_ranges
             .get((line as usize).saturating_sub(1))
             .map_or(after_last, |(start, _)| *start);
-        Position {
+        LogPosition {
             byte: byte as u64,
             line,
         }

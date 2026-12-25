@@ -35,7 +35,7 @@ fn it_waits_for_the_folder_and_a_log_after_a_disconnect_goes_on_where_the_one_be
     let folder = game.path().join("CombatLogs");
     let opened = Instant::now();
     let mut live = Live::follow(&folder)
-        .with_encounters(Encounters::toml(DEFINITIONS).unwrap())
+        .with_encounters(Encounters::from_toml(DEFINITIONS).unwrap())
         .start_with(opened, |_, _| {})
         .unwrap();
     assert!(live.log().is_none());

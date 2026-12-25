@@ -11,11 +11,11 @@ use super::live_clock::later;
 use super::source::KEPT_BYTES;
 use super::{LiveClock, LogDate, LogError, map, without_ending};
 use crate::game_time::GameTime;
-use crate::log::{CombatEvent, DroppedLines, LogParser};
+use crate::log::{CombatEvent, LogParser, UnreadLines};
 
 /// The first line to read and its number, from 1
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Position {
+pub struct LogPosition {
     pub byte: u64,
     pub line: u64,
 }
@@ -28,7 +28,7 @@ pub struct LogLine {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Read {
+pub enum Progress {
     /// There was something new, with this many events in it, and there may be more
     Lines(usize),
     Idle,
@@ -51,19 +51,19 @@ pub struct Follower {
     /// Bytes of that line read and not kept
     left_out: u64,
     parser: LogParser,
-    dropped: DroppedLines,
+    dropped: UnreadLines,
     clock: Option<LiveClock>,
 }
 
 impl Follower {
     /// From the start, or from the line at `from`
-    pub fn open(path: impl Into<PathBuf>, date: Option<LogDate>, from: Option<Position>) -> Result<Self, LogError> {
+    pub fn open(path: impl Into<PathBuf>, date: Option<LogDate>, from: Option<LogPosition>) -> Result<Self, LogError> {
         let path = path.into();
         let date = {
             let name = path.file_name().map(|name| name.to_string_lossy());
             LogDate::find(date, name.as_deref())?
         };
-        let from = from.unwrap_or(Position { byte: 0, line: 1 });
+        let from = from.unwrap_or(LogPosition { byte: 0, line: 1 });
         let first_line_at = match from.byte {
             0 => None,
             _ => date.started_at(&map(&path)?),
@@ -89,7 +89,7 @@ impl Follower {
                 Some(at) => LogParser::resumed(at),
                 None => LogParser::new(date),
             },
-            dropped: DroppedLines::default(),
+            dropped: UnreadLines::default(),
             clock: None,
             path,
         })
@@ -100,7 +100,7 @@ impl Follower {
     }
 
     /// Lines so far that could not be read
-    pub fn dropped(&self) -> u64 {
+    pub fn unread_lines(&self) -> u64 {
         self.dropped.count()
     }
 
@@ -115,14 +115,14 @@ impl Follower {
 
     /// Reads at most `max_bytes` more and puts the lines they complete into `out`, emptied first. After an error the
     /// next call goes on where this one stopped.
-    pub fn read(&mut self, out: &mut Vec<LogLine>, max_bytes: usize) -> io::Result<Read> {
+    pub fn read(&mut self, out: &mut Vec<LogLine>, max_bytes: usize) -> io::Result<Progress> {
         out.clear();
         let new = (&self.file).take(max_bytes as u64).read_to_end(&mut self.partial)?;
         let complete = memrchr(b'\n', &self.partial).map_or(0, |at| at + 1);
         if new == 0 && complete == 0 {
             return Ok(match self.is_replaced()? {
-                true => Read::Replaced,
-                false => Read::Idle,
+                true => Progress::Replaced,
+                false => Progress::Idle,
             });
         }
         let mut read = std::mem::take(&mut self.partial);
@@ -135,7 +135,7 @@ impl Follower {
         self.left_out += read.len().saturating_sub(KEPT_BYTES) as u64;
         read.truncate(KEPT_BYTES);
         self.partial = read;
-        Ok(Read::Lines(out.len()))
+        Ok(Progress::Lines(out.len()))
     }
 
     /// The last line if it has no line ending, for a log nobody writes to any more
@@ -226,18 +226,18 @@ mod tests {
     use super::*;
     use crate::log::{Log, MAX_LINE_BYTES};
 
-    fn read_all(log: &mut Follower) -> (Vec<(Position, String)>, Read) {
+    fn read_all(log: &mut Follower) -> (Vec<(LogPosition, String)>, Progress) {
         let (mut found, mut lines) = (Vec::new(), Vec::new());
         loop {
             let read = log.read(&mut lines, 7).unwrap();
             found.extend(lines.drain(..).map(|line| {
-                let position = Position {
+                let position = LogPosition {
                     byte: line.byte,
                     line: line.event.line_number,
                 };
                 (position, line.event.timestamp.to_string())
             }));
-            if !matches!(read, Read::Lines(_)) {
+            if !matches!(read, Progress::Lines(_)) {
                 return (found, read);
             }
         }
@@ -268,9 +268,9 @@ mod tests {
             game.write_all(written.as_bytes()).unwrap();
             let expected: Vec<_> = completes
                 .iter()
-                .map(|&(line, byte, at)| (Position { byte, line }, at.to_owned()))
+                .map(|&(line, byte, at)| (LogPosition { byte, line }, at.to_owned()))
                 .collect();
-            assert_eq!(read_all(&mut log), (expected.clone(), Read::Idle), "{written:?}");
+            assert_eq!(read_all(&mut log), (expected.clone(), Progress::Idle), "{written:?}");
             all.extend(expected);
         }
 
@@ -280,14 +280,14 @@ mod tests {
         }
 
         game.set_len(40).unwrap();
-        assert_eq!(read_all(&mut log), (Vec::new(), Read::Replaced), "shortened");
+        assert_eq!(read_all(&mut log), (Vec::new(), Progress::Replaced), "shortened");
 
         let mut log = Follower::open(&path, None, None).unwrap();
-        assert_eq!(read_all(&mut log).1, Read::Idle);
+        assert_eq!(read_all(&mut log).1, Progress::Idle);
         let other = folder.path().join("other.txt");
         std::fs::write(&other, "[20:00:00.000] [] [] [] []\r\n".repeat(3)).unwrap();
         std::fs::rename(&other, &path).unwrap();
-        assert_eq!(read_all(&mut log), (Vec::new(), Read::Replaced), "another file");
+        assert_eq!(read_all(&mut log), (Vec::new(), Progress::Replaced), "another file");
     }
 
     #[test]
@@ -307,7 +307,7 @@ mod tests {
         ] {
             let mut events = log.on_date(date).events().unwrap();
             let numbers: Vec<u64> = events.by_ref().map(|event| event.unwrap().line_number).collect();
-            assert_eq!((numbers, events.dropped()), (vec![1, 4], 2));
+            assert_eq!((numbers, events.unread_lines()), (vec![1, 4], 2));
         }
 
         let folder = tempfile::tempdir().unwrap();
@@ -318,7 +318,7 @@ mod tests {
         let last = (text.len() - good.len()) as u64;
         assert_eq!(
             positions,
-            [Position { byte: 0, line: 1 }, Position { byte: last, line: 4 }]
+            [LogPosition { byte: 0, line: 1 }, LogPosition { byte: last, line: 4 }]
         );
         assert_eq!(log.read_to(), text.len() as u64);
     }

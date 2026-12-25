@@ -34,7 +34,7 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
     if let Some(date) = args.log.date {
         source = source.on_date(date);
     }
-    let mut engine = Engine::new().with_encounters(definitions.encounters()?.scope(TimerScope::ForPhases));
+    let mut engine = Engine::new().with_encounters(definitions.encounters()?.with_scope(TimerScope::ForPhases));
     engine.run(source.events()?, |_, _| {})?;
 
     let found = engine

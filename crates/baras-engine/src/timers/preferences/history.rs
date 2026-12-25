@@ -3,6 +3,7 @@
 //! an old bundled default, not a preference.
 
 use std::collections::BTreeMap;
+use std::io;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -92,9 +93,9 @@ fn insert(list: &mut Vec<u64>, hash: u64) {
 }
 
 impl TimerHistory {
-    pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    pub fn load(path: &Path) -> io::Result<Self> {
+        let text = std::fs::read_to_string(path)?;
+        Ok(serde_json::from_str(&text)?)
     }
 
     pub fn add(&mut self, boss_id: &str, t: &BossTimerDefinition) {

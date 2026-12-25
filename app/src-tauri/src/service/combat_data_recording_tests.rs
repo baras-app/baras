@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use baras_engine::log::Position;
+use baras_engine::log::LogPosition;
 use baras_engine::{Encounters, Engine, GameTime, Log, Signal, Step};
 use chrono::TimeDelta;
 
@@ -58,7 +58,7 @@ impl Recording {
         if let Some(closed) = step.closed {
             // As a log just opened shows its last fight
             let mut opened = Engine::new();
-            let checkpoint = engine.checkpoint(closed.opening, Position { byte: 0, line: 0 }, None);
+            let checkpoint = engine.checkpoint(closed.opening, LogPosition { byte: 0, line: 0 }, None);
             opened.resume(checkpoint, engine.fights().to_vec());
             self.sample(now, "opened here", combat_data(&opened).as_ref());
             self.sample(now, "live again", combat_data(engine).as_ref());
@@ -149,7 +149,7 @@ fn record_combat_data() {
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");
     let index = baras_engine::dsl::build_area_index(&encounters, None).expect("bundled definitions");
     let loader = move |area_id| baras_engine::dsl::load_area_definitions(&index, area_id);
-    let engine = Engine::new().with_encounters(Encounters::loader(loader));
+    let engine = Engine::new().with_encounters(Encounters::from_loader(loader));
     let mut session = LiveSession::new(log.clone(), PathBuf::new(), engine);
     let mut recording = Recording {
         out: BufWriter::new(File::create(out).expect("output file")),

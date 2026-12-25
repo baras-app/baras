@@ -52,9 +52,9 @@ impl ServiceHandle {
             .ok_or("No active session")?;
         let context = &self.shared.query_context;
         let ctx = match rows {
-            Rows::Live(rows) => context.register_live_rows(rows).await?,
-            Rows::Unwritten(pull) => context.register_fight(&pull).await?,
-            Rows::File(path) => context.register_parquet(&path).await?,
+            Rows::Live(rows) => context.register_live_rows(rows).await.map_err(|e| e.to_string())?,
+            Rows::Unwritten(pull) => context.register_fight(&pull).await.map_err(|e| e.to_string())?,
+            Rows::File(path) => context.register_parquet(&path).await.map_err(|e| e.to_string())?,
         };
         Ok((ctx, live))
     }
@@ -75,7 +75,8 @@ impl ServiceHandle {
         let mut results = ctx
             .query()
             .query_raid_overview(time_range.as_ref(), duration_secs, is_pvp)
-            .await?;
+            .await
+            .map_err(|e| e.to_string())?;
         enrich_overview(&mut results, &icons);
         Ok(results)
     }
@@ -88,10 +89,18 @@ impl ServiceHandle {
         let is_pvp = live.unwrap_or_else(|| ctx.fight().is_some_and(is_pvp));
         let pull = ctx.fight().map(recap_pull);
 
-        let mut deaths = ctx.query().query_player_deaths(is_pvp).await?;
+        let mut deaths = ctx
+            .query()
+            .query_player_deaths(is_pvp)
+            .await
+            .map_err(|e| e.to_string())?;
         if !is_pvp && let Some(pull) = pull {
             let asked: Vec<(&str, f32)> = deaths.iter().map(|d| (d.name.as_str(), d.death_time_secs)).collect();
-            let verdicts = ctx.query().query_killing_blows(&asked, pull).await?;
+            let verdicts = ctx
+                .query()
+                .query_killing_blows(&asked, pull)
+                .await
+                .map_err(|e| e.to_string())?;
             for (d, (_, stuck)) in deaths.iter_mut().zip(verdicts) {
                 d.stuck = stuck;
             }
@@ -108,12 +117,15 @@ impl ServiceHandle {
     ) -> Result<baras_types::DeathRecap, String> {
         let ctx = self.register_encounter(fight_id).await?;
         let pull = ctx.fight().map(recap_pull).unwrap_or_default();
-        ctx.query().query_death_recap(&player_name, death_time_secs, pull).await
+        ctx.query()
+            .query_death_recap(&player_name, death_time_secs, pull)
+            .await
+            .map_err(|e| e.to_string())
     }
 
     pub async fn query_replay(&self, fight_id: Option<u32>) -> Result<ReplayData, String> {
         let ctx = self.register_encounter(fight_id).await?;
-        let mut data = ctx.query().replay().await?;
+        let mut data = ctx.query().replay().await.map_err(|e| e.to_string())?;
         if let Some(fight) = ctx.fight() {
             apply_replay_icons(&mut data, fight);
         }

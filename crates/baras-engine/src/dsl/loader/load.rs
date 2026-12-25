@@ -4,8 +4,23 @@ use std::{fs, io};
 
 use crate::dsl::{AreaConfig, BossConfig, BossEncounterDefinition, DslError, parse_boss_config};
 
+#[derive(Debug, thiserror::Error)]
+#[error("could not read {}: {reason}", crate::shown(.path))]
+pub struct FileError {
+    pub path: PathBuf,
+    #[source]
+    pub reason: FileProblem,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub enum FileProblem {
+    Read(io::Error),
+    Invalid(DslError),
+}
+
 /// One file on its own, with every mistake an error
-pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, FileError> {
     let config = read_boss_config(path)?;
     Ok(bosses_in_area(config.bosses, config.area.as_ref()))
 }
@@ -32,12 +47,13 @@ pub(in crate::dsl) fn definition_exists(path: &Path) -> bool {
     path.exists()
 }
 
-fn read_boss_config(path: &Path) -> Result<BossConfig, String> {
-    let content = read_definition(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
-    parse_boss_config(&content).map_err(|e| match e {
-        DslError::Newer { .. } => format!("{}: {e}", path.display()),
-        e => format!("Failed to parse {}: {e}", path.display()),
-    })
+fn read_boss_config(path: &Path) -> Result<BossConfig, FileError> {
+    let at = |reason| FileError {
+        path: path.to_path_buf(),
+        reason,
+    };
+    let content = read_definition(path).map_err(|e| at(FileProblem::Read(e)))?;
+    parse_boss_config(&content).map_err(|e| at(FileProblem::Invalid(e)))
 }
 
 pub(in crate::dsl) fn bosses_in_area(
@@ -58,6 +74,6 @@ pub(in crate::dsl) fn bosses_in_area(
     bosses
 }
 
-pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, String> {
+pub fn load_area_config(path: &Path) -> Result<Option<AreaConfig>, FileError> {
     Ok(read_boss_config(path)?.area)
 }

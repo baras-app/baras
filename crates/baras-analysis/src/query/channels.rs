@@ -4,6 +4,7 @@
 //! tick interval, from consecutive ticks on one target, so targets walking
 //! out, dying or being missed never read as a clip.
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use baras_types::{ChannelOutcome, ChannelPress};
@@ -33,7 +34,7 @@ impl FightQuery<'_> {
         source_name: &str,
         ids: &[i64],
         time_condition: &str,
-    ) -> Result<ChannelEvents, String> {
+    ) -> Result<ChannelEvents, QueryError> {
         let mut events = ChannelEvents::default();
         if ids.is_empty() {
             return Ok(events);

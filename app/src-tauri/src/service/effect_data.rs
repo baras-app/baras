@@ -39,8 +39,8 @@ fn active_to_ab_entry(
         color: effect.color,
         stacks: effect.shown_stacks(),
         stack_in_text: effect.stack_in_text,
-        source_name: effect.source.name().to_string(),
-        target_name: effect.target.name().to_string(),
+        source_name: effect.source.name.as_str().to_string(),
+        target_name: effect.target.name.as_str().to_string(),
         icon: load_ab_icon(icon_cache, effect.icon_ability_id),
         show_icon: effect.show_icon,
         display_source: effect.show_source,
@@ -145,8 +145,8 @@ pub(super) fn cooldowns_data(
                 color: effect.color,
                 charges: effect.stacks,
                 max_charges: effect.stacks, // No max info available
-                source_name: effect.source.name().to_string(),
-                target_name: effect.target.name().to_string(),
+                source_name: effect.source.name.as_str().to_string(),
+                target_name: effect.target.name.as_str().to_string(),
                 icon: load_ab_icon(icon_cache, effect.icon_ability_id),
                 show_icon: effect.show_icon,
                 display_source: effect.show_source,
@@ -181,7 +181,7 @@ pub(super) fn dot_tracker_data(
     let targets: Vec<DotTarget> = by_target
         .into_iter()
         .filter_map(|(entity_id, effects)| {
-            let name = effects.first()?.holder.name().to_string();
+            let name = effects.first()?.holder.name.as_str().to_string();
             let dots: Vec<DotEntry> = effects.iter().filter_map(|e| dot_entry(e, now, icon_cache)).collect();
             (!dots.is_empty()).then_some(DotTarget { entity_id, name, dots })
         })
@@ -210,8 +210,8 @@ fn dot_entry(
         remaining_secs: effect.remaining(now).filter(|left| *left > 0.0)?,
         total_secs: effect.total_secs?,
         color: effect.color,
-        source_name: effect.source.name().to_string(),
-        target_name: effect.target.name().to_string(),
+        source_name: effect.source.name.as_str().to_string(),
+        target_name: effect.target.name.as_str().to_string(),
         icon: load_ab_icon(icon_cache, effect.icon_ability_id),
         show_icon: effect.show_icon,
     })

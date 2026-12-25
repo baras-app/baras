@@ -152,8 +152,8 @@ impl EffectTracker {
                     effect.refresh(timestamp, r.duration);
                 }
                 if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
-                    self.new_targets.push(NewTargetInfo {
-                        entity_id: target_id,
+                    self.new_targets.push(EntityRef {
+                        id: target_id,
                         name: target_name,
                     });
                 }
@@ -195,8 +195,8 @@ impl EffectTracker {
                 effect.refresh(timestamp, r.duration);
 
                 if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
-                    self.new_targets.push(NewTargetInfo {
-                        entity_id: target_id,
+                    self.new_targets.push(EntityRef {
+                        id: target_id,
                         name: target_name,
                     });
                 }
@@ -226,8 +226,8 @@ impl EffectTracker {
                 self.active_effects.insert(key, effect);
 
                 if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {
-                    self.new_targets.push(NewTargetInfo {
-                        entity_id: target_id,
+                    self.new_targets.push(EntityRef {
+                        id: target_id,
                         name: target_name,
                     });
                 }

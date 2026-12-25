@@ -37,7 +37,7 @@ impl CombatService {
 
     pub(super) fn encounters(&self, live: bool) -> Encounters {
         let scope = if live { TimerScope::All } else { TimerScope::ForPhases };
-        self.encounters.clone().scope(scope)
+        self.encounters.clone().with_scope(scope)
     }
 
     /// None when they cannot be read
@@ -173,7 +173,7 @@ impl CombatService {
     pub(super) async fn reload_effect_definitions(&mut self) {
         self.definitions = Self::load_effect_definitions(&self.app_handle);
 
-        let effects = Effects::definitions(self.definitions.clone());
+        let effects = Effects::from_definitions(self.definitions.clone());
         self.shared
             .with_session(|session| {
                 // An old log has none

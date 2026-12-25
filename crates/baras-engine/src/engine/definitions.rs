@@ -70,12 +70,12 @@ impl Encounters {
         Self::from_files(files, Some(hash))
     }
 
-    pub fn folder(path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
+    pub fn from_folder(path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
         Self::from_files(EncounterFiles::default(), Some(DefinitionsHash::default())).add_folder(path.into(), false)
     }
 
     /// One definition file's text. Without an `[area]` its bosses are looked for everywhere
-    pub fn toml(text: &str) -> Result<Self, DefinitionsError> {
+    pub fn from_toml(text: &str) -> Result<Self, DefinitionsError> {
         let (area_id, definitions) = AreaDefinitions::parse(text)?;
         let mut hash = DefinitionsHash::default();
         hash.add("", text.as_bytes());
@@ -87,7 +87,7 @@ impl Encounters {
     }
 
     /// `load` is asked once per entry into an area, by its id
-    pub fn loader(load: impl Fn(i64) -> Option<AreaDefinitions> + Send + Sync + 'static) -> Self {
+    pub fn from_loader(load: impl Fn(i64) -> Option<AreaDefinitions> + Send + Sync + 'static) -> Self {
         let files = EncounterFiles {
             loader: Some(Arc::new(load)),
             ..Default::default()
@@ -163,7 +163,7 @@ impl Encounters {
         AreaCatalog::of_index(&self.files.index)
     }
 
-    pub fn scope(self, scope: TimerScope) -> Self {
+    pub fn with_scope(self, scope: TimerScope) -> Self {
         Self { scope, ..self }
     }
 }
@@ -222,21 +222,21 @@ impl Effects {
                 Err(e) => tracing::warn!(name, error = %e, "Skipping a bundled effect file"),
             }
         }
-        Self::definitions(definitions)
+        Self::from_definitions(definitions)
     }
 
-    pub fn folder(path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
+    pub fn from_folder(path: impl Into<PathBuf>) -> Result<Self, DefinitionsError> {
         Self::default().and_folder(path)
     }
 
     /// One definition file's text
-    pub fn toml(text: &str) -> Result<Self, DefinitionsError> {
+    pub fn from_toml(text: &str) -> Result<Self, DefinitionsError> {
         let mut definitions = DefinitionSet::new();
         definitions.add_definitions(parse_effect_definitions(text)?.effects, false);
-        Ok(Self::definitions(definitions))
+        Ok(Self::from_definitions(definitions))
     }
 
-    pub fn definitions(definitions: DefinitionSet) -> Self {
+    pub fn from_definitions(definitions: DefinitionSet) -> Self {
         Self {
             definitions,
             ..Self::default()

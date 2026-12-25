@@ -36,7 +36,7 @@ pub use live::Live;
 pub use log::{CombatEvent, Log};
 pub use name::Name;
 pub use shown_path::{ShownPath, shown};
-pub use signal::{Party, Signal};
+pub use signal::{EntityRef, Party, Signal};
 
 /// Of the BARAS release this engine is from
 pub const VERSION: &str = env!("BARAS_VERSION");

@@ -20,7 +20,7 @@ pub struct Session {
     saved: SavedSession,
     current: Fight,
     previous: Option<Fight>,
-    pub encounter_history: FightHistory,
+    pub fight_history: FightHistory,
     rules: AreaRules,
 }
 
@@ -50,12 +50,12 @@ impl Session {
     }
 
     /// For encounter `id`, still without definitions
-    fn waiting(saved: SavedSession, encounter_history: FightHistory, id: u64, dead_npc_ids: HashSet<i64>) -> Self {
+    fn waiting(saved: SavedSession, fight_history: FightHistory, id: u64, dead_npc_ids: HashSet<i64>) -> Self {
         let mut session = Self {
             saved,
             current: Fight::new(id),
             previous: None,
-            encounter_history,
+            fight_history,
             rules: AreaRules::default(),
         };
         session.current = session.new_encounter(id, dead_npc_ids);
@@ -69,7 +69,7 @@ impl Session {
             saved,
             current,
             previous: _,
-            encounter_history,
+            fight_history,
             // Comes with the area's definitions
             rules: _,
         } = self;
@@ -79,7 +79,7 @@ impl Session {
             saved: saved.clone(),
             fight_id: current.id,
             dead_npcs,
-            pull_counts: encounter_history.pull_counts().clone(),
+            pull_counts: fight_history.pull_counts().clone(),
         }
     }
 
@@ -109,7 +109,7 @@ impl Session {
         if let Some(fight) = finished_fight(
             encounter,
             &saved.current_area,
-            &mut self.encounter_history,
+            &mut self.fight_history,
             &saved.player_disciplines,
             saved.player.id,
             new_instance,
@@ -118,7 +118,7 @@ impl Session {
             if fight.success && fight.boss_name.is_some() {
                 saved.instances.record_boss_kill(fight.kind);
             }
-            self.encounter_history.add(fight);
+            self.fight_history.add(fight);
         }
     }
 
@@ -170,12 +170,12 @@ impl Session {
         &mut self.current
     }
 
-    pub fn encounters(&self) -> impl DoubleEndedIterator<Item = &Fight> {
+    pub fn fights(&self) -> impl DoubleEndedIterator<Item = &Fight> {
         self.previous.iter().chain(std::iter::once(&self.current))
     }
 
     pub fn last_fight(&self) -> Option<&Fight> {
-        self.encounters().rfind(|e| e.lifecycle.state != FightState::NotStarted)
+        self.fights().rfind(|e| e.lifecycle.state != FightState::NotStarted)
     }
 
     pub(crate) fn is_in_grace_window(&self) -> bool {
@@ -255,7 +255,7 @@ impl Session {
         match instance_context(area.area_id, area.difficulty_id).0 {
             InstanceKind::Flashpoint | InstanceKind::Pvp => area.entered_at,
             InstanceKind::Operation => {
-                let fights = self.encounter_history.summaries().iter();
+                let fights = self.fight_history.summaries().iter();
                 let pulls = fights
                     .filter(|f| f.kind == FightKind::Operation && f.area_id == area.area_id)
                     .map(|f| f.started_at.whole_second());

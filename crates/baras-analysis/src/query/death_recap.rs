@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -81,7 +82,7 @@ impl FightQuery<'_> {
         player_name: &str,
         death_time_secs: f32,
         fight: RecapFight,
-    ) -> Result<DeathRecap, String> {
+    ) -> Result<DeathRecap, QueryError> {
         let (from, to) = fetch_bounds(death_time_secs);
         let rows = self
             .recap_rows(&format!("'{}'", sql_escape(player_name)), from, to)
@@ -104,7 +105,7 @@ impl FightQuery<'_> {
         &self,
         deaths: &[(&str, f32)],
         fight: RecapFight,
-    ) -> Result<Vec<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>)>, String> {
+    ) -> Result<Vec<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>)>, QueryError> {
         if deaths.is_empty() {
             return Ok(Vec::new());
         }
@@ -141,7 +142,7 @@ impl FightQuery<'_> {
 
     /// A fall is logged with the player as source and no target: its row is turned around so the player
     /// reads as the target, with the amount as effective damage. `names` is a quoted SQL list.
-    async fn recap_rows(&self, names: &str, from: f32, to: f32) -> Result<Vec<RecapRow>, String> {
+    async fn recap_rows(&self, names: &str, from: f32, to: f32) -> Result<Vec<RecapRow>, QueryError> {
         let (damage, heal, death, fall) = (
             effect_id::DAMAGE,
             effect_id::HEAL,
@@ -231,7 +232,7 @@ impl FightQuery<'_> {
         player_name: &str,
         window_start: f32,
         death_time: f32,
-    ) -> Result<Vec<DeathRecapEffect>, String> {
+    ) -> Result<Vec<DeathRecapEffect>, QueryError> {
         let sql = format!(
             "SELECT effect_id, source_id, effect_name, ability_id, source_name,
                     source_entity_type, effect_type_id, charges,

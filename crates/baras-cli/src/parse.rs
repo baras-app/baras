@@ -95,7 +95,7 @@ pub fn run(args: &ParseArgs) -> Result<(), CliError> {
     let job = Job {
         args,
         definitions_hash: encounters.hash().unwrap_or_default(),
-        encounters: encounters.scope(TimerScope::ForPhases),
+        encounters: encounters.with_scope(TimerScope::ForPhases),
         spread: !is_folder && threads > 1,
     };
     // A single log has the engine on this thread
@@ -219,7 +219,7 @@ impl Job<'_> {
             write_file(&out.join("signals.ndjson"), ndjson(&messages))?;
         }
         if self.wants(Part::Fights) {
-            let report = self.report(&engine, events.dropped(), &events_files);
+            let report = self.report(&engine, events.unread_lines(), &events_files);
             if format == Format::Csv {
                 write_file(&out.join("fights.csv"), csv::fights(&report.fights, &events_files))?;
                 write_file(&out.join("players.csv"), csv::players(&report.fights))?;

@@ -1454,7 +1454,7 @@ fn item_rating_stays_with_its_pull() {
     }
 
     let pulls: Vec<_> = cache
-        .encounter_history
+        .fight_history
         .summaries()
         .iter()
         .filter(|s| s.players.iter().any(|p| p.entity_id == ALPHA))

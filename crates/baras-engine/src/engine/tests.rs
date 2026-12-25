@@ -2,7 +2,7 @@ use crate::game_time::GameTime;
 use chrono::TimeDelta;
 
 use super::{Checkpoint, Encounters, Engine, Opening, Status};
-use crate::log::{CombatEvent, LogParser, Position};
+use crate::log::{CombatEvent, LogParser, LogPosition};
 
 fn events() -> Vec<CombatEvent> {
     let started = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
@@ -61,7 +61,7 @@ fn a_resumed_engine_finds_the_same_fights_as_one_that_read_the_whole_log() {
     for line in &lines {
         if let Some(closed) = whole.push(line.clone()).closed {
             assert_eq!(closed.opening, Opening::ThisLine { starts_combat: true });
-            let position = Position {
+            let position = LogPosition {
                 byte: 0,
                 line: line.line_number,
             };
@@ -74,7 +74,7 @@ fn a_resumed_engine_finds_the_same_fights_as_one_that_read_the_whole_log() {
 
     for (nth, (saved, fights)) in (1..).zip(checkpoints) {
         let checkpoint: Checkpoint = serde_json::from_str(&saved).unwrap();
-        assert_eq!(checkpoint.pulls(), nth);
+        assert_eq!(checkpoint.fights(), nth);
         let from = checkpoint.position.line;
         let mut resumed = Engine::new();
         resumed.resume(checkpoint, fights);
@@ -157,7 +157,7 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
     let lines = boss_fight();
 
     let fight = |ticks: bool| {
-        let mut engine = Engine::new().with_encounters(Encounters::toml(CHAIN).unwrap());
+        let mut engine = Engine::new().with_encounters(Encounters::from_toml(CHAIN).unwrap());
         let mut clock = lines[0].timestamp;
         for line in &lines {
             while ticks && clock < line.timestamp {
@@ -210,7 +210,7 @@ name = "First"
 trigger = { type = "combat_start" }
 duration_secs = 2.5
 "#;
-    let mut engine = Engine::new().with_encounters(Encounters::toml(definition).unwrap());
+    let mut engine = Engine::new().with_encounters(Encounters::from_toml(definition).unwrap());
     let lines = boss_fight();
     let ended = lines[1].timestamp + TimeDelta::milliseconds(2500);
     for line in lines {

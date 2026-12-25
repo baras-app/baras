@@ -10,7 +10,7 @@ pub fn fights_of<L: AsRef<Path>>(
     logs: impl IntoIterator<Item = L>,
     encounters: Encounters,
 ) -> impl Iterator<Item = (L, Result<Vec<FinishedFight>, LogError>)> {
-    let encounters = encounters.scope(TimerScope::ForPhases);
+    let encounters = encounters.with_scope(TimerScope::ForPhases);
     let mut resume = None;
     logs.into_iter().map(move |log| {
         let fights = fights_in(log.as_ref(), &encounters, &mut resume);

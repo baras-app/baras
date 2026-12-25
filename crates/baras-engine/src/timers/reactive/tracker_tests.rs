@@ -328,7 +328,7 @@ fn an_npc_started_by_deaths_runs_its_clocks_from_the_last_one() {
     let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     let death = |npc_id: i64, secs: f64| Signal::EntityDeath {
         entity: Party::npc(npc_id * 10, npc_id),
-        killer_id: 0,
+        killer_id: None,
         timestamp: at(secs),
     };
     tracker.observe(&death(70, 196.0), Some(t0()), false);

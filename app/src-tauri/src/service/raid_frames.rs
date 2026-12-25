@@ -1,7 +1,7 @@
 use super::raid_detection;
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_engine::effects::NewTargetInfo;
+use baras_engine::EntityRef;
 use baras_engine::effects::tracker::EffectView;
 use baras_engine::{Engine, GameTime};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
@@ -98,7 +98,7 @@ pub(super) fn provisional_raid_frame_data(shared: &SharedState) -> Option<RaidFr
 }
 
 /// Players who just received an effect from the local player. try_register rejects duplicates
-pub(super) fn register_targets(shared: &SharedState, targets: Vec<NewTargetInfo>, last_line: Option<GameTime>) {
+pub(super) fn register_targets(shared: &SharedState, targets: Vec<EntityRef>, last_line: Option<GameTime>) {
     let Some(at) = last_line.filter(|_| !targets.is_empty()) else {
         return;
     };
@@ -108,10 +108,10 @@ pub(super) fn register_targets(shared: &SharedState, targets: Vec<NewTargetInfo>
     let mut roster = shared.ability_roster.locked();
     for target in targets {
         let name = target.name.as_str().to_string();
-        roster.observe_raw(target.entity_id, &name, (0, 0), at.naive());
+        roster.observe_raw(target.id, &name, (0, 0), at.naive());
         // A new player is the only thing that can settle a provisional slot, so
         // it is what schedules the match rather than a timer.
-        if registry.try_register(target.entity_id, name).is_some() {
+        if registry.try_register(target.id, name).is_some() {
             shared.roster_changed.store(true, Ordering::Relaxed);
         }
     }

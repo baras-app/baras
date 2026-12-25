@@ -26,5 +26,5 @@ pub use definition::{
 };
 pub use definition_set::DefinitionSet;
 pub use lifecycle::Lifecycle;
-pub use tracker::{EffectTracker, NewTargetInfo};
+pub use tracker::EffectTracker;
 pub use user_overrides::{UserEffects, UserEffectsError, eq_ignoring_toggles};

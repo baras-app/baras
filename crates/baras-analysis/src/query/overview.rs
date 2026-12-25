@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -11,7 +12,10 @@ fn id_list(ids: &phf::Set<i64>) -> String {
 }
 
 impl FightQuery<'_> {
-    async fn query_shield_attribution(&self, time_range: Option<&TimeRange>) -> Result<HashMap<String, f64>, String> {
+    async fn query_shield_attribution(
+        &self,
+        time_range: Option<&TimeRange>,
+    ) -> Result<HashMap<String, f64>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
@@ -35,7 +39,7 @@ impl FightQuery<'_> {
         Ok(given)
     }
 
-    async fn revives_by_player(&self) -> Result<HashMap<i64, Vec<f32>>, String> {
+    async fn revives_by_player(&self) -> Result<HashMap<i64, Vec<f32>>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT source_id, combat_time_secs FROM events \
@@ -54,7 +58,7 @@ impl FightQuery<'_> {
     }
 
     /// The local player is the source of EnterCombat (only logged for them).
-    async fn query_local_player_id(&self) -> Result<Option<i64>, String> {
+    async fn query_local_player_id(&self) -> Result<Option<i64>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT source_id FROM events WHERE effect_id = {} ORDER BY line_number LIMIT 1",
@@ -66,7 +70,7 @@ impl FightQuery<'_> {
             .find_map(|b| col_i64(b, 0).ok().and_then(|v| v.first().copied())))
     }
 
-    async fn query_pvp_factions(&self) -> Result<HashMap<String, PvpFaction>, String> {
+    async fn query_pvp_factions(&self) -> Result<HashMap<String, PvpFaction>, QueryError> {
         let Some(local_id) = self.query_local_player_id().await? else {
             return Ok(HashMap::new());
         };
@@ -113,7 +117,7 @@ impl FightQuery<'_> {
         time_range: Option<&TimeRange>,
         duration_secs: Option<f32>,
         pvp: bool,
-    ) -> Result<Vec<RaidOverviewRow>, String> {
+    ) -> Result<Vec<RaidOverviewRow>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
@@ -352,7 +356,7 @@ impl FightQuery<'_> {
         Ok(results)
     }
 
-    pub async fn query_player_deaths(&self, pvp: bool) -> Result<Vec<PlayerDeath>, String> {
+    pub async fn query_player_deaths(&self, pvp: bool) -> Result<Vec<PlayerDeath>, QueryError> {
         let sql = format!(
             r#"
             SELECT
@@ -412,7 +416,7 @@ impl FightQuery<'_> {
     /// Per target_id, bosses first, then max_hp DESC; only rows with a combat time. TargetSet/TargetCleared/
     /// RemoveEffect are ignored: a boss reset emits them at full HP right as the encounter ends. max_hp from the
     /// FIRST appearance: AoE events can report another entity's max_hp (SWTOR log bug).
-    pub async fn query_npc_health(&self, time_range: Option<&TimeRange>) -> Result<Vec<NpcHealthRow>, String> {
+    pub async fn query_npc_health(&self, time_range: Option<&TimeRange>) -> Result<Vec<NpcHealthRow>, QueryError> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();

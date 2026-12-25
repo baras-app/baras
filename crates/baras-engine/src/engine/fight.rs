@@ -61,7 +61,7 @@ impl<'a> FightView<'a> {
 
     /// The same as in its summary: "Brontes - 3", "Raid Trash 4"
     pub fn name(&self) -> String {
-        let history = &self.cache.encounter_history;
+        let history = &self.cache.fight_history;
         let mut summaries = history.summaries().iter();
         if self.is_over()
             && let Some(summary) = summaries.rfind(|summary| summary.fight_id == self.encounter.id)
@@ -79,7 +79,7 @@ impl<'a> FightView<'a> {
 
     fn classify(&self) -> (FightKind, Option<&'static BossInfo>) {
         let area = self.area();
-        classify_encounter(self.encounter, area.id, area.difficulty_id)
+        classify_encounter(self.encounter, area.id, area.difficulty_id.unwrap_or(0))
     }
 
     /// Where it takes place: the player can be elsewhere by now
@@ -87,12 +87,12 @@ impl<'a> FightView<'a> {
         let ident = &self.encounter.ident;
         let current = AreaView::new(&self.cache.current_area);
         let entered_at_line = ident.area_entered_line.or(current.entered_at_line);
-        let difficulty_id = ident.difficulty_id.unwrap_or(current.difficulty_id);
+        let difficulty_id = ident.difficulty_id.unwrap_or(self.cache.current_area.difficulty_id);
         AreaView {
             id: ident.area_id.unwrap_or(current.id),
             name: ident.area_name.as_deref().unwrap_or(current.name),
             difficulty: Difficulty::from_difficulty_id(difficulty_id),
-            difficulty_id,
+            difficulty_id: Some(difficulty_id).filter(|id| *id != 0),
             difficulty_name: ident.difficulty_name.as_deref().unwrap_or(current.difficulty_name),
             entered_at: current
                 .entered_at
@@ -209,9 +209,9 @@ impl<'a> FightView<'a> {
         self.boss()?.phases.iter().find(|phase| phase.id == id)
     }
 
-    /// 0 for one that has not moved
-    pub fn counter(&self, id: &str) -> u32 {
-        self.encounter.mechanics.get_counter(id)
+    /// None for one the boss does not have
+    pub fn counter(&self, id: &str) -> Option<u32> {
+        self.counters().get(id).copied()
     }
 
     /// The boss's, by id

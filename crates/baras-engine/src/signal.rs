@@ -2,6 +2,14 @@ use crate::game_time::GameTime;
 use crate::log::{Entity, EntityKind};
 use crate::name::Name;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntityRef {
+    /// Of this one player, companion or NPC
+    pub id: i64,
+    /// In the game's language
+    pub name: Name,
+}
+
 /// One side of what happened
 #[derive(Debug, Clone, Copy)]
 pub struct Party {
@@ -69,8 +77,8 @@ pub enum Signal {
     },
     EntityDeath {
         entity: Party,
-        /// Source of the Death event; 0 when the death was inferred from HP reaching 0
-        killer_id: i64,
+        /// Source of the Death event; None when the death was inferred from HP reaching 0
+        killer_id: Option<i64>,
         timestamp: GameTime,
     },
     EntityRevived {
@@ -188,7 +196,8 @@ pub enum Signal {
     AreaEntered {
         area_id: i64,
         area_name: String,
-        difficulty_id: i64,
+        /// None in the open world, and on the first of the two entry lines of an instance
+        difficulty_id: Option<i64>,
         difficulty_name: String,
         timestamp: GameTime,
     },
@@ -212,7 +221,7 @@ pub enum Signal {
         boss_name: String,
         entity_id: i64,
         npc_id: i64,
-        boss_npc_class_ids: Vec<i64>,
+        boss_npc_ids: Vec<i64>,
         timestamp: GameTime,
     },
     BossHpChanged {

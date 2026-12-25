@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use super::Resume;
 use super::runner::{OnStep, Runner};
-use crate::log::{Follower, LogDate, LogError, LogLine, Read, game_log_started, map, newest_log};
+use crate::log::{Follower, LogDate, LogError, LogLine, Progress, game_log_started, map, newest_log};
 use crate::shown;
 
 const PIECE: usize = 64 * 1024;
@@ -74,8 +74,8 @@ impl Follow {
         self.log.as_ref().map(|log| log.follower.path())
     }
 
-    pub fn dropped(&self) -> u64 {
-        self.log.as_ref().map_or(0, |log| log.follower.dropped())
+    pub fn unread_lines(&self) -> u64 {
+        self.log.as_ref().map_or(0, |log| log.follower.unread_lines())
     }
 
     pub fn is_catching_up(&self) -> bool {
@@ -114,14 +114,14 @@ impl Follow {
             return log.catch_up(runner, &mut self.lines, on_step);
         }
         match log.read(runner, &mut self.lines, at, on_step)? {
-            Read::Lines(_) => return Ok(()),
-            Read::Replaced => {
+            Progress::Lines(_) => return Ok(()),
+            Progress::Replaced => {
                 self.next = Some(Next {
                     path: log.follower.path().to_path_buf(),
                     directly_after: false,
                 });
             }
-            Read::Idle => {
+            Progress::Idle => {
                 // The log at hand can go on without the folder
                 if let Err(e) = self.look_for_newer(at) {
                     tracing::debug!(error = %e, "Could not look for a newer log");
@@ -200,7 +200,7 @@ impl OpenLog {
                 runner.line(line.event, on_step);
             }
             runner.engine.take_cues();
-            if matches!(read, Read::Lines(_)) {
+            if matches!(read, Progress::Lines(_)) {
                 return Ok(());
             }
         }
@@ -219,7 +219,7 @@ impl OpenLog {
         lines: &mut Vec<LogLine>,
         at: Instant,
         on_step: OnStep<'_>,
-    ) -> Result<Read, LogError> {
+    ) -> Result<Progress, LogError> {
         for _ in 0..MAX_PIECES {
             let read = self.follower.read(lines, PIECE).map_err(LogError::Read)?;
             for line in lines.drain(..) {
@@ -227,13 +227,13 @@ impl OpenLog {
                 runner.line(line.event, on_step);
             }
             // Not before every line is read: the ones still to come are older than now
-            if !matches!(read, Read::Lines(_)) {
+            if !matches!(read, Progress::Lines(_)) {
                 if let Some(now) = self.follower.now(at) {
                     runner.tick(now, on_step);
                 }
                 return Ok(read);
             }
         }
-        Ok(Read::Lines(0))
+        Ok(Progress::Lines(0))
     }
 }

@@ -76,7 +76,7 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
         .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()));
     let parser = LogParser::new(session_date);
 
-    let encounters = Encounters::folder(root.join("encounters"))?.scope(TimerScope::ForPhases);
+    let encounters = Encounters::from_folder(root.join("encounters"))?.with_scope(TimerScope::ForPhases);
     let mut engine = Engine::new().with_encounters(encounters);
 
     let mut fights: BTreeMap<(u64, String), Fight> = BTreeMap::new();

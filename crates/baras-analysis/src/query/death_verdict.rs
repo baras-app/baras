@@ -3,6 +3,7 @@
 
 use super::death_recap::FALL_NAME;
 use super::*;
+use crate::query::QueryError;
 
 /// A drop this high (meters) within [`FALL_LOOKBACK_SECS`] before a death
 /// nothing else explains is a fall the game logged no damage for (void, kill volume)
@@ -23,7 +24,7 @@ pub struct RecapFight {
 }
 
 impl FightQuery<'_> {
-    pub(super) async fn death_times(&self) -> Result<Vec<f32>, String> {
+    pub(super) async fn death_times(&self) -> Result<Vec<f32>, QueryError> {
         let mut times: Vec<f32> = self
             .query_player_deaths(false)
             .await?
@@ -42,7 +43,7 @@ impl FightQuery<'_> {
         death_time: f32,
         fight: RecapFight,
         all_deaths: &[f32],
-    ) -> Result<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>), String> {
+    ) -> Result<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>), QueryError> {
         if self.dropped_before(name, death_time).await? {
             let fell = DeathRecapKillingBlow {
                 ability_name: FALL_NAME.to_string(),
@@ -69,7 +70,7 @@ impl FightQuery<'_> {
         Ok((None, stuck))
     }
 
-    async fn dropped_before(&self, name: &str, death_time: f32) -> Result<bool, String> {
+    async fn dropped_before(&self, name: &str, death_time: f32) -> Result<bool, QueryError> {
         let name = sql_escape(name);
         let sql = format!(
             r#"

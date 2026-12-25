@@ -40,7 +40,7 @@ pub struct AreaView<'a> {
     /// None in the open world and in PvP
     pub difficulty: Option<Difficulty>,
     /// 0 without one
-    pub difficulty_id: i64,
+    pub difficulty_id: Option<i64>,
     /// In the game's language; empty without one
     pub difficulty_name: &'a str,
     /// e.g. `he3000`, see `game_data::server_name`
@@ -75,7 +75,7 @@ impl<'a> AreaView<'a> {
             id: area.area_id,
             name: &area.area_name,
             difficulty: Difficulty::from_difficulty_id(area.difficulty_id),
-            difficulty_id: area.difficulty_id,
+            difficulty_id: Some(area.difficulty_id).filter(|id| *id != 0),
             difficulty_name: &area.difficulty_name,
             server: &area.server,
             entered_at: area.entered_at,
@@ -117,7 +117,7 @@ impl Engine {
     /// Of any player, companion or NPC of this fight, the one before it, or `known_players`
     pub fn entity_name(&self, id: i64) -> Option<&str> {
         self.cache
-            .encounters()
+            .fights()
             .rev()
             .find_map(|encounter| encounter.roster.get_entity_name(id))
             .or_else(|| self.cache.player_disciplines.get(&id).map(|player| player.name))
@@ -148,7 +148,7 @@ impl Engine {
     /// By its id, as in `Signal::BossEncounterDetected`
     pub fn boss_definition(&self, id: &str) -> Option<&BossEncounterDefinition> {
         self.cache
-            .encounters()
+            .fights()
             .rev()
             .flat_map(|encounter| encounter.boss_definitions())
             .chain(self.cache.boss_definitions())

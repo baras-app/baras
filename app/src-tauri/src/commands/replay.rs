@@ -173,7 +173,8 @@ pub async fn get_boss_map_pages(
 ) -> Result<BossMapPages, String> {
     let from_area = maps.is_empty();
     let maps = match from_area {
-        true => load_area_config(std::path::Path::new(&file_path))?
+        true => load_area_config(std::path::Path::new(&file_path))
+            .map_err(|e| e.to_string())?
             .map(|area| boss_pages(map_store::area_pages(area.area_id), &pages))
             .unwrap_or_default(),
         false => maps,

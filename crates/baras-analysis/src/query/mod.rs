@@ -8,6 +8,7 @@ mod death_verdict;
 mod defensive_windows;
 mod effects;
 mod enemies;
+mod error;
 mod gcd;
 mod gcd_summary;
 mod live_snapshot;
@@ -29,6 +30,7 @@ mod usage;
 mod windows;
 
 pub use death_verdict::RecapFight;
+pub use error::QueryError;
 pub use live_snapshot::LiveSnapshot;
 
 use std::path::Path;
@@ -129,7 +131,7 @@ impl QueryContext {
     }
 
     /// A file that a `FightRows` wrote
-    pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, String> {
+    pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, QueryError> {
         {
             let state = self.state.read().await;
             if let RegisteredSource::Parquet(ref registered_path) = state.current_source
@@ -149,12 +151,11 @@ impl QueryContext {
             });
         }
 
-        let file = FightFile::open(path).map_err(|e| e.to_string())?;
+        let file = FightFile::open(path)?;
         // Fresh context: cached plans and statistics would otherwise accumulate
         let ctx = create_session_context();
         ctx.register_parquet("events", path.to_string_lossy().as_ref(), ParquetReadOptions::default())
-            .await
-            .map_err(|e| e.to_string())?;
+            .await?;
 
         *state = QueryContextState {
             ctx,
@@ -166,7 +167,7 @@ impl QueryContext {
         })
     }
 
-    pub async fn register_live_rows(&self, rows: impl Into<LiveSnapshot>) -> Result<QueryContextGuard<'_>, String> {
+    pub async fn register_live_rows(&self, rows: impl Into<LiveSnapshot>) -> Result<QueryContextGuard<'_>, QueryError> {
         let live = rows.into();
         let source = RegisteredSource::Live {
             buffer_id: live.buffer_id,
@@ -176,7 +177,7 @@ impl QueryContext {
     }
 
     /// For a fight whose file is not written yet
-    pub async fn register_fight(&self, rows: &FightRows) -> Result<QueryContextGuard<'_>, String> {
+    pub async fn register_fight(&self, rows: &FightRows) -> Result<QueryContextGuard<'_>, QueryError> {
         self.register_batches(RegisteredSource::None, rows.batches.clone(), rows.fight.clone())
             .await
     }
@@ -187,8 +188,8 @@ impl QueryContext {
         source: RegisteredSource,
         batches: Vec<RecordBatch>,
         fight: Option<FinishedFight>,
-    ) -> Result<QueryContextGuard<'_>, String> {
-        let schema = batches.first().ok_or("Live buffer is empty")?.schema();
+    ) -> Result<QueryContextGuard<'_>, QueryError> {
+        let schema = batches.first().ok_or(QueryError::Empty)?.schema();
         let mut state = self.state.write().await;
         if source != RegisteredSource::None && state.current_source == source {
             return Ok(QueryContextGuard {
@@ -197,11 +198,8 @@ impl QueryContext {
         }
 
         let _ = state.ctx.deregister_table("events");
-        let mem_table = MemTable::try_new(schema, vec![batches]).map_err(|e| e.to_string())?;
-        state
-            .ctx
-            .register_table("events", Arc::new(mem_table))
-            .map_err(|e| e.to_string())?;
+        let mem_table = MemTable::try_new(schema, vec![batches])?;
+        state.ctx.register_table("events", Arc::new(mem_table))?;
 
         state.current_source = source;
         state.fight = fight;
@@ -242,16 +240,16 @@ pub struct FightQuery<'a> {
 }
 
 impl FightQuery<'_> {
-    async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, String> {
+    async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, QueryError> {
         match self.ctx.sql(query).await {
-            Ok(df) => df.collect().await.map_err(|e| e.to_string()),
+            Ok(df) => Ok(df.collect().await?),
             Err(e) => {
                 let msg = e.to_string();
                 // Missing table (startup, empty encounters) -> empty results
                 if msg.contains("not found") || msg.contains("does not exist") {
                     Ok(vec![])
                 } else {
-                    Err(msg)
+                    Err(e.into())
                 }
             }
         }

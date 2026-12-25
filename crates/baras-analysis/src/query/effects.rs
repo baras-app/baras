@@ -1,3 +1,4 @@
+use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
@@ -61,7 +62,7 @@ fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64,
 impl FightQuery<'_> {
     /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
     /// per effect and target.
-    async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, String> {
+    async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT effect_type_id, effect_id, effect_name, ability_name, target_name,
@@ -186,7 +187,7 @@ impl FightQuery<'_> {
         time_range: Option<&TimeRange>,
         duration_secs: f32,
         source_filter: Option<&str>,
-    ) -> Result<Vec<EffectChartData>, String> {
+    ) -> Result<Vec<EffectChartData>, QueryError> {
         let target_filter = target_name
             .map(|n| format!("AND {}", entity_match_sql("target", n)))
             .unwrap_or_default();
@@ -293,7 +294,7 @@ impl FightQuery<'_> {
         time_range: Option<&TimeRange>,
         duration_secs: f32,
         source_filter: Option<&str>,
-    ) -> Result<Vec<EffectWindow>, String> {
+    ) -> Result<Vec<EffectWindow>, QueryError> {
         let target_filter = target_name
             .map(|n| format!("AND {}", entity_match_sql("target", n)))
             .unwrap_or_default();

@@ -1,5 +1,6 @@
 //! Replay tab: cast bars and effect windows. Cast lengths are datamined base times (no alacrity).
 
+use crate::query::QueryError;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
@@ -31,7 +32,7 @@ impl FightQuery<'_> {
     pub(super) async fn replay_spans(
         &self,
         duration: f32,
-    ) -> Result<(Vec<ReplayActivation>, Vec<ReplayCast>, Vec<ReplayEffect>), String> {
+    ) -> Result<(Vec<ReplayActivation>, Vec<ReplayCast>, Vec<ReplayEffect>), QueryError> {
         let (activate, interrupt, cancel) = (
             effect_id::ABILITYACTIVATE,
             effect_id::ABILITYINTERRUPT,
