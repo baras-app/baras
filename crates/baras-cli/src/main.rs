@@ -8,6 +8,7 @@ mod output;
 mod parse;
 mod stderr;
 
+use std::io::{self, Write};
 use std::process::ExitCode;
 use std::sync::LazyLock;
 
@@ -73,7 +74,7 @@ enum SchemaKind {
 #[derive(Args)]
 struct LogArgs {
     /// Definitions to parse with [default: the definitions folder beside this program]
-    #[arg(long, value_name = "FOLDER")]
+    #[arg(long, value_name = "FOLDER", env = "BARAS_DEFINITIONS", hide_env = true)]
     definitions: Option<std::path::PathBuf>,
     /// Your own definitions, merged over the others
     #[arg(long, value_name = "FOLDER")]
@@ -120,6 +121,8 @@ fn main() -> ExitCode {
         .init();
     match run(cli.command) {
         Ok(()) => ExitCode::SUCCESS,
+        // Whoever read standard output is gone
+        Err(CliError::Messages(e)) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
             stderr::error(&e);
             if e.is_usage() {
@@ -142,8 +145,7 @@ fn run(command: Command) -> Result<(), CliError> {
                 SchemaKind::Encounter => encounter_schema(),
                 SchemaKind::Effect => effect_schema(),
             };
-            println!("{schema:#}");
-            Ok(())
+            writeln!(io::stdout(), "{schema:#}").map_err(CliError::Messages)
         }
         Command::Live(args) => live::run(args),
     }

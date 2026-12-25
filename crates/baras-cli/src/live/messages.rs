@@ -70,6 +70,12 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
                 is_mine: view.is_mine,
                 stacks: view.stacks,
                 ready: view.state == EffectState::Ready,
+                display_targets: view
+                    .display_targets
+                    .iter()
+                    .copied()
+                    .filter(|target| *target != DisplayTarget::None)
+                    .collect(),
                 remaining_secs: None,
                 total_secs: view.total_secs,
                 color: view.color,

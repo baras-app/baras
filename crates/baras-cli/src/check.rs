@@ -13,7 +13,7 @@ pub struct CheckArgs {
     /// A definition file, or a folder of them
     path: PathBuf,
     /// Definitions these are merged over [default: the definitions folder beside this program, if there is one]
-    #[arg(long, value_name = "FOLDER")]
+    #[arg(long, value_name = "FOLDER", env = "BARAS_DEFINITIONS", hide_env = true)]
     definitions: Option<PathBuf>,
 }
 

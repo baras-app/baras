@@ -161,9 +161,8 @@ run-app-image *args:
 # Command line (baras-cli)
 # ─────────────────────────────────────────────────────────────────────────
 
-# Debug build, with the working tree's definitions: without --definitions the program reads the folder beside itself, the app's last copy in target/debug
-cli := "cargo run -q -p baras-cli --"
-cli_defs := "--definitions " + quote(justfile_directory() / "definitions")
+# Debug build, with the working tree's definitions: without them the program reads the folder beside itself, the app's last copy in target/debug
+cli := "BARAS_DEFINITIONS=" + quote(justfile_directory() / "definitions") + " cargo run -q -p baras-cli --"
 cli_out := justfile_directory() / "target" / "cli"
 
 # Run baras-cli with any arguments: `just cli parse --help`, `just cli schema encounter`
@@ -174,14 +173,14 @@ cli *args:
 # Parse a log, or a folder of logs, into target/cli/<name> (args: --with signals, --format csv, --names hide, …)
 [no-cd]
 cli-parse log *args:
-  {{cli}} parse {{quote(log)}} {{cli_defs}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
+  {{cli}} parse {{quote(log)}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
   @echo "✓ {{cli_out}}/{{file_stem(log)}}"
 
 # Write one pull of a log (its encounter_id in summary.json) as a log of its own in target/cli/cuts
 [no-cd]
 cli-cut log pull *args:
   @mkdir -p "{{cli_out}}/cuts"
-  {{cli}} cut {{quote(log)}} --pull {{pull}} {{cli_defs}} --out "{{cli_out}}/cuts" {{args}}
+  {{cli}} cut {{quote(log)}} --pull {{pull}} --out "{{cli_out}}/cuts" {{args}}
 
 # Print who played, when and where in a folder of logs
 [no-cd]
@@ -191,17 +190,17 @@ cli-logs folder=(justfile_directory() / "test-log-files"):
 # Look for mistakes in a definition file or folder (default: the bundled definitions themselves)
 [no-cd]
 cli-check path=(justfile_directory() / "definitions"):
-  {{cli}} check {{quote(path)}} {{cli_defs}}
+  {{cli}} check {{quote(path)}}
 
 # Play a log back as if the game were writing it now, one JSON message per line (args: --with fights, --names hide, …)
 [no-cd]
 cli-replay log speed="20" *args:
-  {{cli}} live --replay {{quote(log)}} --speed {{speed}} {{cli_defs}} {{args}}
+  {{cli}} live --replay {{quote(log)}} --speed {{speed}} {{args}}
 
 # Follow the log the game is writing (args: --log-dir FOLDER, --with fights, …)
 [no-cd]
 cli-live *args:
-  {{cli}} live {{cli_defs}} {{args}}
+  {{cli}} live {{args}}
 
 # ─────────────────────────────────────────────────────────────────────────
 # Regression tools

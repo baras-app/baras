@@ -1,12 +1,21 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, SignalConverter};
+use chrono::{SecondsFormat, Utc};
+
+use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveState, SignalConverter};
 use baras_engine::timers::TimerBar;
 use baras_engine::{Cue, CueKind, Engine, GameSignal, Step, intern};
 
 use super::Part;
 use super::messages::{EffectEnd, live_cue, live_timer, shown_effects, shown_timers};
+
+fn with_remaining(effect: &LiveEffect, end: EffectEnd, engine: &Engine) -> LiveEffect {
+    LiveEffect {
+        remaining_secs: end.remaining(engine),
+        ..effect.clone()
+    }
+}
 
 /// Its numbers change with every hit
 const FIGHT_EVERY: Duration = Duration::from_millis(500);
@@ -121,6 +130,33 @@ impl Feed {
         self.counting = counting;
     }
 
+    /// All of it as it is now, whatever was sent
+    pub fn state(&self, engine: &Engine, log: Option<LiveMessage>, catching_up: bool) -> LiveState {
+        let has = |part| self.sends(part) && !catching_up;
+        let fight = engine.fight().filter(|_| has(Part::Fights));
+        let timers = if has(Part::Encounters) {
+            shown_timers(engine)
+        } else {
+            Vec::new()
+        };
+        let effects = if has(Part::Effects) {
+            shown_effects(engine)
+        } else {
+            Vec::new()
+        };
+        LiveState {
+            sent_at: Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+            log,
+            catching_up,
+            fight: fight.as_ref().map(LiveFight::new),
+            timers: timers.iter().map(|bar| live_timer(engine, bar)).collect(),
+            effects: effects
+                .iter()
+                .map(|(effect, end)| with_remaining(effect, *end, engine))
+                .collect(),
+        }
+    }
+
     pub fn changes(&mut self, engine: &Engine, at: Instant, out: &mut Vec<LiveMessage>) {
         if self.sends(Part::Fights) {
             self.fight(engine, at, out);
@@ -140,10 +176,7 @@ impl Feed {
                 out.push(LiveMessage::Effects {
                     effects: effects
                         .iter()
-                        .map(|(effect, end)| LiveEffect {
-                            remaining_secs: end.remaining(engine),
-                            ..effect.clone()
-                        })
+                        .map(|(effect, end)| with_remaining(effect, *end, engine))
                         .collect(),
                 });
                 self.effects = Some(effects);
