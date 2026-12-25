@@ -46,7 +46,7 @@ pub(crate) fn columns(tab: EffectList) -> (&'static str, &'static [Column]) {
             "kit-group-cols",
             &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON],
         ),
-        EffectList::Custom => ("kit-custom-cols", &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON]),
+        EffectList::General | EffectList::Custom => ("kit-custom-cols", &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON]),
     }
 }
 

@@ -87,8 +87,9 @@ fn default_effect(name: String) -> EffectListItem {
 
 const DRAFT_EFFECT_ID: &str = "__new_draft__";
 
-const TABS: [(EffectList, &str); 3] = [
+const TABS: [(EffectList, &str); 4] = [
     (EffectList::Kit, "My Kit"),
+    (EffectList::General, "General"),
     (EffectList::Group, "Group and Enemies"),
     (EffectList::Custom, "Custom"),
 ];

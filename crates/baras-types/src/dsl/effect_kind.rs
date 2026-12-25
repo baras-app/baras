@@ -7,6 +7,8 @@ use crate::{DisplayTarget, EffectDefinition};
 #[serde(rename_all = "snake_case")]
 pub enum EffectList {
     Kit,
+    /// The player's own, whatever their discipline
+    General,
     Group,
     #[default]
     Custom,
@@ -38,10 +40,12 @@ impl EffectKind {
 impl EffectDefinition {
     /// For a shipped effect: the player's own are Custom
     pub fn bundled_list(&self) -> EffectList {
-        if self.source_filter().is_local_player() {
-            EffectList::Kit
-        } else {
+        if !self.source_filter().is_local_player() {
             EffectList::Group
+        } else if self.disciplines.is_empty() {
+            EffectList::General
+        } else {
+            EffectList::Kit
         }
     }
 
