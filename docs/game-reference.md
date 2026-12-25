@@ -48,6 +48,8 @@ there, and Pyrotech is `powertech.firebug`.
 - **Jargon:** SM / HM / NiM = Story / Veteran / Master. DCD = defensive cooldown. Pull = one
   attempt, combat start to combat end. Wipe = failed pull. Enrage = time limit on a boss.
   Parse = a damage or healing result, often on a training dummy.
+- **Combat stealth:** Force Cloak only takes the player out of combat outside group content. In group
+  content they stay in combat.
 
 ## Content
 
