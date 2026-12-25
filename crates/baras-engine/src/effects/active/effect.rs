@@ -9,6 +9,7 @@ use super::{Lifecycle, LogNames};
 use crate::cue::CueState;
 use crate::effects::{DisplayTarget, EffectDefinition};
 use crate::name::Name;
+use crate::signal::EntityRef;
 
 #[derive(Debug, Clone)]
 pub struct ActiveEffect {
@@ -181,6 +182,15 @@ impl ActiveEffect {
         self.lifecycle = Lifecycle::Live;
         self.on_end_alert_fired = false;
         self.cue = CueState::default();
+    }
+
+    /// One instance per caster: the newest target holds it
+    pub(in crate::effects) fn move_to(&mut self, holder: EntityRef, template: &str) {
+        if (self.target_entity_id, self.target_name) != (holder.id, holder.name) {
+            self.target_entity_id = holder.id;
+            self.target_name = holder.name;
+            self.set_display_template(template);
+        }
     }
 
     pub(crate) fn set_stacks(&mut self, stacks: u8) {

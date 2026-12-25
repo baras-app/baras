@@ -32,7 +32,8 @@ impl EffectTracker {
             if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 // DOT reapplication logs the old instance's RemoveEffect up to ~1s after ApplyEffect: ignore it.
                 let since_refresh_ms = (timestamp - effect.last_refreshed_at).num_milliseconds();
-                if since_refresh_ms > 1000 {
+                // One instance per caster that moved on: its old target losing it is not its end
+                if since_refresh_ms > 1000 && effect.target_entity_id == target.id {
                     effect.confirm_removed();
                 }
             }

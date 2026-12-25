@@ -64,14 +64,8 @@ impl EffectTracker {
             if let Some(charges) = charges {
                 existing.set_stacks(charges);
             }
-            if by == StartedBy::Cast {
-                if existing.target_name != start.holder.name {
-                    existing.target_entity_id = start.holder.id;
-                    existing.target_name = start.holder.name;
-                    existing.set_display_template(def.display_text());
-                }
-                existing.cast_target_id = start.cast_target_id;
-            }
+            existing.move_to(start.holder, def.display_text());
+            existing.cast_target_id = start.cast_target_id;
         } else {
             let holders = (start.source.id, start.holder.id);
             let mut effect = ActiveEffect::from_definition(def, start.game_id as u64, holders, names, at, duration);

@@ -78,6 +78,7 @@ impl EffectTracker {
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 if def.tracking.refreshes_on_hit {
+                    existing.move_to(target.into(), def.display_text());
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
                         existing.refresh(timestamp, self.timing.duration(def, timestamp));

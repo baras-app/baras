@@ -1914,3 +1914,26 @@ fn an_effect_started_by_a_hit_adds_its_player_to_the_raid_frames() {
     tracker.handle_signal(&hit, &idle());
     assert!(tracker.take_new_targets().iter().any(|t| t.id == 2));
 }
+
+#[test]
+fn one_per_caster_moves_to_the_new_target() {
+    let trigger = toml::from_str("type = 'effect_applied'\neffects = [7]").unwrap();
+    let mut def = make_effect("buff", "Buff", trigger, Some(30.0));
+    def.refresh_scope = RefreshScope::Source;
+    let mut tracker = make_tracker(vec![def]);
+    let held_by = |tracker: &EffectTracker| -> Vec<i64> {
+        let live = tracker.active_effects().filter(|e| !e.is_removed());
+        live.map(|e| e.target_entity_id).collect()
+    };
+
+    let ts = now();
+    let at = |secs| ts + chrono::Duration::seconds(secs);
+    tracker.handle_signal(&effect_applied_signal_with_source(7, 1, 2, ts), &idle());
+    tracker.handle_signal(&effect_applied_signal_with_source(7, 1, 3, at(5)), &idle());
+    assert_eq!(held_by(&tracker), [3]);
+
+    tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, at(10)), &idle());
+    assert_eq!(held_by(&tracker), [3], "the old target losing it does not end it");
+    tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 3, at(12)), &idle());
+    assert!(held_by(&tracker).is_empty());
+}
