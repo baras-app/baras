@@ -10,7 +10,7 @@ use baras_analysis::storage::{FinishedPull, PullRecorder};
 use baras_core::history::entry_before;
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::log::{LogDate, LogParser, Position};
+use baras_engine::log::{LogDate, LogParser, Position, without_ending};
 use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope};
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
@@ -145,7 +145,7 @@ fn parse_file(
     let mut line_ranges: Vec<(usize, usize)> = Vec::new();
     let mut start = 0;
     for end in memchr_iter(b'\n', bytes) {
-        if end > start {
+        if !without_ending(&bytes[start..end]).is_empty() {
             line_ranges.push((start, end));
         }
         start = end + 1;

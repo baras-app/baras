@@ -10,7 +10,7 @@ use clap::Args;
 use encoding_rs::WINDOWS_1252;
 
 use baras_core::worker::ParseWorkerOutput;
-use baras_engine::log::LogParser;
+use baras_engine::log::{LogParser, without_ending};
 
 use crate::game_path::GamePath;
 use crate::isolated::{Error, Workspace, definitions_root, new_output_dir, run_worker, started_at, worker_binary};
@@ -169,7 +169,7 @@ fn lines_of(log: &Path, bytes: &[u8], lag: u64, random: &mut Random) -> Result<V
     let mut times: Vec<(usize, Option<NaiveDateTime>)> = Vec::new();
     for raw in bytes.split_inclusive(|b| *b == b'\n') {
         end += raw.len();
-        let Some(line) = raw.strip_suffix(b"\n").filter(|line| !line.is_empty()) else {
+        let Some(line) = raw.strip_suffix(b"\n").filter(|line| !without_ending(line).is_empty()) else {
             continue;
         };
         let (line, _, _) = WINDOWS_1252.decode(line);
