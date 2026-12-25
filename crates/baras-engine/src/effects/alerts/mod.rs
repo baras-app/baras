@@ -1,4 +1,5 @@
 mod running;
 mod texts;
 
-pub(in crate::effects) use texts::{instant, on_apply, text_alert};
+use texts::text_alert;
+pub(in crate::effects) use texts::{instant, on_apply};

@@ -1,5 +1,6 @@
+use super::text_alert;
 use crate::cue::{Cue, FiredAlert};
-use crate::effects::EffectTracker;
+use crate::effects::{ActiveEffect, AlertTrigger, EffectDefinition, EffectTracker};
 use crate::game_time::GameTime;
 
 impl EffectTracker {
@@ -8,35 +9,81 @@ impl EffectTracker {
         self.cues.take()
     }
 
-    /// Countdown numbers and offset warnings, off the base time left (without the ready state). Only on ticks:
-    /// a later line with the same timestamp may still refresh the effect
-    pub(in crate::effects) fn cue_running_effects(&mut self, now: GameTime) {
-        for effect in self.active_effects.values_mut() {
-            // an effect removed by hand says nothing more
-            if !effect.audio_enabled || effect.is_removed() {
+    /// The one place effects speak, but for their start. Only on ticks: a later line with the same timestamp may
+    /// still refresh the effect
+    pub(in crate::effects) fn alert_running_effects(&mut self, now: GameTime) {
+        for (key, effect) in self.active_effects.iter_mut() {
+            let def = self.definitions.def(key.def);
+            self.cues.extend(ended(def, effect, now));
+            // One removed by hand says nothing more
+            if effect.is_removed() {
                 continue;
             }
-            let remaining_total = effect.remaining_secs(now).unwrap_or(0.0);
-            let remaining_base = effect.remaining_base_secs(remaining_total);
+            self.cues.extend(countdown_text(def, effect, now));
 
+            if !effect.audio_enabled {
+                continue;
+            }
+            let remaining_base = effect.remaining_base_secs(effect.remaining_secs(now).unwrap_or(0.0));
             if let Some(seconds) = effect.cue.countdown_due(effect.countdown_start, remaining_base) {
                 let voice = effect.countdown_voice.clone();
                 self.cues.count(effect.definition_id.clone(), seconds, voice, now);
             }
             if effect.cue.offset_due(effect.audio_offset, remaining_base) {
                 self.cues.push(FiredAlert {
-                    id: effect.definition_id.clone(),
-                    name: effect.name.clone(),
-                    text: effect.display_text.clone(),
                     color: Some(effect.color),
-                    timestamp: now,
-                    alert_text_enabled: false,
-                    audio_enabled: true,
-                    audio_file: effect.audio_file.clone(),
                     icon_ability_id: Some(effect.icon_ability_id),
-                    remaining_secs: None,
+                    ..sound_only(def, effect, now)
                 });
             }
         }
     }
+}
+
+fn sound_only(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> FiredAlert {
+    FiredAlert {
+        alert_text_enabled: false,
+        audio_enabled: true,
+        audio_file: effect.audio_file.clone(),
+        ..text_alert(def, effect.display_text.clone(), now)
+    }
+}
+
+/// Text and sound of any end but a silent discard, once. A no-duration effect only ends when removed
+fn ended(def: &EffectDefinition, effect: &mut ActiveEffect, now: GameTime) -> Option<FiredAlert> {
+    let base_ended = effect
+        .remaining_secs(now)
+        .is_some_and(|remaining| effect.has_base_duration_ended(remaining));
+    if effect.on_end_alert_fired || !(base_ended || effect.is_removed()) {
+        return None;
+    }
+    effect.on_end_alert_fired = true;
+    let play_audio = effect.audio_enabled && !effect.cue.sound_fired && effect.audio_offset == 0;
+    effect.cue.sound_fired |= play_audio;
+    match &def.alert_text {
+        Some(text) if def.alert_on == AlertTrigger::OnExpire => Some(FiredAlert {
+            audio_enabled: play_audio,
+            audio_file: effect.audio_file.clone(),
+            ..text_alert(def, effect.log_names().format(text, effect.stacks), now)
+        }),
+        _ => play_audio.then(|| sound_only(def, effect, now)),
+    }
+}
+
+/// Comes again every tick; the alerts overlay dedupes by id and suppresses at zero. Cooldowns count down the BASE
+/// cooldown, not the ready-state tail.
+fn countdown_text(def: &EffectDefinition, effect: &ActiveEffect, now: GameTime) -> Option<FiredAlert> {
+    if def.alert_on != AlertTrigger::Countdown || !effect.is_displayed() {
+        return None;
+    }
+    let window = def.alert_countdown_secs?;
+    let remaining_base = effect.remaining_base_secs(effect.remaining_secs(now)?);
+    if remaining_base <= 0.0 || remaining_base > window {
+        return None;
+    }
+    let text = def.alert_text.as_deref().unwrap_or(&def.name);
+    Some(FiredAlert {
+        remaining_secs: Some(remaining_base),
+        ..text_alert(def, effect.log_names().format(text, effect.stacks), now)
+    })
 }

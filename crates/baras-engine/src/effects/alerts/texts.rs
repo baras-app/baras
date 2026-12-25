@@ -4,7 +4,7 @@ use crate::cue::FiredAlert;
 use crate::effects::active::LogNames;
 use crate::effects::{AlertTrigger, EffectDefinition};
 
-pub(in crate::effects) fn text_alert(def: &EffectDefinition, text: String, timestamp: GameTime) -> FiredAlert {
+pub(super) fn text_alert(def: &EffectDefinition, text: String, timestamp: GameTime) -> FiredAlert {
     FiredAlert {
         id: def.id.clone(),
         name: def.name.clone(),
