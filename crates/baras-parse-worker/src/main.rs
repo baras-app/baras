@@ -150,8 +150,10 @@ fn parse_file(
         }
         start = end + 1;
     }
-    // An unterminated last line may still be being written: left to whoever goes on from the checkpoint
-    if summary_only && start < bytes.len() {
+    // Summary-only has no live parser to go on from the checkpoint, so it reads an unterminated last line and closes an
+    // open fight itself. Not for a log the game may still be writing.
+    let reads_to_end = summary_only && !is_being_written(file_path);
+    if reads_to_end && start < bytes.len() {
         line_ranges.push((start, bytes.len()));
     }
 
@@ -200,9 +202,7 @@ fn parse_file(
     let checkpoint = run(&mut engine, events, output_dir, |engine, opening, line| {
         engine.checkpoint(opening, position(line), log_started)
     });
-    // Summary-only has no live parser to hand an open fight to: close it at the last event so a log
-    // cut off mid-fight still records it. Not for a log the game may still be writing.
-    if summary_only && !is_being_written(file_path) {
+    if reads_to_end {
         engine.finish();
     }
 
