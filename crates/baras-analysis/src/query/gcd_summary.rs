@@ -42,7 +42,7 @@ impl RaidActivity {
     }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub(super) async fn query_raid_activity(
         &self,
         source_name: &str,
@@ -55,7 +55,7 @@ impl EncounterQuery<'_> {
         let sql = format!(
             "SELECT DISTINCT combat_time_secs, effect_id = {death} AS is_death FROM events \
              WHERE combat_time_secs >= 0 \
-               AND ((effect_id = {dmg} AND dmg_amount > 0 AND {FROM_GROUP} AND source_name <> '{escaped}') \
+               AND ((effect_id = {dmg} AND damage > 0 AND {FROM_GROUP} AND source_name <> '{escaped}') \
                OR (effect_id = {death} AND target_name = '{escaped}')){time_filter} \
              ORDER BY combat_time_secs ASC",
             death = effect_id::DEATH,

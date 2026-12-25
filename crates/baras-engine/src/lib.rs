@@ -8,9 +8,9 @@ pub mod check;
 mod cue;
 pub mod dsl;
 pub mod effects;
-pub mod encounter;
 mod engine;
 pub mod facts;
+pub mod fight;
 pub mod game_data;
 mod game_time;
 mod intern;
@@ -27,7 +27,7 @@ pub mod timers;
 pub use baras_types::EventKind;
 pub use cue::{AlertText, Cue, CueKind, CueSource, CueState};
 pub use engine::{
-    AreaLoader, AreaResume, AreaView, Checkpoint, ClosedPull, DefinitionsError, EffectStacks, Effects, Encounters,
+    AreaLoader, AreaResume, AreaView, Checkpoint, ClosedFight, DefinitionsError, EffectStacks, Effects, Encounters,
     Engine, EventContext, FightView, Opening, PlayerView, PvpView, SeenPhase, Settings, Status, Step, TimerScope,
     fights_of,
 };
@@ -36,7 +36,7 @@ pub use intern::{IStr, empty_istr, intern, resolve};
 pub use live::Live;
 pub use log::{CombatEvent, Log};
 pub use shown_path::{ShownPath, shown};
-pub use signal::{GameSignal, Party};
+pub use signal::{Party, Signal};
 
 /// Of the BARAS release this engine is from
 pub const VERSION: &str = env!("BARAS_VERSION");

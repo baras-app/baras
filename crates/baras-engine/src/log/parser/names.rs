@@ -162,7 +162,7 @@ fn local_players(log: &[u8]) -> HashSet<i64> {
 mod tests {
     use super::*;
     use crate::intern::resolve;
-    use crate::log::{EntityType, LogParser};
+    use crate::log::{EntityKind, LogParser};
 
     const LOG: &str = "\
 [20:00:00.000] [@Vexa Tor#690129185314118|(1.00,2.00,3.00,4.00)|(100/100)] [] [] [AreaEntered {836045448953664}: Dxun {833571547775792}] (he3000) <v7.0.0b>
@@ -171,7 +171,7 @@ mod tests {
 [20:00:03.000] [Sparky {3273941900591104}:5320000112163|(1.00,2.00,3.00,4.00)|(70/70)] [@Oru#689501114780828|(1.00,2.00,3.00,4.00)|(60/60)] [] [Event {836045448945472}: TargetSet {836045448953668}]
 ";
 
-    fn entities(log: &str, hidden: Option<HiddenNames>) -> Vec<(EntityType, String, i64)> {
+    fn entities(log: &str, hidden: Option<HiddenNames>) -> Vec<(EntityKind, String, i64)> {
         let started = chrono::NaiveDate::from_ymd_opt(2026, 1, 26)
             .and_then(|d| d.and_hms_opt(20, 0, 0))
             .unwrap();
@@ -190,11 +190,11 @@ mod tests {
 
     #[test]
     fn players_are_numbered_by_first_appearance() {
-        let player = |n: i64| (EntityType::Player, format!("Player {n}"), n);
-        let raina = (EntityType::Companion, "Raina Temple".to_string(), 87481369009487);
-        let sparky = (EntityType::Npc, "Sparky".to_string(), 5320000112163);
-        let nobody = (EntityType::Empty, String::new(), 0);
-        let vexa = (EntityType::Player, "Vexa Tor".to_string(), 690129185314118);
+        let player = |n: i64| (EntityKind::Player, format!("Player {n}"), n);
+        let raina = (EntityKind::Companion, "Raina Temple".to_string(), 87481369009487);
+        let sparky = (EntityKind::Npc, "Sparky".to_string(), 5320000112163);
+        let nobody = (EntityKind::Empty, String::new(), 0);
+        let vexa = (EntityKind::Player, "Vexa Tor".to_string(), 690129185314118);
 
         let everyone = HiddenNames::scan(LOG.as_bytes(), HideNames::Everyone);
         let expected = [

@@ -4,7 +4,7 @@ use super::*;
 /// detection lag rather than a real unphased interval.
 const PHASE_LAG_SNAP_SECS: f32 = 5.0;
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn encounter_timeline(&self) -> Result<EncounterTimeline, String> {
         let duration_secs = scalar_f32(
             &self

@@ -10,7 +10,7 @@ use crate::intern::IStr;
 #[derive(Debug, Default)]
 pub(super) struct FightRun {
     /// None until the fight's first signal
-    pub encounter_id: Option<u64>,
+    pub fight_id: Option<u64>,
 
     /// Countdown timers with duration > 0
     pub active_timers: HashMap<TimerKey, ActiveTimer>,

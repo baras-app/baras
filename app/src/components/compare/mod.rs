@@ -50,8 +50,8 @@ pub enum Opened {
 pub struct CompareCtl(Signal<Option<Opened>>);
 
 impl CompareCtl {
-    pub fn open(mut self, encounter_idx: u32) {
-        self.0.set(Some(Opened::Encounter(encounter_idx)));
+    pub fn open(mut self, fight_id: u32) {
+        self.0.set(Some(Opened::Encounter(fight_id)));
     }
 
     pub fn open_pull(mut self, filename: String, start_ms: i64) {

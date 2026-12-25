@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use baras_types::OverlayHealthEntry;
+use baras_types::NpcHealth;
 use baras_types::formatting;
 
 use crate::icons::IconData;
@@ -31,7 +31,7 @@ impl BossEffectIcon {
 #[derive(Debug, Clone, Default)]
 pub struct BossHealthData {
     /// Sorted by encounter order
-    pub entries: Vec<OverlayHealthEntry>,
+    pub entries: Vec<NpcHealth>,
     /// Keyed by entity id, not name, so NPCs sharing a display name show only their own effects
     pub boss_icons: HashMap<i64, Vec<BossEffectIcon>>,
     /// Keyed by `ActiveShield::icon_ability_id`

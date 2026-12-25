@@ -3,15 +3,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
+use baras_types::history::{FightDeath, FightEnd, FightProgress, Totals};
 use baras_types::{Discipline, PvpFaction};
 
 use super::ChallengeLine;
 use crate::history::time::start_ms;
 use baras_engine::GameTime;
-use baras_engine::encounter::metrics::PlayerMetrics;
-use baras_engine::encounter::summary::FinishedFight;
-use baras_engine::encounter::{PhaseType, PvpOutcome};
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
+use baras_engine::fight::{FightKind, PvpOutcome};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PullRecord {
@@ -23,7 +23,8 @@ pub struct PullRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_time: Option<String>,
     pub duration_secs: i64,
-    pub kind: PhaseType,
+    #[serde(with = "super::stored_kind")]
+    pub kind: FightKind,
     pub area_name: String,
     #[serde(default)]
     pub area_id: i64,
@@ -36,21 +37,21 @@ pub struct PullRecord {
     pub display_name: String,
     pub success: bool,
     #[serde(default)]
-    pub end_reason: PullEnd,
+    pub end_reason: FightEnd,
     #[serde(default)]
     pub partial: bool,
     pub raid_size: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub progress: Option<PullProgress>,
+    pub progress: Option<FightProgress>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub deaths: Vec<PullDeath>,
+    pub deaths: Vec<FightDeath>,
     pub roster: Vec<RosterLine>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub challenges: Vec<ChallengeLine>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pvp_outcome: Option<PvpOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pvp_score: Option<baras_engine::encounter::PvpScore>,
+    pub pvp_score: Option<baras_engine::fight::PvpScore>,
     #[serde(default)]
     pub is_warzone: bool,
     #[serde(default, skip_serializing_if = "baras_types::serde_defaults::is_false")]
@@ -134,7 +135,7 @@ impl From<&FinishedFight> for PullRecord {
     fn from(f: &FinishedFight) -> Self {
         Self {
             start_ms: start_ms(f),
-            encounter_id: f.encounter_id,
+            encounter_id: f.fight_id,
             start_time: f.started_at.iso(),
             end_time: f.ended_at.map(GameTime::iso),
             duration_secs: f.duration_seconds,
@@ -147,7 +148,7 @@ impl From<&FinishedFight> for PullRecord {
             display_name: f.name.clone(),
             success: f.success,
             // Won is a kill, whatever the log ends in
-            end_reason: if f.success { PullEnd::Kill } else { f.end_reason },
+            end_reason: if f.success { FightEnd::Kill } else { f.end_reason },
             partial: f.partial,
             raid_size: f.raid_size,
             progress: f.progress.clone(),

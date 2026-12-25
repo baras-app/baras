@@ -3,14 +3,14 @@
 
 use std::path::PathBuf;
 
-use baras_types::history::PullEnd;
+use baras_types::history::FightEnd;
 use chrono::NaiveDateTime;
 use serde::Deserialize;
 
 use super::{ChallengeLine, LogHistory, PullRecord, RosterLine};
 use crate::history::time::start_ms_of;
-use baras_engine::encounter::PhaseType;
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::fight::FightKind;
+use baras_engine::fight::metrics::PlayerMetrics;
 
 #[derive(Deserialize)]
 pub(super) struct LegacyLogHistory {
@@ -26,7 +26,8 @@ pub(super) struct LegacyLogHistory {
 struct LegacyPull {
     encounter_id: u64,
     display_name: String,
-    encounter_type: PhaseType,
+    #[serde(deserialize_with = "super::stored_kind::deserialize")]
+    encounter_type: FightKind,
     start_time: Option<String>,
     end_time: Option<String>,
     duration_seconds: i64,
@@ -105,7 +106,7 @@ impl From<LegacyPull> for PullRecord {
             display_name: p.display_name,
             success: p.success,
             // How a fight ended was not kept, only whether it was won
-            end_reason: if p.success { PullEnd::Kill } else { PullEnd::Unknown },
+            end_reason: if p.success { FightEnd::Kill } else { FightEnd::Unknown },
             roster: p.player_metrics.iter().map(RosterLine::from).collect(),
             challenges: p.challenges.into_iter().map(ChallengeLine::from).collect(),
             ..Default::default()

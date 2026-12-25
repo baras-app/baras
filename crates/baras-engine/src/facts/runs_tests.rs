@@ -1,9 +1,9 @@
 use baras_types::AreaType;
 use baras_types::history::InstanceVisit;
 
-use super::{AreaCatalog, AreaDef, CatalogBoss, PullAt, Run, RunLog, RunPull, close_open_visit, runs};
-use crate::encounter::PhaseType;
-use crate::encounter::summary::FinishedFight;
+use super::{AreaCatalog, AreaDef, CatalogBoss, FightAt, Run, RunFight, RunLog, close_open_visit, runs};
+use crate::fight::FightKind;
+use crate::fight::summary::FinishedFight;
 use crate::game_time::GameTime;
 
 const AREA: i64 = 7;
@@ -28,11 +28,11 @@ fn areas() -> AreaCatalog {
     [(AREA, area)].into_iter().collect()
 }
 
-fn pull(start: i64, boss: &'static str, success: bool, duration_secs: i64) -> RunPull<'static> {
-    RunPull {
+fn pull(start: i64, boss: &'static str, success: bool, duration_secs: i64) -> RunFight<'static> {
+    RunFight {
         start: at(start),
         duration_secs,
-        kind: PhaseType::Raid,
+        kind: FightKind::Operation,
         area_id: AREA,
         area_name: "Op",
         difficulty: "8 Player Master",
@@ -60,7 +60,7 @@ fn visit_p(entered: i64, left: i64, prefix: i64) -> InstanceVisit {
     }
 }
 
-fn log<'a>(pulls: &[RunPull<'a>], visits: &'a [InstanceVisit]) -> RunLog<'a> {
+fn log<'a>(pulls: &[RunFight<'a>], visits: &'a [InstanceVisit]) -> RunLog<'a> {
     RunLog {
         character: "Me",
         pulls: pulls.to_vec(),
@@ -69,7 +69,7 @@ fn log<'a>(pulls: &[RunPull<'a>], visits: &'a [InstanceVisit]) -> RunLog<'a> {
     }
 }
 
-fn runs_of(pulls: &[RunPull], visits: &[InstanceVisit]) -> Vec<Run> {
+fn runs_of(pulls: &[RunFight], visits: &[InstanceVisit]) -> Vec<Run> {
     runs(&[log(pulls, visits)], &areas())
 }
 
@@ -85,7 +85,7 @@ fn window_from_entry_to_final_kill() {
 #[test]
 fn second_run_in_visit_starts_at_previous_kill() {
     // Trash and pulls out of order change nothing
-    let trash = RunPull {
+    let trash = RunFight {
         boss: None,
         ..pull(300, "", true, 20)
     };
@@ -98,9 +98,12 @@ fn second_run_in_visit_starts_at_previous_kill() {
     let runs = runs_of(&pulls, &[visit(0, Some(4000))]);
     assert_eq!(runs.len(), 2);
     assert_eq!(runs[0].in_instance, Some((at(0), at(1700))));
-    assert_eq!(runs[0].pulls, [PullAt { log: 0, pull: 2 }, PullAt { log: 0, pull: 3 }]);
+    assert_eq!(
+        runs[0].pulls,
+        [FightAt { log: 0, pull: 2 }, FightAt { log: 0, pull: 3 }]
+    );
     assert_eq!(runs[1].in_instance, Some((at(1700), at(4000))));
-    assert_eq!(runs[1].pulls, [PullAt { log: 0, pull: 0 }]);
+    assert_eq!(runs[1].pulls, [FightAt { log: 0, pull: 0 }]);
     assert!(!runs[1].cleared);
 }
 

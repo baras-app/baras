@@ -30,8 +30,8 @@ use std::time::Instant;
 
 use crate::cue::Cue;
 use crate::effects::NewTargetInfo;
-use crate::encounter::summary::FinishedFight;
 use crate::engine::{Checkpoint, Effects, Encounters, Engine, Settings, Step};
+use crate::fight::summary::FinishedFight;
 use crate::log::{Log, LogDate, LogError};
 
 use follow::Follow;
@@ -198,7 +198,7 @@ impl Live {
         Ok(steps)
     }
 
-    /// `update` with the time given, and with the engine as it was right after each step. `PullRecorder` needs that:
+    /// `update` with the time given, and with the engine as it was right after each step. `FightRecorder` needs that:
     /// after `update` the engine is already past the last line.
     pub fn update_with(&mut self, at: Instant, mut on_step: impl FnMut(&Engine, Step)) -> Result<(), LogError> {
         match &mut self.source {

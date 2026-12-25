@@ -8,7 +8,7 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
     ) {
         let ability_name_str = crate::intern::resolve(ability_name);
 
@@ -47,7 +47,7 @@ impl EffectTracker {
             // Procs and cooldowns stay on the caster.
             let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
             let on_target = if on_raid_frames {
-                target.entity_type == EntityType::Player
+                target.entity_type == EntityKind::Player
             } else {
                 def.display_targets.contains(&DisplayTarget::DotTracker)
                     || def.display_targets.contains(&DisplayTarget::BossHealth)
@@ -117,7 +117,7 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
         trigger_check: impl Fn(&EffectDefinition) -> bool,
     ) {
         let ability_name_str = crate::intern::resolve(ability_name);

@@ -31,8 +31,8 @@ pub enum LiveMessage {
     },
     /// Nothing else was sent for a while
     Alive,
-    /// Never has a `pull`: the end of the running fight is not known yet
-    Signal {
+    /// Never has a `fight_id`: the end of the running fight is not known yet
+    SignalRecord {
         signal: SignalMessage,
     },
     Cue {

@@ -6,17 +6,17 @@ use crate::cue::{Cue, CueKind};
 use crate::dsl::{AudioConfig, EffectSelector, EntityFilter, Trigger};
 use crate::game_time::GameTime;
 use crate::intern::empty_istr;
-use crate::signal::{GameSignal, Party};
+use crate::signal::{Party, Signal};
 use baras_types::{AlertTrigger, RefreshAbility, RefreshScope};
 
 impl EffectTracker {
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
+    fn handle_signal(&mut self, signal: &Signal, encounter: &crate::fight::Fight) {
         self.on_signal(signal, encounter);
     }
 
     /// Log lines read the moment they were written
-    fn handle_batch(&mut self, signals: &[GameSignal], encounter: &crate::encounter::CombatEncounter) {
-        let now = signals.iter().map(GameSignal::timestamp).max().unwrap();
+    fn handle_batch(&mut self, signals: &[Signal], encounter: &crate::fight::Fight) {
+        let now = signals.iter().map(Signal::timestamp).max().unwrap();
         self.handle_signals(signals, encounter, self.local_player_id, now);
     }
 }
@@ -79,8 +79,8 @@ fn make_tracker(defs: Vec<EffectDefinition>) -> EffectTracker {
     EffectTracker::new(def_set)
 }
 
-fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> GameSignal {
-    GameSignal::EffectApplied {
+fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::EffectApplied {
         effect_id,
         effect_name: empty_istr(),
         action_id: 0,
@@ -92,8 +92,8 @@ fn effect_applied_signal(effect_id: i64, timestamp: chrono::NaiveDateTime) -> Ga
     }
 }
 
-fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -> GameSignal {
-    GameSignal::AbilityActivated {
+fn ability_activated_signal(ability_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::AbilityActivated {
         ability_id,
         ability_name: empty_istr(),
         source: Party::player(1),
@@ -441,8 +441,8 @@ fn effect_applied_signal_with_source(
     source_id: i64,
     target_id: i64,
     timestamp: chrono::NaiveDateTime,
-) -> GameSignal {
-    GameSignal::EffectApplied {
+) -> Signal {
+    Signal::EffectApplied {
         effect_id,
         effect_name: empty_istr(),
         action_id: 0,
@@ -459,8 +459,8 @@ fn effect_removed_signal_with_source(
     source_id: i64,
     target_id: i64,
     timestamp: chrono::NaiveDateTime,
-) -> GameSignal {
-    GameSignal::EffectRemoved {
+) -> Signal {
+    Signal::EffectRemoved {
         effect_id,
         effect_name: empty_istr(),
         action_id: 0,
@@ -476,8 +476,8 @@ fn ability_activated_signal_with_source(
     source_id: i64,
     target_id: i64,
     timestamp: chrono::NaiveDateTime,
-) -> GameSignal {
-    GameSignal::AbilityActivated {
+) -> Signal {
+    Signal::AbilityActivated {
         ability_id,
         ability_name: empty_istr(),
         source: Party::player(source_id),
@@ -492,8 +492,8 @@ fn charges_changed_signal(
     target_id: i64,
     charges: u8,
     timestamp: chrono::NaiveDateTime,
-) -> GameSignal {
-    GameSignal::EffectChargesChanged {
+) -> Signal {
+    Signal::EffectChargesChanged {
         effect_id,
         effect_name: empty_istr(),
         action_id: 0,
@@ -1063,8 +1063,8 @@ fn test_non_raid_frame_effect_does_not_register_target() {
 // PvP: only classified teammates may register to raid frames
 // ─────────────────────────────────────────────────────────────────────────────
 
-fn warzone_encounter() -> crate::encounter::CombatEncounter {
-    let mut enc = crate::encounter::CombatEncounter::new(1);
+fn warzone_encounter() -> crate::fight::Fight {
+    let mut enc = crate::fight::Fight::new(1);
     enc.ident.area_id = Some(137438988866);
     enc
 }
@@ -1378,8 +1378,8 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
 // ResourceSpent modifier + cancel
 // ─────────────────────────────────────────────────────────────────────────
 
-fn resource_spent_signal(source_id: i64, amount: f32, timestamp: chrono::NaiveDateTime) -> GameSignal {
-    GameSignal::ResourceSpent {
+fn resource_spent_signal(source_id: i64, amount: f32, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::ResourceSpent {
         source: Party::player(source_id),
         amount,
         timestamp,
@@ -1488,7 +1488,7 @@ fn test_killing_blow_modifier_extends_effect() {
     );
     let original = tracker.active_effects().next().unwrap().expires_at.unwrap();
 
-    let death = |killer_id: i64, t| GameSignal::EntityDeath {
+    let death = |killer_id: i64, t| Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
         killer_id,
         timestamp: t,
@@ -1533,7 +1533,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     assert_eq!((after_spend - original).num_milliseconds(), 2000);
 
     // Killing blow 1s later is blocked by the ICD shared with the spend
-    let death = GameSignal::EntityDeath {
+    let death = Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
         killer_id: player,
         timestamp: ts + chrono::Duration::seconds(2),
@@ -1544,7 +1544,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
         after_spend
     );
 
-    let death = GameSignal::EntityDeath {
+    let death = Signal::EntityDeath {
         entity: Party::npc(501, 123).named("Add"),
         killer_id: player,
         timestamp: ts + chrono::Duration::seconds(7),
@@ -1666,8 +1666,8 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
 // Area change handling
 // ─────────────────────────────────────────────────────────────────────────────
 
-fn area_entered_signal(area_id: i64, timestamp: chrono::NaiveDateTime) -> GameSignal {
-    GameSignal::AreaEntered {
+fn area_entered_signal(area_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::AreaEntered {
         area_id,
         area_name: String::new(),
         difficulty_id: 0,
@@ -1728,21 +1728,16 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
 // Deferred DOT refresh: target snapshot
 // ═══════════════════════════════════════════════════════════════════════════
 
-fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> GameSignal {
-    GameSignal::TargetChanged {
+fn target_changed_signal(source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::TargetChanged {
         source: Party::player(source_id),
         target: Party::npc(target_id, 0),
         timestamp,
     }
 }
 
-fn damage_taken_signal(
-    ability_id: i64,
-    source_id: i64,
-    target_id: i64,
-    timestamp: chrono::NaiveDateTime,
-) -> GameSignal {
-    GameSignal::DamageTaken {
+fn damage_taken_signal(ability_id: i64, source_id: i64, target_id: i64, timestamp: chrono::NaiveDateTime) -> Signal {
+    Signal::DamageTaken {
         ability_id,
         ability_name: empty_istr(),
         source: Party::player(source_id),
@@ -1861,7 +1856,7 @@ fn test_logged_apply_clears_deferred_refresh() {
         &idle(),
     );
     let mut apply = effect_applied_signal_with_source(scorch as i64, local, a, s(305));
-    if let GameSignal::EffectApplied { action_id, .. } = &mut apply {
+    if let Signal::EffectApplied { action_id, .. } = &mut apply {
         *action_id = scorch as i64;
     }
     tracker.handle_signal(&apply, &idle());
@@ -1887,7 +1882,7 @@ fn test_view_tells_the_holder_from_the_cast_target() {
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
     let mut cast = ability_activated_signal_with_source(99999, 1, 20, ts);
-    if let GameSignal::AbilityActivated { source, target, .. } = &mut cast {
+    if let Signal::AbilityActivated { source, target, .. } = &mut cast {
         *source = source.named("Healer");
         *target = target.named("Tank");
     }
@@ -1901,6 +1896,6 @@ fn test_view_tells_the_holder_from_the_cast_target() {
     assert_eq!((view.target.id, view.target.name()), (20, "Tank"));
 }
 
-fn idle() -> crate::encounter::CombatEncounter {
-    crate::encounter::CombatEncounter::new(0)
+fn idle() -> crate::fight::Fight {
+    crate::fight::Fight::new(0)
 }

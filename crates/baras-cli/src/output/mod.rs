@@ -13,11 +13,11 @@ mod log;
 mod player;
 mod signal;
 
-pub use attribution::PullAttribution;
+pub use attribution::FightAttribution;
 pub use challenge::{ChallengePlayer, ChallengeReport};
-pub use cut::{PullLines, cut_pull, log_file_name};
+pub use cut::{FightLines, cut_fight, log_file_name};
 pub use death::DeathReport;
-pub use fight::{FightKind, FightReport, PhaseReport};
+pub use fight::{FightReport, PhaseReport};
 pub use folder::FolderReport;
 pub use live::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveMessage, LiveTimer, ProblemCode};
 pub use live_fight::LiveFight;

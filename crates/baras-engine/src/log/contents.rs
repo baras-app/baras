@@ -8,7 +8,7 @@ use encoding_rs::WINDOWS_1252;
 use memchr::{memchr, memmem, memrchr};
 use serde::{Deserialize, Serialize};
 
-use super::{CombatEvent, EntityType, LogDate, LogError, LogParser, MAX_LINE_BYTES, line_time, lines, without_ending};
+use super::{CombatEvent, EntityKind, LogDate, LogError, LogParser, MAX_LINE_BYTES, line_time, lines, without_ending};
 use crate::game_data::{effect_id, effect_type_id};
 use crate::intern::resolve;
 
@@ -189,7 +189,7 @@ impl LogOwner {
     /// Of a line only the player who logs gets
     fn of(event: &CombatEvent) -> Option<Self> {
         let source = &event.source_entity;
-        (source.entity_type == EntityType::Player && source.log_id != 0).then(|| Self {
+        (source.entity_type == EntityKind::Player && source.log_id != 0).then(|| Self {
             id: source.log_id,
             name: resolve(source.name).to_owned(),
         })

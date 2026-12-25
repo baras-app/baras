@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use chrono::NaiveDateTime;
 
-use baras_analysis::storage::{PullRecorder, StorageError};
+use baras_analysis::storage::{FightRecorder, StorageError};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::{Effects, Encounters, Engine, Live, Step};
 
@@ -24,7 +24,7 @@ pub struct GamePath {
 
 /// Writes a Parquet file per pull
 struct Rows {
-    recorder: PullRecorder,
+    recorder: FightRecorder,
     dir: PathBuf,
     failed: Option<StorageError>,
 }
@@ -60,7 +60,7 @@ impl GamePath {
             live = live.resume_from(checkpoint, parsed.encounters);
         }
         let mut rows = Rows {
-            recorder: PullRecorder::new(pulls, Some(4_096)),
+            recorder: FightRecorder::new(pulls, Some(4_096)),
             dir: rows_dir.to_path_buf(),
             failed: None,
         };

@@ -8,10 +8,10 @@ use hashbrown::HashSet;
 use super::area_rules::AreaRules;
 use super::saved::{SavedSession, SessionState};
 use crate::dsl::{AreaBosses, AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
-use crate::encounter::history::EncounterHistory;
-use crate::encounter::summarize::finished_fight;
-use crate::encounter::summary::FinishedFight;
-use crate::encounter::{CombatEncounter, EncounterState, PhaseType};
+use crate::fight::history::FightHistory;
+use crate::fight::summarize::finished_fight;
+use crate::fight::summary::FinishedFight;
+use crate::fight::{Fight, FightKind, FightState};
 use crate::game_data::instance_context;
 use crate::game_time::GameTime;
 
@@ -19,9 +19,9 @@ use crate::game_time::GameTime;
 #[derive(Debug, Clone)]
 pub struct Session {
     saved: SavedSession,
-    current: CombatEncounter,
-    previous: Option<CombatEncounter>,
-    pub encounter_history: EncounterHistory,
+    current: Fight,
+    previous: Option<Fight>,
+    pub encounter_history: FightHistory,
     rules: AreaRules,
 }
 
@@ -47,14 +47,14 @@ impl Default for Session {
 
 impl Session {
     pub fn new() -> Self {
-        Self::waiting(SavedSession::default(), EncounterHistory::new(), 0, HashSet::new())
+        Self::waiting(SavedSession::default(), FightHistory::new(), 0, HashSet::new())
     }
 
     /// For encounter `id`, still without definitions
-    fn waiting(saved: SavedSession, encounter_history: EncounterHistory, id: u64, dead_npc_ids: HashSet<i64>) -> Self {
+    fn waiting(saved: SavedSession, encounter_history: FightHistory, id: u64, dead_npc_ids: HashSet<i64>) -> Self {
         let mut session = Self {
             saved,
-            current: CombatEncounter::new(id),
+            current: Fight::new(id),
             previous: None,
             encounter_history,
             rules: AreaRules::default(),
@@ -78,7 +78,7 @@ impl Session {
         dead_npcs.sort_unstable();
         SessionState {
             saved: saved.clone(),
-            encounter_id: current.id,
+            fight_id: current.id,
             dead_npcs,
             pull_counts: encounter_history.pull_counts().clone(),
         }
@@ -88,12 +88,12 @@ impl Session {
     pub(crate) fn from_state(state: SessionState, fights: Vec<FinishedFight>) -> Self {
         let SessionState {
             saved,
-            encounter_id,
+            fight_id,
             dead_npcs,
             pull_counts,
         } = state;
-        let history = EncounterHistory::restored(fights, pull_counts);
-        Self::waiting(saved, history, encounter_id, HashSet::from_iter(dead_npcs))
+        let history = FightHistory::restored(fights, pull_counts);
+        Self::waiting(saved, history, fight_id, HashSet::from_iter(dead_npcs))
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -102,7 +102,7 @@ impl Session {
 
     fn finalize_current_encounter(&mut self) {
         let encounter = &self.current;
-        if encounter.lifecycle.state == EncounterState::NotStarted {
+        if encounter.lifecycle.state == FightState::NotStarted {
             return;
         }
         let saved = &mut self.saved;
@@ -123,12 +123,12 @@ impl Session {
         }
     }
 
-    pub fn push_new_encounter(&mut self) -> u64 {
+    pub fn push_new_fight(&mut self) -> u64 {
         // A PvP round keeps the match's running medal count (a round without
         // awards still shows the count carried from earlier rounds)
         let medals = self.saved.pvp_medals;
         let enc = &mut self.current;
-        if enc.is_pvp() && enc.lifecycle.state != EncounterState::NotStarted {
+        if enc.is_pvp() && enc.lifecycle.state != FightState::NotStarted {
             enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
         }
 
@@ -143,10 +143,10 @@ impl Session {
         id
     }
 
-    fn new_encounter(&self, id: u64, dead_npc_ids: HashSet<i64>) -> CombatEncounter {
+    fn new_encounter(&self, id: u64, dead_npc_ids: HashSet<i64>) -> Fight {
         let mut encounter = match self.local_player() {
-            Some(player) => CombatEncounter::with_player(id, player.clone()),
-            None => CombatEncounter::new(id),
+            Some(player) => Fight::with_player(id, player.clone()),
+            None => Fight::new(id),
         };
 
         if !dead_npc_ids.is_empty() {
@@ -163,25 +163,24 @@ impl Session {
         encounter
     }
 
-    pub fn current_encounter(&self) -> &CombatEncounter {
+    pub fn current_fight(&self) -> &Fight {
         &self.current
     }
 
-    pub fn current_encounter_mut(&mut self) -> &mut CombatEncounter {
+    pub fn current_fight_mut(&mut self) -> &mut Fight {
         &mut self.current
     }
 
-    pub fn encounters(&self) -> impl DoubleEndedIterator<Item = &CombatEncounter> {
+    pub fn encounters(&self) -> impl DoubleEndedIterator<Item = &Fight> {
         self.previous.iter().chain(std::iter::once(&self.current))
     }
 
-    pub fn last_combat_encounter(&self) -> Option<&CombatEncounter> {
-        self.encounters()
-            .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
+    pub fn last_fight(&self) -> Option<&Fight> {
+        self.encounters().rfind(|e| e.lifecycle.state != FightState::NotStarted)
     }
 
     pub(crate) fn is_in_grace_window(&self) -> bool {
-        matches!(self.current.lifecycle.state, EncounterState::PostCombat { .. })
+        matches!(self.current.lifecycle.state, FightState::PostCombat { .. })
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -210,7 +209,7 @@ impl Session {
         self.rules.bosses = Arc::clone(&definitions);
 
         let enc = &mut self.current;
-        if force || enc.boss_definitions().is_empty() || enc.lifecycle.state == EncounterState::NotStarted {
+        if force || enc.boss_definitions().is_empty() || enc.lifecycle.state == FightState::NotStarted {
             enc.ident.load_boss_definitions(definitions);
         }
     }
@@ -259,7 +258,7 @@ impl Session {
             InstanceKind::Operation => {
                 let fights = self.encounter_history.summaries().iter();
                 let pulls = fights
-                    .filter(|f| f.kind == PhaseType::Raid && f.area_id == area.area_id)
+                    .filter(|f| f.kind == FightKind::Operation && f.area_id == area.area_id)
                     .map(|f| f.started_at.whole_second().naive());
                 self.instances.run_start(area, pulls)
             }

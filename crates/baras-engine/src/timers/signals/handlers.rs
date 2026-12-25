@@ -1,12 +1,12 @@
 use chrono::NaiveDateTime;
 
 use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind, seconds};
-use crate::encounter::{CombatEncounter, EncounterState};
+use crate::fight::{Fight, FightState};
 use crate::intern::{IStr, resolve};
-use crate::log::EntityType;
-use crate::signal::{GameSignal, Party};
+use crate::log::EntityKind;
+use crate::signal::{Party, Signal};
 
-use crate::encounter::matching::{in_position, matches_source_target_filters};
+use crate::fight::matching::{in_position, matches_source_target_filters};
 use crate::timers::{TimerManager, TimerTrigger, TriggerContext};
 
 fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> {
@@ -18,7 +18,7 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
     })
 }
 
-fn get_entities(encounter: &CombatEncounter) -> &[EntityDefinition] {
+fn get_entities(encounter: &Fight) -> &[EntityDefinition] {
     let Some(idx) = encounter.active_boss_idx() else {
         return &[];
     };
@@ -31,9 +31,9 @@ fn get_entities(encounter: &CombatEncounter) -> &[EntityDefinition] {
 /// and the trigger's source/target filters decide
 fn on_event(
     manager: &mut TimerManager,
-    encounter: &CombatEncounter,
+    encounter: &Fight,
     kind: TriggerKind,
-    signal: &GameSignal,
+    signal: &Signal,
     now: NaiveDateTime,
     matches: impl Fn(&TimerTrigger) -> bool,
 ) {
@@ -53,7 +53,7 @@ fn on_event(
 /// A signal about the fight itself (a phase, a counter, an NPC): `matches` alone decides
 fn on_trigger(
     manager: &mut TimerManager,
-    encounter: &CombatEncounter,
+    encounter: &Fight,
     kind: TriggerKind,
     timestamp: NaiveDateTime,
     now: NaiveDateTime,
@@ -67,16 +67,11 @@ fn on_trigger(
 
 // ─── Per signal ──────────────────────────────────────────────────────────────
 
-pub(in crate::timers) fn handle(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    signal: &GameSignal,
-    now: NaiveDateTime,
-) {
+pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &Fight, signal: &Signal, now: NaiveDateTime) {
     use TriggerKind as K;
     let entities = get_entities(encounter);
     match signal {
-        GameSignal::AbilityActivated {
+        Signal::AbilityActivated {
             ability_id,
             ability_name,
             ..
@@ -86,7 +81,7 @@ pub(in crate::timers) fn handle(
                 t.matches_ability(id, Some(name))
             });
         }
-        GameSignal::EffectApplied {
+        Signal::EffectApplied {
             effect_id, effect_name, ..
         } => {
             let (id, name) = (*effect_id as u64, resolve(*effect_name));
@@ -94,7 +89,7 @@ pub(in crate::timers) fn handle(
                 t.matches_effect_applied(id, Some(name))
             });
         }
-        GameSignal::EffectRemoved {
+        Signal::EffectRemoved {
             effect_id, effect_name, ..
         } => {
             let (id, name) = (*effect_id as u64, resolve(*effect_name));
@@ -102,7 +97,7 @@ pub(in crate::timers) fn handle(
                 t.matches_effect_removed(id, Some(name))
             });
         }
-        GameSignal::DamageTaken {
+        Signal::DamageTaken {
             ability_id,
             ability_name,
             defense_type_id,
@@ -113,7 +108,7 @@ pub(in crate::timers) fn handle(
                 t.matches_damage_taken(id, Some(name), *defense_type_id)
             });
         }
-        GameSignal::HealingDone {
+        Signal::HealingDone {
             ability_id,
             ability_name,
             ..
@@ -123,7 +118,7 @@ pub(in crate::timers) fn handle(
                 t.matches_healing_taken(id, Some(name))
             });
         }
-        GameSignal::ThreatModified {
+        Signal::ThreatModified {
             ability_id,
             ability_name,
             threat,
@@ -135,7 +130,7 @@ pub(in crate::timers) fn handle(
             });
         }
 
-        GameSignal::EntityDeath { entity, timestamp, .. } => {
+        Signal::EntityDeath { entity, timestamp, .. } => {
             // The dying entity's position answers both source and target constraints
             let ctx = manager.filter_context(encounter);
             let matches = |t: &TimerTrigger| {
@@ -149,7 +144,7 @@ pub(in crate::timers) fn handle(
             manager.cancel_caster_timers(entity.id, now);
             manager.cancel_timers_matching(now, matches);
         }
-        GameSignal::NpcFirstSeen { entity, timestamp } => {
+        Signal::NpcFirstSeen { entity, timestamp } => {
             // The appearing NPC's position answers both source and target constraints
             let ctx = manager.filter_context(encounter);
             on_trigger(manager, encounter, K::NpcAppears, *timestamp, now, |t| {
@@ -158,14 +153,14 @@ pub(in crate::timers) fn handle(
             });
         }
         // An NPC set its target (a sphere picking a player)
-        GameSignal::TargetChanged {
+        Signal::TargetChanged {
             source,
             target,
             timestamp,
         } => {
             let ctx = manager.filter_context(encounter);
             let source = Party {
-                entity_type: EntityType::Npc,
+                entity_type: EntityKind::Npc,
                 ..*source
             };
             let matches = |t: &TimerTrigger| {
@@ -179,7 +174,7 @@ pub(in crate::timers) fn handle(
             manager.cancel_timers_matching(now, matches);
         }
 
-        GameSignal::BossHpChanged {
+        Signal::BossHpChanged {
             entity,
             old_hp_percent,
             new_hp_percent,
@@ -193,13 +188,13 @@ pub(in crate::timers) fn handle(
                 });
             }
             // After a wipe the reset heals the boss
-            if encounter.lifecycle.state == EncounterState::InCombat {
+            if encounter.lifecycle.state == FightState::InCombat {
                 on_trigger(manager, encounter, K::BossHpAbove, *timestamp, now, |t| {
                     t.matches_boss_hp_above(entities, entity.npc_id, entity.name(), *old_hp_percent, *new_hp_percent)
                 });
             }
         }
-        GameSignal::PhaseChanged {
+        Signal::PhaseChanged {
             new_phase, timestamp, ..
         } => {
             on_trigger(manager, encounter, K::PhaseEntered, *timestamp, now, |t| {
@@ -212,12 +207,12 @@ pub(in crate::timers) fn handle(
             manager.cancel_timers_matching(now, |t| t.is_any_phase_change());
         }
         // A phase's end trigger fired (may be before the phase actually changes)
-        GameSignal::PhaseEndTriggered { phase_id, timestamp } => {
+        Signal::PhaseEndTriggered { phase_id, timestamp } => {
             on_trigger(manager, encounter, K::PhaseEnded, *timestamp, now, |t| {
                 t.matches_phase_ended(phase_id)
             });
         }
-        GameSignal::CounterChanged {
+        Signal::CounterChanged {
             counter_id,
             old_value,
             new_value,
@@ -253,11 +248,11 @@ fn earliest_combat_time(trigger: &TimerTrigger) -> Option<f32> {
 /// `enter_combat_time + threshold` so remaining time is right whenever definitions loaded.
 pub(in crate::timers) fn handle_combat_time_triggers(
     manager: &mut TimerManager,
-    encounter: &CombatEncounter,
+    encounter: &Fight,
     now: NaiveDateTime,
 ) {
     let lifecycle = &encounter.lifecycle;
-    if lifecycle.state != EncounterState::InCombat {
+    if lifecycle.state != FightState::InCombat {
         return;
     }
     let combat_secs = lifecycle.combat_time_secs;

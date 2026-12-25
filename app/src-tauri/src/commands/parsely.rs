@@ -400,20 +400,20 @@ pub async fn query_parsely_ttk_ratings(
 
 #[tauri::command]
 pub async fn query_dummy_parse(
-    encounter_idx: u32,
+    fight_id: u32,
     source_name: String,
     time_range: Option<baras_types::TimeRange>,
     handle: State<'_, ServiceHandle>,
 ) -> Result<baras_types::DummyParse, String> {
-    handle.dummy_parse(encounter_idx, source_name, time_range).await
+    handle.dummy_parse(fight_id, source_name, time_range).await
 }
 
 /// With `local_only`, None means the table has to be downloaded first (ask again without it).
 #[tauri::command]
 pub async fn query_parsely_percentiles(
-    encounter_idx: u32,
+    fight_id: u32,
     local_only: bool,
     handle: State<'_, ServiceHandle>,
 ) -> Result<Option<baras_types::EncounterRatings>, String> {
-    Ok(handle.parsely_percentiles(encounter_idx, local_only).await)
+    Ok(handle.parsely_percentiles(fight_id, local_only).await)
 }

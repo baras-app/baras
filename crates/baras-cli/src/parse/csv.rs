@@ -7,7 +7,7 @@ use arrow::array::{Array, ArrayRef, AsArray, ListArray};
 use arrow::datatypes::{DataType, Int64Type};
 use arrow::error::ArrowError;
 use arrow::util::display::{ArrayFormatter, FormatOptions};
-use baras_analysis::storage::FinishedPull;
+use baras_analysis::storage::FightRows;
 use baras_engine::atomic_write::write_atomic_with;
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -66,16 +66,13 @@ const PLAYER_COLUMNS: [&str; 22] = [
 // Fights and players
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// `events` has the events file of each fight, by its encounter_id
+/// `events` has the events file of each fight, by its fight_id
 pub fn fights(fights: &[FightReport], events: &HashMap<u64, String>) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    write_row(
-        &mut out,
-        ["encounter_id", "events_file"].into_iter().chain(FIGHT_COLUMNS),
-    )?;
+    write_row(&mut out, ["fight_id", "events_file"].into_iter().chain(FIGHT_COLUMNS))?;
     for fight in fights {
-        let id = fight.encounter_id.to_string();
-        let file = events.get(&fight.encounter_id).map_or("", String::as_str);
+        let id = fight.fight_id.to_string();
+        let file = events.get(&fight.fight_id).map_or("", String::as_str);
         let cells = cells(fight, &FIGHT_COLUMNS)?;
         write_row(
             &mut out,
@@ -87,9 +84,9 @@ pub fn fights(fights: &[FightReport], events: &HashMap<u64, String>) -> io::Resu
 
 pub fn players(fights: &[FightReport]) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    write_row(&mut out, std::iter::once("encounter_id").chain(PLAYER_COLUMNS))?;
+    write_row(&mut out, std::iter::once("fight_id").chain(PLAYER_COLUMNS))?;
     for fight in fights {
-        let id = fight.encounter_id.to_string();
+        let id = fight.fight_id.to_string();
         for player in &fight.players {
             let cells = cells(player, &PLAYER_COLUMNS)?;
             write_row(
@@ -124,21 +121,21 @@ enum Column<'a> {
     Lists(&'a ListArray),
 }
 
-/// The rows and columns of the pull's Parquet file
-pub fn write_events(pull: &FinishedPull, path: &Path) -> io::Result<()> {
-    write_atomic_with(path, |file| write_rows(pull, BufWriter::new(file)))
+/// The rows and columns of the fight's Parquet file
+pub fn write_events(rows: &FightRows, path: &Path) -> io::Result<()> {
+    write_atomic_with(path, |file| write_rows(rows, BufWriter::new(file)))
 }
 
-fn write_rows(pull: &FinishedPull, mut out: impl Write) -> io::Result<()> {
+fn write_rows(rows: &FightRows, mut out: impl Write) -> io::Result<()> {
     let options = FormatOptions::new().with_timestamp_format(Some("%Y-%m-%dT%H:%M:%S%.3f"));
-    if let Some(batch) = pull.batches.first() {
+    if let Some(batch) = rows.batches.first() {
         write_row(
             &mut out,
             batch.schema().fields().iter().map(|field| field.name().as_str()),
         )?;
     }
     let mut cell = String::new();
-    for batch in &pull.batches {
+    for batch in &rows.batches {
         let columns = batch
             .columns()
             .iter()

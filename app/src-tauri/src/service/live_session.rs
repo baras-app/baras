@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use baras_analysis::query::LiveSnapshot;
-use baras_analysis::storage::{FinishedPull, PullRecorder};
+use baras_analysis::storage::{FightRecorder, FightRows};
 use baras_core::log_folder::parse_log_filename;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use baras_engine::live::LiveTicks;
 use baras_engine::{Checkpoint, CombatEvent, Engine, GameTime, Step};
 use chrono::NaiveDateTime;
@@ -26,11 +26,11 @@ pub struct LiveSession {
 }
 
 struct Pulls {
-    recorder: PullRecorder,
+    recorder: FightRecorder,
     /// Over, but not on disk yet: queries read them from here
-    unwritten: Vec<Arc<FinishedPull>>,
+    unwritten: Vec<Arc<FightRows>>,
     /// Those of `unwritten` nobody took to write yet
-    ended: Vec<Arc<FinishedPull>>,
+    ended: Vec<Arc<FightRows>>,
 }
 
 impl Deref for LiveSession {
@@ -122,12 +122,12 @@ impl LiveSession {
         self.pulls.recorder.live().into()
     }
 
-    pub(super) fn unwritten_pull(&self, file: u32) -> Option<Arc<FinishedPull>> {
+    pub(super) fn unwritten_pull(&self, file: u32) -> Option<Arc<FightRows>> {
         self.pulls.unwritten.iter().find(|pull| pull.file == file).cloned()
     }
 
     /// Since the last call. Each stays an `unwritten_pull` until `pull_written`
-    pub(super) fn take_ended_pulls(&mut self) -> Vec<Arc<FinishedPull>> {
+    pub(super) fn take_ended_pulls(&mut self) -> Vec<Arc<FightRows>> {
         std::mem::take(&mut self.pulls.ended)
     }
 
@@ -139,7 +139,7 @@ impl LiveSession {
 impl Pulls {
     fn from_file(next_file: u32) -> Self {
         Self {
-            recorder: PullRecorder::new(next_file, Some(CHUNK_ROWS)),
+            recorder: FightRecorder::new(next_file, Some(CHUNK_ROWS)),
             unwritten: Vec::new(),
             ended: Vec::new(),
         }

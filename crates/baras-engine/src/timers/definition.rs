@@ -2,7 +2,7 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition};
-use crate::encounter::CombatEncounter;
+use crate::fight::Fight;
 use crate::game_data::{Role, Unknown, difficulty_allows};
 
 pub use baras_types::TimerDisplayTarget;
@@ -57,7 +57,7 @@ impl LoadedTimer {
     }
 
     /// In a fight against its boss, at a difficulty and group size it is for
-    pub fn runs_in(&self, encounter: &CombatEncounter) -> bool {
+    pub fn runs_in(&self, encounter: &Fight) -> bool {
         let ident = &encounter.ident;
         let known_size = ident.difficulty.map(|d| d.group_size());
         ident.area_id == Some(self.boss.area_id)

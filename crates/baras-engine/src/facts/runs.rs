@@ -4,8 +4,8 @@ use baras_types::history::{InstanceVisit, TimerStart};
 use baras_types::{Tier, difficulty_parts};
 
 use super::{AreaCatalog, AreaDef};
-use crate::encounter::PhaseType;
-use crate::encounter::summary::FinishedFight;
+use crate::fight::FightKind;
+use crate::fight::summary::FinishedFight;
 use crate::game_time::GameTime;
 use crate::session::InstanceLineage;
 
@@ -19,7 +19,7 @@ const MAX_VISIT_GAP_SECS: i64 = 12 * 3600;
 pub struct RunLog<'a> {
     pub character: &'a str,
     /// In any order. Those that are part of no run (trash, PvP, the open world) are passed over
-    pub pulls: Vec<RunPull<'a>>,
+    pub pulls: Vec<RunFight<'a>>,
     /// The last one closed: see [`close_open_visit`]
     pub visits: &'a [InstanceVisit],
     /// Where the log crossed the start of a timed run
@@ -27,10 +27,10 @@ pub struct RunLog<'a> {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct RunPull<'a> {
+pub struct RunFight<'a> {
     pub start: GameTime,
     pub duration_secs: i64,
-    pub kind: PhaseType,
+    pub kind: FightKind,
     pub area_id: i64,
     pub area_name: &'a str,
     /// As logged
@@ -40,7 +40,7 @@ pub struct RunPull<'a> {
     pub success: bool,
 }
 
-impl<'a> From<&'a FinishedFight> for RunPull<'a> {
+impl<'a> From<&'a FinishedFight> for RunFight<'a> {
     fn from(fight: &'a FinishedFight) -> Self {
         Self {
             start: fight.started_at.whole_second(),
@@ -55,13 +55,13 @@ impl<'a> From<&'a FinishedFight> for RunPull<'a> {
     }
 }
 
-impl RunPull<'_> {
+impl RunFight<'_> {
     fn end(&self) -> GameTime {
         self.start.plus_secs(self.duration_secs)
     }
 
     fn is_part_of_a_run(&self) -> bool {
-        matches!(self.kind, PhaseType::Raid | PhaseType::Flashpoint) && self.boss.is_some()
+        matches!(self.kind, FightKind::Operation | FightKind::Flashpoint) && self.boss.is_some()
     }
 
     fn kills(&self, boss: &str) -> bool {
@@ -75,7 +75,7 @@ impl RunPull<'_> {
 
 /// A pull by its place in the input
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PullAt {
+pub struct FightAt {
     pub log: usize,
     pub pull: usize,
 }
@@ -84,7 +84,7 @@ pub struct PullAt {
 #[derive(Debug, Clone)]
 pub struct Run {
     /// In order, never empty
-    pub pulls: Vec<PullAt>,
+    pub pulls: Vec<FightAt>,
     /// Every log it touches, those with only trash too
     pub logs: Vec<usize>,
     pub area_id: i64,
@@ -153,7 +153,7 @@ struct Segment<'a> {
     log: usize,
     entered: GameTime,
     visit: &'a InstanceVisit,
-    pulls: Vec<(usize, &'a RunPull<'a>)>,
+    pulls: Vec<(usize, &'a RunFight<'a>)>,
     character: &'a str,
 }
 
@@ -170,7 +170,7 @@ impl Segment<'_> {
 
 #[derive(Default)]
 struct OpenRun<'a> {
-    pulls: Vec<(PullAt, &'a RunPull<'a>)>,
+    pulls: Vec<(FightAt, &'a RunFight<'a>)>,
     closed: bool,
     log: usize,
     /// Of the last pull's log
@@ -220,13 +220,13 @@ impl<'a> OpenRun<'a> {
         }
     }
 
-    fn push(&mut self, at: PullAt, character: &'a str, pull: &'a RunPull<'a>, areas: &AreaCatalog) {
+    fn push(&mut self, at: FightAt, character: &'a str, pull: &'a RunFight<'a>, areas: &AreaCatalog) {
         self.pulls.push((at, pull));
         self.add_log(at.log);
         self.character = Some(character);
         self.last = self.last.max(Some(pull.end()));
         if pull.success {
-            self.facts.record_kill(pull.kind == PhaseType::Flashpoint);
+            self.facts.record_kill(pull.kind == FightKind::Flashpoint);
         }
         self.closed = pull.kills_the_final_boss(areas.area(pull.area_id));
         if self.closed {
@@ -256,7 +256,7 @@ impl<'a> OpenRun<'a> {
         let (tier, group_size) = difficulty_parts(first.difficulty);
         let area = areas.area(first.area_id);
         let final_kill = pulls().find(|p| p.kills_the_final_boss(area));
-        let ended = pulls().map(RunPull::end).max().unwrap_or(first.start);
+        let ended = pulls().map(RunFight::end).max().unwrap_or(first.start);
         // The in-game timed run needs every required boss down, not just the last one
         let full_clear = area.is_some_and(|a| a.bosses_at(tier, group_size).all(|b| pulls().any(|p| p.kills(&b.name))));
 
@@ -267,12 +267,12 @@ impl<'a> OpenRun<'a> {
             .filter(|&at| at <= first.start && before.is_none_or(|b| at > b))
             .max();
         let started = crossed.unwrap_or(first.start);
-        let elapsed_secs = final_kill.map_or(ended, RunPull::end).whole_secs_since(started);
+        let elapsed_secs = final_kill.map_or(ended, RunFight::end).whole_secs_since(started);
         let limit_secs = area
             .and_then(|a| a.timer_at(tier, group_size))
             .and_then(|t| t.limit_secs);
 
-        let is_optional = |p: &RunPull| area.zip(p.boss).is_some_and(|(a, boss)| a.is_optional(boss));
+        let is_optional = |p: &RunFight| area.zip(p.boss).is_some_and(|(a, boss)| a.is_optional(boss));
         Run {
             area_id: first.area_id,
             difficulty: first.difficulty.to_string(),
@@ -284,7 +284,7 @@ impl<'a> OpenRun<'a> {
             bosses_total: area.map_or(0, |a| a.bosses_at(tier, group_size).count() as u32),
             // A last-boss lockout ends an operation without clearing it. Flashpoint
             // definitions list bonus bosses, so there the final kill still decides.
-            cleared: final_kill.is_some() && (first.kind == PhaseType::Flashpoint || full_clear),
+            cleared: final_kill.is_some() && (first.kind == FightKind::Flashpoint || full_clear),
             clock: RunClock {
                 started,
                 from_first_pull: crossed.is_none(),
@@ -307,7 +307,7 @@ pub fn runs(logs: &[RunLog], areas: &AreaCatalog) -> Vec<Run> {
     let mut runs: Vec<OpenRun> = Vec::new();
 
     for (log, source) in logs.iter().enumerate() {
-        let mut sorted: Vec<(usize, &RunPull)> = source
+        let mut sorted: Vec<(usize, &RunFight)> = source
             .pulls
             .iter()
             .enumerate()
@@ -349,7 +349,7 @@ pub fn runs(logs: &[RunLog], areas: &AreaCatalog) -> Vec<Run> {
                 });
                 runs.len() - 1
             });
-            runs[run].push(PullAt { log, pull: at }, source.character, pull, areas);
+            runs[run].push(FightAt { log, pull: at }, source.character, pull, areas);
             open = Some(run);
         }
     }
@@ -389,7 +389,7 @@ pub fn runs(logs: &[RunLog], areas: &AreaCatalog) -> Vec<Run> {
                 cur = runs.len() - 1;
                 runs[cur].absorb(seg);
             }
-            let at = PullAt { log: seg.log, pull: at };
+            let at = FightAt { log: seg.log, pull: at };
             runs[cur].push(at, seg.character, pull, areas);
         }
         latest.insert(key, cur);

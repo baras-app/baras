@@ -8,8 +8,8 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::output::{FightReport, LogArea, LogPlayer, LogReport, PullAttribution, SignalMessage};
-use baras_analysis::storage::{FinishedPull, PullRecorder, StorageError, encounter_filename};
+use crate::output::{FightAttribution, FightReport, LogArea, LogPlayer, LogReport, SignalMessage};
+use baras_analysis::storage::{FightRecorder, FightRows, StorageError, fight_filename};
 use baras_engine::atomic_write::write_atomic;
 use baras_engine::log::LogError;
 use baras_engine::{Encounters, Engine, Log, RULES_VERSION, SCHEMA_VERSION, TimerScope, VERSION};
@@ -48,7 +48,7 @@ pub struct ParseArgs {
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Part {
-    /// One file per pull
+    /// One file per fight
     Events,
     /// summary.json
     Fights,
@@ -67,7 +67,7 @@ struct Job<'a> {
     args: &'a ParseArgs,
     encounters: Encounters,
     definitions_hash: String,
-    /// Write each pull on another thread while the engine goes on. A folder has its threads busy with other logs
+    /// Write each fight on another thread while the engine goes on. A folder has its threads busy with other logs
     spread: bool,
 }
 
@@ -176,16 +176,16 @@ impl Job<'_> {
 
         let format = self.args.format;
         let failed: Mutex<Option<CliError>> = Mutex::new(None);
-        let save = &|pull: FinishedPull| {
-            if let Err(e) = format.write_events(&pull, out) {
+        let save = &|rows: FightRows| {
+            if let Err(e) = format.write_events(&rows, out) {
                 failed.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert(e);
             }
         };
 
         let mut engine = Engine::new().with_encounters(self.encounters.clone());
-        let mut recorder = self.wants(Part::Events).then(|| PullRecorder::new(0, None));
+        let mut recorder = self.wants(Part::Events).then(|| FightRecorder::new(0, None));
         let mut events_files = HashMap::new();
-        let mut signals = self.wants(Part::Signals).then(PullAttribution::default);
+        let mut signals = self.wants(Part::Signals).then(FightAttribution::default);
         let mut messages = Vec::new();
         let mut is_log = false;
         rayon::in_place_scope(|scope| {
@@ -196,13 +196,13 @@ impl Job<'_> {
                     messages.extend(signals.push(&step.signals, is_boss_fight));
                 }
                 if let Some(recorder) = &mut recorder
-                    && let Some(pull) = recorder.record(engine, step)
-                    && let Some(fight) = &pull.fight
+                    && let Some(rows) = recorder.record(engine, step)
+                    && let Some(fight) = &rows.fight
                 {
-                    events_files.insert(fight.encounter_id, format.events_file(pull.file));
+                    events_files.insert(fight.fight_id, format.events_file(rows.file));
                     match self.spread {
-                        true => scope.spawn(move |_| save(pull)),
-                        false => save(pull),
+                        true => scope.spawn(move |_| save(rows)),
+                        false => save(rows),
                     }
                 }
             })
@@ -246,7 +246,7 @@ impl Job<'_> {
             fights: engine
                 .fights()
                 .iter()
-                .map(|fight| FightReport::new(fight, parquet_file(fight.encounter_id)))
+                .map(|fight| FightReport::new(fight, parquet_file(fight.fight_id)))
                 .collect(),
         }
     }
@@ -255,17 +255,17 @@ impl Job<'_> {
 impl Format {
     fn events_file(self, number: u32) -> String {
         match self {
-            Self::Parquet => encounter_filename(number),
+            Self::Parquet => fight_filename(number),
             Self::Csv => format!("{number:04}.csv"),
         }
     }
 
-    fn write_events(self, pull: &FinishedPull, out: &Path) -> Result<(), CliError> {
+    fn write_events(self, rows: &FightRows, out: &Path) -> Result<(), CliError> {
         if self == Self::Csv {
-            let path = out.join(self.events_file(pull.file));
-            return csv::write_events(pull, &path).map_err(CliError::write(&path));
+            let path = out.join(self.events_file(rows.file));
+            return csv::write_events(rows, &path).map_err(CliError::write(&path));
         }
-        pull.write(out)
+        rows.write(out)
             .map_err(|StorageError::Write { path, source }| CliError::Write {
                 path,
                 source: io::Error::other(source),

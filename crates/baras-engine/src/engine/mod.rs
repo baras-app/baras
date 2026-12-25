@@ -24,16 +24,16 @@ use chrono::NaiveDateTime;
 use crate::cue::Cue;
 use crate::effects::tracker::EffectView;
 use crate::effects::{DisplayTarget, EffectTracker, NewTargetInfo};
-use crate::encounter::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
-use crate::encounter::mechanics::{react_to_time, react_to_timer_events};
-use crate::encounter::roster::PlayerInfo;
-use crate::encounter::summary::FinishedFight;
-use crate::encounter::{CombatEncounter, EncounterState};
+use crate::fight::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
+use crate::fight::mechanics::{react_to_time, react_to_timer_events};
+use crate::fight::roster::PlayerInfo;
+use crate::fight::summary::FinishedFight;
+use crate::fight::{Fight, FightState};
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
 use crate::log::CombatEvent;
 use crate::session::{Session, read_line};
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 use crate::timers::{TimerBar, TimerManager};
 
 use clock::EngineClock;
@@ -48,7 +48,7 @@ pub use fights::fights_of;
 pub use pvp::PvpView;
 pub use session::{AreaView, PlayerView};
 pub use settings::Settings;
-pub use step::{ClosedPull, Opening, Step};
+pub use step::{ClosedFight, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
 const MAX_FEEDBACK_ROUNDS: usize = 10;
@@ -286,7 +286,7 @@ impl Engine {
         let started = open_with(&event, &mut self.cache, starts_combat);
         let credits = self.cache.shields.credits().to_vec();
         if !credits.is_empty() {
-            self.cache.current_encounter_mut().metrics.credit_shielding(&credits);
+            self.cache.current_fight_mut().metrics.credit_shielding(&credits);
         }
         let mut step = Step::default();
         self.dispatch(started.into_iter().collect(), at, &mut step);
@@ -309,7 +309,7 @@ impl Engine {
             last = Some(at);
             self.run_moment(at, step);
         }
-        let fight = self.cache.current_encounter();
+        let fight = self.cache.current_fight();
         tracing::warn!(
             fight = fight.id,
             boss = fight.boss_or_trash(),
@@ -321,7 +321,7 @@ impl Engine {
     /// The next end of a fixed timer, or the next combat time something waits for
     fn next_moment(&self, until: NaiveDateTime) -> Option<NaiveDateTime> {
         let part = self.encounters.as_ref()?;
-        let encounter = self.cache.current_encounter();
+        let encounter = self.cache.current_fight();
         let next = part.timers.next_end().into_iter();
         let at = next.chain(part.next_combat_time(&encounter.lifecycle)).min()?;
         // A timer set back to combat start can end before the line that started it
@@ -340,7 +340,7 @@ impl Engine {
             self.dispatch(signals, at, step);
         }
         if let Some(part) = &mut self.encounters {
-            part.timers.run_out(at, now, self.cache.current_encounter());
+            part.timers.run_out(at, now, self.cache.current_fight());
         }
         self.feed_back(at, step);
     }
@@ -358,18 +358,18 @@ impl Engine {
             effects.remember_uptime_icons();
         }
         // Before the timers: those that start on combat time read it
-        let lifecycle = &mut self.cache.current_encounter_mut().lifecycle;
-        if lifecycle.state == EncounterState::InCombat {
+        let lifecycle = &mut self.cache.current_fight_mut().lifecycle;
+        if lifecycle.state == FightState::InCombat {
             lifecycle.update_combat_time(now);
         }
         if let Some(part) = &mut self.encounters {
             let known = self.clock.known().unwrap_or(now);
-            part.timers.tick_at(now, known, self.cache.current_encounter());
+            part.timers.tick_at(now, known, self.cache.current_fight());
         }
         self.feed_back(now, step);
     }
 
-    fn dispatch(&mut self, signals: Vec<GameSignal>, at: NaiveDateTime, step: &mut Step) {
+    fn dispatch(&mut self, signals: Vec<Signal>, at: NaiveDateTime, step: &mut Step) {
         if let Some(part) = &self.encounters {
             part.update_timer_snapshot(&mut self.cache, at);
         }
@@ -377,11 +377,11 @@ impl Engine {
         self.feed_back(at, step);
     }
 
-    fn hand_out(&mut self, signals: Vec<GameSignal>, step: &mut Step) {
+    fn hand_out(&mut self, signals: Vec<Signal>, step: &mut Step) {
         let (Some(now), Some(known)) = (self.clock.now(), self.clock.known()) else {
             return;
         };
-        let encounter = self.cache.current_encounter();
+        let encounter = self.cache.current_fight();
         let local_player_id = self.cache.local_player().map(|player| player.id);
         // Also without signals: effects settle a multi-target refresh by the time that has passed
         if let Some(effects) = &mut self.effects {
@@ -416,7 +416,7 @@ impl Engine {
             let signals = react_to_timer_events(&mut self.cache, events.into_signals(at), at);
             self.hand_out(signals, step);
         }
-        let fight = self.cache.current_encounter();
+        let fight = self.cache.current_fight();
         tracing::warn!(
             fight = fight.id,
             boss = fight.boss_or_trash(),
@@ -429,7 +429,7 @@ impl Engine {
         if let Some(part) = &mut self.encounters {
             part.end_step();
         }
-        step.closed = ClosedPull::find(&step.signals, step.recorded);
+        step.closed = ClosedFight::find(&step.signals, step.recorded);
         step
     }
 
@@ -467,16 +467,16 @@ impl Engine {
 
     /// The fight going on, or waiting out its grace window
     pub fn fight(&self) -> Option<FightView<'_>> {
-        let current = self.cache.current_encounter();
+        let current = self.cache.current_fight();
         self.view(current).filter(|_| current.lifecycle.is_active())
     }
 
     /// The one going on, else the last one that ended. None right after `resume`, which only brings back `fights`
     pub fn latest_fight(&self) -> Option<FightView<'_>> {
-        self.view(self.cache.last_combat_encounter()?)
+        self.view(self.cache.last_fight()?)
     }
 
-    fn view<'a>(&'a self, encounter: &'a CombatEncounter) -> Option<FightView<'a>> {
+    fn view<'a>(&'a self, encounter: &'a Fight) -> Option<FightView<'a>> {
         Some(FightView::new(
             &self.cache,
             encounter,
@@ -511,17 +511,17 @@ impl Engine {
     }
 
     /// `None` for one that is still going, or that was no real fight
-    pub fn finished_fight(&self, encounter_id: u64) -> Option<&FinishedFight> {
-        self.fights().iter().rfind(|fight| fight.encounter_id == encounter_id)
+    pub fn finished_fight(&self, fight_id: u64) -> Option<&FinishedFight> {
+        self.fights().iter().rfind(|fight| fight.fight_id == fight_id)
     }
 
     pub(crate) fn cache(&self) -> &Session {
         &self.cache
     }
 
-    pub(crate) fn timers_and_encounter(&mut self) -> Option<(&mut TimerManager, &CombatEncounter)> {
+    pub(crate) fn timers_and_encounter(&mut self) -> Option<(&mut TimerManager, &Fight)> {
         let part = self.encounters.as_mut()?;
-        Some((&mut part.timers, self.cache.current_encounter()))
+        Some((&mut part.timers, self.cache.current_fight()))
     }
 
     // ═══════════════════════════════════════════════════════════════════════

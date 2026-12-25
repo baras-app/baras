@@ -1,6 +1,6 @@
 use baras_engine::facts::{AreaCatalog, AreaDef, CatalogBoss};
 use baras_types::AreaType;
-use baras_types::history::{InstanceVisit, PullDeath, PullRow, Totals};
+use baras_types::history::{FightDeath, InstanceVisit, PullRow, Totals};
 
 use super::{BuiltRun, RunSource, build_runs, run_detail};
 use crate::history::store::{PullRecord, RosterLine, TrashLine, TrashRecord};
@@ -111,7 +111,7 @@ fn record(s: i64, dur: i64, roster: &[(&str, i64)], deaths: &[&str]) -> PullReco
             .collect(),
         deaths: deaths
             .iter()
-            .map(|n| PullDeath {
+            .map(|n| FightDeath {
                 entity_id: 0,
                 name: n.to_string(),
                 secs: 1.0,

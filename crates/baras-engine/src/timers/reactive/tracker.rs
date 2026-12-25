@@ -7,7 +7,7 @@ use hashbrown::{HashMap, HashSet};
 use super::data::AreaModels;
 use super::npc::{Board, NpcModel};
 use crate::game_data::Difficulty;
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Forecast {
@@ -94,7 +94,7 @@ impl ReactiveTracker {
 
     /// Feed one signal. `combat_start` is None outside combat: nothing is tracked then.
     /// Returns true when a tracked NPC's state changed.
-    pub fn observe(&mut self, signal: &GameSignal, combat_start: Option<NaiveDateTime>, master: bool) -> bool {
+    pub fn observe(&mut self, signal: &Signal, combat_start: Option<NaiveDateTime>, master: bool) -> bool {
         self.just_cast = None;
         if combat_start != self.combat_start {
             self.reset();
@@ -103,7 +103,7 @@ impl ReactiveTracker {
         let Some(start) = combat_start else { return false };
         let secs = |ts: &NaiveDateTime| ts.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
         match signal {
-            GameSignal::AbilityActivated {
+            Signal::AbilityActivated {
                 ability_id,
                 source,
                 timestamp,
@@ -120,7 +120,7 @@ impl ReactiveTracker {
                 cast_targets.extend(self.targets.get(&source.id));
                 true
             }
-            GameSignal::TargetChanged { source, target, .. } => {
+            Signal::TargetChanged { source, target, .. } => {
                 if self.models.contains_key(&source.npc_id) {
                     self.targets.insert(source.id, target.id);
                     if let Some(cast_targets) = self.cast_targets.get_mut(&source.id)
@@ -131,37 +131,37 @@ impl ReactiveTracker {
                 }
                 false
             }
-            GameSignal::TargetCleared { source_id, .. } => {
+            Signal::TargetCleared { source_id, .. } => {
                 self.targets.remove(source_id);
                 false
             }
-            GameSignal::AbilityFailed {
+            Signal::AbilityFailed {
                 ability_id,
                 source,
                 timestamp,
             } => self
                 .instance(source.id, source.npc_id, master, 0.0)
                 .is_some_and(|model| model.on_failed(secs(timestamp), *ability_id)),
-            GameSignal::EffectApplied {
+            Signal::EffectApplied {
                 effect_id,
                 target,
                 timestamp,
                 ..
             } => self.effect(target.id, target.npc_id, master, secs(timestamp), true, *effect_id),
-            GameSignal::EffectRemoved {
+            Signal::EffectRemoved {
                 effect_id,
                 target,
                 timestamp,
                 ..
             } => self.effect(target.id, target.npc_id, master, secs(timestamp), false, *effect_id),
             // an NPC that joins later (Ruugar after the bridge crew) starts its clocks when it shows up
-            GameSignal::NpcFirstSeen { entity, timestamp } => {
+            Signal::NpcFirstSeen { entity, timestamp } => {
                 let fresh = !self.instances.contains_key(&entity.id);
                 self.instance(entity.id, entity.npc_id, master, secs(timestamp))
                     .is_some()
                     && fresh
             }
-            GameSignal::BossHpChanged {
+            Signal::BossHpChanged {
                 entity, new_hp_percent, ..
             } => {
                 if self.models.contains_key(&entity.npc_id) {
@@ -169,7 +169,7 @@ impl ReactiveTracker {
                 }
                 false
             }
-            GameSignal::EntityDeath {
+            Signal::EntityDeath {
                 entity: dead,
                 timestamp,
                 ..

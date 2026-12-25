@@ -19,7 +19,7 @@ fn test_parse_entity_npc() {
     assert_eq!(resolve(entity.name), "Dread Master Bestia");
     assert_eq!(entity.class_id, 3273941900591104);
     assert_eq!(entity.log_id, 5320000112163);
-    assert_eq!(entity.entity_type, EntityType::Npc);
+    assert_eq!(entity.entity_type, EntityKind::Npc);
     assert_eq!(entity.health, (0, 19129210));
 
     let pos = entity.position.unwrap();
@@ -41,7 +41,7 @@ fn test_parse_entity_player() {
     assert_eq!(resolve(entity.name), "Galen Ayder");
     assert_eq!(entity.class_id, 0);
     assert_eq!(entity.log_id, 690129185314118);
-    assert_eq!(entity.entity_type, EntityType::Player);
+    assert_eq!(entity.entity_type, EntityKind::Player);
     assert_eq!(entity.health, (1, 414851));
 
     let pos = entity.position.unwrap();
@@ -62,7 +62,7 @@ fn test_parse_entity_companion() {
     assert_eq!(resolve(entity.name), "Raina Temple");
     assert_eq!(entity.class_id, 493328533553152);
     assert_eq!(entity.log_id, 87481369009487);
-    assert_eq!(entity.entity_type, EntityType::Companion);
+    assert_eq!(entity.entity_type, EntityKind::Companion);
     assert_eq!(entity.health, (288866, 288866));
 }
 
@@ -74,7 +74,7 @@ fn test_parse_entity_self_reference() {
     assert!(result.is_some());
 
     let entity = result.unwrap();
-    assert_eq!(entity.entity_type, EntityType::SelfReference);
+    assert_eq!(entity.entity_type, EntityKind::SelfReference);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn test_parse_entity_empty() {
 
     let entity = result.unwrap();
 
-    assert_eq!(entity.entity_type, EntityType::Empty);
+    assert_eq!(entity.entity_type, EntityKind::Empty);
     assert!(entity.position.is_none());
 }
 
@@ -143,10 +143,10 @@ fn test_parse_details_damage_basic() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 5765);
-    assert_eq!(details.dmg_effective, 5765);
-    assert_eq!(resolve(details.dmg_type), "energy");
-    assert_eq!(details.dmg_type_id, 836045448940874);
+    assert_eq!(details.damage, 5765);
+    assert_eq!(details.damage_effective, 5765);
+    assert_eq!(resolve(details.damage_type), "energy");
+    assert_eq!(details.damage_type_id, 836045448940874);
     assert_eq!(details.threat, 5765.0);
     assert!(!details.is_crit);
     assert!(!details.is_reflect);
@@ -159,8 +159,8 @@ fn test_parse_details_damage_crit() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 7500);
-    assert_eq!(details.dmg_effective, 7500);
+    assert_eq!(details.damage, 7500);
+    assert_eq!(details.damage_effective, 7500);
     assert!(details.is_crit);
 }
 
@@ -171,9 +171,9 @@ fn test_parse_details_damage_with_effective() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 5000);
-    assert_eq!(details.dmg_effective, 3500);
-    assert_eq!(resolve(details.dmg_type), "kinetic");
+    assert_eq!(details.damage, 5000);
+    assert_eq!(details.damage_effective, 3500);
+    assert_eq!(resolve(details.damage_type), "kinetic");
 }
 
 #[test]
@@ -183,10 +183,10 @@ fn test_parse_details_damage_with_absorbed() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 5000);
-    assert_eq!(resolve(details.dmg_type), "kinetic");
-    assert_eq!(details.dmg_effective, 3000);
-    assert_eq!(details.dmg_absorbed, 2000);
+    assert_eq!(details.damage, 5000);
+    assert_eq!(resolve(details.damage_type), "kinetic");
+    assert_eq!(details.damage_effective, 3000);
+    assert_eq!(details.damage_absorbed, 2000);
 }
 
 #[test]
@@ -194,11 +194,11 @@ fn test_parse_details_absorbed_without_damage_type() {
     let input = "(61782 ~46336  (15445 absorbed {836045448945511})) <61782.0>";
     let details = LogParser::parse_details(input, effect_id::DAMAGE, effect_type_id::APPLYEFFECT).unwrap();
 
-    assert_eq!(resolve(details.dmg_type), "");
-    assert_eq!(details.dmg_type_id, 0);
-    assert_eq!(details.dmg_amount, 61782);
-    assert_eq!(details.dmg_effective, 46336);
-    assert_eq!(details.dmg_absorbed, 15445);
+    assert_eq!(resolve(details.damage_type), "");
+    assert_eq!(details.damage_type_id, 0);
+    assert_eq!(details.damage, 61782);
+    assert_eq!(details.damage_effective, 46336);
+    assert_eq!(details.damage_absorbed, 15445);
 }
 
 #[test]
@@ -208,8 +208,8 @@ fn test_parse_details_damage_miss() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 0);
-    assert_eq!(resolve(details.dmg_type), "");
+    assert_eq!(details.damage, 0);
+    assert_eq!(resolve(details.damage_type), "");
     assert_eq!(details.defense_type_id, defense_type::MISS);
 }
 
@@ -220,10 +220,10 @@ fn test_parse_dmage_shielded() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(resolve(details.dmg_type), "energy");
-    assert_eq!(details.dmg_absorbed, 1150);
+    assert_eq!(resolve(details.damage_type), "energy");
+    assert_eq!(details.damage_absorbed, 1150);
     assert_eq!(details.defense_type_id, defense_type::SHIELD);
-    assert_eq!(details.dmg_effective, 2583)
+    assert_eq!(details.damage_effective, 2583)
 }
 
 #[test]
@@ -235,8 +235,8 @@ fn test_parse_damage_after_death() {
 
     let details = result.unwrap();
     assert_eq!(details.defense_type_id, 0);
-    assert_eq!(details.dmg_effective, 0);
-    assert_eq!(resolve(details.dmg_type), "energy");
+    assert_eq!(details.damage_effective, 0);
+    assert_eq!(resolve(details.damage_type), "energy");
 }
 
 #[test]
@@ -246,8 +246,8 @@ fn test_parse_details_damage_reflect() {
     let details = result.unwrap();
 
     assert!(details.is_reflect);
-    assert_eq!(details.dmg_effective, 116010);
-    assert_eq!(resolve(details.dmg_type), "kinetic");
+    assert_eq!(details.damage_effective, 116010);
+    assert_eq!(resolve(details.damage_type), "kinetic");
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn test_parse_details_damage_reflect_nullified() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 0);
+    assert_eq!(details.damage, 0);
     assert!(details.is_reflect);
     assert_eq!(details.threat, 1500.0)
 }
@@ -326,7 +326,7 @@ fn test_parse_details_default() {
     assert!(result.is_some());
 
     let details = result.unwrap();
-    assert_eq!(details.dmg_amount, 0);
+    assert_eq!(details.damage, 0);
     assert_eq!(details.heal_amount, 0);
     assert_eq!(details.charges, 0);
 }

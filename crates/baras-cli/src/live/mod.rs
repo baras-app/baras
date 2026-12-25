@@ -8,7 +8,7 @@ use std::io;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use baras_engine::log::default_folder;
 use baras_engine::{Checkpoint, Live, Log};
 use clap::{Args, ValueEnum};
@@ -130,7 +130,7 @@ fn play(args: LiveArgs) -> Result<(), CliError> {
         let text = std::fs::read(&path).map_err(CliError::read(&path))?;
         let parsed: WorkerOutput =
             serde_json::from_slice(&text).map_err(|source| CliError::NotFromWorker { path, source })?;
-        // Without one no pull has ended yet
+        // Without one no fight has ended yet
         if let Some(checkpoint) = parsed.checkpoint {
             live = live.resume_from(checkpoint, parsed.encounters);
         }

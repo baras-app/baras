@@ -10,9 +10,9 @@ pub enum StorageError {
     Write { path: PathBuf, source: ParquetError },
 }
 
-/// Why a file is not a pull's
+/// Why a file is not a fight's
 #[derive(Debug, thiserror::Error)]
-pub enum PullFileError {
+pub enum FightFileError {
     #[error("could not open {}: {source}", .path.display())]
     Open { path: PathBuf, source: io::Error },
     #[error("could not read {}: {source}", .path.display())]

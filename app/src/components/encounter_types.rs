@@ -6,13 +6,13 @@ use serde::{Deserialize, Serialize};
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct EncounterSummary {
-    pub encounter_id: u64,
-    pub display_name: String,
-    pub encounter_type: String,
-    pub start_time: Option<String>,
+pub struct FinishedFight {
+    pub fight_id: u64,
+    pub name: String,
+    pub kind: String,
+    pub start: Option<String>,
     #[serde(default)]
-    pub end_time: Option<String>,
+    pub end: Option<String>,
     pub duration_seconds: i64,
     pub success: bool,
     /// "win"/"loss"/"unknown"; None for non-arena encounters
@@ -21,9 +21,9 @@ pub struct EncounterSummary {
     pub area_name: String,
     pub difficulty: Option<String>,
     pub boss_name: Option<String>,
-    pub player_metrics: Vec<PlayerMetrics>,
+    pub players: Vec<PlayerMetrics>,
     #[serde(default)]
-    pub is_phase_start: bool,
+    pub starts_section: bool,
     #[serde(default)]
     pub instance_entered: Option<String>,
     #[serde(default)]
@@ -47,25 +47,25 @@ pub struct EncounterSummary {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// From entering the instance to the end of its last encounter; None in the open world
-pub fn time_in_instance(section: &[EncounterSummary]) -> Option<i64> {
+pub fn time_in_instance(section: &[FinishedFight]) -> Option<i64> {
     use baras_types::history::iso_to_ms;
     let entered = iso_to_ms(section.first()?.instance_entered.as_deref()?)?;
     let end = section
         .iter()
-        .filter_map(|e| e.end_time.as_deref().and_then(iso_to_ms))
+        .filter_map(|e| e.end.as_deref().and_then(iso_to_ms))
         .max()?;
     (end > entered).then(|| (end - entered) / 1000)
 }
 
-pub fn group_by_area(encounters: &[EncounterSummary]) -> Vec<(String, Option<String>, Vec<&EncounterSummary>)> {
-    let mut sections: Vec<(String, Option<String>, Vec<&EncounterSummary>)> = Vec::new();
+pub fn group_by_area(encounters: &[FinishedFight]) -> Vec<(String, Option<String>, Vec<&FinishedFight>)> {
+    let mut sections: Vec<(String, Option<String>, Vec<&FinishedFight>)> = Vec::new();
 
     for enc in encounters.iter() {
         let area_changed = sections
             .last()
             .is_some_and(|s| s.0 != enc.area_name || s.1 != enc.difficulty);
 
-        if enc.is_phase_start || sections.is_empty() || area_changed {
+        if enc.starts_section || sections.is_empty() || area_changed {
             sections.push((enc.area_name.clone(), enc.difficulty.clone(), vec![enc]));
         } else if let Some(section) = sections.last_mut() {
             section.2.push(enc);

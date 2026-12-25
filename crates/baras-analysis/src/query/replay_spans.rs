@@ -27,7 +27,7 @@ fn is_group(entity_type: &str) -> bool {
     matches!(entity_type, "Player" | "Companion")
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub(super) async fn replay_spans(
         &self,
         duration: f32,

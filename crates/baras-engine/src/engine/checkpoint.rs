@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::clock::EngineClock;
 use super::{Engine, Opening};
-use crate::encounter::summary::FinishedFight;
+use crate::fight::summary::FinishedFight;
 use crate::log::Position;
 use crate::session::{Session, SessionState};
 
@@ -25,7 +25,7 @@ pub struct Checkpoint {
 impl Checkpoint {
     /// How many pulls ended before it: the next one's encounter id and its file's number
     pub fn pulls(&self) -> u32 {
-        self.session.encounter_id() as u32
+        self.session.fight_id() as u32
     }
 }
 

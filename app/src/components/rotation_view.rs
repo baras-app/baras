@@ -10,7 +10,7 @@ use baras_types::{ChannelOutcome, ChannelPress, GcdSummary, RotationCycle};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct RotationViewProps {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub time_range: TimeRange,
     pub selected_source: Option<String>,
     pub selected_anchor: WriteSignal<Option<i64>>,
@@ -47,7 +47,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
 
     let mut prev_source = use_signal(|| props.selected_source.clone());
 
-    let enc_idx = props.encounter_idx;
+    let enc_idx = props.fight_id;
 
     use_effect(move || {
         let source = tracked_source.read().clone();

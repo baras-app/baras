@@ -19,13 +19,13 @@ fn combat_filter(range: Option<&TimeRange>) -> String {
     }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// `(crit rate, crit damage share)` of a player's damage, each 0-100.
     pub async fn query_crit_shares(&self, source_name: &str, range: Option<&TimeRange>) -> Result<(f32, f32), String> {
         let sql = format!(
             "SELECT COUNT(*), SUM(CASE WHEN is_crit THEN 1 ELSE 0 END), \
-                    SUM(dmg_amount), SUM(CASE WHEN is_crit THEN dmg_amount ELSE 0 END) \
-             FROM events WHERE dmg_amount > 0 AND source_id != target_id AND source_name = '{}' \
+                    SUM(damage), SUM(CASE WHEN is_crit THEN damage ELSE 0 END) \
+             FROM events WHERE damage > 0 AND source_id != target_id AND source_name = '{}' \
                AND {}",
             sql_escape(source_name),
             combat_filter(range)

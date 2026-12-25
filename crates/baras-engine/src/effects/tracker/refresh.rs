@@ -9,7 +9,7 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
         trigger_type: RefreshTrigger,
         is_immune_or_resist: bool,
     ) {
@@ -30,7 +30,7 @@ impl EffectTracker {
             return;
         }
 
-        let is_player = target_entity_type == EntityType::Player;
+        let is_player = target_entity_type == EntityKind::Player;
 
         let action_name_str = crate::intern::resolve(action_name);
         let candidates = self
@@ -82,7 +82,7 @@ impl EffectTracker {
                 } else if self.target_ok(&ctx, def, target) {
                     false
                 } else if target_id != source_id
-                    && target_entity_type != EntityType::Player
+                    && target_entity_type != EntityKind::Player
                     && self.target_ok(&ctx, def, source)
                 {
                     true
@@ -163,7 +163,7 @@ impl EffectTracker {
             let key = EffectKey::for_scope(r.def_id, r.def.refresh_scope, source_id, target_id);
             // NPC target: also try source_id, for self-cast abilities (e.g. Dark Ward) resolved to the combat
             // target. Player targets are intentional (heals).
-            let fallback_key = if target_id != source_id && target_entity_type != EntityType::Player {
+            let fallback_key = if target_id != source_id && target_entity_type != EntityKind::Player {
                 Some(EffectKey::for_scope(
                     r.def_id,
                     r.def.refresh_scope,

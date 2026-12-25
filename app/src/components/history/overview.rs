@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
 
 use baras_types::formatting;
-use baras_types::history::{BossNode, PullEnd, PullFilter, PullRow, PullSortKey as SortKey};
+use baras_types::history::{BossNode, FightEnd, PullFilter, PullRow, PullSortKey as SortKey};
 use baras_types::{Tier, difficulty_parts};
 
 use super::Backfill;
@@ -58,24 +58,24 @@ pub(super) fn group_by_operation<'a>(bosses: impl Iterator<Item = &'a BossNode>)
 
 pub(super) fn result_badge(row: &PullRow, eu: bool) -> (String, &'static str) {
     match row.end_reason {
-        PullEnd::Kill => ("Kill".into(), "pull-result kill"),
-        PullEnd::Wipe | PullEnd::Unknown => {
+        FightEnd::Kill => ("Kill".into(), "pull-result kill"),
+        FightEnd::Wipe | FightEnd::Unknown => {
             let label = match row.boss_hp_pct {
                 Some(pct) => format!("Wipe · {} %", formatting::format_decimal(pct, 1, eu)),
                 None => "Wipe".into(),
             };
             (label, "pull-result wipe")
         }
-        PullEnd::LeftCombat => {
+        FightEnd::LeftCombat => {
             let label = match row.boss_hp_pct {
                 Some(pct) => format!("Left Combat · {} %", formatting::format_decimal(pct, 1, eu)),
                 None => "Left Combat".into(),
             };
             (label, "pull-result reset")
         }
-        PullEnd::Loss => ("Loss".into(), "pull-result wipe"),
-        PullEnd::Reset => ("Reset".into(), "pull-result reset"),
-        PullEnd::LogEnd => ("Cut off".into(), "pull-result reset"),
+        FightEnd::Loss => ("Loss".into(), "pull-result wipe"),
+        FightEnd::Reset => ("Reset".into(), "pull-result reset"),
+        FightEnd::LogEnd => ("Cut off".into(), "pull-result reset"),
     }
 }
 

@@ -52,7 +52,7 @@ enum ErrorsAs {
 enum Command {
     /// Turn a log, or a folder of logs, into Parquet and JSON (see docs/format.md)
     Parse(parse::ParseArgs),
-    /// Write one pull of a log as a log of its own
+    /// Write one fight of a log as a log of its own
     Cut(cut::CutArgs),
     /// Print what is in a folder of logs: who played, when and where
     Logs { folder: std::path::PathBuf },

@@ -8,7 +8,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use baras_engine::log::Position;
-use baras_engine::{Encounters, Engine, GameSignal, GameTime, Log, Step};
+use baras_engine::{Encounters, Engine, GameTime, Log, Signal, Step};
 use chrono::{NaiveDateTime, TimeDelta};
 
 use super::{ChallengeEntry, CombatData, combat_data};
@@ -46,8 +46,8 @@ impl Recording {
             .signals
             .iter()
             .filter_map(|signal| match signal {
-                GameSignal::CombatStarted { encounter_id, .. } => Some(format!("start of {encounter_id}")),
-                GameSignal::CombatEnded { encounter_id, .. } => Some(format!("end of {encounter_id}")),
+                Signal::CombatStarted { fight_id, .. } => Some(format!("start of {fight_id}")),
+                Signal::CombatEnded { fight_id, .. } => Some(format!("end of {fight_id}")),
                 _ => None,
             })
             .collect();

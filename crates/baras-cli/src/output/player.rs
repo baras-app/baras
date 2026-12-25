@@ -1,7 +1,7 @@
 use baras_types::{PvpFaction, Role};
 use serde::{Deserialize, Serialize};
 
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::fight::metrics::PlayerMetrics;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

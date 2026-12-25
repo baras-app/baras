@@ -12,14 +12,12 @@ use baras_core::paths::user_encounters_dir;
 
 /// Replayed with the definitions and timer preferences in use now. Empty for non-boss fights.
 #[tauri::command]
-pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
+pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, fight_id: u32) -> Result<ReplayTimers, String> {
     let (path, session_date, lines, bosses, (preferences, display), local_player_id) = {
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session
-            .finished_fight(encounter_idx.into())
-            .ok_or("Encounter not found")?;
+        let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
         let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)
         else {
             return Ok(ReplayTimers::default());
@@ -68,7 +66,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
 pub async fn get_replay_maps(
     app_handle: AppHandle,
     handle: State<'_, ServiceHandle>,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     area_id: Option<i64>,
     boss: Option<String>,
     area_name: Option<String>,
@@ -77,13 +75,11 @@ pub async fn get_replay_maps(
     let (area_id, boss_name) = if let Some(area_id) = area_id {
         (area_id, boss)
     } else {
-        let encounter_idx = encounter_idx.ok_or("No encounter given")?;
+        let fight_id = fight_id.ok_or("No encounter given")?;
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
-        let summary = session
-            .finished_fight(encounter_idx.into())
-            .ok_or("Encounter not found")?;
+        let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
         // A PvP match has no boss: it is replayed on the pages of its zone
         if summary.boss_name.is_none() && !is_pvp_area(summary.area_id) {
             return Ok(ready(Vec::new()));

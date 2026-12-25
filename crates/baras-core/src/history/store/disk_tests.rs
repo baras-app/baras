@@ -4,10 +4,10 @@ use serde_json::json;
 
 use super::{HISTORY_VERSION, LogHistory, PullRecord};
 use baras_engine::GameTime;
-use baras_engine::encounter::PhaseType;
-use baras_engine::encounter::metrics::PlayerMetrics;
-use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
-use baras_types::history::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
+use baras_engine::fight::FightKind;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_types::history::{BossHpRecord, FightDeath, FightEnd, FightProgress, PhaseRef};
 use baras_types::{ChallengeColumns, ChallengeMetric, Discipline};
 
 fn at(iso: &str) -> GameTime {
@@ -81,11 +81,11 @@ fn a_file_from_before_the_version_number_loads_with_its_links() {
     };
     let start = super::super::start_ms_of("2026-10-01T20:00:00").unwrap();
     assert_eq!((kill.start_ms, kill.duration_secs), (start, 390));
-    assert_eq!((kill.kind, kill.end_reason), (PhaseType::Raid, PullEnd::Kill));
+    assert_eq!((kill.kind, kill.end_reason), (FightKind::Operation, FightEnd::Kill));
     assert_eq!(kill.roster[0].discipline, Some(Discipline::Darkness));
     assert_eq!(kill.challenges[0].metric, "DamageTaken");
     assert_eq!(kill.challenges[0].by_player, [(7, 1000)]);
-    assert_eq!(wipe.end_reason, PullEnd::Unknown);
+    assert_eq!(wipe.end_reason, FightEnd::Unknown);
     assert_eq!(Some(wipe.start_ms), super::super::start_ms_of("2026-10-01T20:06:30"));
     assert_eq!(
         loaded.legacy_parsely,
@@ -96,9 +96,9 @@ fn a_file_from_before_the_version_number_loads_with_its_links() {
 #[test]
 fn a_fight_is_written_as_the_released_versions_do() {
     let fight = FinishedFight {
-        encounter_id: 3,
+        fight_id: 3,
         name: "Bestia - 1".into(),
-        kind: PhaseType::Raid,
+        kind: FightKind::Operation,
         started_at: at("2026-12-18T20:00:00.750"),
         ended_at: Some(at("2026-12-18T20:06:30.250")),
         duration_seconds: 389,
@@ -140,7 +140,7 @@ fn a_fight_is_written_as_the_released_versions_do() {
             occurrences: Vec::new(),
             personal_best: false,
         }],
-        progress: Some(PullProgress {
+        progress: Some(FightProgress {
             bosses: vec![BossHpRecord {
                 name: "Dread Master Bestia".into(),
                 npc_id: 11,
@@ -156,14 +156,14 @@ fn a_fight_is_written_as_the_released_versions_do() {
             }),
             phases_seen: vec![("p1".into(), 0.0), ("p2".into(), 200.5)],
         }),
-        deaths: vec![PullDeath {
+        deaths: vec![FightDeath {
             entity_id: 7,
             name: "Vexa".into(),
             secs: 100.5,
             killer: 0,
         }],
         raid_size: 1,
-        end_reason: PullEnd::Kill,
+        end_reason: FightEnd::Kill,
         ..Default::default()
     };
     let written = serde_json::to_value(PullRecord::from(&fight)).unwrap();

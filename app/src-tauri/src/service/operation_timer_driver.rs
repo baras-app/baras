@@ -1,6 +1,6 @@
 use super::operation_timer::{Now, OperationTimerState};
 use baras_engine::dsl::LoadedBoss;
-use baras_engine::{Engine, GameSignal};
+use baras_engine::{Engine, Signal};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 
@@ -50,21 +50,21 @@ pub(super) struct OperationTimerDriver {
 
 impl OperationTimerDriver {
     /// Only these need the area kind
-    pub(super) fn wants(signal: &GameSignal) -> bool {
+    pub(super) fn wants(signal: &Signal) -> bool {
         matches!(
             signal,
-            GameSignal::AreaEntered { .. }
-                | GameSignal::BossEncounterDetected { .. }
-                | GameSignal::CombatEnded { .. }
-                | GameSignal::OperationTimerStart { .. }
-                | GameSignal::InstanceReset { .. }
+            Signal::AreaEntered { .. }
+                | Signal::BossEncounterDetected { .. }
+                | Signal::CombatEnded { .. }
+                | Signal::OperationTimerStart { .. }
+                | Signal::InstanceReset { .. }
         )
     }
 
     /// `fight` is the one going on at the signal, `prev` and `kind` are the area kinds before and after it. Historical sessions never drive the clock.
     pub(super) fn forward(
         &mut self,
-        signal: &GameSignal,
+        signal: &Signal,
         engine: &Engine,
         fight: u64,
         prev: InstanceKind,
@@ -72,7 +72,7 @@ impl OperationTimerDriver {
         live: bool,
     ) -> Option<Transition> {
         let transition = match signal {
-            GameSignal::AreaEntered {
+            Signal::AreaEntered {
                 area_id,
                 area_name,
                 difficulty_id,
@@ -84,7 +84,7 @@ impl OperationTimerDriver {
                 difficulty_id: *difficulty_id,
                 name: area_display_name(engine.bosses(), *area_id, area_name),
             }),
-            GameSignal::BossEncounterDetected { definition_id, .. } => {
+            Signal::BossEncounterDetected { definition_id, .. } => {
                 self.final_boss = engine
                     .boss_definition(definition_id)
                     .is_some_and(|d| d.is_final_boss)
@@ -92,21 +92,21 @@ impl OperationTimerDriver {
                 // Operations without a start region (or one never logged) start on the first pull
                 (kind == InstanceKind::Operation).then_some(Transition::AutoStart)
             }
-            GameSignal::CombatEnded {
+            Signal::CombatEnded {
                 end_time,
-                encounter_id,
+                fight_id,
                 success: true,
                 ..
             } => self
                 .final_boss
-                .take_if(|(id, _)| id == encounter_id)
+                .take_if(|(id, _)| id == fight_id)
                 .map(|(_, kind)| Transition::FinalKill {
                     kind,
                     ended_at: *end_time,
                 }),
             // A `[area.timer_start]` region is explicit opt-in, so no area-kind gate
-            GameSignal::OperationTimerStart { .. } => Some(Transition::AutoStart),
-            GameSignal::InstanceReset { run_started, .. } => Some(Transition::InstanceReset {
+            Signal::OperationTimerStart { .. } => Some(Transition::AutoStart),
+            Signal::InstanceReset { run_started, .. } => Some(Transition::InstanceReset {
                 kind,
                 run_started: *run_started,
             }),
@@ -117,11 +117,11 @@ impl OperationTimerDriver {
 }
 
 /// The fight at the first of `signals`: the one they end, else `current`, the one after them
-pub(super) fn detected_in(signals: &[GameSignal], current: u64) -> u64 {
+pub(super) fn detected_in(signals: &[Signal], current: u64) -> u64 {
     signals
         .iter()
         .find_map(|signal| match signal {
-            GameSignal::CombatEnded { encounter_id, .. } => Some(*encounter_id),
+            Signal::CombatEnded { fight_id, .. } => Some(*fight_id),
             _ => None,
         })
         .unwrap_or(current)

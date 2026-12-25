@@ -3,14 +3,14 @@ use baras_types::history::PullRow;
 use crate::history::DUMMY_GROUP;
 use crate::history::store::{LogHistory, PullRecord, RosterLine};
 use baras_engine::GameTime;
-use baras_engine::encounter::PhaseType;
+use baras_engine::fight::FightKind;
 use baras_engine::game_data::{game_version_at, server_name};
 
 pub(super) fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
     let character = log.character();
     let me = p.roster.iter().find(|m| m.name == character);
     let spec = me.map(RosterLine::spec_labels).unwrap_or_default();
-    let (operation, boss) = if p.kind == PhaseType::DummyParse {
+    let (operation, boss) = if p.kind == FightKind::Dummy {
         (DUMMY_GROUP.to_string(), DUMMY_GROUP.to_string())
     } else {
         (
@@ -40,8 +40,8 @@ pub(super) fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         difficulty: p.difficulty.clone().unwrap_or_else(|| "-".into()),
         success: p.success,
         duration_seconds: p.duration_secs,
-        is_operation: p.kind == PhaseType::Raid,
-        is_flashpoint: p.kind == PhaseType::Flashpoint,
+        is_operation: p.kind == FightKind::Operation,
+        is_flashpoint: p.kind == FightKind::Flashpoint,
         discipline: spec.discipline,
         item_rating: me.and_then(|m| m.item_rating),
         role: spec.role,

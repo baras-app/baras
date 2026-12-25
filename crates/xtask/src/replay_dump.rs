@@ -8,7 +8,7 @@ use clap::Args;
 use serde::Serialize;
 
 use baras_engine::AreaLoader;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use baras_engine::timer_replay::{ReplayLines, replay_timers};
 use baras_engine::timers::TimerPreferences;
 use baras_types::{ReplayTimers, TimerDisplay};
@@ -38,7 +38,7 @@ pub struct ReplayDumpArgs {
 
 #[derive(Serialize)]
 struct Pull<'a> {
-    encounter_id: u64,
+    fight_id: u64,
     name: &'a str,
     area_id: i64,
     start_time: String,
@@ -75,7 +75,7 @@ pub fn run(args: ReplayDumpArgs) -> Result<(), Error> {
                 Err(reason) => (Some(reason), None),
             };
         let pull = Pull {
-            encounter_id: summary.encounter_id,
+            fight_id: summary.fight_id,
             name: &summary.name,
             area_id: summary.area_id,
             start_time: summary.started_at.iso(),

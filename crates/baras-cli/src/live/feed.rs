@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, SignalConverter};
 use baras_engine::timers::TimerBar;
-use baras_engine::{Cue, CueKind, Engine, GameSignal, Step, intern};
+use baras_engine::{Cue, CueKind, Engine, Signal, Step, intern};
 
 use super::Part;
 use super::messages::{EffectEnd, live_cue, live_timer, shown_effects, shown_timers};
@@ -48,14 +48,14 @@ impl Feed {
         let timestamp = now.naive();
         let mut known = Vec::new();
         if let Some(player) = engine.player().filter(|_| engine.player_confirmed()) {
-            known.push(GameSignal::PlayerInitialized {
+            known.push(Signal::PlayerInitialized {
                 entity_id: player.id,
                 name: intern(player.name),
                 timestamp,
             });
         }
         if let Some(area) = engine.area() {
-            known.push(GameSignal::AreaEntered {
+            known.push(Signal::AreaEntered {
                 area_id: area.id,
                 area_name: area.name.to_string(),
                 difficulty_id: area.difficulty_id,
@@ -67,7 +67,7 @@ impl Feed {
         known.extend(
             players
                 .filter(|player| player.discipline_id != 0)
-                .map(|player| GameSignal::DisciplineChanged {
+                .map(|player| Signal::DisciplineChanged {
                     entity_id: player.id,
                     class_id: player.class_id,
                     discipline_id: player.discipline_id,
@@ -85,9 +85,9 @@ impl Feed {
             if self.sends(Part::Signals) {
                 self.signal(signal, out);
             }
-            if let GameSignal::CombatEnded { encounter_id, .. } = signal
+            if let Signal::CombatEnded { fight_id, .. } = signal
                 && self.sends(Part::Fights)
-                && let Some(fight) = engine.finished_fight(*encounter_id)
+                && let Some(fight) = engine.finished_fight(*fight_id)
             {
                 out.push(LiveMessage::FightEnded {
                     fight: FightReport::new(fight, None),
@@ -96,9 +96,9 @@ impl Feed {
         }
     }
 
-    fn signal(&mut self, signal: &GameSignal, out: &mut Vec<LiveMessage>) {
+    fn signal(&mut self, signal: &Signal, out: &mut Vec<LiveMessage>) {
         let signal = self.converter.convert(signal);
-        out.extend(signal.map(|signal| LiveMessage::Signal { signal }));
+        out.extend(signal.map(|signal| LiveMessage::SignalRecord { signal }));
     }
 
     pub fn cues(&mut self, cues: Vec<Cue>, out: &mut Vec<LiveMessage>) {
@@ -156,7 +156,7 @@ impl Feed {
         let same = match (&self.fight, engine.fight()) {
             (Some(None), None) => true,
             (Some(Some(sent)), Some(now)) => {
-                sent.encounter_id == now.encounter_id()
+                sent.fight_id == now.fight_id()
                     && sent.boss_id.as_deref() == now.boss().map(|boss| boss.id.as_str())
                     && sent.phase.as_deref() == now.phase()
             }

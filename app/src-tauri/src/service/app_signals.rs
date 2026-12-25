@@ -7,7 +7,7 @@ use crate::state::SharedState;
 use baras_core::config::ProfileContextTracker;
 use baras_engine::game_data::effect_id::CONVERSATION;
 use baras_engine::game_data::is_pvp_area;
-use baras_engine::{Engine, GameSignal, IStr, Step, resolve};
+use baras_engine::{Engine, IStr, Signal, Step, resolve};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{Discipline, InstanceKind, OverlayType, ProfileContext};
 use chrono::NaiveDateTime;
@@ -52,7 +52,7 @@ impl AppSignals {
     /// `engine` is after the step
     pub(super) fn on_step(&mut self, step: &Step, engine: &Engine, out: &mut Vec<Outgoing>) {
         for (i, signal) in step.signals.iter().enumerate() {
-            let fight = detected_in(&step.signals[i..], engine.encounter_id());
+            let fight = detected_in(&step.signals[i..], engine.fight_id());
             self.on_signal(signal, engine, fight, out);
         }
     }
@@ -183,7 +183,7 @@ impl AppSignals {
     }
 
     /// `fight`: the id of the one going on at the signal
-    fn on_signal(&mut self, signal: &GameSignal, engine: &Engine, fight: u64, out: &mut Vec<Outgoing>) {
+    fn on_signal(&mut self, signal: &Signal, engine: &Engine, fight: u64, out: &mut Vec<Outgoing>) {
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
             self.monitor_requested = true;
@@ -192,32 +192,32 @@ impl AppSignals {
 
         let timer_prev_kind = OperationTimerDriver::wants(signal).then(|| self.current_area_kind());
         match signal {
-            GameSignal::CombatStarted { .. } => self.on_combat_started(out),
-            GameSignal::CombatEnded { .. } => self.on_combat_ended(out),
-            GameSignal::PlayerInitialized { entity_id, name, .. } => self.on_player_initialized(*entity_id, *name, out),
-            GameSignal::DisciplineChanged {
+            Signal::CombatStarted { .. } => self.on_combat_started(out),
+            Signal::CombatEnded { .. } => self.on_combat_ended(out),
+            Signal::PlayerInitialized { entity_id, name, .. } => self.on_player_initialized(*entity_id, *name, out),
+            Signal::DisciplineChanged {
                 entity_id,
                 class_id,
                 discipline_id,
                 ..
             } => self.on_discipline_changed(*entity_id, *class_id, *discipline_id, out),
-            GameSignal::EffectApplied { effect_id, target, .. }
+            Signal::EffectApplied { effect_id, target, .. }
                 if *effect_id == CONVERSATION && self.local_player_id == Some(target.id) =>
             {
                 self.set_in_conversation(true, out)
             }
-            GameSignal::EffectRemoved { effect_id, target, .. }
+            Signal::EffectRemoved { effect_id, target, .. }
                 if *effect_id == CONVERSATION && self.local_player_id == Some(target.id) =>
             {
                 self.set_in_conversation(false, out)
             }
-            GameSignal::AreaEntered {
+            Signal::AreaEntered {
                 area_id,
                 difficulty_id,
                 timestamp,
                 ..
             } => self.on_area_entered(*area_id, *difficulty_id, *timestamp, out),
-            GameSignal::BossEncounterDetected {
+            Signal::BossEncounterDetected {
                 definition_id,
                 boss_name,
                 ..
@@ -233,10 +233,10 @@ impl AppSignals {
                     out.push(overlay_data(OverlayData::Notes(notes_data)));
                 }
             }
-            GameSignal::OperationTimerStart { entity_id, .. } => {
+            Signal::OperationTimerStart { entity_id, .. } => {
                 info!(entity_id, "Operation timer start region crossed");
             }
-            GameSignal::AbilityActivated {
+            Signal::AbilityActivated {
                 ability_id,
                 ability_name,
                 source,

@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use baras_engine::Engine;
-use baras_engine::encounter::metrics::PlayerMetrics;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
 use baras_overlay::Role;
 use baras_types::{Discipline, RaidOverviewRow};
 

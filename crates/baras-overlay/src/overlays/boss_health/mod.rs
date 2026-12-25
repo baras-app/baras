@@ -5,7 +5,7 @@ mod samples;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use baras_types::OverlayHealthEntry;
+use baras_types::NpcHealth;
 use baras_types::{BossHealthConfig, bosses_that_fit, formatting};
 
 pub use data::{BossEffectIcon, BossHealthData};
@@ -127,7 +127,7 @@ fn live_entries(data: &BossHealthData, european: bool) -> Vec<BossEntry<'_>> {
 }
 
 /// The next HP marker the boss will cross: the highest one at or below its current HP
-fn next_marker(entry: &OverlayHealthEntry) -> Option<(f32, &str)> {
+fn next_marker(entry: &NpcHealth) -> Option<(f32, &str)> {
     let current = entry.percent();
     entry
         .hp_markers

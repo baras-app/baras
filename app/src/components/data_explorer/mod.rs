@@ -80,14 +80,14 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
         ctx.encounters
             .read()
             .iter()
-            .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && !e.partial)
+            .any(|e| e.fight_id == idx as u64 && e.boss_name.is_some() && !e.partial)
     });
     // Boss pulls and dummy parses compare with others, as from the sidebar
     let compare_idx = selected_encounter().filter(|&idx| {
         ctx.encounters
             .read()
             .iter()
-            .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && e.pvp_outcome.is_none())
+            .any(|e| e.fight_id == idx as u64 && e.boss_name.is_some() && e.pvp_outcome.is_none())
     });
     let compare = use_context::<crate::components::compare::CompareCtl>();
     let dummy = dummy_target(ctx);
@@ -129,21 +129,21 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                     time_range.set(new_range);
                                 },
                                 div { class: "flex gap-sm",
-                                    if let Some(encounter_idx) = compare_idx {
+                                    if let Some(fight_id) = compare_idx {
                                         button {
                                             class: "btn btn-sm",
                                             title: "Compare this pull with another",
-                                            onclick: move |_| compare.open(encounter_idx),
+                                            onclick: move |_| compare.open(fight_id),
                                             i { class: "fa-solid fa-code-compare" }
                                             " Compare"
                                         }
                                     }
                                     // A dummy parse is shared as its own card; finished boss pulls as
                                     // the group's or the player's
-                                    if let Some((encounter_idx, player)) = dummy.clone() {
-                                        CopyDummyButton { encounter_idx, player: player.name }
-                                    } else if let Some(encounter_idx) = share_idx {
-                                        CopySummaryBar { encounter_idx, state }
+                                    if let Some((fight_id, player)) = dummy.clone() {
+                                        CopyDummyButton { fight_id, player: player.name }
+                                    } else if let Some(fight_id) = share_idx {
+                                        CopySummaryBar { fight_id, state }
                                     }
                                 }
                                 {fullscreen_button(overview_fullscreen)}
@@ -167,7 +167,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                             class: if shown_mode() == Some(ViewMode::CombatLog) { "combat-log-host" } else { "combat-log-host pending" },
                             CombatLog {
                                 key: "{shown_encounter():?}",
-                                encounter_idx: shown_encounter(),
+                                fight_id: shown_encounter(),
                                 time_range: time_range(),
                                 initial_target: death_target_filter(),
                                 state: combat_log_state,
@@ -187,9 +187,9 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                     if matches!(shown, ViewMode::CombatLog) {
                     } else if matches!(shown, ViewMode::Overview) {
                         // A dummy parse has one player and no mechanics: its own summary
-                        if let Some((encounter_idx, player)) = dummy_target(ctx) {
+                        if let Some((fight_id, player)) = dummy_target(ctx) {
                             DummyParseView {
-                                encounter_idx,
+                                fight_id,
                                 player,
                                 range: ctx
                                     .timeline
@@ -211,7 +211,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         RaidDebuffsView {
                             // Remounts per encounter, so it fades in like the other views
                             key: "{shown_encounter():?}",
-                            encounter_idx: shown_encounter(),
+                            fight_id: shown_encounter(),
                             time_range: time_range(),
                             duration_secs: ctx.timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                             overview: ctx.overview_data,
@@ -220,7 +220,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                     } else if matches!(shown, ViewMode::Aggro) {
                         ThreatView {
                             key: "{shown_encounter():?}",
-                            encounter_idx: shown_encounter(),
+                            fight_id: shown_encounter(),
                             time_range: time_range(),
                             duration_secs: ctx.timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                             overview: ctx.overview_data,
@@ -242,7 +242,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                     } else if matches!(shown, ViewMode::Replay) {
                         ReplayView {
                             key: "{shown_encounter():?}",
-                            encounter_idx: shown_encounter(),
+                            fight_id: shown_encounter(),
                             is_pvp: ctx.is_pvp(shown_encounter()),
                             phases: ctx.timeline.read().as_ref().map(|t| t.phases.clone()).unwrap_or_default(),
                             maps: ctx.replay_maps.read().1.maps.clone(),
@@ -284,7 +284,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
             // the root so it stays open across tabs, and last so Esc closes it before fullscreen
             if let Some(d) = recap_death() {
                 DeathRecapDrawer {
-                    encounter_idx: shown_encounter(),
+                    fight_id: shown_encounter(),
                     player_name: d.name.clone(),
                     death_time_secs: d.death_time_secs,
                     on_close: move |_| recap_death.set(None),

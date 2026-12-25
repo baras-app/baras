@@ -7,7 +7,7 @@ use crate::service::operation_timer::{Now, OperationTimerState};
 use baras_core::config::ProfileContextTracker;
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::log::LogParser;
-use baras_engine::{Encounters, Engine, GameSignal, Step};
+use baras_engine::{Encounters, Engine, Signal, Step};
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 use std::path::Path;
@@ -41,14 +41,14 @@ impl Replay {
 impl Replay {
     fn on_step(&mut self, step: &Step, engine: &Engine) {
         for (i, signal) in step.signals.iter().enumerate() {
-            self.on_signal(signal, engine, detected_in(&step.signals[i..], engine.encounter_id()));
+            self.on_signal(signal, engine, detected_in(&step.signals[i..], engine.fight_id()));
         }
     }
 
-    fn on_signal(&mut self, signal: &GameSignal, engine: &Engine, fight: u64) {
+    fn on_signal(&mut self, signal: &Signal, engine: &Engine, fight: u64) {
         let now = self.now(signal.timestamp());
         let prev = self.kind();
-        if let GameSignal::AreaEntered {
+        if let Signal::AreaEntered {
             area_id, difficulty_id, ..
         } = signal
         {

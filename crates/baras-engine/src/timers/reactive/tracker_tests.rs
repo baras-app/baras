@@ -7,9 +7,9 @@ use serde_json::json;
 
 use super::{AreaModels, Forecast, ReactiveTracker};
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
-use crate::encounter::{CombatEncounter, EncounterState};
+use crate::fight::{Fight, FightState};
 use crate::intern::empty_istr;
-use crate::signal::{GameSignal, Party};
+use crate::signal::{Party, Signal};
 use crate::timers::manager_tests::boss_fight;
 use crate::timers::{TimerManager, TimerMode};
 
@@ -58,15 +58,15 @@ wait_for_ability = [1]
     manager
 }
 
-pub(super) fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
-    let mut enc = boss_fight(CombatEncounter::new(id));
+pub(super) fn encounter(id: u64, state: FightState, start: Option<NaiveDateTime>) -> Fight {
+    let mut enc = boss_fight(Fight::new(id));
     enc.lifecycle.enter_combat_time = start;
     enc.lifecycle.state = state;
     enc
 }
 
-pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> GameSignal {
-    GameSignal::AbilityActivated {
+pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> Signal {
+    Signal::AbilityActivated {
         ability_id: ability,
         ability_name: empty_istr(),
         source: Party::npc(entity, NPC),
@@ -82,7 +82,7 @@ fn end_of(manager: &TimerManager) -> Option<NaiveDateTime> {
 #[test]
 fn timer_end_follows_the_model() {
     let mut m = manager(models(json!({}), json!([])));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 0.0), &enc);
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(33.0))); // 30s cooldown, then the higher-priority H takes 3s
@@ -93,7 +93,7 @@ fn timer_end_follows_the_model() {
 #[test]
 fn awaited_cast_restarts_the_timer_on_the_new_prediction() {
     let mut m = manager(models(json!({}), json!([])));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     // the same timer, restarted by the cast it waited for, now counts to the next one
     m.handle_signal(&cast(A, 7, 31.0), &enc);
@@ -110,7 +110,7 @@ fn other_triggers_do_not_restart_a_running_timer() {
     .unwrap()
     .trigger;
     m.load_timers(vec![timer]);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     let started = |m: &TimerManager| m.active_timers().first().map(|t| t.started_at);
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     m.handle_signal(&cast(9, 7, 20.0), &enc); // a filler that also triggers the timer
@@ -123,7 +123,7 @@ fn other_triggers_do_not_restart_a_running_timer() {
 fn not_possible_cancels() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = manager(models(json!({"stages": [1]}), rules));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert!(end_of(&m).is_some());
     m.handle_signal(&cast(H, 7, 5.0), &enc);
@@ -134,7 +134,7 @@ fn not_possible_cancels() {
 #[test]
 fn model_removals_are_kept_only_when_recording() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     for record in [false, true] {
         let mut m = manager(models(json!({"stages": [1]}), rules.clone()));
         if record {
@@ -152,7 +152,7 @@ fn model_removals_are_kept_only_when_recording() {
 fn timer_runs_static_without_a_model_for_the_npc() {
     let mut m = manager(models(json!({}), json!([])));
     m.reactive = None; // unreadable or missing model file
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 0.0), &enc);
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(30.0)));
@@ -161,22 +161,22 @@ fn timer_runs_static_without_a_model_for_the_npc() {
 #[test]
 fn events_between_pulls_do_not_feed_the_model() {
     let mut m = manager(models(json!({}), json!([])));
-    let pull1 = encounter(1, EncounterState::InCombat, Some(t0()));
+    let pull1 = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &pull1);
     m.handle_signal(
-        &GameSignal::CombatEnded {
+        &Signal::CombatEnded {
             timestamp: at(50.0),
             end_time: at(50.0),
-            encounter_id: 1,
+            fight_id: 1,
             success: false,
         },
         &pull1,
     );
     // the raid waits: the boss casts H while the next encounter has not started
-    let waiting = encounter(2, EncounterState::NotStarted, None);
+    let waiting = encounter(2, FightState::NotStarted, None);
     m.handle_signal(&cast(H, 7, 99.0), &waiting);
     assert_eq!(m.reactive.as_ref().unwrap().instance_count(), 0);
-    let pull2 = encounter(2, EncounterState::InCombat, Some(at(100.0)));
+    let pull2 = encounter(2, FightState::InCombat, Some(at(100.0)));
     m.handle_signal(&cast(A, 7, 100.0), &pull2);
     assert_eq!(m.reactive.as_ref().unwrap().instance_count(), 1);
     assert_eq!(end_of(&m), Some(at(133.0)));
@@ -221,8 +221,8 @@ fn no_dynamic_timers_means_no_tracker() {
     assert!(m.reactive.is_none());
 }
 
-fn effect_on(entity: i64, effect: i64, secs: f64) -> GameSignal {
-    GameSignal::EffectApplied {
+fn effect_on(entity: i64, effect: i64, secs: f64) -> Signal {
+    Signal::EffectApplied {
         effect_id: effect,
         effect_name: empty_istr(),
         action_id: effect,
@@ -262,10 +262,10 @@ fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
     .unwrap()
     .trigger;
     m.load_timers(vec![timer]);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts
     let mut other = cast(9, 8, 0.6);
-    if let GameSignal::AbilityActivated { source, .. } = &mut other {
+    if let Signal::AbilityActivated { source, .. } = &mut other {
         source.npc_id = 999; // an NPC without a model
     }
     m.handle_signal(&other, &enc);
@@ -283,10 +283,10 @@ fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
     .unwrap()
     .trigger;
     m.load_timers(vec![timer]);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts, stage 1: A not possible
     let mut other = cast(9, 8, 0.6);
-    if let GameSignal::AbilityActivated { source, .. } = &mut other {
+    if let Signal::AbilityActivated { source, .. } = &mut other {
         source.npc_id = 999;
     }
     m.handle_signal(&other, &enc);
@@ -296,12 +296,12 @@ fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
 #[test]
 fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_timer() {
     let mut m = manager(models(json!({}), json!([])));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     let unknown_caster = |secs| match cast(A, 8, secs) {
-        GameSignal::AbilityActivated {
+        Signal::AbilityActivated {
             timestamp, ability_id, ..
-        } => GameSignal::AbilityActivated {
+        } => Signal::AbilityActivated {
             ability_id,
             ability_name: empty_istr(),
             source: Party::npc(8, 999), // another difficulty's id, missing from the model
@@ -328,14 +328,14 @@ fn an_npc_started_by_deaths_runs_its_clocks_from_the_last_one() {
         .into_iter()
         .collect();
     let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
-    let death = |npc_id: i64, secs: f64| GameSignal::EntityDeath {
+    let death = |npc_id: i64, secs: f64| Signal::EntityDeath {
         entity: Party::npc(npc_id * 10, npc_id),
         killer_id: 0,
         timestamp: at(secs),
     };
     tracker.observe(&death(70, 196.0), Some(t0()), false);
     tracker.observe(&death(71, 198.5), Some(t0()), false);
-    let seen = GameSignal::NpcFirstSeen {
+    let seen = Signal::NpcFirstSeen {
         entity: Party::npc(7, NPC),
         timestamp: at(200.0),
     };
@@ -355,7 +355,7 @@ fn an_npc_joining_late_starts_its_clocks_when_first_seen() {
         .into_iter()
         .collect();
     let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
-    let seen = GameSignal::NpcFirstSeen {
+    let seen = Signal::NpcFirstSeen {
         entity: Party::npc(7, NPC),
         timestamp: at(200.0),
     };

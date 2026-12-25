@@ -5,8 +5,8 @@ use baras_types::history::{InstanceVisit, TimerStart};
 use super::instances::LiveInstance;
 use super::{InstanceLineage, Session};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
-use crate::encounter::PhaseType;
-use crate::encounter::summary::FinishedFight;
+use crate::fight::FightKind;
+use crate::fight::summary::FinishedFight;
 use crate::game_time::GameTime;
 
 const AREA: i64 = 833571547775792;
@@ -45,7 +45,7 @@ fn install_sets_bosses_and_both_rules() {
     let mut cache = cache_in(AREA);
     cache.install_area_definitions(AREA, defs(), false);
     assert_eq!(cache.boss_definitions().len(), 1);
-    assert_eq!(cache.current_encounter().boss_definitions().len(), 1);
+    assert_eq!(cache.current_fight().boss_definitions().len(), 1);
     assert!(cache.pending_timer_start().is_some());
     assert!(cache.combat_end().is_some());
 }
@@ -61,8 +61,8 @@ fn a_second_session_keeps_its_boss_list_to_itself() {
     let mut replay = cache_in(AREA);
     replay.load_boss_definitions(vec![boss(2)], false);
 
-    assert!(live.current_encounter().is_boss_npc(1));
-    assert!(!live.current_encounter().is_boss_npc(2));
+    assert!(live.current_fight().is_boss_npc(1));
+    assert!(!live.current_fight().is_boss_npc(2));
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn visit(area_id: i64, entered: &str) -> InstanceVisit {
 
 fn pull(area_id: i64, instance_entered: &str, start: &str) -> FinishedFight {
     FinishedFight {
-        kind: PhaseType::Raid,
+        kind: FightKind::Operation,
         area_id,
         instance_entered: Some(GameTime::from_log(time(instance_entered))),
         started_at: GameTime::from_log(time(start)),

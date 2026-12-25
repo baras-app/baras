@@ -13,7 +13,7 @@ use encoding_rs::WINDOWS_1252;
 use serde::Deserialize;
 
 use baras_core::log_folder::parse_log_filename;
-use baras_engine::log::{EntityType, LogParser};
+use baras_engine::log::{EntityKind, LogParser};
 use baras_engine::{Encounters, Engine, TimerScope};
 use baras_types::{MapDefinition, is_floor_known};
 
@@ -86,7 +86,7 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
     {
         let positions = [&event.source_entity, &event.target_entity].map(|e| {
             e.position
-                .filter(|_| e.entity_type == EntityType::Player)
+                .filter(|_| e.entity_type == EntityKind::Player)
                 .map(|at| (e.log_id, at))
         });
         engine.push(event);
@@ -98,7 +98,7 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
         let (Some(boss), Some(area)) = (going_on.boss(), area) else {
             continue;
         };
-        let fight = fights.entry((going_on.encounter_id(), boss.id.clone())).or_default();
+        let fight = fights.entry((going_on.fight_id(), boss.id.clone())).or_default();
         for (player, at) in positions.into_iter().flatten() {
             fight.total += 1;
             let at = (at.x, at.y, at.z);

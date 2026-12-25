@@ -1,5 +1,5 @@
 use baras_core::history::start_ms;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use serde::Serialize;
 
 use super::LiveSession;

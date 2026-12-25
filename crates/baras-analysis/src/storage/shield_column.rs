@@ -5,7 +5,7 @@ use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::datatypes::{DataType, Field, Fields};
 use arrow::error::ArrowError;
 
-use baras_engine::encounter::ShieldCredit;
+use baras_engine::fight::ShieldCredit;
 
 /// Lists of whose shields took a hit, null for a row without
 pub(super) struct ShieldColumn {

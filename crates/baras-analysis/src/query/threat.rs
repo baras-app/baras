@@ -104,7 +104,7 @@ fn rows(lanes: Vec<(i64, Lane)>, players: &HashSet<String>, are_enemies: bool) -
     out
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn threat_report(&self) -> Result<ThreatReport, String> {
         let enemies = self.enemy_instances().await?;
         let labels: HashMap<i64, String> = enemies.iter().map(|e| (e.id, e.label.clone())).collect();

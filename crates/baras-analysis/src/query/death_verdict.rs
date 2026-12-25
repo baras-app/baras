@@ -16,13 +16,13 @@ const STUCK_TAIL_SECS: f32 = 15.0;
 const BURST_SECS: f32 = 2.0;
 
 #[derive(Debug, Clone, Copy, Default)]
-pub struct RecapPull {
+pub struct RecapFight {
     pub end: Option<f32>,
     pub raid_size: u8,
     pub unexplained_deaths_are_stuck: bool,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub(super) async fn death_times(&self) -> Result<Vec<f32>, String> {
         let mut times: Vec<f32> = self
             .query_player_deaths(false)
@@ -40,7 +40,7 @@ impl EncounterQuery<'_> {
         &self,
         name: &str,
         death_time: f32,
-        pull: RecapPull,
+        fight: RecapFight,
         all_deaths: &[f32],
     ) -> Result<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>), String> {
         if self.dropped_before(name, death_time).await? {
@@ -55,13 +55,14 @@ impl EncounterQuery<'_> {
             };
             return Ok((Some(fell), None));
         }
-        if in_burst(death_time, all_deaths, pull.raid_size) {
+        if in_burst(death_time, all_deaths, fight.raid_size) {
             return Ok((None, None));
         }
-        let stuck = if pull.unexplained_deaths_are_stuck {
+        let stuck = if fight.unexplained_deaths_are_stuck {
             Some(StuckVerdict::ByElimination)
         } else {
-            pull.end
+            fight
+                .end
                 .filter(|end| end - death_time <= STUCK_TAIL_SECS)
                 .map(|_| StuckVerdict::Likely)
         };

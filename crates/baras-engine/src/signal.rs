@@ -1,5 +1,5 @@
 use crate::intern::{IStr, resolve};
-use crate::log::{Entity, EntityType};
+use crate::log::{Entity, EntityKind};
 use chrono::NaiveDateTime;
 
 /// One side of what happened
@@ -9,7 +9,7 @@ pub struct Party {
     pub id: i64,
     /// Of its kind; 0 for players
     pub npc_id: i64,
-    pub entity_type: EntityType,
+    pub entity_type: EntityKind,
     pub(crate) name: IStr,
 }
 
@@ -37,7 +37,7 @@ impl Party {
         Self {
             id,
             npc_id: 0,
-            entity_type: EntityType::Player,
+            entity_type: EntityKind::Player,
             name: crate::intern::empty_istr(),
         }
     }
@@ -45,7 +45,7 @@ impl Party {
     pub(crate) fn npc(id: i64, npc_id: i64) -> Self {
         Self {
             npc_id,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             ..Self::player(id)
         }
     }
@@ -60,16 +60,16 @@ impl Party {
 
 #[derive(Debug, Clone)]
 #[non_exhaustive]
-pub enum GameSignal {
+pub enum Signal {
     CombatStarted {
         timestamp: NaiveDateTime,
-        encounter_id: u64,
+        fight_id: u64,
     },
     CombatEnded {
         timestamp: NaiveDateTime,
         /// As the summary records it (the kill on a victory trigger); `timestamp` is when the end was detected
         end_time: NaiveDateTime,
-        encounter_id: u64,
+        fight_id: u64,
         /// Kill targets dead or victory trigger fired; false for wipes, timeouts and area exits
         success: bool,
     },
@@ -267,7 +267,7 @@ pub enum GameSignal {
     },
 }
 
-impl GameSignal {
+impl Signal {
     /// Source and target, of a signal that has both
     pub fn parties(&self) -> Option<(Party, Party)> {
         match self {

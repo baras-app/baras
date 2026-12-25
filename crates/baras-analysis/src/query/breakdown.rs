@@ -20,7 +20,7 @@ fn pct(part: f64, whole: f64) -> f64 {
     if whole > 0.0 { part / whole * 100.0 } else { 0.0 }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn query_breakdown(
         &self,
         tab: DataTab,
@@ -48,7 +48,7 @@ impl EncounterQuery<'_> {
                     "source_id",
                     "source_entity_type",
                     "target_name",
-                    "target_class_id",
+                    "target_npc_id",
                     "target_id",
                 )
             } else {
@@ -57,7 +57,7 @@ impl EncounterQuery<'_> {
                     "target_id",
                     "target_entity_type",
                     "source_name",
-                    "source_class_id",
+                    "source_npc_id",
                     "source_id",
                 )
             };
@@ -188,9 +188,9 @@ impl EncounterQuery<'_> {
 
         let dt_select = if is_damage_tab {
             format!(
-                ", MAX(dmg_type) as damage_type\
+                ", MAX(damage_type) as damage_type\
                  , SUM(CASE WHEN defense_type_id = {} THEN 1 ELSE 0 END) as shield_count\
-                 , SUM(CAST(dmg_absorbed AS DOUBLE)) as absorbed_total",
+                 , SUM(CAST(damage_absorbed AS DOUBLE)) as absorbed_total",
                 defense_type::SHIELD
             )
         } else {
@@ -265,7 +265,7 @@ impl EncounterQuery<'_> {
                     ability_name: names[i].clone(),
                     ability_id: ids[i],
                     target_name: target_names.as_ref().map(|v| v[i].clone()),
-                    target_class_id: target_class_ids.as_ref().map(|v| v[i]),
+                    target_npc_id: target_class_ids.as_ref().map(|v| v[i]),
                     target_log_id: target_log_ids.as_ref().map(|v| v[i]),
                     target_first_hit_secs: first_hit_times.as_ref().map(|v| v[i]),
                     total_value: totals[i],
@@ -444,7 +444,7 @@ impl EncounterQuery<'_> {
                     ability_name: names[i].clone(),
                     ability_id: ids[i],
                     target_name: tgt_name,
-                    target_class_id: tgt_class_id,
+                    target_npc_id: tgt_class_id,
                     target_log_id: tgt_log_id,
                     target_first_hit_secs: None,
                     total_value: totals[i],
@@ -598,7 +598,7 @@ impl EncounterQuery<'_> {
         }
         let filter = format!("WHERE {}", conditions.join(" AND "));
 
-        // HealingTaken adds shielding received (dmg_absorbed on the target), mirroring overview.rs HPS.
+        // HealingTaken adds shielding received (damage_absorbed on the target), mirroring overview.rs HPS.
         let query = if is_healing_taken {
             let time_filter = time_range
                 .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -615,7 +615,7 @@ impl EncounterQuery<'_> {
             ),
             shielding AS (
                 SELECT {name_col}, {id_col}, MIN({type_col}) as entity_type,
-                       SUM(dmg_absorbed) as shield_total,
+                       SUM(damage_absorbed) as shield_total,
                        MIN(combat_time_secs) as first_hit
                 FROM events
                 WHERE cardinality(shield_credits) > 0 {time_filter}
@@ -698,7 +698,7 @@ impl EncounterQuery<'_> {
         let query = format!(
             r#"
             SELECT source_name, source_id, MIN(source_entity_type) as entity_type,
-                   CAST(SUM(dmg_amount + heal_amount) AS DOUBLE) as total_value,
+                   CAST(SUM(damage + heal_amount) AS DOUBLE) as total_value,
                    COUNT(DISTINCT ability_id) as abilities_used,
                    MIN(combat_time_secs) as first_hit_secs
             FROM events
@@ -767,16 +767,16 @@ impl EncounterQuery<'_> {
             .sql(&format!(
                 r#"
             SELECT
-                COALESCE(SUM(CAST(dmg_amount AS DOUBLE)), 0) as total_damage,
-                COALESCE(SUM(CASE WHEN dmg_type IN ('internal','elemental') THEN CAST(dmg_amount AS DOUBLE) ELSE 0 END), 0) as ie_total,
-                COALESCE(SUM(CASE WHEN dmg_type IN ('kinetic','energy') THEN CAST(dmg_amount AS DOUBLE) ELSE 0 END), 0) as ke_total,
+                COALESCE(SUM(CAST(damage AS DOUBLE)), 0) as total_damage,
+                COALESCE(SUM(CASE WHEN damage_type IN ('internal','elemental') THEN CAST(damage AS DOUBLE) ELSE 0 END), 0) as ie_total,
+                COALESCE(SUM(CASE WHEN damage_type IN ('kinetic','energy') THEN CAST(damage AS DOUBLE) ELSE 0 END), 0) as ke_total,
                 COUNT(*) as total_attempts,
                 SUM(CASE WHEN defense_type_id IN ({miss_ids}) THEN 1 ELSE 0 END) as avoided_count,
                 SUM(CASE WHEN defense_type_id = {shield} THEN 1 ELSE 0 END) as shielded_count,
-                SUM(CASE WHEN dmg_amount > 0 THEN 1 ELSE 0 END) as hit_count
+                SUM(CASE WHEN damage > 0 THEN 1 ELSE 0 END) as hit_count
             FROM events
             WHERE {target_filter}
-              AND (dmg_amount > 0 OR defense_type_id IN ({miss_ids}))
+              AND (damage > 0 OR defense_type_id IN ({miss_ids}))
               {time_filter} {entity_filter}
             "#,
                 shield = defense_type::SHIELD,
@@ -838,9 +838,9 @@ impl EncounterQuery<'_> {
 
         let at_batches = self
             .sql(&format!(
-                r#"SELECT ability_id, SUM(CAST(dmg_amount AS DOUBLE)) as total
+                r#"SELECT ability_id, SUM(CAST(damage AS DOUBLE)) as total
                 FROM events
-                WHERE {target_filter} AND dmg_amount > 0
+                WHERE {target_filter} AND damage > 0
                   {time_filter} {entity_filter}
                 GROUP BY ability_id"#,
             ))

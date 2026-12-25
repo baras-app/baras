@@ -5,12 +5,12 @@ use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 
 use crate::history::store::{LogHistory, PullRecord, RosterLine};
 use crate::history::time::game_time;
-use baras_engine::encounter::PhaseType;
 use baras_engine::facts::{MatchRound, PvpMatch, pvp_matches};
+use baras_engine::fight::FightKind;
 use baras_engine::game_data::{game_version_at, server_name};
 
 pub(super) fn pvp_rows(log: &LogHistory) -> Vec<PvpMatchRow> {
-    let fights: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == PhaseType::PvP).collect();
+    let fights: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == FightKind::Pvp).collect();
     let rounds: Vec<MatchRound> = fights.iter().map(|p| round_of(p)).collect();
     pvp_matches(&rounds)
         .iter()

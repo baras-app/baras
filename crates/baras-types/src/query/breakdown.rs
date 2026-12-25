@@ -24,7 +24,7 @@ impl DataTab {
     }
 
     pub fn value_column(&self) -> &'static str {
-        if self.is_healing() { "heal_amount" } else { "dmg_amount" }
+        if self.is_healing() { "heal_amount" } else { "damage" }
     }
 
     pub fn rate_label(&self) -> &'static str {
@@ -66,7 +66,7 @@ pub struct AbilityBreakdown {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_class_id: Option<i64>,
+    pub target_npc_id: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_log_id: Option<i64>,
     /// Distinguishes target instances

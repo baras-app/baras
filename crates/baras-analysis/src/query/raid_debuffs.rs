@@ -25,7 +25,7 @@ struct Row {
     worth: HashMap<RaidDebuff, (f64, f64)>,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn raid_debuffs(&self, time_range: Option<&TimeRange>) -> Result<RaidDebuffReport, String> {
         let (start, end) = time_range.map_or((0.0, f32::MAX), |tr| (tr.start, tr.end));
         // enemy instance → (its row's label, the part of the range it was fought in)
@@ -107,9 +107,9 @@ impl EncounterQuery<'_> {
             .unwrap_or_default();
         let batches = self
             .sql(&format!(
-                "SELECT target_id, CAST(combat_time_secs AS REAL), CAST(dmg_amount AS DOUBLE), dmg_type_id, ability_id
+                "SELECT target_id, CAST(combat_time_secs AS REAL), CAST(damage AS DOUBLE), damage_type_id, ability_id
                  FROM events
-                 WHERE {FROM_GROUP} AND dmg_amount > 0 AND combat_time_secs >= 0 {range}"
+                 WHERE {FROM_GROUP} AND damage > 0 AND combat_time_secs >= 0 {range}"
             ))
             .await?;
         for batch in &batches {

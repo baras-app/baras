@@ -2,7 +2,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use crate::output::{PullLines, cut_pull, log_file_name};
+use crate::output::{FightLines, cut_fight, log_file_name};
 use baras_engine::log::{HiddenNames, log_started_at};
 use baras_engine::{Engine, Log, TimerScope};
 use clap::Args;
@@ -15,9 +15,9 @@ use crate::error::CliError;
 pub struct CutArgs {
     /// The combat log to cut from
     path: PathBuf,
-    /// The pull's encounter_id in summary.json
+    /// The fight's fight_id in summary.json
     #[arg(long)]
-    pull: u64,
+    fight: u64,
     /// File to write, or an existing folder to write a log named by the game's own rule into
     #[arg(long, value_name = "PATH")]
     out: PathBuf,
@@ -40,22 +40,18 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
     let found = engine
         .fights()
         .iter()
-        .find(|fight| fight.encounter_id == args.pull)
-        .and_then(|fight| Some((fight, PullLines::of(fight)?)));
+        .find(|fight| fight.fight_id == args.fight)
+        .and_then(|fight| Some((fight, FightLines::of(fight)?)));
     let Some((fight, lines)) = found else {
-        let known: Vec<_> = engine
-            .fights()
-            .iter()
-            .map(|fight| fight.encounter_id.to_string())
-            .collect();
-        return Err(CliError::NoPull {
+        let known: Vec<_> = engine.fights().iter().map(|fight| fight.fight_id.to_string()).collect();
+        return Err(CliError::NoFight {
             path: args.path.clone(),
-            pull: args.pull,
+            fight: args.fight,
             known: known.join(", "),
         });
     };
 
-    let mut cut = cut_pull(&log, &lines).concat();
+    let mut cut = cut_fight(&log, &lines).concat();
     if let Some(hide) = args.log.hide_names() {
         // Numbered over the whole log, so a player has the same number here as in `parse`
         cut = HiddenNames::scan(&log, hide).rewrite(&cut);

@@ -18,28 +18,28 @@ pub enum SummaryOutput {
 pub async fn copy_encounter_summary(
     app: tauri::AppHandle,
     handle: State<'_, ServiceHandle>,
-    encounter_idx: u32,
+    fight_id: u32,
     card: SummaryKind,
     output: SummaryOutput,
     percentiles: bool,
     player: Option<String>,
 ) -> Result<CardCopied, String> {
     let card = match card {
-        SummaryKind::Group => Card::Group(handle.summary_card(encounter_idx, percentiles).await?),
+        SummaryKind::Group => Card::Group(handle.summary_card(fight_id, percentiles).await?),
         SummaryKind::Personal => {
             let player = handle.local_player_name().await?;
-            let card = handle.summary_card(encounter_idx, percentiles).await?;
+            let card = handle.summary_card(fight_id, percentiles).await?;
             if !card.players.iter().any(|p| p.name == player) {
                 return Err("You were not in this pull".to_string());
             }
             Card::Personal(card, player)
         }
         SummaryKind::Challenge { index, occurrence } => {
-            Card::Challenge(handle.challenge_card(encounter_idx, index, occurrence).await?)
+            Card::Challenge(handle.challenge_card(fight_id, index, occurrence).await?)
         }
         SummaryKind::Dummy => {
             let player = player.ok_or("No player given")?;
-            Card::Dummy(handle.dummy_card(encounter_idx, player, percentiles).await?)
+            Card::Dummy(handle.dummy_card(fight_id, player, percentiles).await?)
         }
     };
     deliver(app, card, output).await

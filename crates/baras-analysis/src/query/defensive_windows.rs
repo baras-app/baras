@@ -34,7 +34,7 @@ struct BucketAcc {
     abilities: HashMap<i64, DefenseCounts>,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn defensive_windows(
         &self,
         player: &str,
@@ -105,8 +105,8 @@ impl EncounterQuery<'_> {
         let batches = self
             .sql(&format!(
                 "SELECT CAST(combat_time_secs AS REAL), timestamp, ability_id, ability_name,
-                        COALESCE(defense_type_id, 0), CAST(COALESCE(dmg_amount, 0) AS DOUBLE),
-                        CAST(COALESCE(dmg_absorbed, 0) AS DOUBLE)
+                        COALESCE(defense_type_id, 0), CAST(COALESCE(damage, 0) AS DOUBLE),
+                        CAST(COALESCE(damage_absorbed, 0) AS DOUBLE)
                  FROM events
                  WHERE effect_id = {DAMAGE_EFFECT} AND target_name = '{name}' AND source_id <> target_id
                    AND combat_time_secs >= {start} AND combat_time_secs <= {end}

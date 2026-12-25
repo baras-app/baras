@@ -1,22 +1,12 @@
 use std::collections::BTreeMap;
 
-use baras_types::history::PullEnd;
+use baras_types::history::FightEnd;
 use serde::{Deserialize, Serialize};
 
 use super::{ChallengeReport, DeathReport, PlayerReport};
 use baras_engine::GameTime;
-use baras_engine::encounter::summary::FinishedFight;
-use baras_engine::encounter::{PhaseType, PvpOutcome};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FightKind {
-    Operation,
-    Flashpoint,
-    Pvp,
-    Dummy,
-    OpenWorld,
-}
+use baras_engine::fight::summary::FinishedFight;
+use baras_engine::fight::{FightKind, PvpOutcome};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -56,7 +46,7 @@ pub struct BossReport {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FightReport {
-    pub encounter_id: u64,
+    pub fight_id: u64,
     /// Beside summary.json; None when events were not asked for
     pub parquet_file: Option<String>,
     /// e.g. "Coratanni - 2"
@@ -88,28 +78,16 @@ pub struct FightReport {
     pub challenges: Vec<ChallengeReport>,
 }
 
-impl From<PhaseType> for FightKind {
-    fn from(kind: PhaseType) -> Self {
-        match kind {
-            PhaseType::Raid => Self::Operation,
-            PhaseType::Flashpoint => Self::Flashpoint,
-            PhaseType::PvP => Self::Pvp,
-            PhaseType::DummyParse => Self::Dummy,
-            PhaseType::OpenWorld => Self::OpenWorld,
-        }
-    }
-}
-
 impl FightReport {
     pub fn new(fight: &FinishedFight, parquet_file: Option<String>) -> Self {
         let s = fight;
         let fight_secs = s.duration_ms as f32 / 1000.0;
         let progress = s.progress.clone().unwrap_or_default();
         Self {
-            encounter_id: s.encounter_id,
+            fight_id: s.fight_id,
             parquet_file,
             name: s.name.clone(),
-            kind: s.kind.into(),
+            kind: s.kind,
             boss_id: s.boss_id.clone(),
             boss_name: s.boss_name.clone(),
             difficulty_id: s.difficulty_id,
@@ -121,7 +99,7 @@ impl FightReport {
             end: s.ended_at.map(GameTime::iso),
             duration_ms: s.duration_ms,
             result: result_of(s),
-            partial: s.partial || s.end_reason == PullEnd::LogEnd,
+            partial: s.partial || s.end_reason == FightEnd::LogEnd,
             players: s.players.iter().map(PlayerReport::from).collect(),
             // The raid can stay in combat after the kill; dying then is not part of the fight
             deaths: s
@@ -155,7 +133,7 @@ impl FightReport {
 }
 
 fn result_of(s: &FinishedFight) -> FightResult {
-    if s.kind == PhaseType::PvP {
+    if s.kind == FightKind::Pvp {
         // An arena round or warzone the log doesn't decide counts as a success internally
         return match s.pvp_outcome {
             Some(PvpOutcome::Win) => FightResult::Win,
@@ -164,12 +142,12 @@ fn result_of(s: &FinishedFight) -> FightResult {
         };
     }
     match s.end_reason {
-        PullEnd::Kill => FightResult::Kill,
-        PullEnd::Wipe => FightResult::Wipe,
-        PullEnd::Reset => FightResult::Reset,
-        PullEnd::LogEnd => FightResult::LogEnd,
-        PullEnd::LeftCombat => FightResult::LeftCombat,
-        PullEnd::Loss => FightResult::Loss,
-        PullEnd::Unknown => FightResult::Unknown,
+        FightEnd::Kill => FightResult::Kill,
+        FightEnd::Wipe => FightResult::Wipe,
+        FightEnd::Reset => FightResult::Reset,
+        FightEnd::LogEnd => FightResult::LogEnd,
+        FightEnd::LeftCombat => FightResult::LeftCombat,
+        FightEnd::Loss => FightResult::Loss,
+        FightEnd::Unknown => FightResult::Unknown,
     }
 }

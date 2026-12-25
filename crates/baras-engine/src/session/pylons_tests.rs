@@ -7,7 +7,7 @@ use crate::log::LogParser;
 use crate::session::Session;
 
 use super::read_line;
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -27,13 +27,10 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
         };
         let (signals, _) = read_line(&event, &mut cache);
         for signal in &signals {
-            let GameSignal::CombatEnded {
-                encounter_id, success, ..
-            } = signal
-            else {
+            let Signal::CombatEnded { fight_id, success, .. } = signal else {
                 continue;
             };
-            let enc = cache.encounters().find(|e| e.id == *encounter_id).unwrap();
+            let enc = cache.encounters().find(|e| e.id == *fight_id).unwrap();
             if enc.active_boss_definition().is_some_and(|b| b.id == "pylons") {
                 let start = enc.lifecycle.enter_combat_time.unwrap().time().to_string();
                 outcomes.push((start, *success));

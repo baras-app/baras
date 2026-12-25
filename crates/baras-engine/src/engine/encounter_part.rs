@@ -4,8 +4,8 @@ use chrono::{NaiveDateTime, TimeDelta};
 
 use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
-use crate::encounter::EncounterState;
-use crate::encounter::lifecycle::Lifecycle;
+use crate::fight::FightState;
+use crate::fight::lifecycle::Lifecycle;
 use crate::session::Session;
 use crate::timers::{TimerManager, TimerMode};
 
@@ -162,7 +162,7 @@ impl EncounterPart {
     }
 
     pub fn next_combat_time(&self, lifecycle: &Lifecycle) -> Option<NaiveDateTime> {
-        if self.combat_times.is_empty() || lifecycle.state != EncounterState::InCombat {
+        if self.combat_times.is_empty() || lifecycle.state != FightState::InCombat {
             return None;
         }
         let passed = self
@@ -182,7 +182,7 @@ impl EncounterPart {
     pub fn update_timer_snapshot(&self, cache: &mut Session, at: NaiveDateTime) {
         if self.reads_timers {
             let snapshot = self.timers.timer_remaining_snapshot_at(at);
-            cache.current_encounter_mut().mechanics.update_timer_snapshot(snapshot);
+            cache.current_fight_mut().mechanics.update_timer_snapshot(snapshot);
         }
     }
 

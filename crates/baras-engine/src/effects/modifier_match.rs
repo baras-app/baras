@@ -6,7 +6,7 @@ use chrono::NaiveDateTime;
 
 use crate::dsl::{AbilitySelector, EffectSelector};
 use crate::intern::{IStr, resolve};
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 /// `(effect_id, target_id) → (old_charges, new_charges)` snapshots for this batch.
 pub(super) type ChargeSnapshot = ((i64, i64), u8, u8);
@@ -22,7 +22,7 @@ pub(super) fn collect_hits(
     trigger: &Trigger,
     requires_crit: bool,
     eid: i64,
-    signals: &[GameSignal],
+    signals: &[Signal],
     charge_snapshots: &[ChargeSnapshot],
     out: &mut Vec<Hit>,
 ) {
@@ -45,10 +45,10 @@ fn hit_scale(
     trigger: &Trigger,
     requires_crit: bool,
     eid: i64,
-    signal: &GameSignal,
+    signal: &Signal,
     charge_snapshots: &[ChargeSnapshot],
 ) -> Option<f32> {
-    use GameSignal as S;
+    use Signal as S;
 
     let any_ability = |abilities: &[AbilitySelector], id: i64, name: IStr| {
         abilities.is_empty() || abilities.iter().any(|a| a.matches(id as u64, Some(resolve(name))))

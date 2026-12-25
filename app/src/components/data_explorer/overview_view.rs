@@ -26,7 +26,7 @@ pub(super) fn overview_chart(ctx: ExplorerCtx) -> Element {
     let table_data = overview_table_data.read();
     rsx! {
         OverviewGroupChart {
-            encounter_idx: shown_encounter(),
+            fight_id: shown_encounter(),
             time_range: time_range(),
             rows: table_data.rows.iter().filter(|r| r.faction != Some(PvpFaction::Enemy)).cloned().collect::<Vec<_>>(),
             chart_col: overview_chart_col,
@@ -154,9 +154,9 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                            let (challenges, player_icons): (Vec<ChallengeSummary>, HashMap<String, (Option<String>, Option<String>, String)>) =
                                shown_encounter()
                                    .and_then(|enc_idx| {
-                                       encounters().iter().find(|e| e.encounter_id as u32 == enc_idx).map(|e| (
+                                       encounters().iter().find(|e| e.fight_id as u32 == enc_idx).map(|e| (
                                            e.challenges.clone(),
-                                           e.player_metrics.iter()
+                                           e.players.iter()
                                                .map(|p| (p.name.clone(), (p.role_icon.clone(), p.class_icon.clone(), p.discipline_name.clone().unwrap_or_default())))
                                                .collect(),
                                        ))

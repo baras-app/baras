@@ -115,8 +115,8 @@ impl RaidDebuff {
         self.boost().map(|b| b.0)
     }
 
-    pub fn raises(self, attack_type: &str, dmg_type: i64) -> bool {
-        self.boost().is_some_and(|b| (b.1)(attack_type, dmg_type))
+    pub fn raises(self, attack_type: &str, damage_type: i64) -> bool {
+        self.boost().is_some_and(|b| (b.1)(attack_type, damage_type))
     }
 
     pub fn group(self) -> &'static str {

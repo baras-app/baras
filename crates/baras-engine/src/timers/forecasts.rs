@@ -7,22 +7,22 @@ use super::reactive::Forecast;
 use super::{TimerManager, TimerMode};
 use crate::cue::FiredAlert;
 use crate::game_data::Difficulty;
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 impl TimerManager {
     /// None out of combat (the model sees nothing then)
-    pub(super) fn model_combat_start(&self, encounter: &crate::encounter::CombatEncounter) -> Option<NaiveDateTime> {
+    pub(super) fn model_combat_start(&self, encounter: &crate::fight::Fight) -> Option<NaiveDateTime> {
         encounter
             .lifecycle
             .enter_combat_time
-            .filter(|_| encounter.lifecycle.state == crate::encounter::EncounterState::InCombat)
+            .filter(|_| encounter.lifecycle.state == crate::fight::FightState::InCombat)
     }
 
     /// Runs before expirations, so a timer whose ability was just cast completes through the normal expiry path.
     pub(super) fn apply_forecasts(
         &mut self,
-        signal: &GameSignal,
-        encounter: &crate::encounter::CombatEncounter,
+        signal: &Signal,
+        encounter: &crate::fight::Fight,
         clock_now: NaiveDateTime,
     ) {
         if self.reactive.is_none() {

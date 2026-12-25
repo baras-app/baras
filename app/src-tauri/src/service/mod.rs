@@ -61,7 +61,7 @@ use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::config::AppConfigExt;
 use baras_engine::effects::DefinitionSet;
-pub use baras_engine::encounter::metrics::IncomingDamageRow;
+pub use baras_engine::fight::metrics::IncomingDamageRow;
 use baras_engine::{Cue, Encounters};
 use baras_overlay::{NotesData, OverlayData};
 use baras_types::AppConfig;

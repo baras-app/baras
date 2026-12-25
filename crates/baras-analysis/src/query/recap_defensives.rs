@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use super::*;
 use baras_engine::game_data::{effect_id, is_defensive_ability};
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// Latest press first.
     pub(super) async fn recap_defensives(
         &self,

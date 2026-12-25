@@ -3,9 +3,9 @@ use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
 
 use super::{AreaInfo, InstanceLog};
-use crate::encounter::ShieldTracker;
-use crate::encounter::history::PullCounts;
-use crate::encounter::roster::PlayerInfo;
+use crate::fight::ShieldTracker;
+use crate::fight::history::PullCounts;
+use crate::fight::roster::PlayerInfo;
 
 /// What a session knows between two pulls, all of it in every checkpoint
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -37,15 +37,15 @@ pub struct SavedSession {
 pub(crate) struct SessionState {
     pub(super) saved: SavedSession,
     /// Id of the encounter that waits for combat
-    pub(super) encounter_id: u64,
+    pub(super) fight_id: u64,
     /// Log ids
     pub(super) dead_npcs: Vec<i64>,
     pub(super) pull_counts: PullCounts,
 }
 
 impl SessionState {
-    pub fn encounter_id(&self) -> u64 {
-        self.encounter_id
+    pub fn fight_id(&self) -> u64 {
+        self.fight_id
     }
 }
 
@@ -94,7 +94,7 @@ mod by_id {
     use hashbrown::HashMap;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-    use crate::encounter::roster::PlayerInfo;
+    use crate::fight::roster::PlayerInfo;
 
     pub fn serialize<S: Serializer>(players: &HashMap<i64, PlayerInfo>, serializer: S) -> Result<S::Ok, S::Error> {
         players.iter().collect::<BTreeMap<_, _>>().serialize(serializer)

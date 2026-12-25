@@ -1,7 +1,7 @@
 use chrono::TimeDelta;
 
-use crate::encounter::PvpOutcome;
-use crate::encounter::summary::FinishedFight;
+use crate::fight::PvpOutcome;
+use crate::fight::summary::FinishedFight;
 use crate::game_data::{PvpAreaKind, pvp_area_kind};
 use crate::game_time::GameTime;
 

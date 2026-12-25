@@ -4,7 +4,7 @@
 use chrono::DateTime;
 
 use baras_engine::GameTime;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 
 pub fn start_ms_of(iso: &str) -> Option<i64> {
     GameTime::from_iso(iso).map(ms_of)

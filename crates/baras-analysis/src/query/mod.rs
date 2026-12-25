@@ -28,7 +28,7 @@ mod uptime;
 mod usage;
 mod windows;
 
-pub use death_verdict::RecapPull;
+pub use death_verdict::RecapFight;
 pub use live_snapshot::LiveSnapshot;
 
 use std::path::Path;
@@ -38,8 +38,8 @@ use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::datasource::MemTable;
 use datafusion::prelude::*;
 
-use crate::storage::{FinishedPull, PullFile};
-use baras_engine::encounter::summary::FinishedFight;
+use crate::storage::{FightFile, FightRows};
+use baras_engine::fight::summary::FinishedFight;
 use column_helpers::*;
 use pre_combat::*;
 
@@ -74,7 +74,7 @@ fn entity_match_sql(prefix: &str, selector: &str) -> String {
 
 const ENTITIES_CTE: &str = "entities AS (\
         SELECT source_id, MIN(source_name) AS source_name, MIN(source_entity_type) AS entity_type, \
-               MIN(source_class_id) AS class_id \
+               MIN(source_npc_id) AS class_id \
         FROM events WHERE source_name != '' GROUP BY source_id)";
 
 fn shield_credits_sql(cols: &str, filter: &str) -> String {
@@ -128,7 +128,7 @@ impl QueryContext {
         }
     }
 
-    /// A file that a `FinishedPull` wrote
+    /// A file that a `FightRows` wrote
     pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, String> {
         {
             let state = self.state.read().await;
@@ -149,7 +149,7 @@ impl QueryContext {
             });
         }
 
-        let pull = PullFile::open(path).map_err(|e| e.to_string())?;
+        let file = FightFile::open(path).map_err(|e| e.to_string())?;
         // Fresh context: cached plans and statistics would otherwise accumulate
         let ctx = create_session_context();
         ctx.register_parquet("events", path.to_string_lossy().as_ref(), ParquetReadOptions::default())
@@ -158,8 +158,8 @@ impl QueryContext {
 
         *state = QueryContextState {
             ctx,
-            current_source: RegisteredSource::Parquet(pull.path),
-            fight: pull.fight,
+            current_source: RegisteredSource::Parquet(file.path),
+            fight: file.fight,
         };
         Ok(QueryContextGuard {
             guard: state.downgrade(),
@@ -175,9 +175,9 @@ impl QueryContext {
         self.register_batches(source, live.batches, None).await
     }
 
-    /// For a pull whose file is not written yet
-    pub async fn register_pull(&self, pull: &FinishedPull) -> Result<QueryContextGuard<'_>, String> {
-        self.register_batches(RegisteredSource::None, pull.batches.clone(), pull.fight.clone())
+    /// For a fight whose file is not written yet
+    pub async fn register_fight(&self, rows: &FightRows) -> Result<QueryContextGuard<'_>, String> {
+        self.register_batches(RegisteredSource::None, rows.batches.clone(), rows.fight.clone())
             .await
     }
 
@@ -223,11 +223,11 @@ pub struct QueryContextGuard<'a> {
 }
 
 impl QueryContextGuard<'_> {
-    pub fn query(&self) -> EncounterQuery<'_> {
-        EncounterQuery { ctx: &self.guard.ctx }
+    pub fn query(&self) -> FightQuery<'_> {
+        FightQuery { ctx: &self.guard.ctx }
     }
 
-    /// Of the pull that is asked about. None while it goes on, and for one that was no real fight
+    /// Of the fight that is asked about. None while it goes on, and for one that was no real fight
     pub fn fight(&self) -> Option<&FinishedFight> {
         self.guard.fight.as_ref()
     }
@@ -237,11 +237,11 @@ impl QueryContextGuard<'_> {
 // Query Executor
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub struct EncounterQuery<'a> {
+pub struct FightQuery<'a> {
     ctx: &'a SessionContext,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     async fn sql(&self, query: &str) -> Result<Vec<RecordBatch>, String> {
         match self.ctx.sql(query).await {
             Ok(df) => df.collect().await.map_err(|e| e.to_string()),

@@ -8,10 +8,10 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use baras_analysis::query::{QueryContext, QueryContextGuard, RecapPull};
-use baras_analysis::storage::{FinishedPull, PullFile, encounter_filename};
+use baras_analysis::query::{QueryContext, QueryContextGuard, RecapFight};
+use baras_analysis::storage::{FightFile, FightRows, fight_filename};
 use baras_core::history::{DUMMY_GROUP, start_ms};
-use baras_engine::encounter::summary::{ChallengePlayerSummary, FinishedFight};
+use baras_engine::fight::summary::{ChallengePlayerSummary, FinishedFight};
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
 use baras_types::{
     ChallengeShows, ChallengeValue, CompareCandidates, CompareChallenge, CompareCut, CompareData, CompareLines,
@@ -48,7 +48,7 @@ fn files_by_start(dir: &Path) -> std::io::Result<FilesByStart> {
     names.sort();
     let mut files = FilesByStart::new();
     for name in names {
-        match PullFile::open(&dir.join(&name)) {
+        match FightFile::open(&dir.join(&name)) {
             Ok(pull) => {
                 if let Some(fight) = pull.fight {
                     files.entry(start_ms(&fight)).or_insert(name);
@@ -130,7 +130,7 @@ struct OpenLog {
     /// Number of the wanted pull's file
     file: Option<u32>,
     /// The pull itself, while its file is not written
-    unwritten: Option<Arc<FinishedPull>>,
+    unwritten: Option<Arc<FightRows>>,
 }
 
 impl ServiceHandle {
@@ -169,7 +169,7 @@ impl ServiceHandle {
             .map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
         if let Some(open) = open {
-            let name = encounter_filename(open.file.ok_or("Pull not found in its log")?);
+            let name = fight_filename(open.file.ok_or("Pull not found in its log")?);
             // Pulls of the same open log gather in one dir; another log starts a fresh one
             let (dir, mut files) = match held_log {
                 Some(held) => held,
@@ -236,12 +236,12 @@ struct Located<'a> {
 }
 
 impl ServiceHandle {
-    async fn open_pull_key(&self, encounter_idx: u32) -> Option<(String, String, i64)> {
+    async fn open_pull_key(&self, fight_id: u32) -> Option<(String, String, i64)> {
         self.shared
             .read_session(|session| {
                 let path = session.path();
                 let filename = path.file_name()?.to_str()?.to_string();
-                let start = start_ms(session.finished_fight(encounter_idx.into())?);
+                let start = start_ms(session.finished_fight(fight_id.into())?);
                 Some((path.to_string_lossy().into_owned(), filename, start))
             })
             .await?
@@ -252,9 +252,9 @@ impl ServiceHandle {
         &self,
         filename: Option<String>,
         start_ms: Option<i64>,
-        encounter_idx: Option<u32>,
+        fight_id: Option<u32>,
     ) -> Result<CompareCandidates, String> {
-        let (open_path, filename, start_ms) = match (filename, start_ms, encounter_idx) {
+        let (open_path, filename, start_ms) = match (filename, start_ms, fight_id) {
             (Some(f), Some(ms), _) => (None, f, ms),
             (_, _, Some(idx)) => {
                 let (path, f, ms) = self.open_pull_key(idx).await.ok_or("Pull not found in the open log")?;
@@ -375,7 +375,7 @@ impl ServiceHandle {
                 let mut fights = session.fights().iter();
                 let file = fights
                     .find(|fight| start_ms(fight) == side.start_ms)
-                    .map(|fight| fight.encounter_id as u32);
+                    .map(|fight| fight.fight_id as u32);
                 Some(OpenLog {
                     dir: session.encounters_dir().to_path_buf(),
                     file,
@@ -499,7 +499,7 @@ fn fight_of<'a>(guard: &'a QueryContextGuard<'_>) -> Result<&'a FinishedFight, S
 }
 
 async fn running_lines(
-    q: &baras_analysis::query::EncounterQuery<'_>,
+    q: &baras_analysis::query::FightQuery<'_>,
     w: &TimeRange,
     player: Option<&str>,
 ) -> Result<CompareLines, String> {
@@ -595,7 +595,7 @@ async fn side_data(
         .filter(|d| inside(d))
         .map(|d| (d.name.as_str(), d.death_time_secs))
         .collect();
-    let pull = RecapPull {
+    let pull = RecapFight {
         end: Some(timeline.duration_secs),
         ..super::query::recap_pull(summary)
     };
@@ -742,7 +742,7 @@ mod tests {
     #[test]
     fn damage_taken_has_no_better_direction() {
         let summary = FinishedFight {
-            challenges: vec![baras_engine::encounter::summary::ChallengeSummary {
+            challenges: vec![baras_engine::fight::summary::ChallengeSummary {
                 id: "expulsion".into(),
                 name: "Expulsion".into(),
                 metric: ChallengeMetric::DamageTaken,
@@ -764,7 +764,7 @@ mod tests {
     #[test]
     fn a_total_and_rate_challenge_keeps_both() {
         let summary = FinishedFight {
-            challenges: vec![baras_engine::encounter::summary::ChallengeSummary {
+            challenges: vec![baras_engine::fight::summary::ChallengeSummary {
                 id: "burn".into(),
                 name: "Burn".into(),
                 metric: ChallengeMetric::Damage,

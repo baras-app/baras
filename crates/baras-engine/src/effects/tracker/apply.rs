@@ -11,7 +11,7 @@ impl EffectTracker {
         target: Party,
         timestamp: NaiveDateTime,
         charges: Option<u8>,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
     ) {
         let local_player_id = self.local_player_id;
 
@@ -69,7 +69,7 @@ impl EffectTracker {
                     existing.set_stacks(c);
                 }
                 if def.display_targets.contains(&DisplayTarget::RaidFrames)
-                    && target.entity_type == EntityType::Player
+                    && target.entity_type == EntityKind::Player
                     && Self::can_register_target(local_player_id, source.id, target.id, encounter)
                 {
                     self.new_targets.push(NewTargetInfo {
@@ -146,7 +146,7 @@ impl EffectTracker {
 
         // Only when a raid-frame effect was created or refreshed: a tracked buff (e.g. a stim re-applied at
         // zone-in) must not claim a slot. Players only.
-        if should_register && is_from_local && target.entity_type == EntityType::Player {
+        if should_register && is_from_local && target.entity_type == EntityKind::Player {
             self.new_targets.push(NewTargetInfo {
                 entity_id: target.id,
                 name: target.name,
@@ -162,7 +162,7 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: NaiveDateTime,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
     ) {
         let local_player_id = self.local_player_id;
 

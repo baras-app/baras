@@ -10,7 +10,7 @@ impl EffectTracker {
         target: Party,
         timestamp: NaiveDateTime,
         charges: u8,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
     ) {
         if self.local_player_id == Some(target.id) {
             self.alacrity_buffs.on_charges_changed(effect_id, charges, timestamp);
@@ -107,12 +107,12 @@ impl EffectTracker {
         }
     }
 
-    pub(super) fn evaluate_modifiers(&mut self, signals: &[GameSignal]) {
+    pub(super) fn evaluate_modifiers(&mut self, signals: &[Signal]) {
         if !self.definitions.has_modifiers() {
             return;
         }
         for s in signals {
-            if let GameSignal::EffectApplied {
+            if let Signal::EffectApplied {
                 effect_id,
                 target,
                 charges: Some(charges @ 1..),
@@ -127,7 +127,7 @@ impl EffectTracker {
 
         let mut charge_snapshots: Vec<((i64, i64), u8, u8)> = Vec::new();
         for s in signals {
-            if let GameSignal::EffectChargesChanged {
+            if let Signal::EffectChargesChanged {
                 effect_id,
                 target,
                 charges,

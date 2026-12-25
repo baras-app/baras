@@ -541,7 +541,7 @@ pub async fn open_url(url: &str) {
 // Encounter History
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub async fn get_encounter_history() -> Option<Vec<crate::components::encounter_types::EncounterSummary>> {
+pub async fn get_encounter_history() -> Option<Vec<crate::components::encounter_types::FinishedFight>> {
     let result = invoke("get_encounter_history", JsValue::NULL).await;
     from_js(result)
 }
@@ -1338,7 +1338,7 @@ pub use baras_types::{
 
 pub async fn query_breakdown(
     tab: DataTab,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     entity_name: Option<&str>,
     entity_id: Option<i64>,
     time_range: Option<&TimeRange>,
@@ -1349,7 +1349,7 @@ pub async fn query_breakdown(
     let obj = js_sys::Object::new();
     let tab_js = serde_wasm_bindgen::to_value(&tab).unwrap_or(JsValue::NULL);
     js_set(&obj, "tab", &tab_js);
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "entityName", &to_js(&entity_name));
     js_set_entity_id(&obj, entity_id);
     js_set(&obj, "timeRange", &to_js(&time_range));
@@ -1362,25 +1362,25 @@ pub async fn query_breakdown(
 
 pub async fn query_entity_breakdown(
     tab: DataTab,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: Option<&TimeRange>,
 ) -> Option<Vec<EntityBreakdown>> {
     let obj = js_sys::Object::new();
     let tab_js = serde_wasm_bindgen::to_value(&tab).unwrap_or(JsValue::NULL);
     js_set(&obj, "tab", &tab_js);
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "timeRange", &to_js(&time_range));
     let result = invoke_query("query_entity_breakdown", obj.into()).await;
     from_js(result)
 }
 
 pub async fn query_raid_overview(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: Option<&TimeRange>,
     duration_secs: Option<f32>,
 ) -> Option<Vec<RaidOverviewRow>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "timeRange", &to_js(&time_range));
     js_set(&obj, "durationSecs", &to_js(&duration_secs));
     let result = invoke_query("query_raid_overview", obj.into()).await;
@@ -1411,7 +1411,7 @@ pub async fn copy_run_summary(filename: &str, start_ms: i64, output: &str) -> Re
 
 /// `output`: "image" / "text" (clipboard) or "file" (save dialog)
 pub async fn copy_encounter_summary(
-    encounter_idx: u32,
+    fight_id: u32,
     card: SummaryKind,
     output: &str,
     percentiles: bool,
@@ -1419,7 +1419,7 @@ pub async fn copy_encounter_summary(
 ) -> Result<CardCopied, String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "player", &to_js(&player));
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "card", &to_js(&card));
     js_set(&obj, "output", &JsValue::from_str(output));
     js_set(&obj, "percentiles", &to_js(&percentiles));
@@ -1427,42 +1427,42 @@ pub async fn copy_encounter_summary(
 }
 
 pub async fn query_dummy_parse(
-    encounter_idx: u32,
+    fight_id: u32,
     source_name: &str,
     time_range: Option<&TimeRange>,
 ) -> Option<baras_types::DummyParse> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "sourceName", &JsValue::from_str(source_name));
     js_set(&obj, "timeRange", &to_js(&time_range));
     from_js(invoke("query_dummy_parse", obj.into()).await)
 }
 
 /// Empty unless a finished kill of a rated boss; `local_only`: None = table not downloaded yet
-pub async fn query_parsely_percentiles(encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
+pub async fn query_parsely_percentiles(fight_id: u32, local_only: bool) -> Option<EncounterRatings> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "localOnly", &to_js(&local_only));
     // Not through the query cache: the backend holds the tables and decides when to retry
     from_js(invoke("query_parsely_percentiles", obj.into()).await)
 }
 
-pub async fn query_npc_health(encounter_idx: Option<u32>, time_range: Option<&TimeRange>) -> Option<Vec<NpcHealthRow>> {
+pub async fn query_npc_health(fight_id: Option<u32>, time_range: Option<&TimeRange>) -> Option<Vec<NpcHealthRow>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "timeRange", &to_js(&time_range));
     let result = invoke_query("query_npc_health", obj.into()).await;
     from_js(result)
 }
 
 pub async fn query_entity_time_series(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     bucket_ms: i64,
     entity: Option<&str>,
     time_range: Option<&TimeRange>,
 ) -> Option<EntityTimeSeries> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
     js_set(&obj, "entity", &to_js(&entity));
     js_set(&obj, "timeRange", &to_js(&time_range));
@@ -1472,7 +1472,7 @@ pub async fn query_entity_time_series(
 
 /// `source` is a name or `id:<instance>`
 pub async fn query_effect_uptime_by_target(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     source: &str,
     time_range: Option<&TimeRange>,
     duration_secs: f32,
@@ -1481,7 +1481,7 @@ pub async fn query_effect_uptime_by_target(
     js_set(
         &obj,
         "encounterIdx",
-        &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
+        &fight_id.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     js_set(&obj, "source", &JsValue::from_str(source));
     let tr = time_range.and_then(|tr| serde_wasm_bindgen::to_value(tr).ok());
@@ -1490,26 +1490,26 @@ pub async fn query_effect_uptime_by_target(
     from_js(invoke_query("query_effect_uptime_by_target", obj.into()).await)
 }
 
-pub async fn query_replay(encounter_idx: Option<u32>) -> Option<ReplayData> {
+pub async fn query_replay(fight_id: Option<u32>) -> Option<ReplayData> {
     let obj = js_sys::Object::new();
     js_set(
         &obj,
         "encounterIdx",
-        &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
+        &fight_id.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     from_js(invoke_query("query_replay", obj.into()).await)
 }
 
-pub async fn query_replay_timers(encounter_idx: u32) -> baras_types::ReplayTimers {
+pub async fn query_replay_timers(fight_id: u32) -> baras_types::ReplayTimers {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &JsValue::from_f64(encounter_idx as f64));
+    js_set(&obj, "encounterIdx", &JsValue::from_f64(fight_id as f64));
     from_js(invoke("query_replay_timers", obj.into()).await).unwrap_or_default()
 }
 
 /// Downloaded when needed; `allow` records the user's agreement to downloads
-pub async fn get_replay_maps(encounter_idx: u32, allow: bool) -> baras_types::ReplayMaps {
+pub async fn get_replay_maps(fight_id: u32, allow: bool) -> baras_types::ReplayMaps {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &JsValue::from_f64(encounter_idx as f64));
+    js_set(&obj, "encounterIdx", &JsValue::from_f64(fight_id as f64));
     js_set(&obj, "allow", &JsValue::from_bool(allow));
     from_js(invoke("get_replay_maps", obj.into()).await).unwrap_or(baras_types::ReplayMaps {
         maps: Vec::new(),
@@ -1562,15 +1562,12 @@ pub async fn get_replay_map_image(image: &str) -> Option<String> {
     from_js(invoke("get_replay_map_image", build_args("image", image)).await)
 }
 
-pub async fn query_raid_debuffs(
-    encounter_idx: Option<u32>,
-    time_range: Option<&TimeRange>,
-) -> Option<RaidDebuffReport> {
+pub async fn query_raid_debuffs(fight_id: Option<u32>, time_range: Option<&TimeRange>) -> Option<RaidDebuffReport> {
     let obj = js_sys::Object::new();
     js_set(
         &obj,
         "encounterIdx",
-        &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
+        &fight_id.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     let tr = time_range.and_then(|tr| serde_wasm_bindgen::to_value(tr).ok());
     js_set(&obj, "timeRange", &tr.unwrap_or(JsValue::NULL));
@@ -1578,18 +1575,18 @@ pub async fn query_raid_debuffs(
 }
 
 /// `ThreatReport::clipped` narrows it to a range
-pub async fn query_threat_report(encounter_idx: Option<u32>) -> Option<ThreatReport> {
+pub async fn query_threat_report(fight_id: Option<u32>) -> Option<ThreatReport> {
     let obj = js_sys::Object::new();
     js_set(
         &obj,
         "encounterIdx",
-        &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
+        &fight_id.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     from_js(invoke_query("query_threat_report", obj.into()).await)
 }
 
 pub async fn query_group_over_time(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     bucket_ms: i64,
     metric: GroupMetric,
     time_range: Option<&TimeRange>,
@@ -1598,7 +1595,7 @@ pub async fn query_group_over_time(
     js_set(
         &obj,
         "encounterIdx",
-        &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
+        &fight_id.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     js_set(&obj, "bucketMs", &JsValue::from_f64(bucket_ms as f64));
     js_set(
@@ -1611,9 +1608,9 @@ pub async fn query_group_over_time(
     from_js(invoke_query("query_group_over_time", obj.into()).await)
 }
 
-pub async fn query_encounter_timeline(encounter_idx: Option<u32>) -> Option<EncounterTimeline> {
+pub async fn query_encounter_timeline(fight_id: Option<u32>) -> Option<EncounterTimeline> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     let result = invoke_query("query_encounter_timeline", obj.into()).await;
     from_js(result)
 }
@@ -1622,12 +1619,12 @@ pub async fn query_encounter_timeline(encounter_idx: Option<u32>) -> Option<Enco
 pub async fn compare_candidates(
     filename: Option<&str>,
     start_ms: Option<i64>,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
 ) -> Result<baras_types::CompareCandidates, String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "filename", &to_js(&filename));
     js_set(&obj, "startMs", &to_js(&start_ms));
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     let value = try_invoke("compare_candidates", obj.into()).await?;
     from_js(value).ok_or_else(|| "Failed to read the pull list".to_string())
 }
@@ -1674,14 +1671,14 @@ pub async fn compare_pulls(
 }
 
 pub async fn query_effect_uptime(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     target_name: Option<&str>,
     time_range: Option<&TimeRange>,
     duration_secs: f32,
     source_filter: Option<&str>,
 ) -> Option<Vec<EffectChartData>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "targetName", &to_js(&target_name));
     js_set(&obj, "timeRange", &to_js(&time_range));
     js_set(&obj, "durationSecs", &JsValue::from_f64(duration_secs as f64));
@@ -1691,7 +1688,7 @@ pub async fn query_effect_uptime(
 }
 
 pub async fn query_effect_windows(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     effect_id: i64,
     target_name: Option<&str>,
     time_range: Option<&TimeRange>,
@@ -1699,7 +1696,7 @@ pub async fn query_effect_windows(
     source_filter: Option<&str>,
 ) -> Option<Vec<EffectWindow>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "effectId", &JsValue::from_f64(effect_id as f64));
     js_set(&obj, "targetName", &to_js(&target_name));
     js_set(&obj, "timeRange", &to_js(&time_range));
@@ -1710,7 +1707,7 @@ pub async fn query_effect_windows(
 }
 
 pub async fn query_combat_log(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     offset: u64,
     limit: u64,
     source_filter: Option<&str>,
@@ -1722,7 +1719,7 @@ pub async fn query_combat_log(
     sort_direction: SortDirection,
 ) -> Option<Vec<CombatLogRow>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "offset", &JsValue::from_f64(offset as f64));
     js_set(&obj, "limit", &JsValue::from_f64(limit as f64));
     js_set(&obj, "sourceFilter", &to_js(&source_filter));
@@ -1739,7 +1736,7 @@ pub async fn query_combat_log(
 }
 
 pub async fn query_combat_log_count(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     source_filter: Option<&str>,
     target_filter: Option<&str>,
     search_filter: Option<&str>,
@@ -1747,7 +1744,7 @@ pub async fn query_combat_log_count(
     event_filters: Option<&CombatLogFilters>,
 ) -> Option<u64> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "sourceFilter", &to_js(&source_filter));
     js_set(&obj, "targetFilter", &to_js(&target_filter));
     js_set(&obj, "searchFilter", &to_js(&search_filter));
@@ -1758,7 +1755,7 @@ pub async fn query_combat_log_count(
 }
 
 pub async fn query_combat_log_find(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     find_text: &str,
     source_filter: Option<&str>,
     target_filter: Option<&str>,
@@ -1769,7 +1766,7 @@ pub async fn query_combat_log_find(
     sort_direction: SortDirection,
 ) -> Option<Vec<CombatLogFindMatch>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "findText", &JsValue::from_str(find_text));
     js_set(&obj, "sourceFilter", &to_js(&source_filter));
     js_set(&obj, "targetFilter", &to_js(&target_filter));
@@ -1784,34 +1781,30 @@ pub async fn query_combat_log_find(
     from_js(result)
 }
 
-pub async fn query_source_names(encounter_idx: Option<u32>) -> Option<GroupedEntityNames> {
+pub async fn query_source_names(fight_id: Option<u32>) -> Option<GroupedEntityNames> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     let result = invoke_query("query_source_names", obj.into()).await;
     from_js(result)
 }
 
-pub async fn query_target_names(encounter_idx: Option<u32>) -> Option<GroupedEntityNames> {
+pub async fn query_target_names(fight_id: Option<u32>) -> Option<GroupedEntityNames> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     let result = invoke_query("query_target_names", obj.into()).await;
     from_js(result)
 }
 
-pub async fn query_player_deaths(encounter_idx: Option<u32>) -> Option<Vec<PlayerDeath>> {
+pub async fn query_player_deaths(fight_id: Option<u32>) -> Option<Vec<PlayerDeath>> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     let result = invoke_query("query_player_deaths", obj.into()).await;
     from_js(result)
 }
 
-pub async fn query_death_recap(
-    encounter_idx: Option<u32>,
-    player_name: &str,
-    death_time_secs: f32,
-) -> Option<DeathRecap> {
+pub async fn query_death_recap(fight_id: Option<u32>, player_name: &str, death_time_secs: f32) -> Option<DeathRecap> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "playerName", &JsValue::from_str(player_name));
     js_set(&obj, "deathTimeSecs", &JsValue::from_f64(death_time_secs as f64));
     let result = invoke_query("query_death_recap", obj.into()).await;
@@ -1820,7 +1813,7 @@ pub async fn query_death_recap(
 
 /// No `entity_name`: every target of `target_types` (the group total).
 pub async fn query_damage_taken_summary(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     entity_name: Option<&str>,
     entity_id: Option<i64>,
     target_types: Option<&[&str]>,
@@ -1828,7 +1821,7 @@ pub async fn query_damage_taken_summary(
     entity_types: Option<&[&str]>,
 ) -> Option<DamageTakenSummary> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "entityName", &to_js(&entity_name));
     js_set_entity_id(&obj, entity_id);
     js_set(&obj, "targetTypes", &to_js(&target_types));
@@ -1839,13 +1832,13 @@ pub async fn query_damage_taken_summary(
 }
 
 pub async fn query_defensive_windows(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     player: &str,
     time_range: Option<&TimeRange>,
     duration_secs: f32,
 ) -> Option<DefensiveReport> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "player", &JsValue::from_str(player));
     js_set(&obj, "timeRange", &to_js(&time_range));
     js_set(&obj, "durationSecs", &JsValue::from_f64(duration_secs as f64));
@@ -1853,13 +1846,13 @@ pub async fn query_defensive_windows(
 }
 
 pub async fn query_rotation(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     source_name: &str,
     anchor_ability_id: i64,
     time_range: Option<&TimeRange>,
 ) -> Option<RotationAnalysis> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "sourceName", &JsValue::from_str(source_name));
     js_set(&obj, "anchorAbilityId", &JsValue::from_f64(anchor_ability_id as f64));
     js_set(&obj, "timeRange", &to_js(&time_range));
@@ -1869,12 +1862,12 @@ pub async fn query_rotation(
 
 pub async fn query_ability_usage(
     source_name: &str,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: Option<&TimeRange>,
 ) -> Option<Vec<AbilityUsageRow>> {
     let obj = js_sys::Object::new();
     js_set(&obj, "sourceName", &JsValue::from_str(source_name));
-    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "encounterIdx", &to_js(&fight_id));
     js_set(&obj, "timeRange", &to_js(&time_range));
     let result = invoke_query("query_ability_usage", obj.into()).await;
     from_js(result)

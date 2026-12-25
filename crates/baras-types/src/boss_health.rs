@@ -10,7 +10,7 @@ pub struct ActiveShield {
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
-pub struct OverlayHealthEntry {
+pub struct NpcHealth {
     /// NPC `log_id`: disambiguates same-named entities
     pub entity_id: i64,
     pub name: String,
@@ -29,7 +29,7 @@ pub struct OverlayHealthEntry {
     pub pushes_at: Option<f32>,
 }
 
-impl OverlayHealthEntry {
+impl NpcHealth {
     pub fn percent(&self) -> f32 {
         if self.max > 0 {
             (self.current as f32 / self.max as f32) * 100.0

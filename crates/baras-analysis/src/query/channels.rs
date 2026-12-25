@@ -27,7 +27,7 @@ pub(super) struct ChannelEvents {
     pub procs: HashMap<i64, Vec<f32>>,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub(super) async fn query_channel_events(
         &self,
         source_name: &str,

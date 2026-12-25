@@ -1,12 +1,12 @@
-use crate::encounter::mechanics::{self, counter, phase};
-use crate::encounter::{EncounterState, challenges, identification, lifecycle, pvp, revives, roster, shielding};
+use crate::fight::mechanics::{self, counter, phase};
+use crate::fight::{FightState, challenges, identification, lifecycle, pvp, revives, roster, shielding};
 use crate::game_data::effect_type_id;
 use crate::log::CombatEvent;
 use crate::session::{Session, area, emit, players};
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 /// Everything a line does to the session. The bool is whether it counts to a pull and is recorded with it.
-pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>, bool) {
+pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<Signal>, bool) {
     let mut signals = Vec::with_capacity(8);
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -16,7 +16,7 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
     shielding::track_shields(event, session);
 
     // Positions first, so all downstream evaluation sees this event's coordinates
-    let enc = session.current_encounter_mut();
+    let enc = session.current_fight_mut();
     enc.roster.update_entity_positions(event);
     area::check_operation_timer_start(event, session, &mut signals);
 
@@ -26,8 +26,7 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
 
     // Inferred-discipline eviction waits until the prior encounter is finalized (NotStarted) so its summary
     // snapshots them first; warzones often finalize via combat timeout well after the zone-out
-    if session.inferred_discipline_eviction_pending
-        && session.current_encounter().lifecycle.state == EncounterState::NotStarted
+    if session.inferred_discipline_eviction_pending && session.current_fight().lifecycle.state == FightState::NotStarted
     {
         session.evict_inferred_disciplines();
     }
@@ -64,7 +63,7 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
 
     // The phase/counter evaluation below reads these caches; they rebuild only when the NPC roster grows or the
     // active boss changes
-    let enc = session.current_encounter_mut();
+    let enc = session.current_fight_mut();
     mechanics::refresh_eval_caches(enc);
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -121,7 +120,7 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
         }
 
         if iteration == MAX_ITERATIONS - 1 {
-            let fight = session.current_encounter();
+            let fight = session.current_fight();
             tracing::warn!(
                 fight = fight.id,
                 boss = fight.boss_or_trash(),
@@ -148,7 +147,7 @@ pub fn read_line(event: &CombatEvent, session: &mut Session) -> (Vec<GameSignal>
     signals.extend(combat_signals);
     if was_accumulated && !session.shields.credits().is_empty() {
         let credits = session.shields.credits().to_vec();
-        let enc = session.current_encounter_mut();
+        let enc = session.current_fight_mut();
         enc.metrics.credit_shielding(&credits);
     }
 

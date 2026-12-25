@@ -5,7 +5,7 @@ use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
 use crate::cue::{Cue, FiredAlert};
-use crate::encounter::{CombatEncounter, EncounterState};
+use crate::fight::{Fight, FightState};
 use crate::timers::{ActiveTimer, TimerKey, TimerManager, TimerMode, TriggerContext};
 
 pub(in crate::timers) struct SpokenNumber {
@@ -63,13 +63,13 @@ impl TimerManager {
     }
 
     /// Off the bars as shown at `now`. A number said here locks its bar (`follow_forecast`)
-    pub(in crate::timers) fn cue_running_bars(&mut self, now: NaiveDateTime, encounter: &CombatEncounter) {
+    pub(in crate::timers) fn cue_running_bars(&mut self, now: NaiveDateTime, encounter: &Fight) {
         if self.run.active_timers.is_empty() {
             return;
         }
         let sounds = self.offset_sounds(now);
         self.cues.extend(sounds);
-        if self.mode == TimerMode::Live && encounter.lifecycle.state == EncounterState::InCombat {
+        if self.mode == TimerMode::Live && encounter.lifecycle.state == FightState::InCombat {
             for number in self.countdowns(now) {
                 self.cues.count(number.id, number.seconds, number.voice, now);
             }

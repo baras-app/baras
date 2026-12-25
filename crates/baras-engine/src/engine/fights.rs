@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::{AreaResume, Encounters, Engine, TimerScope};
-use crate::encounter::summary::FinishedFight;
+use crate::fight::summary::FinishedFight;
 use crate::log::{Log, LogError};
 
 /// The finished fights of each log, one log at a time: give it `LogIndex::logs` for a whole folder. A log the game went on

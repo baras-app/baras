@@ -158,7 +158,7 @@ fn term_to_sql(term: &str) -> String {
     }
     let escaped = sql_escape(term).to_lowercase();
     format!(
-        "(LOWER(source_name) LIKE '%{0}%' OR LOWER(target_name) LIKE '%{0}%' OR LOWER(ability_name) LIKE '%{0}%' OR LOWER(effect_name) LIKE '%{0}%' OR CAST(ability_id AS VARCHAR) LIKE '%{0}%' OR CAST(effect_id AS VARCHAR) LIKE '%{0}%' OR CAST(source_id AS VARCHAR) LIKE '%{0}%' OR CAST(target_id AS VARCHAR) LIKE '%{0}%' OR CAST(source_class_id AS VARCHAR) LIKE '%{0}%' OR CAST(target_class_id AS VARCHAR) LIKE '%{0}%')",
+        "(LOWER(source_name) LIKE '%{0}%' OR LOWER(target_name) LIKE '%{0}%' OR LOWER(ability_name) LIKE '%{0}%' OR LOWER(effect_name) LIKE '%{0}%' OR CAST(ability_id AS VARCHAR) LIKE '%{0}%' OR CAST(effect_id AS VARCHAR) LIKE '%{0}%' OR CAST(source_id AS VARCHAR) LIKE '%{0}%' OR CAST(target_id AS VARCHAR) LIKE '%{0}%' OR CAST(source_npc_id AS VARCHAR) LIKE '%{0}%' OR CAST(target_npc_id AS VARCHAR) LIKE '%{0}%')",
         escaped
     )
 }

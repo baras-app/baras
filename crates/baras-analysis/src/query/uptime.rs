@@ -19,7 +19,7 @@ struct Acc {
     windows: Vec<(f32, f32)>,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn effect_uptime_by_target(
         &self,
         source: &str,

@@ -58,7 +58,7 @@ fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64,
     (end > start).then_some((start, end))
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
     /// per effect and target.
     async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, String> {

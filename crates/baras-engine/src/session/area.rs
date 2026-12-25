@@ -1,12 +1,12 @@
-use crate::encounter::EncounterState;
+use crate::fight::FightState;
 use crate::game_data::{Difficulty, effect_type_id, instance_context};
 use crate::intern::resolve;
-use crate::log::{CombatEvent, EntityType};
+use crate::log::{CombatEvent, EntityKind};
 use crate::session::Session;
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 use baras_types::InstanceKind;
 
-pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
+pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
     if event.effect.type_id != effect_type_id::AREAENTERED {
         return;
     }
@@ -37,15 +37,15 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut Session, out: &mu
         area.difficulty_id = 0;
         area.difficulty_name.clear();
     }
-    let enc = cache.current_encounter_mut();
-    if enc.lifecycle.state == EncounterState::NotStarted {
+    let enc = cache.current_fight_mut();
+    if enc.lifecycle.state == FightState::NotStarted {
         enc.ident.set_area(&area);
 
         // Evict players leaked in via TargetSet/TargetCleared between encounters; combat re-discovers them
         enc.roster.players.retain(|&id, _| id == local_id);
     }
 
-    out.push(GameSignal::AreaEntered {
+    out.push(Signal::AreaEntered {
         area_id: event.effect.effect_id,
         area_name: resolve(event.effect.effect_name).to_string(),
         difficulty_id: event.effect.difficulty_id,
@@ -82,18 +82,18 @@ pub fn update_area_from_event(event: &CombatEvent, cache: &mut Session) {
 
 /// Cheap: exits on the first `None` until the area has a pending start, then only inspects player entities with
 /// positions.
-pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut Session, out: &mut Vec<GameSignal>) {
+pub fn check_operation_timer_start(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
     let Some(timer_start) = cache.pending_timer_start() else {
         return;
     };
     let difficulty = Difficulty::from_difficulty_id(cache.current_area.difficulty_id);
     let crossed = [&event.source_entity, &event.target_entity]
         .into_iter()
-        .filter(|e| e.entity_type == EntityType::Player && e.log_id != 0)
+        .filter(|e| e.entity_type == EntityKind::Player && e.log_id != 0)
         .find(|e| e.position.is_some_and(|p| timer_start.matches(difficulty, p)));
     if let Some(player) = crossed {
         cache.mark_timer_start_fired(event.timestamp);
-        out.push(GameSignal::OperationTimerStart {
+        out.push(Signal::OperationTimerStart {
             entity_id: player.log_id,
             timestamp: event.timestamp,
         });

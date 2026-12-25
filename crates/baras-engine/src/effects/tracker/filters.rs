@@ -1,6 +1,6 @@
 use super::*;
-use crate::encounter::matching::trigger_eval::FilterContext;
-use crate::encounter::matching::{EntityFilterMatching, in_position};
+use crate::fight::matching::trigger_eval::FilterContext;
+use crate::fight::matching::{EntityFilterMatching, in_position};
 
 impl EffectTracker {
     /// Beneficial effects only land on teammates, so a cast from the local player (or in PvP a classified
@@ -10,7 +10,7 @@ impl EffectTracker {
         local_player_id: Option<i64>,
         source_id: i64,
         target_id: i64,
-        encounter: &CombatEncounter,
+        encounter: &Fight,
     ) -> bool {
         if local_player_id == Some(source_id) {
             return true;
@@ -29,12 +29,12 @@ impl EffectTracker {
         &self,
         filters: &[DisciplineFilter],
         entity_id: i64,
-        entity_type: EntityType,
+        entity_type: EntityKind,
     ) -> bool {
         if filters.is_empty() {
             return true;
         }
-        entity_type == EntityType::Player
+        entity_type == EntityKind::Player
             && self
                 .player_disciplines
                 .get(&entity_id)
@@ -46,7 +46,7 @@ impl EffectTracker {
             .and_then(|id| self.current_targets.get(&id).map(|target| target.id))
     }
 
-    pub(super) fn filter_ctx<'a>(&self, encounter: &'a CombatEncounter) -> FilterContext<'a> {
+    pub(super) fn filter_ctx<'a>(&self, encounter: &'a Fight) -> FilterContext<'a> {
         FilterContext {
             current_target_id: self.local_target_id(),
             ..FilterContext::of(encounter, self.local_player_id)

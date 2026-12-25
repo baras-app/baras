@@ -14,7 +14,7 @@ pub(super) fn card_date(at: NaiveDateTime) -> String {
     at.format("%b %-d, %Y").to_string()
 }
 
-fn item_ratings(players: &[baras_engine::encounter::metrics::PlayerMetrics]) -> HashMap<String, u16> {
+fn item_ratings(players: &[baras_engine::fight::metrics::PlayerMetrics]) -> HashMap<String, u16> {
     players
         .iter()
         .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
@@ -98,13 +98,11 @@ impl ServiceHandle {
 
     /// The whole fight, whatever time range the Overview has selected.
     /// `percentiles: false` leaves every rating off, for sharing without ranking people.
-    pub async fn summary_card(&self, encounter_idx: u32, percentiles: bool) -> Result<SummaryCard, String> {
+    pub async fn summary_card(&self, fight_id: u32, percentiles: bool) -> Result<SummaryCard, String> {
         let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session
-                    .finished_fight(encounter_idx.into())
-                    .ok_or("Encounter not found")?;
+                let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
                 let boss = summary.boss_name.clone().ok_or("Not a boss encounter")?;
                 if summary.partial {
                     return Err("Encounter still in progress".to_string());
@@ -145,12 +143,12 @@ impl ServiceHandle {
             )
         };
         let rows = self
-            .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))
+            .query_raid_overview(Some(fight_id), None, Some(duration_secs as f32))
             .await?;
         let (ratings, ttk_pct) = if rated {
             (
-                self.parsely_percentiles(encounter_idx, false).await.unwrap_or_default(),
-                self.parsely_ttk_rating(encounter_idx).await.map_or(0, |r| r.pct),
+                self.parsely_percentiles(fight_id, false).await.unwrap_or_default(),
+                self.parsely_ttk_rating(fight_id).await.map_or(0, |r| r.pct),
             )
         } else {
             Default::default()
@@ -207,16 +205,14 @@ impl ServiceHandle {
 
     pub async fn challenge_card(
         &self,
-        encounter_idx: u32,
+        fight_id: u32,
         challenge: usize,
         occurrence: Option<usize>,
     ) -> Result<ChallengeCard, String> {
         let (mut card, duration_secs, challenge_name, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session
-                    .finished_fight(encounter_idx.into())
-                    .ok_or("Encounter not found")?;
+                let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
                 let c = summary.challenges.get(challenge).ok_or("Challenge not found")?;
                 let windows = c.occurrences.len();
                 let (name, total, per_second, window_secs, by_player) = match occurrence {
@@ -289,7 +285,7 @@ impl ServiceHandle {
             config.display.show_item_rating
         };
         let ratings = self
-            .parsely_percentiles(encounter_idx, false)
+            .parsely_percentiles(fight_id, false)
             .await
             .and_then(|r| r.challenges.get(&challenge_name).cloned())
             .and_then(|r| match occurrence {
@@ -302,7 +298,7 @@ impl ServiceHandle {
             player.item_rating = item_ratings.get(&player.name).copied().filter(|_| show_rating);
         }
         let rows = self
-            .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))
+            .query_raid_overview(Some(fight_id), None, Some(duration_secs as f32))
             .await
             .unwrap_or_default();
         for player in &mut card.players {

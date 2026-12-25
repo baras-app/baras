@@ -6,8 +6,8 @@ use serde_json::json;
 
 use super::tracker_tests::{A, H, at, cast, encounter, manager, models, t0};
 use crate::cue::{Cue, CueKind};
-use crate::encounter::EncounterState;
-use crate::signal::GameSignal;
+use crate::fight::FightState;
+use crate::signal::Signal;
 use crate::timers::{TimerManager, TimerMode};
 
 fn smooth(m: &mut TimerManager) {
@@ -24,9 +24,9 @@ fn with_sound(mut m: TimerManager, refreshable: bool) -> TimerManager {
 }
 
 /// A log line at `t` (a player dropping their target): shown bars hold and end on the log's time
-fn line(m: &mut TimerManager, t: f64, enc: &crate::encounter::CombatEncounter) {
+fn line(m: &mut TimerManager, t: f64, enc: &crate::fight::Fight) {
     m.handle_signal(
-        &GameSignal::TargetCleared {
+        &Signal::TargetCleared {
             source_id: 1,
             timestamp: at(t),
         },
@@ -36,7 +36,7 @@ fn line(m: &mut TimerManager, t: f64, enc: &crate::encounter::CombatEncounter) {
 
 /// A log line and a tick at each time; counts the expiry cues fired along the way
 fn cues(m: &mut TimerManager, times: &[f64]) -> usize {
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     times
         .iter()
         .map(|&t| {
@@ -53,7 +53,7 @@ fn cues(m: &mut TimerManager, times: &[f64]) -> usize {
 fn started(m: &mut TimerManager, refreshable: bool) -> TimerManager {
     let mut m = with_sound(std::mem::take(m), refreshable);
     smooth(&mut m);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc); // bar to 33, window opens at 31.5
     m
 }
@@ -84,7 +84,7 @@ fn cue_rearms_after_jump() {
 fn cast_inside_window_ends_bar() {
     let mut m = started(&mut manager(models(json!({}), json!([]))), false);
     assert_eq!(cues(&mut m, &[31.6]), 0);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 32.2), &enc);
     // the cast before the zero is the cue (as without smoothing)
     assert_eq!(cues(&mut m, &[32.3]), 1);
@@ -96,7 +96,7 @@ fn dropped_shows_x_then_clears() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = started(&mut manager(models(json!({"stages": [1]}), rules)), true);
     m.mode = TimerMode::Replay;
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(bar(&mut m).is_dropped());
     assert!(m.signal_events.canceled.iter().any(|id| id == "t_a"));
@@ -119,10 +119,10 @@ fn combat_end_clears_held_and_dropped() {
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33
     assert_eq!(cues(&mut m, &[31.6, 33.5]), 1);
     assert!(bar(&mut m).is_held(at(33.5)));
-    let end = GameSignal::CombatEnded {
+    let end = Signal::CombatEnded {
         timestamp: at(34.0),
         end_time: at(34.0),
-        encounter_id: 1,
+        fight_id: 1,
         success: false,
     };
     m.handle_signal(&end, &idle());
@@ -133,7 +133,7 @@ fn combat_end_clears_held_and_dropped() {
 #[test]
 fn display_change_applies_to_new_bars_only() {
     let mut m = with_sound(manager(models(json!({}), json!([]))), true);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     smooth(&mut m);
     assert_eq!(bar(&mut m).window_secs(), 0.0);
@@ -144,7 +144,7 @@ fn display_change_applies_to_new_bars_only() {
 #[test]
 fn smoothing_off_is_raw() {
     let mut m = with_sound(manager(models(json!({}), json!([]))), true);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     bar(&mut m).move_end(at(37.0), at(28.0));
     assert_eq!(bar(&mut m).shown_end(), at(37.0));
@@ -174,7 +174,7 @@ fn retrigger_during_x_starts_a_new_bar() {
     .trigger;
     m.load_timers(vec![def]);
     smooth(&mut m);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(bar(&mut m).is_dropped());
@@ -208,7 +208,7 @@ fn countdown_alert_stops_while_due() {
     m.load_timers(vec![def]);
     let mut m = started(&mut m, true);
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33, "~0" until the cast
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     let mut countdowns = |t: f64| {
         line(&mut m, t, &enc);
         m.tick_at(at(t), at(t), &enc);
@@ -226,7 +226,7 @@ fn a_spoken_number_locks_the_bar_before_anyone_asks_for_cues() {
     def.audio.countdown_start = 3;
     m.load_timers(vec![def]);
     let mut m = started(&mut m, true);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.tick_at(at(29.9), at(0.0), &enc);
     bar(&mut m).move_end(at(40.0), at(29.95));
     assert_eq!(bar(&mut m).shown_end(), at(33.0), "\"3\" was said for this zero");
@@ -249,7 +249,7 @@ fn fixed(window_gcds: Option<f32>) -> TimerManager {
     def.wait_for_ability.clear();
     def.window_gcds = window_gcds;
     m.load_timers(vec![def]);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     m.handle_signal(&cast(A, 7, 0.0), &enc);
     m
 }
@@ -279,7 +279,7 @@ fn model_bar_defaults_to_one_gcd() {
 fn hold_ends_on_log_time_not_a_clock_ahead_of_it() {
     let mut m = started(&mut manager(models(json!({}), json!([]))), true);
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let enc = encounter(1, FightState::InCombat, Some(t0()));
     line(&mut m, 34.0, &enc);
     // the live clock is past the hold limit (37.5); the game has not written those lines yet
     m.tick_at(at(38.5), at(34.0), &enc);
@@ -290,6 +290,6 @@ fn hold_ends_on_log_time_not_a_clock_ahead_of_it() {
 }
 
 /// An encounter with nothing in it, for signals that need no fight around them
-fn idle() -> crate::encounter::CombatEncounter {
-    crate::encounter::CombatEncounter::new(0)
+fn idle() -> crate::fight::Fight {
+    crate::fight::Fight::new(0)
 }

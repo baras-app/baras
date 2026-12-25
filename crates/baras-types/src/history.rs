@@ -20,7 +20,7 @@ pub use library::{
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use patches::PATCHES;
-pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
+pub use progress::{BossHpRecord, FightDeath, FightEnd, FightProgress, PhaseRef};
 pub use pull_challenge::{BestOccurrence, PullChallenge, challenge_is_neutral};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
@@ -87,7 +87,7 @@ pub struct PullRow {
     /// Parsely link: this fight's own upload, else the whole log's
     #[serde(default)]
     pub parsely: Option<String>,
-    pub end_reason: PullEnd,
+    pub end_reason: FightEnd,
     /// Only when exactly one boss NPC was tracked
     pub boss_hp_pct: Option<f32>,
     pub phase: Option<String>,

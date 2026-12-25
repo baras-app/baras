@@ -6,7 +6,7 @@ impl ServiceHandle {
     /// Percentiles for a whole-fight kill only; `range` narrows every stat to that window.
     pub async fn dummy_parse(
         &self,
-        encounter_idx: u32,
+        fight_id: u32,
         source_name: String,
         range: Option<TimeRange>,
     ) -> Result<DummyParse, String> {
@@ -14,9 +14,7 @@ impl ServiceHandle {
         let (mut parse, discipline, rating_path) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session
-                    .finished_fight(encounter_idx.into())
-                    .ok_or("Encounter not found")?;
+                let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
                 let player = summary
                     .players
                     .iter()
@@ -41,7 +39,7 @@ impl ServiceHandle {
             .ok_or("No active session")??;
 
         {
-            let ctx = self.register_encounter(Some(encounter_idx)).await?;
+            let ctx = self.register_encounter(Some(fight_id)).await?;
             let query = ctx.query();
             (parse.crit_pct, parse.crit_damage_pct) = query.query_crit_shares(&source_name, range.as_ref()).await?;
             parse.gcd = query.query_gcd_analysis(&source_name, range.as_ref()).await?;
@@ -50,7 +48,7 @@ impl ServiceHandle {
         if let Some(tr) = range {
             let duration = tr.end - tr.start;
             let rows = self
-                .query_raid_overview(Some(encounter_idx), Some(tr), Some(duration))
+                .query_raid_overview(Some(fight_id), Some(tr), Some(duration))
                 .await?;
             let row = rows.iter().find(|r| r.name == source_name);
             parse.dps = row.map_or(0, |r| r.dps.round() as i64);
@@ -67,16 +65,14 @@ impl ServiceHandle {
     /// `percentiles: false` leaves every rating off.
     pub async fn dummy_card(
         &self,
-        encounter_idx: u32,
+        fight_id: u32,
         source_name: String,
         percentiles: bool,
     ) -> Result<baras_overlay::summary_card::DummyCard, String> {
         let (icon, item_rating, subtitle, parsely_link) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref().ok_or("No active session")?.read().await;
-            let summary = session
-                .finished_fight(encounter_idx.into())
-                .ok_or("Encounter not found")?;
+            let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
             let player = summary
                 .players
                 .iter()
@@ -110,7 +106,7 @@ impl ServiceHandle {
                 config.display.show_item_rating,
             )
         };
-        let parse = self.dummy_parse(encounter_idx, source_name.clone(), None).await?;
+        let parse = self.dummy_parse(fight_id, source_name.clone(), None).await?;
         let pct = parse.percentiles.filter(|_| rated).unwrap_or_default();
         Ok(baras_overlay::summary_card::DummyCard {
             player: source_name,

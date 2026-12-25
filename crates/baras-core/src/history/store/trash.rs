@@ -7,9 +7,9 @@ use baras_types::history::Totals;
 
 use crate::history::is_recordable;
 use crate::history::time::start_ms;
-use baras_engine::encounter::PhaseType;
-use baras_engine::encounter::metrics::PlayerMetrics;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::FightKind;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
 
 /// Safety valve on one log's trash records; the first ones are kept
 pub(super) const MAX_TRASH: usize = 2000;
@@ -51,7 +51,7 @@ pub(super) fn trash_records(fights: &[FinishedFight]) -> Vec<TrashRecord> {
     fights
         .iter()
         .filter(|s| !is_recordable(s) && s.instance_entered.is_some())
-        .filter(|s| !matches!(s.kind, PhaseType::PvP | PhaseType::DummyParse))
+        .filter(|s| !matches!(s.kind, FightKind::Pvp | FightKind::Dummy))
         .filter(|s| s.players.iter().any(|m| m.total_damage > 0 || m.total_damage_taken > 0))
         .map(|s| TrashRecord {
             start_ms: start_ms(s),
@@ -86,7 +86,7 @@ mod tests {
         FinishedFight {
             started_at: at(start),
             instance_entered: Some(at("2026-11-27T20:00:00")),
-            kind: PhaseType::Raid,
+            kind: FightKind::Operation,
             players: vec![PlayerMetrics {
                 total_damage: damage,
                 ..Default::default()
@@ -107,7 +107,7 @@ mod tests {
         };
         let idle = fight("2026-11-27T20:03:00", 0);
         let pvp = FinishedFight {
-            kind: PhaseType::PvP,
+            kind: FightKind::Pvp,
             ..fight("2026-11-27T20:04:00", 10)
         };
         let trash = fight("2026-11-27T20:05:00", 100);

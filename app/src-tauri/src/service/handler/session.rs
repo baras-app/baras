@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 
 use baras_core::history::{now_iso, start_ms};
 use baras_engine::GameTime;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use baras_types::Discipline;
 use baras_types::history::ParselyUpload;
 
@@ -85,9 +85,7 @@ impl ServiceHandle {
             role_icon: discipline.map(|d| d.role().icon_name().to_string()),
             area_name: area_name.filter(|name| !name.is_empty()),
             in_combat: self.shared.in_combat.load(Ordering::SeqCst),
-            encounter_count: session
-                .latest_fight()
-                .map_or(0, |fight| fight.encounter_id() as usize + 1),
+            encounter_count: session.latest_fight().map_or(0, |fight| fight.fight_id() as usize + 1),
             session_start,
             session_end,
             duration_formatted,

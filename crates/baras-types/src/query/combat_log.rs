@@ -43,9 +43,9 @@ pub struct CombatLogRow {
     pub mitigation: Option<MitigationType>,
     pub effect_id: i64,
     /// Consistent across encounters
-    pub source_class_id: i64,
+    pub source_npc_id: i64,
     /// Consistent across encounters
-    pub target_class_id: i64,
+    pub target_npc_id: i64,
     /// Per-spawn instance ids (what `id:` filters match on)
     #[serde(default)]
     pub source_id: i64,

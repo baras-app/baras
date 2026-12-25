@@ -4,7 +4,7 @@
 
 use std::error::Error;
 
-use baras_engine::{Encounters, Engine, GameSignal, Log};
+use baras_engine::{Encounters, Engine, Log, Signal};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let path = std::env::args().nth(1).ok_or("usage: fights <combat log>")?;
@@ -16,13 +16,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         for signal in &step.signals {
             let time = signal.timestamp().time();
             match signal {
-                GameSignal::BossEncounterDetected { boss_name, .. } => println!("{time}  {boss_name}"),
-                GameSignal::PhaseChanged { new_phase, .. } => println!("{time}  phase {new_phase}"),
-                GameSignal::EntityDeath { entity, .. } => println!("{time}  {} died", entity.name()),
+                Signal::BossEncounterDetected { boss_name, .. } => println!("{time}  {boss_name}"),
+                Signal::PhaseChanged { new_phase, .. } => println!("{time}  phase {new_phase}"),
+                Signal::EntityDeath { entity, .. } => println!("{time}  {} died", entity.name()),
                 _ => {}
             }
         }
-        if let Some(fight) = step.closed.and_then(|pull| engine.finished_fight(pull.encounter_id)) {
+        if let Some(fight) = step.closed.and_then(|pull| engine.finished_fight(pull.fight_id)) {
             println!(
                 "== {}: {} after {} s, {} players\n",
                 fight.name,

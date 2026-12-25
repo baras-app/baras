@@ -3,9 +3,9 @@ use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::{AreaInfo, InstanceLineage};
-use crate::encounter::lifecycle::determine_success;
-use crate::encounter::{CombatEncounter, PhaseType};
-use crate::log::EntityType;
+use crate::fight::lifecycle::determine_success;
+use crate::fight::{Fight, FightKind};
+use crate::log::EntityKind;
 
 /// Where the player has been, and which visits were to the same instance
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -106,7 +106,7 @@ impl InstanceLog {
     }
 
     /// Whether `encounter` is the first in another instance of its area, and when that instance was entered
-    pub(super) fn end_fight(&mut self, encounter: &CombatEncounter) -> (bool, Option<NaiveDateTime>) {
+    pub(super) fn end_fight(&mut self, encounter: &Fight) -> (bool, Option<NaiveDateTime>) {
         let area_id = encounter.ident.area_id;
         let Some(idx) = self.visits.iter().rposition(|v| Some(v.area_id) == area_id) else {
             return (false, None);
@@ -121,7 +121,7 @@ impl InstanceLog {
 
     /// Kills identify the instance: trash and a killed boss never come back without a reset
     /// (a wiped boss does; adds are shared between fights)
-    fn record_dead(&mut self, idx: usize, encounter: &CombatEncounter) {
+    fn record_dead(&mut self, idx: usize, encounter: &Fight) {
         let is_boss = encounter.active_boss_idx().is_some();
         if is_boss && !determine_success(encounter) {
             return;
@@ -132,7 +132,7 @@ impl InstanceLog {
             .roster
             .npcs
             .values()
-            .filter(|n| n.is_dead && n.entity_type == EntityType::Npc && n.is_boss == is_boss)
+            .filter(|n| n.is_dead && n.entity_type == EntityKind::Npc && n.is_boss == is_boss)
             .map(|n| n.class_id)
             .collect();
         dead.sort_unstable();
@@ -150,9 +150,9 @@ impl InstanceLog {
         );
     }
 
-    pub(super) fn record_boss_kill(&mut self, kind: PhaseType) {
+    pub(super) fn record_boss_kill(&mut self, kind: FightKind) {
         if let Some(live) = &mut self.lineage {
-            live.facts.record_kill(kind == PhaseType::Flashpoint);
+            live.facts.record_kill(kind == FightKind::Flashpoint);
         }
     }
 
@@ -216,7 +216,7 @@ impl InstanceLog {
     }
 
     /// The lineage's first entry while in its area and difficulty (an unjudged reset is corrected by
-    /// `GameSignal::InstanceReset` at the first fight), else the area's entry. ISO 8601.
+    /// `Signal::InstanceReset` at the first fight), else the area's entry. ISO 8601.
     fn entered(&self, area: &AreaInfo) -> Option<String> {
         if let Some(live) = &self.lineage
             && let judged = &self.visits[live.judged]

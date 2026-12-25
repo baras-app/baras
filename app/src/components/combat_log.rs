@@ -84,7 +84,7 @@ fn is_buff_effect(r: &CombatLogRow) -> bool {
 
 #[derive(Props, Clone, PartialEq)]
 pub struct CombatLogProps {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub time_range: TimeRange,
     #[props(default)]
     pub initial_target: Option<String>,
@@ -259,13 +259,13 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let format_number = move |n: i32| formatting::format_thousands_eu(&formatting::format_thousands(n), eu);
 
     let mut time_range_signal = use_signal(|| props.time_range);
-    let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
+    let mut encounter_idx_signal = use_signal(|| props.fight_id);
 
     if *time_range_signal.read() != props.time_range {
         time_range_signal.set(props.time_range);
     }
-    if *encounter_idx_signal.read() != props.encounter_idx {
-        encounter_idx_signal.set(props.encounter_idx);
+    if *encounter_idx_signal.read() != props.fight_id {
+        encounter_idx_signal.set(props.fight_id);
     }
 
     // - Filters (source/target, event toggles) persist across encounters
@@ -273,7 +273,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     // - Skip all restore if initial_target override is set (death tracker click)
     let mut state = props.state;
     let should_restore_filters = props.initial_target.is_none();
-    let should_restore_position = props.initial_target.is_none() && state.peek().encounter_idx == props.encounter_idx;
+    let should_restore_position = props.initial_target.is_none() && state.peek().fight_id == props.fight_id;
 
     let mut source_filter = use_signal(|| {
         if should_restore_filters {
@@ -364,7 +364,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
     let mut search_debounce = use_signal(String::new);
 
-    let mut prev_encounter_idx = use_signal(|| props.encounter_idx);
+    let mut prev_encounter_idx = use_signal(|| props.fight_id);
 
     use_effect(move || {
         let current = *encounter_idx_signal.read();
@@ -417,7 +417,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
     let on_ready = props.on_ready;
     // Encounter the painted rows belong to; keys them so a new fight's fade in
-    let mut rows_encounter = use_signal(|| props.encounter_idx);
+    let mut rows_encounter = use_signal(|| props.fight_id);
     use_effect(move || {
         let idx = *encounter_idx_signal.read();
         let tr = *time_range_signal.read();
@@ -590,7 +590,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
 
         if let Ok(mut s) = state.try_write() {
             *s = CombatLogSessionState {
-                encounter_idx: *encounter_idx_signal.peek(),
+                fight_id: *encounter_idx_signal.peek(),
                 source_filter: source,
                 target_filter: target,
                 search_text: search,
@@ -1021,8 +1021,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-source",
                                     title: "{entity_tooltip(row.source_hp, row.source_max_hp, row.source_x, row.source_y, row.source_z, row.source_facing, row.source_id)}",
-                                    if show_ids_val && row.source_class_id != 0 {
-                                        span { class: "log-id-prefix", "[{row.source_class_id}] " }
+                                    if show_ids_val && row.source_npc_id != 0 {
+                                        span { class: "log-id-prefix", "[{row.source_npc_id}] " }
                                     }
                                     "{row.source_name}"
                                 }
@@ -1031,8 +1031,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 div { class: "log-cell log-target",
                                     title: "{entity_tooltip(row.target_hp, row.target_max_hp, row.target_x, row.target_y, row.target_z, row.target_facing, row.target_id)}",
-                                    if show_ids_val && row.target_class_id != 0 {
-                                        span { class: "log-id-prefix", "[{row.target_class_id}] " }
+                                    if show_ids_val && row.target_npc_id != 0 {
+                                        span { class: "log-id-prefix", "[{row.target_npc_id}] " }
                                     }
                                     "{row.target_name}"
                                 }
@@ -1122,8 +1122,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             // NPCs by their template id (what definitions match on), players by instance
                             let entity_id = |class_id: i64, id: i64| if class_id != 0 { class_id } else { id };
                             let copy_ids: Vec<(&str, i64)> = [
-                                ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_class_id, r.source_id) }),
-                                ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_class_id, r.target_id) }),
+                                ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_npc_id, r.source_id) }),
+                                ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_npc_id, r.target_id) }),
                                 ("Copy Ability ID", r.ability_id),
                                 // Only buffs and debuffs: other rows carry the generic event's id (Damage, AbilityActivate, …)
                                 ("Copy Effect ID", if is_buff_effect(r) { r.effect_id } else { 0 }),

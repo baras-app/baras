@@ -2,7 +2,7 @@ use chrono::{NaiveDateTime, NaiveTime};
 use hashbrown::{HashMap, HashSet};
 use memchr::memmem;
 
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::summary::FinishedFight;
 use baras_engine::game_data::effect_type_id;
 use baras_engine::log::{line_time, lines, player_ids};
 
@@ -10,15 +10,15 @@ use baras_engine::log::{line_time, lines, player_ids};
 const TRAILING_MS: i64 = 5_000;
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
-/// Line numbers of a pull, from 1
+/// Line numbers of a fight, from 1
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PullLines {
+pub struct FightLines {
     pub first: u64,
     pub last: u64,
     pub area_entered: Option<u64>,
 }
 
-impl PullLines {
+impl FightLines {
     pub fn of(fight: &FinishedFight) -> Option<Self> {
         Some(Self {
             first: fight.event_start_line?,
@@ -28,9 +28,9 @@ impl PullLines {
     }
 }
 
-/// The lines that make the pull parse alone, in log order and as they are in the file: the pull and the seconds after
+/// The lines that make the fight parse alone, in log order and as they are in the file: the fight and the seconds after
 /// it, the line that entered its area, and the last discipline line of each of its players that has none inside.
-pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
+pub fn cut_fight<'a>(log: &'a [u8], fight: &FightLines) -> Vec<&'a [u8]> {
     let discipline_id = format!("{{{}}}", effect_type_id::DISCIPLINECHANGED);
     let discipline = memmem::Finder::new(discipline_id.as_bytes());
 
@@ -42,8 +42,8 @@ pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
     let mut number = 0;
     for line in lines(log) {
         number += 1;
-        if number < pull.first {
-            if Some(number) == pull.area_entered {
+        if number < fight.first {
+            if Some(number) == fight.area_entered {
                 area_entered = Some((number, line));
             }
             if discipline.find(line).is_some()
@@ -53,7 +53,7 @@ pub fn cut_pull<'a>(log: &'a [u8], pull: &PullLines) -> Vec<&'a [u8]> {
             }
             continue;
         }
-        if number <= pull.last {
+        if number <= fight.last {
             if discipline.find(line).is_some()
                 && let Some(player) = player_ids(line).next()
             {

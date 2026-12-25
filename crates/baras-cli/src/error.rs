@@ -37,8 +37,8 @@ pub enum CliError {
     TooLarge { path: PathBuf, size: u64, max: u64 },
     #[error("{failed} of {total} logs failed")]
     LogsFailed { failed: usize, total: usize },
-    #[error("no pull {pull} in {}. Pulls in it: {known}", shown(.path))]
-    NoPull { path: PathBuf, pull: u64, known: String },
+    #[error("no fight {fight} in {}. Fights in it: {known}", shown(.path))]
+    NoFight { path: PathBuf, fight: u64, known: String },
     #[error("could not write the messages: {0}")]
     Messages(#[source] io::Error),
     #[error("{}", date_message(.0))]

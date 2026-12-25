@@ -4,7 +4,7 @@
 use baras_types::history::DummyRow;
 
 use crate::history::store::LogHistory;
-use baras_engine::encounter::PhaseType;
+use baras_engine::fight::FightKind;
 use baras_engine::game_data::{game_version_at, server_name};
 
 /// Files below this store version marked every unabandoned parse a kill and
@@ -18,7 +18,7 @@ pub(super) fn dummy_rows(log: &LogHistory) -> Vec<DummyRow> {
     let character = log.character();
     log.pulls
         .iter()
-        .filter(|p| p.kind == PhaseType::DummyParse && p.success && !p.partial)
+        .filter(|p| p.kind == FightKind::Dummy && p.success && !p.partial)
         .filter_map(|p| {
             let me = p.roster.iter().find(|m| m.name == character)?;
             let spec = me.spec_labels();

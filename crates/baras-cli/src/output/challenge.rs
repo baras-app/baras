@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary};
+use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary};
 use baras_types::ChallengeMetric;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

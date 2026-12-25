@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum PullEnd {
+pub enum FightEnd {
     Kill,
     Wipe,
     /// New single-instance boss seen without a wipe
@@ -35,7 +35,7 @@ pub struct PhaseRef {
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct PullProgress {
+pub struct FightProgress {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bosses: Vec<BossHpRecord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -46,7 +46,7 @@ pub struct PullProgress {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct PullDeath {
+pub struct FightDeath {
     pub entity_id: i64,
     pub name: String,
     pub secs: f32,

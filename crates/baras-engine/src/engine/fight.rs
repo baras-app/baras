@@ -1,27 +1,25 @@
 use std::collections::BTreeMap;
 
-use baras_types::history::PullDeath;
+use baras_types::history::FightDeath;
 
 use super::{AreaView, PvpView};
 use crate::dsl::{BossEncounterDefinition, PhaseDefinition};
-use crate::encounter::challenges::live_challenges;
-use crate::encounter::metrics::{EntityMetrics, IncomingDamageRow, PlayerMetrics, calculate_entity_metrics};
-use crate::encounter::roster::{boss_health, death_list, npc_states, player_states};
-use crate::encounter::summarize::{boss_name, classify_encounter, phases_seen};
-use crate::encounter::{
-    CombatEncounter, EncounterState, LiveChallenge, NpcState, OverlayHealthEntry, PhaseType, PlayerState,
-};
+use crate::fight::challenges::live_challenges;
+use crate::fight::metrics::{EntityMetrics, IncomingDamageRow, PlayerMetrics, calculate_entity_metrics};
+use crate::fight::roster::{boss_health, death_list, npc_states, player_states};
+use crate::fight::summarize::{boss_name, classify_encounter, phases_seen};
+use crate::fight::{Fight, FightKind, FightState, LiveChallenge, NpcHealth, NpcState, PlayerState};
 use crate::game_data::{BossInfo, Difficulty};
 use crate::game_time::GameTime;
 use crate::intern::resolve;
-use crate::log::EntityType;
+use crate::log::EntityKind;
 use crate::session::Session;
 
 /// A fight as it stands now, or as it ended
 #[derive(Clone, Copy)]
 pub struct FightView<'a> {
     cache: &'a Session,
-    encounter: &'a CombatEncounter,
+    encounter: &'a Fight,
     now: GameTime,
     last_line_at: GameTime,
 }
@@ -45,12 +43,7 @@ pub struct EffectStacks<'a> {
 }
 
 impl<'a> FightView<'a> {
-    pub(super) fn new(
-        cache: &'a Session,
-        encounter: &'a CombatEncounter,
-        now: GameTime,
-        last_line_at: GameTime,
-    ) -> Self {
+    pub(super) fn new(cache: &'a Session, encounter: &'a Fight, now: GameTime, last_line_at: GameTime) -> Self {
         Self {
             cache,
             encounter,
@@ -63,7 +56,7 @@ impl<'a> FightView<'a> {
     // Which fight
     // ═══════════════════════════════════════════════════════════════════════
 
-    pub fn encounter_id(&self) -> u64 {
+    pub fn fight_id(&self) -> u64 {
         self.encounter.id
     }
 
@@ -72,7 +65,7 @@ impl<'a> FightView<'a> {
         let history = &self.cache.encounter_history;
         let mut summaries = history.summaries().iter();
         if self.is_over()
-            && let Some(summary) = summaries.rfind(|summary| summary.encounter_id == self.encounter.id)
+            && let Some(summary) = summaries.rfind(|summary| summary.fight_id == self.encounter.id)
         {
             return summary.name.clone();
         }
@@ -81,11 +74,11 @@ impl<'a> FightView<'a> {
         history.next_name(kind, boss_name(self.encounter, boss), area.id, area.name)
     }
 
-    pub fn kind(&self) -> PhaseType {
+    pub fn kind(&self) -> FightKind {
         self.classify().0
     }
 
-    fn classify(&self) -> (PhaseType, Option<&'static BossInfo>) {
+    fn classify(&self) -> (FightKind, Option<&'static BossInfo>) {
         let area = self.area();
         classify_encounter(self.encounter, area.id, area.difficulty_id)
     }
@@ -141,12 +134,12 @@ impl<'a> FightView<'a> {
 
     /// False in the grace window
     pub fn is_in_combat(&self) -> bool {
-        self.encounter.lifecycle.state == EncounterState::InCombat
+        self.encounter.lifecycle.state == FightState::InCombat
     }
 
     /// Nothing can change it anymore. `Engine::finished_fight` has its summary
     pub fn is_over(&self) -> bool {
-        self.encounter.id != self.cache.current_encounter().id
+        self.encounter.id != self.cache.current_fight().id
     }
 
     /// Stands still in the grace window after combat
@@ -265,7 +258,7 @@ impl<'a> FightView<'a> {
     }
 
     /// Of `npcs` those on our boss health overlay: `NpcState::in_boss_health`
-    pub fn boss_health(&self) -> Vec<OverlayHealthEntry> {
+    pub fn boss_health(&self) -> Vec<NpcHealth> {
         boss_health(self.encounter, &self.cache.player_disciplines)
     }
 
@@ -275,7 +268,7 @@ impl<'a> FightView<'a> {
     }
 
     /// Of players, in order, up to the end of combat: after a kill (`victory_at`) that can be later than the fight's end
-    pub fn deaths(&self) -> Vec<PullDeath> {
+    pub fn deaths(&self) -> Vec<FightDeath> {
         death_list(self.encounter)
     }
 
@@ -312,7 +305,7 @@ impl<'a> FightView<'a> {
     pub fn players(&self) -> Vec<PlayerMetrics> {
         self.metrics()
             .into_iter()
-            .filter(|m| m.entity_type == EntityType::Player)
+            .filter(|m| m.entity_type == EntityKind::Player)
             .map(|m| m.numbers)
             .collect()
     }

@@ -1,12 +1,12 @@
 use chrono::NaiveDateTime;
 
 use super::{SignalConverter, SignalMessage};
-use baras_engine::GameSignal;
+use baras_engine::Signal;
 
 /// Gives signals the fight they belong to. That is known only once the fight has ended: its end is often dated back,
 /// and by then the run back and the seconds after it have been read too.
 #[derive(Debug, Default)]
-pub struct PullAttribution {
+pub struct FightAttribution {
     converter: SignalConverter,
     open: Option<OpenPull>,
 }
@@ -18,23 +18,19 @@ struct OpenPull {
     held: Vec<SignalMessage>,
 }
 
-impl PullAttribution {
+impl FightAttribution {
     /// The messages now settled, in log order. `is_boss_fight` is asked about a fight that just ended: one demoted
     /// to trash loses its boss signals.
-    pub fn push(&mut self, signals: &[GameSignal], is_boss_fight: impl Fn(u64) -> bool) -> Vec<SignalMessage> {
+    pub fn push(&mut self, signals: &[Signal], is_boss_fight: impl Fn(u64) -> bool) -> Vec<SignalMessage> {
         let mut out = Vec::new();
         for signal in signals {
             let Some(message) = self.converter.convert(signal) else {
                 continue;
             };
-            if let GameSignal::CombatStarted {
-                timestamp,
-                encounter_id,
-            } = signal
-            {
+            if let Signal::CombatStarted { timestamp, fight_id } = signal {
                 out.extend(self.finish());
                 self.open = Some(OpenPull {
-                    id: *encounter_id,
+                    id: *fight_id,
                     start: *timestamp,
                     held: vec![message],
                 });
@@ -45,7 +41,7 @@ impl PullAttribution {
                 continue;
             };
             open.held.push(message);
-            if let GameSignal::CombatEnded { end_time, .. } = signal
+            if let Signal::CombatEnded { end_time, .. } = signal
                 && let Some(ended) = self.open.take()
             {
                 let boss_fight = is_boss_fight(ended.id);
@@ -55,7 +51,7 @@ impl PullAttribution {
         out
     }
 
-    /// What a fight that never ended still holds, without a pull
+    /// What a fight that never ended still holds, without a fight
     pub fn finish(&mut self) -> Vec<SignalMessage> {
         self.open.take().map(|open| open.held).unwrap_or_default()
     }
@@ -68,7 +64,7 @@ impl OpenPull {
             .filter(move |m| boss_fight || !m.signal.needs_boss())
             .map(move |mut m| {
                 let inside = !m.signal.is_session_wide() && (start..=end).contains(&m.t);
-                m.pull = (inside || m.signal.bounds_fight()).then_some(id);
+                m.fight_id = (inside || m.signal.bounds_fight()).then_some(id);
                 m
             })
     }
@@ -77,9 +73,9 @@ impl OpenPull {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output::signal::Signal;
+    use crate::output::signal::SignalRecord;
     use baras_engine::intern;
-    use baras_engine::log::{Entity, EntityType};
+    use baras_engine::log::{Entity, EntityKind};
 
     fn at(sec: u32) -> NaiveDateTime {
         chrono::NaiveDate::from_ymd_opt(2026, 1, 26)
@@ -87,14 +83,14 @@ mod tests {
             .unwrap()
     }
 
-    fn death(sec: u32) -> GameSignal {
+    fn death(sec: u32) -> Signal {
         let player = Entity {
             log_id: sec as i64,
             name: intern("Vexa"),
-            entity_type: EntityType::Player,
+            entity_type: EntityKind::Player,
             ..Default::default()
         };
-        GameSignal::EntityDeath {
+        Signal::EntityDeath {
             entity: (&player).into(),
             killer_id: 0,
             timestamp: at(sec),
@@ -103,24 +99,24 @@ mod tests {
 
     #[test]
     fn deaths_after_the_end_carry_no_pull() {
-        let mut pulls = PullAttribution::default();
-        let mut out = pulls.push(&[death(1)], |_| true);
-        out.extend(pulls.push(
-            &[GameSignal::CombatStarted {
+        let mut fights = FightAttribution::default();
+        let mut out = fights.push(&[death(1)], |_| true);
+        out.extend(fights.push(
+            &[Signal::CombatStarted {
                 timestamp: at(10),
-                encounter_id: 7,
+                fight_id: 7,
             }],
             |_| true,
         ));
         // In the fight, on its last instant, in the grace window, on the run back
         for sec in [12, 20, 22, 40] {
-            assert!(pulls.push(&[death(sec)], |_| true).is_empty());
+            assert!(fights.push(&[death(sec)], |_| true).is_empty());
         }
-        out.extend(pulls.push(
-            &[GameSignal::CombatEnded {
+        out.extend(fights.push(
+            &[Signal::CombatEnded {
                 timestamp: at(21),
                 end_time: at(20),
-                encounter_id: 7,
+                fight_id: 7,
                 success: true,
             }],
             |_| true,
@@ -129,7 +125,7 @@ mod tests {
         let deaths: Vec<_> = out
             .iter()
             .filter_map(|m| match m.signal {
-                Signal::EntityDeath { entity_id, .. } => Some((entity_id, m.pull)),
+                SignalRecord::EntityDeath { entity_id, .. } => Some((entity_id, m.fight_id)),
                 _ => None,
             })
             .collect();

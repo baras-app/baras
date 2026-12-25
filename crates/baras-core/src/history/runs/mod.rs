@@ -6,8 +6,8 @@ mod summary;
 #[cfg(test)]
 mod tests;
 
-use baras_engine::encounter::PhaseType;
-use baras_engine::facts::{AreaCatalog, Run, RunLog, RunPull, runs};
+use baras_engine::facts::{AreaCatalog, Run, RunFight, RunLog, runs};
+use baras_engine::fight::FightKind;
 
 use baras_types::history::{InstanceVisit, PullRow, RunMeta, RunSummary, TimerStart};
 
@@ -36,14 +36,14 @@ pub(super) struct BuiltRun<'a> {
     pub run: Run,
 }
 
-fn run_pull(r: &PullRow) -> RunPull<'_> {
-    RunPull {
+fn run_pull(r: &PullRow) -> RunFight<'_> {
+    RunFight {
         start: game_time(r.start_ms),
         duration_secs: r.duration_seconds,
         kind: match (r.is_operation, r.is_flashpoint) {
-            (_, true) => PhaseType::Flashpoint,
-            (true, _) => PhaseType::Raid,
-            _ => PhaseType::OpenWorld,
+            (_, true) => FightKind::Flashpoint,
+            (true, _) => FightKind::Operation,
+            _ => FightKind::OpenWorld,
         },
         area_id: r.area_id,
         area_name: &r.operation,

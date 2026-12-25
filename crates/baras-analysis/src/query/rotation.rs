@@ -17,7 +17,7 @@ struct ValueEvent {
     is_crit: bool,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub(super) async fn player_presses(
         &self,
         name: &str,
@@ -121,9 +121,9 @@ impl EncounterQuery<'_> {
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         let sql = format!(
-            "SELECT combat_time_secs, ability_id, dmg_amount, heal_effective, is_crit \
+            "SELECT combat_time_secs, ability_id, damage, heal_effective, is_crit \
              FROM events WHERE source_name = '{}' \
-             AND (dmg_amount > 0 OR heal_effective > 0){} \
+             AND (damage > 0 OR heal_effective > 0){} \
              ORDER BY combat_time_secs ASC",
             escaped, time_filter
         );

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use baras_engine::encounter::PvpFactionTracker;
+use baras_engine::fight::PvpFactionTracker;
 use baras_engine::game_data::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 use baras_engine::game_data::{defense_type, effect_id, effect_type_id};
 use baras_types::PvpFaction;
@@ -10,7 +10,7 @@ fn id_list(ids: &phf::Set<i64>) -> String {
     ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     async fn query_shield_attribution(&self, time_range: Option<&TimeRange>) -> Result<HashMap<String, f64>, String> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -75,9 +75,9 @@ impl EncounterQuery<'_> {
             .sql(
                 r#"
             SELECT source_id, source_name, target_id, target_name,
-                   CAST(dmg_amount AS BIGINT) as dmg
+                   CAST(damage AS BIGINT) as dmg
             FROM events
-            WHERE (dmg_amount > 0 OR heal_amount > 0)
+            WHERE (damage > 0 OR heal_amount > 0)
               AND source_entity_type = 'Player'
               AND target_entity_type = 'Player'
               AND source_id != target_id
@@ -143,25 +143,25 @@ impl EncounterQuery<'_> {
             ),
             damage_dealt AS (
                 SELECT source_name as name,
-                       SUM(dmg_amount) as damage_total,
+                       SUM(damage) as damage_total,
                        COUNT(*) as hits,
                        SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crits,
-                       SUM(CASE WHEN is_crit THEN dmg_amount ELSE 0 END) as crit_damage
+                       SUM(CASE WHEN is_crit THEN damage ELSE 0 END) as crit_damage
                 FROM events
-                WHERE dmg_amount > 0 AND source_id != target_id {time_filter}
+                WHERE damage > 0 AND source_id != target_id {time_filter}
                 GROUP BY source_name
             ),
             damage_taken AS (
                 SELECT target_name as name,
-                       SUM(dmg_amount) as damage_taken_total,
-                       SUM(dmg_absorbed) as absorbed_total,
-                       SUM(dmg_effective) as taken_effective,
+                       SUM(damage) as damage_taken_total,
+                       SUM(damage_absorbed) as absorbed_total,
+                       SUM(damage_effective) as taken_effective,
                        COUNT(*) as attacks,
-                       SUM(CASE WHEN dmg_amount > 0 THEN 1 ELSE 0 END) as hits_taken,
+                       SUM(CASE WHEN damage > 0 THEN 1 ELSE 0 END) as hits_taken,
                        SUM(CASE WHEN defense_type_id IN ({miss_ids}) THEN 1 ELSE 0 END) as defended,
-                       SUM(CASE WHEN dmg_amount > 0 AND defense_type_id = {shield} THEN 1 ELSE 0 END) as shielded
+                       SUM(CASE WHEN damage > 0 AND defense_type_id = {shield} THEN 1 ELSE 0 END) as shielded
                 FROM events
-                WHERE (dmg_amount > 0 OR defense_type_id IN ({miss_ids})) {time_filter}
+                WHERE (damage > 0 OR defense_type_id IN ({miss_ids})) {time_filter}
                 GROUP BY target_name
             ),
             healing_done AS (
@@ -242,8 +242,8 @@ impl EncounterQuery<'_> {
 
         let boss_batches = self
             .sql(&format!(
-                "SELECT source_name, CAST(SUM(dmg_amount) AS DOUBLE) FROM events \
-                 WHERE dmg_amount > 0 AND source_id != target_id AND target_is_boss {time_filter} \
+                "SELECT source_name, CAST(SUM(damage) AS DOUBLE) FROM events \
+                 WHERE damage > 0 AND source_id != target_id AND target_is_boss {time_filter} \
                  GROUP BY source_name"
             ))
             .await?;

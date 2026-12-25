@@ -157,7 +157,7 @@ fn mark(e: &ThreatEvent, series: u8, keys: Vec<String>) -> AggroMark {
 
 #[component]
 pub fn ThreatView(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: TimeRange,
     duration_secs: f32,
     overview: Signal<Vec<RaidOverviewRow>>,
@@ -165,8 +165,8 @@ pub fn ThreatView(
 ) -> Element {
     let european = crate::state::use_european();
     // The whole fight, once per encounter (and cached); ranges are cut from it
-    let mut fight = use_resource(use_reactive!(|encounter_idx| async move {
-        api::query_threat_report(encounter_idx).await
+    let mut fight = use_resource(use_reactive!(|fight_id| async move {
+        api::query_threat_report(fight_id).await
     }));
     let report = use_memo(use_reactive!(|time_range| {
         let loaded = fight.read();

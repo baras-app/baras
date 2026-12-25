@@ -118,14 +118,14 @@ fn add_at(series: &mut Vec<u32>, t: f32, amount: i32) {
     series[i] += amount.max(0) as u32;
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn replay(&self) -> Result<ReplayData, String> {
         let batches = self
             .sql(
-                "SELECT combat_time_secs, effect_id, dmg_amount, heal_effective,
-                        source_id, source_name, source_entity_type, source_class_id,
+                "SELECT combat_time_secs, effect_id, damage, heal_effective,
+                        source_id, source_name, source_entity_type, source_npc_id,
                         source_x, source_y, source_z, source_facing, source_hp, source_max_hp,
-                        target_id, target_name, target_entity_type, target_class_id,
+                        target_id, target_name, target_entity_type, target_npc_id,
                         target_x, target_y, target_z, target_facing, target_hp, target_max_hp
                  FROM events
                  ORDER BY line_number",

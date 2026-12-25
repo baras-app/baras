@@ -28,7 +28,7 @@ mod tips;
 
 pub use appearance::*;
 pub use audio::*;
-pub use boss_health::{ActiveShield, OverlayHealthEntry};
+pub use boss_health::{ActiveShield, NpcHealth};
 pub use challenge_summary::{ChallengeOccurrenceSummary, ChallengePlayerSummary, ChallengeSummary};
 pub use commands::*;
 pub use config::*;

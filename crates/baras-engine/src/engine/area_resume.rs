@@ -12,11 +12,11 @@ use std::path::Path;
 use baras_types::history::{InstanceVisit, NPC_COUNTER_SPAN};
 
 use super::Engine;
-use crate::encounter::roster::PlayerInfo;
+use crate::fight::roster::PlayerInfo;
 use crate::game_data::effect_type_id;
 use crate::game_time::GameTime;
 use crate::intern::intern;
-use crate::log::{CombatEvent, Effect, Entity, EntityType};
+use crate::log::{CombatEvent, Effect, Entity, EntityKind};
 
 /// Reconnecting takes minutes; past this the prefix may belong to another instance.
 const MAX_RESUME_GAP_SECS: i64 = 2 * 3600;
@@ -83,14 +83,14 @@ impl AreaResume {
         let sides = [&event.source_entity, &event.target_entity];
         self.player_seen |= sides
             .iter()
-            .any(|e| e.entity_type == EntityType::Player && e.log_id == self.player.id);
+            .any(|e| e.entity_type == EntityKind::Player && e.log_id == self.player.id);
         if !(0..=MAX_RESUME_GAP_SECS).contains(&(event.timestamp - self.last_seen.naive()).num_seconds()) {
             return Some(Err(()));
         }
         if self.visit.prefix != 0 {
             let npc = sides
                 .into_iter()
-                .find(|e| e.entity_type == EntityType::Npc && e.log_id != 0)?;
+                .find(|e| e.entity_type == EntityKind::Npc && e.log_id != 0)?;
             if npc.log_id / NPC_COUNTER_SPAN != self.visit.prefix {
                 return Some(Err(()));
             }
@@ -104,7 +104,7 @@ impl AreaResume {
             source_entity: Entity {
                 name: self.player.name,
                 log_id: self.player.id,
-                entity_type: EntityType::Player,
+                entity_type: EntityKind::Player,
                 ..Default::default()
             },
             target_entity: Entity::default(),

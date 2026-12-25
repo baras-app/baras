@@ -1,5 +1,5 @@
 use super::Engine;
-use crate::encounter::ShieldCredit;
+use crate::fight::ShieldCredit;
 use crate::log::CombatEvent;
 
 /// What is known of the fight around one event
@@ -21,7 +21,7 @@ pub struct EventContext<'a> {
 impl Engine {
     /// Right after the step the event came with: the event and all it set off, timers included, are in it
     pub fn event_context(&self, event: &CombatEvent) -> EventContext<'_> {
-        let encounter = self.cache.current_encounter();
+        let encounter = self.cache.current_fight();
         let boss = encounter.active_boss_definition().map(|boss| &boss.def);
         let phase_id = encounter.mechanics.phase();
         let area = &self.cache.current_area;

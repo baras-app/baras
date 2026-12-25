@@ -1,5 +1,5 @@
 use super::LiveSession;
-use baras_analysis::storage::FinishedPull;
+use baras_analysis::storage::FightRows;
 use std::fmt::Display;
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,17 +9,14 @@ use tracing::{error, warn};
 const RETRY_AFTER: Duration = Duration::from_millis(500);
 
 /// Until the sender is gone and everything it sent is written
-pub(super) async fn write_pulls(
-    session: Arc<RwLock<LiveSession>>,
-    mut pulls: mpsc::UnboundedReceiver<Arc<FinishedPull>>,
-) {
+pub(super) async fn write_pulls(session: Arc<RwLock<LiveSession>>, mut pulls: mpsc::UnboundedReceiver<Arc<FightRows>>) {
     while let Some(pull) = pulls.recv().await {
         write_pull(&session, pull).await;
     }
 }
 
 /// One that cannot be written stays in the session's memory, where queries find it
-pub(super) async fn write_pull(session: &RwLock<LiveSession>, pull: Arc<FinishedPull>) {
+pub(super) async fn write_pull(session: &RwLock<LiveSession>, pull: Arc<FightRows>) {
     let file = pull.file;
     let dir = session.read().await.encounters_dir().to_path_buf();
     let written = tokio::task::spawn_blocking(move || {

@@ -1,7 +1,7 @@
 use baras_types::PvpFaction;
 
-use crate::encounter::roster::player_states;
-use crate::encounter::{CombatEncounter, EncounterState, PlayerState, PvpOutcome, PvpScore};
+use crate::fight::roster::player_states;
+use crate::fight::{Fight, FightState, PlayerState, PvpOutcome, PvpScore};
 use crate::game_data::PvpAreaKind;
 use crate::session::Session;
 
@@ -9,12 +9,12 @@ use crate::session::Session;
 #[derive(Clone, Copy)]
 pub struct PvpView<'a> {
     cache: &'a Session,
-    encounter: &'a CombatEncounter,
+    encounter: &'a Fight,
     kind: PvpAreaKind,
 }
 
 impl<'a> PvpView<'a> {
-    pub(super) fn new(cache: &'a Session, encounter: &'a CombatEncounter) -> Option<Self> {
+    pub(super) fn new(cache: &'a Session, encounter: &'a Fight) -> Option<Self> {
         let kind = encounter.pvp_kind()?;
         Some(Self { cache, encounter, kind })
     }
@@ -26,7 +26,7 @@ impl<'a> PvpView<'a> {
     /// Of the player who logs. Medals are the match's, also in a round of an arena
     pub fn score(&self) -> PvpScore {
         let mut score = self.encounter.pvp.score.counters();
-        if self.encounter.lifecycle.state == EncounterState::InCombat {
+        if self.encounter.lifecycle.state == FightState::InCombat {
             score.medals = self.cache.pvp_medals;
         }
         score

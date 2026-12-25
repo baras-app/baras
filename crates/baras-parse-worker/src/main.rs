@@ -6,7 +6,7 @@
 
 mod backfill;
 
-use baras_analysis::storage::{FinishedPull, PullRecorder};
+use baras_analysis::storage::{FightRecorder, FightRows};
 use baras_core::history::entry_before;
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
@@ -226,11 +226,11 @@ fn run(
         return None;
     };
 
-    let mut recorder = PullRecorder::new(0, None);
+    let mut recorder = FightRecorder::new(0, None);
     let mut last_pull = None;
     // The files are independent: each is encoded on the rayon pool, idle now, while the engine goes on
     rayon::in_place_scope(|scope| {
-        let write = |pull: FinishedPull| {
+        let write = |pull: FightRows| {
             scope.spawn(move |_| {
                 if let Err(e) = pull.write(output_dir) {
                     tracing::error!(error = %e, "Pull not saved");

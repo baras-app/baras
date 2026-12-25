@@ -30,8 +30,8 @@ pub(super) fn ChallengeCard(
     ratings: Option<ChallengeRatings>,
 ) -> Element {
     let copy = |occurrence: Option<usize>| match share {
-        Some((encounter_idx, index)) => rsx! {
-            CopyChallengeButton { encounter_idx, index, occurrence }
+        Some((fight_id, index)) => rsx! {
+            CopyChallengeButton { fight_id, index, occurrence }
         },
         None => rsx! {},
     };

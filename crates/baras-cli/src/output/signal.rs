@@ -3,49 +3,49 @@ use std::collections::HashMap;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 
-use baras_engine::log::EntityType;
-use baras_engine::{GameSignal, resolve};
+use baras_engine::log::EntityKind;
+use baras_engine::{Signal, resolve};
 use baras_types::Discipline;
 
 /// One line of signals.ndjson
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SignalMessage {
     #[serde(flatten)]
-    pub signal: Signal,
+    pub signal: SignalRecord,
     pub t: NaiveDateTime,
-    /// `encounter_id` of the fight it belongs to
+    /// `fight_id` of the fight it belongs to
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pull: Option<u64>,
+    pub fight_id: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum EntityKind {
+pub enum RecordedKind {
     Player,
     Npc,
     Companion,
     Unknown,
 }
 
-impl From<EntityType> for EntityKind {
-    fn from(t: EntityType) -> Self {
+impl From<EntityKind> for RecordedKind {
+    fn from(t: EntityKind) -> Self {
         match t {
-            EntityType::Player => Self::Player,
-            EntityType::Npc => Self::Npc,
-            EntityType::Companion => Self::Companion,
-            EntityType::Empty | EntityType::SelfReference => Self::Unknown,
+            EntityKind::Player => Self::Player,
+            EntityKind::Npc => Self::Npc,
+            EntityKind::Companion => Self::Companion,
+            EntityKind::Empty | EntityKind::SelfReference => Self::Unknown,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum Signal {
+pub enum SignalRecord {
     CombatStarted {
-        encounter_id: u64,
+        fight_id: u64,
     },
     CombatEnded {
-        encounter_id: u64,
+        fight_id: u64,
         success: bool,
     },
     AreaEntered {
@@ -97,7 +97,7 @@ pub enum Signal {
     EntityDeath {
         entity_id: i64,
         name: String,
-        kind: EntityKind,
+        kind: RecordedKind,
         /// NPC type; None for players
         npc_id: Option<i64>,
         /// None when the death was read off 0 HP
@@ -105,12 +105,12 @@ pub enum Signal {
     },
     EntityRevived {
         entity_id: i64,
-        kind: EntityKind,
+        kind: RecordedKind,
         npc_id: Option<i64>,
     },
 }
 
-impl Signal {
+impl SignalRecord {
     /// About the session, never about one fight
     pub(super) fn is_session_wide(&self) -> bool {
         matches!(
@@ -146,7 +146,7 @@ fn nonzero(id: i64) -> Option<i64> {
     Some(id).filter(|id| *id != 0)
 }
 
-/// The engine repeats the local player and every discipline at each pull; only changes are passed on.
+/// The engine repeats the local player and every discipline at each fight; only changes are passed on.
 #[derive(Debug, Default)]
 pub struct SignalConverter {
     local_player: Option<i64>,
@@ -155,49 +155,47 @@ pub struct SignalConverter {
 
 impl SignalConverter {
     /// None for signals that are not public and for repeats
-    pub fn convert(&mut self, signal: &GameSignal) -> Option<SignalMessage> {
+    pub fn convert(&mut self, signal: &Signal) -> Option<SignalMessage> {
         let mut t = signal.timestamp();
         let signal = match signal {
-            GameSignal::CombatStarted { encounter_id, .. } => Signal::CombatStarted {
-                encounter_id: *encounter_id,
-            },
-            GameSignal::CombatEnded {
+            Signal::CombatStarted { fight_id, .. } => SignalRecord::CombatStarted { fight_id: *fight_id },
+            Signal::CombatEnded {
                 end_time,
-                encounter_id,
+                fight_id,
                 success,
                 ..
             } => {
                 t = *end_time;
-                Signal::CombatEnded {
-                    encounter_id: *encounter_id,
+                SignalRecord::CombatEnded {
+                    fight_id: *fight_id,
                     success: *success,
                 }
             }
-            GameSignal::AreaEntered {
+            Signal::AreaEntered {
                 area_id,
                 area_name,
                 difficulty_id,
                 difficulty_name,
                 ..
-            } => Signal::AreaEntered {
+            } => SignalRecord::AreaEntered {
                 area_id: *area_id,
                 area_name: area_name.clone(),
                 difficulty_id: nonzero(*difficulty_id),
                 difficulty: Some(difficulty_name.clone()).filter(|name| !name.is_empty()),
             },
-            GameSignal::InstanceReset { run_started, .. } => Signal::InstanceReset {
+            Signal::InstanceReset { run_started, .. } => SignalRecord::InstanceReset {
                 run_started: *run_started,
             },
-            GameSignal::PlayerInitialized { entity_id, name, .. } => {
+            Signal::PlayerInitialized { entity_id, name, .. } => {
                 if self.local_player.replace(*entity_id) == Some(*entity_id) {
                     return None;
                 }
-                Signal::LocalPlayer {
+                SignalRecord::LocalPlayer {
                     id: *entity_id,
                     name: resolve(*name).to_string(),
                 }
             }
-            GameSignal::DisciplineChanged {
+            Signal::DisciplineChanged {
                 entity_id,
                 discipline_id,
                 ..
@@ -206,24 +204,24 @@ impl SignalConverter {
                     return None;
                 }
                 let known = Discipline::from_guid(*discipline_id);
-                Signal::DisciplineChanged {
+                SignalRecord::DisciplineChanged {
                     player_id: *entity_id,
                     discipline_id: *discipline_id,
                     discipline: known.map(|d| d.name().to_string()),
                     class: known.map(|d| d.class().name().to_string()),
                 }
             }
-            GameSignal::BossEncounterDetected {
+            Signal::BossEncounterDetected {
                 definition_id,
                 boss_name,
                 npc_id,
                 ..
-            } => Signal::BossDetected {
+            } => SignalRecord::BossDetected {
                 boss_id: definition_id.clone(),
                 boss_name: boss_name.clone(),
                 npc_id: *npc_id,
             },
-            GameSignal::BossHpChanged {
+            Signal::BossHpChanged {
                 entity,
                 current_hp,
                 max_hp,
@@ -235,7 +233,7 @@ impl SignalConverter {
                 if percent == whole_percent(*old_hp_percent) {
                     return None;
                 }
-                Signal::BossHpChanged {
+                SignalRecord::BossHpChanged {
                     entity_id: entity.id,
                     npc_id: entity.npc_id,
                     name: entity.name().to_string(),
@@ -244,43 +242,47 @@ impl SignalConverter {
                     max_hp: *max_hp,
                 }
             }
-            GameSignal::PhaseChanged {
+            Signal::PhaseChanged {
                 boss_id,
                 old_phase,
                 new_phase,
                 ..
-            } => Signal::PhaseChanged {
+            } => SignalRecord::PhaseChanged {
                 boss_id: boss_id.clone(),
                 from: old_phase.clone(),
                 to: new_phase.clone(),
             },
-            GameSignal::PhaseEndTriggered { phase_id, .. } => Signal::PhaseEnded {
+            Signal::PhaseEndTriggered { phase_id, .. } => SignalRecord::PhaseEnded {
                 phase: phase_id.clone(),
             },
-            GameSignal::CounterChanged {
+            Signal::CounterChanged {
                 counter_id,
                 old_value,
                 new_value,
                 ..
-            } => Signal::CounterChanged {
+            } => SignalRecord::CounterChanged {
                 counter: counter_id.clone(),
                 from: *old_value,
                 to: *new_value,
             },
-            GameSignal::EntityDeath { entity, killer_id, .. } => Signal::EntityDeath {
+            Signal::EntityDeath { entity, killer_id, .. } => SignalRecord::EntityDeath {
                 entity_id: entity.id,
                 name: entity.name().to_string(),
                 kind: entity.entity_type.into(),
                 npc_id: nonzero(entity.npc_id),
                 killer_id: nonzero(*killer_id),
             },
-            GameSignal::EntityRevived { entity, .. } => Signal::EntityRevived {
+            Signal::EntityRevived { entity, .. } => SignalRecord::EntityRevived {
                 entity_id: entity.id,
                 kind: entity.entity_type.into(),
                 npc_id: nonzero(entity.npc_id),
             },
             _ => return None,
         };
-        Some(SignalMessage { signal, t, pull: None })
+        Some(SignalMessage {
+            signal,
+            t,
+            fight_id: None,
+        })
     }
 }

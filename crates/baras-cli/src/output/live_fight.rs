@@ -5,19 +5,19 @@ use serde::{Deserialize, Serialize};
 
 use super::challenge::players;
 use super::player::role_name;
-use super::{ChallengePlayer, ChallengeReport, DeathReport, FightKind, LogArea, PhaseReport, PlayerReport, Team};
-use baras_engine::encounter::metrics::IncomingDamageRow;
-use baras_engine::encounter::summary::ChallengeSummary;
-use baras_engine::encounter::{self, ActiveShield, NpcState, PlayerState, PvpOutcome, Target};
+use super::{ChallengePlayer, ChallengeReport, DeathReport, LogArea, PhaseReport, PlayerReport, Team};
+use baras_engine::fight::metrics::IncomingDamageRow;
+use baras_engine::fight::summary::ChallengeSummary;
+use baras_engine::fight::{self, ActiveShield, NpcState, PlayerState, PvpOutcome, Target};
 use baras_engine::game_data::PvpAreaKind;
 use baras_engine::{FightView, GameTime, PvpView};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LiveFight {
-    pub encounter_id: u64,
+    pub fight_id: u64,
     /// As it will be in summary.json
     pub name: String,
-    pub kind: FightKind,
+    pub kind: baras_engine::fight::FightKind,
     /// Of the fight
     pub area: Option<LogArea>,
     pub elapsed_secs: f32,
@@ -187,9 +187,9 @@ impl LiveFight {
         let mut players: Vec<_> = fight.players().iter().map(PlayerReport::from).collect();
         players.sort_unstable_by_key(|player| player.id);
         Self {
-            encounter_id: fight.encounter_id(),
+            fight_id: fight.fight_id(),
             name: fight.name(),
-            kind: fight.kind().into(),
+            kind: fight.kind(),
             area: Some(LogArea::from(&fight.area())).filter(|area| area.id != 0),
             elapsed_secs: fight.elapsed_secs(),
             in_combat: fight.is_in_combat(),
@@ -337,8 +337,8 @@ impl From<IncomingDamageRow> for LiveIncomingDamage {
     }
 }
 
-impl From<&encounter::LiveChallenge<'_>> for LiveChallenge {
-    fn from(challenge: &encounter::LiveChallenge) -> Self {
+impl From<&fight::LiveChallenge<'_>> for LiveChallenge {
+    fn from(challenge: &fight::LiveChallenge) -> Self {
         let so_far: &ChallengeSummary = &challenge.so_far;
         Self {
             report: so_far.into(),

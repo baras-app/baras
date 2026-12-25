@@ -8,7 +8,7 @@ use crate::log::LogParser;
 use crate::session::Session;
 
 use super::read_line;
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 
 fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -17,11 +17,11 @@ fn bundled_operation(file: &str) -> Vec<BossEncounterDefinition> {
     load_bosses_from_file(&path).unwrap_or_else(|e| panic!("{file}: {e}"))
 }
 
-fn collect_signals_from_fixture(fixture_path: &Path) -> Vec<GameSignal> {
+fn collect_signals_from_fixture(fixture_path: &Path) -> Vec<Signal> {
     collect_signals_from_fixture_ext(fixture_path, Vec::new(), false)
 }
 
-fn collect_signals_with_boss_defs(fixture_path: &Path, bosses: Vec<BossEncounterDefinition>) -> Vec<GameSignal> {
+fn collect_signals_with_boss_defs(fixture_path: &Path, bosses: Vec<BossEncounterDefinition>) -> Vec<Signal> {
     collect_signals_from_fixture_ext(fixture_path, bosses, false)
 }
 
@@ -29,7 +29,7 @@ fn collect_signals_from_fixture_ext(
     fixture_path: &Path,
     bosses: Vec<BossEncounterDefinition>,
     debug: bool,
-) -> Vec<GameSignal> {
+) -> Vec<Signal> {
     let mut file = File::open(fixture_path).expect("Failed to open fixture file");
 
     let mut bytes = Vec::new();
@@ -38,7 +38,7 @@ fn collect_signals_from_fixture_ext(
     collect_signals_from_content(&content, bosses, debug)
 }
 
-fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<GameSignal> {
+fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<Signal> {
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut cache = Session::default();
 
@@ -69,37 +69,37 @@ fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefiniti
     all_signals
 }
 
-fn signal_type_name(signal: &GameSignal) -> &'static str {
+fn signal_type_name(signal: &Signal) -> &'static str {
     match signal {
-        GameSignal::CombatStarted { .. } => "CombatStarted",
-        GameSignal::CombatEnded { .. } => "CombatEnded",
-        GameSignal::EntityDeath { .. } => "EntityDeath",
-        GameSignal::EntityRevived { .. } => "EntityRevived",
-        GameSignal::NpcFirstSeen { .. } => "NpcFirstSeen",
-        GameSignal::EffectApplied { .. } => "EffectApplied",
-        GameSignal::EffectRemoved { .. } => "EffectRemoved",
-        GameSignal::EffectChargesChanged { .. } => "EffectChargesChanged",
-        GameSignal::AbilityActivated { .. } => "AbilityActivated",
-        GameSignal::AbilityFailed { .. } => "AbilityFailed",
-        GameSignal::ResourceSpent { .. } => "ResourceSpent",
-        GameSignal::DamageTaken { .. } => "DamageTaken",
-        GameSignal::HealingDone { .. } => "HealingDone",
-        GameSignal::TargetChanged { .. } => "TargetChanged",
-        GameSignal::TargetCleared { .. } => "TargetCleared",
-        GameSignal::OperationTimerStart { .. } => "OperationTimerStart",
-        GameSignal::AreaEntered { .. } => "AreaEntered",
-        GameSignal::PlayerInitialized { .. } => "PlayerInitialized",
-        GameSignal::DisciplineChanged { .. } => "DisciplineChanged",
-        GameSignal::BossEncounterDetected { .. } => "BossEncounterDetected",
-        GameSignal::BossHpChanged { .. } => "BossHpChanged",
-        GameSignal::PhaseChanged { .. } => "PhaseChanged",
-        GameSignal::PhaseEndTriggered { .. } => "PhaseEndTriggered",
-        GameSignal::CounterChanged { .. } => "CounterChanged",
-        GameSignal::ThreatModified { .. } => "ThreatModified",
-        GameSignal::TimerStarted { .. } => "TimerStarted",
-        GameSignal::TimerExpired { .. } => "TimerExpired",
-        GameSignal::TimerCanceled { .. } => "TimerCanceled",
-        GameSignal::InstanceReset { .. } => "InstanceReset",
+        Signal::CombatStarted { .. } => "CombatStarted",
+        Signal::CombatEnded { .. } => "CombatEnded",
+        Signal::EntityDeath { .. } => "EntityDeath",
+        Signal::EntityRevived { .. } => "EntityRevived",
+        Signal::NpcFirstSeen { .. } => "NpcFirstSeen",
+        Signal::EffectApplied { .. } => "EffectApplied",
+        Signal::EffectRemoved { .. } => "EffectRemoved",
+        Signal::EffectChargesChanged { .. } => "EffectChargesChanged",
+        Signal::AbilityActivated { .. } => "AbilityActivated",
+        Signal::AbilityFailed { .. } => "AbilityFailed",
+        Signal::ResourceSpent { .. } => "ResourceSpent",
+        Signal::DamageTaken { .. } => "DamageTaken",
+        Signal::HealingDone { .. } => "HealingDone",
+        Signal::TargetChanged { .. } => "TargetChanged",
+        Signal::TargetCleared { .. } => "TargetCleared",
+        Signal::OperationTimerStart { .. } => "OperationTimerStart",
+        Signal::AreaEntered { .. } => "AreaEntered",
+        Signal::PlayerInitialized { .. } => "PlayerInitialized",
+        Signal::DisciplineChanged { .. } => "DisciplineChanged",
+        Signal::BossEncounterDetected { .. } => "BossEncounterDetected",
+        Signal::BossHpChanged { .. } => "BossHpChanged",
+        Signal::PhaseChanged { .. } => "PhaseChanged",
+        Signal::PhaseEndTriggered { .. } => "PhaseEndTriggered",
+        Signal::CounterChanged { .. } => "CounterChanged",
+        Signal::ThreatModified { .. } => "ThreatModified",
+        Signal::TimerStarted { .. } => "TimerStarted",
+        Signal::TimerExpired { .. } => "TimerExpired",
+        Signal::TimerCanceled { .. } => "TimerCanceled",
+        Signal::InstanceReset { .. } => "InstanceReset",
     }
 }
 
@@ -128,7 +128,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     assert!(
         !signals
             .iter()
-            .any(|signal| matches!(signal, GameSignal::PlayerInitialized { .. }))
+            .any(|signal| matches!(signal, Signal::PlayerInitialized { .. }))
     );
     assert_eq!(cache.player.id, LOCAL_ID);
     let remote = cache
@@ -143,7 +143,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     let (signals, _) = read_line(&event, &mut cache);
     assert!(signals.iter().any(|signal| matches!(
         signal,
-        GameSignal::PlayerInitialized {
+        Signal::PlayerInitialized {
             entity_id: LOCAL_ID,
             ..
         }
@@ -194,7 +194,7 @@ fn test_bestia_pull_emits_expected_signals() {
 
     let discipline_count = signals
         .iter()
-        .filter(|s| matches!(s, GameSignal::DisciplineChanged { .. }))
+        .filter(|s| matches!(s, Signal::DisciplineChanged { .. }))
         .count();
     assert!(
         discipline_count >= 8,
@@ -202,7 +202,7 @@ fn test_bestia_pull_emits_expected_signals() {
         discipline_count
     );
 
-    let combat_started = signals.iter().find(|s| matches!(s, GameSignal::CombatStarted { .. }));
+    let combat_started = signals.iter().find(|s| matches!(s, Signal::CombatStarted { .. }));
     assert!(combat_started.is_some(), "No CombatStarted signal found");
 }
 
@@ -212,9 +212,9 @@ fn test_effect_applied_has_source_info() {
 
     let signals = collect_signals_from_fixture(fixture_path);
 
-    let effect_applied = signals.iter().find(|s| matches!(s, GameSignal::EffectApplied { .. }));
+    let effect_applied = signals.iter().find(|s| matches!(s, Signal::EffectApplied { .. }));
 
-    if let Some(GameSignal::EffectApplied { source, target, .. }) = effect_applied {
+    if let Some(Signal::EffectApplied { source, target, .. }) = effect_applied {
         assert!(source.id != 0, "the source's id should not be 0");
         assert!(!source.name().is_empty(), "the source's name should not be empty");
         eprintln!(
@@ -238,7 +238,7 @@ fn test_target_changed_signals() {
     let target_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::TargetChanged { target, .. } = s {
+            if let Signal::TargetChanged { target, .. } = s {
                 Some(target)
             } else {
                 None
@@ -251,7 +251,7 @@ fn test_target_changed_signals() {
 
     let npc_targets: Vec<_> = target_signals
         .iter()
-        .filter(|target| target.entity_type == crate::log::EntityType::Npc)
+        .filter(|target| target.entity_type == crate::log::EntityKind::Npc)
         .collect();
     assert!(!npc_targets.is_empty(), "Expected at least one target to be an NPC");
     eprintln!("  - {} targets are NPCs", npc_targets.len());
@@ -266,7 +266,7 @@ fn test_npc_first_seen_for_all_npcs() {
     let npc_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::NpcFirstSeen { entity, .. } = s {
+            if let Signal::NpcFirstSeen { entity, .. } = s {
                 Some((entity.npc_id, entity.name()))
             } else {
                 None
@@ -315,7 +315,7 @@ fn test_entity_death_target_cleared_and_revive() {
     let death_signals: Vec<_> = signals
         .iter()
         .filter_map(|s| {
-            if let GameSignal::EntityDeath { entity, .. } = s {
+            if let Signal::EntityDeath { entity, .. } = s {
                 Some((entity.name(), entity.entity_type, entity.npc_id))
             } else {
                 None
@@ -331,7 +331,7 @@ fn test_entity_death_target_cleared_and_revive() {
     assert!(signal_types.contains("TargetCleared"), "Expected TargetCleared signals");
     let cleared_count = signals
         .iter()
-        .filter(|s| matches!(s, GameSignal::TargetCleared { .. }))
+        .filter(|s| matches!(s, Signal::TargetCleared { .. }))
         .count();
     eprintln!("Found {} TargetCleared signals", cleared_count);
     assert!(cleared_count >= 4, "Expected at least 4 TargetCleared");
@@ -339,7 +339,7 @@ fn test_entity_death_target_cleared_and_revive() {
     assert!(signal_types.contains("EntityRevived"), "Expected EntityRevived signals");
     let revive_count = signals
         .iter()
-        .filter(|s| matches!(s, GameSignal::EntityRevived { .. }))
+        .filter(|s| matches!(s, Signal::EntityRevived { .. }))
         .count();
     eprintln!("Found {} EntityRevived signals", revive_count);
     assert!(revive_count >= 2, "Expected at least 2 revives");
@@ -354,7 +354,7 @@ fn test_boss_signals_with_definitions() {
     let detected: Vec<&str> = signals
         .iter()
         .filter_map(|s| match s {
-            GameSignal::BossEncounterDetected { definition_id, .. } => Some(definition_id.as_str()),
+            Signal::BossEncounterDetected { definition_id, .. } => Some(definition_id.as_str()),
             _ => None,
         })
         .collect();
@@ -366,11 +366,11 @@ fn test_boss_signals_with_definitions() {
 #[test]
 fn test_counter_phase_entered_trigger() {
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
-    use crate::encounter::EncounterState;
-    use crate::encounter::roster::NpcInfo;
+    use crate::fight::FightState;
+    use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -484,11 +484,11 @@ fn test_counter_phase_entered_trigger() {
     let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    let enc = cache.current_encounter_mut();
-    enc.lifecycle.state = EncounterState::InCombat;
+    let enc = cache.current_fight_mut();
+    enc.lifecycle.state = FightState::InCombat;
     enc.lifecycle.enter_combat_time = Some(ts);
     enc.ident.set_active_boss_idx(Some(0));
-    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    crate::fight::mechanics::set_phase(enc, "p1", ts);
 
     enc.roster.npcs.insert(
         ADD_NPC_LOG_ID,
@@ -510,7 +510,7 @@ fn test_counter_phase_entered_trigger() {
             name: intern("Add"),
             class_id: ADD_NPC_CLASS_ID,
             log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (1000, 1000),
             position: None,
         },
@@ -529,7 +529,7 @@ fn test_counter_phase_entered_trigger() {
             name: intern("Add"),
             class_id: ADD_NPC_CLASS_ID,
             log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (0, 1000),
             position: None,
         },
@@ -544,13 +544,13 @@ fn test_counter_phase_entered_trigger() {
 
     for s in &signals {
         eprintln!("Signal: {}", signal_type_name(s));
-        if let GameSignal::PhaseChanged {
+        if let Signal::PhaseChanged {
             old_phase, new_phase, ..
         } = s
         {
             eprintln!("  PhaseChanged: {:?} -> {}", old_phase, new_phase);
         }
-        if let GameSignal::CounterChanged {
+        if let Signal::CounterChanged {
             counter_id,
             old_value,
             new_value,
@@ -561,23 +561,23 @@ fn test_counter_phase_entered_trigger() {
         }
     }
 
-    let has_entity_death = signals.iter().any(|s| matches!(s, GameSignal::EntityDeath { .. }));
+    let has_entity_death = signals.iter().any(|s| matches!(s, Signal::EntityDeath { .. }));
     assert!(has_entity_death, "Expected EntityDeath signal");
 
     let has_phase_change = signals
         .iter()
-        .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+        .any(|s| matches!(s, Signal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
     assert!(has_phase_change, "Expected PhaseChanged to p2 on EntityDeath");
 
     let phase_enter_counter = signals
         .iter()
-        .find(|s| matches!(s, GameSignal::CounterChanged { counter_id, .. } if counter_id == "phase_enter_ct"));
+        .find(|s| matches!(s, Signal::CounterChanged { counter_id, .. } if counter_id == "phase_enter_ct"));
     assert!(
         phase_enter_counter.is_some(),
         "Expected CounterChanged for phase_enter_ct (PhaseEntered trigger). \
          This tests the two-pass counter evaluation fix."
     );
-    if let Some(GameSignal::CounterChanged {
+    if let Some(Signal::CounterChanged {
         old_value, new_value, ..
     }) = phase_enter_counter
     {
@@ -585,7 +585,7 @@ fn test_counter_phase_entered_trigger() {
         assert_eq!(*new_value, 1, "Counter should increment to 1");
     }
 
-    let enc = cache.current_encounter();
+    let enc = cache.current_fight();
     assert_eq!(
         enc.mechanics.get_counter("phase_enter_ct"),
         1,
@@ -602,11 +602,11 @@ fn test_counter_phase_entered_trigger() {
 #[test]
 fn test_phase_cascade_in_single_event() {
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
-    use crate::encounter::EncounterState;
-    use crate::encounter::roster::NpcInfo;
+    use crate::fight::FightState;
+    use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -722,11 +722,11 @@ fn test_phase_cascade_in_single_event() {
     let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    let enc = cache.current_encounter_mut();
-    enc.lifecycle.state = EncounterState::InCombat;
+    let enc = cache.current_fight_mut();
+    enc.lifecycle.state = FightState::InCombat;
     enc.lifecycle.enter_combat_time = Some(ts);
     enc.ident.set_active_boss_idx(Some(0));
-    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    crate::fight::mechanics::set_phase(enc, "p1", ts);
     enc.roster.npcs.insert(
         ADD_NPC_LOG_ID,
         NpcInfo {
@@ -746,7 +746,7 @@ fn test_phase_cascade_in_single_event() {
             name: intern("Add"),
             class_id: ADD_NPC_CLASS_ID,
             log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (1000, 1000),
             position: None,
         },
@@ -765,7 +765,7 @@ fn test_phase_cascade_in_single_event() {
             name: intern("Add"),
             class_id: ADD_NPC_CLASS_ID,
             log_id: ADD_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (0, 1000),
             position: None,
         },
@@ -780,12 +780,12 @@ fn test_phase_cascade_in_single_event() {
 
     for s in &signals {
         match s {
-            GameSignal::PhaseChanged {
+            Signal::PhaseChanged {
                 old_phase, new_phase, ..
             } => {
                 eprintln!("PhaseChanged: {:?} -> {}", old_phase, new_phase);
             }
-            GameSignal::CounterChanged {
+            Signal::CounterChanged {
                 counter_id,
                 old_value,
                 new_value,
@@ -793,7 +793,7 @@ fn test_phase_cascade_in_single_event() {
             } => {
                 eprintln!("CounterChanged: {} {} -> {}", counter_id, old_value, new_value);
             }
-            GameSignal::PhaseEndTriggered { phase_id, .. } => {
+            Signal::PhaseEndTriggered { phase_id, .. } => {
                 eprintln!("PhaseEndTriggered: {}", phase_id);
             }
             _ => {}
@@ -803,7 +803,7 @@ fn test_phase_cascade_in_single_event() {
     let phase_changes: Vec<_> = signals
         .iter()
         .filter_map(|s| match s {
-            GameSignal::PhaseChanged { new_phase, .. } => Some(new_phase.as_str()),
+            Signal::PhaseChanged { new_phase, .. } => Some(new_phase.as_str()),
             _ => None,
         })
         .collect();
@@ -819,7 +819,7 @@ fn test_phase_cascade_in_single_event() {
         phase_changes
     );
 
-    let enc = cache.current_encounter();
+    let enc = cache.current_fight();
     assert_eq!(enc.mechanics.phase(), Some("p3"), "Final phase should be p3");
 
     let cascade_count = enc.mechanics.get_counter("cascade_ct");
@@ -834,11 +834,11 @@ fn test_phase_cascade_in_single_event() {
 fn test_counter_reaches_enables_phase() {
     use crate::dsl::CounterCondition;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
-    use crate::encounter::EncounterState;
-    use crate::encounter::roster::NpcInfo;
+    use crate::fight::FightState;
+    use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -938,18 +938,18 @@ fn test_counter_reaches_enables_phase() {
     let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    let enc = cache.current_encounter_mut();
-    enc.lifecycle.state = EncounterState::InCombat;
+    let enc = cache.current_fight_mut();
+    enc.lifecycle.state = FightState::InCombat;
     enc.lifecycle.enter_combat_time = Some(ts);
     enc.ident.set_active_boss_idx(Some(0));
-    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    crate::fight::mechanics::set_phase(enc, "p1", ts);
 
     // Different log_ids so each registers as a fresh death
     for i in 0..3u32 {
         let log_id = 888000 + i as i64;
         let event_ts = ts + chrono::Duration::seconds(i as i64 + 1);
 
-        let enc = cache.current_encounter_mut();
+        let enc = cache.current_fight_mut();
         enc.roster.npcs.insert(
             log_id,
             NpcInfo {
@@ -969,7 +969,7 @@ fn test_counter_reaches_enables_phase() {
                 name: intern("Add"),
                 class_id: ADD_NPC_CLASS_ID,
                 log_id,
-                entity_type: EntityType::Npc,
+                entity_type: EntityKind::Npc,
                 health: (1000, 1000),
                 position: None,
             },
@@ -988,7 +988,7 @@ fn test_counter_reaches_enables_phase() {
                 name: intern("Add"),
                 class_id: ADD_NPC_CLASS_ID,
                 log_id,
-                entity_type: EntityType::Npc,
+                entity_type: EntityKind::Npc,
                 health: (0, 1000),
                 position: None,
             },
@@ -1005,13 +1005,13 @@ fn test_counter_reaches_enables_phase() {
         eprintln!(
             "Kill #{}: counter={}",
             kill_num,
-            cache.current_encounter().mechanics.get_counter("kill_count")
+            cache.current_fight().mechanics.get_counter("kill_count")
         );
 
         if kill_num < 3 {
             let has_p2 = signals
                 .iter()
-                .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+                .any(|s| matches!(s, Signal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
             assert!(
                 !has_p2,
                 "Phase should NOT transition to p2 after only {} kills",
@@ -1020,7 +1020,7 @@ fn test_counter_reaches_enables_phase() {
         } else {
             let has_p2 = signals
                 .iter()
-                .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
+                .any(|s| matches!(s, Signal::PhaseChanged { new_phase, .. } if new_phase == "p2"));
             assert!(
                 has_p2,
                 "Phase SHOULD transition to p2 on kill #{} (counter_condition: kill_count >= 3)",
@@ -1029,7 +1029,7 @@ fn test_counter_reaches_enables_phase() {
         }
     }
 
-    let enc = cache.current_encounter();
+    let enc = cache.current_fight();
     assert_eq!(enc.mechanics.phase(), Some("p2"), "Final phase should be p2");
     assert_eq!(enc.mechanics.get_counter("kill_count"), 3, "kill_count should be 3");
 }
@@ -1040,11 +1040,11 @@ fn test_counter_reaches_enables_phase() {
 fn test_phase_ended_counter_no_double_increment() {
     use crate::dsl::triggers::EffectSelector;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
-    use crate::encounter::EncounterState;
-    use crate::encounter::roster::NpcInfo;
+    use crate::fight::FightState;
+    use crate::fight::roster::NpcInfo;
     use crate::game_data::effect_type_id;
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityType};
+    use crate::log::{Action, CombatEvent, Details, Effect, Entity, EntityKind};
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
@@ -1137,11 +1137,11 @@ fn test_phase_ended_counter_no_double_increment() {
     let mut cache = Session::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    let enc = cache.current_encounter_mut();
-    enc.lifecycle.state = EncounterState::InCombat;
+    let enc = cache.current_fight_mut();
+    enc.lifecycle.state = FightState::InCombat;
     enc.lifecycle.enter_combat_time = Some(ts);
     enc.ident.set_active_boss_idx(Some(0));
-    crate::encounter::mechanics::set_phase(enc, "shield", ts);
+    crate::fight::mechanics::set_phase(enc, "shield", ts);
     enc.roster.npcs.insert(
         BOSS_NPC_LOG_ID,
         NpcInfo {
@@ -1161,7 +1161,7 @@ fn test_phase_ended_counter_no_double_increment() {
             name: intern("Boss"),
             class_id: BOSS_NPC_CLASS_ID,
             log_id: BOSS_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (100_000, 100_000),
             position: None,
         },
@@ -1180,7 +1180,7 @@ fn test_phase_ended_counter_no_double_increment() {
             name: intern("Boss"),
             class_id: BOSS_NPC_CLASS_ID,
             log_id: BOSS_NPC_LOG_ID,
-            entity_type: EntityType::Npc,
+            entity_type: EntityKind::Npc,
             health: (100_000, 100_000),
             position: None,
         },
@@ -1196,12 +1196,12 @@ fn test_phase_ended_counter_no_double_increment() {
 
     for s in &signals {
         match s {
-            GameSignal::PhaseChanged {
+            Signal::PhaseChanged {
                 old_phase, new_phase, ..
             } => {
                 eprintln!("PhaseChanged: {:?} -> {}", old_phase, new_phase);
             }
-            GameSignal::CounterChanged {
+            Signal::CounterChanged {
                 counter_id,
                 old_value,
                 new_value,
@@ -1209,7 +1209,7 @@ fn test_phase_ended_counter_no_double_increment() {
             } => {
                 eprintln!("CounterChanged: {} {} -> {}", counter_id, old_value, new_value);
             }
-            GameSignal::PhaseEndTriggered { phase_id, .. } => {
+            Signal::PhaseEndTriggered { phase_id, .. } => {
                 eprintln!("PhaseEndTriggered: {}", phase_id);
             }
             _ => {}
@@ -1218,13 +1218,13 @@ fn test_phase_ended_counter_no_double_increment() {
 
     let has_tanks = signals
         .iter()
-        .any(|s| matches!(s, GameSignal::PhaseChanged { new_phase, .. } if new_phase == "tanks"));
+        .any(|s| matches!(s, Signal::PhaseChanged { new_phase, .. } if new_phase == "tanks"));
     assert!(has_tanks, "Expected PhaseChanged to tanks");
 
     let counter_changes: Vec<_> = signals
         .iter()
         .filter_map(|s| match s {
-            GameSignal::CounterChanged {
+            Signal::CounterChanged {
                 counter_id,
                 old_value,
                 new_value,
@@ -1248,7 +1248,7 @@ fn test_phase_ended_counter_no_double_increment() {
         counter_changes[0]
     );
 
-    let enc = cache.current_encounter();
+    let enc = cache.current_fight();
     assert_eq!(enc.mechanics.phase(), Some("tanks"), "Final phase should be tanks");
     assert_eq!(
         enc.mechanics.get_counter("shield_count"),
@@ -1269,14 +1269,14 @@ fn test_damage_signal_emitted_for_empty_source() {
     let (signals, _) = read_line(&event, &mut cache);
 
     let damage = signals.iter().find_map(|s| match s {
-        GameSignal::DamageTaken { source, ability_id, .. } => {
+        Signal::DamageTaken { source, ability_id, .. } => {
             Some((source.entity_type, source.npc_id, source.id, *ability_id))
         }
         _ => None,
     });
     assert_eq!(
         damage,
-        Some((crate::log::EntityType::Empty, 0, 0, 4311124962967854)),
+        Some((crate::log::EntityKind::Empty, 0, 0, 4311124962967854)),
         "DamageTaken should be emitted with an Empty source"
     );
 }
@@ -1329,7 +1329,7 @@ start_trigger = { type = "effect_removed", effects = [4126462844076032] }
     let transitions: Vec<(String, chrono::NaiveTime)> = signals
         .iter()
         .filter_map(|s| match s {
-            GameSignal::PhaseChanged {
+            Signal::PhaseChanged {
                 new_phase, timestamp, ..
             } => Some((new_phase.clone(), timestamp.time())),
             _ => None,
@@ -1384,12 +1384,12 @@ fn rez_log(other_dies_first: bool) -> String {
     )
 }
 
-fn combat_ended_seconds(signals: &[GameSignal]) -> Vec<u32> {
+fn combat_ended_seconds(signals: &[Signal]) -> Vec<u32> {
     use chrono::Timelike;
     signals
         .iter()
         .filter_map(|s| match s {
-            GameSignal::CombatEnded { timestamp, .. } => Some(timestamp.second()),
+            Signal::CombatEnded { timestamp, .. } => Some(timestamp.second()),
             _ => None,
         })
         .collect()

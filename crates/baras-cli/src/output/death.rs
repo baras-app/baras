@@ -1,4 +1,4 @@
-use baras_types::history::PullDeath;
+use baras_types::history::FightDeath;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -23,7 +23,7 @@ pub struct KillingBlow {
 
 impl DeathReport {
     /// The log's own death line can come milliseconds after the 0 HP that ended the fight
-    pub(super) fn new(death: &PullDeath, fight_secs: f32) -> Self {
+    pub(super) fn new(death: &FightDeath, fight_secs: f32) -> Self {
         Self {
             player_id: death.entity_id,
             name: death.name.clone(),

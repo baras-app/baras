@@ -7,8 +7,8 @@ use crate::dsl::{
     AbilitySelector, AreaBosses, BossEncounterDefinition, BossTimerDefinition, EffectSelector, EntityFilter,
     EntitySelector, LoadedBoss,
 };
-use crate::encounter::CombatEncounter;
-use crate::signal::{GameSignal, Party};
+use crate::fight::Fight;
+use crate::signal::{Party, Signal};
 
 fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> BossTimerDefinition {
     let blank: BossTimerDefinition =
@@ -37,7 +37,7 @@ fn test_boss(timers: Vec<BossTimerDefinition>) -> LoadedBoss {
 }
 
 /// `encounter` as the fight against the test boss
-pub(super) fn boss_fight(mut encounter: CombatEncounter) -> CombatEncounter {
+pub(super) fn boss_fight(mut encounter: Fight) -> Fight {
     let bosses = AreaBosses::from(vec![test_boss(Vec::new())]);
     encounter.ident.area_id = Some(1);
     encounter.ident.load_boss_definitions(Arc::new(bosses));
@@ -54,7 +54,7 @@ impl TimerManager {
     }
 
     /// A log line read the moment it was written
-    pub(super) fn handle_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
+    pub(super) fn handle_signal(&mut self, signal: &Signal, encounter: &Fight) {
         let now = signal.timestamp();
         self.on_signal(signal, encounter, now, now);
     }
@@ -64,11 +64,11 @@ fn now() -> chrono::NaiveDateTime {
     Local::now().naive_local()
 }
 
-fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> CombatEncounter {
-    let mut enc = boss_fight(CombatEncounter::new(1));
+fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> Fight {
+    let mut enc = boss_fight(Fight::new(1));
     enc.lifecycle.enter_combat_time = Some(combat_start);
     enc.lifecycle.combat_time_secs = combat_time_secs;
-    enc.lifecycle.state = crate::encounter::EncounterState::InCombat;
+    enc.lifecycle.state = crate::fight::FightState::InCombat;
     enc
 }
 
@@ -84,9 +84,9 @@ fn test_combat_start_triggers_timer() {
     let start = now();
     let enc = make_encounter(start, 0.5);
 
-    let signal = GameSignal::CombatStarted {
+    let signal = Signal::CombatStarted {
         timestamp: start,
-        encounter_id: 1,
+        fight_id: 1,
     };
     manager.handle_signal(&signal, &enc);
 
@@ -112,7 +112,7 @@ fn test_ability_cast_triggers_timer() {
     );
     manager.load_timers(vec![timer]);
 
-    let signal = GameSignal::AbilityActivated {
+    let signal = Signal::AbilityActivated {
         ability_id: 3302391763959808,
         ability_name: crate::intern::empty_istr(),
         source: Party::player(12345),
@@ -143,7 +143,7 @@ fn test_effect_applied_triggers_timer() {
     );
     manager.load_timers(vec![timer]);
 
-    let signal = GameSignal::EffectApplied {
+    let signal = Signal::EffectApplied {
         effect_id: 999999,
         effect_name: crate::intern::empty_istr(),
         action_id: 0,
@@ -175,7 +175,7 @@ fn test_npc_first_seen_triggers_timer() {
     );
     manager.load_timers(vec![timer]);
 
-    let signal = GameSignal::NpcFirstSeen {
+    let signal = Signal::NpcFirstSeen {
         entity: Party::npc(12345, 3291675820556288).named("Dread Monster"),
         timestamp: now(),
     };
@@ -210,7 +210,7 @@ fn test_npc_appears_position_constraint() {
 
     // Register the NPC's position via an event, as the processor does before signals are dispatched
     let make_encounter = |x: f32| {
-        let mut enc = boss_fight(CombatEncounter::new(1));
+        let mut enc = boss_fight(Fight::new(1));
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
@@ -232,7 +232,7 @@ fn test_npc_appears_position_constraint() {
         enc
     };
 
-    let signal = GameSignal::NpcFirstSeen {
+    let signal = Signal::NpcFirstSeen {
         entity: Party::npc(555, 999).named("Add"),
         timestamp: now(),
     };
@@ -256,11 +256,11 @@ fn test_npc_appears_position_constraint() {
 
 #[test]
 fn test_ability_cast_position_constraint_live_path() {
-    // read_line, then dispatch with current_encounter()
+    // read_line, then dispatch with current_fight()
     use crate::dsl::triggers::{PositionAxis, PositionConstraint, PositionEntity, PositionOp};
     use crate::game_data::{effect_id, effect_type_id};
     use crate::intern::intern;
-    use crate::log::{Action, CombatEvent, Effect, Entity, EntityType};
+    use crate::log::{Action, CombatEvent, Effect, Entity, EntityKind};
     use crate::session::{Session, read_line};
     use baras_types::Position;
 
@@ -287,7 +287,7 @@ fn test_ability_cast_position_constraint_live_path() {
     let caster = Entity {
         name: intern("Player One"),
         log_id: 42,
-        entity_type: EntityType::Player,
+        entity_type: EntityKind::Player,
         health: (100, 100),
         position: Some(Position {
             x: 400.0,
@@ -315,7 +315,7 @@ fn test_ability_cast_position_constraint_live_path() {
     };
 
     let (signals, _) = read_line(&event, &mut cache);
-    let encounter = boss_fight(cache.current_encounter().clone());
+    let encounter = boss_fight(cache.current_fight().clone());
     manager.handle_signals(&signals, &encounter, now(), now());
     assert_eq!(
         manager.active_timers().len(),
@@ -347,7 +347,7 @@ fn test_entity_death_position_constraint() {
     };
 
     let make_encounter = |y: f32| {
-        let mut enc = boss_fight(CombatEncounter::new(1));
+        let mut enc = boss_fight(Fight::new(1));
         enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
@@ -369,7 +369,7 @@ fn test_entity_death_position_constraint() {
         enc
     };
 
-    let signal = GameSignal::EntityDeath {
+    let signal = Signal::EntityDeath {
         entity: Party::npc(777, 999).named("Add"),
         killer_id: 0,
         timestamp: now(),
@@ -413,7 +413,7 @@ fn test_anyof_condition_triggers_on_either() {
     );
     manager.load_timers(vec![timer]);
 
-    let signal1 = GameSignal::AbilityActivated {
+    let signal1 = Signal::AbilityActivated {
         ability_id: 111,
         ability_name: crate::intern::empty_istr(),
         source: Party::player(1),
@@ -425,16 +425,16 @@ fn test_anyof_condition_triggers_on_either() {
     assert_eq!(manager.active_timers().len(), 1, "First condition should trigger");
 
     manager.handle_signal(
-        &GameSignal::CombatEnded {
+        &Signal::CombatEnded {
             timestamp: now(),
             end_time: now(),
-            encounter_id: 1,
+            fight_id: 1,
             success: false,
         },
         &idle(),
     );
 
-    let signal2 = GameSignal::AbilityActivated {
+    let signal2 = Signal::AbilityActivated {
         ability_id: 222,
         ability_name: crate::intern::empty_istr(),
         source: Party::player(1),
@@ -471,9 +471,9 @@ fn test_anyof_mixed_trigger_types() {
     let start = now();
     let enc = make_encounter(start, 0.5);
 
-    let signal = GameSignal::CombatStarted {
+    let signal = Signal::CombatStarted {
         timestamp: start,
-        encounter_id: 1,
+        fight_id: 1,
     };
     manager.handle_signal(&signal, &enc);
 
@@ -514,9 +514,9 @@ fn test_cancel_on_timer() {
     let enc = make_encounter(start, 0.5);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
@@ -528,7 +528,7 @@ fn test_cancel_on_timer() {
     let enc2 = make_encounter(start, 1.0);
 
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 444,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -563,7 +563,7 @@ fn test_wrong_ability_does_not_trigger() {
     );
     manager.load_timers(vec![timer]);
 
-    let signal = GameSignal::AbilityActivated {
+    let signal = Signal::AbilityActivated {
         ability_id: 99999,
         ability_name: crate::intern::empty_istr(),
         source: Party::player(1),
@@ -586,19 +586,19 @@ fn test_combat_end_clears_timers() {
     let enc = make_encounter(start, 0.5);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
     assert_eq!(manager.active_timers().len(), 1);
 
     manager.handle_signal(
-        &GameSignal::CombatEnded {
+        &Signal::CombatEnded {
             timestamp: now(),
             end_time: now(),
-            encounter_id: 1,
+            fight_id: 1,
             success: false,
         },
         &idle(),
@@ -631,9 +631,9 @@ fn test_timer_expires_triggers_chain() {
     let enc = make_encounter(start_time, 0.5);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start_time,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
@@ -645,7 +645,7 @@ fn test_timer_expires_triggers_chain() {
     let after_expiry = start_time + chrono::Duration::seconds(3);
     let enc2 = make_encounter(start_time, 3.0);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 999999,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -672,9 +672,9 @@ fn test_timer_expires_without_chain() {
     let enc = make_encounter(start_time, 0.1);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start_time,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
@@ -683,7 +683,7 @@ fn test_timer_expires_without_chain() {
 
     let after_expiry = start_time + chrono::Duration::seconds(2);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 999999,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -714,7 +714,7 @@ fn test_phase_ended_triggers_timer() {
     assert!(manager.active_timers().is_empty());
 
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: None,
             new_phase: "phase_1".to_string(),
@@ -728,14 +728,14 @@ fn test_phase_ended_triggers_timer() {
     );
 
     manager.handle_signal(
-        &GameSignal::PhaseEndTriggered {
+        &Signal::PhaseEndTriggered {
             phase_id: "phase_1".to_string(),
             timestamp: now(),
         },
         &idle(),
     );
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_1".to_string()),
             new_phase: "phase_2".to_string(),
@@ -774,14 +774,14 @@ fn test_phase_entered_and_ended_both_trigger() {
     manager.load_timers(vec![enter_timer, end_timer]);
 
     manager.handle_signal(
-        &GameSignal::PhaseEndTriggered {
+        &Signal::PhaseEndTriggered {
             phase_id: "phase_1".to_string(),
             timestamp: now(),
         },
         &idle(),
     );
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_1".to_string()),
             new_phase: "phase_2".to_string(),
@@ -804,7 +804,7 @@ fn test_any_phase_change_starts_timer() {
     assert!(manager.active_timers().is_empty());
 
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: None,
             new_phase: "phase_1".to_string(),
@@ -829,7 +829,7 @@ fn test_any_phase_change_starts_on_every_transition() {
     manager.load_timers(vec![timer]);
 
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: None,
             new_phase: "phase_1".to_string(),
@@ -840,7 +840,7 @@ fn test_any_phase_change_starts_on_every_transition() {
     assert_eq!(manager.active_timers().len(), 1);
 
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_1".to_string()),
             new_phase: "phase_2".to_string(),
@@ -875,7 +875,7 @@ fn test_any_phase_change_cancel_trigger() {
     manager.load_timers(vec![timer]);
 
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             source: Party::npc(1, 100).named("Boss"),
             target: Party::player(2).named("Player"),
             ability_id: 12345,
@@ -891,7 +891,7 @@ fn test_any_phase_change_cancel_trigger() {
     );
 
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_1".to_string()),
             new_phase: "phase_2".to_string(),
@@ -905,7 +905,7 @@ fn test_any_phase_change_cancel_trigger() {
     assert!(active[0].is_dropped());
     assert_eq!(manager.signal_events.canceled, ["ability_timer"]);
     manager.handle_signal(
-        &GameSignal::PhaseChanged {
+        &Signal::PhaseChanged {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_2".to_string()),
             new_phase: "phase_3".to_string(),
@@ -1032,9 +1032,9 @@ fn test_multi_timer_chain_a_b_c() {
     let enc = make_encounter(start_time, 0.1);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start_time,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
@@ -1044,7 +1044,7 @@ fn test_multi_timer_chain_a_b_c() {
 
     let t1 = start_time + chrono::Duration::seconds(3);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 0,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1060,7 +1060,7 @@ fn test_multi_timer_chain_a_b_c() {
 
     let t2 = t1 + chrono::Duration::seconds(4);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 0,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1076,7 +1076,7 @@ fn test_multi_timer_chain_a_b_c() {
 
     let t3 = t2 + chrono::Duration::seconds(6);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 0,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1123,9 +1123,9 @@ fn test_cancel_on_timer_with_chain() {
     let enc = make_encounter(start_time, 0.1);
 
     manager.handle_signal(
-        &GameSignal::CombatStarted {
+        &Signal::CombatStarted {
             timestamp: start_time,
-            encounter_id: 1,
+            fight_id: 1,
         },
         &enc,
     );
@@ -1135,7 +1135,7 @@ fn test_cancel_on_timer_with_chain() {
 
     let after_expiry = start_time + chrono::Duration::seconds(3);
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 0,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1177,7 +1177,7 @@ fn test_timer_refresh_resets_expiration() {
     let start_time = now();
 
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 12345,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1193,7 +1193,7 @@ fn test_timer_refresh_resets_expiration() {
     let t1 = start_time + chrono::Duration::seconds(3);
 
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 12345,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1237,7 +1237,7 @@ fn test_timer_no_refresh_when_disabled() {
     let start_time = now();
 
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 12345,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1251,7 +1251,7 @@ fn test_timer_no_refresh_when_disabled() {
 
     // Can't refresh and can't duplicate
     manager.handle_signal(
-        &GameSignal::AbilityActivated {
+        &Signal::AbilityActivated {
             ability_id: 12345,
             ability_name: crate::intern::empty_istr(),
             source: Party::player(1),
@@ -1274,7 +1274,7 @@ fn test_damage_taken_empty_source_selector_zero() {
     use crate::intern::IStr;
     use crate::log::Entity;
 
-    let make_signal = || GameSignal::DamageTaken {
+    let make_signal = || Signal::DamageTaken {
         ability_id: 4137075708264448,
         ability_name: IStr::default(),
         source: Party::from(&Entity::default()),
@@ -1350,9 +1350,9 @@ fn started_timer_uses_preference_look() {
         let mut manager = TimerManager::new();
         manager.load_timers(vec![def.clone()]);
         manager.set_preferences(prefs);
-        let signal = GameSignal::CombatStarted {
+        let signal = Signal::CombatStarted {
             timestamp: start,
-            encounter_id: 1,
+            fight_id: 1,
         };
         manager.handle_signal(&signal, &make_encounter(start, 0.5));
         manager.active_timers()[0].clone()
@@ -1399,7 +1399,7 @@ fn boss_hp_above_starts_and_cancels() {
     let start = now();
     let enc = make_encounter(start, 1.0);
     let mut running_after = |old_hp_percent, new_hp_percent| {
-        let signal = GameSignal::BossHpChanged {
+        let signal = Signal::BossHpChanged {
             entity: Party::npc(1, 2).named("Boss"),
             current_hp: 1,
             max_hp: 1,
@@ -1428,7 +1428,7 @@ fn a_target_set_cancel_checks_the_target() {
     let start = now();
     let enc = make_encounter(start, 1.0);
     let mut running_after = |target_id| {
-        let signal = GameSignal::TargetChanged {
+        let signal = Signal::TargetChanged {
             source: Party::npc(1, 77),
             target: Party::player(target_id),
             timestamp: start,
@@ -1456,7 +1456,7 @@ fn a_branch_of_any_of_keeps_its_filters() {
     manager.load_timers(vec![make_timer("any", "Any", trigger, 30.0)]);
     manager.set_local_player_id(5);
     let mut started_by = |ability_id, target_id| {
-        let signal = GameSignal::DamageTaken {
+        let signal = Signal::DamageTaken {
             ability_id,
             ability_name: crate::intern::empty_istr(),
             source: Party::npc(1, 77),
@@ -1485,9 +1485,9 @@ fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
     let mut manager = TimerManager::new();
     manager.load_timers(vec![make_timer("late", "Late", trigger, 20.0)]);
     let start = now();
-    let started = GameSignal::CombatStarted {
+    let started = Signal::CombatStarted {
         timestamp: start + chrono::Duration::seconds(31),
-        encounter_id: 1,
+        fight_id: 1,
     };
     manager.handle_signal(&started, &make_encounter(start, 31.0));
     let started_at: Vec<_> = manager.active_timers().iter().map(|t| t.started_at).collect();
@@ -1501,14 +1501,14 @@ fn combat_start_cancels_nothing() {
     let mut manager = TimerManager::new();
     manager.load_timers(vec![timer]);
     let start = now();
-    let started = GameSignal::CombatStarted {
+    let started = Signal::CombatStarted {
         timestamp: start,
-        encounter_id: 1,
+        fight_id: 1,
     };
     manager.handle_signal(&started, &make_encounter(start, 0.5));
     assert!(manager.active_timers().iter().any(|t| !t.is_dropped()));
 }
 
-fn idle() -> CombatEncounter {
-    boss_fight(CombatEncounter::new(0))
+fn idle() -> Fight {
+    boss_fight(Fight::new(0))
 }

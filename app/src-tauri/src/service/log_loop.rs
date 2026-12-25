@@ -5,7 +5,7 @@ use super::pull_files::write_pull;
 use super::raid_frames::register_targets;
 use super::{LiveSession, MetricsTrigger, ServiceCommand, SessionEvent};
 use crate::audio::AudioSender;
-use baras_analysis::storage::FinishedPull;
+use baras_analysis::storage::FightRows;
 use baras_engine::log::{Follower, LogLine, Read};
 use baras_engine::{CombatEvent, Engine, Step};
 use std::sync::Arc;
@@ -149,7 +149,7 @@ impl LogLoop {
     }
 
     /// Waits, so a whole log never piles up in memory
-    async fn write(&self, ended: Vec<Arc<FinishedPull>>) {
+    async fn write(&self, ended: Vec<Arc<FightRows>>) {
         for pull in ended {
             write_pull(&self.session, pull).await;
         }
@@ -160,7 +160,7 @@ impl LogLoop {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Until the task is aborted or the file is replaced
-    pub async fn run(mut self, audio_tx: AudioSender, writer_tx: mpsc::UnboundedSender<Arc<FinishedPull>>) {
+    pub async fn run(mut self, audio_tx: AudioSender, writer_tx: mpsc::UnboundedSender<Arc<FightRows>>) {
         loop {
             let at = Instant::now();
             let (lines, read) = self.read(at);
@@ -221,7 +221,7 @@ impl LogLoop {
         all_read: bool,
         at: Instant,
         audio_tx: &AudioSender,
-        writer_tx: &mpsc::UnboundedSender<Arc<FinishedPull>>,
+        writer_tx: &mpsc::UnboundedSender<Arc<FightRows>>,
     ) {
         let signals = &mut self.signals;
         let mut out = Vec::new();

@@ -19,7 +19,7 @@ impl Default for Action {
 pub use baras_types::Position;
 
 #[derive(Debug, Clone, PartialEq, Default, Copy)]
-pub enum EntityType {
+pub enum EntityKind {
     Player,
     Npc,
     Companion,
@@ -33,7 +33,7 @@ pub struct Entity {
     pub name: IStr,
     pub class_id: i64,
     pub log_id: i64,
-    pub entity_type: EntityType,
+    pub entity_type: EntityKind,
     pub health: (i32, i32),
     pub position: Option<Position>,
 }
@@ -44,7 +44,7 @@ impl Default for Entity {
             name: empty_istr(),
             class_id: 0,
             log_id: 0,
-            entity_type: EntityType::default(),
+            entity_type: EntityKind::default(),
             health: (0, 0),
             position: None,
         }
@@ -94,14 +94,14 @@ impl Default for Effect {
 
 #[derive(Debug, Clone)]
 pub struct Details {
-    pub dmg_amount: i32,
+    pub damage: i32,
     pub is_crit: bool,
     pub is_reflect: bool,
-    pub dmg_effective: i32,
-    pub dmg_type: IStr,
-    pub dmg_type_id: i64,
+    pub damage_effective: i32,
+    pub damage_type: IStr,
+    pub damage_type_id: i64,
     pub defense_type_id: i64,
-    pub dmg_absorbed: i32,
+    pub damage_absorbed: i32,
     pub threat: f32,
     pub heal_amount: i32,
     pub heal_effective: i32,
@@ -115,7 +115,7 @@ pub struct Details {
 impl Details {
     /// The log writes no defense type for a hit a shield or barrier swallowed whole, so that one reads as `Absorbed`
     pub(crate) fn trigger_defense_type(&self) -> i64 {
-        if self.defense_type_id == 0 && self.dmg_effective == 0 && self.dmg_absorbed > 0 {
+        if self.defense_type_id == 0 && self.damage_effective == 0 && self.damage_absorbed > 0 {
             crate::game_data::defense_type::ABSORBED
         } else {
             self.defense_type_id
@@ -126,14 +126,14 @@ impl Details {
 impl Default for Details {
     fn default() -> Self {
         Self {
-            dmg_amount: 0,
+            damage: 0,
             is_crit: false,
             is_reflect: false,
-            dmg_effective: 0,
-            dmg_type: empty_istr(),
-            dmg_type_id: 0,
+            damage_effective: 0,
+            damage_type: empty_istr(),
+            damage_type_id: 0,
             defense_type_id: 0,
-            dmg_absorbed: 0,
+            damage_absorbed: 0,
             threat: 0.0,
             heal_amount: 0,
             heal_effective: 0,
@@ -151,9 +151,9 @@ mod tests {
 
     fn hit(effective: i32, absorbed: i32, defense: i64) -> Details {
         Details {
-            dmg_amount: effective + absorbed,
-            dmg_effective: effective,
-            dmg_absorbed: absorbed,
+            damage: effective + absorbed,
+            damage_effective: effective,
+            damage_absorbed: absorbed,
             defense_type_id: defense,
             ..Details::default()
         }

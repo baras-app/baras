@@ -71,7 +71,7 @@ pub(super) fn detailed_view(
                             rsx! {
                                 ChartsPanel {
                                     key: "{shown_encounter():?}",
-                                    encounter_idx: shown_encounter(),
+                                    fight_id: shown_encounter(),
                                     duration_secs: tl.duration_secs,
                                     time_range: tr,
                                     selected_source: selected_source,
@@ -98,7 +98,7 @@ pub(super) fn detailed_view(
                         }
                     }
                     RotationView {
-                        encounter_idx: shown_encounter(),
+                        fight_id: shown_encounter(),
                         time_range: time_range(),
                         selected_source: selected_source.read().clone(),
                         selected_anchor: selected_rotation_anchor,
@@ -121,7 +121,7 @@ pub(super) fn detailed_view(
                         }
                     }
                     EffectUptimeView {
-                        encounter_idx: shown_encounter(),
+                        fight_id: shown_encounter(),
                         time_range: time_range(),
                         duration_secs: timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                         selected_source: selected_source.read().clone(),
@@ -292,7 +292,7 @@ pub(super) fn detailed_view(
                 }
                 if defensives_shown {
                     DefensivesView {
-                        encounter_idx: shown_encounter(),
+                        fight_id: shown_encounter(),
                         time_range: time_range(),
                         duration_secs: timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
                         player: selected_source.read().clone(),

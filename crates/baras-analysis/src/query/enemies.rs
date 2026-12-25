@@ -18,12 +18,12 @@ pub(super) struct EnemyInstance {
     pub last: f32,
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// NPC classes the parse marked as bosses (see `storage::target_is_boss`)
     pub(super) async fn boss_class_ids(&self) -> Result<std::collections::HashSet<i64>, String> {
         let mut ids = std::collections::HashSet::new();
         for batch in &self
-            .sql("SELECT DISTINCT target_class_id FROM events WHERE target_is_boss")
+            .sql("SELECT DISTINCT target_npc_id FROM events WHERE target_is_boss")
             .await?
         {
             ids.extend(col_i64(batch, 0)?);
@@ -38,7 +38,7 @@ impl EncounterQuery<'_> {
             .sql(&format!(
                 "SELECT target_id, target_name, bool_or(target_is_boss),
                         CAST(MIN(combat_time_secs) AS REAL), CAST(MAX(combat_time_secs) AS REAL),
-                        CAST(COALESCE(SUM(dmg_amount), 0) AS DOUBLE)
+                        CAST(COALESCE(SUM(damage), 0) AS DOUBLE)
                  FROM events
                  WHERE {FROM_GROUP} AND combat_time_secs >= 0
                    AND effect_id NOT IN ({}, {}) AND effect_type_id != {REMOVE_EFFECT}

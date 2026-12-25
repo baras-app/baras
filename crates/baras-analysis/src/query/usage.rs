@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use super::*;
 use baras_engine::game_data::{effect_id, is_defensive_ability};
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn query_ability_usage(
         &self,
         source_name: &str,

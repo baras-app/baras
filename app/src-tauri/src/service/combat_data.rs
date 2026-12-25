@@ -3,11 +3,11 @@ use std::sync::Arc;
 
 use super::player_icons::{PlayerIcons, icons_by_id};
 use crate::state::SharedState;
-use baras_engine::encounter::PvpScore;
-use baras_engine::encounter::metrics::{IncomingDamageRow, PlayerMetrics};
-use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_engine::fight::PvpScore;
+use baras_engine::fight::metrics::{IncomingDamageRow, PlayerMetrics};
+use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
 use baras_engine::game_data::{Difficulty, PvpAreaKind, is_pvp_area, pvp_area_kind};
-use baras_engine::log::EntityType;
+use baras_engine::log::EntityKind;
 use baras_engine::{Engine, FightView, GameTime, PvpView};
 use baras_overlay::{
     ChallengeData, ChallengeEntry, Color, EnemyFrame, PersonalStats, PlayerContribution, PvpScorecardData,
@@ -66,7 +66,7 @@ fn live_data(
     let metrics: Vec<PlayerMetrics> = fight
         .metrics()
         .into_iter()
-        .filter(|m| m.entity_type != EntityType::Npc)
+        .filter(|m| m.entity_type != EntityKind::Npc)
         .map(|m| m.numbers)
         .collect();
     let pvp = fight.pvp();
@@ -85,7 +85,7 @@ fn live_data(
         metrics,
         player_entity_id,
         encounter_time_secs: (duration_ms / 1000) as u64,
-        encounter_count: fight.encounter_id() as usize + 1,
+        encounter_count: fight.fight_id() as usize + 1,
         class_discipline,
         encounter_name: Some(fight.name()),
         // The localized name is the fallback for unknown ids (blank in open world)

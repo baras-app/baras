@@ -2,8 +2,8 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::Engine;
 use crate::dsl::{BossEncounterDefinition, LoadedBoss};
-use crate::encounter::roster::PlayerInfo;
-use crate::encounter::{AbsorbShield, PlayerGear};
+use crate::fight::roster::PlayerInfo;
+use crate::fight::{AbsorbShield, PlayerGear};
 use crate::game_data::{Difficulty, Discipline};
 use crate::game_time::GameTime;
 use crate::intern::resolve;
@@ -145,7 +145,7 @@ impl Engine {
         self.cache.boss_definitions()
     }
 
-    /// By its id, as in `GameSignal::BossEncounterDetected`
+    /// By its id, as in `Signal::BossEncounterDetected`
     pub fn boss_definition(&self, id: &str) -> Option<&BossEncounterDefinition> {
         self.cache
             .encounters()
@@ -199,7 +199,7 @@ impl Engine {
     }
 
     /// Of the fight going on, else of the next one
-    pub fn encounter_id(&self) -> u64 {
-        self.cache.current_encounter().id
+    pub fn fight_id(&self) -> u64 {
+        self.cache.current_fight().id
     }
 }

@@ -33,7 +33,7 @@ fn without_definitions_it_still_finds_fights_and_finish_closes_one_in_its_grace_
 
     let closed = engine.finish().closed.expect("the fight ends with the log");
     assert_eq!(closed.opening, Opening::NextLine);
-    let fight = engine.finished_fight(closed.encounter_id).expect("its summary");
+    let fight = engine.finished_fight(closed.fight_id).expect("its summary");
     assert_eq!(fight.duration_ms, 10_000);
     assert!(engine.fight().is_none());
     assert!(engine.finish().closed.is_none(), "only once");
@@ -166,7 +166,7 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
             }
             engine.push(line.clone());
         }
-        let mechanics = &engine.cache().current_encounter().mechanics;
+        let mechanics = &engine.cache().current_fight().mechanics;
         (mechanics.phases_seen.clone(), mechanics.get_counter("ended"))
     };
     let seen: Vec<(String, f32)> = [("p1", 1.0), ("p2", 3.5), ("p3", 6.25)]
@@ -216,7 +216,7 @@ duration_secs = 2.5
     for line in lines {
         engine.push(line);
     }
-    let encounter = engine.cache().current_encounter();
+    let encounter = engine.cache().current_fight();
     assert_eq!(
         encounter.mechanics.boss_shields.values().collect::<Vec<_>>(),
         [&(500, 500)]

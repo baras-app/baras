@@ -9,7 +9,7 @@ use arrow::error::ArrowError;
 use arrow::record_batch::RecordBatch;
 
 use super::shield_column::ShieldColumn;
-use baras_engine::log::EntityType;
+use baras_engine::log::EntityKind;
 use baras_engine::{CombatEvent, EventContext, resolve};
 
 static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
@@ -20,7 +20,7 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
         // ─── Source Entity ───────────────────────────────────────────────
         Field::new("source_id", DataType::Int64, false),
         Field::new("source_name", DataType::Utf8, false),
-        Field::new("source_class_id", DataType::Int64, false),
+        Field::new("source_npc_id", DataType::Int64, false),
         Field::new("source_entity_type", DataType::Utf8, false),
         Field::new("source_hp", DataType::Int32, false),
         Field::new("source_max_hp", DataType::Int32, false),
@@ -31,7 +31,7 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
         // ─── Target Entity ───────────────────────────────────────────────
         Field::new("target_id", DataType::Int64, false),
         Field::new("target_name", DataType::Utf8, false),
-        Field::new("target_class_id", DataType::Int64, false),
+        Field::new("target_npc_id", DataType::Int64, false),
         Field::new("target_entity_type", DataType::Utf8, false),
         Field::new("target_is_boss", DataType::Boolean, false),
         Field::new("target_hp", DataType::Int32, false),
@@ -49,11 +49,11 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
         Field::new("effect_type_id", DataType::Int64, false),
         Field::new("effect_type_name", DataType::Utf8, false),
         // ─── Damage Details ──────────────────────────────────────────────
-        Field::new("dmg_amount", DataType::Int32, false),
-        Field::new("dmg_effective", DataType::Int32, false),
-        Field::new("dmg_absorbed", DataType::Int32, false),
-        Field::new("dmg_type_id", DataType::Int64, false),
-        Field::new("dmg_type", DataType::Utf8, false),
+        Field::new("damage", DataType::Int32, false),
+        Field::new("damage_effective", DataType::Int32, false),
+        Field::new("damage_absorbed", DataType::Int32, false),
+        Field::new("damage_type_id", DataType::Int64, false),
+        Field::new("damage_type", DataType::Utf8, false),
         Field::new("is_crit", DataType::Boolean, false),
         Field::new("is_reflect", DataType::Boolean, false),
         Field::new("defense_type_id", DataType::Int64, false),
@@ -65,7 +65,7 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
         Field::new("charges", DataType::Int32, false),
         Field::new("resource_amount", DataType::Float32, false),
         // ─── Denormalized Encounter Metadata ─────────────────────────────
-        Field::new("encounter_idx", DataType::UInt32, false),
+        Field::new("fight_id", DataType::UInt32, false),
         Field::new("combat_time_secs", DataType::Float32, true),
         Field::new("phase_id", DataType::Utf8, true),
         Field::new("phase_name", DataType::Utf8, true),
@@ -77,7 +77,7 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
     ]))
 });
 
-/// Of a pull's file and of the rows of a fight still going
+/// Of a fight's file and of the rows of a fight still going
 pub(super) fn encounter_schema() -> SchemaRef {
     Arc::clone(&SCHEMA)
 }
@@ -88,7 +88,7 @@ pub(super) struct Columns {
     line_number: UInt64Builder,
     source_id: Int64Builder,
     source_name: StringBuilder,
-    source_class_id: Int64Builder,
+    source_npc_id: Int64Builder,
     source_entity_type: StringBuilder,
     source_hp: Int32Builder,
     source_max_hp: Int32Builder,
@@ -98,7 +98,7 @@ pub(super) struct Columns {
     source_facing: Float32Builder,
     target_id: Int64Builder,
     target_name: StringBuilder,
-    target_class_id: Int64Builder,
+    target_npc_id: Int64Builder,
     target_entity_type: StringBuilder,
     target_is_boss: BooleanBuilder,
     target_hp: Int32Builder,
@@ -113,11 +113,11 @@ pub(super) struct Columns {
     effect_name: StringBuilder,
     effect_type_id: Int64Builder,
     effect_type_name: StringBuilder,
-    dmg_amount: Int32Builder,
-    dmg_effective: Int32Builder,
-    dmg_absorbed: Int32Builder,
-    dmg_type_id: Int64Builder,
-    dmg_type: StringBuilder,
+    damage: Int32Builder,
+    damage_effective: Int32Builder,
+    damage_absorbed: Int32Builder,
+    damage_type_id: Int64Builder,
+    damage_type: StringBuilder,
     is_crit: BooleanBuilder,
     is_reflect: BooleanBuilder,
     defense_type_id: Int64Builder,
@@ -126,7 +126,7 @@ pub(super) struct Columns {
     threat: Float32Builder,
     charges: Int32Builder,
     resource_amount: Float32Builder,
-    encounter_idx: UInt32Builder,
+    fight_id: UInt32Builder,
     combat_time_secs: Float32Builder,
     phase_id: StringBuilder,
     phase_name: StringBuilder,
@@ -145,7 +145,7 @@ macro_rules! batch {
             Arc::new(columns.line_number.$finish()),
             Arc::new(columns.source_id.$finish()),
             Arc::new(columns.source_name.$finish()),
-            Arc::new(columns.source_class_id.$finish()),
+            Arc::new(columns.source_npc_id.$finish()),
             Arc::new(columns.source_entity_type.$finish()),
             Arc::new(columns.source_hp.$finish()),
             Arc::new(columns.source_max_hp.$finish()),
@@ -155,7 +155,7 @@ macro_rules! batch {
             Arc::new(columns.source_facing.$finish()),
             Arc::new(columns.target_id.$finish()),
             Arc::new(columns.target_name.$finish()),
-            Arc::new(columns.target_class_id.$finish()),
+            Arc::new(columns.target_npc_id.$finish()),
             Arc::new(columns.target_entity_type.$finish()),
             Arc::new(columns.target_is_boss.$finish()),
             Arc::new(columns.target_hp.$finish()),
@@ -170,11 +170,11 @@ macro_rules! batch {
             Arc::new(columns.effect_name.$finish()),
             Arc::new(columns.effect_type_id.$finish()),
             Arc::new(columns.effect_type_name.$finish()),
-            Arc::new(columns.dmg_amount.$finish()),
-            Arc::new(columns.dmg_effective.$finish()),
-            Arc::new(columns.dmg_absorbed.$finish()),
-            Arc::new(columns.dmg_type_id.$finish()),
-            Arc::new(columns.dmg_type.$finish()),
+            Arc::new(columns.damage.$finish()),
+            Arc::new(columns.damage_effective.$finish()),
+            Arc::new(columns.damage_absorbed.$finish()),
+            Arc::new(columns.damage_type_id.$finish()),
+            Arc::new(columns.damage_type.$finish()),
             Arc::new(columns.is_crit.$finish()),
             Arc::new(columns.is_reflect.$finish()),
             Arc::new(columns.defense_type_id.$finish()),
@@ -183,7 +183,7 @@ macro_rules! batch {
             Arc::new(columns.threat.$finish()),
             Arc::new(columns.charges.$finish()),
             Arc::new(columns.resource_amount.$finish()),
-            Arc::new(columns.encounter_idx.$finish()),
+            Arc::new(columns.fight_id.$finish()),
             Arc::new(columns.combat_time_secs.$finish()),
             Arc::new(columns.phase_id.$finish()),
             Arc::new(columns.phase_name.$finish()),
@@ -203,7 +203,7 @@ impl Columns {
             line_number: UInt64Builder::with_capacity(capacity),
             source_id: Int64Builder::with_capacity(capacity),
             source_name: StringBuilder::with_capacity(capacity, capacity * 16),
-            source_class_id: Int64Builder::with_capacity(capacity),
+            source_npc_id: Int64Builder::with_capacity(capacity),
             source_entity_type: StringBuilder::with_capacity(capacity, capacity * 8),
             source_hp: Int32Builder::with_capacity(capacity),
             source_max_hp: Int32Builder::with_capacity(capacity),
@@ -213,7 +213,7 @@ impl Columns {
             source_facing: Float32Builder::with_capacity(capacity),
             target_id: Int64Builder::with_capacity(capacity),
             target_name: StringBuilder::with_capacity(capacity, capacity * 16),
-            target_class_id: Int64Builder::with_capacity(capacity),
+            target_npc_id: Int64Builder::with_capacity(capacity),
             target_entity_type: StringBuilder::with_capacity(capacity, capacity * 8),
             target_is_boss: BooleanBuilder::with_capacity(capacity),
             target_hp: Int32Builder::with_capacity(capacity),
@@ -228,11 +228,11 @@ impl Columns {
             effect_name: StringBuilder::with_capacity(capacity, capacity * 24),
             effect_type_id: Int64Builder::with_capacity(capacity),
             effect_type_name: StringBuilder::with_capacity(capacity, capacity * 16),
-            dmg_amount: Int32Builder::with_capacity(capacity),
-            dmg_effective: Int32Builder::with_capacity(capacity),
-            dmg_absorbed: Int32Builder::with_capacity(capacity),
-            dmg_type_id: Int64Builder::with_capacity(capacity),
-            dmg_type: StringBuilder::with_capacity(capacity, capacity * 12),
+            damage: Int32Builder::with_capacity(capacity),
+            damage_effective: Int32Builder::with_capacity(capacity),
+            damage_absorbed: Int32Builder::with_capacity(capacity),
+            damage_type_id: Int64Builder::with_capacity(capacity),
+            damage_type: StringBuilder::with_capacity(capacity, capacity * 12),
             is_crit: BooleanBuilder::with_capacity(capacity),
             is_reflect: BooleanBuilder::with_capacity(capacity),
             defense_type_id: Int64Builder::with_capacity(capacity),
@@ -241,7 +241,7 @@ impl Columns {
             threat: Float32Builder::with_capacity(capacity),
             charges: Int32Builder::with_capacity(capacity),
             resource_amount: Float32Builder::with_capacity(capacity),
-            encounter_idx: UInt32Builder::with_capacity(capacity),
+            fight_id: UInt32Builder::with_capacity(capacity),
             combat_time_secs: Float32Builder::with_capacity(capacity),
             phase_id: StringBuilder::with_capacity(capacity, capacity * 8),
             phase_name: StringBuilder::with_capacity(capacity, capacity * 16),
@@ -257,14 +257,14 @@ impl Columns {
     }
 
     #[inline]
-    pub fn append(&mut self, event: &CombatEvent, encounter_idx: u32, context: &EventContext<'_>) {
+    pub fn append(&mut self, event: &CombatEvent, fight_id: u32, context: &EventContext<'_>) {
         self.timestamp
             .append_value(event.timestamp.and_utc().timestamp_millis());
         self.line_number.append_value(event.line_number);
 
         self.source_id.append_value(event.source_entity.log_id);
         self.source_name.append_value(resolve(event.source_entity.name));
-        self.source_class_id.append_value(event.source_entity.class_id);
+        self.source_npc_id.append_value(event.source_entity.class_id);
         self.source_entity_type
             .append_value(entity_type_str(&event.source_entity.entity_type));
         self.source_hp.append_value(event.source_entity.health.0);
@@ -277,7 +277,7 @@ impl Columns {
 
         self.target_id.append_value(event.target_entity.log_id);
         self.target_name.append_value(resolve(event.target_entity.name));
-        self.target_class_id.append_value(event.target_entity.class_id);
+        self.target_npc_id.append_value(event.target_entity.class_id);
         self.target_entity_type
             .append_value(entity_type_str(&event.target_entity.entity_type));
         self.target_is_boss.append_value(context.target_is_boss);
@@ -297,11 +297,11 @@ impl Columns {
         self.effect_type_id.append_value(event.effect.type_id);
         self.effect_type_name.append_value(resolve(event.effect.type_name));
 
-        self.dmg_amount.append_value(event.details.dmg_amount);
-        self.dmg_effective.append_value(event.details.dmg_effective);
-        self.dmg_absorbed.append_value(event.details.dmg_absorbed);
-        self.dmg_type_id.append_value(event.details.dmg_type_id);
-        self.dmg_type.append_value(resolve(event.details.dmg_type));
+        self.damage.append_value(event.details.damage);
+        self.damage_effective.append_value(event.details.damage_effective);
+        self.damage_absorbed.append_value(event.details.damage_absorbed);
+        self.damage_type_id.append_value(event.details.damage_type_id);
+        self.damage_type.append_value(resolve(event.details.damage_type));
         self.is_crit.append_value(event.details.is_crit);
         self.is_reflect.append_value(event.details.is_reflect);
         self.defense_type_id.append_value(event.details.defense_type_id);
@@ -313,7 +313,7 @@ impl Columns {
         self.charges.append_value(event.details.charges);
         self.resource_amount.append_value(event.details.resource_amount);
 
-        self.encounter_idx.append_value(encounter_idx);
+        self.fight_id.append_value(fight_id);
         self.combat_time_secs.append_option(context.combat_time_secs);
         self.phase_id.append_option(context.phase_id);
         self.phase_name.append_option(context.phase_name);
@@ -332,12 +332,12 @@ impl Columns {
     }
 }
 
-const fn entity_type_str(entity_type: &EntityType) -> &'static str {
+const fn entity_type_str(entity_type: &EntityKind) -> &'static str {
     match entity_type {
-        EntityType::Player => "Player",
-        EntityType::Npc => "Npc",
-        EntityType::Companion => "Companion",
-        EntityType::Empty => "",
-        EntityType::SelfReference => "Self",
+        EntityKind::Player => "Player",
+        EntityKind::Npc => "Npc",
+        EntityKind::Companion => "Companion",
+        EntityKind::Empty => "",
+        EntityKind::SelfReference => "Self",
     }
 }

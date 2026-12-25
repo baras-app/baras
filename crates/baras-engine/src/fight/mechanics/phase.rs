@@ -1,0 +1,252 @@
+use std::sync::Arc;
+
+use chrono::NaiveDateTime;
+
+use crate::dsl::{AreaBosses, PhaseDefinitionExt, Trigger, TriggerExt};
+use crate::fight::Fight;
+use crate::session::Session;
+
+use super::evaluate_conditions;
+
+use crate::fight::matching::trigger_eval::{self, FilterContext};
+use crate::signal::Signal;
+
+#[derive(Clone, Copy)]
+enum PhaseGate {
+    /// The mask from `refresh_eval_caches`, built after Phase 1 of each event
+    Precomputed,
+    /// `is_active_for` on the spot: the HP check runs in Phase 1, before the mask is rebuilt for a boss detected on
+    /// the same event
+    Live,
+}
+
+/// Found under an immutable borrow and applied after
+struct Transition {
+    definitions: Arc<AreaBosses>,
+    def_idx: usize,
+    phase_idx: usize,
+    old_phase: Option<String>,
+}
+
+/// First in definition order. Skips the current phase, phases off for this difficulty, an unmet `preceded_by`, and
+/// unmet conditions.
+fn find_transition(
+    cache: &Session,
+    gate: PhaseGate,
+    fires: impl Fn(&Trigger, &FilterContext) -> bool,
+) -> Option<Transition> {
+    let enc = cache.current_fight();
+    let def_idx = enc.active_boss_idx()?;
+    let definitions = enc.boss_definitions_arc();
+    let def = definitions.get(def_idx)?;
+    if def.phases.is_empty() {
+        return None;
+    }
+    let filter_ctx = FilterContext::of(enc, cache.local_player_id());
+    let mechanics = &enc.mechanics;
+    let last_phase = mechanics.current_phase.as_ref().or(mechanics.previous_phase.as_ref());
+
+    let phase_idx = def.phases.iter().enumerate().position(|(idx, phase)| {
+        let active = match gate {
+            PhaseGate::Precomputed => mechanics.phase_eval_active(idx),
+            PhaseGate::Live => phase.is_active_for(enc.ident.difficulty),
+        };
+        active
+            && mechanics.current_phase.as_ref() != Some(&phase.id)
+            && phase
+                .preceded_by
+                .as_ref()
+                .is_none_or(|required| last_phase == Some(required))
+            && evaluate_conditions(enc, &phase.conditions, &mechanics.timer_remaining)
+            && fires(&phase.start_trigger, &filter_ctx)
+    })?;
+
+    Some(Transition {
+        old_phase: mechanics.current_phase.clone(),
+        definitions: Arc::clone(&definitions),
+        def_idx,
+        phase_idx,
+    })
+}
+
+/// A `PhaseEndTriggered` for the phase being left is skipped when `current_signals` already holds one.
+fn apply_transition(
+    cache: &mut Session,
+    transition: Option<Transition>,
+    timestamp: NaiveDateTime,
+    current_signals: &[Signal],
+) -> Vec<Signal> {
+    let Some(Transition {
+        definitions,
+        def_idx,
+        phase_idx,
+        old_phase,
+    }) = transition
+    else {
+        return Vec::new();
+    };
+    let def = &definitions[def_idx];
+    let phase = &def.phases[phase_idx];
+
+    let enc = cache.current_fight_mut();
+    set_phase(enc, &phase.id, timestamp);
+    enc.mechanics
+        .reset_counters_to_initial(&phase.resets_counters, &def.counters);
+    enc.challenges.set_phase(&phase.id, timestamp);
+
+    let mut signals = Vec::new();
+    if let Some(ref ended) = old_phase
+        && !has_phase_end(current_signals, ended)
+    {
+        signals.push(Signal::PhaseEndTriggered {
+            phase_id: ended.clone(),
+            timestamp,
+        });
+    }
+    signals.push(Signal::PhaseChanged {
+        boss_id: def.id.clone(),
+        old_phase,
+        new_phase: phase.id.clone(),
+        timestamp,
+    });
+    signals
+}
+
+fn has_phase_end(signals: &[Signal], ended: &str) -> bool {
+    signals
+        .iter()
+        .any(|s| matches!(s, Signal::PhaseEndTriggered { phase_id, .. } if phase_id == ended))
+}
+
+fn current_end_trigger(enc: &Fight) -> Option<(&String, &Trigger)> {
+    let phase_id = enc.mechanics.current_phase.as_ref()?;
+    let phase = enc
+        .active_boss_definition()?
+        .phases
+        .iter()
+        .find(|p| &p.id == phase_id)?;
+    Some((phase_id, phase.end_trigger.as_ref()?))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Phase Transition Checks
+// ═══════════════════════════════════════════════════════════════════════════
+
+pub fn check_hp_phase_transitions(
+    cache: &mut Session,
+    old_hp: f32,
+    new_hp: f32,
+    npc_id: i64,
+    entity_name: &str,
+    timestamp: NaiveDateTime,
+) -> Vec<Signal> {
+    let found = find_transition(cache, PhaseGate::Live, |trigger, ctx| {
+        trigger.matches_boss_hp_below(ctx.entities, npc_id, entity_name, old_hp, new_hp)
+            || trigger.matches_boss_hp_above(ctx.entities, npc_id, entity_name, old_hp, new_hp)
+    });
+    apply_transition(cache, found, timestamp, &[])
+}
+
+pub fn check_entity_phase_transitions(
+    cache: &mut Session,
+    current_signals: &[Signal],
+    timestamp: NaiveDateTime,
+) -> Vec<Signal> {
+    let found = find_transition(cache, PhaseGate::Precomputed, |trigger, ctx| {
+        trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
+    });
+    apply_transition(cache, found, timestamp, current_signals)
+}
+
+pub fn check_time_phase_transitions(cache: &mut Session, timestamp: NaiveDateTime) -> Vec<Signal> {
+    // Combat time only advances in combat, without a boss gate: TimeElapsed timers work from combat start
+    let (old_time, new_time) = {
+        let enc = cache.current_fight_mut();
+        if !matches!(enc.lifecycle.state, crate::fight::FightState::InCombat) {
+            return Vec::new();
+        }
+        enc.lifecycle.update_combat_time(timestamp)
+    };
+
+    if new_time <= old_time {
+        return Vec::new();
+    }
+
+    // Phase transitions do require an active boss
+    let found = find_transition(cache, PhaseGate::Precomputed, |trigger, _| {
+        trigger.matches_time_elapsed(old_time, new_time)
+    });
+    apply_transition(cache, found, timestamp, &[])
+}
+
+/// Start triggers first, then the end trigger of the phase now current
+pub fn check_timer_phase_transitions(
+    cache: &mut Session,
+    timer_signals: &[Signal],
+    timestamp: NaiveDateTime,
+) -> Vec<Signal> {
+    let found = find_transition(cache, PhaseGate::Live, |trigger, ctx| {
+        trigger_eval::check_signal_trigger(trigger, timer_signals, ctx)
+    });
+    let mut signals = apply_transition(cache, found, timestamp, &[]);
+
+    let enc = cache.current_fight();
+    if let Some((phase_id, end_trigger)) = current_end_trigger(enc) {
+        let filter_ctx = FilterContext::of(enc, cache.local_player_id());
+        if trigger_eval::check_signal_trigger(end_trigger, timer_signals, &filter_ctx) {
+            signals.push(Signal::PhaseEndTriggered {
+                phase_id: phase_id.clone(),
+                timestamp,
+            });
+        }
+    }
+    signals
+}
+
+/// Skips emission when `current_signals` already holds one (called before and inside the fixed-point loop).
+pub fn check_phase_end_triggers(cache: &Session, current_signals: &[Signal], timestamp: NaiveDateTime) -> Vec<Signal> {
+    let enc = cache.current_fight();
+    let Some((phase_id, end_trigger)) = current_end_trigger(enc) else {
+        return Vec::new();
+    };
+    if has_phase_end(current_signals, phase_id) {
+        return Vec::new();
+    }
+
+    let filter_ctx = FilterContext::of(enc, cache.local_player_id());
+    if trigger_eval::check_signal_trigger(end_trigger, current_signals, &filter_ctx) {
+        return vec![Signal::PhaseEndTriggered {
+            phase_id: phase_id.clone(),
+            timestamp,
+        }];
+    }
+    Vec::new()
+}
+
+pub fn set_phase(enc: &mut Fight, phase_id: &str, timestamp: NaiveDateTime) {
+    enc.mechanics.previous_phase = enc.mechanics.current_phase.take();
+    enc.mechanics.current_phase = Some(phase_id.to_string());
+    enc.mechanics.phase_started_at = Some(timestamp);
+    let secs = enc.lifecycle.combat_secs_at(timestamp);
+    enc.mechanics.phases_seen.push((phase_id.to_string(), secs));
+}
+
+/// Once per event after Phase 1 handlers (which may add NPCs or set the boss), before phase/counter evaluation.
+/// Rebuilds only when inputs change.
+pub fn refresh_eval_caches(enc: &mut Fight) {
+    enc.roster.refresh_boss_ids();
+
+    let sig = (enc.ident.active_boss_idx, enc.ident.difficulty);
+    if sig != enc.mechanics.phase_eval_mask_sig {
+        let mask: Vec<bool> = match enc.ident.active_boss_idx {
+            Some(idx) => enc.ident.boss_definitions[idx]
+                .phases
+                .iter()
+                .map(|phase| phase.is_active_for(enc.ident.difficulty))
+                .collect(),
+            None => Vec::new(),
+        };
+        enc.mechanics.phase_eval_mask = mask;
+        enc.mechanics.phase_eval_mask_sig = sig;
+    }
+}

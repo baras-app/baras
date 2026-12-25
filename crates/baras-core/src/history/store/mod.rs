@@ -10,6 +10,7 @@ mod challenge_tests;
 mod disk_tests;
 mod legacy;
 mod record;
+mod stored_kind;
 mod trash;
 
 use std::path::{Path, PathBuf};
@@ -24,8 +25,8 @@ use super::{history_dir, is_recordable};
 use crate::log_folder::parse_log_filename;
 use crate::worker::WorkerPlayerDiscipline;
 use baras_engine::Engine;
-use baras_engine::encounter::summary::FinishedFight;
 use baras_engine::facts::close_open_visit;
+use baras_engine::fight::summary::FinishedFight;
 use legacy::LegacyLogHistory;
 use trash::trash_records;
 

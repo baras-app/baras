@@ -22,8 +22,8 @@ use baras_types::history::{
 
 use super::history_dir;
 use super::store::{LogHistory, history_file_name};
-use baras_engine::encounter::PhaseType;
 use baras_engine::facts::Rename;
+use baras_engine::fight::FightKind;
 use dummy::dummy_rows;
 use pvp::pvp_rows;
 use rows::row_from;
@@ -111,7 +111,7 @@ impl PullIndex {
                     let rows: Vec<PullRow> = history
                         .pulls
                         .iter()
-                        .filter(|p| p.kind != PhaseType::PvP)
+                        .filter(|p| p.kind != FightKind::Pvp)
                         .map(|p| row_from(&history, p))
                         .collect();
                     let pvp = pvp_rows(&history);

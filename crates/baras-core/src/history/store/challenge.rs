@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::{BestOccurrence, PullChallenge, challenge_is_neutral};
 
-use baras_engine::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
-use baras_engine::encounter::summary::ChallengeSummary;
+use baras_engine::fight::challenges::occurrence_summary::ChallengeOccurrenceSummary;
+use baras_engine::fight::summary::ChallengeSummary;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeLine {

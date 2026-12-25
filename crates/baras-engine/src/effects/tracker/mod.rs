@@ -5,11 +5,11 @@ use chrono::NaiveDateTime;
 
 use crate::cue::{Cue, CueQueue, CueSource, FiredAlert};
 use crate::dsl::seconds;
-use crate::encounter::{CombatEncounter, PvpFaction};
+use crate::fight::{Fight, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
 use crate::intern::IStr;
-use crate::log::EntityType;
-use crate::signal::{GameSignal, Party};
+use crate::log::EntityKind;
+use crate::signal::{Party, Signal};
 
 use super::alacrity::AlacrityBuffTracker;
 use super::alerts;

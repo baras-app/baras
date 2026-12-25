@@ -49,8 +49,8 @@ impl CombatLogSortColumn {
             CombatLogSortColumn::Type => "effect_type_id",
             CombatLogSortColumn::Ability => "ability_name",
             CombatLogSortColumn::Effect => "effect_name",
-            CombatLogSortColumn::Value => "COALESCE(dmg_effective, 0) + COALESCE(heal_effective, 0)",
-            CombatLogSortColumn::Absorbed => "COALESCE(dmg_absorbed, 0)",
+            CombatLogSortColumn::Value => "COALESCE(damage_effective, 0) + COALESCE(heal_effective, 0)",
+            CombatLogSortColumn::Absorbed => "COALESCE(damage_absorbed, 0)",
             CombatLogSortColumn::Overheal => "GREATEST(COALESCE(heal_amount, 0) - COALESCE(heal_effective, 0), 0)",
             CombatLogSortColumn::Threat => "COALESCE(threat, 0.0)",
         }

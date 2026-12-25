@@ -1,6 +1,6 @@
 use super::*;
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// Outgoing values where the entity is the source (DPS without self-damage), incoming where it is the target.
     pub async fn entity_time_series(
         &self,
@@ -34,10 +34,10 @@ impl EncounterQuery<'_> {
                  FROM time_series
                  LEFT JOIN entity_ts ON time_series.bucket_start_ms = entity_ts.bucket_start_ms
                  ORDER BY time_series.bucket_start_ms",
-                dps = sum(&format!("{src} AND source_id != target_id"), "dmg_amount"),
+                dps = sum(&format!("{src} AND source_id != target_id"), "damage"),
                 hps = sum(&src, "heal_amount"),
                 ehps = sum(&src, "heal_effective"),
-                dtps = sum(&tgt, "dmg_amount"),
+                dtps = sum(&tgt, "damage"),
                 eht = sum(&tgt, "heal_effective"),
             ))
             .await?;
@@ -178,7 +178,7 @@ ORDER BY time_series.bucket_start_ms
     }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn group_over_time(
         &self,
         bucket_ms: i64,
@@ -191,15 +191,15 @@ impl EncounterQuery<'_> {
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
         let (side, value_col, extra) = match metric {
-            GroupMetric::Damage => ("source", "dmg_amount", "AND source_id != target_id".to_string()),
+            GroupMetric::Damage => ("source", "damage", "AND source_id != target_id".to_string()),
             GroupMetric::BossDamage => (
                 "source",
-                "dmg_amount",
+                "damage",
                 "AND source_id != target_id AND target_is_boss".to_string(),
             ),
             GroupMetric::Healing => ("source", "heal_effective", String::new()),
             GroupMetric::HealingTaken => ("target", "heal_effective", String::new()),
-            GroupMetric::DamageTaken => ("target", "dmg_amount", String::new()),
+            GroupMetric::DamageTaken => ("target", "damage", String::new()),
             GroupMetric::Threat => ("source", "threat", String::new()), // see floored_threat
         };
 

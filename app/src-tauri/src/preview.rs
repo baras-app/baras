@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use baras_engine::CueState;
 use baras_engine::dsl::Placeholders;
-use baras_engine::encounter::OverlayHealthEntry;
+use baras_engine::fight::NpcHealth;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{
     AlertEntry, AlertsData, BossEffectIcon, BossHealthData, CooldownEntry, DotEntry, DotTarget, EffectEntry,
@@ -184,7 +184,7 @@ impl ActivePreview {
                 let entity_id = match d.entries.first() {
                     Some(entry) => entry.entity_id,
                     None => {
-                        d.entries.push(OverlayHealthEntry {
+                        d.entries.push(NpcHealth {
                             entity_id: PREVIEW_ENTITY_ID,
                             name: "Preview Boss".to_string(),
                             target_name: None,

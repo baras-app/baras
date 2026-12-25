@@ -17,8 +17,8 @@ mod time;
 
 use std::path::PathBuf;
 
-use baras_engine::encounter::PhaseType;
-use baras_engine::encounter::summary::FinishedFight;
+use baras_engine::fight::FightKind;
+use baras_engine::fight::summary::FinishedFight;
 
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport};
 pub use meta::LibraryMeta;
@@ -42,7 +42,7 @@ pub fn history_dir() -> std::io::Result<PathBuf> {
 
 pub(crate) fn is_recordable(fight: &FinishedFight) -> bool {
     match fight.kind {
-        PhaseType::DummyParse | PhaseType::PvP => true,
+        FightKind::Dummy | FightKind::Pvp => true,
         _ => fight.boss_name.is_some(),
     }
 }

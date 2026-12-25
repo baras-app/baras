@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use baras_engine::Engine;
 use baras_engine::dsl::LoadedBoss;
-use baras_engine::encounter::PhaseType;
-use baras_engine::encounter::summary::{ChallengeSummary, FinishedFight};
+use baras_engine::fight::FightKind;
+use baras_engine::fight::summary::{ChallengeSummary, FinishedFight};
 use baras_engine::game_data::{Difficulty, Tier, is_live_patch};
 
 use super::RatingsCache;
@@ -95,7 +95,7 @@ impl RatingsCache {
         let difficulty = fight.difficulty_id.and_then(Difficulty::from_difficulty_id);
         let slug = boss.and_then(|b| b.slug.as_deref());
         let boss_path = slug.zip(difficulty).map(|(slug, d)| boss_table(slug, d));
-        let is_dummy = fight.kind == PhaseType::DummyParse && fight.dummy_hp.is_some();
+        let is_dummy = fight.kind == FightKind::Dummy && fight.dummy_hp.is_some();
         // Parsely rates a challenge on the boss's top tier only
         let top_tier = boss.filter(|b| difficulty.is_some_and(|d| d.is_top_tier_of(&b.difficulties)));
         FightTables {

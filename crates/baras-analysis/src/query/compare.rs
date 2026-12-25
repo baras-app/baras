@@ -27,7 +27,7 @@ fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
     }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, String> {
         let mut out: Vec<CastMark> = self
             .player_presses(name, &window.sql_filter(), false)
@@ -51,7 +51,7 @@ impl EncounterQuery<'_> {
     /// every few seconds are left out as noise.
     pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), String> {
         let sql = format!(
-            "SELECT combat_time_secs, source_name, source_entity_type, source_class_id, \
+            "SELECT combat_time_secs, source_name, source_entity_type, source_npc_id, \
                     ability_id, ability_name \
              FROM events WHERE effect_id = {} AND {} \
              ORDER BY combat_time_secs ASC, line_number ASC",

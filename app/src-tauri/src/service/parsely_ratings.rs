@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
-use baras_engine::encounter::metrics::PlayerMetrics;
+use baras_engine::fight::metrics::PlayerMetrics;
 use baras_types::{
     Discipline, DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, Role, TtkRating,
 };
@@ -374,7 +374,7 @@ impl ServiceHandle {
                 .filter(|s| s.success && !s.partial)
                 .filter_map(|s| {
                     Some((
-                        s.encounter_id,
+                        s.fight_id,
                         self.shared.parsely_ratings.tables_of(&session, s).boss?,
                         s.duration_seconds,
                     ))
@@ -391,12 +391,12 @@ impl ServiceHandle {
         ratings
     }
 
-    pub async fn parsely_ttk_rating(&self, encounter_idx: u32) -> Option<TtkRating> {
+    pub async fn parsely_ttk_rating(&self, fight_id: u32) -> Option<TtkRating> {
         let (path, duration) = self
             .shared
             .read_session(|session| {
                 let summary = session
-                    .finished_fight(encounter_idx.into())
+                    .finished_fight(fight_id.into())
                     .filter(|s| s.success && !s.partial)?;
                 let tables = self.shared.parsely_ratings.tables_of(session, summary);
                 Some((tables.boss?, summary.duration_seconds))
@@ -477,12 +477,12 @@ impl ServiceHandle {
 
     /// Healing is rated for healers only. With `local_only` the network is never touched and None
     /// means the boss table has to be downloaded first.
-    pub async fn parsely_percentiles(&self, encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
+    pub async fn parsely_percentiles(&self, fight_id: u32, local_only: bool) -> Option<EncounterRatings> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
         let (tables, area_paths, players) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
-            let fight = session.finished_fight(encounter_idx.into())?;
+            let fight = session.finished_fight(fight_id.into())?;
             if !challenges::is_rated(fight) {
                 return Some(EncounterRatings::default());
             }

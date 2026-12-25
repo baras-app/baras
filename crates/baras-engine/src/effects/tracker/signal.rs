@@ -3,8 +3,8 @@ use super::*;
 impl EffectTracker {
     pub fn handle_signals(
         &mut self,
-        signals: &[GameSignal],
-        encounter: &CombatEncounter,
+        signals: &[Signal],
+        encounter: &Fight,
         local_player_id: Option<i64>,
         now: NaiveDateTime,
     ) {
@@ -25,9 +25,9 @@ impl EffectTracker {
         }
     }
 
-    pub(in crate::effects) fn on_signal(&mut self, signal: &GameSignal, encounter: &CombatEncounter) {
+    pub(in crate::effects) fn on_signal(&mut self, signal: &Signal, encounter: &Fight) {
         match signal {
-            GameSignal::EffectApplied {
+            Signal::EffectApplied {
                 effect_id,
                 effect_name,
                 action_id,
@@ -49,7 +49,7 @@ impl EffectTracker {
                     encounter,
                 );
             }
-            GameSignal::EffectRemoved {
+            Signal::EffectRemoved {
                 effect_id,
                 effect_name,
                 action_name,
@@ -68,7 +68,7 @@ impl EffectTracker {
                     encounter,
                 );
             }
-            GameSignal::EffectChargesChanged {
+            Signal::EffectChargesChanged {
                 effect_id,
                 effect_name,
                 action_name,
@@ -89,20 +89,20 @@ impl EffectTracker {
                     encounter,
                 );
             }
-            GameSignal::EntityDeath { entity, .. } => {
+            Signal::EntityDeath { entity, .. } => {
                 self.handle_entity_death(entity.id);
             }
-            GameSignal::CombatEnded { .. } => {
+            Signal::CombatEnded { .. } => {
                 self.handle_combat_ended();
             }
-            GameSignal::AreaEntered { area_id, .. }
+            Signal::AreaEntered { area_id, .. }
                 // Instanced areas fire AreaEntered twice (plain + difficulty) around the game's effect restatement;
                 // only wipe on an actual area change.
                 if self.last_area_id != Some(*area_id) => {
                     self.last_area_id = Some(*area_id);
                     self.handle_area_change();
                 }
-            GameSignal::DisciplineChanged {
+            Signal::DisciplineChanged {
                 entity_id,
                 discipline_id,
                 ..
@@ -117,7 +117,7 @@ impl EffectTracker {
                     self.local_player_discipline = discipline;
                 }
             }
-            GameSignal::AbilityActivated {
+            Signal::AbilityActivated {
                 ability_id,
                 ability_name,
                 source,
@@ -140,7 +140,7 @@ impl EffectTracker {
 
                 self.setup_pending_aoe_refresh(*ability_id, *ability_name, source.id, *timestamp, target.id);
             }
-            GameSignal::DamageTaken {
+            Signal::DamageTaken {
                 ability_id,
                 ability_name,
                 source,
@@ -181,7 +181,7 @@ impl EffectTracker {
                     },
                 );
             }
-            GameSignal::HealingDone {
+            Signal::HealingDone {
                 ability_id,
                 ability_name,
                 source,
@@ -209,10 +209,10 @@ impl EffectTracker {
                     EffectDefinition::is_healing_taken_trigger,
                 );
             }
-            GameSignal::TargetChanged { source, target, .. } => {
+            Signal::TargetChanged { source, target, .. } => {
                 self.current_targets.insert(source.id, *target);
             }
-            GameSignal::TargetCleared { source_id, .. } => {
+            Signal::TargetCleared { source_id, .. } => {
                 self.current_targets.remove(source_id);
             }
             _ => {}
@@ -221,7 +221,7 @@ impl EffectTracker {
 
     /// `current_targets` may be more up to date than the engine's (works outside combat) when the signal still reports
     /// the caster as target. A target found this way counts as one without an NPC class id.
-    fn cast_target(&self, source: Party, target: Party, encounter: &CombatEncounter) -> Party {
+    fn cast_target(&self, source: Party, target: Party, encounter: &Fight) -> Party {
         if target.id != 0 && target.id != source.id {
             return target;
         }
@@ -236,8 +236,8 @@ impl EffectTracker {
             id,
             npc_id: 0,
             entity_type: match player {
-                Some(_) => EntityType::Player,
-                None => EntityType::Npc,
+                Some(_) => EntityKind::Player,
+                None => EntityKind::Npc,
             },
             name: player.map_or(source.name, |player| player.name),
         }

@@ -169,7 +169,7 @@ impl LogParser {
         let target_entity = self.parse_entity(target_entity_segment)?;
         let action = LogParser::parse_action(action_segment)?;
 
-        let target_entity = if target_entity.entity_type == EntityType::SelfReference {
+        let target_entity = if target_entity.entity_type == EntityKind::SelfReference {
             source_entity.clone()
         } else {
             target_entity
@@ -215,7 +215,7 @@ impl LogParser {
 
         if self_target_pos.is_some() {
             return Some(Entity {
-                entity_type: EntityType::SelfReference,
+                entity_type: EntityKind::SelfReference,
                 ..Default::default()
             });
         }
@@ -237,7 +237,7 @@ impl LogParser {
         }
         let health = LogParser::parse_entity_health(health_segment)?;
         let (name, log_id) = match &self.hidden_names {
-            Some(hidden) if entity_type == EntityType::Player => {
+            Some(hidden) if entity_type == EntityKind::Player => {
                 hidden.alias_of(log_id).unwrap_or_else(|| (intern(name), log_id))
             }
             _ => (intern(name), log_id),
@@ -326,7 +326,7 @@ impl LogParser {
         Some((current_health, health_end_pos))
     }
 
-    fn parse_entity_name_id(segment: &str) -> Option<(&str, i64, i64, EntityType)> {
+    fn parse_entity_name_id(segment: &str) -> Option<(&str, i64, i64, EntityKind)> {
         let bytes = segment.as_bytes();
 
         let brace = memchr(b'{', bytes);
@@ -340,7 +340,7 @@ impl LogParser {
             if slash.is_none() {
                 let player_id = parse_i64!(segment.get(hashtag? + 1..).unwrap_or(""));
 
-                return Some((player_name, 0, player_id, EntityType::Player));
+                return Some((player_name, 0, player_id, EntityKind::Player));
             } else {
                 let companion_name = segment.get(slash? + 1..brace?.saturating_sub(1)).unwrap_or("");
                 let companion_char_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
@@ -350,7 +350,7 @@ impl LogParser {
                     companion_name,
                     companion_char_id,
                     companion_log_id,
-                    EntityType::Companion,
+                    EntityKind::Companion,
                 ));
             }
         }
@@ -359,7 +359,7 @@ impl LogParser {
         let npc_char_id = parse_i64!(segment.get(brace? + 1..end_brace?).unwrap_or(""));
         let npc_log_id = parse_i64!(segment.get(end_brace? + 2..).unwrap_or(""));
 
-        Some((npc_name, npc_char_id, npc_log_id, EntityType::Npc))
+        Some((npc_name, npc_char_id, npc_log_id, EntityKind::Npc))
     }
 
     fn parse_action(segment: &str) -> Option<Action> {
@@ -518,7 +518,7 @@ impl LogParser {
         // `(0 -)`: nullified damage from reflect
         if inner.trim() == "0 -" {
             return Some(Details {
-                dmg_amount: 0,
+                damage: 0,
                 defense_type_id: defense_type::REFLECTED,
                 is_reflect: true,
                 threat,
@@ -545,10 +545,10 @@ impl LogParser {
         let is_reflect = memmem::find(inner_bytes, b"}(").is_some();
 
         let amount_end = inner.find(|c: char| !c.is_ascii_digit()).unwrap_or(inner.len());
-        let dmg_amount = parse_i32!(inner.get(..amount_end).unwrap_or(""));
+        let damage = parse_i32!(inner.get(..amount_end).unwrap_or(""));
 
         let tilde = memchr(b'~', inner_bytes);
-        let dmg_effective = tilde
+        let damage_effective = tilde
             .map(|pos| {
                 let start = pos + 1;
                 let end = inner
@@ -559,11 +559,11 @@ impl LogParser {
                     .unwrap_or(inner.len());
                 parse_i32!(inner.get(start..end).unwrap_or(""))
             })
-            .unwrap_or(dmg_amount);
+            .unwrap_or(damage);
         let brace = memchr(b'{', inner_bytes);
         let brace_end = memchr(b'}', inner_bytes);
 
-        let (dmg_type, dmg_type_id) = if let (Some(bs), Some(be)) = (brace, brace_end) {
+        let (damage_type, damage_type_id) = if let (Some(bs), Some(be)) = (brace, brace_end) {
             let type_start = inner
                 .get(..bs)
                 .unwrap_or("")
@@ -571,11 +571,11 @@ impl LogParser {
                 .rfind(|c: char| c.is_whitespace())
                 .map(|p| p + 1)
                 .unwrap_or(0);
-            let dmg_type = inner.get(type_start..bs).unwrap_or("").trim();
-            let dmg_type_id = parse_i64!(inner.get(bs + 1..be).unwrap_or(""));
+            let damage_type = inner.get(type_start..bs).unwrap_or("").trim();
+            let damage_type_id = parse_i64!(inner.get(bs + 1..be).unwrap_or(""));
             // The first brace is a defense or absorbed marker when the type is left blank
-            if matches!(dmg_type_id, KINETIC | ENERGY | ELEMENTAL | INTERNAL) {
-                (intern_name(dmg_type)?, dmg_type_id)
+            if matches!(damage_type_id, KINETIC | ENERGY | ELEMENTAL | INTERNAL) {
+                (intern_name(damage_type)?, damage_type_id)
             } else {
                 (intern(""), 0)
             }
@@ -583,7 +583,7 @@ impl LogParser {
             (intern(""), 0)
         };
 
-        let dmg_absorbed = if let Some(absorbed_pos) = memchr::memmem::find(inner_bytes, b"{836045448945511}") {
+        let damage_absorbed = if let Some(absorbed_pos) = memchr::memmem::find(inner_bytes, b"{836045448945511}") {
             let before_absorbed = inner.get(..absorbed_pos).unwrap_or("");
             if let Some(nested_paren) = before_absorbed.rfind('(') {
                 let num_section = before_absorbed.get(nested_paren + 1..).unwrap_or("").trim_start();
@@ -599,14 +599,14 @@ impl LogParser {
         }
         .unwrap_or(0);
         Some(Details {
-            dmg_amount,
+            damage,
             is_crit,
             is_reflect,
-            dmg_effective,
-            dmg_type,
-            dmg_type_id,
+            damage_effective,
+            damage_type,
+            damage_type_id,
             defense_type_id,
-            dmg_absorbed,
+            damage_absorbed,
             threat,
             ..Default::default()
         })

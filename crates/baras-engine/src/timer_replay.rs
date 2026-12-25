@@ -17,10 +17,10 @@ use baras_types::{
 
 use crate::cue::CueKind;
 use crate::dsl::LoadedBoss;
-use crate::encounter::EncounterState;
 use crate::engine::{Engine, Step};
+use crate::fight::FightState;
 use crate::log::{LogDate, LogError, LogParser, without_ending};
-use crate::signal::GameSignal;
+use crate::signal::Signal;
 use crate::timers::{TimerKey, TimerManager, TimerMode, TimerPreferences};
 
 /// How far the replayed start of the fight may be from the one first parsed
@@ -64,12 +64,12 @@ fn end_reason(restarted: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) 
 }
 
 /// A phase or counter change, its time still to be made relative to the fight
-fn state_change(signal: &GameSignal) -> Option<(NaiveDateTime, ReplayStateChange)> {
+fn state_change(signal: &Signal) -> Option<(NaiveDateTime, ReplayStateChange)> {
     let (at, counter, id, value) = match signal {
-        GameSignal::PhaseChanged {
+        Signal::PhaseChanged {
             new_phase, timestamp, ..
         } => (*timestamp, false, new_phase, 0),
-        GameSignal::CounterChanged {
+        Signal::CounterChanged {
             counter_id,
             new_value,
             timestamp,
@@ -119,7 +119,7 @@ impl Recorder {
             return true;
         };
         let removed = timers.take_model_removals();
-        let in_combat = matches!(enc.lifecycle.state, EncounterState::InCombat);
+        let in_combat = matches!(enc.lifecycle.state, FightState::InCombat);
         match (self.fight, enc.lifecycle.enter_combat_time) {
             (None, Some(start)) if in_combat && self.not_before.is_none_or(|t| start >= t) => {
                 self.fight = Some((start, enc.id))

@@ -38,10 +38,10 @@ struct RecapRow {
     ability_name: String,
     ability_id: i64,
     effect_id: i64,
-    dmg_effective: i32,
-    dmg_absorbed: i32,
+    damage_effective: i32,
+    damage_absorbed: i32,
     is_crit: bool,
-    dmg_type: String,
+    damage_type: String,
     defense_type_id: i64,
     heal_effective: i32,
     hp: i32,
@@ -73,14 +73,14 @@ impl RecapRow {
     }
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     /// The final [`WINDOW_SECS`] plus [`TRAILING_SECS`] after the death. Effects come from a second pass over
     /// the whole fight, since one applied long before the window can still be up at the death.
     pub async fn query_death_recap(
         &self,
         player_name: &str,
         death_time_secs: f32,
-        pull: RecapPull,
+        fight: RecapFight,
     ) -> Result<DeathRecap, String> {
         let (from, to) = fetch_bounds(death_time_secs);
         let rows = self
@@ -90,7 +90,7 @@ impl EncounterQuery<'_> {
         if recap.killing_blow.is_none() {
             let deaths = self.death_times().await?;
             (recap.killing_blow, recap.stuck) = self
-                .unexplained(player_name, recap.death_time_secs, pull, &deaths)
+                .unexplained(player_name, recap.death_time_secs, fight, &deaths)
                 .await?;
         }
         recap.effects = self
@@ -103,7 +103,7 @@ impl EncounterQuery<'_> {
     pub async fn query_killing_blows(
         &self,
         deaths: &[(&str, f32)],
-        pull: RecapPull,
+        fight: RecapFight,
     ) -> Result<Vec<(Option<DeathRecapKillingBlow>, Option<StuckVerdict>)>, String> {
         if deaths.is_empty() {
             return Ok(Vec::new());
@@ -131,7 +131,7 @@ impl EncounterQuery<'_> {
                         all_deaths = Some(self.death_times().await?);
                     }
                     let all = all_deaths.as_deref().unwrap_or_default();
-                    self.unexplained(name, death_time, pull, all).await?
+                    self.unexplained(name, death_time, fight, all).await?
                 }
             };
             out.push(verdict);
@@ -156,10 +156,10 @@ impl EncounterQuery<'_> {
                 CASE WHEN effect_id = {fall} THEN 0 ELSE source_id END,
                 CASE WHEN effect_id = {fall} THEN '{FALL_NAME}' ELSE ability_name END,
                 effect_id,
-                CASE WHEN effect_id = {fall} THEN CAST(resource_amount AS INT) ELSE dmg_effective END,
-                dmg_absorbed,
+                CASE WHEN effect_id = {fall} THEN CAST(resource_amount AS INT) ELSE damage_effective END,
+                damage_absorbed,
                 is_crit,
-                dmg_type,
+                damage_type,
                 defense_type_id,
                 heal_effective,
                 CASE WHEN effect_id = {fall} THEN source_hp ELSE target_hp END,
@@ -208,10 +208,10 @@ impl EncounterQuery<'_> {
                     ability_name: abilities[i].clone(),
                     ability_id: ability_ids[i],
                     effect_id: effect_ids[i],
-                    dmg_effective: dmg_eff[i],
-                    dmg_absorbed: dmg_abs[i],
+                    damage_effective: dmg_eff[i],
+                    damage_absorbed: dmg_abs[i],
                     is_crit: crits[i],
-                    dmg_type: dmg_types[i].clone(),
+                    damage_type: dmg_types[i].clone(),
                     defense_type_id: def_types[i],
                     heal_effective: heal_eff[i],
                     hp: hps[i],
@@ -404,7 +404,7 @@ fn killing_blow<'a>(rows: impl IntoIterator<Item = &'a RecapRow>, death_time: f3
         if r.time_secs < window_start || r.time_secs > window_end {
             continue;
         }
-        if r.is_damage() && r.dmg_effective > 0 {
+        if r.is_damage() && r.damage_effective > 0 {
             let kb = DeathRecapKillingBlow {
                 ability_name: r.ability_name.clone(),
                 // Lava and acid ticks credit the victim: no source to show
@@ -413,10 +413,10 @@ fn killing_blow<'a>(rows: impl IntoIterator<Item = &'a RecapRow>, death_time: f3
                 } else {
                     r.source_name.clone()
                 },
-                amount: r.dmg_effective,
-                overkill: last_hp.map(|hp| (r.dmg_effective - hp).max(0)).unwrap_or(0),
+                amount: r.damage_effective,
+                overkill: last_hp.map(|hp| (r.damage_effective - hp).max(0)).unwrap_or(0),
                 is_crit: r.is_crit,
-                damage_type: r.dmg_type.clone(),
+                damage_type: r.damage_type.clone(),
                 no_damage: false,
             };
             if same_instant.is_none() && (0.0..=SAME_INSTANT_SECS).contains(&(r.time_secs - death_time)) {
@@ -429,7 +429,7 @@ fn killing_blow<'a>(rows: impl IntoIterator<Item = &'a RecapRow>, death_time: f3
                 if zeroed.is_none() {
                     zeroed = Some(kb);
                 }
-            } else if r.max_hp == 0 && last_hp.is_none_or(|hp| r.dmg_effective >= hp) {
+            } else if r.max_hp == 0 && last_hp.is_none_or(|hp| r.damage_effective >= hp) {
                 // Post-hit HP unknown: plausible only if it could have exceeded the last known HP;
                 // a hit the player demonstrably survived never qualifies
                 last = Some(kb);
@@ -476,9 +476,9 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
             });
             src.hits += 1;
             src.crits += r.is_crit as u32;
-            src.total += r.dmg_effective as i64;
-            src.max_hit = src.max_hit.max(r.dmg_effective);
-            src.absorbed += r.dmg_absorbed as i64;
+            src.total += r.damage_effective as i64;
+            src.max_hit = src.max_hit.max(r.damage_effective);
+            src.absorbed += r.damage_absorbed as i64;
             let row = find_or_push(
                 &mut src.abilities,
                 |a| a.ability_name == r.ability_name,
@@ -493,19 +493,19 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
                     damage_type: String::new(),
                 },
             );
-            if row.damage_type.is_empty() && !r.dmg_type.is_empty() {
-                row.damage_type = r.dmg_type.clone();
+            if row.damage_type.is_empty() && !r.damage_type.is_empty() {
+                row.damage_type = r.damage_type.clone();
             }
             row.hits += 1;
             row.crits += r.is_crit as u32;
-            row.total += r.dmg_effective as i64;
-            row.max_hit = row.max_hit.max(r.dmg_effective);
-            row.absorbed += r.dmg_absorbed as i64;
-            damage_total += r.dmg_effective as i64;
-            absorbed_total += r.dmg_absorbed as i64;
-            (DeathRecapEventKind::Damage, r.dmg_effective, r.dmg_absorbed)
+            row.total += r.damage_effective as i64;
+            row.max_hit = row.max_hit.max(r.damage_effective);
+            row.absorbed += r.damage_absorbed as i64;
+            damage_total += r.damage_effective as i64;
+            absorbed_total += r.damage_absorbed as i64;
+            (DeathRecapEventKind::Damage, r.damage_effective, r.damage_absorbed)
         } else if r.effect_id == effect_id::FALLING_DAMAGE {
-            (DeathRecapEventKind::Damage, r.dmg_effective, 0)
+            (DeathRecapEventKind::Damage, r.damage_effective, 0)
         } else if r.effect_id == effect_id::HEAL {
             let src = heal_map.entry(r.source_id).or_insert_with(|| DeathRecapHealSource {
                 source_name: r.source_name.clone(),
@@ -561,7 +561,7 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
             is_crit: r.is_crit && kind == DeathRecapEventKind::Damage,
             avoided: kind == DeathRecapEventKind::Damage && r.is_avoided(),
             damage_type: if kind == DeathRecapEventKind::Damage {
-                r.dmg_type.clone()
+                r.damage_type.clone()
             } else {
                 String::new()
             },

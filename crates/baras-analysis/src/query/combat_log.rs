@@ -104,7 +104,7 @@ fn where_clause(
     clauses.join(" AND ")
 }
 
-impl EncounterQuery<'_> {
+impl FightQuery<'_> {
     pub async fn query_combat_log(
         &self,
         offset: u64,
@@ -143,18 +143,18 @@ impl EncounterQuery<'_> {
                 CASE WHEN effect_type_id = {modify_charges_id} THEN charges
                      WHEN effect_type_id IN ({spend_id}, {restore_id}) OR effect_id = {fall_id}
                           THEN CAST(resource_amount AS INT)
-                     ELSE COALESCE(dmg_effective, 0) + COALESCE(heal_effective, 0)
+                     ELSE COALESCE(damage_effective, 0) + COALESCE(heal_effective, 0)
                 END as value,
-                COALESCE(dmg_absorbed, 0) as absorbed,
+                COALESCE(damage_absorbed, 0) as absorbed,
                 GREATEST(COALESCE(heal_amount, 0) - COALESCE(heal_effective, 0), 0) as overheal,
                 COALESCE(threat, 0.0) as threat,
                 is_crit,
-                COALESCE(dmg_type, '') as damage_type,
+                COALESCE(damage_type, '') as damage_type,
                 COALESCE(defense_type_id, 0) as defense_type_id,
                 effect_id,
                 effect_type_id,
-                source_class_id,
-                target_class_id,
+                source_npc_id,
+                target_npc_id,
                 source_id,
                 target_id,
                 source_hp, source_max_hp, target_hp, target_max_hp,
@@ -233,8 +233,8 @@ impl EncounterQuery<'_> {
                     mitigation: MitigationType::from_defense_type_id(defense_type_ids[i])
                         .filter(|kind| *kind != MitigationType::Hit),
                     effect_id: effect_ids[i],
-                    source_class_id: source_class_ids[i],
-                    target_class_id: target_class_ids[i],
+                    source_npc_id: source_class_ids[i],
+                    target_npc_id: target_class_ids[i],
                     source_id: source_ids[i],
                     target_id: target_ids[i],
                     source_hp: source_hps[i],
@@ -386,8 +386,8 @@ impl EncounterQuery<'_> {
                         effect_id as eff_id,
                         source_id as src_id,
                         target_id as tgt_id,
-                        source_class_id as src_cls_id,
-                        target_class_id as tgt_cls_id
+                        source_npc_id as src_cls_id,
+                        target_npc_id as tgt_cls_id
                     FROM log
                     WHERE {base_where}
                 )

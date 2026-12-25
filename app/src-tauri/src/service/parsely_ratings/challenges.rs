@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
 use baras_types::{ChallengeMetric, ChallengeRating, ChallengeRatings, Discipline};
 
 use super::tables::is_live;
@@ -76,8 +76,8 @@ mod tests {
 
     use baras_engine::GameTime;
 
-    use baras_engine::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
-    use baras_engine::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
+    use baras_engine::fight::challenges::occurrence_summary::ChallengeOccurrenceSummary;
+    use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
     use baras_types::Discipline;
 
     use super::super::RatingTable;
