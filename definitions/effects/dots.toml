@@ -165,20 +165,6 @@ is_affected_by_alacrity = true
 color = [144, 80, 204, 255]
 
 [[effect]]
-id = "marked"
-name = "Marked"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3418278571540762,
-], source = "local_player", target = "any" }
-disciplines = ["AssaultSpecialist"]
-refresh_abilities = [{ ability = 3418278571540480, on_first_damage = true }]
-duration_secs = 45.0
-is_affected_by_alacrity = true
-color = [144, 80, 204, 255]
-
-[[effect]]
 id = "draining_scream"
 name = "Draining Scream"
 mirror_name = "Burning Blade"
