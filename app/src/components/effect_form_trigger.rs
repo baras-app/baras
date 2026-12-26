@@ -1,3 +1,4 @@
+use baras_types::EffectHolder;
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
@@ -14,6 +15,9 @@ const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per a
 const DISCIPLINE_FILTER_HELP: &str =
     "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
 
+/// A trigger on health lands on nobody
+const HEALTH_OF: [EffectHolder; 2] = [EffectHolder::Player, EffectHolder::Target];
+
 #[derive(Clone, Copy, PartialEq)]
 enum TriggerKind {
     EffectApplied,
@@ -22,16 +26,18 @@ enum TriggerKind {
     DamageTaken,
     HealingTaken,
     ChargesChanged,
+    HealthBelow,
 }
 
 impl TriggerKind {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::EffectApplied,
         Self::EffectRemoved,
         Self::ChargesChanged,
         Self::AbilityCast,
         Self::DamageTaken,
         Self::HealingTaken,
+        Self::HealthBelow,
     ];
 
     fn label(self) -> &'static str {
@@ -42,6 +48,7 @@ impl TriggerKind {
             Self::DamageTaken => "Damage Taken",
             Self::HealingTaken => "Healing Taken",
             Self::ChargesChanged => "Charges Changed",
+            Self::HealthBelow => "Health Below",
         }
     }
 
@@ -52,6 +59,7 @@ impl TriggerKind {
             Trigger::DamageTaken { .. } => Self::DamageTaken,
             Trigger::HealingTaken { .. } => Self::HealingTaken,
             Trigger::ChargesChanged { .. } => Self::ChargesChanged,
+            Trigger::HealthBelow { .. } => Self::HealthBelow,
             _ => Self::EffectApplied,
         }
     }
@@ -67,6 +75,10 @@ impl TriggerKind {
         let abilities = old.abilities().to_vec();
         let position = vec![];
         match self {
+            Self::HealthBelow => Trigger::HealthBelow {
+                on: EffectHolder::Player,
+                percent: 30.0,
+            },
             Self::ChargesChanged => Trigger::ChargesChanged {
                 effects,
                 direction: Some(ChargeDirection::Increased),
@@ -139,7 +151,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, or damage / healing taken from an ability",
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, or health falling below a value",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
@@ -158,6 +170,35 @@ fn TriggerFields(
                 }
             }
         }
+        if let Trigger::HealthBelow { on, percent } = trigger {
+            div { class: "trigger-details",
+                Field { label: "On",
+                    select {
+                        onchange: move |e| {
+                            if let Some(on) = HEALTH_OF.into_iter().find(|on| on.label() == e.value()) {
+                                on_change.call(Trigger::HealthBelow { on, percent });
+                            }
+                        },
+                        for option in HEALTH_OF {
+                            option { value: "{option.label()}", selected: option == on, "{option.label()}" }
+                        }
+                    }
+                }
+                NumberField {
+                    label: "Health",
+                    value: percent.to_string(),
+                    unit: "%",
+                    min: "0",
+                    max: "100",
+                    step: "1",
+                    on_input: move |v: String| {
+                        if let Some(percent) = v.parse::<f32>().ok().filter(|p| (0.0..=100.0).contains(p)) {
+                            on_change.call(Trigger::HealthBelow { on, percent });
+                        }
+                    },
+                }
+            }
+        } else {
         div { class: "trigger-details",
             if kind.is_effect() {
                 EffectSelectorEditor {
@@ -202,6 +243,7 @@ fn TriggerFields(
                     }),
                 }
             }
+        }
         }
     }
 }

@@ -4,6 +4,7 @@ use crate::effects::EffectTracker;
 use crate::game_data::effect_id;
 use crate::game_time::GameTime;
 use crate::log::{CombatEvent, Entity};
+use crate::signal::Party;
 
 /// Not said again for this long, it counts as unknown
 const KNOWN_MS: i64 = 60_000;
@@ -15,6 +16,7 @@ const PRUNE_FROM: usize = 256;
 
 #[derive(Debug, Clone, Copy)]
 struct Reading {
+    who: Party,
     percent: f32,
     at: GameTime,
     is_target: bool,
@@ -22,7 +24,11 @@ struct Reading {
 
 /// Of everyone who is alive. The log has it on every line, as it is after the line
 #[derive(Debug, Default)]
-pub(super) struct Health(HashMap<i64, Reading>);
+pub(in crate::effects) struct Health {
+    known: HashMap<i64, Reading>,
+    /// A line whose readings were not looked at yet
+    pub(in crate::effects) heard_at: Option<GameTime>,
+}
 
 impl Health {
     fn note(&mut self, entity: &Entity, is_target: bool, at: GameTime) {
@@ -35,32 +41,38 @@ impl Health {
             return;
         }
         let is_better = |known: &Reading| known.is_target && (at - known.at).num_milliseconds() < BELIEVE_TARGET_MS;
-        if !is_target && self.0.get(&entity.id).is_some_and(is_better) {
+        if !is_target && self.known.get(&entity.id).is_some_and(is_better) {
             return;
         }
-        if self.0.len() >= PRUNE_FROM && !self.0.contains_key(&entity.id) {
-            self.0.retain(|_, known| (at - known.at).num_milliseconds() < KNOWN_MS);
+        if self.known.len() >= PRUNE_FROM && !self.known.contains_key(&entity.id) {
+            self.known
+                .retain(|_, known| (at - known.at).num_milliseconds() < KNOWN_MS);
         }
         let reading = Reading {
+            who: entity.into(),
             percent: current as f32 / max as f32 * 100.0,
             at,
             is_target,
         };
-        self.0.insert(entity.id, reading);
+        self.known.insert(entity.id, reading);
     }
 
-    pub(super) fn percent(&self, entity_id: i64, now: GameTime) -> Option<f32> {
-        (self.0.get(&entity_id))
+    pub(in crate::effects) fn percent(&self, entity_id: i64, now: GameTime) -> Option<f32> {
+        (self.known.get(&entity_id))
             .filter(|known| (now - known.at).num_milliseconds() < KNOWN_MS)
             .map(|known| known.percent)
     }
 
+    pub(in crate::effects) fn who(&self, entity_id: i64) -> Option<Party> {
+        self.known.get(&entity_id).map(|known| known.who)
+    }
+
     pub(super) fn forget(&mut self, entity_id: i64) {
-        self.0.remove(&entity_id);
+        self.known.remove(&entity_id);
     }
 
     pub(super) fn clear(&mut self) {
-        self.0.clear();
+        self.known.clear();
     }
 }
 
@@ -86,6 +98,7 @@ impl EffectTracker {
         if self.definitions.asks_health() {
             game_effects.health.note(&event.source, false, event.timestamp);
             game_effects.health.note(&event.target, true, event.timestamp);
+            game_effects.health.heard_at = Some(event.timestamp);
         }
     }
 }

@@ -23,6 +23,7 @@ use crate::signal::EntityRef;
 use modifiers::{ChargesKey, SeenCharges};
 use players::Players;
 use refresh::PendingRefreshes;
+use starts::LowHealth;
 use timing::Timing;
 
 pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, Lifecycle};
@@ -60,6 +61,8 @@ pub struct EffectTracker {
 
     last_seen_charges: HashMap<ChargesKey, SeenCharges>,
 
+    low_health: LowHealth,
+
     /// Definition id -> icon ability id, kept after the effect ends so multi-effect definitions keep
     /// their placeholder on the variant the player last used.
     uptime_last_icons: HashMap<String, u64>,
@@ -88,6 +91,7 @@ impl EffectTracker {
             new_targets: Vec::new(),
             cues: CueQueue::new(CueSource::Effect),
             last_seen_charges: HashMap::new(),
+            low_health: LowHealth::default(),
             uptime_last_icons: HashMap::new(),
             last_area_id: None,
         }
@@ -148,6 +152,9 @@ impl EffectTracker {
 
         let old = std::mem::replace(&mut self.definitions, definitions);
         let new_id = |id| self.definitions.id_of(&old.def(id).id);
+        self.low_health = (self.low_health.drain())
+            .filter_map(|(def, nth, who)| Some((new_id(def)?, nth, who)))
+            .collect();
         self.timing.lockouts.renumber(new_id);
     }
 

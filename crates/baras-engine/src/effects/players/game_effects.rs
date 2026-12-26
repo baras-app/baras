@@ -79,7 +79,7 @@ pub(in crate::effects) struct GameEffects {
     /// By the line that is read
     cut_short: Option<CutShort>,
     pub(in crate::effects) kill: Option<Kill>,
-    pub(super) health: Health,
+    pub(in crate::effects) health: Health,
     uses: Uses,
     /// The moment conditions are asked about
     pub(in crate::effects) now: GameTime,

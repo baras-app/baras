@@ -20,6 +20,7 @@ impl EffectTracker {
         if let Some(last) = signals.last() {
             self.timing.buffs.prune_expired(last.timestamp());
         }
+        self.start_on_health(encounter);
         self.evaluate_modifiers(signals, encounter);
         // Past the 10ms window only, so secondary targets arriving across batches are still collected.
         if let Some(ref collecting) = self.pending.collecting

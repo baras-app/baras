@@ -1,8 +1,11 @@
 mod applied;
 mod cast;
 mod charges;
+mod health;
 mod hit;
 mod removed;
+
+pub(in crate::effects) use health::LowHealth;
 
 use crate::effects::active::LogNames;
 use crate::effects::{ActiveEffect, AlertMoment, DefId, EffectKey, EffectTracker};

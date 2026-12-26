@@ -6,6 +6,9 @@ use crate::types::{AbilitySelector, EffectSelector, EntityFilter, RefreshAbility
 pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
     let any = || EntityFilter::Any;
     let trigger = trigger.first_branch();
+    if matches!(trigger, Trigger::HealthBelow { .. }) {
+        return (EntityFilter::LocalPlayer, EntityFilter::Any);
+    }
     (
         trigger.source_filter().cloned().unwrap_or_else(any),
         trigger.target_filter().cloned().unwrap_or_else(any),

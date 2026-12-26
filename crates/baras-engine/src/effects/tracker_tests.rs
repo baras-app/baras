@@ -2574,6 +2574,41 @@ fn line(effect_id: i64, source: i64, target: i64, percent: i32, timestamp: GameT
 }
 
 #[test]
+fn health_below_starts_once_until_it_was_back_above() {
+    let started = |on: &str, secs: Option<f32>, lines: &[(i64, i32)]| -> Vec<(usize, usize)> {
+        let trigger = format!("type = 'health_below'\non = '{on}'\npercent = 30.0");
+        let mut def = make_effect("low", "Low", toml::from_str(&trigger).unwrap(), secs);
+        def.alerts = vec![says(AlertMoment::Start, "low")];
+        let mut tracker = make_tracker(vec![def]);
+        tracker.set_player_context(1, 0);
+        (lines.iter().enumerate())
+            .map(|(i, (who, percent))| {
+                let at = at_second(i as i64);
+                let mut signals = Vec::new();
+                if on == "target" {
+                    signals.push(target_changed_signal(1, *who, at));
+                }
+                tracker.note_line(&line(0, 1, *who, *percent, at));
+                tracker.handle_signals(&signals, &idle(), Some(1), at);
+                let said = tracker.take_cues().len();
+                (said, tracker.effects().filter(|e| !e.is_removed()).count())
+            })
+            .collect()
+    };
+    // Player 1 is at 100% on the lines where they only act
+    let of_player = [(1, 50), (1, 29), (1, 20), (1, 40), (1, 10)];
+    assert_eq!(
+        started("player", None, &of_player),
+        [(0, 0), (1, 1), (0, 1), (0, 0), (1, 1)]
+    );
+    let targets = [(7, 20), (8, 90), (7, 19), (8, 5)];
+    assert_eq!(
+        started("target", Some(60.0), &targets),
+        [(1, 1), (0, 1), (0, 1), (1, 2)]
+    );
+}
+
+#[test]
 fn hit_target_is_asked_for_each_hit() {
     let (mut tracker, end) = modified_bar(
         r#"modifiers = [

@@ -88,6 +88,7 @@ impl TriggerExt for Trigger {
             | Self::Never
             | Self::HealingDealt { .. }
             | Self::CastCanceled { .. }
+            | Self::HealthBelow { .. }
             | Self::TargetDied { .. } => {}
             Self::AbilityCast { .. } => out.push(TriggerKind::AbilityCast),
             Self::EffectApplied { .. } => out.push(TriggerKind::EffectApplied),

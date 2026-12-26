@@ -51,6 +51,8 @@ pub struct DefinitionSet {
     asked_ability_ids: HashSet<u64>,
     asked_ability_names: Vec<String>,
     asks_health: bool,
+    /// Triggers on health
+    by_health: Vec<DefId>,
     is_partial: bool,
 }
 
@@ -139,6 +141,7 @@ impl DefinitionSet {
         self.asked_ability_ids.clear();
         self.asked_ability_names.clear();
         self.asks_health = false;
+        self.by_health.clear();
 
         for (i, def) in self.defs.iter().enumerate() {
             let id = DefId(i as u32);
@@ -158,6 +161,9 @@ impl DefinitionSet {
             let conditions = (def.conditions.iter())
                 .chain(def.modifiers.iter().flat_map(|modifier| &modifier.conditions))
                 .chain(def.alerts.iter().flat_map(|alert| &alert.conditions));
+            if def.trigger.any_branch(&|t| matches!(t, Trigger::HealthBelow { .. })) {
+                self.by_health.push(id);
+            }
             self.asks_health |= conditions.clone().any(Condition::reads_health);
             let triggers = def.modifiers.iter().filter_map(|modifier| modifier.trigger.as_ref());
             let canceled = triggers.clone().flat_map(Trigger::canceled_casts);
@@ -183,6 +189,7 @@ impl DefinitionSet {
                 }
             }
         }
+        self.asks_health |= !self.by_health.is_empty();
         (self.effects, self.abilities, self.refresh) = (effects, abilities, refresh);
         let counts_stacks = |t: &Trigger| matches!(t, Trigger::ChargesChanged { .. });
         let reads_signals = self
@@ -252,6 +259,10 @@ impl DefinitionSet {
     pub(crate) fn asks_ability(&self, ability_id: u64, ability_name: &str) -> bool {
         self.asked_ability_ids.contains(&ability_id)
             || (self.asked_ability_names.iter()).any(|n| n.eq_ignore_ascii_case(ability_name))
+    }
+
+    pub(crate) fn started_by_health(&self) -> &[DefId] {
+        &self.by_health
     }
 
     pub(crate) fn asks_health(&self) -> bool {

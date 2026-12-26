@@ -1,3 +1,4 @@
+use crate::EffectHolder;
 use crate::serde_defaults::is_zero_f32;
 use crate::{
     AbilitySelector, AttackType, ChargeDirection, DamageKind, EffectSelector, EntityFilter, EntitySelector,
@@ -150,6 +151,14 @@ pub enum Trigger {
         threat_value: Option<f32>,
     },
 
+    /// The local player or their target falls below it. Again only after they were back above. Effects only
+    HealthBelow {
+        #[serde(default)]
+        on: EffectHolder,
+        /// 0 to 100
+        percent: f32,
+    },
+
     // ─── HP Thresholds [TPC] ───────────────────────────────────────────────
     BossHpBelow {
         hp_percent: f32,
@@ -285,6 +294,7 @@ impl Trigger {
             Self::KillingBlow => "Killing Blow",
             Self::CastCanceled { .. } => "Cast Canceled",
             Self::TargetDied { .. } => "Target Died",
+            Self::HealthBelow { .. } => "Health Below",
             Self::ThreatModified { .. } => "Threat Modified",
             Self::BossHpBelow { .. } => "Boss HP Below",
             Self::BossHpAbove { .. } => "Boss HP Above",
@@ -323,6 +333,7 @@ impl Trigger {
             Self::KillingBlow => "killing_blow",
             Self::CastCanceled { .. } => "cast_canceled",
             Self::TargetDied { .. } => "target_died",
+            Self::HealthBelow { .. } => "health_below",
             Self::ThreatModified { .. } => "threat_modified",
             Self::BossHpBelow { .. } => "boss_hp_below",
             Self::BossHpAbove { .. } => "boss_hp_above",

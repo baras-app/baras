@@ -262,6 +262,7 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ("killing_blow", &[]),
     ("cast_canceled", &[f("abilities", &LEAF)]),
     ("target_died", &[f("effects", &LEAF)]),
+    ("health_below", &[f("on", &LEAF), f("percent", &LEAF)]),
     ("resource_spent", &[f("per_amount", &LEAF)]),
     (
         "threat_modified",
