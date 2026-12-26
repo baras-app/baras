@@ -93,7 +93,7 @@ pub(super) fn PicksField(
         if !names.is_empty() {
             PickField {
                 label: "Talents & Gear",
-                help: "Only works while these are picked in My Kit",
+                help: "Only works while these are picked in Class Kits",
                 none_label: "Any Build",
                 noun: "picks",
                 options: names,

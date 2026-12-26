@@ -120,19 +120,22 @@ fn AlertEntry(
     rsx! {
         div { class: "modifier-entry",
             div { class: "modifier-entry-header",
-                if is_instant {
-                    span { class: "flex-1", "On Trigger" }
-                } else {
-                    select {
-                        class: "select-inline flex-1",
-                        onchange: move |e| {
-                            let picked = e.value().parse::<usize>().ok().and_then(|i| AlertMoment::ALL.get(i).copied());
-                            if let Some(moment) = picked {
-                                edit(draft, index, |a| change_moment(a, moment));
+                div { class: "flex-1",
+                    Field { label: "Alert When",
+                        if is_instant {
+                            "Triggered"
+                        } else {
+                            select {
+                                onchange: move |e| {
+                                    let picked = e.value().parse::<usize>().ok().and_then(|i| AlertMoment::ALL.get(i).copied());
+                                    if let Some(moment) = picked {
+                                        edit(draft, index, |a| change_moment(a, moment));
+                                    }
+                                },
+                                for (i, option) in AlertMoment::ALL.into_iter().enumerate() {
+                                    option { value: "{i}", selected: option == moment, {option.label()} }
+                                }
                             }
-                        },
-                        for (i, option) in AlertMoment::ALL.into_iter().enumerate() {
-                            option { value: "{i}", selected: option == moment, {option.label()} }
                         }
                     }
                 }
@@ -198,7 +201,7 @@ fn AlertEntry(
                     }
                 }
             }
-            details { class: "collapsible", open: has_logic,
+            details { class: "collapsible kit-alert-advanced", open: has_logic,
                 summary { class: "collapsible-summary", "Advanced" }
                 NumberField {
                     label: "Retrigger Lockout",

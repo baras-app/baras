@@ -92,7 +92,7 @@ fn default_effect(name: String) -> EffectListItem {
 const DRAFT_EFFECT_ID: &str = "__new_draft__";
 
 const TABS: [(EffectList, &str); 4] = [
-    (EffectList::Kit, "My Kit"),
+    (EffectList::Kit, "Class Kits"),
     (EffectList::General, "General"),
     (EffectList::Group, "Group and Enemies"),
     (EffectList::Custom, "Custom"),
@@ -143,7 +143,7 @@ pub(crate) fn slug_id(text: &str) -> String {
 #[derive(Props, Clone, PartialEq)]
 pub struct EffectEditorProps {
     pub state: Ui,
-    /// My Kit starts on it
+    /// Class Kits starts on it
     #[props(default)]
     pub player_discipline: Option<String>,
 }
@@ -197,7 +197,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         }
     });
 
-    // ─── The build My Kit is shown for ───────────────────────────────────────
+    // ─── The build Class Kits is shown for ───────────────────────────────────
     let player = props.player_discipline.as_deref().and_then(Discipline::from_name);
     let shown_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
     // (tree, saved picks) of one discipline

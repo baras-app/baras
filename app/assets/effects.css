@@ -235,8 +235,35 @@
   margin-top: var(--space-md);
 }
 
+/* Reads as a card header, so it is plainly something to open */
 .kit-advanced > .collapsible-summary {
   margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card-header);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.kit-advanced > .collapsible-summary::before {
+  color: var(--swtor-blue);
+}
+
+.kit-advanced > .collapsible-summary:hover {
+  border-color: var(--swtor-blue);
+  background: var(--blue-alpha-15);
+}
+
+/* The fold inside an alert */
+.kit-alert-advanced > .collapsible-summary {
+  font-weight: 600;
+  color: var(--swtor-blue);
+}
+
+.kit-alert-advanced > .collapsible-summary:hover {
+  color: var(--swtor-blue-bright);
 }
 
 .kit-lengths {
