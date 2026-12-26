@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use baras_types::{BuildPicks, Discipline, EffectList, TalentTree};
+use baras_types::{BuildPicks, Discipline, EffectKind, EffectList, TalentTree};
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
@@ -238,7 +238,10 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             .collect();
         let rank = if kit.is_republic { republic_rank } else { imperial_rank };
         apply_rank(&mut list, &rank.read(), |e| &e.id);
-        list.sort_by_key(|e| e.kind);
+        // Rotational cooldowns last: few players watch them
+        let is_rotational =
+            |e: &EffectListItem| e.kind == EffectKind::Cooldown && e.duration_secs.is_some_and(|s| s < 30.0);
+        list.sort_by_key(|e| (e.kind, is_rotational(e)));
         list
     });
     // Whoever casts a group effect has a build we do not know

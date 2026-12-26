@@ -22,6 +22,8 @@ pub enum EffectKind {
     #[default]
     Buff,
     Debuff,
+    /// How long until a proc can happen again
+    Proc,
     Cooldown,
 }
 
@@ -32,6 +34,7 @@ impl EffectKind {
             Self::Hot => "HoT",
             Self::Buff => "Buff",
             Self::Debuff => "Debuff",
+            Self::Proc => "Proc",
             Self::Cooldown => "Cooldown",
         }
     }
@@ -53,7 +56,11 @@ impl EffectDefinition {
     pub fn kind(&self) -> EffectKind {
         let on = |targets: &[DisplayTarget]| targets.iter().any(|t| self.displays_on(*t));
         if on(&[DisplayTarget::Cooldowns, DisplayTarget::CooldownsB]) {
-            EffectKind::Cooldown
+            if self.ignore_refreshes {
+                EffectKind::Proc
+            } else {
+                EffectKind::Cooldown
+            }
         } else if on(&[DisplayTarget::BossHealth]) && !self.source_filter().is_local_player() {
             EffectKind::Debuff
         } else if on(&[DisplayTarget::DotTracker]) {
