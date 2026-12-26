@@ -82,12 +82,15 @@ mirror_name = "Turbulence Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [961338234896384, 961338234896707, 885781170225152, 885781170225454], source = "local_player", target = "any" }
-duration_secs = 9.0
+duration_secs = 10.5
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Lightning", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [961338234896384, 961338234896707, 885781170225152, 885781170225454] } },
+]
 
 [[effect]]
 id = "lightning_flash_cd"
@@ -124,12 +127,15 @@ mirror_name = "Mind Crush Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [863460225187840, 812796790964224], source = "local_player", target = "any" }
-duration_secs = 15.0
+duration_secs = 17.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Lightning", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [863460225187840, 812796790964224] } },
+]
 
 # ─── Madness / Balance ───────────────────────────────────────────────────────
 
@@ -169,20 +175,6 @@ modifiers = [
 ]
 
 [[effect]]
-id = "death_field_cd"
-name = "Death Field Cooldown"
-mirror_name = "Force in Balance Cooldown"
-display_text = "{ability}"
-enabled = false
-trigger = { type = "ability_cast", abilities = [808433104191488, 2157001295527936], source = "local_player", target = "any" }
-duration_secs = 15.0
-is_affected_by_alacrity = true
-cooldown_ready_secs = 10.0
-color = [214, 96, 40, 255]
-display_targets = ["cooldowns"]
-disciplines = ["Balance", "Madness"]
-
-[[effect]]
 id = "death_brand_cd"
 name = "Death Brand Cooldown"
 mirror_name = "Shifted Balance Cooldown"
@@ -210,6 +202,9 @@ cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Madness"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [3400617666019328, 3347334301745152] } },
+]
 
 [[effect]]
 id = "force_leech_cd"
@@ -218,12 +213,15 @@ mirror_name = "Force Serenity Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3400587601248256, 3347338596712448], source = "local_player", target = "any" }
-duration_secs = 12.0
+duration_secs = 13.5
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Madness"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [3400587601248256, 3347338596712448] } },
+]
 
 # ─── Corruption / Seer ───────────────────────────────────────────────────────
 
@@ -337,6 +335,9 @@ cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Corruption", "Seer"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [808703687131136, 812990064492544] } },
+]
 
 [[effect]]
 id = "roaming_mend_cd"
@@ -472,7 +473,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
 modifiers = [
   { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "surging_speed" }] },
-  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
+  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken", damage_kind = "direct" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
 ]
 
 [[effect]]
@@ -562,6 +563,22 @@ display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
 
 [[effect]]
+id = "volt_rush_cd"
+name = "Volt Rush Cooldown"
+mirror_name = "Telekinetic Blitz Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4251807169642496, 4274488891932672], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "volt_rush" }]
+max_charges = 3
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
 id = "extrication_cd"
 name = "Extrication Cooldown"
 mirror_name = "Rescue Cooldown"
@@ -575,7 +592,7 @@ color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
 modifiers = [
-  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
+  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken", damage_kind = "direct" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
 ]
 
 [[effect]]

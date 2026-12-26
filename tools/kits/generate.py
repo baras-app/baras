@@ -77,8 +77,10 @@ def tree(gd: GameData, imperial: str, ids: dict[str, str], gear: list[dict]) -> 
     theirs = faces(gd, DISC_MIRROR[imperial], ids)
     for talent, (level, is_default, face) in faces(gd, imperial, ids).items():
         mirror = theirs.pop(talent, None)
-        if mirror is None or mirror[:2] != (level, is_default):
+        if mirror is None or mirror[0] != level:
             sys.exit(f"{imperial}: {talent} is not the same talent on the Republic side")
+        if mirror[1] != is_default:
+            print(f"{imperial}: {talent} is a default on one side only, the Imperial one is used")
         body.append(table("[[tree.talent]]", {"id": talent, "level": level, "is_default": is_default or None})
                     + table("[tree.talent.imperial]", face) + table("[tree.talent.republic]", mirror[2]))
     if theirs:

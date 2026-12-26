@@ -408,6 +408,9 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["ShieldSpecialist", "ShieldTech"]
+modifiers = [
+  { add_charges = 1, conditions = [{ type = "talent", id = "manhunter" }] },
+]
 
 # ─── All disciplines ───────────────────────────────────────────────────────
 
@@ -613,7 +616,7 @@ color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 modifiers = [
-  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 3.0, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "chilled_retribution" }] },
+  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 3.0, trigger = { type = "damage_taken", damage_kind = "direct" }, conditions = [{ type = "talent", id = "chilled_retribution" }] },
 ]
 
 # ─── Legendary implants ──────────────────────────────────────────────────────

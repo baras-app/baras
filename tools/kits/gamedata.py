@@ -27,8 +27,16 @@ PAIRS = {
 # Mirrors the extractor leaves out, both ways
 _MODS = "abl.{}.skill.mods.tier1.{}"
 MORE_MIRRORS = {
-    _MODS.format("sith_inquisitor", ours): _MODS.format("jedi_consular", theirs)
-    for ours, theirs in (("maul_spike", "shadow_spike"), ("force_magnetism", "force_magnetism"))
+    _MODS.format(empire, ours): _MODS.format(republic, theirs)
+    for empire, republic, ours, theirs in (
+        ("sith_inquisitor", "jedi_consular", "maul_spike", "shadow_spike"),
+        ("sith_inquisitor", "jedi_consular", "force_magnetism", "force_magnetism"),
+        ("sith_warrior", "jedi_knight", "overwhelming_slashes", "debilitating_slashes"),
+        ("sith_warrior", "jedi_knight", "snaring_slash", "snaring_slash"),
+        ("agent", "smuggler", "curbing_strategies", "curbing_strategies"),
+        ("agent", "smuggler", "shatter_snipe", "flourish_burst"),
+        ("sith_warrior", "jedi_knight", "projected_scream", "blade_burst"),
+    )
 }
 MORE_MIRRORS |= {theirs: ours for ours, theirs in MORE_MIRRORS.items()}
 

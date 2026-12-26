@@ -6,32 +6,22 @@ version = 1
 [[effect]]
 id = "kolto_probe"
 name = "Kolto Probe"
+mirror_name = "Slow-release Medpac"
 trigger = { type = "effect_applied", effects = [
   814832605462528,
+  3406415871868928,
 ], source = "local_player", target = "group_members" }
-disciplines = ["Concealment", "Lethality", "Medicine"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Scrapper", "Ruffian", "Sawbones"]
 refresh_abilities = [
   814832605462528,                                                  # Kolto Probe (always refreshes)
   { ability = 1014376786034688, min_stacks = 2, trigger = "heal" }, # Surgical Probe (only at 2 stacks, on heal)
   { ability = 815240627355648, min_stacks = 2, trigger = "heal" },  # Kolto Infusion (only at 2 stacks, on heal)
-]
-duration_secs = 21.0
-color = [38, 181, 81, 255]
-is_affected_by_alacrity = true
-show_single_stack = true
-display_target = "raid_frames"
-
-[[effect]]
-id = "slow_release_medpac"
-name = "Slow Release Medpac"
-trigger = { type = "effect_applied", effects = [
-  3406415871868928,
-], source = "local_player", target = "group_members" }
-disciplines = ["Scrapper", "Ruffian", "Sawbones"]
-refresh_abilities = [
   3406415871868928,                                                 # Slow Release Medpac (always refreshes)
   { ability = 807518276157440, min_stacks = 2, trigger = "heal" },  # Emergency Medpac (only at 2 stacks, on heal)
   { ability = 3470823201439744, min_stacks = 2, trigger = "heal" }, # Kolto Pack (only at 2 stacks, on heal)
+]
+modifiers = [
+  { adjust_duration_secs = -3.0, conditions = [{ type = "discipline", disciplines = ["Concealment", "Lethality", "Scrapper", "Ruffian"] }] },
 ]
 duration_secs = 21.0
 color = [38, 181, 81, 255]

@@ -121,6 +121,9 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [808334319943680, 3488187754217472, 3488187754217846] } },
+]
 
 [[effect]]
 id = "overload_cd"
@@ -135,3 +138,22 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
+id = "death_field_cd"
+name = "Death Field Cooldown"
+mirror_name = "Force in Balance Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808433104191488, 2157001295527936], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+modifiers = [
+  { add_charges = 1, conditions = [{ type = "talent", id = "deadly_field" }] },
+  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "deadly_field" }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [975399957823488, 975399957823820, 975399957823822, 975399957823824, 3428015262400512] }, conditions = [{ type = "talent", id = "deadly_field" }] },
+]

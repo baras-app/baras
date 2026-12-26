@@ -348,7 +348,7 @@ const MERGED: [(&str, &str); 3] = [
 ];
 
 /// Republic effects of version 2 that share an entry with their Imperial mirror since
-const MIRRORED: [(&str, &str); 16] = [
+const MIRRORED: [(&str, &str); 35] = [
     ("plasmatize", "scorch"),
     ("gut", "retractable_blade"),
     ("reactive_shield_cd", "energy_shield_cd"),
@@ -365,6 +365,25 @@ const MIRRORED: [(&str, &str); 16] = [
     ("resilience_buff", "force_shroud_buff"),
     ("battle_readiness_cd", "overcharge_saber_cd"),
     ("battle_readiness_buff", "overcharge_saber_buff"),
+    ("vital_shot_ruff", "corrosive_dart_op"),
+    ("vital_shot_scrapper", "corrosive_dart_concealment"),
+    ("shrap_bomb_ruffian", "corrosive_grenade_op"),
+    ("sanguinary_shot", "toxic_blast"),
+    ("slow_release_medpac", "kolto_probe"),
+    ("plasma_brand", "bleeding_shatter"),
+    ("burning_blade", "draining_scream"),
+    ("burning_purpose", "eviscerate"),
+    ("focused_defense_cd", "enraged_defense_cd"),
+    ("focused_defense_buff", "enraged_defense_buff"),
+    ("warding_call_cd", "invincible_cd"),
+    ("warding_call_buff", "invincible_buff"),
+    ("vital_shot_sharpshooter", "corrosive_dart_marksman"),
+    ("vital_shot_sabo", "corrosive_dart_engi"),
+    ("vital_shot", "corrosive_dart"),
+    ("shrap_bomb_gs", "corrosive_grenade_snipe"),
+    ("shock_charge", "interrogation_probe"),
+    ("incendiary_grenade", "plasma_probe"),
+    ("hemmorrhaging_blast", "weakening_blast"),
 ];
 
 /// What the entries of an old file change. An id only we have now is taken as it is

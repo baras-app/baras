@@ -653,6 +653,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 modifiers = [
   { cancel = true, trigger = { type = "ability_cast", abilities = [2271329029980160, 2271329029980518, 2271612497821696, 2271612497822035] }, conditions = [{ type = "gear", id = "shadowcraft" }] },
+  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "reaper_s_rush" }, { type = "ability_used", abilities = [3584300532367360, 3588445175808000], within_secs = 10.0 }] },
 ]
 
 [[effect]]
