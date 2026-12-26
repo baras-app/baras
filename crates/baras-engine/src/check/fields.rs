@@ -262,6 +262,7 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ("killing_blow", &[]),
     ("cast_canceled", &[f("abilities", &LEAF)]),
     ("target_died", &[f("effects", &LEAF)]),
+    ("while", &[]),
     ("health_below", &[f("on", &LEAF), f("percent", &LEAF)]),
     ("resource_spent", &[f("per_amount", &LEAF)]),
     (
@@ -339,6 +340,7 @@ static CONDITION: Shape = Shape::Tagged(&[
         "health",
         &[f("on", &EFFECT_HOLDER), f("operator", &OPERATOR), f("percent", &LEAF)],
     ),
+    ("in_pvp", &[]),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
     ("not", &[f("condition", &CONDITION)]),

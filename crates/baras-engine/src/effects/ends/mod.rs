@@ -68,7 +68,7 @@ impl EffectTracker {
         self.timing.buffs.clear();
         self.timing.lockouts.clear();
         self.last_seen_charges.clear();
-        self.low_health.clear();
+        self.held_states.clear();
         self.players.game_effects.clear();
 
         for effect in self.active_effects.values_mut() {

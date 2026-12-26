@@ -27,10 +27,11 @@ enum TriggerKind {
     HealingTaken,
     ChargesChanged,
     HealthBelow,
+    While,
 }
 
 impl TriggerKind {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::EffectApplied,
         Self::EffectRemoved,
         Self::ChargesChanged,
@@ -38,6 +39,7 @@ impl TriggerKind {
         Self::DamageTaken,
         Self::HealingTaken,
         Self::HealthBelow,
+        Self::While,
     ];
 
     fn label(self) -> &'static str {
@@ -49,6 +51,7 @@ impl TriggerKind {
             Self::HealingTaken => "Healing Taken",
             Self::ChargesChanged => "Charges Changed",
             Self::HealthBelow => "Health Below",
+            Self::While => "Conditions Met",
         }
     }
 
@@ -60,6 +63,7 @@ impl TriggerKind {
             Trigger::HealingTaken { .. } => Self::HealingTaken,
             Trigger::ChargesChanged { .. } => Self::ChargesChanged,
             Trigger::HealthBelow { .. } => Self::HealthBelow,
+            Trigger::While => Self::While,
             _ => Self::EffectApplied,
         }
     }
@@ -75,6 +79,7 @@ impl TriggerKind {
         let abilities = old.abilities().to_vec();
         let position = vec![];
         match self {
+            Self::While => Trigger::While,
             Self::HealthBelow => Trigger::HealthBelow {
                 on: EffectHolder::Player,
                 percent: 30.0,
@@ -151,7 +156,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, or health falling below a value",
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, health falling below a value, or the conditions below being met",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
@@ -198,7 +203,7 @@ fn TriggerFields(
                     },
                 }
             }
-        } else {
+        } else if kind != TriggerKind::While {
         div { class: "trigger-details",
             if kind.is_effect() {
                 EffectSelectorEditor {
@@ -248,16 +253,27 @@ fn TriggerFields(
     }
 }
 
+/// One on a state starts out limited to combat
+fn set_trigger(mut draft: Signal<EffectListItem>, new: Trigger) {
+    let is_state = |t: &Trigger| matches!(t, Trigger::HealthBelow { .. } | Trigger::While);
+    let mut draft = draft.write();
+    if new.any_branch(&is_state) && !draft.trigger.any_branch(&is_state) {
+        draft.track_outside_combat = false;
+    }
+    draft.trigger = new;
+}
+
 #[component]
 pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
     let d = draft.read().clone();
     let is_any_of = matches!(d.trigger, Trigger::AnyOf { .. });
     let branches: Vec<Trigger> = d.trigger.branches().into_iter().cloned().collect();
     let set = move |mut branches: Vec<Trigger>| {
-        draft.write().trigger = match branches.len() {
+        let new = match branches.len() {
             1 => branches.remove(0),
             _ => Trigger::AnyOf { conditions: branches },
         };
+        set_trigger(draft, new);
     };
     let change = {
         let branches = branches.clone();
@@ -269,7 +285,6 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> E
                     branches.remove(i);
                 }
             }
-            let mut set = set;
             set(branches);
         }
     };
@@ -295,7 +310,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> E
                     }
                 }
             } else {
-                TriggerFields { trigger: d.trigger.clone(), on_change: move |new| draft.write().trigger = new }
+                TriggerFields { trigger: d.trigger.clone(), on_change: move |new| set_trigger(draft, new) }
             }
             button {
                 class: "btn-dashed text-sm",
@@ -304,8 +319,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> E
                     // Most often the same people doing something else
                     let (source, target) = trigger_filters(&d.trigger);
                     branches.push(Trigger::AbilityCast { abilities: vec![], source, target, position: vec![] });
-                    let mut set = set;
-                    set(branches);
+                                        set(branches);
                 },
                 "+ Or Another Trigger"
             }

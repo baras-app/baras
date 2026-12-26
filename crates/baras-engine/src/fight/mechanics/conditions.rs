@@ -59,7 +59,8 @@ fn holds(enc: &Fight, condition: &Condition, timers_left: &HashMap<String, f32>)
         | Condition::EffectActive { .. }
         | Condition::EffectStacks { .. }
         | Condition::AbilityUsed { .. }
-        | Condition::Health { .. } => false,
+        | Condition::Health { .. }
+        | Condition::InPvp => false,
 
         Condition::AllOf { conditions } => evaluate_conditions(enc, conditions, timers_left),
         Condition::AnyOf { conditions } => conditions.iter().any(|c| holds(enc, c, timers_left)),

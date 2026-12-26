@@ -2609,6 +2609,34 @@ fn health_below_starts_once_until_it_was_back_above() {
 }
 
 #[test]
+fn while_lasts_as_long_as_its_conditions_hold() {
+    let mut def = make_effect("missing", "Missing", toml::from_str("type = 'while'").unwrap(), None);
+    let conditions =
+        "conditions = [{ type = 'not', condition = { type = 'effect_active', effects = [77], on = 'target' } },
+        { type = 'not', condition = { type = 'in_pvp' } }]";
+    let mut conditions: std::collections::HashMap<String, Vec<baras_types::Condition>> =
+        toml::from_str(conditions).unwrap();
+    def.conditions = conditions.remove("conditions").unwrap();
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let mut encounter = idle();
+    encounter.ident.area_id = Some(1);
+    let mut step = |secs: i64, target: i64, signals: &[Signal]| {
+        let at = at_second(secs);
+        tracker.note_line(&line(0, 1, target, 90, at));
+        tracker.handle_signals(signals, &encounter, Some(1), at);
+        (tracker.active_effects())
+            .filter(|(_, e)| !e.is_removed())
+            .map(|(_, e)| e.target_entity_id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(step(0, 1, &[]), [0i64; 0], "no target, no answer");
+    assert_eq!(step(1, 7, &[target_changed_signal(1, 7, at_second(1))]), [7]);
+    assert_eq!(step(2, 7, &[]), [7]);
+    assert_eq!(step(3, 8, &[target_changed_signal(1, 8, at_second(3))]), [8]);
+}
+
+#[test]
 fn hit_target_is_asked_for_each_hit() {
     let (mut tracker, end) = modified_bar(
         r#"modifiers = [

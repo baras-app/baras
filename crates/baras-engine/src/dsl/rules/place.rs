@@ -30,6 +30,7 @@ impl Place {
             T::ChargesChanged { .. } | T::HealingDealt { .. } => {
                 return matches!(self, Self::Effect | Self::EffectModifier);
             }
+            T::While => return self == Self::Effect,
             T::HealthBelow { on, .. } => return self == Self::Effect && *on != EffectHolder::HitTarget,
             T::SelfChargesChanged { .. }
             | T::ResourceSpent { .. }

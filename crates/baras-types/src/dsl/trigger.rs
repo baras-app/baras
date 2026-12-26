@@ -159,6 +159,9 @@ pub enum Trigger {
         percent: f32,
     },
 
+    /// As long as the effect's conditions hold, or once as they become true with a `duration_secs`. Effects only
+    While,
+
     // ─── HP Thresholds [TPC] ───────────────────────────────────────────────
     BossHpBelow {
         hp_percent: f32,
@@ -295,6 +298,7 @@ impl Trigger {
             Self::CastCanceled { .. } => "Cast Canceled",
             Self::TargetDied { .. } => "Target Died",
             Self::HealthBelow { .. } => "Health Below",
+            Self::While => "Conditions Met",
             Self::ThreatModified { .. } => "Threat Modified",
             Self::BossHpBelow { .. } => "Boss HP Below",
             Self::BossHpAbove { .. } => "Boss HP Above",
@@ -334,6 +338,7 @@ impl Trigger {
             Self::CastCanceled { .. } => "cast_canceled",
             Self::TargetDied { .. } => "target_died",
             Self::HealthBelow { .. } => "health_below",
+            Self::While => "while",
             Self::ThreatModified { .. } => "threat_modified",
             Self::BossHpBelow { .. } => "boss_hp_below",
             Self::BossHpAbove { .. } => "boss_hp_above",

@@ -230,6 +230,7 @@ impl EffectListItem {
             | Trigger::DamageTaken { abilities, .. }
             | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty(),
             Trigger::HealthBelow { .. } => true,
+            Trigger::While => !self.conditions.is_empty(),
             _ => false,
         };
         let branches = self.trigger.branches();

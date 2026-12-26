@@ -12,6 +12,7 @@ impl EffectTracker {
         now: GameTime,
     ) {
         self.players.local_id = local_player_id;
+        self.players.is_pvp = encounter.ident.area_id.map(|_| encounter.is_pvp());
         self.players.game_effects.begin_batch();
         for signal in signals {
             self.on_signal(signal, encounter);
@@ -20,7 +21,7 @@ impl EffectTracker {
         if let Some(last) = signals.last() {
             self.timing.buffs.prune_expired(last.timestamp());
         }
-        self.start_on_health(encounter);
+        self.follow_states(encounter);
         self.evaluate_modifiers(signals, encounter);
         // Past the 10ms window only, so secondary targets arriving across batches are still collected.
         if let Some(ref collecting) = self.pending.collecting

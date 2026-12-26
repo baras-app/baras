@@ -47,6 +47,8 @@ pub struct Build<'a> {
     /// Ids of the talents, the tactical and the implants. None = unknown, as for everyone but the local player: they are
     /// never logged
     pub picks: Option<&'a HashSet<String>>,
+    /// None = unknown, as in the editor
+    pub is_pvp: Option<bool>,
     /// None = no log, as in the editor: conditions on what it says have no answer
     pub running: Option<Running<'a>>,
 }
@@ -61,12 +63,17 @@ impl Build<'_> {
 
     /// Empty = true
     pub fn meets_all(self, conditions: &[Condition]) -> bool {
-        self.unless_any(conditions, false) == Some(true)
+        self.answer_all(conditions) == Some(true)
     }
 
     /// Also true where only a running effect decides and `running` is None
     pub fn may_meet_all(self, conditions: &[Condition]) -> bool {
-        self.unless_any(conditions, false) != Some(false)
+        self.answer_all(conditions) != Some(false)
+    }
+
+    /// None = unknown
+    pub fn answer_all(self, conditions: &[Condition]) -> Option<bool> {
+        self.unless_any(conditions, false)
     }
 
     /// `decisive` as soon as one answers that, else the opposite. None when an unknown one could still decide
@@ -107,6 +114,7 @@ impl Build<'_> {
                 let running = self.running?;
                 operator.evaluate_f32(running.effects.health_percent(running.holder(*on)?)?, *percent)
             }
+            Condition::InPvp => self.is_pvp?,
             Condition::AllOf { conditions } => self.unless_any(conditions, false)?,
             Condition::AnyOf { conditions } => self.unless_any(conditions, true)?,
             Condition::Not { condition } => !self.answer(condition)?,

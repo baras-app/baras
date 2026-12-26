@@ -15,6 +15,9 @@ pub(super) fn check_effect(effect: &EffectDefinition, index: usize) -> Vec<Findi
     };
     trigger.run(&effect.trigger, &spot.key("trigger"), &mut out);
     conditions(&effect.conditions, &spot.key("conditions"), false, &mut out);
+    if effect.conditions.is_empty() && effect.trigger.any_branch(&|t| matches!(t, Trigger::While)) {
+        out.push(spot.error("empty-list", "a `while` trigger needs `conditions`"));
+    }
     let adds_charges = effect.modifiers.iter().any(|m| m.add_charges > 0);
     if effect.duration_secs.is_none() && (adds_charges || effect.max_charges.is_some()) {
         let message = "charges are ignored, they need the `duration_secs` one takes to come back";
@@ -117,7 +120,7 @@ fn condition(item: &Condition, spot: &Spot, has_hit_target: bool, out: &mut Vec<
         out.push(spot.key("on").error("never-true", message));
     }
     match item {
-        Condition::Talent { .. } | Condition::Gear { .. } | Condition::Health { .. } => {}
+        Condition::Talent { .. } | Condition::Gear { .. } | Condition::Health { .. } | Condition::InPvp => {}
         Condition::AbilityUsed { abilities, .. } => {
             if abilities.is_empty() {
                 let spot = spot.key("abilities");

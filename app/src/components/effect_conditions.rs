@@ -133,15 +133,19 @@ enum Asked {
     Stacks(ComparisonOp, u32),
     AbilityUsed(f32),
     Health(ComparisonOp, f32),
+    InPvp,
+    InPve,
 }
 
 impl Asked {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 7] = [
         Self::EffectActive,
         Self::EffectMissing,
         Self::Stacks(ComparisonOp::Gte, 1),
         Self::AbilityUsed(10.0),
         Self::Health(ComparisonOp::Lte, 30.0),
+        Self::InPvp,
+        Self::InPve,
     ];
 
     fn label(self) -> &'static str {
@@ -151,6 +155,8 @@ impl Asked {
             Self::Stacks(..) => "Effect Stacks",
             Self::AbilityUsed(_) => "Ability Used",
             Self::Health(..) => "Health",
+            Self::InPvp => "In PvP",
+            Self::InPve => "In PvE",
         }
     }
 
@@ -203,7 +209,15 @@ impl LogCondition {
                 Condition::EffectActive { effects, on, only_mine } => {
                     of_effects(Asked::EffectMissing, effects, on, only_mine)
                 }
+                Condition::InPvp => Self {
+                    asked: Asked::InPve,
+                    ..Self::default()
+                },
                 _ => return None,
+            },
+            Condition::InPvp => Self {
+                asked: Asked::InPvp,
+                ..Self::default()
             },
             _ => return None,
         })
@@ -231,6 +245,10 @@ impl LogCondition {
             },
             Asked::AbilityUsed(within_secs) => Condition::AbilityUsed { abilities, within_secs },
             Asked::Health(operator, percent) => Condition::Health { on, operator, percent },
+            Asked::InPvp => Condition::InPvp,
+            Asked::InPve => Condition::Not {
+                condition: Box::new(Condition::InPvp),
+            },
         }
     }
 }
@@ -334,7 +352,7 @@ fn LogConditionFields(
                         }
                     },
                 }
-            } else {
+            } else if !matches!(state.asked, Asked::InPvp | Asked::InPve) {
                 Field { label: "On",
                     select {
                         onchange: move |e| {
