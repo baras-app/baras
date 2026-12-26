@@ -586,6 +586,14 @@ fn mirrored_effects_keep_what_the_player_set_for_each_side() {
     assert!(on(&(off("scorch") + &off("plasmatize"))).is_empty());
     assert_eq!(on(&colored("plasmatize")), ["plasmatize_custom", "scorch_custom"]);
 
+    let both = "[[effect]]\nid = \"scorch\"\nreset = []\n\
+                trigger = { type = \"effect_applied\", effects = [3384812186370048, 3391666954174464], source = \"local_player\", target = \"any\" }\n";
+    assert_eq!(on(both), ["scorch_custom"], "one bar for a Republic character too");
+    let each = load(&(both.to_string() + &colored("plasmatize")));
+    let starts_on = |id: &str| toml::Value::try_from(&each.get(id).unwrap().trigger).unwrap()["effects"].clone();
+    assert_eq!(starts_on("scorch_custom").as_array().unwrap().len(), 1);
+    assert_ne!(starts_on("scorch_custom"), starts_on("plasmatize_custom"));
+
     let effects = load(&colored("plasmatize"));
     let color = |id: &str| effects.get(id).unwrap().color;
     assert_eq!(color("plasmatize_custom"), Some([1, 2, 3, 255]));

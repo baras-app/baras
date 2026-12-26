@@ -517,8 +517,30 @@ fn split_pairs(
         let pair = if *ours_same && *theirs_same && same_switches {
             rolled_over(ours, now).into_iter().collect()
         } else {
-            let kept = halves.iter().filter(|(effect, is_same)| effect.enabled || !is_same);
-            let copies: Option<Vec<Table>> = kept.map(|(effect, _)| own_copy(effect, bundled, ids)).collect();
+            // A half the player made start on both sides stands for the other one, left as we shipped it
+            let is_doubled = |half: &EffectDefinition, other: &EffectDefinition, is_same: bool| {
+                is_same && other.enabled && covers(&other.trigger, &half.trigger)
+            };
+            let kept = [
+                (ours, *ours_same, theirs, *theirs_same),
+                (theirs, *theirs_same, ours, *ours_same),
+            ]
+            .into_iter()
+            .filter(|(half, is_same, other, _)| (half.enabled || !is_same) && !is_doubled(half, other, *is_same));
+            let copies: Option<Vec<Table>> = kept
+                .map(|(half, _, other, other_same)| {
+                    let mut own = (*half).clone();
+                    // The other half is the player's too: each starts on its own side only
+                    if !other_same
+                        && covers(&own.trigger, &other.trigger)
+                        && !covers(&other.trigger, &own.trigger)
+                        && let Some(narrowed) = without(&own.trigger, &other.trigger)
+                    {
+                        own.trigger = narrowed;
+                    }
+                    own_copy(&own, bundled, ids)
+                })
+                .collect();
             let Some(copies) = copies else { continue };
             [switched_off(imperial)].into_iter().chain(copies).collect::<Vec<_>>()
         };
@@ -526,6 +548,32 @@ fn split_pairs(
         rest.retain(|entry| !is_half(entry));
     }
     (out, rest)
+}
+
+/// Starts on all that `narrow` starts on, and is the same otherwise
+fn covers(wide: &baras_types::Trigger, narrow: &baras_types::Trigger) -> bool {
+    let (Ok(Value::Table(wide)), Ok(Value::Table(narrow))) = (Value::try_from(wide), Value::try_from(narrow)) else {
+        return false;
+    };
+    wide.len() == narrow.len()
+        && narrow.iter().all(|(key, value)| match (value, wide.get(key)) {
+            (Value::Array(part), Some(Value::Array(all))) => part.iter().all(|v| all.contains(v)),
+            (value, other) => other == Some(value),
+        })
+}
+
+/// `wide` without what `narrow` starts on
+fn without(wide: &baras_types::Trigger, narrow: &baras_types::Trigger) -> Option<baras_types::Trigger> {
+    let (Ok(Value::Table(mut wide)), Ok(Value::Table(narrow))) = (Value::try_from(wide), Value::try_from(narrow))
+    else {
+        return None;
+    };
+    for (key, value) in &mut wide {
+        if let (Value::Array(all), Some(Value::Array(part))) = (value, narrow.get(key)) {
+            all.retain(|v| !part.contains(v));
+        }
+    }
+    Value::Table(wide).try_into().ok()
 }
 
 /// Effects that were on with the one they are part of now switched off or changed: without them the player would lose a bar.
