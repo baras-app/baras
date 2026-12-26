@@ -25,9 +25,10 @@ impl Place {
         use Trigger as T;
         match trigger {
             T::Never | T::AnyOf { .. } => return true,
-            T::ChargesChanged { .. } => return matches!(self, Self::Effect | Self::EffectModifier),
-            T::HealingDealt { .. }
-            | T::SelfChargesChanged { .. }
+            T::ChargesChanged { .. } | T::HealingDealt { .. } => {
+                return matches!(self, Self::Effect | Self::EffectModifier);
+            }
+            T::SelfChargesChanged { .. }
             | T::ResourceSpent { .. }
             | T::KillingBlow
             | T::CastCanceled { .. }
@@ -69,6 +70,7 @@ impl Place {
                     | T::EffectApplied { .. }
                     | T::EffectRemoved { .. }
                     | T::DamageTaken { .. }
+                    | T::DamageDealt { .. }
                     | T::HealingTaken { .. }
             ),
             Self::EffectModifier => matches!(

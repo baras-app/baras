@@ -2357,6 +2357,33 @@ fn use_at(secs: i64) -> [Signal; 1] {
 }
 
 #[test]
+fn a_cooldown_cut_short_still_shows_that_it_is_ready() {
+    let modifiers = "modifiers = [
+        { adjust_duration_secs = -8.0, trigger = { type = 'ability_cast', abilities = [4] } },
+        { cancel = true, trigger = { type = 'ability_cast', abilities = [5] } },
+    ]";
+    // 20 s and 10 s of being ready
+    let end_after = |used: &[(i64, i64)]| {
+        let mut def = cast_bar("cooldown", 20.0, modifiers);
+        def.cooldown_ready_secs = 10.0;
+        let mut tracker = make_tracker(vec![def]);
+        tracker.set_player_context(1, 0);
+        for (ability, secs) in [(99999, 0)].iter().chain(used) {
+            tracker.handle_batch(
+                &[ability_activated_signal_with_source(*ability, 1, 1, at_second(*secs))],
+                &idle(),
+            );
+        }
+        let bar = tracker.effects().find(|e| !e.is_removed()).unwrap();
+        (bar.expires_at.unwrap() - at_second(0)).num_seconds()
+    };
+    assert_eq!(end_after(&[(4, 1)]), 22);
+    assert_eq!(end_after(&[(4, 15)]), 25);
+    assert_eq!(end_after(&[(5, 6)]), 16);
+    assert_eq!(end_after(&[(5, 6), (4, 9), (5, 10)]), 16);
+}
+
+#[test]
 fn charges_come_back_one_after_another() {
     let mut run = charge_bar("modifiers = []");
     assert_eq!(run(&use_at(0), 0), (Some((1, 10)), "start".to_string()));

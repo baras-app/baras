@@ -51,6 +51,7 @@ pub struct DefinitionSet {
     asked_ability_ids: HashSet<u64>,
     asked_ability_names: Vec<String>,
     asks_health: bool,
+    is_partial: bool,
 }
 
 impl DefinitionSet {
@@ -86,7 +87,10 @@ impl DefinitionSet {
         };
         let entries = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
-            Err(e) => return vec![unreadable(dir, &e)],
+            Err(e) => {
+                self.is_partial = true;
+                return vec![unreadable(dir, &e)];
+            }
         };
         // Sorted so first-wins duplicate resolution is deterministic
         let mut files: Vec<_> = entries
@@ -117,7 +121,13 @@ impl DefinitionSet {
                 Err(e) => problems.push(unreadable(&path, &e)),
             }
         }
+        self.is_partial |= !problems.is_empty();
         problems
+    }
+
+    /// A file of `add_from_dir` could not be read, so an id that is missing says nothing
+    pub(super) fn is_partial(&self) -> bool {
+        self.is_partial
     }
 
     fn rebuild_indexes(&mut self) {

@@ -471,6 +471,21 @@ fn without_bundled_effects_the_migration_waits_also_when_saved() {
 }
 
 #[test]
+fn an_unreadable_bundled_file_makes_the_migration_wait() {
+    let bundled_dir = tempfile::tempdir().unwrap();
+    std::fs::write(bundled_dir.path().join("broken.toml"), "[[effect").unwrap();
+    let mut bundled = kit();
+    assert_eq!(bundled.add_from_dir(bundled_dir.path()).len(), 1);
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let content = "version = 2\n[[effect]]\nid = \"probe\"\nenabled = false\nreset = []\n";
+    std::fs::write(&path, content).unwrap();
+    UserEffects::load(&path, &bundled).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
+}
+
+#[test]
 fn without_a_backup_the_file_stays_and_its_effects_are_used() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(FILE_NAME);

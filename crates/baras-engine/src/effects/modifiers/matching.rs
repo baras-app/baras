@@ -3,6 +3,7 @@
 
 use baras_types::{DamageKind, EffectModifier, EntityFilter, Trigger};
 
+use super::evaluate::ChargesKey;
 use crate::effects::players::{Kill, Players};
 use crate::fight::Fight;
 use crate::fight::matching::filters_match;
@@ -12,8 +13,7 @@ use crate::signal::{Party, Signal};
 
 /// A stack change of a game effect in this batch
 pub(super) struct ChargeSnapshot {
-    /// Effect and holder
-    pub key: (i64, i64),
+    pub key: ChargesKey,
     pub old: u8,
     pub new: u8,
     /// Logged with the same timestamp as the application
@@ -27,6 +27,7 @@ pub(super) struct Hit {
     pub scale: f32,
     /// Whom the damage, heal or effect landed on
     pub target_id: Option<i64>,
+    pub takes_back_cast: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -71,6 +72,7 @@ impl Check<'_> {
                 at: signal.timestamp(),
                 scale: hit_scale(self, trigger, signal)?,
                 target_id: hit_target(signal),
+                takes_back_cast: matches!(trigger, Trigger::CastCanceled { .. }),
             })
         }));
         if matches!(trigger, Trigger::KillingBlow)
@@ -81,6 +83,7 @@ impl Check<'_> {
                 at: kill.at,
                 scale: 1.0,
                 target_id: None,
+                takes_back_cast: false,
             });
         }
     }
@@ -237,7 +240,7 @@ fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
             let name = Some(effect_name.as_str());
             check.is_between(trigger, *source, *target)
                 && check.charge_snapshots.iter().any(|change| {
-                    change.key == (*effect_id, target.id)
+                    change.key == (*effect_id, source.id, target.id)
                         && trigger.matches_charges_changed(*effect_id as u64, name, change.old, change.new)
                         // One gain logged twice counts once
                         && !(change.is_part_of_apply && check.trigger.matches_effect_applied(*effect_id as u64, name))

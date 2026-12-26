@@ -45,6 +45,7 @@ impl Trigger {
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
+            | Self::HealingDealt { source, .. }
             | Self::ThreatModified { source, .. } => Some(source),
             _ => None,
         }
@@ -60,6 +61,7 @@ impl Trigger {
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
+            | Self::HealingDealt { target, .. }
             | Self::ThreatModified { target, .. }
             | Self::TargetSet { target, .. } => Some(target),
             _ => None,
@@ -75,6 +77,7 @@ impl Trigger {
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
+            | Self::HealingDealt { source, .. }
             | Self::ThreatModified { source, .. } => Some(source),
             _ => None,
         }
@@ -89,6 +92,7 @@ impl Trigger {
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
+            | Self::HealingDealt { target, .. }
             | Self::ThreatModified { target, .. }
             | Self::TargetSet { target, .. } => Some(target),
             _ => None,
@@ -169,6 +173,13 @@ impl Trigger {
                 .any(|c| c.matches_effect_applied(effect_id, effect_name)),
             _ => false,
         }
+    }
+
+    pub fn is_about_charges_of(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
+        self.any_branch(&|branch| {
+            matches!(branch, Self::ChargesChanged { effects, .. }
+                if effects.iter().any(|s| s.matches(effect_id, effect_name)))
+        })
     }
 
     pub fn matches_effect_removed(&self, effect_id: u64, effect_name: Option<&str>) -> bool {

@@ -186,7 +186,10 @@ impl UserEffects {
             return Ok((Self::default(), None));
         }
         if version == FILE_VERSION {
-            let Some(split) = split_taken_ids(&entries, bundled) else {
+            let split = (!bundled.is_partial())
+                .then(|| split_taken_ids(&entries, bundled))
+                .flatten();
+            let Some(split) = split else {
                 return Ok((Self::from_entries(entries), None));
             };
             let old = OldFile {
@@ -196,7 +199,7 @@ impl UserEffects {
             };
             return Ok((Self::from_entries(split), Some(old)));
         }
-        if bundled.is_empty() {
+        if bundled.is_empty() || bundled.is_partial() {
             tracing::warn!("Bundled effects missing, deferring the user effects migration");
             return Ok((Self::not_migrated(version, entries), None));
         }

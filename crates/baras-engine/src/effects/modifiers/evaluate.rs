@@ -5,6 +5,9 @@ use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::signal::Signal;
 
+/// Game effect, caster and holder
+pub(in crate::effects) type ChargesKey = (i64, i64, i64);
+
 #[derive(Debug, Clone, Copy)]
 pub(in crate::effects) struct SeenCharges {
     pub(in crate::effects) count: u8,
@@ -19,13 +22,14 @@ impl EffectTracker {
         for s in signals {
             if let Signal::EffectApplied {
                 effect_id,
+                source,
                 target,
                 charges,
                 timestamp,
                 ..
             } = s
             {
-                let key = (*effect_id, target.id);
+                let key = (*effect_id, source.id, target.id);
                 // Without a count it has one, but most effects never have more: only one seen to change is kept
                 let has_count = charges.is_some_and(|count| count > 0);
                 if has_count || self.last_seen_charges.contains_key(&key) {
@@ -42,13 +46,14 @@ impl EffectTracker {
         for s in signals {
             if let Signal::EffectChargesChanged {
                 effect_id,
+                source,
                 target,
                 charges,
                 timestamp,
                 ..
             } = s
             {
-                let key = (*effect_id, target.id);
+                let key = (*effect_id, source.id, target.id);
                 let seen = self.last_seen_charges.entry(key).or_insert(SeenCharges {
                     count: *charges,
                     applied_at: None,
@@ -107,6 +112,7 @@ impl EffectTracker {
                         modifier: idx,
                         at: hit.at,
                         scale: hit.scale,
+                        takes_back_cast: hit.takes_back_cast,
                     };
                     (*key, proc)
                 }));

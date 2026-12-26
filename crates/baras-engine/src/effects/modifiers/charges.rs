@@ -60,6 +60,7 @@ impl EffectTracker {
                         modifier: idx,
                         at: timestamp,
                         scale: if modifier.per_stack { charges.into() } else { 1.0 },
+                        takes_back_cast: false,
                     };
                     if (modifier.trigger.as_ref()).is_some_and(|t| t.matches_self_charges_changed(old_stacks, charges))
                         && self

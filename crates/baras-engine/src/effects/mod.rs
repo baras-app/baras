@@ -20,7 +20,7 @@ use crate::game_data::Discipline;
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
 
-use modifiers::SeenCharges;
+use modifiers::{ChargesKey, SeenCharges};
 use players::Players;
 use refresh::PendingRefreshes;
 use timing::Timing;
@@ -58,8 +58,7 @@ pub struct EffectTracker {
 
     cues: CueQueue,
 
-    /// By game effect and holder
-    last_seen_charges: HashMap<(i64, i64), SeenCharges>,
+    last_seen_charges: HashMap<ChargesKey, SeenCharges>,
 
     /// Definition id -> icon ability id, kept after the effect ends so multi-effect definitions keep
     /// their placeholder on the variant the player last used.

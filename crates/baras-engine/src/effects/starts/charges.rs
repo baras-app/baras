@@ -2,6 +2,7 @@ use super::{Start, StartedBy};
 use crate::effects::{DefId, EffectTracker};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
+use crate::log::EntityKind;
 use crate::name::Name;
 use crate::signal::Party;
 
@@ -19,7 +20,7 @@ impl EffectTracker {
         encounter: &Fight,
     ) {
         let (id, name) = (effect_id as u64, Some(effect_name.as_str()));
-        let seen = self.last_seen_charges.get(&(effect_id, target.id));
+        let seen = self.last_seen_charges.get(&(effect_id, source.id, target.id));
         let old = seen.map_or(charges, |seen| seen.count);
         // One gain logged twice counts once
         let is_part_of_apply = seen.is_some_and(|seen| seen.applied_at == Some(timestamp));
@@ -35,8 +36,10 @@ impl EffectTracker {
             .map(|(id, _)| id)
             .collect();
 
+        let mut needs_frame = false;
         for def_id in matching {
-            self.start(
+            let on_raid_frames = self.definitions.def(def_id).tracking.on_raid_frames;
+            needs_frame |= self.start(
                 def_id,
                 Start {
                     by: StartedBy::Applied,
@@ -49,7 +52,10 @@ impl EffectTracker {
                     at: timestamp,
                     charges: Some(charges),
                 },
-            );
+            ) && on_raid_frames;
+        }
+        if needs_frame && self.players.local_id == Some(source.id) && target.kind == EntityKind::Player {
+            self.new_targets.push(target.into());
         }
     }
 }

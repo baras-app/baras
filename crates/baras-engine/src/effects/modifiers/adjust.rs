@@ -1,4 +1,4 @@
-use baras_types::{EffectModifier, Trigger};
+use baras_types::EffectModifier;
 
 use crate::dsl::seconds::delta;
 use crate::effects::players::Players;
@@ -13,6 +13,8 @@ pub(super) struct Proc {
     pub at: GameTime,
     /// Multiplies the duration adjustment (`ResourceSpent` per amount, `per_stack`)
     pub scale: f32,
+    /// The cast was cut short, so its cooldown never began
+    pub takes_back_cast: bool,
 }
 
 impl ActiveEffect {
@@ -30,10 +32,10 @@ impl ActiveEffect {
         }
         let modifier = &def.modifiers[proc.modifier];
         self.recharge(def, timing, players, proc.at);
-        if modifier.cancel && matches!(modifier.trigger, Some(Trigger::CastCanceled { .. })) {
+        if modifier.cancel && proc.takes_back_cast {
             self.take_back_cast();
         } else if modifier.cancel {
-            self.reset(proc.at);
+            self.reset(def, proc.at);
         } else {
             self.adjust(def, modifier, timing, players, proc);
         }
@@ -77,12 +79,8 @@ impl ActiveEffect {
             }
             None => new_expires,
         };
-        // Seconds that are left over do not shorten the next recharge
-        let earliest = if self.has_charges() {
-            proc.at + delta(def.cooldown_ready_secs)
-        } else {
-            proc.at
-        };
+        // Seconds that are left over shorten neither the ready state nor the next recharge
+        let earliest = (proc.at + delta(def.cooldown_ready_secs)).min(expires).max(proc.at);
         let final_expires = clamped.max(earliest);
         self.expires_at = Some(final_expires);
         // `duration` (the fill denominator) stays at the base: fill_percent clamps to 1.0, so an extension shows a

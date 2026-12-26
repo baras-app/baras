@@ -86,13 +86,18 @@ impl ActiveEffect {
     }
 
     /// The game gives back one charge and leaves the recharge that runs alone. Over once all are back
-    pub(in crate::effects) fn reset(&mut self, at: GameTime) {
+    pub(in crate::effects) fn reset(&mut self, def: &EffectDefinition, at: GameTime) {
         if self.is_recharging() {
             self.set_count(self.stacks + 1);
             self.charge_back_at = Some(at);
         }
-        if !self.is_recharging() {
-            self.mark_removed();
+        if self.is_recharging() {
+            return;
+        }
+        let ready_until = at + delta(def.cooldown_ready_secs);
+        match self.expires_at {
+            Some(expires) if def.cooldown_ready_secs > 0.0 => self.expires_at = Some(expires.min(ready_until)),
+            _ => self.mark_removed(),
         }
     }
 

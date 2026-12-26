@@ -32,10 +32,11 @@ impl Running<'_> {
         }
     }
 
-    fn stacks(self, effects: &[EffectSelector], on: EffectHolder, only_mine: bool) -> Option<u8> {
+    /// None = nobody to ask about, Some(None) = none is on
+    fn stacks(self, effects: &[EffectSelector], on: EffectHolder, only_mine: bool) -> Option<Option<u8>> {
         let player_id = self.player_id?;
         let holder = self.holder(on)?;
-        self.effects.stacks_on(holder, effects, only_mine.then_some(player_id))
+        Some(self.effects.stacks_on(holder, effects, only_mine.then_some(player_id)))
     }
 }
 
@@ -86,7 +87,7 @@ impl Build<'_> {
             Condition::Talent { id } | Condition::Gear { id } => self.picks.is_some_and(|picked| picked.contains(id)),
             Condition::Discipline { disciplines } => self.discipline.is_some_and(|d| disciplines.contains(&d)),
             Condition::EffectActive { effects, on, only_mine } => {
-                self.running?.stacks(effects, *on, *only_mine).is_some()
+                self.running?.stacks(effects, *on, *only_mine)?.is_some()
             }
             Condition::EffectStacks {
                 effects,
@@ -95,7 +96,7 @@ impl Build<'_> {
                 operator,
                 value,
             } => {
-                let stacks = self.running?.stacks(effects, *on, *only_mine).unwrap_or(0);
+                let stacks = self.running?.stacks(effects, *on, *only_mine)?.unwrap_or(0);
                 operator.evaluate(stacks.into(), *value)
             }
             Condition::AbilityUsed { abilities, within_secs } => {

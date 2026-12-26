@@ -3,4 +3,4 @@ mod charges;
 mod evaluate;
 mod matching;
 
-pub(super) use evaluate::SeenCharges;
+pub(super) use evaluate::{ChargesKey, SeenCharges};
