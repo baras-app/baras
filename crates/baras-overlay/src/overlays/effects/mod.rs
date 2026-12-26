@@ -34,7 +34,7 @@ pub struct EffectsOverlay {
     frame: OverlayFrame,
     config: EffectsConfig,
     data: EffectsData,
-    last_rendered: Vec<(u64, u8, bool, bool, u32)>,
+    last_rendered: Vec<(u64, u8, bool, bool, u32, Option<u32>)>,
     title: String,
     european_number_format: bool,
 }
@@ -151,7 +151,8 @@ impl EffectsOverlay {
         let state: Vec<_> = visible
             .map(|e| {
                 let remaining = visible_time(e.remaining_secs, e.total_secs, moving_pixels);
-                (e.effect_id, e.stacks, e.inactive, e.stack_priority, remaining)
+                let max = e.max_remaining_secs.map(|secs| secs.round() as u32);
+                (e.effect_id, e.stacks, e.inactive, e.stack_priority, remaining, max)
             })
             .collect();
         if state == self.last_rendered && !state.is_empty() {
@@ -201,6 +202,11 @@ impl EffectsOverlay {
         let stacks_first = (self.config.stack_priority || effect.stack_priority) && effect.stacks >= 1;
 
         let time = self.time_text(effect);
+        let stacks_scale = match (stacks_first, &time) {
+            (true, None) => 1.9,
+            (true, Some(_)) => 1.6,
+            (false, _) => 0.9,
+        };
         let time = time.as_deref().map(|text| IconText {
             text,
             font_size: if stacks_first { font_size * 0.9 } else { font_size },
@@ -209,25 +215,18 @@ impl EffectsOverlay {
         let stacks = effect.stacks.to_string();
         let stacks = (effect.stacks >= 1).then_some(IconText {
             text: &stacks,
-            font_size: font_size * if stacks_first { 1.9 } else { 0.9 },
+            font_size: font_size * stacks_scale,
             color: colors::white(),
         });
-        let budget = effect.format_budget();
-        let budget = budget.as_deref().map(|text| IconText {
+        let max = effect.max_text();
+        let max = max.as_ref().map(|(text, color)| IconText {
             text,
-            font_size: font_size * 0.7,
-            color: colors::white(),
+            font_size: font_size * 0.75,
+            color: *color,
         });
 
-        let (center, badges) = if stacks_first {
-            (stacks, [(IconCorner::TopRight, time), (IconCorner::TopLeft, budget)])
-        } else {
-            (
-                time,
-                [(IconCorner::TopRight, budget), (IconCorner::BottomRight, stacks)],
-            )
-        };
-        let badges: Vec<_> = badges
+        let (center, second) = if stacks_first { (stacks, time) } else { (time, stacks) };
+        let badges: Vec<_> = [(IconCorner::TopLeft, max), (IconCorner::BottomRight, second)]
             .into_iter()
             .filter_map(|(corner, text)| Some((corner, text?)))
             .collect();
@@ -311,11 +310,11 @@ impl EffectsOverlay {
             (color_from_rgba(effect.color), effect.progress())
         };
         let mut bar = ProgressBar::for_list(&self.frame, label, progress, bar_color);
-        if let Some(mut right) = self.time_text(effect) {
-            if let Some(budget) = effect.format_budget() {
-                right.push_str(&format!(" ({budget})"));
+        if let Some(time) = self.time_text(effect) {
+            bar = bar.with_right_text(time);
+            if let Some((max, color)) = effect.max_text() {
+                bar = bar.with_right_note(format!("max {max}"), color);
             }
-            bar = bar.with_right_text(right);
         }
 
         row.render(&mut self.frame, y, icon, effect.inactive, &bar);

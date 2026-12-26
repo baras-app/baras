@@ -1,6 +1,9 @@
+use tiny_skia::Color;
+
 use crate::icons::IconData;
 use crate::overlays::entity_label;
 use crate::utils::share_of;
+use crate::widgets::colors;
 
 #[derive(Debug, Clone)]
 pub struct EffectEntry {
@@ -24,9 +27,7 @@ pub struct EffectEntry {
     pub show_icon: bool,
     pub display_source: bool,
     pub show_target: bool,
-    /// From the modifier's max_duration_secs
-    pub max_total_secs: Option<f32>,
-    /// Until the absolute max cap expires
+    /// Until the furthest end refills can reach (the modifier's max_duration_secs)
     pub max_remaining_secs: Option<f32>,
     /// Uptime placeholder: not active, drawn desaturated without countdown or wipe
     pub inactive: bool,
@@ -58,12 +59,12 @@ impl EffectEntry {
         baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
     }
 
-    /// "12/30" (elapsed / max) when max_total_secs is set
-    pub(crate) fn format_budget(&self) -> Option<String> {
-        let max = self.max_total_secs?;
-        let max_remaining = self.max_remaining_secs?;
-        let elapsed = (max - max_remaining).max(0.0);
-        Some(format!("{:.0}/{:.0}", elapsed, max))
+    /// Whole seconds until the max, and their color
+    pub(super) fn max_text(&self) -> Option<(String, Color)> {
+        const TOLERANCE_SECS: f32 = 0.05;
+        let max_remaining = self.max_remaining_secs?.max(0.0);
+        let is_at_max = max_remaining <= self.remaining_secs + TOLERANCE_SECS;
+        Some((format!("{max_remaining:.0}"), colors::max_time(is_at_max)))
     }
 }
 

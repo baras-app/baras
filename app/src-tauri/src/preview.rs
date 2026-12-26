@@ -108,7 +108,6 @@ impl ActivePreview {
                     show_icon: self.show_icon,
                     display_source: self.display_source,
                     show_target: self.show_target,
-                    max_total_secs: None,
                     max_remaining_secs: None,
                     inactive: false,
                     stack_priority: self.stack_priority,

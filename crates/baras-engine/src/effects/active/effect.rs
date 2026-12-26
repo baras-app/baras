@@ -61,7 +61,7 @@ pub struct ActiveEffect {
     // ─── Modifier state ─────────────────────────────────────────────────────
     /// What running game effects added to its length at the start. A refresh keeps it: they may be gone by then
     pub(in crate::effects) buff_secs: f32,
-    /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
+    /// Cap set by refill modifiers with `max_duration_secs`, shown as the seconds left until it
     pub max_ends_at: Option<GameTime>,
 }
 

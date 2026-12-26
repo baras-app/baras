@@ -23,7 +23,6 @@ pub(super) fn sample_effects(n: usize) -> Vec<EffectEntry> {
                 show_icon: true,
                 display_source,
                 show_target,
-                max_total_secs: None,
                 max_remaining_secs: None,
                 // Every look an effect can be set to: emphasized stacks, no
                 // countdown, and the dimmed uptime placeholder

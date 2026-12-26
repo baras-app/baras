@@ -68,6 +68,8 @@ const TRACK_ALPHA: f32 = 1.0;
 /// Shallower for a split bar's secondary segment: a gentle step at the boss/adds seam, not a hard shadow
 const SEAM_DARKEN: f32 = 0.25;
 
+const NOTE_SCALE: f32 = 0.7;
+
 #[derive(Debug, Clone)]
 pub struct ProgressBar {
     pub label: String,
@@ -78,6 +80,8 @@ pub struct ProgressBar {
     pub center_text: Option<String>,
     pub right_text: Option<String>,
     pub right_text_color: Option<Color>,
+    /// Smaller text at the right end, after the right text
+    pub right_note: Option<(String, Color)>,
     /// Primary share (0.0-1.0) of the fill for boss/add bars; the rest is secondary
     pub split_progress: Option<f32>,
     pub split_color: Option<Color>,
@@ -105,6 +109,7 @@ impl ProgressBar {
             center_text: None,
             right_text: None,
             right_text_color: None,
+            right_note: None,
             split_progress: None,
             split_color: None,
             label_offset: 0.0,
@@ -177,6 +182,11 @@ impl ProgressBar {
 
     pub(crate) fn with_right_text_color(mut self, color: Color) -> Self {
         self.right_text_color = Some(color);
+        self
+    }
+
+    pub(crate) fn with_right_note(mut self, text: String, color: Color) -> Self {
+        self.right_note = Some((text, color));
         self
     }
 
@@ -379,6 +389,14 @@ impl ProgressBar {
         let text_padding = 4.0 * scale;
         let is_three_col = self.is_three_column();
         let bold = self.bold_text;
+
+        let mut width = width;
+        if let Some((note, color)) = &self.right_note {
+            let note_width = TextLine::on_bar(note, font_size * NOTE_SCALE, *color)
+                .with_align(Align::Right)
+                .draw_middle(frame, x + width - text_padding * 2.0, middle);
+            width -= note_width + text_padding * 2.0;
+        }
 
         let effective_font_size = if is_three_col { font_size * 0.85 } else { font_size };
 
