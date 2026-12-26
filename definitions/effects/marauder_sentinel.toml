@@ -42,6 +42,7 @@ display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 modifiers = [
   { adjust_duration_secs = -14.0, conditions = [{ type = "discipline", disciplines = ["Concentration", "Fury"] }] },
+  { refill_duration = true, trigger = { type = "self_stacks_changed", direction = "increased" } },
 ]
 
 [[effect]]
