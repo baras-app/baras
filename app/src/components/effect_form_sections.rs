@@ -41,29 +41,8 @@ fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Basics and definition: the name and note, and what the effect is
+// Definition: what the effect is
 // ─────────────────────────────────────────────────────────────────────────────
-
-#[component]
-pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -> Element {
-    let d = draft.read().clone();
-    rsx! {
-        FormCard { icon: "fa-tag", title: "Basics",
-            TextField { label: "Name", value: d.name_for(is_republic).to_string(), on_input: move |v| draft.write().rename(v, is_republic) }
-            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
-            Field { label: "Content",
-                for content in EffectContent::ALL {
-                    TogglePill {
-                        label: content.label(),
-                        active: d.content == content,
-                        on_click: move |_| draft.write().content = content,
-                    }
-                }
-            }
-            CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
-        }
-    }
-}
 
 /// `effect_id` is the saved id; a draft types its own
 #[component]
@@ -144,7 +123,7 @@ pub(super) fn ActiveForCard(mut draft: Signal<EffectListItem>, kit: KitBuild) ->
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Display: everything about how it looks
+// Basics: its name, how it looks and where it runs
 // ─────────────────────────────────────────────────────────────────────────────
 
 const COUNTDOWN_HELP: &str = "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.";
@@ -168,7 +147,7 @@ fn ShowCheck(
 
 /// An instant alert shows on no overlay: only its color and icon apply
 #[component]
-pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>, is_republic: bool) -> Element {
+pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -> Element {
     let d = draft.read().clone();
     let color_hex = color_to_hex(&d.color.unwrap_or([128, 128, 128, 255]));
     let icon = effect_icon_id(d.icon_ability_id, &d.trigger);
@@ -178,7 +157,8 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>, is_republic: bool) 
     let cooldown = !d.is_alert && on_cooldowns(&targets);
 
     rsx! {
-        FormCard { icon: "fa-display", title: "Display",
+        FormCard { icon: "fa-tag", title: "Basics",
+            TextField { label: "Name", value: d.name_for(is_republic).to_string(), on_input: move |v| draft.write().rename(v, is_republic) }
             if !d.is_alert {
                 PickField {
                     label: "Overlays",
@@ -320,6 +300,17 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>, is_republic: bool) 
                     on_input: move |v: String| if let Ok(v) = v.parse::<f32>() { draft.write().cooldown_ready_secs = v.max(0.0) },
                 }
             }
+            Field { label: "Content",
+                for content in EffectContent::ALL {
+                    TogglePill {
+                        label: content.label(),
+                        active: d.content == content,
+                        on_click: move |_| draft.write().content = content,
+                    }
+                }
+            }
+            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
+            CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
         }
     }
 }

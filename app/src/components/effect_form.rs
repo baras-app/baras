@@ -1,10 +1,10 @@
 use baras_types::preview::{OverlayPreviewRequest, PreviewTarget};
 use dioxus::prelude::*;
 
-use super::effect_alerts::{AlertsCard, preview_sound, preview_text};
+use super::effect_alerts::{AlertsCard, preview_sound, preview_text, with_heard_sounds};
 use super::effect_conditions::ConditionsCard;
 use super::effect_editor::effect_origin;
-use super::effect_form_sections::{ActiveForCard, BasicsCard, DefinitionCard, DisplayCard, DurationCard};
+use super::effect_form_sections::{ActiveForCard, BasicsCard, DefinitionCard, DurationCard};
 use super::effect_form_trigger::{RefreshCard, TriggerCard};
 use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
@@ -24,6 +24,7 @@ pub(crate) fn EffectEditForm(
     #[props(default)] on_export: EventHandler<bool>,
     on_close: EventHandler<()>,
 ) -> Element {
+    let effect = with_heard_sounds(effect);
     let (mut draft, edited) = use_item_draft(effect.clone());
 
     // The row's switch and the bulk actions save straight to the stored effect: follow
@@ -47,9 +48,8 @@ pub(crate) fn EffectEditForm(
     let name = effect.name_for(is_republic);
     let body = rsx! {
         div { class: "list-item-body effect-edit-form",
-            DisplayCard { draft, is_republic }
-            AlertsCard { draft, is_republic, kit: kit.clone() }
             BasicsCard { draft, is_republic }
+            AlertsCard { draft, is_republic, kit: kit.clone() }
             details { class: "kit-advanced", open: is_draft,
                 summary { class: "collapsible-summary", "Advanced" }
                 div { class: "edit-grid form-grid-2",

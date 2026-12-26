@@ -6,7 +6,7 @@ use super::effect_conditions::NeedsFields;
 use super::effect_kit::KitBuild;
 use crate::components::SoundPicker;
 use crate::components::editor_common::FormCard;
-use crate::components::form_fields::{CheckField, Field, NumberField};
+use crate::components::form_fields::{Field, NumberField};
 use crate::types::EffectListItem;
 
 const TEXT_HELP: &str = "Templates: {source}, {target}, {stack}, {ability}, {effect}.";
@@ -21,7 +21,7 @@ pub(super) fn AlertsCard(mut draft: Signal<EffectListItem>, is_republic: bool, k
     rsx! {
         FormCard {
             icon: "fa-bell",
-            title: "Alerts",
+            title: "Sounds and Alerts",
             action: rsx! {
                 button {
                     class: "btn btn-xs",
@@ -34,17 +34,13 @@ pub(super) fn AlertsCard(mut draft: Signal<EffectListItem>, is_republic: bool, k
                     " Add"
                 }
             },
-            CheckField {
-                label: "Play Sounds",
-                checked: d.audio.enabled,
-                on_change: move |v| draft.write().audio.enabled = v,
-            }
             for (index, alert) in d.alerts.iter().enumerate() {
                 AlertEntry {
                     key: "{index}",
                     draft,
                     index,
                     alert: alert.clone(),
+                    is_muted: !d.audio.enabled,
                     is_instant: d.is_alert,
                     name: name.clone(),
                     kit: kit.clone(),
@@ -59,12 +55,34 @@ fn edit(mut draft: Signal<EffectListItem>, index: usize, change: impl FnOnce(&mu
     let Some(alert) = effect.alerts.get_mut(index) else {
         return;
     };
-    let was_audible = alert.is_audible();
     change(alert);
-    // A sound picked here is meant to be heard
-    if alert.is_audible() && !was_audible {
+    settle_audio(&mut effect);
+}
+
+/// On without any sound means the default one, which nobody picked here
+fn settle_audio(effect: &mut EffectListItem) {
+    effect.audio.enabled &= effect.alerts.iter().any(EffectAlert::is_audible);
+}
+
+/// Sounds that are switched off read as none, so a new one does not bring them back
+fn edit_sound(mut draft: Signal<EffectListItem>, index: usize, change: impl FnOnce(&mut EffectAlert)) {
+    if !draft.peek().audio.enabled {
+        let mut effect = draft.write();
+        for alert in &mut effect.alerts {
+            alert.sound = None;
+            alert.countdown_voice = None;
+        }
         effect.audio.enabled = true;
     }
+    edit(draft, index, change);
+}
+
+/// With the default sound as an entry of its own
+pub(super) fn with_heard_sounds(mut effect: EffectListItem) -> EffectListItem {
+    if effect.audio.enabled {
+        effect.alerts = effect.audio.live_alerts(&effect.alerts, effect.is_alert);
+    }
+    effect
 }
 
 fn change_moment(alert: &mut EffectAlert, moment: AlertMoment) {
@@ -80,6 +98,7 @@ fn AlertEntry(
     mut draft: Signal<EffectListItem>,
     index: usize,
     alert: EffectAlert,
+    is_muted: bool,
     /// Fires with the trigger, whatever its moment
     is_instant: bool,
     name: String,
@@ -91,8 +110,8 @@ fn AlertEntry(
         true => "(none)".to_string(),
         false => name,
     };
-    let voice = alert.countdown_voice.clone().unwrap_or_default();
-    let sound = match alert.sound.as_deref() {
+    let voice = alert.countdown_voice.clone().filter(|_| !is_muted).unwrap_or_default();
+    let sound = match alert.sound.as_deref().filter(|_| !is_muted) {
         None => Some(NO_SOUND.to_string()),
         Some(SPEAK_TEXT) => None,
         Some(file) => Some(file.to_string()),
@@ -121,7 +140,9 @@ fn AlertEntry(
                     class: "btn btn-xs btn-danger",
                     title: "Remove alert",
                     onclick: move |_| {
-                        draft.write().alerts.remove(index);
+                        let mut effect = draft.write();
+                        effect.alerts.remove(index);
+                        settle_audio(&mut effect);
                     },
                     i { class: "fa-solid fa-trash" }
                 }
@@ -160,7 +181,7 @@ fn AlertEntry(
                 value: sound,
                 on_change: move |picked: Option<String>| {
                     let sound = Some(picked.unwrap_or_else(|| SPEAK_TEXT.to_string())).filter(|s| s != NO_SOUND);
-                    edit(draft, index, |a| a.sound = sound);
+                    edit_sound(draft, index, |a| a.sound = sound);
                 },
             }
             if moment == AlertMoment::Countdown {
@@ -168,7 +189,7 @@ fn AlertEntry(
                     select {
                         onchange: move |e| {
                             let voice = Some(e.value()).filter(|v| !v.is_empty());
-                            edit(draft, index, |a| a.countdown_voice = voice);
+                            edit_sound(draft, index, |a| a.countdown_voice = voice);
                         },
                         option { value: "", selected: voice.is_empty(), "Off" }
                         for v in VOICES {

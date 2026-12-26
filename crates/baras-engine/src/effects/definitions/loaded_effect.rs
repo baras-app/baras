@@ -1,6 +1,6 @@
 use std::ops::Deref;
 
-use baras_types::{AlertMoment, EffectAlert, SPEAK_TEXT};
+use baras_types::{AlertMoment, EffectAlert};
 
 use super::{DisplayTarget, EffectDefinition};
 
@@ -59,43 +59,11 @@ pub(crate) struct LoadedEffect {
     pub live_alerts: Vec<EffectAlert>,
 }
 
-fn live_alerts(def: &EffectDefinition) -> Vec<EffectAlert> {
-    let mut alerts = def.alerts.clone();
-    if !def.audio.enabled {
-        alerts.retain(|alert| alert.text.is_some() || !alert.is_audible());
-        for alert in &mut alerts {
-            alert.sound = None;
-            alert.countdown_voice = None;
-        }
-    } else if !alerts.iter().any(EffectAlert::is_audible) {
-        let last = if def.is_alert {
-            AlertMoment::Start
-        } else {
-            AlertMoment::End
-        };
-        let speaks = |alert: &&mut EffectAlert| {
-            alert.on == last
-                && alert.text.is_some()
-                && alert.conditions.is_empty()
-                && alert.retrigger_lockout_secs.is_none()
-        };
-        let sound = Some(SPEAK_TEXT.to_string());
-        match alerts.iter_mut().find(speaks) {
-            Some(alert) => alert.sound = sound,
-            None => alerts.push(EffectAlert {
-                sound,
-                ..EffectAlert::new(last)
-            }),
-        }
-    }
-    alerts
-}
-
 impl LoadedEffect {
     pub fn new(def: EffectDefinition) -> Self {
         Self {
             tracking: Tracking::of(&def),
-            live_alerts: live_alerts(&def),
+            live_alerts: def.audio.live_alerts(&def.alerts, def.is_alert),
             def,
         }
     }
