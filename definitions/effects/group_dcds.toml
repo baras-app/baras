@@ -4,8 +4,8 @@ version = 1
 
 [[effect]]
 id = "endure_pain_others"
-name = "Endure Pain"
-mirror_name = "Enure"
+name = "Other's Endure Pain"
+mirror_name = "Other's Enure"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2211074933784576, 2211126473392128], source = "other_players", target = "any_player" }
@@ -20,8 +20,8 @@ modifiers = [
 
 [[effect]]
 id = "enraged_defense_others"
-name = "Enraged Defense"
-mirror_name = "Focused Defense"
+name = "Other's Enraged Defense"
+mirror_name = "Other's Focused Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2793644297814016, 2793700132388864, 5003443626311680, 5004379929182208, 5005148728328192, 5005814448259072, 5004933979963392, 5005818743226368], source = "other_players", target = "any_player" }
@@ -34,8 +34,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "invincible_others"
-name = "Invincible"
-mirror_name = "Warding Call"
+name = "Other's Invincible"
+mirror_name = "Other's Warding Call"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [1000001530494976, 812483258351616], source = "other_players", target = "any_player" }
@@ -47,7 +47,7 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "saber_reflect_others"
-name = "Saber Reflect"
+name = "Other's Saber Reflect"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3126177845739520, 3126160665870336], source = "other_players", target = "any_player" }
@@ -59,7 +59,7 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "saber_ward_others"
-name = "Saber Ward"
+name = "Other's Saber Ward"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [807793154064384, 812169725739008], source = "other_players", target = "any_player" }
@@ -71,8 +71,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "cloak_of_pain_others"
-name = "Cloak of Pain"
-mirror_name = "Rebuke"
+name = "Other's Cloak of Pain"
+mirror_name = "Other's Rebuke"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2473484550668288, 2480816059842560], source = "other_players", target = "any_player" }
@@ -87,8 +87,8 @@ modifiers = [
 
 [[effect]]
 id = "undying_rage_others"
-name = "Undying Rage"
-mirror_name = "Guarded by the Force"
+name = "Other's Undying Rage"
+mirror_name = "Other's Guarded by the Force"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2517052698918912, 2528571801206784], source = "other_players", target = "any_player" }
@@ -102,7 +102,7 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "deflection_others"
-name = "Deflection"
+name = "Other's Deflection"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3421834804461568, 812719481552896], source = "other_players", target = "any_player" }
@@ -114,8 +114,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "force_shroud_others"
-name = "Force Shroud"
-mirror_name = "Resilience"
+name = "Other's Force Shroud"
+mirror_name = "Other's Resilience"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [954616611078144, 812822560768000], source = "other_players", target = "any_player" }
@@ -127,8 +127,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "overcharge_saber_others"
-name = "Overcharge Saber"
-mirror_name = "Battle Readiness"
+name = "Other's Overcharge Saber"
+mirror_name = "Other's Battle Readiness"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [975430022594560, 975430022594880, 975430022594882, 975430022594888, 979849543942144], source = "other_players", target = "any_player" }
@@ -140,8 +140,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "shroud_of_darkness_others"
-name = "Shroud of Darkness"
-mirror_name = "Mental Fortitude"
+name = "Other's Shroud of Darkness"
+mirror_name = "Other's Mental Fortitude"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [976061382787072, 980592573284352], source = "other_players", target = "any_player" }
@@ -155,8 +155,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "energy_shield_others"
-name = "Energy Shield"
-mirror_name = "Reactive Shield"
+name = "Other's Energy Shield"
+mirror_name = "Other's Reactive Shield"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [814218425139459, 801329228284194], source = "other_players", target = "any_player" }
@@ -171,8 +171,8 @@ modifiers = [
 
 [[effect]]
 id = "kolto_overload_others"
-name = "Kolto Overload"
-mirror_name = "Adrenaline Rush"
+name = "Other's Kolto Overload"
+mirror_name = "Other's Adrenaline Rush"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2264285283615002, 801251918872844], source = "other_players", target = "any_player" }
@@ -184,8 +184,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "responsive_safeguards_others"
-name = "Responsive Safeguards"
-mirror_name = "Echoing Deterrence"
+name = "Other's Responsive Safeguards"
+mirror_name = "Other's Echoing Deterrence"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4085553280581632, 3985596506701824], source = "other_players", target = "any_player" }
@@ -197,8 +197,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "thermal_yield_others"
-name = "Thermal Yield"
-mirror_name = "Durasteel Armor"
+name = "Other's Thermal Yield"
+mirror_name = "Other's Durasteel Armor"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4502478640906508, 4546987386994952], source = "other_players", target = "any_player" }
@@ -213,7 +213,7 @@ modifiers = [
 
 [[effect]]
 id = "power_yield_others"
-name = "Power Yield"
+name = "Other's Power Yield"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4498514386092300, 4543706031980812], source = "other_players", target = "any_player" }
@@ -228,8 +228,8 @@ modifiers = [
 
 [[effect]]
 id = "energy_yield_others"
-name = "Energy Yield"
-mirror_name = "Infused Kolto Packs"
+name = "Other's Energy Yield"
+mirror_name = "Other's Infused Kolto Packs"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4504089253642508, 4547060401438996], source = "other_players", target = "any_player" }
@@ -241,8 +241,8 @@ disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones",
 
 [[effect]]
 id = "coolant_others"
-name = "Coolant"
-mirror_name = "Soldier's Grit"
+name = "Other's Coolant"
+mirror_name = "Other's Soldier's Grit"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [986266225082627, 1003974375244044], source = "other_players", target = "any_player" }
