@@ -238,7 +238,7 @@ impl EffectListItem {
         let branches = self.trigger.branches();
         let has_trigger = !branches.is_empty() && branches.into_iter().all(starts);
         if !has_trigger && self.refresh_abilities.is_empty() {
-            return Some("Trigger must be set before saving");
+            return Some("The trigger has nothing to look for");
         }
         let mut conditions = (self.conditions.iter())
             .chain(self.alerts.iter().flat_map(|a| &a.conditions))

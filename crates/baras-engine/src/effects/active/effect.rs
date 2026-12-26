@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use crate::game_time::GameTime;
 
-use super::{Lifecycle, LogNames};
+use super::{EndCause, Lifecycle, LogNames};
 use crate::effects::EffectDefinition;
 use crate::effects::alerts::CountdownCue;
 use crate::game_data::on_side;
@@ -47,10 +47,6 @@ pub struct ActiveEffect {
     /// By alert, as far as a countdown needed one
     pub(in crate::effects) cue: Vec<CountdownCue>,
     pub on_end_alert_fired: bool,
-    /// The game removed it
-    pub(in crate::effects) removed_at: Option<GameTime>,
-    /// A modifier ended it
-    pub(in crate::effects) was_reset: bool,
     /// Since the last sweep, as is the next one
     pub(in crate::effects) is_refreshed: bool,
     pub(in crate::effects) stacks_seen: u8,
@@ -99,8 +95,6 @@ impl ActiveEffect {
             max_charges: 1,
             cue: Vec::new(),
             on_end_alert_fired: false,
-            removed_at: None,
-            was_reset: false,
             is_refreshed: false,
             stacks_seen: 0,
             is_stack_count_assumed: false,
@@ -134,8 +128,6 @@ impl ActiveEffect {
         self.lifecycle = Lifecycle::Live;
         self.on_end_alert_fired = false;
         self.cue.clear();
-        self.removed_at = None;
-        self.was_reset = false;
         self.is_refreshed = true;
     }
 
@@ -192,9 +184,9 @@ impl ActiveEffect {
         }
     }
 
-    pub(crate) fn mark_removed(&mut self) {
+    pub(crate) fn end(&mut self, cause: EndCause) {
         if !self.is_removed() {
-            self.lifecycle = Lifecycle::Removed;
+            self.lifecycle = Lifecycle::Ended(cause);
         }
     }
 
@@ -229,12 +221,13 @@ impl ActiveEffect {
         if let Lifecycle::Discarded { alert_fired } = self.lifecycle {
             self.on_end_alert_fired = alert_fired;
         }
-        self.lifecycle = Lifecycle::Removed;
-        self.removed_at = Some(at);
+        if self.lifecycle != Lifecycle::Ended(EndCause::Reset) {
+            self.lifecycle = Lifecycle::Ended(EndCause::ByGame(at));
+        }
     }
 
     pub fn is_removed(&self) -> bool {
-        matches!(self.lifecycle, Lifecycle::Removed | Lifecycle::Discarded { .. })
+        matches!(self.lifecycle, Lifecycle::Ended(_) | Lifecycle::Discarded { .. })
     }
 
     pub fn is_timer_expired(&self) -> bool {

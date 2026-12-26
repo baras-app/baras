@@ -1,4 +1,4 @@
-use crate::effects::EffectTracker;
+use crate::effects::{EffectTracker, EndCause};
 use crate::game_time::GameTime;
 
 /// After the duration timer expires, `refresh_abilities` can still revive the effect for this long: the
@@ -26,7 +26,7 @@ impl EffectTracker {
                 if let Some(expires_at) = effect.expires_at {
                     let since_expiry_ms = (now - expires_at).num_milliseconds();
                     if since_expiry_ms > TIMER_EXPIRY_GRACE_MS {
-                        effect.mark_removed();
+                        effect.end(EndCause::Expired);
                     }
                 }
             }

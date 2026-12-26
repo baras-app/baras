@@ -4,7 +4,7 @@ use baras_types::{Condition, EffectHolder};
 
 use super::{Start, StartedBy};
 use crate::dsl::Trigger;
-use crate::effects::{DefId, EffectTracker};
+use crate::effects::{DefId, EffectTracker, EndCause};
 use crate::fight::{Fight, FightState};
 use crate::game_time::GameTime;
 use crate::name::Name;
@@ -98,7 +98,7 @@ impl EffectTracker {
                 for (key, effect) in &mut self.active_effects {
                     let who = effect.target_entity_id;
                     if key.def == def_id && off.contains(&who) && !on.contains(&who) {
-                        effect.mark_removed();
+                        effect.end(EndCause::StateOver);
                     }
                 }
             }

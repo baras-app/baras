@@ -6,7 +6,7 @@ use std::time::Duration;
 use crate::dsl::seconds::delta;
 use crate::effects::players::Players;
 use crate::effects::timing::Timing;
-use crate::effects::{ActiveEffect, EffectDefinition};
+use crate::effects::{ActiveEffect, EffectDefinition, EndCause};
 use crate::game_time::GameTime;
 
 impl ActiveEffect {
@@ -97,10 +97,7 @@ impl ActiveEffect {
         let ready_until = at + delta(def.cooldown_ready_secs);
         match self.expires_at {
             Some(expires) if def.cooldown_ready_secs > 0.0 => self.expires_at = Some(expires.min(ready_until)),
-            _ => {
-                self.was_reset = true;
-                self.mark_removed();
-            }
+            _ => self.end(EndCause::Reset),
         }
     }
 

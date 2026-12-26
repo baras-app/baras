@@ -3,7 +3,7 @@ use baras_types::{AlertMoment, EffectAlert};
 use super::countdown::is_near;
 use super::fired;
 use crate::cue::{Cue, FiredAlert};
-use crate::effects::{ActiveEffect, EffectDefinition, EffectTracker};
+use crate::effects::{ActiveEffect, EffectDefinition, EffectTracker, EndCause, Lifecycle};
 use crate::game_time::GameTime;
 
 /// Durations are estimates: the game removing an effect this close to its end did not cut it short
@@ -27,7 +27,15 @@ impl Changes {
         let base_left = |at| effect.remaining_base_secs(def, at);
         let is_over = effect.is_removed() || base_left(now).is_some_and(|left| left <= 0.0);
         let ended = is_over && !effect.on_end_alert_fired;
-        let left = base_left(effect.removed_at.unwrap_or(now));
+        let cause = match effect.lifecycle {
+            Lifecycle::Ended(cause) => Some(cause),
+            _ => None,
+        };
+        let left = base_left(match cause {
+            Some(EndCause::ByGame(at)) => at,
+            _ => now,
+        });
+        let is_by_game = matches!(cause, Some(EndCause::ByGame(_)));
         // All charges are there once it is over
         let stacks = if is_over && !effect.has_charges() {
             0
@@ -43,8 +51,8 @@ impl Changes {
             is_over,
             ended,
             is_ready: (charge_back_at.is_some() && !is_old_news)
-                || (ended && (effect.was_reset || left.is_some_and(|left| left <= EARLY_SECS))),
-            ended_early: ended && effect.is_removed() && left.is_some_and(|left| left > EARLY_SECS),
+                || (ended && (cause == Some(EndCause::Reset) || left.is_some_and(|left| left <= EARLY_SECS))),
+            ended_early: ended && is_by_game && left.is_some_and(|left| left > EARLY_SECS),
             refreshed: std::mem::take(&mut effect.is_refreshed) && !is_over,
             stacks,
             // A discarded effect says nothing more
@@ -84,7 +92,7 @@ impl EffectTracker {
             for (nth, alert) in def.live_alerts.iter().enumerate() {
                 let mut may_speak = || {
                     self.players.local_build().meets_all(&alert.conditions)
-                        && self.timing.may_alert(*key, nth, alert, now)
+                        && self.timing.try_alert(*key, nth, alert, now)
                 };
                 let say = |effect: &ActiveEffect| {
                     let (names, stacks) = (effect.log_names(), effect.stacks);

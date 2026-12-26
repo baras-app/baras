@@ -26,14 +26,14 @@ impl Timing {
         self.alacrity_percent + self.buffs.bonus_percent(at)
     }
 
-    /// False while the start's lockout runs
-    pub(in crate::effects) fn may_start(&mut self, key: EffectKey, def: &EffectDefinition, at: GameTime) -> bool {
+    /// Begins the start's lockout. False while one runs
+    pub(in crate::effects) fn try_start(&mut self, key: EffectKey, def: &EffectDefinition, at: GameTime) -> bool {
         self.lockouts
             .fire((key, Part::Start), def.retrigger_lockout_secs, None, at)
     }
 
-    /// False while the lockout of this alert, the effect's `nth`, runs
-    pub(in crate::effects) fn may_alert(
+    /// Begins the lockout of this alert, the effect's `nth`. False while one runs
+    pub(in crate::effects) fn try_alert(
         &mut self,
         key: EffectKey,
         nth: usize,
@@ -44,8 +44,8 @@ impl Timing {
             .fire((key, Part::Alert(nth)), alert.retrigger_lockout_secs, None, at)
     }
 
-    /// False while the lockout of this modifier runs
-    pub(in crate::effects) fn may_modify(
+    /// Begins the lockout of this modifier. False while one runs
+    pub(in crate::effects) fn try_modify(
         &mut self,
         key: EffectKey,
         def: &EffectDefinition,

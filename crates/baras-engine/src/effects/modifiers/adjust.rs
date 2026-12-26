@@ -27,7 +27,7 @@ impl ActiveEffect {
         players: &Players,
         proc: &Proc,
     ) -> bool {
-        if !timing.may_modify(key, def, proc.modifier, self.applied_at, proc.at) {
+        if !timing.try_modify(key, def, proc.modifier, self.applied_at, proc.at) {
             return false;
         }
         let modifier = &def.modifiers[proc.modifier];

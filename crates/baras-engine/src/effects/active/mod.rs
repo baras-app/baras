@@ -9,7 +9,7 @@ mod view;
 
 pub use effect::ActiveEffect;
 pub use key::EffectKey;
-pub use lifecycle::Lifecycle;
+pub use lifecycle::{EndCause, Lifecycle};
 pub(in crate::effects) use log_names::LogNames;
 pub(in crate::effects) use lookup::{keyed_or_single_instance, single_instance, single_instance_group};
 pub use view::{EffectState, EffectView};

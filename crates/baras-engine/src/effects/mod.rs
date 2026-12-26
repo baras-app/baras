@@ -26,7 +26,7 @@ use refresh::PendingRefreshes;
 use starts::HeldStates;
 use timing::Timing;
 
-pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, Lifecycle};
+pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, EndCause, Lifecycle};
 pub use definitions::{
     AbilitySelector, AlertMoment, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION,
     EffectDefinition, EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, UserEffects,

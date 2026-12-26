@@ -55,7 +55,7 @@ impl EffectTracker {
         let announced = by != StartedBy::Missed;
         let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         if def.is_alert && announced {
-            if self.timing.may_start(key, def, at) {
+            if self.timing.try_start(key, def, at) {
                 self.alert_start(key, is_republic, names, charges.unwrap_or(1), at);
             }
             return false;
@@ -82,7 +82,7 @@ impl EffectTracker {
         {
             return false;
         }
-        if announced && !self.timing.may_start(key, def, at) {
+        if announced && !self.timing.try_start(key, def, at) {
             return false;
         }
         let was_running = existing.as_ref().is_some_and(|e| e.is_running(def, at));

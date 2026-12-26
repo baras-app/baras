@@ -19,7 +19,7 @@ impl EffectTracker {
         for (nth, alert) in def.live_alerts.iter().enumerate() {
             if (def.is_alert || alert.on == AlertMoment::Start)
                 && self.players.local_build().meets_all(&alert.conditions)
-                && self.timing.may_alert(key, nth, alert, at)
+                && self.timing.try_alert(key, nth, alert, at)
             {
                 let running = self.active_effects.get(&key);
                 let spoken = running.map_or_else(|| def.name_for(is_republic), |effect| effect.display_text.as_str());

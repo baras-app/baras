@@ -66,7 +66,7 @@ impl EffectTracker {
                 && let Some(existing) = single_instance(&mut self.active_effects, &group, target.id)
                 && !existing.is_removed()
             {
-                if !self.timing.may_start(key, def, timestamp) {
+                if !self.timing.try_start(key, def, timestamp) {
                     continue;
                 }
                 let caster_id = existing.source_entity_id;
@@ -87,7 +87,7 @@ impl EffectTracker {
 
             if let Some(existing) = self.active_effects.get_mut(&key) {
                 if def.tracking.refreshes_on_hit {
-                    if existing.is_removed() && !self.timing.may_start(key, def, timestamp) {
+                    if existing.is_removed() && !self.timing.try_start(key, def, timestamp) {
                         continue;
                     }
                     existing.move_to(target.into(), def);
