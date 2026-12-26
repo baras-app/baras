@@ -348,6 +348,13 @@ description = "Increases your damage reduction by 2%, and you build 2 Centering 
 column = 3
 
 [[tree.gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+is_default = true
+
+[[tree.gear]]
 id = "defel_spliced_genes"
 name = "Defel Spliced Genes"
 slot = "tactical"
@@ -746,6 +753,13 @@ description = "Increases your damage reduction by 2%, and you build 2 Centering 
 column = 3
 
 [[tree.gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+is_default = true
+
+[[tree.gear]]
 id = "andeddus_malevolence"
 name = "Andeddu's Malevolence"
 slot = "tactical"
@@ -785,6 +799,7 @@ icon = "tac_jc_sh_cloak_resilience"
 id = "berserkers_call"
 name = "Berserker's Call"
 slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "dispatcher"
@@ -796,7 +811,6 @@ is_default = true
 id = "fearless_victor"
 name = "Fearless Victor"
 slot = "implant"
-is_default = true
 
 [[tree.gear]]
 id = "nimble_master"
@@ -1160,6 +1174,7 @@ id = "cauterized_coronary"
 name = "Cauterized Coronary"
 slot = "tactical"
 icon = "tac_sw_ma_disembowel"
+is_default = true
 
 [[tree.gear]]
 id = "defel_spliced_genes"
@@ -1200,6 +1215,7 @@ slot = "implant"
 id = "fearless_victor"
 name = "Fearless Victor"
 slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "nimble_master"

@@ -1182,6 +1182,12 @@ description = "Reduces the cooldown of Focused Defense by 30 seconds."
 column = 3
 
 [[tree.gear]]
+id = "second_wind"
+name = "Second Wind"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
 id = "grit_teeth"
 name = "Grit Teeth"
 slot = "tactical"
@@ -1222,7 +1228,6 @@ icon = "tacerthrowsith"
 id = "champions_precision"
 name = "Champion's Precision"
 slot = "implant"
-is_default = true
 
 [[tree.gear]]
 id = "fearless_victor"
@@ -1238,6 +1243,7 @@ slot = "implant"
 id = "retaliator"
 name = "Retaliator"
 slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "vicious_thirst"

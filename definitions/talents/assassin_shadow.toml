@@ -764,6 +764,18 @@ description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
 
 [[tree.gear]]
+id = "force_training"
+name = "Force Training"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "berserkers"
+name = "Berserker's"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
 id = "the_awakened_flame"
 name = "The Awakened Flame"
 slot = "tactical"
@@ -1166,6 +1178,25 @@ name = "Cloak of Resilience"
 icon = "abl_jc_sh_cloak_resilience"
 description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
+
+[[tree.gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+is_default = true
+
+[[tree.gear]]
+id = "force_resistance"
+name = "Force Resistance"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "second_wind"
+name = "Second Wind"
+slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "chant_of_regeneration"
