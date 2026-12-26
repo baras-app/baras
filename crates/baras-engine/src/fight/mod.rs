@@ -15,7 +15,7 @@ pub mod summary;
 use std::sync::Arc;
 
 use crate::dsl::{AreaBosses, LoadedBoss};
-use crate::game_data::PvpAreaKind;
+use crate::game_data::{Discipline, PvpAreaKind};
 
 pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue, LiveChallenge};
 pub use identification::Identification;
@@ -60,6 +60,7 @@ impl Fight {
         player.received_revive_immunity = false;
         player.is_dead = false;
         player.death_time = None;
+        enc.roster.local_discipline = Discipline::from_guid(player.discipline_id);
         enc.roster.players.insert(player.id, player);
         enc
     }

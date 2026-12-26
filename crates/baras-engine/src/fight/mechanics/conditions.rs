@@ -53,9 +53,12 @@ fn holds(enc: &Fight, condition: &Condition, timers_left: &HashMap<String, f32>)
             instances.peek().is_some() && instances.all(|npc| npc.is_down())
         }
 
+        Condition::Discipline { disciplines } => {
+            (enc.roster.local_discipline).is_some_and(|own| disciplines.contains(&own))
+        }
+
         Condition::Talent { .. }
         | Condition::Gear { .. }
-        | Condition::Discipline { .. }
         | Condition::EffectActive { .. }
         | Condition::EffectStacks { .. }
         | Condition::AbilityUsed { .. }

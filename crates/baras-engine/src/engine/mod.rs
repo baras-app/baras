@@ -30,7 +30,7 @@ use crate::fight::mechanics::{react_to_time, react_to_timer_events};
 use crate::fight::roster::PlayerInfo;
 use crate::fight::summary::FinishedFight;
 use crate::fight::{Fight, FightState};
-use crate::game_data::effect_type_id;
+use crate::game_data::{Discipline, effect_type_id};
 use crate::log::CombatEvent;
 use crate::session::{Session, read_line};
 use crate::signal::EntityRef;
@@ -584,6 +584,7 @@ impl Engine {
     /// The player who logs, when the log does not say it (yet)
     pub fn set_player(&mut self, player: &PlayerInfo) {
         self.cache.set_player(player);
+        self.cache.current_fight_mut().roster.local_discipline = Discipline::from_guid(player.discipline_id);
         if let Some(effects) = &mut self.effects {
             effects.set_player_context(player.id, player.discipline_id);
         }

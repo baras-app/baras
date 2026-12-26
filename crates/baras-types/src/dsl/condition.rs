@@ -77,7 +77,7 @@ pub enum Condition {
     /// never came)
     EntitiesDead { selector: Vec<String> },
 
-    // ─── Player (effects only) ──────────────────────────────────────────────
+    // ─── Player (effects only, but for `discipline`) ────────────────────────
     /// Picked for the current discipline. False while the discipline is unknown
     Talent { id: String },
     /// This tactical or legendary implant is picked for the current discipline
