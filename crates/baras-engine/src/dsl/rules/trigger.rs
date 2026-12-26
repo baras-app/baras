@@ -128,7 +128,7 @@ impl<'a> TriggerCheck<'a> {
         };
         let is_change = matches!(
             trigger,
-            Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. } | Trigger::ChargesChanged { .. }
+            Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. } | Trigger::StacksChanged { .. }
         );
         let (skips_source, skips_target, skips_position, why) = match self.place {
             Place::EffectModifier if is_change => (false, false, true, ""),
@@ -214,7 +214,7 @@ fn empty_field(trigger: &Trigger) -> Option<&'static str> {
         | Trigger::CastCanceled { abilities } => ("abilities", abilities.is_empty()),
         Trigger::EffectApplied { effects, .. }
         | Trigger::EffectRemoved { effects, .. }
-        | Trigger::ChargesChanged { effects, .. }
+        | Trigger::StacksChanged { effects, .. }
         | Trigger::TargetDied { effects } => ("effects", effects.is_empty()),
         Trigger::BossHpBelow { selector, .. }
         | Trigger::BossHpAbove { selector, .. }

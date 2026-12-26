@@ -212,7 +212,7 @@ impl EffectTracker {
             timestamp,
             ..
         }
-        | Signal::EffectChargesChanged {
+        | Signal::EffectStacksChanged {
             effect_id,
             effect_name,
             source,
@@ -261,11 +261,11 @@ impl EffectTracker {
             holder_id: target.id,
         };
         match signal {
-            Signal::EffectApplied { charges, .. } => {
-                game_effects.applied(key, *effect_name, charges.unwrap_or(1), *timestamp);
+            Signal::EffectApplied { stacks, .. } => {
+                game_effects.applied(key, *effect_name, stacks.unwrap_or(1), *timestamp);
             }
-            Signal::EffectChargesChanged { charges, .. } => {
-                game_effects.stacks_changed(key, *effect_name, *charges, *timestamp);
+            Signal::EffectStacksChanged { stacks, .. } => {
+                game_effects.stacks_changed(key, *effect_name, *stacks, *timestamp);
             }
             _ => game_effects.removed(key, self.players.local_id, *timestamp),
         }

@@ -42,7 +42,7 @@ impl EffectTracker {
                     ability: ability_name,
                     effect: effect_name,
                     at: timestamp,
-                    charges: None,
+                    stacks: None,
                 },
             );
         }

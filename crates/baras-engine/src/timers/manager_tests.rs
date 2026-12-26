@@ -153,7 +153,7 @@ fn test_effect_applied_triggers_timer() {
         source: Party::npc(1, 12345),
         target: Party::player(2),
         timestamp: now(),
-        charges: None,
+        stacks: None,
     };
     manager.handle_signal(&signal, &idle());
 

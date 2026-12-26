@@ -8,7 +8,7 @@ use crate::name::Name;
 use crate::signal::Party;
 
 impl EffectTracker {
-    pub(in crate::effects) fn handle_charges_changed(
+    pub(in crate::effects) fn handle_stacks_changed(
         &mut self,
         effect_id: i64,
         effect_name: Name,
@@ -16,11 +16,11 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: GameTime,
-        charges: u8,
+        stacks: u8,
         encounter: &Fight,
     ) {
         if self.players.local_id == Some(target.id) {
-            self.timing.buffs.on_charges_changed(effect_id, charges, timestamp);
+            self.timing.buffs.on_stacks_changed(effect_id, stacks, timestamp);
         }
 
         let ctx = self.players.filter_ctx(encounter);
@@ -38,7 +38,7 @@ impl EffectTracker {
             if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 let old_stacks = effect.stacks;
                 if def.tracking.has_stacks {
-                    effect.set_stacks(charges);
+                    effect.set_stacks(stacks);
                 }
 
                 if def.is_refreshed_on_modify
@@ -59,10 +59,10 @@ impl EffectTracker {
                     let proc = Proc {
                         modifier: idx,
                         at: timestamp,
-                        scale: if modifier.per_stack { charges.into() } else { 1.0 },
+                        scale: if modifier.per_stack { stacks.into() } else { 1.0 },
                         takes_back_cast: false,
                     };
-                    if (modifier.trigger.as_ref()).is_some_and(|t| t.matches_self_charges_changed(old_stacks, charges))
+                    if (modifier.trigger.as_ref()).is_some_and(|t| t.matches_self_stacks_changed(old_stacks, stacks))
                         && self
                             .players
                             .build_of(effect.source_entity_id)
@@ -93,7 +93,7 @@ impl EffectTracker {
                         ability: ability_name,
                         effect: effect_name,
                         at: timestamp,
-                        charges: Some(charges),
+                        stacks: Some(stacks),
                     },
                 );
             }

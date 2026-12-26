@@ -26,11 +26,11 @@ impl Place {
         match trigger {
             T::Never | T::AnyOf { .. } => return true,
             _ if self == Self::Effect => return trigger.starts_effects(),
-            T::ChargesChanged { .. } | T::HealingDealt { .. } => {
+            T::StacksChanged { .. } | T::HealingDealt { .. } => {
                 return self == Self::EffectModifier;
             }
             T::While | T::HealthBelow { .. } => return false,
-            T::SelfChargesChanged { .. }
+            T::SelfStacksChanged { .. }
             | T::ResourceSpent { .. }
             | T::KillingBlow
             | T::CastCanceled { .. }

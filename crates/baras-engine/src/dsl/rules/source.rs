@@ -69,6 +69,7 @@ pub(crate) fn other_name(name: &str) -> &str {
         "display_targets" => "display_target",
         "hold_combat_until_victory" => "has_victory_trigger",
         "ignore_effect_removed" => "fixed_duration",
+        "default_stacks" => "default_charges",
         name => name,
     }
 }

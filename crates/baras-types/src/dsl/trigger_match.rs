@@ -41,7 +41,7 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
-            | Self::ChargesChanged { source, .. }
+            | Self::StacksChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
@@ -57,7 +57,7 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
-            | Self::ChargesChanged { target, .. }
+            | Self::StacksChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
@@ -73,7 +73,7 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
-            | Self::ChargesChanged { source, .. }
+            | Self::StacksChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
@@ -88,7 +88,7 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
-            | Self::ChargesChanged { target, .. }
+            | Self::StacksChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
@@ -131,7 +131,7 @@ impl Trigger {
         match self {
             Self::EffectApplied { effects, .. }
             | Self::EffectRemoved { effects, .. }
-            | Self::ChargesChanged { effects, .. }
+            | Self::StacksChanged { effects, .. }
             | Self::TargetDied { effects } => effects,
             _ => &[],
         }
@@ -141,7 +141,7 @@ impl Trigger {
         match self {
             Self::EffectApplied { effects, .. }
             | Self::EffectRemoved { effects, .. }
-            | Self::ChargesChanged { effects, .. }
+            | Self::StacksChanged { effects, .. }
             | Self::TargetDied { effects } => Some(effects),
             _ => None,
         }
@@ -175,9 +175,9 @@ impl Trigger {
         }
     }
 
-    pub fn is_about_charges_of(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
+    pub fn is_about_stacks_of(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
         self.any_branch(&|branch| {
-            matches!(branch, Self::ChargesChanged { effects, .. }
+            matches!(branch, Self::StacksChanged { effects, .. }
                 if effects.iter().any(|s| s.matches(effect_id, effect_name)))
         })
     }
@@ -301,43 +301,43 @@ impl Trigger {
         }
     }
 
-    pub fn matches_charges_changed(
+    pub fn matches_stacks_changed(
         &self,
         effect_id: u64,
         effect_name: Option<&str>,
-        old_charges: u8,
-        new_charges: u8,
+        old_stacks: u8,
+        new_stacks: u8,
     ) -> bool {
         match self {
-            Self::ChargesChanged { effects, direction, .. } => {
+            Self::StacksChanged { effects, direction, .. } => {
                 if !effects.is_empty() && !effects.iter().any(|s| s.matches(effect_id, effect_name)) {
                     return false;
                 }
                 match direction {
-                    Some(ChargeDirection::Increased) => new_charges > old_charges,
-                    Some(ChargeDirection::Decreased) => new_charges < old_charges,
-                    Some(ChargeDirection::Neutral) => new_charges == old_charges,
+                    Some(StackDirection::Increased) => new_stacks > old_stacks,
+                    Some(StackDirection::Decreased) => new_stacks < old_stacks,
+                    Some(StackDirection::Neutral) => new_stacks == old_stacks,
                     None => true,
                 }
             }
             Self::AnyOf { conditions } => conditions
                 .iter()
-                .any(|c| c.matches_charges_changed(effect_id, effect_name, old_charges, new_charges)),
+                .any(|c| c.matches_stacks_changed(effect_id, effect_name, old_stacks, new_stacks)),
             _ => false,
         }
     }
 
-    pub fn matches_self_charges_changed(&self, old_charges: u8, new_charges: u8) -> bool {
+    pub fn matches_self_stacks_changed(&self, old_stacks: u8, new_stacks: u8) -> bool {
         match self {
-            Self::SelfChargesChanged { direction } => match direction {
-                Some(ChargeDirection::Increased) => new_charges > old_charges,
-                Some(ChargeDirection::Decreased) => new_charges < old_charges,
-                Some(ChargeDirection::Neutral) => new_charges == old_charges,
+            Self::SelfStacksChanged { direction } => match direction {
+                Some(StackDirection::Increased) => new_stacks > old_stacks,
+                Some(StackDirection::Decreased) => new_stacks < old_stacks,
+                Some(StackDirection::Neutral) => new_stacks == old_stacks,
                 None => true,
             },
             Self::AnyOf { conditions } => conditions
                 .iter()
-                .any(|c| c.matches_self_charges_changed(old_charges, new_charges)),
+                .any(|c| c.matches_self_stacks_changed(old_stacks, new_stacks)),
             _ => false,
         }
     }
@@ -413,7 +413,7 @@ impl Trigger {
     /// Its hits come with a stack count, for `EffectModifier::per_stack`
     pub fn has_stacks(&self) -> bool {
         match self {
-            Self::EffectApplied { .. } | Self::ChargesChanged { .. } | Self::SelfChargesChanged { .. } => true,
+            Self::EffectApplied { .. } | Self::StacksChanged { .. } | Self::SelfStacksChanged { .. } => true,
             Self::AnyOf { conditions } => conditions.iter().any(Self::has_stacks),
             _ => false,
         }
@@ -439,7 +439,7 @@ impl Trigger {
             Self::AbilityCast { .. }
             | Self::EffectApplied { .. }
             | Self::EffectRemoved { .. }
-            | Self::ChargesChanged { .. }
+            | Self::StacksChanged { .. }
             | Self::DamageTaken { .. }
             | Self::DamageDealt { .. }
             | Self::HealingTaken { .. }

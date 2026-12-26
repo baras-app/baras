@@ -366,8 +366,8 @@ trigger = { type = "effect_applied", effects = [3294703772500224], target = "loc
 | `any_of` | Any of several triggers fires | `conditions`, a list of triggers | never fires |
 | `never`, `manual` | Never | | |
 
-Seven more exist only for [effect modifiers](#modifiers): `cast_canceled`, `healing_dealt`, `charges_changed`,
-`self_charges_changed`, `resource_spent`, `killing_blow` and `target_died`. `combat_end` works there too.
+Seven more exist only for [effect modifiers](#modifiers): `cast_canceled`, `healing_dealt`, `stacks_changed`,
+`self_stacks_changed`, `resource_spent`, `killing_blow` and `target_died`. `combat_end` works there too.
 
 Details that matter:
 
@@ -703,7 +703,7 @@ each time: add a `retrigger_lockout_secs`.
 | `single_instance_per_target` | The game allows one per target, whoever cast it |
 | `is_aoe_refresh` | The ability hits several targets and refreshes the ones it hits |
 | `aoe_refresh_immediate` | Any damage from the ability counts, not only the first hit |
-| `default_charges` | Stacks to assume when the application was not seen |
+| `default_stacks` | Stacks to assume when the application was not seen |
 
 An entry of `refresh_abilities` is an ability, or a table: `ability`, `min_stacks`, `trigger` (`activation`, `heal` or
 `damage`), `ignore_immune_resist` for `damage`, and `on_first_damage` for `activation`. The last one waits for the first hit.
@@ -781,7 +781,7 @@ modifiers = [
 | --- | --- |
 | `adjust_duration_secs` | Add seconds, or take them away with a negative number |
 | `add_charges` | Only without a `trigger`: the ability has this many charges more |
-| `per_stack` | Multiply those seconds by the stacks the trigger's effect now has. For `effect_applied`, `charges_changed` and `self_charges_changed` |
+| `per_stack` | Multiply those seconds by the stacks the trigger's effect now has. For `effect_applied`, `stacks_changed` and `self_stacks_changed` |
 | `refill_duration` | Back to the full duration |
 | `max_duration_secs` | Never longer than this, counted from when it was applied |
 | `cancel` | End the effect. With several charges, give one back. When `cast_canceled` does it, no alert fires |
@@ -798,8 +798,8 @@ modifiers = [
 | `damage_dealt` | Hits something, or is hit by whoever cast the effect: your DoT refilled by your own attacks |
 | `healing_taken`, `healing_dealt` | Is healed, or heals |
 | `effect_applied`, `effect_removed` | Gains or loses another effect. With `target`, whoever that is gains or loses it |
-| `charges_changed` | Has stacks of another effect change. `direction`: `increased`, `decreased`, `neutral` |
-| `self_charges_changed` | Has stacks of this effect change |
+| `stacks_changed` | Has stacks of another effect change. `direction`: `increased`, `decreased`, `neutral` |
+| `self_stacks_changed` | Has stacks of this effect change |
 | `resource_spent` | Spends energy, force or the like. `per_amount` scales the seconds by what was spent |
 | `killing_blow` | Kills something |
 | `target_died` | Someone died with one of these `effects` on, put there by the caster of this effect. Who killed them does not matter |
@@ -807,7 +807,7 @@ modifiers = [
 | `any_of` | Does any of these |
 
 Here an empty list of abilities means any ability, for casts and healing too, but never fires for `cast_canceled`. An empty list
-of effects never fires for `effect_applied`, `effect_removed` and `target_died`, and means any effect for `charges_changed`.
+of effects never fires for `effect_applied`, `effect_removed` and `target_died`, and means any effect for `stacks_changed`.
 `source` and `target` are only checked on `effect_applied` and `effect_removed`. This is an effect you put on someone else:
 
 ```toml
@@ -835,14 +835,14 @@ Give it a modifier of its own: inside `any_of` it ends the bar like any other `c
 trigger = { type = "damage_taken", damage_kind = "direct", attack_type = ["melee", "ranged"] }
 ```
 
-A first stack is logged as `effect_applied` and the next ones as `charges_changed`. To count every stack gained, use both. This
+A first stack is logged as `effect_applied` and the next ones as `stacks_changed`. To count every stack gained, use both. This
 takes 2, 4 and 6 seconds off for the first three:
 
 ```toml
 modifiers = [
   { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
     { type = "effect_applied", effects = [986266225082653] },
-    { type = "charges_changed", effects = [986266225082653], direction = "increased" },
+    { type = "stacks_changed", effects = [986266225082653], direction = "increased" },
   ] } },
 ]
 ```

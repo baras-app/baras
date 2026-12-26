@@ -26,7 +26,7 @@ impl EffectTracker {
         let group = single_instance_group(&matching);
         for (def_id, def) in matching {
             let (id, name) = (effect_id as u64, Some(effect_name.as_str()));
-            let is_start = def.trigger.matches_effect_applied(id, name) || def.trigger.is_about_charges_of(id, name);
+            let is_start = def.trigger.matches_effect_applied(id, name) || def.trigger.is_about_stacks_of(id, name);
             if !is_start || def.tracking.outlives_removal {
                 continue;
             }
@@ -67,7 +67,7 @@ impl EffectTracker {
         self.pending = PendingRefreshes::default();
         self.timing.buffs.clear();
         self.timing.lockouts.clear();
-        self.last_seen_charges.clear();
+        self.last_seen_stacks.clear();
         self.held_states.clear();
         self.players.game_effects.clear();
 

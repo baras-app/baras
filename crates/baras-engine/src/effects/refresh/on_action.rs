@@ -51,7 +51,7 @@ impl EffectTracker {
             scope: RefreshScope,
             on_raid_frames: bool,
             single_instance: bool,
-            default_charges: Option<u8>,
+            default_stacks: Option<u8>,
             min_stacks: Option<u8>,
             defer_to_first_damage: bool,
             self_only: bool,
@@ -105,7 +105,7 @@ impl EffectTracker {
                     scope: def.refresh_scope,
                     on_raid_frames: def.tracking.on_raid_frames,
                     single_instance: def.single_instance_per_target,
-                    default_charges: def.default_charges,
+                    default_stacks: def.default_stacks,
                     min_stacks: refresh_ability.min_stacks(),
                     defer_to_first_damage: refresh_ability.refresh_on_first_damage(def.tracking.refreshes_on_hit),
                     self_only,
@@ -202,7 +202,7 @@ impl EffectTracker {
                         ability: ability_name,
                         effect: ability_name,
                         at: timestamp,
-                        charges: r.default_charges,
+                        stacks: r.default_stacks,
                     },
                 );
                 if let Some(effect) = self.active_effects.get_mut(&key) {

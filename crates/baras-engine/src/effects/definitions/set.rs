@@ -194,7 +194,7 @@ impl DefinitionSet {
         }
         self.asks_health |= !self.by_state.is_empty();
         (self.effects, self.abilities, self.refresh) = (effects, abilities, refresh);
-        let counts_stacks = |t: &Trigger| matches!(t, Trigger::ChargesChanged { .. });
+        let counts_stacks = |t: &Trigger| matches!(t, Trigger::StacksChanged { .. });
         let reads_signals = self
             .enabled()
             .any(|d| d.modifiers.iter().any(|m| m.trigger.is_some()) || d.trigger.any_branch(&counts_stacks));

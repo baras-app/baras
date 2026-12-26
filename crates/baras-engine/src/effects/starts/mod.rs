@@ -1,8 +1,8 @@
 mod applied;
 mod cast;
-mod charges;
 mod hit;
 mod removed;
+mod stacks;
 mod state;
 
 pub(in crate::effects) use state::HeldStates;
@@ -36,15 +36,15 @@ pub(in crate::effects) struct Start {
     pub(in crate::effects) ability: Name,
     pub(in crate::effects) effect: Name,
     pub(in crate::effects) at: GameTime,
-    pub(in crate::effects) charges: Option<u8>,
+    pub(in crate::effects) stacks: Option<u8>,
 }
 
 impl EffectTracker {
     /// The one way an effect comes on. One that runs may also start over in `ActiveEffect::restart`. False when nothing started or was refreshed
     pub(in crate::effects) fn start(&mut self, def_id: DefId, start: Start) -> bool {
-        let Start { by, at, charges, .. } = start;
+        let Start { by, at, stacks, .. } = start;
         let def = self.definitions.def(def_id);
-        let charges = charges.filter(|_| def.tracking.has_stacks);
+        let stacks = stacks.filter(|_| def.tracking.has_stacks);
         let names = LogNames {
             source: start.source.name,
             target: start.holder.name,
@@ -56,7 +56,7 @@ impl EffectTracker {
         let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
         if def.is_alert && announced {
             if self.timing.try_start(key, def, at) {
-                self.alert_start(key, is_republic, names, charges.unwrap_or(1), at);
+                self.alert_start(key, is_republic, names, stacks.unwrap_or(1), at);
             }
             return false;
         }
@@ -103,8 +103,8 @@ impl EffectTracker {
             if !was_running {
                 existing.starts_anew();
             }
-            if let Some(charges) = charges {
-                existing.set_stacks(charges);
+            if let Some(stacks) = stacks {
+                existing.set_stacks(stacks);
             }
             existing.move_to(start.holder, def);
             existing.cast_target_id = start.cast_target_id;
@@ -114,8 +114,8 @@ impl EffectTracker {
             let mut effect = ActiveEffect::from_definition(def, game_id, is_republic, holders, names, at, duration);
             effect.cast_target_id = start.cast_target_id;
             effect.buff_secs = buff_secs;
-            if let Some(charges) = charges {
-                effect.set_stacks(charges);
+            if let Some(stacks) = stacks {
+                effect.set_stacks(stacks);
             }
             effect.is_refreshed = was_running;
             if max_charges > 1 {
@@ -126,7 +126,7 @@ impl EffectTracker {
             }
             self.active_effects.insert(key, effect);
         }
-        let mut stacks = charges.unwrap_or(1);
+        let mut stacks = stacks.unwrap_or(1);
         if let Some(effect) = self.active_effects.get(&key).filter(|e| e.has_charges()) {
             stacks = effect.stacks;
         }

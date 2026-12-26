@@ -38,7 +38,7 @@ trigger = { type = "effect_applied", effects = [
 disciplines = ["Bodyguard"]
 refresh_abilities = [985226842996736]
 duration_secs = 180.0
-default_charges = 7
+default_stacks = 7
 single_instance_per_target = true
 color = [255, 126, 66, 255]
 show_single_stack = true
@@ -67,7 +67,7 @@ trigger = { type = "effect_applied", effects = [
 disciplines = ["CombatMedic"]
 refresh_abilities = [999516199190528]
 duration_secs = 180.0
-default_charges = 7
+default_stacks = 7
 single_instance_per_target = true
 color = [255, 126, 66, 255]
 show_single_stack = true

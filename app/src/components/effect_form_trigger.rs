@@ -7,7 +7,7 @@ use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropd
 use super::modifier_editor::{edits, render_direction_select};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
-use crate::types::{ChargeDirection, EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
+use crate::types::{EffectListItem, EntityFilter, RefreshAbility, RefreshScope, StackDirection, Trigger};
 
 const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
 
@@ -23,7 +23,7 @@ enum TriggerKind {
     DamageDealt,
     HealingTaken,
     HealingDealt,
-    ChargesChanged,
+    StacksChanged,
     HealthBelow,
     While,
 }
@@ -32,7 +32,7 @@ impl TriggerKind {
     const ALL: [Self; 10] = [
         Self::EffectApplied,
         Self::EffectRemoved,
-        Self::ChargesChanged,
+        Self::StacksChanged,
         Self::AbilityCast,
         Self::DamageTaken,
         Self::DamageDealt,
@@ -51,7 +51,7 @@ impl TriggerKind {
             Self::DamageDealt => "Damage Dealt",
             Self::HealingTaken => "Healing Taken",
             Self::HealingDealt => "Healing Dealt",
-            Self::ChargesChanged => "Charges Changed",
+            Self::StacksChanged => "Stacks Changed",
             Self::HealthBelow => "Health Below",
             Self::While => "Conditions Met",
         }
@@ -65,7 +65,7 @@ impl TriggerKind {
             Trigger::DamageDealt { .. } => Self::DamageDealt,
             Trigger::HealingTaken { .. } => Self::HealingTaken,
             Trigger::HealingDealt { .. } => Self::HealingDealt,
-            Trigger::ChargesChanged { .. } => Self::ChargesChanged,
+            Trigger::StacksChanged { .. } => Self::StacksChanged,
             Trigger::HealthBelow { .. } => Self::HealthBelow,
             Trigger::While => Self::While,
             _ => Self::EffectApplied,
@@ -73,7 +73,7 @@ impl TriggerKind {
     }
 
     fn is_effect(self) -> bool {
-        matches!(self, Self::EffectApplied | Self::EffectRemoved | Self::ChargesChanged)
+        matches!(self, Self::EffectApplied | Self::EffectRemoved | Self::StacksChanged)
     }
 
     /// Source and target carry over, and so do the effects or abilities when the new kind takes the same list
@@ -88,9 +88,9 @@ impl TriggerKind {
                 on: EffectHolder::Player,
                 percent: 30.0,
             },
-            Self::ChargesChanged => Trigger::ChargesChanged {
+            Self::StacksChanged => Trigger::StacksChanged {
                 effects,
-                direction: Some(ChargeDirection::Increased),
+                direction: Some(StackDirection::Increased),
                 source,
                 target,
             },
@@ -169,7 +169,7 @@ fn TriggerFields(
     let kind = TriggerKind::of(&trigger);
     let (source, target) = trigger_filters(&trigger);
     let direction = match &trigger {
-        Trigger::ChargesChanged { direction, .. } => Some(*direction),
+        Trigger::StacksChanged { direction, .. } => Some(*direction),
         _ => None,
     };
     let old = trigger.clone();
@@ -244,7 +244,7 @@ fn TriggerFields(
             }
             if let Some(direction) = direction {
                 {render_direction_select(direction, edits(&trigger, on_change, |t, new| {
-                    if let Trigger::ChargesChanged { direction, .. } = t { *direction = new }
+                    if let Trigger::StacksChanged { direction, .. } = t { *direction = new }
                 }))}
             }
             Field { label: "Source", help: "Who must cast/apply for this effect to trigger (e.g., Local Player = you, Any = anyone)",

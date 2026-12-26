@@ -20,22 +20,22 @@ pub(crate) struct AlacrityBuffTracker {
 }
 
 impl AlacrityBuffTracker {
-    pub fn on_applied(&mut self, effect_id: i64, charges: Option<u8>, timestamp: GameTime) {
+    pub fn on_applied(&mut self, effect_id: i64, stacks: Option<u8>, timestamp: GameTime) {
         if let Some(buff) = ALACRITY_BUFFS.get(&effect_id) {
             self.active.insert(
                 effect_id,
                 ActiveAlacrityBuff {
                     buff,
-                    stacks: charges.unwrap_or(1),
+                    stacks: stacks.unwrap_or(1),
                     last_update: timestamp,
                 },
             );
         }
     }
 
-    pub fn on_charges_changed(&mut self, effect_id: i64, charges: u8, timestamp: GameTime) {
+    pub fn on_stacks_changed(&mut self, effect_id: i64, stacks: u8, timestamp: GameTime) {
         if let Some(entry) = self.active.get_mut(&effect_id) {
-            entry.stacks = charges;
+            entry.stacks = stacks;
             entry.last_update = timestamp;
         } else if let Some(buff) = ALACRITY_BUFFS.get(&effect_id) {
             // ModifyCharges without a prior apply (e.g. started tailing mid-buff)
@@ -43,7 +43,7 @@ impl AlacrityBuffTracker {
                 effect_id,
                 ActiveAlacrityBuff {
                     buff,
-                    stacks: charges,
+                    stacks,
                     last_update: timestamp,
                 },
             );
@@ -110,7 +110,7 @@ mod tests {
         let mut t = AlacrityBuffTracker::default();
         t.on_applied(FOCAL_POINT, None, ts());
         assert_close(t.bonus_percent(ts()), 1.0);
-        t.on_charges_changed(FOCAL_POINT, 5, ts());
+        t.on_stacks_changed(FOCAL_POINT, 5, ts());
         assert_close(t.bonus_percent(ts()), 5.0);
     }
 
@@ -118,7 +118,7 @@ mod tests {
     fn buffs_sum_and_unknown_effects_ignored() {
         let mut t = AlacrityBuffTracker::default();
         t.on_applied(POLARITY_SHIFT, None, ts());
-        t.on_charges_changed(FOCAL_POINT, 3, ts()); // charges without prior apply
+        t.on_stacks_changed(FOCAL_POINT, 3, ts()); // stacks without prior apply
         t.on_applied(12345, None, ts()); // not an alacrity buff
         assert_close(t.bonus_percent(ts()), 23.0);
     }
@@ -129,7 +129,7 @@ mod tests {
         t.on_applied(POLARITY_SHIFT, None, ts());
         t.on_applied(FOCAL_POINT, None, ts());
         // Charges refresh pushes the stack buff's timeout forward
-        t.on_charges_changed(FOCAL_POINT, 2, ts() + TimeDelta::seconds(10));
+        t.on_stacks_changed(FOCAL_POINT, 2, ts() + TimeDelta::seconds(10));
 
         // 21s in: Polarity Shift (15s) timed out; Focal Point alive (10s + 15s window)
         let now = ts() + TimeDelta::seconds(21);

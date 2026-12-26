@@ -51,7 +51,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         aoe_refresh_immediate: false,
         is_refreshed_on_modify: false,
         single_instance_per_target: false,
-        default_charges: None,
+        default_stacks: None,
         max_charges: None,
         duration_secs,
         is_duration_from_player: false,
@@ -102,7 +102,7 @@ fn effect_applied_signal(effect_id: i64, timestamp: GameTime) -> Signal {
         source: Party::player(1),
         target: Party::player(2),
         timestamp,
-        charges: None,
+        stacks: None,
     }
 }
 
@@ -298,7 +298,7 @@ fn any_of_starts_on_whichever_comes_first() {
     let started = |signals: &[Signal]| -> Vec<(GameTime, u8)> {
         let trigger = "type = 'any_of'
             conditions = [
-              { type = 'charges_changed', effects = [9], direction = 'increased', source = 'local_player' },
+              { type = 'stacks_changed', effects = [9], direction = 'increased', source = 'local_player' },
               { type = 'ability_cast', abilities = [7], source = 'local_player' },
               { type = 'damage_taken', abilities = [8], source = 'local_player' },
             ]";
@@ -315,7 +315,7 @@ fn any_of_starts_on_whichever_comes_first() {
     };
     let cast = ability_activated_signal_with_source(7, 1, 0, ts);
     let hit = damage_taken_signal(8, 1, 2, at(400));
-    let gained = |player| [1, 3].map(|n: u8| charges_changed_signal(9, player, player, n, at(n.into())));
+    let gained = |player| [1, 3].map(|n: u8| stacks_changed_signal(9, player, player, n, at(n.into())));
 
     let by_cast = started(&[cast, hit.clone()]);
     assert_eq!(by_cast[0].0, ts);
@@ -517,7 +517,7 @@ fn effect_applied_signal_with_source(effect_id: i64, source_id: i64, target_id: 
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
-        charges: None,
+        stacks: None,
     }
 }
 
@@ -548,8 +548,8 @@ fn ability_activated_signal_with_source(
     }
 }
 
-fn charges_changed_signal(effect_id: i64, source_id: i64, target_id: i64, charges: u8, timestamp: GameTime) -> Signal {
-    Signal::EffectChargesChanged {
+fn stacks_changed_signal(effect_id: i64, source_id: i64, target_id: i64, stacks: u8, timestamp: GameTime) -> Signal {
+    Signal::EffectStacksChanged {
         effect_id,
         effect_name: Name::default(),
         ability_id: 0,
@@ -557,7 +557,7 @@ fn charges_changed_signal(effect_id: i64, source_id: i64, target_id: i64, charge
         source: Party::player(source_id),
         target: Party::player(target_id),
         timestamp,
-        charges,
+        stacks,
     }
 }
 
@@ -584,7 +584,7 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
         Some(180.0),
     );
     kolto_shell.display_targets = vec![super::DisplayTarget::RaidFrames];
-    kolto_shell.default_charges = Some(7);
+    kolto_shell.default_stacks = Some(7);
     kolto_shell.single_instance_per_target = true;
     kolto_shell.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
@@ -777,7 +777,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
     );
     let ts2 = ts + chrono::Duration::seconds(1);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
+        &stacks_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
         &idle(),
     );
 
@@ -786,7 +786,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
 
     let ts3 = ts + chrono::Duration::seconds(3);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 4, ts3),
+        &stacks_changed_signal(effect_id as i64, other_player_id, target_id, 4, ts3),
         &idle(),
     );
 
@@ -827,7 +827,7 @@ fn test_charges_from_local_player_do_update_local_effect() {
 
     let ts2 = ts + chrono::Duration::seconds(1);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
+        &stacks_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
         &idle(),
     );
 
@@ -970,7 +970,7 @@ fn make_single_instance_pair(effect_id: u64) -> (EffectDefinition, EffectDefinit
         Some(180.0),
     );
     local.display_targets = vec![super::DisplayTarget::RaidFrames];
-    local.default_charges = Some(7);
+    local.default_stacks = Some(7);
     local.single_instance_per_target = true;
     local.refresh_abilities = vec![RefreshAbility::Simple(baras_types::AbilitySelector::Id(effect_id))];
 
@@ -1244,7 +1244,7 @@ fn test_single_instance_charges_create_missing_instance() {
 
     let ts = now();
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 6, ts),
+        &stacks_changed_signal(effect_id as i64, other_player_id, target_id, 6, ts),
         &idle(),
     );
 
@@ -1269,7 +1269,7 @@ fn test_single_instance_charges_create_missing_instance() {
     };
     tracker.set_player_context(local_player_id, 0);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, local_player_id, target_id, 5, ts),
+        &stacks_changed_signal(effect_id as i64, local_player_id, target_id, 5, ts),
         &idle(),
     );
     let effect = tracker.effects().next().unwrap();
@@ -1304,7 +1304,7 @@ fn test_single_instance_merged_charges_update() {
 
     let ts3 = ts + chrono::Duration::seconds(10);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, other_player_id, target_id, 5, ts3),
+        &stacks_changed_signal(effect_id as i64, other_player_id, target_id, 5, ts3),
         &idle(),
     );
 
@@ -1322,7 +1322,7 @@ fn test_single_instance_merged_charges_update() {
 
 #[test]
 fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
-    // Tactical Advantage style: refills only when charges increase, via a SelfChargesChanged(Increased) modifier.
+    // Tactical Advantage style: refills only when charges increase, via a SelfStacksChanged(Increased) modifier.
     let effect_id: u64 = 12345;
     let local_player_id: i64 = 1;
 
@@ -1338,8 +1338,8 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
         Some(10.0),
     );
     def.modifiers = vec![baras_types::EffectModifier {
-        trigger: Some(baras_types::Trigger::SelfChargesChanged {
-            direction: Some(baras_types::ChargeDirection::Increased),
+        trigger: Some(baras_types::Trigger::SelfStacksChanged {
+            direction: Some(baras_types::StackDirection::Increased),
         }),
         adjust_duration_secs: 0.0,
         add_charges: 0,
@@ -1366,7 +1366,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
 
     let ts2 = ts + chrono::Duration::seconds(4);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
+        &stacks_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
         &idle(),
     );
     let effect = tracker.effects().next().unwrap();
@@ -1379,7 +1379,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
 
     let ts3 = ts + chrono::Duration::seconds(6);
     tracker.handle_signal(
-        &charges_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
+        &stacks_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
         &idle(),
     );
     let effect = tracker.effects().next().unwrap();
@@ -2258,7 +2258,7 @@ fn stack_alerts_fire_when_the_count_crosses() {
         tracker.tick_at(s(secs));
         shown(&tracker.take_cues()).join(" ")
     };
-    let charges = |count, secs| charges_changed_signal(effect, caster, caster, count, s(secs));
+    let charges = |count, secs| stacks_changed_signal(effect, caster, caster, count, s(secs));
     let applied = |secs| effect_applied_signal_with_source(effect, caster, caster, s(secs));
 
     assert_eq!(after(applied(0), 0), "");
@@ -2434,7 +2434,7 @@ fn per_stack_counts_every_gain_once() {
         r#"modifiers = [
           { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
             { type = "effect_applied", effects = [7] },
-            { type = "charges_changed", effects = [7], direction = "increased" },
+            { type = "stacks_changed", effects = [7], direction = "increased" },
           ] } },
         ]"#,
     );
@@ -2451,11 +2451,11 @@ fn per_stack_counts_every_gain_once() {
             (s(start + 60) - ends_at(&tracker, 1)).num_seconds()
         };
         let mut applied = effect_applied_signal_with_source(IRON, 1, 1, s(start + 1));
-        if let Signal::EffectApplied { charges, .. } = &mut applied {
-            *charges = Some(1);
+        if let Signal::EffectApplied { stacks, .. } = &mut applied {
+            *stacks = Some(1);
         }
         assert_eq!(taken_off_by(applied), 2);
-        let gained = |charges, secs| charges_changed_signal(IRON, 1, 1, charges, s(start + secs));
+        let gained = |charges, secs| stacks_changed_signal(IRON, 1, 1, charges, s(start + secs));
         assert_eq!(taken_off_by(gained(1, 1)), 2, "the same gain, logged twice");
         assert_eq!(taken_off_by(gained(2, 2)), 6);
         assert_eq!(taken_off_by(gained(3, 3)), 12);

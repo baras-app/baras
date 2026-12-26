@@ -3,7 +3,7 @@
 
 use baras_types::{DamageKind, EffectModifier, EntityFilter, Trigger};
 
-use super::evaluate::ChargesKey;
+use super::evaluate::StacksKey;
 use crate::effects::players::{Kill, Players};
 use crate::fight::Fight;
 use crate::fight::matching::filters_match;
@@ -13,7 +13,7 @@ use crate::signal::{Party, Signal};
 
 /// A stack change of a game effect in this batch
 pub(super) struct ChargeSnapshot {
-    pub key: ChargesKey,
+    pub key: StacksKey,
     pub old: u8,
     pub new: u8,
     /// Logged with the same timestamp as the application
@@ -126,7 +126,7 @@ fn is_asked_damage(trigger: &Trigger, ability_id: i64) -> bool {
         && (types.is_empty() || attack_type(ability_id).is_some_and(|kind| types.contains(&kind)))
 }
 
-/// `None` for no hit on the holder. `SelfChargesChanged` is handled on the ModifyCharges path, not here.
+/// `None` for no hit on the holder. `SelfStacksChanged` is handled on the ModifyCharges path, not here.
 fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
     use Signal as S;
     let Holders { caster, holder: eid } = check.holders;
@@ -228,8 +228,8 @@ fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
                 && check.is_between(trigger, *source, *target)
         }
         (
-            Trigger::ChargesChanged { .. },
-            S::EffectChargesChanged {
+            Trigger::StacksChanged { .. },
+            S::EffectStacksChanged {
                 effect_id,
                 effect_name,
                 source,
@@ -241,7 +241,7 @@ fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
             check.is_between(trigger, *source, *target)
                 && check.charge_snapshots.iter().any(|change| {
                     change.key == (*effect_id, source.id, target.id)
-                        && trigger.matches_charges_changed(*effect_id as u64, name, change.old, change.new)
+                        && trigger.matches_stacks_changed(*effect_id as u64, name, change.old, change.new)
                         // One gain logged twice counts once
                         && !(change.is_part_of_apply && check.trigger.matches_effect_applied(*effect_id as u64, name))
                 })
@@ -249,8 +249,8 @@ fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
         _ => false,
     };
     let stacks = match signal {
-        S::EffectApplied { charges, .. } => charges.unwrap_or(1).max(1),
-        S::EffectChargesChanged { charges, .. } => *charges,
+        S::EffectApplied { stacks, .. } => stacks.unwrap_or(1).max(1),
+        S::EffectStacksChanged { stacks, .. } => *stacks,
         _ => 1,
     };
     hit.then_some(if check.modifier.per_stack { stacks.into() } else { 1.0 })

@@ -20,7 +20,7 @@ use crate::game_data::Discipline;
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
 
-use modifiers::{ChargesKey, SeenCharges};
+use modifiers::{SeenStacks, StacksKey};
 use players::Players;
 use refresh::PendingRefreshes;
 use starts::HeldStates;
@@ -59,7 +59,7 @@ pub struct EffectTracker {
 
     cues: CueQueue,
 
-    last_seen_charges: HashMap<ChargesKey, SeenCharges>,
+    last_seen_stacks: HashMap<StacksKey, SeenStacks>,
 
     held_states: HeldStates,
     states_asked_at: Option<GameTime>,
@@ -91,7 +91,7 @@ impl EffectTracker {
             pending: PendingRefreshes::default(),
             new_targets: Vec::new(),
             cues: CueQueue::new(CueSource::Effect),
-            last_seen_charges: HashMap::new(),
+            last_seen_stacks: HashMap::new(),
             held_states: HeldStates::default(),
             states_asked_at: None,
             uptime_last_icons: HashMap::new(),

@@ -664,9 +664,30 @@ fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
     Some(out)
 }
 
+/// (old, new)
+const RENAMED: [(&str, &str); 3] = [
+    ("display_target", "display_targets"),
+    ("fixed_duration", "ignore_effect_removed"),
+    ("default_charges", "default_stacks"),
+];
+
+/// On top of a bundled effect that has the new name, the old one would be the same field twice
+fn rename_keys(entry: &mut Table) {
+    for (old, new) in RENAMED {
+        if let Some(value) = entry.remove(old) {
+            entry.entry(new).or_insert(value);
+        }
+        let reset = entry.get_mut(RESET_KEY).and_then(Value::as_array_mut);
+        for key in reset.into_iter().flatten().filter(|key| key.as_str() == Some(old)) {
+            *key = Value::String(new.to_string());
+        }
+    }
+}
+
 fn merge(entry: &Table, bundled: Option<&EffectDefinition>) -> Result<EffectDefinition, toml::de::Error> {
     let base = bundled.and_then(to_table).unwrap_or_default();
     let mut changes = entry.clone();
+    rename_keys(&mut changes);
     old_alerts::upgrade(&mut changes, bundled.is_some_and(|b| b.is_alert))?;
     let mut effect: EffectDefinition = Value::Table(patch::merge(&changes, base)).try_into()?;
     effect.is_duration_from_player = bundled.is_some() && entry.contains_key("duration_secs");

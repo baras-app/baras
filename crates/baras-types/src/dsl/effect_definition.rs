@@ -60,8 +60,8 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_refreshed_on_modify: bool,
 
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_charges: Option<u8>,
+    #[serde(default, alias = "default_charges", skip_serializing_if = "Option::is_none")]
+    pub default_stacks: Option<u8>,
 
     /// Game keeps at most one instance per target across all sources (e.g. Kolto Shell, Trauma Probe); any
     /// caster's reapply refreshes the original caster's instance, which retains credit.
@@ -81,12 +81,12 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_affected_by_alacrity: bool,
 
-    /// The ability has several charges that come back one after another: the bar is the recharge that runs, the stacks
-    /// are the charges left. None = 1
+    /// The ability has several charges that come back one after another: the bar is the recharge that runs, the count
+    /// the charges left. Stacks are the game's own count of an effect. None = 1
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_charges: Option<u8>,
 
-    /// Seconds of light-blue "ready" state after the cooldown expires (0 = disabled)
+    /// Seconds it is still drawn as ready once it is up (0 = not)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]
     pub cooldown_ready_secs: f32,
 
@@ -248,7 +248,7 @@ impl EffectDefinition {
         match self.trigger.first_branch() {
             Trigger::EffectApplied { effects, .. }
             | Trigger::EffectRemoved { effects, .. }
-            | Trigger::ChargesChanged { effects, .. } => effects.iter().find_map(|s| match s {
+            | Trigger::StacksChanged { effects, .. } => effects.iter().find_map(|s| match s {
                 EffectSelector::Id(id) => Some(*id),
                 EffectSelector::Name(_) => None,
             }),

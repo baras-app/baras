@@ -292,7 +292,7 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -
             if cooldown {
                 NumberField {
                     label: "Ready State",
-                    help: "Seconds before expiration to show the cooldown as ready",
+                    help: "Seconds to keep showing the cooldown as ready once it is up",
                     value: d.cooldown_ready_secs.to_string(),
                     unit: "sec",
                     min: "0",

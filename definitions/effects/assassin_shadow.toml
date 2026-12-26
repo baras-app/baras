@@ -26,8 +26,8 @@ color = [3, 207, 252, 255]
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 modifiers = [
-  { adjust_duration_secs = 1.0, trigger = { type = "self_charges_changed", direction = "increased" } },
-  { adjust_duration_secs = 1.0, trigger = { type = "self_charges_changed", direction = "neutral" } },
+  { adjust_duration_secs = 1.0, trigger = { type = "self_stacks_changed", direction = "increased" } },
+  { adjust_duration_secs = 1.0, trigger = { type = "self_stacks_changed", direction = "neutral" } },
 ]
 
 [[effect]]
@@ -46,7 +46,7 @@ icon_ability_id = 975760735076352
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 modifiers = [
-  { refill_duration = true, trigger = { type = "charges_changed", effects = [975760735076352, 980828796485632], direction = "decreased" } },
+  { refill_duration = true, trigger = { type = "stacks_changed", effects = [975760735076352, 980828796485632], direction = "decreased" } },
 ]
 
 [[effect]]
@@ -280,7 +280,7 @@ icon_ability_id = 4056540776497152
 display_targets = ["effects_a"]
 disciplines = ["Deception", "Infiltration"]
 modifiers = [
-  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }, { type = "charges_changed", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }] } },
+  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }, { type = "stacks_changed", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }] } },
 ]
 
 [[effect]]
@@ -703,7 +703,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 modifiers = [
   { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "fade" }] },
-  { adjust_duration_secs = -2.0, trigger = { type = "charges_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "dusk_ward" }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "stacks_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "dusk_ward" }] },
   { add_charges = 1, conditions = [{ type = "gear", id = "two_cloaks" }] },
 ]
 
@@ -779,5 +779,5 @@ color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 modifiers = [
-  { adjust_duration_secs = -2.0, trigger = { type = "charges_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "gloom_ward" }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "stacks_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "gloom_ward" }] },
 ]

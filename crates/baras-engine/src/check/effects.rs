@@ -86,7 +86,7 @@ fn per_stack(modifier: &EffectModifier, trigger: &Trigger, spot: &Spot, out: &mu
         return;
     }
     let message = if !trigger.has_stacks() {
-        "ignored, only `effect_applied`, `charges_changed` and `self_charges_changed` have stacks"
+        "ignored, only `effect_applied`, `stacks_changed` and `self_stacks_changed` have stacks"
     } else if modifier.cancel || modifier.refill_duration {
         "ignored, it multiplies `adjust_duration_secs`"
     } else {

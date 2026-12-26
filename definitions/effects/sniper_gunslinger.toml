@@ -469,7 +469,7 @@ display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 modifiers = [
   { cancel = true, trigger = { type = "effect_applied", effects = [3441024718340096, 3204810106994688] } },
-  { cancel = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [4505974744285448] }, { type = "charges_changed", effects = [4505974744285448] }] }, conditions = [{ type = "gear", id = "active_reload" }] },
+  { cancel = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [4505974744285448] }, { type = "stacks_changed", effects = [4505974744285448] }] }, conditions = [{ type = "gear", id = "active_reload" }] },
 ]
 
 [[effect]]

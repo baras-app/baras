@@ -3,13 +3,13 @@ use crate::{Condition, EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Charge Direction (for modifier triggers)
+// Stack Direction (for modifier triggers)
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
-pub enum ChargeDirection {
+pub enum StackDirection {
     Increased,
     Decreased,
     #[serde(alias = "refreshed")]

@@ -117,7 +117,7 @@ impl EffectTracker {
                     ability: Name::default(),
                     effect: Name::default(),
                     at,
-                    charges: None,
+                    stacks: None,
                 },
             );
         }

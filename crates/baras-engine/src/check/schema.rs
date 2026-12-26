@@ -3,6 +3,7 @@
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::fields::OLD_TRIGGERS;
 use crate::dsl::BossConfig;
 use crate::effects::DefinitionConfig;
 use crate::effects::user_overrides::FILE_VERSION;
@@ -30,6 +31,7 @@ pub fn effect_schema() -> Value {
     let mut schema = build::<DefinitionConfig>(&[
         ("EffectDefinition", "display_targets", "display_target", true),
         ("EffectDefinition", "ignore_effect_removed", "fixed_duration", true),
+        ("EffectDefinition", "default_stacks", "default_charges", true),
     ]);
     // The player's own file is version 2, and an entry there may hold only what it changes in a bundled effect
     schema["properties"]["dsl_version"] = json!({ "type": "integer", "minimum": 1 });
@@ -69,6 +71,12 @@ fn build<T: JsonSchema>(aliases: &[(&str, &str, &str, bool)]) -> Value {
             add_old_value(definition, value);
         }
     }
+    for branch in schema["$defs"]["Trigger"]["oneOf"].as_array_mut().into_iter().flatten() {
+        let tag = &mut branch["properties"]["type"];
+        if let Some((old, new)) = OLD_TRIGGERS.iter().find(|(_, new)| tag["const"] == **new) {
+            *tag = json!({ "type": "string", "enum": [new, old] });
+        }
+    }
     schema
 }
 
@@ -79,7 +87,7 @@ const OLD_VALUES: [(&str, &str); 6] = [
     ("DisplayTarget", "personal_buffs"),
     ("DisplayTarget", "personal_debuffs"),
     ("TimerDisplayTarget", "ability_queue"),
-    ("ChargeDirection", "refreshed"),
+    ("StackDirection", "refreshed"),
 ];
 
 fn add_old_value(definition: &mut Map<String, Value>, value: &str) {

@@ -6,10 +6,10 @@ use crate::game_time::GameTime;
 use crate::signal::Signal;
 
 /// Game effect, caster and holder
-pub(in crate::effects) type ChargesKey = (i64, i64, i64);
+pub(in crate::effects) type StacksKey = (i64, i64, i64);
 
 #[derive(Debug, Clone, Copy)]
-pub(in crate::effects) struct SeenCharges {
+pub(in crate::effects) struct SeenStacks {
     pub(in crate::effects) count: u8,
     pub(in crate::effects) applied_at: Option<GameTime>,
 }
@@ -24,47 +24,47 @@ impl EffectTracker {
                 effect_id,
                 source,
                 target,
-                charges,
+                stacks,
                 timestamp,
                 ..
             } = s
             {
                 let key = (*effect_id, source.id, target.id);
                 // Without a count it has one, but most effects never have more: only one seen to change is kept
-                let has_count = charges.is_some_and(|count| count > 0);
-                if has_count || self.last_seen_charges.contains_key(&key) {
-                    let seen = SeenCharges {
-                        count: charges.unwrap_or(1).max(1),
+                let has_count = stacks.is_some_and(|count| count > 0);
+                if has_count || self.last_seen_stacks.contains_key(&key) {
+                    let seen = SeenStacks {
+                        count: stacks.unwrap_or(1).max(1),
                         applied_at: Some(*timestamp),
                     };
-                    self.last_seen_charges.insert(key, seen);
+                    self.last_seen_stacks.insert(key, seen);
                 }
             }
         }
 
         let mut charge_snapshots: Vec<ChargeSnapshot> = Vec::new();
         for s in signals {
-            if let Signal::EffectChargesChanged {
+            if let Signal::EffectStacksChanged {
                 effect_id,
                 source,
                 target,
-                charges,
+                stacks,
                 timestamp,
                 ..
             } = s
             {
                 let key = (*effect_id, source.id, target.id);
-                let seen = self.last_seen_charges.entry(key).or_insert(SeenCharges {
-                    count: *charges,
+                let seen = self.last_seen_stacks.entry(key).or_insert(SeenStacks {
+                    count: *stacks,
                     applied_at: None,
                 });
                 charge_snapshots.push(ChargeSnapshot {
                     key,
                     old: seen.count,
-                    new: *charges,
+                    new: *stacks,
                     is_part_of_apply: seen.applied_at == Some(*timestamp),
                 });
-                seen.count = *charges;
+                seen.count = *stacks;
             }
         }
 

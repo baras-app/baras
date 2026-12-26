@@ -144,7 +144,7 @@ fn preview_request(effect: &EffectListItem, is_republic: bool) -> OverlayPreview
         show_single_stack: effect.show_single_stack,
         show_countdown: effect.show_countdown,
         stack_priority: effect.stack_priority,
-        stacks: Some(effect.default_charges.unwrap_or(1)),
+        stacks: Some(effect.default_stacks.unwrap_or(1)),
         targets,
         audio: preview_sound(effect),
     }

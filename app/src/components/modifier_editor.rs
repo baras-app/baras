@@ -7,7 +7,7 @@ use super::effect_conditions::NeedsFields;
 use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor, EntityFilterDropdown};
 use crate::types::{
-    AbilitySelector, ChargeDirection, EffectModifier, EffectSelector, EntityFilter, MitigationType, Trigger,
+    AbilitySelector, EffectModifier, EffectSelector, EntityFilter, MitigationType, StackDirection, Trigger,
 };
 use baras_types::{AttackType, DamageKind};
 
@@ -28,8 +28,8 @@ enum ModifierTriggerType {
     HealingDealt,
     EffectApplied,
     EffectRemoved,
-    ChargesChanged,
-    SelfChargesChanged,
+    StacksChanged,
+    SelfStacksChanged,
     ResourceSpent,
     KillingBlow,
     TargetDied,
@@ -49,8 +49,8 @@ impl ModifierTriggerType {
             Self::HealingDealt => "Healing Dealt",
             Self::EffectApplied => "Effect Applied",
             Self::EffectRemoved => "Effect Removed",
-            Self::ChargesChanged => "Charges Changed",
-            Self::SelfChargesChanged => "Self Charges Changed",
+            Self::StacksChanged => "Stacks Changed",
+            Self::SelfStacksChanged => "Self Stacks Changed",
             Self::ResourceSpent => "Resource Spent",
             Self::KillingBlow => "Killing Blow",
             Self::TargetDied => "Target Died",
@@ -74,8 +74,8 @@ impl ModifierTriggerType {
             Self::HealingDealt,
             Self::EffectApplied,
             Self::EffectRemoved,
-            Self::ChargesChanged,
-            Self::SelfChargesChanged,
+            Self::StacksChanged,
+            Self::SelfStacksChanged,
             Self::ResourceSpent,
             Self::KillingBlow,
             Self::TargetDied,
@@ -98,8 +98,8 @@ impl ModifierTriggerType {
             Trigger::HealingDealt { .. } => Self::HealingDealt,
             Trigger::EffectApplied { .. } => Self::EffectApplied,
             Trigger::EffectRemoved { .. } => Self::EffectRemoved,
-            Trigger::ChargesChanged { .. } => Self::ChargesChanged,
-            Trigger::SelfChargesChanged { .. } => Self::SelfChargesChanged,
+            Trigger::StacksChanged { .. } => Self::StacksChanged,
+            Trigger::SelfStacksChanged { .. } => Self::SelfStacksChanged,
             Trigger::ResourceSpent { .. } => Self::ResourceSpent,
             Trigger::KillingBlow => Self::KillingBlow,
             Trigger::CastCanceled { .. } => Self::CastCanceled,
@@ -162,13 +162,13 @@ impl ModifierTriggerType {
                 target: Default::default(),
                 position: vec![],
             },
-            Self::ChargesChanged => Trigger::ChargesChanged {
+            Self::StacksChanged => Trigger::StacksChanged {
                 effects: vec![],
                 direction: None,
                 source: EntityFilter::Any,
                 target: EntityFilter::Any,
             },
-            Self::SelfChargesChanged => Trigger::SelfChargesChanged { direction: None },
+            Self::SelfStacksChanged => Trigger::SelfStacksChanged { direction: None },
             Self::ResourceSpent => Trigger::ResourceSpent { per_amount: 0.0 },
             Self::KillingBlow => Trigger::KillingBlow,
             Self::TargetDied => Trigger::TargetDied { effects: vec![] },
@@ -609,9 +609,9 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
             }
         },
         Trigger::TargetDied { effects } => render_effects(trigger, effects, on_change),
-        Trigger::ChargesChanged { effects, direction, .. } => {
-            let set_direction = edits(trigger, on_change, |t, new: Option<ChargeDirection>| {
-                if let Trigger::ChargesChanged { direction, .. } = t {
+        Trigger::StacksChanged { effects, direction, .. } => {
+            let set_direction = edits(trigger, on_change, |t, new: Option<StackDirection>| {
+                if let Trigger::StacksChanged { direction, .. } = t {
                     *direction = new;
                 }
             });
@@ -620,9 +620,9 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
                 {render_direction_select(*direction, set_direction)}
             }
         }
-        Trigger::SelfChargesChanged { direction } => render_direction_select(
+        Trigger::SelfStacksChanged { direction } => render_direction_select(
             *direction,
-            EventHandler::new(move |direction| on_change.call(Trigger::SelfChargesChanged { direction })),
+            EventHandler::new(move |direction| on_change.call(Trigger::SelfStacksChanged { direction })),
         ),
         Trigger::ResourceSpent { per_amount } => rsx! {
             NumberField {
@@ -776,8 +776,8 @@ fn render_checks<T: Copy + PartialEq + 'static>(
 }
 
 pub(super) fn render_direction_select(
-    direction: Option<ChargeDirection>,
-    on_change: EventHandler<Option<ChargeDirection>>,
+    direction: Option<StackDirection>,
+    on_change: EventHandler<Option<StackDirection>>,
 ) -> Element {
     rsx! {
         Field { label: "Direction",
@@ -785,26 +785,26 @@ pub(super) fn render_direction_select(
                 value: "{direction_label(direction)}",
                 onchange: move |e: Event<FormData>| {
                     on_change.call(match e.value().as_str() {
-                        "Increased" => Some(ChargeDirection::Increased),
-                        "Decreased" => Some(ChargeDirection::Decreased),
-                        "Neutral" => Some(ChargeDirection::Neutral),
+                        "Increased" => Some(StackDirection::Increased),
+                        "Decreased" => Some(StackDirection::Decreased),
+                        "Neutral" => Some(StackDirection::Neutral),
                         _ => None,
                     });
                 },
                 option { value: "Any", selected: direction.is_none(), "Any" }
-                option { value: "Increased", selected: direction == Some(ChargeDirection::Increased), "Increased" }
-                option { value: "Decreased", selected: direction == Some(ChargeDirection::Decreased), "Decreased" }
-                option { value: "Neutral", selected: direction == Some(ChargeDirection::Neutral), "Neutral" }
+                option { value: "Increased", selected: direction == Some(StackDirection::Increased), "Increased" }
+                option { value: "Decreased", selected: direction == Some(StackDirection::Decreased), "Decreased" }
+                option { value: "Neutral", selected: direction == Some(StackDirection::Neutral), "Neutral" }
             }
         }
     }
 }
 
-fn direction_label(direction: Option<ChargeDirection>) -> &'static str {
+fn direction_label(direction: Option<StackDirection>) -> &'static str {
     match direction {
-        Some(ChargeDirection::Increased) => "Increased",
-        Some(ChargeDirection::Decreased) => "Decreased",
-        Some(ChargeDirection::Neutral) => "Neutral",
+        Some(StackDirection::Increased) => "Increased",
+        Some(StackDirection::Decreased) => "Decreased",
+        Some(StackDirection::Neutral) => "Neutral",
         None => "Any",
     }
 }

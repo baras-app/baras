@@ -39,7 +39,7 @@ pub struct EffectListItem {
     pub is_refreshed_on_modify: bool,
     #[serde(default)]
     pub single_instance_per_target: bool,
-    pub default_charges: Option<u8>,
+    pub default_stacks: Option<u8>,
     pub color: Option<[u8; 4]>,
     pub show_at_secs: f32,
     #[serde(default, alias = "display_target")]
@@ -116,7 +116,7 @@ impl EffectListItem {
             max_charges: def.max_charges,
             is_refreshed_on_modify: def.is_refreshed_on_modify,
             single_instance_per_target: def.single_instance_per_target,
-            default_charges: def.default_charges,
+            default_stacks: def.default_stacks,
             color: def.color,
             show_at_secs: def.show_at_secs,
             display_targets: def.display_targets.clone(),
@@ -168,7 +168,7 @@ impl EffectListItem {
             is_duration_from_player: false,
             is_refreshed_on_modify: self.is_refreshed_on_modify,
             single_instance_per_target: self.single_instance_per_target,
-            default_charges: self.default_charges,
+            default_stacks: self.default_stacks,
             color: self.color,
             show_at_secs: self.show_at_secs,
             content: self.content,

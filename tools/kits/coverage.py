@@ -29,7 +29,7 @@ class Tracked:
     def is_touched(self, change: Change) -> bool:
         if (change.kind in COOLDOWN_KINDS) != self.is_cooldown:
             return False
-        if change.kind == "stacks" and "default_charges" not in self.entry:
+        if change.kind == "stacks" and "default_stacks" not in self.entry:
             return False
         if change.kind == "refresh" and self.is_debuff:
             return False
@@ -212,7 +212,7 @@ class Coverage:
         e = t.entry
         modifiers = [m for m in e.get("modifiers", []) if all(applies(c, side, False) for c in m.get("conditions", []))]
         if change.kind == "stacks":
-            return e["default_charges"] == t.charges + change.amount
+            return e["default_stacks"] == t.charges + change.amount
         if change.kind == "charges":
             return e.get("ignore_refreshes", False)
         if change.kind == "refresh":

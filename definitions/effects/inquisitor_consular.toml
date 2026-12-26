@@ -34,7 +34,7 @@ modifiers = [
   { adjust_duration_secs = -5.0, trigger = { type = "damage_dealt", abilities = [808433104191488, 2157001295527936] }, conditions = [{ type = "talent", id = "death_focus" }] },
   { adjust_duration_secs = -5.0, trigger = { type = "damage_dealt", abilities = [975584641417216, 980042817470464] }, conditions = [{ type = "talent", id = "reckless_voltage" }] },
   { adjust_duration_secs = -60.0, retrigger_lockout_secs = 5.0, trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [2271329029980160, 2271329029980518, 2271612497821696, 2271612497822035] }, { type = "combat_end" }] }, conditions = [{ type = "discipline", disciplines = ["Deception", "Infiltration"] }] },
-  { adjust_duration_secs = -2.0, trigger = { type = "charges_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "twilight_ward" }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "stacks_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "twilight_ward" }] },
 ]
 
 [[effect]]

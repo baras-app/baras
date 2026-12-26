@@ -41,7 +41,7 @@ impl EffectTracker {
                     ability: ability_name,
                     effect: ability_name,
                     at: timestamp,
-                    charges: None,
+                    stacks: None,
                 },
             );
             if started

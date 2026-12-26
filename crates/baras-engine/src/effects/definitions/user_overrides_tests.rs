@@ -654,3 +654,16 @@ fn every_effect_of_version_2_has_a_place() {
         assert!(now.get(id).is_some() || is_listed || REMOVED.contains(&id), "{id}");
     }
 }
+
+#[test]
+fn a_change_under_an_old_name_lands_on_the_new_one() {
+    let mut bundled = DefinitionSet::new();
+    let src = "[[effect]]\nid = 'shell'\nname = 'Shell'\ndefault_stacks = 7\ntrigger = { type = 'effect_applied', effects = [42] }";
+    bundled.add_definitions(parse_effect_definitions(src).unwrap().effects, false);
+    let entry = |src: &str| resolve_entry(&toml::from_str(src).unwrap(), &bundled).unwrap();
+    let changed =
+        entry("id = 'shell'\nreset = []\ndefault_charges = 5\ntrigger = { type = 'charges_changed', effects = [42] }");
+    assert_eq!(changed.default_stacks, Some(5));
+    assert!(matches!(changed.trigger, baras_types::Trigger::StacksChanged { .. }));
+    assert_eq!(entry("id = 'shell'\nreset = ['default_charges']").default_stacks, None);
+}

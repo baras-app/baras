@@ -624,7 +624,7 @@ icon_ability_id = 2278063538700288
 display_targets = ["effects_a"]
 disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
 modifiers = [
-  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [2278063538700288, 2275727076491264] }, { type = "charges_changed", effects = [2278063538700288, 2275727076491264], direction = "increased" }] } },
+  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [2278063538700288, 2275727076491264] }, { type = "stacks_changed", effects = [2278063538700288, 2275727076491264], direction = "increased" }] } },
   { refill_duration = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "gear", id = "artistic_insights" }] },
   { refill_duration = true, trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592] }, conditions = [{ type = "gear", id = "trapper" }] },
 ]

@@ -136,7 +136,7 @@ static MITIGATION: Shape = Shape::Word {
     ],
     old: &[],
 };
-static CHARGE_DIRECTION: Shape = Shape::Word {
+static STACK_DIRECTION: Shape = Shape::Word {
     values: &["increased", "decreased", "neutral"],
     old: &[("refreshed", "neutral")],
 };
@@ -254,15 +254,15 @@ static TRIGGER: Shape = Shape::Tagged(&[
         ],
     ),
     (
-        "charges_changed",
+        "stacks_changed",
         &[
             f("effects", &LEAF),
-            f("direction", &CHARGE_DIRECTION),
+            f("direction", &STACK_DIRECTION),
             f("source", &ENTITY_FILTER),
             f("target", &ENTITY_FILTER),
         ],
     ),
-    ("self_charges_changed", &[f("direction", &CHARGE_DIRECTION)]),
+    ("self_stacks_changed", &[f("direction", &STACK_DIRECTION)]),
     ("killing_blow", &[]),
     ("cast_canceled", &[f("abilities", &LEAF)]),
     ("target_died", &[f("effects", &LEAF)]),
@@ -297,6 +297,11 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ("any_of", &[f("conditions", &TRIGGERS)]),
 ]);
 static TRIGGERS: Shape = Shape::List(&TRIGGER);
+/// (old, new)
+pub(super) const OLD_TRIGGERS: [(&str, &str); 2] = [
+    ("charges_changed", "stacks_changed"),
+    ("self_charges_changed", "self_stacks_changed"),
+];
 
 static EFFECT_HOLDER: Shape = Shape::Word {
     values: &["player", "target", "hit_target"],
@@ -668,7 +673,7 @@ static EFFECTS: Shape = Shape::Items(
         f("is_aoe_refresh", &LEAF),
         f("aoe_refresh_immediate", &LEAF),
         f("is_refreshed_on_modify", &LEAF),
-        f("default_charges", &LEAF),
+        f("default_stacks", &LEAF).formerly("default_charges"),
         f("max_charges", &LEAF),
         f("single_instance_per_target", &LEAF),
         f("duration_secs", &LEAF),

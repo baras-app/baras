@@ -8,7 +8,7 @@ use crate::signal::Party;
 
 impl EffectTracker {
     /// Those that start when the stacks of a game effect change
-    pub(in crate::effects) fn start_on_charges(
+    pub(in crate::effects) fn start_on_stacks(
         &mut self,
         effect_id: i64,
         effect_name: Name,
@@ -16,12 +16,12 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: GameTime,
-        charges: u8,
+        stacks: u8,
         encounter: &Fight,
     ) {
         let (id, name) = (effect_id as u64, Some(effect_name.as_str()));
-        let seen = self.last_seen_charges.get(&(effect_id, source.id, target.id));
-        let old = seen.map_or(charges, |seen| seen.count);
+        let seen = self.last_seen_stacks.get(&(effect_id, source.id, target.id));
+        let old = seen.map_or(stacks, |seen| seen.count);
         // One gain logged twice counts once
         let is_part_of_apply = seen.is_some_and(|seen| seen.applied_at == Some(timestamp));
 
@@ -30,7 +30,7 @@ impl EffectTracker {
             .filter(|(_, def)| !(is_part_of_apply && def.trigger.matches_effect_applied(id, name)))
             .filter(|(_, def)| {
                 self.players.is_started_by(&ctx, def, source, target, |trigger| {
-                    trigger.matches_charges_changed(id, name, old, charges)
+                    trigger.matches_stacks_changed(id, name, old, stacks)
                 })
             })
             .map(|(id, _)| id)
@@ -50,7 +50,7 @@ impl EffectTracker {
                     ability: ability_name,
                     effect: effect_name,
                     at: timestamp,
-                    charges: Some(charges),
+                    stacks: Some(stacks),
                 },
             ) && on_raid_frames;
         }

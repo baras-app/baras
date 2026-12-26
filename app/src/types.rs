@@ -5,12 +5,12 @@ use serde::{Deserialize, Serialize};
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub use baras_types::{
-    AbilityNaming, AbilitySelector, AppConfig, BossHealthConfig, ChallengeColumns, ChallengeLayout, ChargeDirection,
-    ClassColorConfig, ClassIconMode, Color, CooldownTrackerConfig, DataTab, DisplayTarget, DotTrackerConfig,
-    EffectModifier, EffectSelector, EffectStackConfig, EffectsConfig, EffectsLayout, EntityFilter, EntitySelector,
-    IconPosition, LeadIn, MAX_PROFILES, MetricType, MirrorAbility, MitigationType, OverlayAppearanceConfig,
-    OverlaySettings, OverlayStepPatch, OverlayType, PersonalStat, PositionAxis, PositionConstraint, PositionEntity,
-    PositionOp, RaidOverlaySettings, RefreshAbility, RefreshScope, RefreshTrigger, SoundCategory, StackAggregation,
+    AbilityNaming, AbilitySelector, AppConfig, BossHealthConfig, ChallengeColumns, ChallengeLayout, ClassColorConfig,
+    ClassIconMode, Color, CooldownTrackerConfig, DataTab, DisplayTarget, DotTrackerConfig, EffectModifier,
+    EffectSelector, EffectStackConfig, EffectsConfig, EffectsLayout, EntityFilter, EntitySelector, IconPosition,
+    LeadIn, MAX_PROFILES, MetricType, MirrorAbility, MitigationType, OverlayAppearanceConfig, OverlaySettings,
+    OverlayStepPatch, OverlayType, PersonalStat, PositionAxis, PositionConstraint, PositionEntity, PositionOp,
+    RaidOverlaySettings, RefreshAbility, RefreshScope, RefreshTrigger, SoundCategory, StackAggregation, StackDirection,
     TimerDisplayTarget, TimerOverlayConfig, Trigger, WEB_OVERLAY_URL,
 };
 pub use baras_types::{

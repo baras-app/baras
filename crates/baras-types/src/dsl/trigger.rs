@@ -1,8 +1,8 @@
 use crate::EffectHolder;
 use crate::serde_defaults::is_zero_f32;
 use crate::{
-    AbilitySelector, AttackType, ChargeDirection, DamageKind, EffectSelector, EntityFilter, EntitySelector,
-    MitigationType, PositionConstraint,
+    AbilitySelector, AttackType, DamageKind, EffectSelector, EntityFilter, EntitySelector, MitigationType,
+    PositionConstraint, StackDirection,
 };
 use serde::{Deserialize, Serialize};
 
@@ -106,19 +106,21 @@ pub enum Trigger {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         position: Vec<PositionConstraint>,
     },
-    ChargesChanged {
+    #[serde(alias = "charges_changed")]
+    StacksChanged {
         #[serde(default)]
         effects: Vec<EffectSelector>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        direction: Option<ChargeDirection>,
+        direction: Option<StackDirection>,
         #[serde(default = "EntityFilter::default_any", skip_serializing_if = "EntityFilter::is_any")]
         source: EntityFilter,
         #[serde(default = "EntityFilter::default_any", skip_serializing_if = "EntityFilter::is_any")]
         target: EntityFilter,
     },
-    SelfChargesChanged {
+    #[serde(alias = "self_charges_changed")]
+    SelfStacksChanged {
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        direction: Option<ChargeDirection>,
+        direction: Option<StackDirection>,
     },
     /// The effect holder lands a killing blow. Modifiers only
     KillingBlow,
@@ -291,8 +293,8 @@ impl Trigger {
             Self::DamageDealt { .. } => "Damage Dealt",
             Self::HealingTaken { .. } => "Healing Taken",
             Self::HealingDealt { .. } => "Healing Dealt",
-            Self::ChargesChanged { .. } => "Charges Changed",
-            Self::SelfChargesChanged { .. } => "Self Charges Changed",
+            Self::StacksChanged { .. } => "Stacks Changed",
+            Self::SelfStacksChanged { .. } => "Self Stacks Changed",
             Self::ResourceSpent { .. } => "Resource Spent",
             Self::KillingBlow => "Killing Blow",
             Self::CastCanceled { .. } => "Cast Canceled",
@@ -331,8 +333,8 @@ impl Trigger {
             Self::DamageDealt { .. } => "damage_dealt",
             Self::HealingTaken { .. } => "healing_taken",
             Self::HealingDealt { .. } => "healing_dealt",
-            Self::ChargesChanged { .. } => "charges_changed",
-            Self::SelfChargesChanged { .. } => "self_charges_changed",
+            Self::StacksChanged { .. } => "stacks_changed",
+            Self::SelfStacksChanged { .. } => "self_stacks_changed",
             Self::ResourceSpent { .. } => "resource_spent",
             Self::KillingBlow => "killing_blow",
             Self::CastCanceled { .. } => "cast_canceled",

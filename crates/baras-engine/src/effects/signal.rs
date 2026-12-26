@@ -42,7 +42,7 @@ impl EffectTracker {
                 source,
                 target,
                 timestamp,
-                charges,
+                stacks,
             } => {
                 self.handle_effect_applied(
                     *effect_id,
@@ -52,7 +52,7 @@ impl EffectTracker {
                     *source,
                     *target,
                     *timestamp,
-                    *charges,
+                    *stacks,
                     encounter,
                 );
             }
@@ -76,34 +76,34 @@ impl EffectTracker {
                     encounter,
                 );
             }
-            Signal::EffectChargesChanged {
+            Signal::EffectStacksChanged {
                 effect_id,
                 effect_name,
                 ability_name,
                 source,
                 target,
                 timestamp,
-                charges,
+                stacks,
                 ..
             } => {
-                self.handle_charges_changed(
+                self.handle_stacks_changed(
                     *effect_id,
                     *effect_name,
                     *ability_name,
                     *source,
                     *target,
                     *timestamp,
-                    *charges,
+                    *stacks,
                     encounter,
                 );
-                self.start_on_charges(
+                self.start_on_stacks(
                     *effect_id,
                     *effect_name,
                     *ability_name,
                     *source,
                     *target,
                     *timestamp,
-                    *charges,
+                    *stacks,
                     encounter,
                 );
             }

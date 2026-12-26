@@ -322,7 +322,7 @@ disciplines = ["ShieldSpecialist", "ShieldTech"]
 modifiers = [
   { adjust_duration_secs = -2.0, per_stack = true, trigger = { type = "any_of", conditions = [
     { type = "effect_applied", effects = [986266225082653, 1003974375244059] },
-    { type = "charges_changed", effects = [986266225082653, 1003974375244059], direction = "increased" },
+    { type = "stacks_changed", effects = [986266225082653, 1003974375244059], direction = "increased" },
   ] }, conditions = [{ type = "talent", id = "mandalorian_iron" }] },
 ]
 

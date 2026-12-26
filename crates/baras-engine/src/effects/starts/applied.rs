@@ -17,11 +17,11 @@ impl EffectTracker {
         source: Party,
         target: Party,
         timestamp: GameTime,
-        charges: Option<u8>,
+        stacks: Option<u8>,
         encounter: &Fight,
     ) {
         if self.players.local_id == Some(target.id) {
-            self.timing.buffs.on_applied(effect_id, charges, timestamp);
+            self.timing.buffs.on_applied(effect_id, stacks, timestamp);
         }
 
         let ctx = self.players.filter_ctx(encounter);
@@ -48,7 +48,7 @@ impl EffectTracker {
             ability: ability_name,
             effect: effect_name,
             at: timestamp,
-            charges,
+            stacks,
         };
         let mut needs_frame = false;
         for def_id in matching {
@@ -72,7 +72,7 @@ impl EffectTracker {
                 let caster_id = existing.source_entity_id;
                 existing.buff_secs = self.players.build_of(caster_id).buff_secs(&def.modifiers);
                 existing.restart(def, &self.timing, &self.players, caster_id, timestamp);
-                if let Some(c) = charges {
+                if let Some(c) = stacks {
                     existing.set_stacks(c);
                 }
                 if on_raid_frames
@@ -100,14 +100,14 @@ impl EffectTracker {
                         // last_refreshed_at lets the 1s stale-removal guard cover the old
                         // DOT instance's incoming EffectRemoved.
                         existing.last_refreshed_at = timestamp;
-                        if let Some(c) = charges {
+                        if let Some(c) = stacks {
                             existing.set_stacks(c);
                         }
                     }
                     continue;
                 }
                 if existing.last_refreshed_at == timestamp {
-                    if let Some(c) = charges {
+                    if let Some(c) = stacks {
                         existing.set_stacks(c);
                     }
                     continue;

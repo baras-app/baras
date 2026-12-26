@@ -57,7 +57,7 @@ impl EffectTracker {
                     ability: ability_name,
                     effect: ability_name,
                     at: timestamp,
-                    charges: None,
+                    stacks: None,
                 },
             );
             // Same raid-frame registration rule as a logged application
