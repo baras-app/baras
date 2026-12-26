@@ -8,6 +8,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3387565260406784, 3387565260407131, 3387565260407143, 3393277566910464], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -38,6 +39,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814317209387008, 1991194083065856], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -57,6 +59,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814205540237312, 801372177956864], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -76,6 +79,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [814214130171904, 958439131971584], source = "local_player", target = "any" }
 comes_from = ["electro_dart"]
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]

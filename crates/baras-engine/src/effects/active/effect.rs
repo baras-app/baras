@@ -148,7 +148,9 @@ impl ActiveEffect {
     }
 
     /// The refresh was a new start: it had ended, or was in its ready state
-    pub(in crate::effects) fn starts_anew(&mut self) {
+    pub(in crate::effects) fn starts_anew(&mut self, at: GameTime) {
+        self.applied_at = at;
+        self.max_ends_at = None;
         self.is_refreshed = false;
         self.stacks_seen = 0;
     }

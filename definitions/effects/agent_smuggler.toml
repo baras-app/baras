@@ -21,6 +21,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [784716294782976, 962484991164416], source = "local_player", target = "any" }
 duration_secs = 30.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [3, 207, 252, 255]
@@ -85,6 +86,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814811130626048, 1010159128150016], source = "local_player", target = "any" }
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [3, 207, 252, 255]
@@ -103,6 +105,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814776770887680, 807166088839168], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
@@ -120,6 +123,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3469564776022016, 807277757988864], source = "local_player", target = "any" }
 duration_secs = 45.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -136,6 +140,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814806835658752, 807187563675648], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -149,6 +154,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [987747988799488, 963120646324224], source = "local_player", target = "any" }
 duration_secs = 18.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -164,6 +170,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [814819720560640, 807200448577536], source = "local_player", target = "any" }
 comes_from = ["flash_bang"]
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]

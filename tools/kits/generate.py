@@ -211,7 +211,7 @@ class Drafts:
         return table("[[effect]]", {
             "id": slug(name) + suffix, "name": name + (" Cooldown" if suffix else ""),
             "mirror_name": self.mirror_name(fqn, name, suffix), "display_text": "{ability}" if suffix else "{effect}",
-            "enabled": False, "duration_secs": secs, **fields, "disciplines": both(owners), "comes_from": comes_from,
+            "enabled": False, "duration_secs": secs, "persist_past_death": True if suffix else None, **fields, "disciplines": both(owners), "comes_from": comes_from,
             "modifiers": [{"adjust_duration_secs": a, "conditions": [c]} for a, c in modifiers],
         }, notes)
 

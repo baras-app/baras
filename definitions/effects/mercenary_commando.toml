@@ -54,6 +54,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [5046414774108160, 5047449861226496, 5046427659010048, 5047458451161088, 5046436248944640, 5047471336062976], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -166,6 +167,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3394145150304256, 3393522380046336], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -182,6 +184,7 @@ mirror_name = "Boltstorm Reset"
 enabled = false
 tracked_per = "source"
 duration_secs = 8.0
+persist_past_death = true
 ignore_refreshes = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -211,6 +214,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814592087293952, 2025880238948352], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -225,6 +229,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3411372264128512, 3393513790111744], source = "local_player", target = "any" }
 duration_secs = 18.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -325,6 +330,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3394733560823808, 3393762898214912], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -342,6 +348,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [3408219758133248, 3636763557888000], source = "local_player", target = "any" }
 tracked_per = "source"
 duration_secs = 7.0
+persist_past_death = true
 ignore_refreshes = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -439,6 +446,7 @@ trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767
 conditions = [{ type = "not", condition = { type = "effect_active", effects = [4056523596627968, 4056549366431744, 5046440543911936, 5047475631030272] } }]
 tracked_per = "source"
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -458,6 +466,7 @@ trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767
 conditions = [{ type = "gear", id = "overcharged_cells" }]
 tracked_per = "source"
 duration_secs = 15.0
+persist_past_death = true
 ignore_refreshes = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -473,6 +482,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [985514605805568, 999090997428224], source = "local_player", target = "any" }
 duration_secs = 6.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -487,6 +497,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3394132265402368, 3393470840438784], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -516,6 +527,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [3409808896032768, 3413304999411712], source = "local_player", target = "any" }
 comes_from = ["supercharged_celerity"]
 duration_secs = 300.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
@@ -544,6 +556,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2025218813984768, 1027927407853568], source = "local_player", target = "any" }
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
@@ -605,6 +618,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [4085553280581632, 3985596506701824], source = "local_player", target = "any" }
 comes_from = ["responsive_safeguards"]
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [3, 207, 252, 255]
@@ -634,6 +648,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [814192655335424, 801273393709056], source = "local_player", target = "any" }
 comes_from = ["chaff_flare"]
 duration_secs = 45.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [3, 207, 252, 255]
@@ -679,6 +694,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3213829538316288, 801303458480128], source = "local_player", target = "any" }
 duration_secs = 40.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -695,6 +711,7 @@ trigger = { type = "ability_cast", abilities = [3633465023004672, 36348608873758
 comes_from = ["rocket_out"]
 max_charges = 2
 duration_secs = 17.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -713,6 +730,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814252784877568, 801264803774464], source = "local_player", target = "any" }
 duration_secs = 30.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -743,6 +761,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3066456325488640, 3066473505357824], source = "local_player", target = "any" }
 duration_secs = 90.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -757,6 +776,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814278554681344, 2021194429628416], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -771,6 +791,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814312914419712, 801290573578240], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -786,6 +807,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [814235605008384, 2297266337480704], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "gear", id = "power_cycle" }, { type = "effect_active", effects = [4324954757660934] }] } }]
 duration_secs = 21.5
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -805,6 +827,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814201245270016, 2292571938226176], source = "local_player", target = "any" }
 duration_secs = 45.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -838,6 +861,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [2288745122365440, 801363588022272], source = "local_player", target = "any" }
 comes_from = ["sticky_dart"]
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -852,6 +876,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3401128767127552, 3412772423467008], source = "local_player", target = "any" }
 duration_secs = 21.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -869,6 +894,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [985007799664640, 985007799664916, 3413249164836864, 3413249164837132], source = "local_player", target = "any" }
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -882,6 +908,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3029313448312832, 3029339218116608], source = "local_player", target = "any" }
 duration_secs = 24.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -897,6 +924,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [1681075969458176, 1682579208011776], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "gear", id = "power_cycle" }, { type = "effect_active", effects = [4324954757660934] }] } }]
 duration_secs = 62.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -916,6 +944,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [2025029835423744, 2025029835424139, 801359293054976], source = "local_player", target = "any" }
 comes_from = ["advanced_terminator_droid"]
 duration_secs = 45.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]

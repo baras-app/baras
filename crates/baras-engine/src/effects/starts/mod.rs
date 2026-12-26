@@ -101,7 +101,7 @@ impl EffectTracker {
             existing.refresh(at, duration);
             existing.buff_secs = buff_secs;
             if !was_running {
-                existing.starts_anew();
+                existing.starts_anew(at);
             }
             if let Some(stacks) = stacks {
                 existing.set_stacks(stacks);

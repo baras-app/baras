@@ -48,10 +48,8 @@ impl EffectTracker {
                 continue;
             }
             let def = self.definitions.def(key.def);
-            // A caster's one cooldown or lockout: whom it hit does not matter
-            let is_casters = def.tracking.outlives_removal
-                && def.tracked_per == TrackedPer::Source
-                && effect.source_entity_id != entity_id;
+            // One per caster: whom it landed on does not matter
+            let is_casters = def.tracked_per == TrackedPer::Source && effect.source_entity_id != entity_id;
             if !def.persist_past_death && !is_casters {
                 effect.discard();
             }

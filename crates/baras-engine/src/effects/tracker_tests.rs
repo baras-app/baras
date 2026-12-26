@@ -2181,6 +2181,18 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
 }
 
 #[test]
+fn a_cooldown_used_again_while_ready_has_a_new_start() {
+    let mut def = cast_bar("cooldown", 10.0, "modifiers = []");
+    def.cooldown_ready_secs = 5.0;
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let (first, second) = (now(), now() + chrono::TimeDelta::seconds(12));
+    tracker.handle_batch(&[ability_activated_signal(99999, first)], &idle());
+    tracker.handle_batch(&[ability_activated_signal(99999, second)], &idle());
+    assert_eq!(tracker.effects().next().unwrap().applied_at, second);
+}
+
+#[test]
 fn a_lockout_outlives_the_enemy_it_started_on() {
     let left_after_death = |per| {
         let trigger = Trigger::EffectApplied {

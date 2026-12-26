@@ -12,6 +12,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [807750204391424, 812105301229568], source = "local_player", target = "any" }
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -33,6 +34,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [3602532668538880, 3618351033090048], source = "local_player", target = "any" }
 comes_from = ["mad_dash"]
 duration_secs = 35.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -47,6 +49,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [807823218835456, 3625291700240384], source = "local_player", target = "any" }
 duration_secs = 120.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -65,6 +68,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [807754499358720, 1261925816074240], source = "local_player", target = "any" }
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -82,6 +86,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [1596770056404992, 1596834480914432], source = "local_player", target = "any" }
 duration_secs = 60.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -96,6 +101,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3433285187272704, 997020823191552], source = "local_player", target = "any" }
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
@@ -113,6 +119,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [1261367470325760, 3903584106184704], source = "local_player", target = "any" }
 duration_secs = 18.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -194,6 +201,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [807801743998976, 812178315673600], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 15.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -218,6 +226,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [2145542322782208, 3461554662014976], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 10.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -239,6 +248,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [998270658674688, 1191698805817344], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -257,6 +267,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [1148263801552896, 1263338860314624], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 18.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -272,6 +283,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [3434638101970944, 3460562524569600], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -293,6 +305,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [1009763991158784, 1263330270380032], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 12.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -314,6 +327,7 @@ enabled = false
 trigger = { type = "ability_cast", abilities = [3451633287561216, 3462722893119488], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
 duration_secs = 9.0
+persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]

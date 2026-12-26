@@ -666,7 +666,7 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 | `is_affected_by_alacrity` | Shorten the duration by the player's alacrity |
 | `ignore_effect_removed` | Run the full duration even if the game removes the effect |
 | `cooldown_ready_secs` | Stay visible as "ready" for this long after the end |
-| `persist_past_death` | Keep it when the target dies. One that runs its full duration with `tracked_per = "source"` always stays |
+| `persist_past_death` | Keep it when whoever has it dies. With `tracked_per = "source"` only the caster's own death ends it |
 | `track_outside_combat` | Default `true`. `false` clears it when combat ends |
 
 An effect on the `cooldowns` or `cooldowns_b` overlay always runs its full duration.
