@@ -51,7 +51,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Deception",
   "Gunnery",
@@ -96,7 +96,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "AssaultSpecialist",
   "Gunnery",
@@ -145,7 +145,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Focus",
   "Vigilance",
@@ -190,7 +190,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Concealment",
   "Lethality",
@@ -233,7 +233,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Deception",
   "Hatred",
@@ -284,7 +284,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "AssaultSpecialist",
   "DirtyFighting",
@@ -349,7 +349,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Hatred",
   "Saboteur",
@@ -392,7 +392,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Defense", "Immortal", "ShieldTech", "ShieldSpecialist"]
 track_outside_combat = false
 
@@ -420,7 +420,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Darkness", "ShieldTech", "KineticCombat", "ShieldSpecialist"]
 track_outside_combat = false
 
@@ -448,6 +448,6 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Darkness", "Defense", "Immortal", "KineticCombat"]
 track_outside_combat = false
