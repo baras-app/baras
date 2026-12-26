@@ -155,7 +155,7 @@ comes_from = ["fearless_victor"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 807827513802752
+icon_ability_id = 4505802945593604
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
 modifiers = [
@@ -172,7 +172,7 @@ comes_from = ["nimble_master"]
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 807793154064384
+icon_ability_id = 807793154064688
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
 
@@ -188,7 +188,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 996140354895872
+icon_ability_id = 4505807240560928
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
 

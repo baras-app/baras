@@ -105,7 +105,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 807767384260608
+icon_ability_id = 4505820125462528
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 
@@ -123,7 +123,6 @@ refresh_abilities = [
 duration_secs = 30.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3066602354376704
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 
@@ -223,7 +222,7 @@ comes_from = ["blood_ward"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 807793154064384
+icon_ability_id = 807793154064675
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 
@@ -245,7 +244,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2473484550668288
+icon_ability_id = 4630202378354944
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Watchman"]
 
@@ -291,7 +290,7 @@ show_single_stack = true
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3454145843429376
+icon_ability_id = 3454145843429690
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 
@@ -337,7 +336,7 @@ trigger = { type = "effect_applied", effects = [4965364446265344, 49889738814914
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 4056205769048064
+icon_ability_id = 4965364446265344
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Watchman"]
 
@@ -427,7 +426,7 @@ trigger = { type = "effect_applied", effects = [2521356256149504, 12621878090792
 duration_secs = 18.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3066602354376704
+icon_ability_id = 2521356256149504
 display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Watchman"]
 
@@ -445,7 +444,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
-icon_ability_id = 3066602354376704
+icon_ability_id = 2521356256149504
 display_targets = ["cooldowns"]
 disciplines = ["Annihilation", "Watchman"]
 
@@ -546,7 +545,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3361602183102464
+icon_ability_id = 1261118362222592
 display_targets = ["effects_a"]
 disciplines = ["Carnage", "Combat"]
 
@@ -597,7 +596,6 @@ show_single_stack = true
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1259670958243840
 display_targets = ["effects_a"]
 disciplines = ["Carnage", "Combat"]
 
@@ -611,7 +609,7 @@ trigger = { type = "effect_applied", effects = [1261114067255296, 12629136585523
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3915257827295232
+icon_ability_id = 1261114067255296
 display_targets = ["effects_a"]
 disciplines = ["Carnage", "Combat"]
 
@@ -682,7 +680,6 @@ comes_from = ["tome_of_unyielding_blades"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 1259670958243840
 display_targets = ["effects_a"]
 disciplines = ["Carnage", "Combat"]
 
@@ -701,7 +698,7 @@ show_single_stack = true
 duration_secs = 9.0
 is_affected_by_alacrity = true
 color = [232, 96, 60, 255]
-icon_ability_id = 1261367470325760
+icon_ability_id = 3969035112808448
 display_targets = ["dot_tracker"]
 disciplines = ["Concentration", "Fury"]
 
@@ -715,7 +712,7 @@ trigger = { type = "effect_applied", effects = [4966244914561024, 49884756652851
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 807724434587648
+icon_ability_id = 4966244914561024
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -735,7 +732,7 @@ refresh_abilities = [
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1148263801552896
+icon_ability_id = 3461189589794816
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -755,7 +752,7 @@ refresh_abilities = [
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1009763991158784
+icon_ability_id = 4575132307685647
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -769,7 +766,7 @@ trigger = { type = "effect_applied", effects = [4575132307685376, 45751408976199
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3434638101970944
+icon_ability_id = 4575132307685376
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -787,7 +784,7 @@ refresh_abilities = [
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3451633287561216
+icon_ability_id = 3626378326966272
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -802,7 +799,7 @@ comes_from = ["dark_synergy"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3434638101970944
+icon_ability_id = 4499639667523584
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -817,7 +814,7 @@ comes_from = ["obliteration"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1009763991158784
+icon_ability_id = 4499643962490880
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -836,7 +833,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 1009763991158784
+icon_ability_id = 4499652552425472
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]
 
@@ -850,6 +847,6 @@ comes_from = ["gravity_vortex"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 1148263801552896
+icon_ability_id = 3588028563980288
 display_targets = ["effects_a"]
 disciplines = ["Concentration", "Fury"]

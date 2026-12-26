@@ -99,7 +99,7 @@ show_single_stack = true
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 4056536481529856
+icon_ability_id = 4056536481530204
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "Gunnery"]
 
@@ -133,7 +133,7 @@ trigger = { type = "effect_applied", effects = [3411372264128770, 33935137901120
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3411372264128512
+icon_ability_id = 3411372264128770
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "Gunnery"]
 
@@ -301,7 +301,7 @@ track_outside_combat = false
 duration_secs = 6.0
 is_affected_by_alacrity = true
 color = [232, 96, 60, 255]
-icon_ability_id = 3387565260406784
+icon_ability_id = 3387565260407094
 display_targets = ["dot_tracker"]
 disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
 modifiers = [
@@ -318,7 +318,7 @@ comes_from = ["magnetic_resonance"]
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
-icon_ability_id = 3394733560823808
+icon_ability_id = 3387565260407147
 display_targets = ["effects_a"]
 disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
 
@@ -381,7 +381,7 @@ trigger = { type = "effect_applied", effects = [987305607168260, 204099422886354
 duration_secs = 9.0
 is_affected_by_alacrity = true
 color = [62, 173, 120, 255]
-icon_ability_id = 3401128767127552
+icon_ability_id = 987305607168260
 display_targets = ["raid_frames"]
 disciplines = ["Bodyguard", "CombatMedic"]
 
@@ -591,7 +591,7 @@ comes_from = ["tag_and_bag"]
 duration_secs = 9.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3066456325488640
+icon_ability_id = 3066456325489016
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "AssaultSpecialist", "Gunnery", "InnovativeOrdnance"]
 
@@ -666,7 +666,7 @@ comes_from = ["trauma_regulators"]
 show_single_stack = true
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 814218425139200
+icon_ability_id = 814218425139534
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
 
@@ -964,7 +964,7 @@ refresh_abilities = [4056536481529856, 4056545071464448, 3401291975884800, 34082
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 4056536481529856
+icon_ability_id = 4526697961488384
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
 
@@ -978,6 +978,6 @@ comes_from = ["target_eliminator"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 814592087293952
+icon_ability_id = 4526813925605376
 display_targets = ["effects_a"]
 disciplines = ["Arsenal", "AssaultSpecialist", "Gunnery", "InnovativeOrdnance"]

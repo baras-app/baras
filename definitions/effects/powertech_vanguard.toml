@@ -23,7 +23,7 @@ refresh_abilities = [
 duration_secs = 12.0
 is_affected_by_alacrity = true
 color = [230, 110, 20, 255]
-icon_ability_id = 3388896700268544
+icon_ability_id = 3388896700268832
 display_targets = ["dot_tracker"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
@@ -38,7 +38,7 @@ comes_from = ["power_burst"]
 duration_secs = 18.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3388896700268544
+icon_ability_id = 3388896700268840
 display_targets = ["effects_a"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
@@ -87,7 +87,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
-icon_ability_id = 2029831608860672
+icon_ability_id = 4325981254844416
 display_targets = ["effects_a"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
@@ -269,7 +269,7 @@ comes_from = ["flame_dissipation"]
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [232, 96, 60, 255]
-icon_ability_id = 3915721683763200
+icon_ability_id = 4325989844779272
 display_targets = ["effects_a"]
 disciplines = ["Plasmatech", "Pyrotech"]
 
@@ -624,7 +624,7 @@ comes_from = ["shock_trooper"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3384704812187648
+icon_ability_id = 4518838171336966
 display_targets = ["effects_a"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 
@@ -642,7 +642,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [215, 120, 195, 255]
-icon_ability_id = 3384704812187648
+icon_ability_id = 4518838171336966
 display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 
@@ -656,6 +656,6 @@ comes_from = ["mandalorian_armaments"]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3066482095292416
+icon_ability_id = 4574075745730844
 display_targets = ["effects_a"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]

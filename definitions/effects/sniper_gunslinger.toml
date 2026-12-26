@@ -92,7 +92,7 @@ show_single_stack = true
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 814892735004672
+icon_ability_id = 3394703496052736
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
@@ -113,7 +113,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3394042071089152
+icon_ability_id = 3255215843180544
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
@@ -135,7 +135,7 @@ show_single_stack = true
 duration_secs = 30.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3394042071089152
+icon_ability_id = 4476335174975744
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
@@ -154,7 +154,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 987683564290048
+icon_ability_id = 3909343657328640
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
@@ -183,7 +183,7 @@ comes_from = ["refraction_point"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3394699201085440
+icon_ability_id = 3394699201085780
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
@@ -199,7 +199,7 @@ trigger = { type = "effect_applied", effects = [4477426096668672, 45272305374330
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 4999556680908800
+icon_ability_id = 4477426096668672
 display_targets = ["effects_a"]
 disciplines = ["Engineering", "Saboteur"]
 modifiers = [
@@ -228,7 +228,7 @@ is_refreshed_on_modify = true
 duration_secs = 6.0
 is_affected_by_alacrity = true
 color = [232, 96, 60, 255]
-icon_ability_id = 2299572734918656
+icon_ability_id = 2302776780521472
 display_targets = ["dot_tracker"]
 disciplines = ["Engineering", "Saboteur"]
 
@@ -277,7 +277,7 @@ trigger = { type = "effect_applied", effects = [4477237118107648, 45272262424657
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 814836900429824
+icon_ability_id = 4477237118107648
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Virulence"]
 modifiers = [
@@ -317,7 +317,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 987683564290048
+icon_ability_id = 3441024718340096
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Virulence"]
 
@@ -496,7 +496,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 987683564290048
+icon_ability_id = 4505974744285448
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -510,7 +510,7 @@ comes_from = ["snap_shot"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 814892735004672
+icon_ability_id = 3394016301285376
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -528,7 +528,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
-icon_ability_id = 814892735004672
+icon_ability_id = 3394016301285376
 display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -544,7 +544,6 @@ show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 814892735004672
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -628,7 +627,7 @@ comes_from = ["ballistic_dampers"]
 show_single_stack = true
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2043584094142464
+icon_ability_id = 3394012006318080
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -646,7 +645,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [3, 207, 252, 255]
-icon_ability_id = 2043584094142464
+icon_ability_id = 3394012006318080
 display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -676,7 +675,7 @@ comes_from = ["over_prepared"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3650206805524480
+icon_ability_id = 3650206805524738
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
@@ -710,7 +709,7 @@ comes_from = ["seek_cover"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
-icon_ability_id = 2043584094142464
+icon_ability_id = 2043584094142742
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 modifiers = [
@@ -777,7 +776,7 @@ comes_from = ["velocity_holo_dampener"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 4311283876757504
+icon_ability_id = 4311283876757836
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 

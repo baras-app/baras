@@ -38,7 +38,7 @@ comes_from = ["champions_precision"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 2515566640234496
+icon_ability_id = 4505811535528198
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
 
@@ -68,7 +68,7 @@ comes_from = ["throwing_arm"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 807788859097088
+icon_ability_id = 4306525052993536
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
 
@@ -246,7 +246,7 @@ comes_from = ["hardened_defense"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3436141340524544
+icon_ability_id = 3436141340524832
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage", "Vengeance", "Vigilance"]
 
@@ -261,7 +261,7 @@ comes_from = ["war_master", "field_commander"]
 duration_secs = 4.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 807750204391424
+icon_ability_id = 4498269572956430
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
 
@@ -280,7 +280,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 807750204391424
+icon_ability_id = 3438847169921024
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"]
 
@@ -305,7 +305,7 @@ refresh_abilities = [
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 2515566640234496
+icon_ability_id = 4490426962673664
 display_targets = ["effects_a"]
 disciplines = ["Vengeance", "Vigilance"]
 
@@ -443,7 +443,6 @@ comes_from = ["a_vicious_cycle"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3903554041413632
 display_targets = ["effects_a"]
 disciplines = ["Vengeance", "Vigilance"]
 
@@ -524,7 +523,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1148263801552896
+icon_ability_id = 5005827333160960
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -538,7 +537,6 @@ comes_from = ["joiners_pressure"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 995337196011520
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -553,7 +551,7 @@ comes_from = ["dark_synergy"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3434638101970944
+icon_ability_id = 4490268048883712
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -567,7 +565,7 @@ comes_from = ["indignant_rumination"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 2515566640234496
+icon_ability_id = 4490259458949405
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -582,7 +580,7 @@ comes_from = ["obliteration"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 1009763991158784
+icon_ability_id = 4490310998556672
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -601,7 +599,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 1009763991158784
+icon_ability_id = 4490306703589376
 display_targets = ["effects_a"]
 disciplines = ["Focus", "Rage"]
 
@@ -621,7 +619,7 @@ refresh_abilities = [
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3438288824172544
+icon_ability_id = 3438288824172846
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Immortal"]
 
@@ -641,7 +639,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2211062048882688
+icon_ability_id = 5004362749313284
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Immortal"]
 
@@ -658,7 +656,7 @@ refresh_abilities = [
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 1582223002173440
+icon_ability_id = 3424394604969984
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Immortal"]
 
@@ -672,7 +670,7 @@ trigger = { type = "effect_applied", effects = [2308471907155968, 23084676121886
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 998270658674688
+icon_ability_id = 2308471907155968
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Immortal"]
 
@@ -687,7 +685,7 @@ comes_from = ["war_machine"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2515566640234496
+icon_ability_id = 4490100545159168
 display_targets = ["effects_a"]
 disciplines = ["Defense", "Immortal"]
 

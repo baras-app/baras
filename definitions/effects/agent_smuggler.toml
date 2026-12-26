@@ -55,7 +55,7 @@ trigger = { type = "effect_applied", effects = [784716294783278, 962484991164701
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 784716294782976
+icon_ability_id = 784716294783278
 display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Lethality", "Ruffian", "Virulence"]
 

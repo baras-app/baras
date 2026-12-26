@@ -48,7 +48,7 @@ comes_from = ["chant_of_regeneration"]
 duration_secs = 5.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 975399957823488
+icon_ability_id = 4258614692806916
 display_targets = ["effects_a"]
 disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
 
@@ -81,7 +81,7 @@ comes_from = ["gathering_storm"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 808257010532352
+icon_ability_id = 4511721410527492
 display_targets = ["effects_a"]
 disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
 

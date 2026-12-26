@@ -61,7 +61,7 @@ show_single_stack = true
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 975760735076352
+icon_ability_id = 4264490208067584
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 
@@ -82,7 +82,7 @@ show_single_stack = true
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3408949902573568
+icon_ability_id = 2312741104648629
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 
@@ -98,7 +98,7 @@ show_single_stack = true
 duration_secs = 30.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3408949902573568
+icon_ability_id = 2312741104648192
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 
@@ -112,7 +112,7 @@ trigger = { type = "effect_applied", effects = [3428663802462208, 98117239386931
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 808308550139904
+icon_ability_id = 3428663802462208
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 
@@ -126,7 +126,7 @@ trigger = { type = "effect_applied", effects = [3213455876161536, 32207444356628
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 808269895434240
+icon_ability_id = 3213455876161536
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 modifiers = [
@@ -159,7 +159,7 @@ show_single_stack = true
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 975399957823488
+icon_ability_id = 4484405418524942
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "KineticCombat"]
 
@@ -279,7 +279,6 @@ comes_from = ["may_cause_injury"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 4056540776497152
 display_targets = ["effects_a"]
 disciplines = ["Deception", "Infiltration"]
 modifiers = [
@@ -334,7 +333,7 @@ show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3408941312638976
+icon_ability_id = 1776084941012992
 display_targets = ["effects_a"]
 disciplines = ["Deception", "Infiltration"]
 
@@ -369,7 +368,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 808317140074496
+icon_ability_id = 1775844422844675
 display_targets = ["effects_a"]
 disciplines = ["Deception", "Infiltration"]
 
@@ -383,7 +382,6 @@ comes_from = ["shadowcraft"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3584300532367360
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
@@ -458,7 +456,7 @@ trigger = { type = "effect_applied", effects = [3420361630679040, 36005569835827
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 4035839034130432
+icon_ability_id = 3420361630679040
 display_targets = ["effects_a"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -476,7 +474,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
-icon_ability_id = 4035839034130432
+icon_ability_id = 3420361630679040
 display_targets = ["cooldowns"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -490,7 +488,7 @@ trigger = { type = "effect_applied", effects = [3430828465979392, 36005526886154
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 2295741624090624
+icon_ability_id = 3430828465979392
 display_targets = ["effects_a"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -508,7 +506,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
-icon_ability_id = 2295741624090624
+icon_ability_id = 3430828465979392
 display_targets = ["cooldowns"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -565,7 +563,7 @@ trigger = { type = "effect_applied", effects = [2522790775226902, 25227650054230
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2522790775226368
+icon_ability_id = 2522790775226902
 display_targets = ["effects_a"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -581,7 +579,7 @@ show_single_stack = true
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
-icon_ability_id = 3410053709168640
+icon_ability_id = 4264236804997120
 display_targets = ["effects_a"]
 disciplines = ["Hatred", "Serenity"]
 
@@ -636,7 +634,7 @@ comes_from = ["reaper_s_rush"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 2295741624090624
+icon_ability_id = 3977981529686016
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
@@ -665,7 +663,7 @@ comes_from = ["formless_phantom"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 2522790775226368
+icon_ability_id = 2522790775226910
 display_targets = ["effects_a"]
 disciplines = ["Deception", "Hatred", "Infiltration", "Serenity"]
 
@@ -680,7 +678,7 @@ comes_from = ["dark_stability"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
-icon_ability_id = 3421834804461568
+icon_ability_id = 3421834804461828
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
@@ -694,7 +692,7 @@ comes_from = ["ballast_point"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3421834804461568
+icon_ability_id = 4509526682239236
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
@@ -774,7 +772,7 @@ refresh_abilities = [
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 808269895434240
+icon_ability_id = 4341438842142976
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 

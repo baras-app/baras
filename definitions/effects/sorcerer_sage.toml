@@ -90,7 +90,6 @@ comes_from = ["elemental_convection"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
-icon_ability_id = 4251807169642496
 display_targets = ["effects_a"]
 disciplines = ["Lightning", "Telekinetics"]
 
@@ -209,7 +208,7 @@ show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 4251807169642496
+icon_ability_id = 1195199204163890
 display_targets = ["effects_a"]
 disciplines = ["Balance", "Madness"]
 
@@ -278,7 +277,7 @@ comes_from = ["mystics_ruthless_blade"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3400587601248256
+icon_ability_id = 4254268185903372
 display_targets = ["effects_a"]
 disciplines = ["Balance", "Madness"]
 
@@ -306,7 +305,7 @@ comes_from = ["fueled_corruption"]
 duration_secs = 12.0
 is_affected_by_alacrity = true
 color = [126, 14, 196, 255]
-icon_ability_id = 3411032961712128
+icon_ability_id = 3411032961712391
 display_targets = ["raid_frames"]
 disciplines = ["Corruption", "Seer"]
 
@@ -382,7 +381,7 @@ comes_from = ["haste"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
-icon_ability_id = 3411032961712128
+icon_ability_id = 4483993101664517
 display_targets = ["effects_a"]
 disciplines = ["Corruption", "Seer"]
 
@@ -401,7 +400,7 @@ persist_past_death = true
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
-icon_ability_id = 3411032961712128
+icon_ability_id = 4483993101664517
 display_targets = ["cooldowns"]
 disciplines = ["Corruption", "Seer"]
 
@@ -531,7 +530,7 @@ trigger = { type = "effect_applied", effects = [3411286364782870, 81273666142234
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
-icon_ability_id = 3411286364782592
+icon_ability_id = 3411286364782870
 display_targets = ["raid_frames"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
 modifiers = [
@@ -746,6 +745,6 @@ comes_from = ["empowered_restorer"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 3120899330932736
+icon_ability_id = 4511717115559936
 display_targets = ["raid_frames"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
