@@ -287,7 +287,9 @@ impl EffectsOverlay {
     fn draw_text_beside(&mut self, effect: &EffectEntry, icon_right: f32, middle: f32) {
         let font_size = self.font_size();
         let line = |text, font_size| TextLine::new(text, font_size, self.frame.text_color(), TextLook::Heavy);
-        let label = effect.entity_label();
+        let label = effect
+            .entity_lines()
+            .reduce(|source, target| format!("{source}  {target}"));
         let name = self
             .config
             .show_effect_names

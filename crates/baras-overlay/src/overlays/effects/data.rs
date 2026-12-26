@@ -47,7 +47,7 @@ impl EffectEntry {
         )
     }
 
-    /// Source and target on a line each, for the text under an icon
+    /// Source and target, for the text at an icon
     pub(super) fn entity_lines(&self) -> impl Iterator<Item = String> {
         [
             ("S", self.display_source, &self.source_name),
