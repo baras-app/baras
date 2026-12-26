@@ -249,12 +249,18 @@ fn TriggerFields(
     }
 }
 
-/// One on a state starts out limited to combat, and `while` with a condition to fill in
+fn is_state(trigger: &Trigger) -> bool {
+    matches!(trigger, Trigger::HealthBelow { .. } | Trigger::While)
+}
+
+const LASTS_HELP: &str = "While True shows it until that stops being true; Set Time starts it once each time it becomes true and runs its length";
+
+/// One on a state starts out limited to combat and lasting as long as it, and `while` with a condition to fill in
 fn set_trigger(mut draft: Signal<EffectListItem>, new: Trigger) {
-    let is_state = |t: &Trigger| matches!(t, Trigger::HealthBelow { .. } | Trigger::While);
     let mut draft = draft.write();
     if new.any_branch(&is_state) && !draft.trigger.any_branch(&is_state) {
         draft.track_outside_combat = false;
+        draft.duration_secs = None;
     }
     if new.any_branch(&|t| matches!(t, Trigger::While)) && draft.conditions.is_empty() {
         draft.conditions.push(LogCondition::default().write());
@@ -263,7 +269,7 @@ fn set_trigger(mut draft: Signal<EffectListItem>, new: Trigger) {
 }
 
 #[component]
-pub(super) fn TriggerCard(draft: Signal<EffectListItem>) -> Element {
+pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
     let is_any_of = matches!(d.trigger, Trigger::AnyOf { .. });
     let branches: Vec<Trigger> = d.trigger.branches().into_iter().cloned().collect();
@@ -310,6 +316,32 @@ pub(super) fn TriggerCard(draft: Signal<EffectListItem>) -> Element {
                 }
             } else {
                 TriggerFields { trigger: d.trigger.clone(), on_change: move |new| set_trigger(draft, new) }
+            }
+            if !d.is_alert && d.trigger.any_branch(&is_state) {
+                Field { label: "Lasts", help: LASTS_HELP,
+                    for (label, secs) in [("While True", None), ("Set Time", Some(d.duration_secs.unwrap_or(5.0)))] {
+                        TogglePill {
+                            label,
+                            active: d.duration_secs.is_some() == secs.is_some(),
+                            on_click: move |_| draft.write().duration_secs = secs,
+                        }
+                    }
+                    if let Some(secs) = d.duration_secs {
+                        input {
+                            class: "field-number",
+                            r#type: "number",
+                            title: "Duration",
+                            min: "0",
+                            value: "{secs}",
+                            oninput: move |e| {
+                                if let Some(secs) = e.value().parse::<f32>().ok().filter(|secs| *secs > 0.0) {
+                                    draft.write().duration_secs = Some(secs);
+                                }
+                            },
+                        }
+                        span { class: "field-unit", "sec" }
+                    }
+                }
             }
             div { class: "flex",
             button {

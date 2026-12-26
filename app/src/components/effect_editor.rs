@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use baras_types::{BuildPicks, Discipline, EffectKind, EffectList, TalentTree};
+use baras_types::{BuildPicks, Discipline, EffectContent, EffectKind, EffectList, TalentTree};
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
@@ -165,6 +165,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut kit_discipline = ee.kit_discipline();
     let mut sort = use_signal(|| ColSort::None);
     let mut kind = use_signal(|| None::<EffectKind>);
+    let mut content = use_signal(|| None::<EffectContent>);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
@@ -256,7 +257,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let query = search_query().trim().to_lowercase();
     let hit = |s: &str| s.to_lowercase().contains(&query);
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
-        .filter(|e| kind().is_none_or(|k| e.kind == k))
+        .filter(|e| kind().is_none_or(|k| e.kind == k) && content().is_none_or(|c| e.content == c))
         .filter(|e| {
             query.is_empty()
                 || [false, true].iter().any(|s| hit(e.name_for(*s)))
@@ -274,6 +275,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         .collect();
     kinds.dedup();
     kinds.insert(0, (None, "All"));
+    let has_content = tab_effects.read().iter().any(|e| !e.content.is_all());
     let shown_draft = draft_effect().filter(|_| tab() == EffectList::Custom);
 
     let switch_tab = move |to: EffectList| {
@@ -285,6 +287,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             expanded_effect.set(None);
             sort.set(None);
             kind.set(None);
+            content.set(None);
             tab.set(to);
         });
     };
@@ -353,6 +356,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
             sort.set(None);
             kind.set(None);
+            content.set(None);
             tab.set(EffectList::Custom);
         });
     };
@@ -412,6 +416,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let on_create = move |name: String| {
         guard.confirm(move |_| {
             kind.set(None);
+            content.set(None);
             draft_effect.set(Some(default_effect(name.clone())));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
         });
@@ -486,6 +491,14 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             value: kind(),
                             options: kinds,
                             on_change: move |k| kind.set(k),
+                        }
+                    }
+                    if has_content || content().is_some() {
+                        Segmented {
+                            title: "Effects set to one kind of content",
+                            value: content(),
+                            options: vec![(None, "All Content"), (Some(EffectContent::Pve), "PvE"), (Some(EffectContent::Pvp), "PvP")],
+                            on_change: move |c| content.set(c),
                         }
                     }
                     div { class: "kit-actions",

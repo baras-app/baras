@@ -50,6 +50,15 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -
         FormCard { icon: "fa-tag", title: "Basics",
             TextField { label: "Name", value: d.name_for(is_republic).to_string(), on_input: move |v| draft.write().rename(v, is_republic) }
             NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
+            Field { label: "Content",
+                for content in EffectContent::ALL {
+                    TogglePill {
+                        label: content.label(),
+                        active: d.content == content,
+                        on_click: move |_| draft.write().content = content,
+                    }
+                }
+            }
             CheckField { label: "Enabled", checked: d.enabled, on_change: move |v| draft.write().enabled = v }
         }
     }
@@ -92,21 +101,12 @@ pub(super) fn DefinitionCard(mut draft: Signal<EffectListItem>, is_draft: bool, 
 const DISCIPLINE_FILTER_HELP: &str =
     "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
 
-/// Where it runs, what the player must play, and who else it is about
+/// What the player must play, and who else it is about
 #[component]
 pub(super) fn ActiveForCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-user-check", title: "Active For",
-            Field { label: "Content",
-                for content in EffectContent::ALL {
-                    TogglePill {
-                        label: content.label(),
-                        active: d.content == content,
-                        on_click: move |_| draft.write().content = content,
-                    }
-                }
-            }
             SubSection { title: "You",
                 Field { label: "Disciplines", help: "Only works while you play one of these. Empty = all.",
                     DisciplineSelector {

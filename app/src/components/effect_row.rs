@@ -132,6 +132,9 @@ pub(crate) fn EffectRow(
                     if origin == Origin::Modified {
                         OriginBadge { origin, kind: "effect" }
                     }
+                    if !effect.content.is_all() {
+                        span { class: "tag effect-content", title: "Only works in {effect.content.label()}", "{effect.content.label()}" }
+                    }
                     NoteMark { note: effect.note.clone() }
                 }
                 span { class: "col-dim col-drop-2", "{effect.kind.label()}" }

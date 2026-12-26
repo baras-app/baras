@@ -5013,6 +5013,12 @@ a.contributor-name:hover {
   font-weight: 500;
 }
 
+.def-row .effect-content {
+  flex-shrink: 0;
+  margin-left: 0.5em;
+  line-height: 1.2;
+}
+
 /* Effect editor select styling */
 .effect-editor-panel select,
 .effect-edit-form select {
