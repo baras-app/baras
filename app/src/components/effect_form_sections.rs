@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 use super::discipline_selector::DisciplineSelector;
 use super::effect_conditions::PicksField;
 use super::effect_editor::slug_id;
+use super::effect_form_trigger::is_state;
 use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::effect_icon_id;
 use crate::components::ability_icon::use_icon_url;
@@ -384,11 +385,13 @@ pub(super) fn DurationCard(
                     checked: d.persist_past_death,
                     on_change: move |v| draft.write().persist_past_death = v,
                 }
-                CheckField {
-                    label: "Track Outside Combat",
-                    help: "Continue tracking this effect between combat encounters",
-                    checked: d.track_outside_combat,
-                    on_change: move |v| draft.write().track_outside_combat = v,
+                if !d.trigger.any_branch(&is_state) {
+                    CheckField {
+                        label: "Track Outside Combat",
+                        help: "Continue tracking this effect between combat encounters",
+                        checked: d.track_outside_combat,
+                        on_change: move |v| draft.write().track_outside_combat = v,
+                    }
                 }
             }
         }

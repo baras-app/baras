@@ -249,7 +249,7 @@ fn TriggerFields(
     }
 }
 
-fn is_state(trigger: &Trigger) -> bool {
+pub(super) fn is_state(trigger: &Trigger) -> bool {
     matches!(trigger, Trigger::HealthBelow { .. } | Trigger::While)
 }
 
@@ -343,7 +343,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                 }
             }
-            div { class: "flex",
+            div { class: "flex mb-sm",
             button {
                 class: "btn-dashed text-sm",
                 onclick: move |_| {
@@ -357,6 +357,23 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
             }
             }
 
+            NumberField {
+                label: "Retrigger Lockout",
+                help: "Ignores this effect's own trigger for this many seconds after it fires. 0 = off",
+                value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
+                unit: "sec",
+                min: "0",
+                on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
+            }
+            // Others only end with combat, see their duration
+            if d.trigger.any_branch(&is_state) {
+                CheckField {
+                    label: "Track Outside Combat",
+                    help: "Continue tracking this effect between combat encounters",
+                    checked: d.track_outside_combat,
+                    on_change: move |v| draft.write().track_outside_combat = v,
+                }
+            }
         }
     }
 }
@@ -419,14 +436,6 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
                     help: "When the effect is already active, do not reset its duration if the trigger fires again.",
                     checked: d.ignore_refreshes,
                     on_change: move |v| draft.write().ignore_refreshes = v,
-                }
-                NumberField {
-                    label: "Retrigger Lockout",
-                    help: "Ignores this effect's own trigger for this many seconds after it fires. 0 = off",
-                    value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
-                    unit: "sec",
-                    min: "0",
-                    on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
                 }
             }
         }
