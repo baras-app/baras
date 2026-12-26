@@ -120,7 +120,7 @@ fn condition(item: &Condition, spot: &Spot, has_hit_target: bool, out: &mut Vec<
         out.push(spot.key("on").error("never-true", message));
     }
     match item {
-        Condition::Talent { .. } | Condition::Gear { .. } | Condition::Health { .. } | Condition::InPvp => {}
+        Condition::Talent { .. } | Condition::Gear { .. } | Condition::Health { .. } => {}
         Condition::AbilityUsed { abilities, .. } => {
             if abilities.is_empty() {
                 let spot = spot.key("abilities");

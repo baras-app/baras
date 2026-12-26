@@ -7,7 +7,6 @@ impl Players {
         Build {
             discipline: self.local_discipline,
             picks: self.local_discipline.and_then(|d| self.talents.get(&d)),
-            is_pvp: self.is_pvp,
             running: Some(self.running_for(self.local_id)),
         }
     }
@@ -19,7 +18,6 @@ impl Players {
         Build {
             discipline: self.disciplines.get(&player_id).copied(),
             picks: None,
-            is_pvp: self.is_pvp,
             running: Some(self.running_for(Some(player_id))),
         }
     }

@@ -23,8 +23,7 @@ pub(in crate::effects) struct Players {
     pub(in crate::effects) disciplines: HashMap<i64, Discipline>,
     pub(in crate::effects) targets: HashMap<i64, Party>,
     pub(in crate::effects) talents: Talents,
-    /// None until the area is known
-    pub(in crate::effects) is_pvp: Option<bool>,
+    pub(in crate::effects) is_pvp: bool,
     pub(in crate::effects) game_effects: GameEffects,
 }
 

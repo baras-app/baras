@@ -47,8 +47,6 @@ pub struct Build<'a> {
     /// Ids of the talents, the tactical and the implants. None = unknown, as for everyone but the local player: they are
     /// never logged
     pub picks: Option<&'a HashSet<String>>,
-    /// None = unknown, as in the editor
-    pub is_pvp: Option<bool>,
     /// None = no log, as in the editor: conditions on what it says have no answer
     pub running: Option<Running<'a>>,
 }
@@ -114,7 +112,6 @@ impl Build<'_> {
                 let running = self.running?;
                 operator.evaluate_f32(running.effects.health_percent(running.holder(*on)?)?, *percent)
             }
-            Condition::InPvp => self.is_pvp?,
             Condition::AllOf { conditions } => self.unless_any(conditions, false)?,
             Condition::AnyOf { conditions } => self.unless_any(conditions, true)?,
             Condition::Not { condition } => !self.answer(condition)?,

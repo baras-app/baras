@@ -30,7 +30,8 @@ impl EffectTracker {
         let mut due = Vec::new();
         for &def_id in self.definitions.started_by_state() {
             let def = self.definitions.def(def_id);
-            let is_asked = def.enabled && (is_fighting || def.track_outside_combat);
+            let is_asked =
+                def.enabled && def.content.includes(self.players.is_pvp) && (is_fighting || def.track_outside_combat);
             let (mut on, mut off) = (Vec::new(), Vec::new());
             if is_asked && let Some(player) = player {
                 for (nth, branch) in def.trigger.branches().into_iter().enumerate() {

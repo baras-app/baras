@@ -363,7 +363,6 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
             NeedsFields {
                 conditions: modifier.conditions.clone(),
                 kit: props.kit.clone(),
-                with_disciplines: true,
                 with_hit_target: modifier.trigger.as_ref().is_some_and(Trigger::has_hit_target),
                 on_change: {
                     let modifier = modifier.clone();

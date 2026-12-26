@@ -1,6 +1,8 @@
+use baras_types::EffectContent;
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
+use super::effect_conditions::PicksField;
 use super::effect_editor::slug_id;
 use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::effect_icon_id;
@@ -83,12 +85,57 @@ pub(super) fn DefinitionCard(mut draft: Signal<EffectListItem>, is_draft: bool, 
                     code { class: "id-display", "{effect_id}" }
                 }
             }
-            Field {
-                label: "Your Disciplines",
-                help: "Only activate this effect when your local player is one of the selected disciplines. If empty, the effect applies to all disciplines.",
-                DisciplineSelector {
-                    selected: d.disciplines.clone(),
-                    on_change: move |v: Vec<String>| draft.write().disciplines = v,
+        }
+    }
+}
+
+const DISCIPLINE_FILTER_HELP: &str =
+    "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
+
+/// Where it runs, what the player must play, and who else it is about
+#[component]
+pub(super) fn ActiveForCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
+    let d = draft.read().clone();
+    rsx! {
+        FormCard { icon: "fa-user-check", title: "Active For",
+            Field { label: "Content",
+                for content in EffectContent::ALL {
+                    TogglePill {
+                        label: content.label(),
+                        active: d.content == content,
+                        on_click: move |_| draft.write().content = content,
+                    }
+                }
+            }
+            SubSection { title: "You",
+                Field { label: "Disciplines", help: "Only works while you play one of these. Empty = all.",
+                    DisciplineSelector {
+                        selected: d.disciplines.clone(),
+                        on_change: move |v: Vec<String>| draft.write().disciplines = v,
+                    }
+                }
+                PicksField {
+                    conditions: d.conditions.clone(),
+                    kit,
+                    on_change: move |c| draft.write().conditions = c,
+                }
+            }
+            SubSection { title: "Source and Target", help: DISCIPLINE_FILTER_HELP,
+                Field { label: "Source", help: "Restrict the source to players of these disciplines/roles.",
+                    DisciplineSelector {
+                        selected: d.source_disciplines.clone(),
+                        include_roles: true,
+                        empty_label: "Any Discipline",
+                        on_change: move |v: Vec<String>| draft.write().source_disciplines = v,
+                    }
+                }
+                Field { label: "Target", help: "Restrict the target to players of these disciplines/roles.",
+                    DisciplineSelector {
+                        selected: d.target_disciplines.clone(),
+                        include_roles: true,
+                        empty_label: "Any Discipline",
+                        on_change: move |v: Vec<String>| draft.write().target_disciplines = v,
+                    }
                 }
             }
         }

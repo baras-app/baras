@@ -1,9 +1,7 @@
 use baras_types::EffectHolder;
 use dioxus::prelude::*;
 
-use super::discipline_selector::DisciplineSelector;
-use super::effect_conditions::NeedsFields;
-use super::effect_kit::KitBuild;
+use super::effect_conditions::LogCondition;
 use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
 use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
 use super::modifier_editor::{edits, render_direction_select};
@@ -12,8 +10,6 @@ use crate::components::form_fields::{CheckField, Field, NumberField, SubSection,
 use crate::types::{ChargeDirection, EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
 
 const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
-const DISCIPLINE_FILTER_HELP: &str =
-    "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
 
 /// A trigger on health lands on nobody
 const HEALTH_OF: [EffectHolder; 2] = [EffectHolder::Player, EffectHolder::Target];
@@ -156,7 +152,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, health falling below a value, or the conditions below being met",
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, health falling below a value, or everything under Conditions being true",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
@@ -253,18 +249,21 @@ fn TriggerFields(
     }
 }
 
-/// One on a state starts out limited to combat
+/// One on a state starts out limited to combat, and `while` with a condition to fill in
 fn set_trigger(mut draft: Signal<EffectListItem>, new: Trigger) {
     let is_state = |t: &Trigger| matches!(t, Trigger::HealthBelow { .. } | Trigger::While);
     let mut draft = draft.write();
     if new.any_branch(&is_state) && !draft.trigger.any_branch(&is_state) {
         draft.track_outside_combat = false;
     }
+    if new.any_branch(&|t| matches!(t, Trigger::While)) && draft.conditions.is_empty() {
+        draft.conditions.push(LogCondition::default().write());
+    }
     draft.trigger = new;
 }
 
 #[component]
-pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
+pub(super) fn TriggerCard(draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
     let is_any_of = matches!(d.trigger, Trigger::AnyOf { .. });
     let branches: Vec<Trigger> = d.trigger.branches().into_iter().cloned().collect();
@@ -312,6 +311,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> E
             } else {
                 TriggerFields { trigger: d.trigger.clone(), on_change: move |new| set_trigger(draft, new) }
             }
+            div { class: "flex",
             button {
                 class: "btn-dashed text-sm",
                 onclick: move |_| {
@@ -323,31 +323,8 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> E
                 },
                 "+ Or Another Trigger"
             }
-
-            NeedsFields {
-                conditions: d.conditions.clone(),
-                kit,
-                on_change: move |c| draft.write().conditions = c,
             }
 
-            SubSection { title: "Only from / on these disciplines", help: DISCIPLINE_FILTER_HELP,
-                Field { label: "Source", help: "Restrict the source to players of these disciplines/roles.",
-                    DisciplineSelector {
-                        selected: d.source_disciplines.clone(),
-                        include_roles: true,
-                        empty_label: "Any Discipline",
-                        on_change: move |v: Vec<String>| draft.write().source_disciplines = v,
-                    }
-                }
-                Field { label: "Target", help: "Restrict the target to players of these disciplines/roles.",
-                    DisciplineSelector {
-                        selected: d.target_disciplines.clone(),
-                        include_roles: true,
-                        empty_label: "Any Discipline",
-                        on_change: move |v: Vec<String>| draft.write().target_disciplines = v,
-                    }
-                }
-            }
         }
     }
 }

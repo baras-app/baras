@@ -194,7 +194,6 @@ fn AlertEntry(
                 NeedsFields {
                     conditions: alert.conditions.clone(),
                     kit,
-                    with_disciplines: true,
                     on_change: move |conditions| edit(draft, index, |a| a.conditions = conditions),
                 }
             }

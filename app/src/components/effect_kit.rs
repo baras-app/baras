@@ -54,7 +54,6 @@ impl KitBuild {
 
     fn build(&self) -> Build<'_> {
         Build {
-            is_pvp: None,
             discipline: self.discipline,
             picks: self.tree.is_some().then_some(&self.picked),
             running: None,
@@ -217,7 +216,6 @@ impl KitBuild {
             (picks.iter())
                 .map(|picks| {
                     let build = Build {
-                        is_pvp: None,
                         discipline,
                         picks: Some(picks),
                         running: None,

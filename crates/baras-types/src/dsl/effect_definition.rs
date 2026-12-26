@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AbilitySelector, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectModifier,
-    EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
+    AbilitySelector, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectContent,
+    EffectModifier, EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
 };
 
 const DEFAULT_EFFECT_COLOR: [u8; 4] = [128, 128, 128, 255];
@@ -147,7 +147,10 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub show_single_stack: bool,
 
-    // ─── Discipline Scoping ────────────────────────────────────────────────
+    // ─── Scoping ────────────────────────────────────────────────────────────
+    #[serde(default, skip_serializing_if = "EffectContent::is_all")]
+    pub content: EffectContent,
+
     /// Local player's discipline; empty = all. Does not affect NPCs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disciplines: Vec<Discipline>,

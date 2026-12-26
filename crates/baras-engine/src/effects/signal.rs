@@ -12,7 +12,7 @@ impl EffectTracker {
         now: GameTime,
     ) {
         self.players.local_id = local_player_id;
-        self.players.is_pvp = encounter.ident.area_id.map(|_| encounter.is_pvp());
+        self.players.is_pvp = encounter.is_pvp();
         self.players.game_effects.begin_batch();
         for signal in signals {
             self.on_signal(signal, encounter);

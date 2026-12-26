@@ -74,6 +74,7 @@ fn default_effect(name: String) -> EffectListItem {
         refresh_scope: Default::default(),
         persist_past_death: false,
         track_outside_combat: true,
+        content: Default::default(),
         on_apply_trigger_timer: None,
         on_expire_trigger_timer: None,
         is_alert: false,

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectDefinition, EffectKind,
-    EffectList, EffectModifier, RefreshAbility, RefreshScope, Trigger,
+    Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectContent, EffectDefinition,
+    EffectKind, EffectList, EffectModifier, RefreshAbility, RefreshScope, Trigger,
 };
 
 /// An effect as the editor shows it: disciplines by display name, and where it comes from
@@ -61,6 +61,8 @@ pub struct EffectListItem {
     pub show_single_stack: bool,
     pub is_affected_by_alacrity: bool,
     pub cooldown_ready_secs: f32,
+    #[serde(default)]
+    pub content: EffectContent,
     /// Empty = all
     #[serde(default)]
     pub disciplines: Vec<String>,
@@ -129,6 +131,7 @@ impl EffectListItem {
             show_single_stack: def.show_single_stack,
             is_affected_by_alacrity: def.is_affected_by_alacrity,
             cooldown_ready_secs: def.cooldown_ready_secs,
+            content: def.content,
             disciplines: def.disciplines.iter().map(|d| d.name().to_string()).collect(),
             source_disciplines: def.source_disciplines.iter().map(|d| d.name().to_string()).collect(),
             target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
@@ -168,6 +171,7 @@ impl EffectListItem {
             default_charges: self.default_charges,
             color: self.color,
             show_at_secs: self.show_at_secs,
+            content: self.content,
             disciplines: self
                 .disciplines
                 .iter()

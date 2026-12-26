@@ -35,6 +35,7 @@ impl EffectTracker {
             .filter(|def| {
                 def.track_uptime
                     && def.displays_on(target)
+                    && def.content.includes(self.players.is_pvp)
                     && (def.disciplines.is_empty() || def.disciplines.contains(discipline))
                     && build.may_meet_all(&def.conditions)
                     && (!def.track_uptime_after_first || self.uptime_last_icons.contains_key(&def.id))

@@ -144,6 +144,10 @@ static REFRESH_SCOPE: Shape = Shape::Word {
     values: &["both", "source", "target"],
     old: &[],
 };
+static EFFECT_CONTENT: Shape = Shape::Word {
+    values: &["all", "pve", "pvp"],
+    old: &[],
+};
 static REFRESH_TRIGGER: Shape = Shape::Word {
     values: &["activation", "heal", "damage"],
     old: &[],
@@ -340,7 +344,6 @@ static CONDITION: Shape = Shape::Tagged(&[
         "health",
         &[f("on", &EFFECT_HOLDER), f("operator", &OPERATOR), f("percent", &LEAF)],
     ),
-    ("in_pvp", &[]),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
     ("not", &[f("condition", &CONDITION)]),
@@ -683,6 +686,7 @@ static EFFECTS: Shape = Shape::Items(
         f("stack_priority", &LEAF),
         f("show_countdown", &LEAF),
         f("show_single_stack", &LEAF),
+        f("content", &EFFECT_CONTENT),
         f("disciplines", &DISCIPLINES),
         f("source_disciplines", &DISCIPLINE_FILTERS),
         f("target_disciplines", &DISCIPLINE_FILTERS),

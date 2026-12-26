@@ -121,9 +121,6 @@ pub enum Condition {
         percent: f32,
     },
 
-    /// In a warzone or an arena. PvE is `not` this one. Effects only
-    InPvp,
-
     // ─── Composition ────────────────────────────────────────────────────────
     /// AND
     AllOf { conditions: Vec<Condition> },
@@ -149,7 +146,6 @@ impl Condition {
             Self::EffectStacks { .. } => "Effect Stacks",
             Self::AbilityUsed { .. } => "Ability Used",
             Self::Health { .. } => "Health",
-            Self::InPvp => "In PvP",
             Self::AllOf { .. } => "All Of (AND)",
             Self::AnyOf { .. } => "Any Of (OR)",
             Self::Not { .. } => "Not",
@@ -171,7 +167,6 @@ impl Condition {
             Self::EffectStacks { .. } => "effect_stacks",
             Self::AbilityUsed { .. } => "ability_used",
             Self::Health { .. } => "health",
-            Self::InPvp => "in_pvp",
             Self::AllOf { .. } => "all_of",
             Self::AnyOf { .. } => "any_of",
             Self::Not { .. } => "not",

@@ -2,8 +2,9 @@ use baras_types::preview::{OverlayPreviewRequest, PreviewTarget};
 use dioxus::prelude::*;
 
 use super::effect_alerts::{AlertsCard, preview_sound, preview_text};
+use super::effect_conditions::ConditionsCard;
 use super::effect_editor::effect_origin;
-use super::effect_form_sections::{BasicsCard, DefinitionCard, DisplayCard, DurationCard};
+use super::effect_form_sections::{ActiveForCard, BasicsCard, DefinitionCard, DisplayCard, DurationCard};
 use super::effect_form_trigger::{RefreshCard, TriggerCard};
 use super::effect_kit::KitBuild;
 use super::effect_trigger::effect_icon_id;
@@ -56,10 +57,12 @@ pub(crate) fn EffectEditForm(
                         if tracked {
                             DurationCard { draft, kit: kit.clone(), is_own_duration }
                         }
+                        ActiveForCard { draft, kit: kit.clone() }
                         DefinitionCard { draft, is_draft, effect_id: effect.id.clone() }
                     }
                     div { class: "edit-grid-right",
-                        TriggerCard { draft, kit: kit.clone() }
+                        TriggerCard { draft }
+                        ConditionsCard { draft }
                         if tracked {
                             RefreshCard { draft }
                         }

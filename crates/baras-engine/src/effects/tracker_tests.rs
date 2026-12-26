@@ -77,6 +77,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         refresh_scope: RefreshScope::Both,
         persist_past_death: false,
         track_outside_combat: true,
+        content: Default::default(),
         on_apply_trigger_timer: None,
         on_expire_trigger_timer: None,
         is_alert: false,
@@ -2612,8 +2613,7 @@ fn health_below_starts_once_until_it_was_back_above() {
 fn while_lasts_as_long_as_its_conditions_hold() {
     let mut def = make_effect("missing", "Missing", toml::from_str("type = 'while'").unwrap(), None);
     let conditions =
-        "conditions = [{ type = 'not', condition = { type = 'effect_active', effects = [77], on = 'target' } },
-        { type = 'not', condition = { type = 'in_pvp' } }]";
+        "conditions = [{ type = 'not', condition = { type = 'effect_active', effects = [77], on = 'target' } }]";
     let mut conditions: std::collections::HashMap<String, Vec<baras_types::Condition>> =
         toml::from_str(conditions).unwrap();
     def.conditions = conditions.remove("conditions").unwrap();

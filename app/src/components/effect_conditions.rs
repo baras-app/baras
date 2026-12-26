@@ -4,27 +4,73 @@ use dioxus::prelude::*;
 use super::discipline_selector::DisciplineSelector;
 use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
-use crate::components::form_fields::{CheckField, Field, NumberField, PickField};
+use crate::components::editor_common::FormCard;
+use crate::components::form_fields::{Field, NumberField, PickField, TogglePill};
+use crate::types::EffectListItem;
 
-/// The talents, gear, disciplines and what the log says that an effect or a modifier depends on. Conditions built by hand from
-/// `any_of` and the like are only mentioned, and stay as they are
+fn is_pick(condition: &Condition) -> bool {
+    matches!(condition, Condition::Talent { .. } | Condition::Gear { .. })
+}
+
+/// An effect's own; its disciplines, talents and gear are under Active For
+#[component]
+pub(super) fn ConditionsCard(mut draft: Signal<EffectListItem>) -> Element {
+    rsx! {
+        FormCard { icon: "fa-list-check", title: "Conditions",
+            LogConditions {
+                conditions: draft.read().conditions.clone(),
+                on_change: move |c| draft.write().conditions = c,
+            }
+        }
+    }
+}
+
+/// Everything an alert or a modifier depends on
 #[component]
 pub(super) fn NeedsFields(
     conditions: Vec<Condition>,
     kit: KitBuild,
-    /// An effect has its own field for them
-    #[props(default)]
-    with_disciplines: bool,
     /// A modifier whose trigger lands on someone
     #[props(default)]
     with_hit_target: bool,
     on_change: EventHandler<Vec<Condition>>,
 ) -> Element {
-    let is_pick = |c: &Condition| matches!(c, Condition::Talent { .. } | Condition::Gear { .. });
-    let (picks, others): (Vec<_>, Vec<_>) = conditions.iter().cloned().partition(is_pick);
-    let (disciplines, complex): (Vec<_>, Vec<_>) =
-        (others.iter().cloned()).partition(|c| with_disciplines && matches!(c, Condition::Discipline { .. }));
+    let is_discipline = |c: &Condition| matches!(c, Condition::Discipline { .. });
+    let (disciplines, others): (Vec<_>, Vec<_>) = conditions.iter().cloned().partition(is_discipline);
+    let shown: Vec<String> = (disciplines.iter())
+        .flat_map(|c| match c {
+            Condition::Discipline { disciplines } => disciplines.as_slice(),
+            _ => &[],
+        })
+        .map(|d| d.name().to_string())
+        .collect();
+    rsx! {
+        Field { label: "Disciplines", help: "Only works while you play one of these. Empty = all.",
+            DisciplineSelector {
+                selected: shown,
+                on_change: move |names: Vec<String>| {
+                    let disciplines: Vec<Discipline> = names.iter().filter_map(|n| Discipline::from_name(n)).collect();
+                    let mut new = others.clone();
+                    if !disciplines.is_empty() {
+                        new.push(Condition::Discipline { disciplines });
+                    }
+                    on_change.call(new);
+                },
+            }
+        }
+        PicksField { conditions: conditions.clone(), kit, on_change }
+        LogConditions { conditions, with_disciplines: true, with_hit_target, on_change }
+    }
+}
 
+/// Known for the local player only
+#[component]
+pub(super) fn PicksField(
+    conditions: Vec<Condition>,
+    kit: KitBuild,
+    on_change: EventHandler<Vec<Condition>>,
+) -> Element {
+    let (picks, others): (Vec<_>, Vec<_>) = conditions.into_iter().partition(is_pick);
     let mut options = kit.pick_options();
     for pick in &picks {
         if !options.iter().any(|(option, _)| option == pick) {
@@ -43,24 +89,10 @@ pub(super) fn NeedsFields(
         }
     });
     let names: Vec<String> = options.iter().map(|(_, name)| name.clone()).collect();
-    let shown: Vec<String> = (disciplines.iter())
-        .flat_map(|c| match c {
-            Condition::Discipline { disciplines } => disciplines.as_slice(),
-            _ => &[],
-        })
-        .map(|d| d.name().to_string())
-        .collect();
-    let picks_and_complex: Vec<Condition> = picks.iter().chain(&complex).cloned().collect();
-    let on_log: Vec<(usize, LogCondition)> = (conditions.iter().enumerate())
-        .filter_map(|(i, c)| Some((i, LogCondition::read(c)?)))
-        .collect();
-    let has_more = complex.iter().any(|c| LogCondition::read(c).is_none());
-    let (with_new, all) = (conditions.clone(), conditions.clone());
-
     rsx! {
         if !names.is_empty() {
             PickField {
-                label: "Needs",
+                label: "Talents & Gear",
                 help: "Only works while these are picked in My Kit",
                 none_label: "Any Build",
                 noun: "picks",
@@ -73,27 +105,36 @@ pub(super) fn NeedsFields(
                 },
             }
         }
-        if with_disciplines {
-            Field { label: "Disciplines", help: "Only works for these disciplines. Empty = all.",
-                DisciplineSelector {
-                    selected: shown,
-                    on_change: move |names: Vec<String>| {
-                        let disciplines: Vec<Discipline> = names.iter().filter_map(|n| Discipline::from_name(n)).collect();
-                        let mut new = picks_and_complex.clone();
-                        if !disciplines.is_empty() {
-                            new.push(Condition::Discipline { disciplines });
-                        }
-                        on_change.call(new);
-                    },
-                }
-            }
-        }
-        for (i, state) in on_log {
+    }
+}
+
+const LABELS: [&str; 2] = ["If", "And"];
+
+/// What the log must say. Conditions built by hand from `any_of` and the like are only mentioned, and stay as they are
+#[component]
+fn LogConditions(
+    conditions: Vec<Condition>,
+    /// They have a field of their own
+    #[props(default)]
+    with_disciplines: bool,
+    #[props(default)] with_hit_target: bool,
+    on_change: EventHandler<Vec<Condition>>,
+) -> Element {
+    let on_log: Vec<(usize, LogCondition)> = (conditions.iter().enumerate())
+        .filter_map(|(i, c)| Some((i, LogCondition::read(c)?)))
+        .collect();
+    let has_field = |c: &Condition| is_pick(c) || with_disciplines && matches!(c, Condition::Discipline { .. });
+    let has_more = (conditions.iter()).any(|c| !has_field(c) && LogCondition::read(c).is_none());
+    let all = conditions.clone();
+
+    rsx! {
+        for (nth, (i, state)) in on_log.into_iter().enumerate() {
             {
                 let all = all.clone();
                 rsx! {
                     LogConditionFields {
                         key: "{i}",
+                        label: LABELS[nth.min(1)],
                         state,
                         with_hit_target,
                         on_change: move |new: Option<LogCondition>| {
@@ -110,14 +151,16 @@ pub(super) fn NeedsFields(
                 }
             }
         }
-        button {
-            class: "btn-dashed text-sm",
-            onclick: move |_| {
-                let mut list = with_new.clone();
-                list.push(LogCondition::default().write());
-                on_change.call(list);
-            },
-            "+ Add Condition"
+        div { class: "flex",
+            button {
+                class: "btn-dashed text-sm",
+                onclick: move |_| {
+                    let mut list = conditions.clone();
+                    list.push(LogCondition::default().write());
+                    on_change.call(list);
+                },
+                "+ Add Condition"
+            }
         }
         if has_more {
             div { class: "text-muted text-sm", "Has more conditions, set in the definition file" }
@@ -133,19 +176,15 @@ enum Asked {
     Stacks(ComparisonOp, u32),
     AbilityUsed(f32),
     Health(ComparisonOp, f32),
-    InPvp,
-    InPve,
 }
 
 impl Asked {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 5] = [
         Self::EffectActive,
         Self::EffectMissing,
         Self::Stacks(ComparisonOp::Gte, 1),
         Self::AbilityUsed(10.0),
         Self::Health(ComparisonOp::Lte, 30.0),
-        Self::InPvp,
-        Self::InPve,
     ];
 
     fn label(self) -> &'static str {
@@ -155,8 +194,6 @@ impl Asked {
             Self::Stacks(..) => "Effect Stacks",
             Self::AbilityUsed(_) => "Ability Used",
             Self::Health(..) => "Health",
-            Self::InPvp => "In PvP",
-            Self::InPve => "In PvE",
         }
     }
 
@@ -167,7 +204,7 @@ impl Asked {
 
 /// A condition on what the log says, or an `effect_active` inside a `not`: one entry in the form
 #[derive(Debug, Clone, PartialEq, Default)]
-struct LogCondition {
+pub(super) struct LogCondition {
     asked: Asked,
     effects: Vec<EffectSelector>,
     abilities: Vec<AbilitySelector>,
@@ -209,21 +246,13 @@ impl LogCondition {
                 Condition::EffectActive { effects, on, only_mine } => {
                     of_effects(Asked::EffectMissing, effects, on, only_mine)
                 }
-                Condition::InPvp => Self {
-                    asked: Asked::InPve,
-                    ..Self::default()
-                },
                 _ => return None,
-            },
-            Condition::InPvp => Self {
-                asked: Asked::InPvp,
-                ..Self::default()
             },
             _ => return None,
         })
     }
 
-    fn write(self) -> Condition {
+    pub(super) fn write(self) -> Condition {
         let Self {
             asked,
             effects,
@@ -245,16 +274,13 @@ impl LogCondition {
             },
             Asked::AbilityUsed(within_secs) => Condition::AbilityUsed { abilities, within_secs },
             Asked::Health(operator, percent) => Condition::Health { on, operator, percent },
-            Asked::InPvp => Condition::InPvp,
-            Asked::InPve => Condition::Not {
-                condition: Box::new(Condition::InPvp),
-            },
         }
     }
 }
 
 #[component]
 fn LogConditionFields(
+    label: &'static str,
     state: LogCondition,
     with_hit_target: bool,
     /// None = removed
@@ -270,15 +296,13 @@ fn LogConditionFields(
         }
     };
     let (set_asked, set_effects, set_abilities) = (with(&state), with(&state), with(&state));
-    let (set_compared, set_within, set_on, set_mine) = (with(&state), with(&state), with(&state), with(&state));
+    let (set_compared, set_within, set_on) = (with(&state), with(&state), with(&state));
     let set_compared = EventHandler::new(move |asked: Asked| set_compared(&|c| c.asked = asked));
     let holders = (EffectHolder::ALL.into_iter())
         .filter(|on| with_hit_target || *on != EffectHolder::HitTarget || *on == state.on);
     rsx! {
-        div { class: "modifier-anyof-child",
-            div { class: "modifier-entry-header",
+        Field { label,
                 select {
-                    class: "select-inline flex-1",
                     title: "Condition",
                     onchange: move |e| {
                         if let Some(picked) = Asked::ALL.into_iter().find(|s| s.label() == e.value()) {
@@ -300,6 +324,7 @@ fn LogConditionFields(
                     i { class: "fa-solid fa-xmark" }
                 }
             }
+        div { class: "trigger-details",
             if state.asked.is_about_effects() {
                 EffectSelectorEditor {
                     label: "Effects",
@@ -352,7 +377,7 @@ fn LogConditionFields(
                         }
                     },
                 }
-            } else if !matches!(state.asked, Asked::InPvp | Asked::InPve) {
+            } else {
                 Field { label: "On",
                     select {
                         onchange: move |e| {
@@ -367,10 +392,17 @@ fn LogConditionFields(
                 }
             }
             if state.asked.is_about_effects() {
-                CheckField {
-                    label: "Only Mine",
-                    checked: state.only_mine,
-                    on_change: move |v| set_mine(&|c| c.only_mine = v),
+                Field { label: "Applied By",
+                    for (label, only_mine) in [("Anyone", false), ("You", true)] {
+                        TogglePill {
+                            label,
+                            active: state.only_mine == only_mine,
+                            on_click: {
+                                let set_mine = with(&state);
+                                move |_| set_mine(&|c| c.only_mine = only_mine)
+                            },
+                        }
+                    }
                 }
             }
         }

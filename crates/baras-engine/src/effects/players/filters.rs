@@ -72,6 +72,7 @@ impl Players {
     ) -> bool {
         let starts = |trigger: &Trigger| fires(trigger) && matches_source_target_filters(trigger, ctx, source, target);
         def.trigger.any_branch(&starts)
+            && def.content.includes(self.is_pvp)
             && def.matches_discipline(self.local_discipline.as_ref())
             && self.local_build().meets_all(&def.conditions)
             && self.matches_entity_disciplines(&def.source_disciplines, source.id, source.kind)

@@ -125,8 +125,7 @@ impl<'a> Known<'a> {
             | Condition::EffectActive { .. }
             | Condition::EffectStacks { .. }
             | Condition::AbilityUsed { .. }
-            | Condition::Health { .. }
-            | Condition::InPvp => {
+            | Condition::Health { .. } => {
                 let message = format!("`{}` only works in effects", condition.type_name());
                 out.push(spot.error("never-true", message));
             }

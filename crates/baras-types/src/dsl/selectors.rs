@@ -68,6 +68,41 @@ impl AbilitySelector {
     }
 }
 
+/// Warzones and arenas are PvP, everything else is PvE
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum EffectContent {
+    #[default]
+    All,
+    Pve,
+    Pvp,
+}
+
+impl EffectContent {
+    pub const ALL: [Self; 3] = [Self::All, Self::Pve, Self::Pvp];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::All => "All",
+            Self::Pve => "PvE",
+            Self::Pvp => "PvP",
+        }
+    }
+
+    pub fn includes(self, is_pvp: bool) -> bool {
+        match self {
+            Self::All => true,
+            Self::Pve => !is_pvp,
+            Self::Pvp => is_pvp,
+        }
+    }
+
+    pub fn is_all(&self) -> bool {
+        *self == Self::All
+    }
+}
+
 /// Which (source, target) axis identifies "the same effect instance" for refresh and `ignore_refreshes`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
