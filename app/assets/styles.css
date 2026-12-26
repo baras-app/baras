@@ -6408,6 +6408,8 @@ a.contributor-name:hover {
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-sm);
   font-size: 0.75em;
+  line-height: 1.4;
+  text-align: left;
   color: var(--text-secondary);
 }
 
