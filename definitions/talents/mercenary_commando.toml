@@ -1179,9 +1179,10 @@ icon = "powercycletac_bountyhunter_trooper"
 
 [[tree.gear]]
 id = "treatment_scanner"
-name = "Treatment Scanner"
+name = "SC-4 Treatment Scanner"
 slot = "tactical"
 icon = "tac_bh_me_progressive_scan"
+is_default = true
 
 [[tree.gear]]
 id = "concentrated_fire"

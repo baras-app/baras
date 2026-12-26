@@ -19,7 +19,7 @@ into its length. Mirrored talents share the Imperial id, which is what `conditio
 
 Tacticals and legendary implants (`[[tree.gear]]`) are listed by hand, and running it again keeps them. List all gear that
 changes an effect in `definitions/effects/` or has one of its own, on every discipline that has the ability it works on:
-only the origin class limits who can equip it.
+only the origin class limits who can equip it. Gear of a common build is listed too, so that the build can be picked.
 
 **Names are the ones players see.** The game keeps old effects under reworked ones, so an ability or effect name in the
 data can be one nobody sees. Gear is named after its item: `gear_names.csv` has the item of every tactical and legendary

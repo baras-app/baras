@@ -348,6 +348,17 @@ description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
 
 [[tree.gear]]
+id = "force_training"
+name = "Force Training"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "berserkers"
+name = "Berserker's"
+slot = "implant"
+
+[[tree.gear]]
 id = "quick_escalation"
 name = "Quick Escalation"
 slot = "tactical"
@@ -393,6 +404,7 @@ slot = "implant"
 id = "dynamic_force"
 name = "Dynamic Force"
 slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "gathering_storm"

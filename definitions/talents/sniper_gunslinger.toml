@@ -348,6 +348,19 @@ description = "When Hunker Down ends or you leave cover while Hunker Down is act
 column = 3
 
 [[tree.gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+is_default = true
+
+[[tree.gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
 id = "differential_targeting_system"
 name = "Differential Targeting System"
 slot = "tactical"
@@ -374,6 +387,7 @@ slot = "implant"
 id = "improved_targeting"
 name = "Improved Targeting"
 slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "mini_shield"
@@ -726,6 +740,25 @@ name = "Heads Up"
 icon = "forcecharge"
 description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
 column = 3
+
+[[tree.gear]]
+id = "t0_r0_ionic_discharge"
+name = "T0-R0 Ionic Discharge"
+slot = "tactical"
+icon = "tac_ag_sn_EMPDischarge"
+is_default = true
+
+[[tree.gear]]
+id = "energy_regulators"
+name = "Energy Regulators"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "velocity_holo_dampener"
@@ -1096,6 +1129,12 @@ description = "When Hunker Down ends or you leave cover while Hunker Down is act
 column = 3
 
 [[tree.gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
 id = "airborne_agents"
 name = "Airborne Agents"
 slot = "tactical"
@@ -1106,6 +1145,7 @@ id = "ultraviolet_blast"
 name = "Ultraviolet Blast"
 slot = "tactical"
 icon = "tac_ag_sn_smoke_and_siege"
+is_default = true
 
 [[tree.gear]]
 id = "velocity_holo_dampener"

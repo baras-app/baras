@@ -348,6 +348,12 @@ description = "Activating Dodge grants Back At Ya, returning 150% of direct sing
 column = 2
 
 [[tree.gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
 id = "artistic_insights"
 name = "Artistic Insights"
 slot = "tactical"
@@ -370,6 +376,7 @@ id = "volatile_strike"
 name = "Volatile Strike"
 slot = "tactical"
 icon = "tac_agsm_sngs_crippling_diversion"
+is_default = true
 
 [[tree.gear]]
 id = "tactician"
@@ -738,6 +745,19 @@ name = "Back At Ya"
 icon = "abl_sm_sc_had_it_coming"
 description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
 column = 2
+
+[[tree.gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+is_default = true
+
+[[tree.gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "artistic_insights"
@@ -1130,6 +1150,19 @@ name = "Back At Ya"
 icon = "abl_sm_sc_had_it_coming"
 description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
 column = 2
+
+[[tree.gear]]
+id = "critical_surgery"
+name = "Critical Surgery"
+slot = "tactical"
+icon = "tac_ag_op_curative_counteragent"
+is_default = true
+
+[[tree.gear]]
+id = "aggressive_treatment"
+name = "Aggressive Treatment"
+slot = "implant"
+is_default = true
 
 [[tree.gear]]
 id = "artistic_insights"
