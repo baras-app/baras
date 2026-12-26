@@ -73,6 +73,7 @@ impl Files {
                 Err(e) => return Err(e),
             };
             match Source::parse(&content) {
+                Ok(source) if is_talent_file(source.root()) => {}
                 Ok(source) if is_effect_file(&path, source.root()) => self.effect_file(&path, &content, &source),
                 Ok(source) => self.encounter_file(&path, &content, &source),
                 Err(e) => self.parse_error(&path, &content, &e, "syntax"),
@@ -224,6 +225,11 @@ fn duplicate_effects(effects: &[EffectDefinition]) -> Vec<Finding> {
                 .error("duplicate-id", "another effect of this file has the same id")
         })
         .collect()
+}
+
+/// The trees and gear we ship and the talents a player picked: data without triggers
+fn is_talent_file(root: &DeTable) -> bool {
+    ["tree", "gear", "build"].iter().any(|key| root.contains_key(*key))
 }
 
 fn is_effect_file(path: &Path, root: &DeTable) -> bool {

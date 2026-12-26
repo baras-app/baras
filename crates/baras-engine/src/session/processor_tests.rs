@@ -79,7 +79,7 @@ fn signal_type_name(signal: &Signal) -> &'static str {
         Signal::NpcFirstSeen { .. } => "NpcFirstSeen",
         Signal::EffectApplied { .. } => "EffectApplied",
         Signal::EffectRemoved { .. } => "EffectRemoved",
-        Signal::EffectChargesChanged { .. } => "EffectChargesChanged",
+        Signal::EffectStacksChanged { .. } => "EffectStacksChanged",
         Signal::AbilityActivated { .. } => "AbilityActivated",
         Signal::AbilityFailed { .. } => "AbilityFailed",
         Signal::ResourceSpent { .. } => "ResourceSpent",

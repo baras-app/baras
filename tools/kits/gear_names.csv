@@ -1,0 +1,153 @@
+ability,hidden_name,item_name,icon
+legendary.age_smu.locked_and_loaded,Locked and Loaded,Locked and Loaded Package,
+legendary.age_smu.mini_shield,Mini Shield,Mini Shield Package,
+legendary.age_smu.ope_sco.aggressive_treatment,Aggressive Treatment,Aggressive Treatment Package,
+legendary.age_smu.ope_sco.field_medic,Field Medic,Field Medic's Package,
+legendary.age_smu.ope_sco.tactician,Tactician,Tactician Package,
+legendary.age_smu.ope_sco.tacticians_focus,Tacticians Focus,Tactician's Focus Package,
+legendary.age_smu.ope_sco.trapper,Trapper,Trapper Package,
+legendary.age_smu.sni_gun.active_reload,Active Reload,Active Reload Package,
+legendary.age_smu.sni_gun.energy_regulators,Energy Regulators,Energy Regulators Package,
+legendary.age_smu.sni_gun.improved_targeting,Improved Targeting,Improved Targeting Package,
+legendary.bh_tr.mer_com.advanced_scanning,Advanced Scanning,Advanced Scanning Package,
+legendary.bh_tr.mer_com.concentrated_fire,Concentrated Fire,Concentrated Fire Package,
+legendary.bh_tr.mer_com.random_charge,Overcharged Cells,Overcharged Cells Package,
+legendary.bh_tr.mer_com.target_eliminator,Target Eliminator,Target Eliminator Package,
+legendary.bh_tr.powertech.combat_tech,Shock Trooper,Shock Trooper Package,
+legendary.bh_tr.powertech.emergency_power,Supercommando,Supercommando Package,
+legendary.bh_tr.powertech.explosive_yield,Explosive Yield,Specialist Package,
+legendary.bh_tr.powertech.mandalorian_armaments,Mandalorian Armaments,Mandalorian Armaments Package,
+legendary.bh_tr.powertech.veteran_ranger,Veteran Ranger,Veteran Ranger Package,
+legendary.bh_tr.squad_leader,Squad Leader,Squad Leader Package,
+legendary.generic.dps.berserkers,Berserk,Berserker's Package,
+legendary.generic.dps.dying_precision,Dying Precision 1,Dying Precision Package,
+legendary.generic.dps.second_wind,Victory Rush,Second Wind Package,
+legendary.generic.healer.entertainer,Rallying Charge,Entertainer Package,
+legendary.generic.healer.preserver,Self Preservation,Preserver's Package,
+legendary.generic.healer.stimulated,Stim Addict,Stimulated Package,
+legendary.generic.tank.final_breath,Final Breath 3,Final Breath Package,
+legendary.generic.tank.stationary_grit,Stationary Grit,Stationary Grit Package,
+legendary.generic.tank.trishins_retort,Trishin's Retort,Trishin's Retort Package,
+legendary.inq_con.dynamic_force,Dynamic Force,Dynamic Force Package,
+legendary.inq_con.sin_shad.ballast_point,Ballast Point,Ballast Point Package,
+legendary.inq_con.sin_shad.force_resistance,Force Resistance,Force Resistance Package,
+legendary.inq_con.sin_shad.force_training,Force Training,Force Training Package,
+legendary.inq_con.sin_shad.shadowcraft,Shadowcraft,Shadowcraft Package,
+legendary.inq_con.sorc_sage.empowered_restorer,Resilient Powerbase,Empowered Restorer Package,
+legendary.inq_con.sorc_sage.gathering_storm,Gathering Storm,Gathering Storm Package,
+legendary.inq_con.sorc_sage.revitalize,Revitalize,Revitalize Package,
+legendary.inq_con.sorc_sage.unmatched_haste,Unmatched Haste,Unmatched Haste Package,
+legendary.war_kni.fearless_victor,Fearless Victor,Fearless Victor Package,
+legendary.war_kni.jug_gua.champions_precision,Champion's Precision,Champion's Precision Package,
+legendary.war_kni.jug_gua.force_resistance,Force Resistance,Force Resistance Package,
+legendary.war_kni.jug_gua.retaliator,Retaliator,Retaliator Package,
+legendary.war_kni.mar_sen.berserkers_call,Berserker's Call,Berserker's Call Package,
+legendary.war_kni.mar_sen.dispatcher,Dispatcher,Dispatcher Package,
+legendary.war_kni.nimble_master,Nimble Master,Nimble Master Package,
+legendary.war_kni.vicious_thirst,Fighting Spirit,Vicious Thirst Package,
+tactical.sow.age_smu.op_sco.con_scr.dmg_aoe_01,Volatile Burst,Explosive Cells,volatilebursttac_agent
+tactical.sow.age_smu.op_sco.con_scr.dmg_burst_01,Prepared Strike,Volatile Strike,tac_agsm_sngs_crippling_diversion
+tactical.sow.age_smu.op_sco.let_ruf.dmg_aoe_01,Lethal Haze,Viral Elements,tac_ag_op_toxic_blast
+tactical.sow.age_smu.op_sco.let_ruf.dmg_burst_01,Poison Overload,Catalyzed Toxins,tac_ag_op_mutilating_methods
+tactical.sow.age_smu.op_sco.med_saw.heal_aoe_01,Regenerating Waves,Regenerative Waves,tac_ag_op_kolto_waves
+tactical.sow.age_smu.op_sco.med_saw.heal_burst_01,Critical Surgery,Critical Surgery,tac_ag_op_curative_counteragent
+tactical.sow.age_smu.op_sco.utl_dmg_01,Tactical Mastery,Artistic Insights,tacticalmasterytac_agent_smuggler
+tactical.sow.age_smu.op_sco.utl_heal_01,Combat Medic,Combat Medic Training,tac_ag_op_tactical_med
+tactical.sow.age_smu.op_sco.utl_lifesteal_01,Leeching Shiv,Surgical Shiv,leechingshivtac_agent
+tactical.sow.age_smu.op_sco.utl_move_01,Holoscreen,Augmented Holocomm,tac_ag_sn_fortuitous_bedlam
+tactical.sow.age_smu.sni_gun.eng_sab.dmg_aoe_01,Blasting Caps,MG-2 Polygrade Dispersal Caps,tac_ag_op_carbine_burst
+tactical.sow.age_smu.sni_gun.eng_sab.dmg_burst_01,Explosive Trigger,T0-R0 Ionic Discharge,tac_ag_sn_empdischarge
+tactical.sow.age_smu.sni_gun.mark_sharp.dmg_aoe_01,Scattershot,Refraction Point,tac_ag_sn_executioner
+tactical.sow.age_smu.sni_gun.mark_sharp.dmg_burst_01,Sniper's Ambush,B-0 Differential Targeting System,tac_ag_sn_finish_the_job
+tactical.sow.age_smu.sni_gun.utl_def_01,Holodefense,CS-3 Velocity Holo-Dampener,tac_ag_op_infiltrate
+tactical.sow.age_smu.sni_gun.utl_dmg_01,Suppression,Sniper Siege,tac_ag_sn_series_snares
+tactical.sow.age_smu.sni_gun.utl_heal_01,Tech Debt,Technical Debt,tac_ag_sn_lethal_shot
+tactical.sow.age_smu.sni_gun.utl_heal_02,Orbital Heal,Kolto Bombardment,tac_ag_op_enhance_chem
+tactical.sow.age_smu.sni_gun.vir_dir.dmg_aoe_01,Poison Splash,Airborne Agents,poisonsplashtac_agent
+tactical.sow.age_smu.sni_gun.vir_dir.dmg_burst_01,Poison Choke,Ultraviolet Blast,tac_ag_sn_smoke_and_siege
+tactical.sow.bou_tro.merc_com.ars_gun.dmg_aoe_01,Hot Shot,Thermonuclear Fusion,hotshottac_bountyhunter_trooper
+tactical.sow.bou_tro.merc_com.ars_gun.dmg_aoe_02,Unstable Fusion Reactor,Gyroscopic Stabilizers,hotshottac_bountyhunter_trooper
+tactical.sow.bou_tro.merc_com.ars_gun.dmg_burst_01,Priming Bolts,Burning Bright,primingboltstac_bountyhunter
+tactical.sow.bou_tro.merc_com.body_med.heal_aoe_01,Rocket Fuel Vapors,Kolto Vapors,tac_bh_pt_efficent_suit
+tactical.sow.bou_tro.merc_com.body_med.heal_sust_01,SC-4 Treatment Scanner,SC-4 Treatment Scanner,tac_bh_me_progressive_scan
+tactical.sow.bou_tro.merc_com.io_aspec.dmg_aoe_01,Sweeping Carnage,Continuous Fire,tac_bhtr_meco_burst_mode
+tactical.sow.bou_tro.merc_com.io_aspec.dmg_burst_01,Magnetic Trigger,Magnetized Shrapnel,tac_bh_me_mag_shot
+tactical.sow.bou_tro.merc_com.io_aspec.dmg_burst_02,Magnetic Resonance,Magnetic Resonance,tac_bh_me_mag_shot
+tactical.sow.bou_tro.merc_com.utl_dps_01,Power Cycle,Power Cycle,powercycletac_bountyhunter_trooper
+tactical.sow.bou_tro.merc_com.utl_move_01,Jettison,Jettison,tac_bh_me_kolto_shot
+tactical.sow.bou_tro.merc_com.utl_root_01,Cool Your Jets,Cool Your Jets,tac_bh_pt_liquid_cooling
+tactical.sow.bou_tro.merc_com.utl_stun_01,Missile Back,Missile Backblast,tac_bh_pt_insulated_mats
+tactical.sow.bou_tro.pow_vang.ap_tact.dmg_burst_01,Powerlode,Powerlode,powerlodetac_bountyhuntertrooper
+tactical.sow.bou_tro.pow_vang.ap_tact.dmg_burst_02,Powered Detonator,Powered Detonator,powerlodetac_bountyhuntertrooper
+tactical.sow.bou_tro.pow_vang.ap_tact.dmg_sust_01,Energized Vambrace,Energized Vambrace,tac_bhtr_ptvg_sonic_rebounder
+tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_aoe_01,Explosive Weaponry,Explosive Weaponry,tac_bh_pt_shatter_slug
+tactical.sow.bou_tro.pow_vang.pyro_plas.dmg_sust_01,Flame Dissipation,Flame Dissipation,flamedissipationtac_bountyhunter
+tactical.sow.bou_tro.pow_vang.stech_sspec.def_aoe_01,Oil Fire,Oil Fire,tac_bh_pt_firestorm
+tactical.sow.bou_tro.pow_vang.stech_sspec.def_utl_01,Hotswap,Hotswap,hotswaptac_bountyhunter_trooper
+tactical.sow.bou_tro.pow_vang.utl_dmg_01,Ranged Rocket Punch,Flying Fists,rangedrocketpunchtac_bountyhunter
+tactical.sow.bou_tro.pow_vang.utl_grab_01,Second Contract,Second Contract,tac_bhtr_ptvg_accelerated_reel
+tactical.sow.bou_tro.pow_vang.utl_heal_01,Sonic Heal,,tac_bh_me_kolto_boosters
+tactical.sow.bou_tro.pow_vang.utl_stun_01,Neural Trigger,Neural Trigger,tac_bh_pt_sonic_rebounder
+tactical.sow.generic.cycling_buff_01,Krall's Accord,Krall's Accord,tacksiderelic1
+tactical.sow.generic.defensive.shld_on_damage_taken_01,Durasteel Wall,Durasteel Wall,tacticalupgrade2
+tactical.sow.generic.lifeward_01,The Life Warden,The Life Warden,tackycoin
+tactical.sow.generic.mek_sha_cipher,Personal Stairconditioning,Personal Stairconditioner,tacksiderelic1
+tactical.sow.generic.offensive.basic_attack_resource_gen_01,A Breath of Fresh Air,A Breath of Fresh Air,tac
+tactical.sow.generic.offensive.crit_stacker_reset_on_crit,Luck Always Changes,Luck Always Changes,tacnetring
+tactical.sow.generic.offensive.damage_increase_on_damage_dealt_01,Greased Lightning,Overwhelming Offense,tacublicbanner
+tactical.sow.generic.offensive.dmg_increase_on_heal_heal_increase_on_dmg,Biorhythm,Biorhythm,tacericdatadisc
+tactical.sow.generic.offensive.power_on_relic_proc,Rolling Boil,Rolling Boil,taccialegg
+tactical.sow.generic.utility.relic_cooldown_reduction_01,Relic Reduction,Reliquary of Time,tacnal_disruptor
+tactical.sow.inq_con.sin_shad.dark_combat.def_burst_01,Shadow Shroud,Shroud of a Shadow,tac_si_as_shroud_darkness
+tactical.sow.inq_con.sin_shad.dark_combat.def_sust_01,Ward of the Continuum,Ward of the Continuum,taceredforcebarrier
+tactical.sow.inq_con.sin_shad.dec_inf.dmg_aoe_01,Discharging Voltage,May Cause Injury,dischargingvoltagetac_assassin
+tactical.sow.inq_con.sin_shad.dec_inf.dmg_sust_01,Electrifying Bolts,The Awakened Flame,tac_si_as_ball_lightning
+tactical.sow.inq_con.sin_shad.hat_sen.dps_aoe_01,Sever Field,Severance Pay,tacslash_old
+tactical.sow.inq_con.sin_shad.hat_sen.dps_burst_01,Hungering Blade,Quick Escalation,tac_si_as_leeching_strike
+tactical.sow.inq_con.sin_shad.utl_debuff_01,Traumatize,Traumatizer,tac_sm_sc_bludgeon
+tactical.sow.inq_con.sin_shad.utl_def_01,Shrouding Guard,Friend of the Force,tac_si_as_guard
+tactical.sow.inq_con.sin_shad.utl_def_02,Double Cloak,Two Cloaks,tac_jc_sh_cloak_resilience
+tactical.sow.inq_con.sin_shad.utl_move_01,Shadow Step,Jerra's Persistence,tac_sijc_sosa_force_mobility
+tactical.sow.inq_con.sin_shad.utl_regen_01,Reckless Shadow,Chant of Regeneration,tac_si_so_storm_brewing
+tactical.sow.inq_con.sin_shad.utl_sleep_01,Multitrap,"Go to Sleep, Go to Sleep!",tac_sijc_assh_sapped_mind
+tactical.sow.inq_con.sorc_sage.cor_seer.heal_burst_01,All for One,All for One,tac_imp_rep_crit_chance_raid_buff
+tactical.sow.inq_con.sorc_sage.cor_seer.heal_burst_02,Healing Volts,Storm's Succor,tac_si_as_renewing_darkness
+tactical.sow.inq_con.sorc_sage.lig_tel.dmg_aoe_01,Volt Flux,Elemental Convection,voltfluxtac_sorc
+tactical.sow.inq_con.sorc_sage.lig_tel.dmg_burst_01,Convection Burst,Eyrin's Haste,convectionbursttac_sorc
+tactical.sow.inq_con.sorc_sage.lig_tel.dmg_sust_01,Death Channel,Ticking Force-Bomb,tac_si_as_dark_stability
+tactical.sow.inq_con.sorc_sage.mad_bal.dmg_aoe_01,Killing Field,Slow Mercy,tac_si_so_death_ripple
+tactical.sow.inq_con.sorc_sage.mad_bal.dmg_aoe_02,Killing Field,Killing Field,tac_si_so_death_ripple
+tactical.sow.inq_con.sorc_sage.mad_bal.dmg_burst_01,Ruthless Demolition,Mystic's Ruthless Blade,tac_si_as_demolish
+tactical.sow.inq_con.sorc_sage.mad_bal.dmg_burst_02,Wrath Rush,The Rushdown,tac_sw_ma_force_gash
+tactical.sow.inq_con.sorc_sage.utl_aoe_01,Dark Return,An Explosive Return,tac_si_as_reapers_rush
+tactical.sow.inq_con.sorc_sage.utl_cleanse_01,Dark Cleanse,Cleanse the Agony,tac_bhtr_meco_supercharged_reserves
+tactical.sow.inq_con.sorc_sage.utl_def_01,Preserve Self,Endless Barrier,tac_bhtr_ptvg_shield_enhancers
+tactical.sow.inq_con.sorc_sage.utl_heal_01,Liberate,A Healing Hand,tacrecuperate
+tactical.sow.war_kni.jug_guar.imm_def.def_burst_01,Indomitable,Jaw Breaker,tac_sw_ma_callous_aggressor
+tactical.sow.war_kni.jug_guar.imm_def.def_sust_01,Retaliating Defense,Hord's Makashi Strike,tac_sw_ju_aegis_strike
+tactical.sow.war_kni.jug_guar.rag_foc.dmg_burst_02,Unknowing Rage,Unknowing Ancient Text,tac_swjk_jugu_intercessor
+tactical.sow.war_kni.jug_guar.rag_foc.dmg_burst_03,Impulse Driver,Joiner's Pressure,tac_swjk_mase_ataru_savvy
+tactical.sow.war_kni.jug_guar.rag_foc.dmg_sust_02,Furious Retaliation,Syn's Second Amulet,tac_sw_ju_retaliation
+tactical.sow.war_kni.jug_guar.utl_debuff_01,Obfuscating Throw,Throwing Arm,tacerthrowsith
+tactical.sow.war_kni.jug_guar.utl_def_01,Keep Away,Rancor's Tail,tac_jk_gu_smoldering_saber
+tactical.sow.war_kni.jug_guar.utl_def_02,Grit Teeth,Grit Teeth,tac_sw_ju_gushing_veins
+tactical.sow.war_kni.jug_guar.utl_def_03,Interceding Defense,Shielding Shadow,tac_sw_ju_intercede
+tactical.sow.war_kni.jug_guar.utl_dmg_01,Higher Focus,Higher Focus,higherfocustac_juggernaut
+tactical.sow.war_kni.jug_guar.ven_vig.dmg_burst_01,Payback,A Vicious Cycle,tac_sw_ju_hew
+tactical.sow.war_kni.jug_guar.ven_vig.dmg_sust_01,Crimson Slash,Hemophilic Slash,tac_sw_ju_furious_strike
+tactical.sow.war_kni.mar_sen.ani_watch.dmg_aoe_01,Exterminator,No Time for Fools,exterminatortac_marauder
+tactical.sow.war_kni.mar_sen.ani_watch.dmg_aoe_02,Render,Malmourral Mask,tac_sw_ma_gore
+tactical.sow.war_kni.mar_sen.ani_watch.dmg_burst_01,Rapid Rupture,Internal Strike,tac_sw_ju_enkindling_agony
+tactical.sow.war_kni.mar_sen.ani_watch.dmg_burst_02,Bloodbound Ravager,Thirsty Blade,tac_sw_ju_raging_burst
+tactical.sow.war_kni.mar_sen.car_comb.dmg_aoe_02,Smashacre,Tome of Unyielding Blades,tac_sw_ju_heavy_handed
+tactical.sow.war_kni.mar_sen.car_comb.dmg_burst_02,Unstable Focus,The Prosecution,tac_sw_ju_extending_ire
+tactical.sow.war_kni.mar_sen.car_comb.dmg_sust_01,Bloody Focus,Andeddu's Malevolence; Burning Focus,tac_sw_ju_consuming_power
+tactical.sow.war_kni.mar_sen.fury_con.dmg_aoe_01,Detonate,Enrage Crush,tac_sw_ju_piercing_chill
+tactical.sow.war_kni.mar_sen.fury_con.dmg_burst_01,Obliterator,Perseverance,tac_swjk_mase_efficent_strikes
+tactical.sow.war_kni.mar_sen.fury_con.dmg_sust_01,Force Barter,Force Barter,tac_sw_ju_reckoning
+tactical.sow.war_kni.mar_sen.fury_con.dmg_sust_02,Blood Fury,Cauterized Coronary,tac_sw_ma_disembowel
+tactical.sow.war_kni.mar_sen.utl_debuff_01,Grievous Wound,Grievous Wounds,tac_swjk_jugu_whiplash
+tactical.sow.war_kni.mar_sen.utl_def_01,Undying Cloak,Undying Cloak,tac_jc_sh_cloak_resilience
+tactical.sow.war_kni.mar_sen.utl_def_02,Apex Predator,Defel Spliced Genes,tac_jk_se_burning_sweep
+tactical.sow.war_kni.mar_sen.utl_dmg_01,Frenzied Focus,Frenzied Power,higherfocustac_juggernaut
+tactical.sow.war_kni.mar_sen.utl_regen_01,Hidden Power,Hidden Power,tac_sw_ma_force_camouflage

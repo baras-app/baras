@@ -4,7 +4,7 @@ mod position;
 pub use matchers::{AbilitySelector, EffectSelector, EntitySelector, EntitySelectorExt};
 pub use position::{PositionAxis, PositionConstraint, PositionEntity, PositionOp, matches_position_constraints};
 
-pub use baras_types::{ChargeDirection, EntityFilter, MitigationType};
+pub use baras_types::{EntityFilter, MitigationType, StackDirection};
 
 use crate::dsl::EntityDefinition;
 
@@ -33,8 +33,8 @@ pub enum TriggerKind {
     AnyPhaseChange,
     CounterReaches,
     CounterChanges,
-    ChargesChanged,
-    SelfChargesChanged,
+    StacksChanged,
+    SelfStacksChanged,
     ResourceSpent,
     KillingBlow,
     TimerExpires,
@@ -82,8 +82,15 @@ impl TriggerExt for Trigger {
     fn collect_kinds(&self, out: &mut Vec<TriggerKind>) {
         match self {
             Self::CombatStart | Self::TimeElapsed { .. } => out.push(TriggerKind::CombatTime),
-            // Not indexed; `HealingDealt` only exists for effect modifiers
-            Self::CombatEnd | Self::Manual | Self::Never | Self::HealingDealt { .. } => {}
+            // Not indexed; the last three only exist for effect modifiers
+            Self::CombatEnd
+            | Self::Manual
+            | Self::Never
+            | Self::HealingDealt { .. }
+            | Self::CastCanceled { .. }
+            | Self::HealthBelow { .. }
+            | Self::While
+            | Self::TargetDied { .. } => {}
             Self::AbilityCast { .. } => out.push(TriggerKind::AbilityCast),
             Self::EffectApplied { .. } => out.push(TriggerKind::EffectApplied),
             Self::EffectRemoved { .. } => out.push(TriggerKind::EffectRemoved),
@@ -101,8 +108,8 @@ impl TriggerExt for Trigger {
             Self::AnyPhaseChange => out.push(TriggerKind::AnyPhaseChange),
             Self::CounterReaches { .. } => out.push(TriggerKind::CounterReaches),
             Self::CounterChanges { .. } => out.push(TriggerKind::CounterChanges),
-            Self::ChargesChanged { .. } => out.push(TriggerKind::ChargesChanged),
-            Self::SelfChargesChanged { .. } => out.push(TriggerKind::SelfChargesChanged),
+            Self::StacksChanged { .. } => out.push(TriggerKind::StacksChanged),
+            Self::SelfStacksChanged { .. } => out.push(TriggerKind::SelfStacksChanged),
             Self::ResourceSpent { .. } => out.push(TriggerKind::ResourceSpent),
             Self::KillingBlow => out.push(TriggerKind::KillingBlow),
             Self::TimerExpires { .. } => out.push(TriggerKind::TimerExpires),

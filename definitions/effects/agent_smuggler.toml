@@ -1,0 +1,178 @@
+version = 3
+
+[[effect]]
+id = "shield_probe_buff"
+name = "Shield Probe"
+mirror_name = "Defense Screen"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [784716294782976, 962484991164416], source = "local_player", target = "any" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "shield_probe_cd"
+name = "Shield Probe Cooldown"
+mirror_name = "Defense Screen Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [784716294782976, 962484991164416], source = "local_player", target = "any" }
+duration_secs = 30.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [3650206805524480, 3663340815515648] } },
+]
+
+[[effect]]
+id = "mini_shield"
+name = "Mini Shield"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505867370102784], source = "local_player", target = "any_player" }
+comes_from = ["mini_shield"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 784716294782976
+display_targets = ["raid_frames"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "toxic_regulators"
+name = "Toxic Regulators"
+mirror_name = "Concussion"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [784716294783278, 962484991164701], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 784716294783278
+display_targets = ["effects_a"]
+disciplines = ["DirtyFighting", "Lethality", "Ruffian", "Virulence"]
+
+[[effect]]
+id = "evasion_buff"
+name = "Evasion"
+mirror_name = "Dodge"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [814811130626048, 1010159128150016], source = "local_player", target = "any" }
+duration_secs = 4.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = 1.0, conditions = [{ type = "discipline", disciplines = ["Lethality", "Ruffian"] }] },
+  { adjust_duration_secs = 0.5, conditions = [{ type = "discipline", disciplines = ["Concealment"] }] },
+  { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "sly_countermeasures" }] },
+  { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "clever_countermeasures" }] },
+]
+
+[[effect]]
+id = "evasion_cd"
+name = "Evasion Cooldown"
+mirror_name = "Dodge Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814811130626048, 1010159128150016], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "quick_countermeasures" }] },
+  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "evasive_imperative" }] },
+]
+
+[[effect]]
+id = "adrenaline_probe_cd"
+name = "Adrenaline Probe Cooldown"
+mirror_name = "Cool Head Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814776770887680, 807166088839168], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "discipline", disciplines = ["DirtyFighting", "Lethality", "Ruffian", "Virulence"] }] },
+]
+
+[[effect]]
+id = "countermeasures_cd"
+name = "Countermeasures Cooldown"
+mirror_name = "Surrender Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3469564776022016, 807277757988864], source = "local_player", target = "any" }
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [3650206805524480, 3663340815515648] } },
+]
+
+[[effect]]
+id = "escape_cd"
+name = "Escape Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814806835658752, 807187563675648], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "distraction_cd"
+name = "Distraction Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [987747988799488, 963120646324224], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "flash_bang_cd"
+name = "Flash Bang Cooldown"
+mirror_name = "Flash Grenade Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814819720560640, 807200448577536], source = "local_player", target = "any" }
+comes_from = ["flash_bang"]
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]

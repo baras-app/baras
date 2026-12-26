@@ -1,15 +1,15 @@
-use crate::serde_defaults::{is_false, is_zero_f32};
-use crate::{EffectSelector, EntityFilter, Trigger};
+use crate::serde_defaults::{is_false, is_zero_f32, is_zero_u8};
+use crate::{Condition, EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Charge Direction (for modifier triggers)
+// Stack Direction (for modifier triggers)
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
-pub enum ChargeDirection {
+pub enum StackDirection {
     Increased,
     Decreased,
     #[serde(alias = "refreshed")]
@@ -23,11 +23,21 @@ pub enum ChargeDirection {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EffectModifier {
-    pub trigger: Trigger,
+    /// None = the effect's duration is `adjust_duration_secs` longer from the start
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<Trigger>,
 
     /// Positive extends, negative reduces
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub adjust_duration_secs: f32,
+
+    /// Only without a trigger: the ability has this many charges more, see `EffectDefinition::max_charges`
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub add_charges: u8,
+
+    /// Times the stacks the trigger's effect now has. Only with a trigger that `has_stacks`
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub per_stack: bool,
 
     /// DamageTaken/HealingTaken triggers only
     #[serde(default, skip_serializing_if = "is_false")]
@@ -35,11 +45,11 @@ pub struct EffectModifier {
     #[serde(default, skip_serializing_if = "is_false")]
     pub refill_duration: bool,
 
-    /// Minimum seconds between activations
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icd_secs: Option<f32>,
+    /// Seconds to ignore the trigger after it last fired, also on the next instance
+    #[serde(default, alias = "icd_secs", skip_serializing_if = "Option::is_none")]
+    pub retrigger_lockout_secs: Option<f32>,
 
-    /// The modifier cannot fire until `icd_secs` after `applied_at`
+    /// The application counts as a firing
     #[serde(default, skip_serializing_if = "is_false")]
     pub icd_from_application: bool,
 
@@ -50,6 +60,16 @@ pub struct EffectModifier {
     pub max_duration_secs: Option<f32>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub cancel: bool,
+
+    /// All must be true
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<Condition>,
+}
+
+impl EffectModifier {
+    pub fn reads_effects(&self) -> bool {
+        self.conditions.iter().any(Condition::reads_effects)
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

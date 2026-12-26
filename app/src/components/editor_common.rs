@@ -92,6 +92,9 @@ pub fn OriginFilter(
     counts: [usize; 4],
     kind: &'static str,
     #[props(default)] prefs: bool,
+    /// Off for a list that cannot hold the user's own
+    #[props(default = true)]
+    custom: bool,
     on_pick: EventHandler<Option<Origin>>,
 ) -> Element {
     rsx! {
@@ -99,7 +102,11 @@ pub fn OriginFilter(
             for (o, n) in ORIGINS.into_iter().zip(counts) {
                 {
                     let lit = selected == Some(o);
-                    let shown = o != Origin::Preferences || prefs || n > 0 || lit;
+                    let shown = match o {
+                        Origin::Preferences => prefs || n > 0 || lit,
+                        Origin::Custom => custom || lit,
+                        _ => true,
+                    };
                     rsx! {
                         if shown {
                         button {

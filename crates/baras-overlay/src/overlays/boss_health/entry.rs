@@ -140,9 +140,15 @@ impl BossEntry<'_> {
             frame.fill_rounded_rect(x, y, width * shield.progress, height, radius, fill);
         }
 
+        let shield_width = shield.map_or(0.0, |shield| {
+            let icon_width = shield.icon.map_or(0.0, |_| icon_size + icon_gap);
+            icon_width + frame.measure_icon_text(&shield.amount, font_size)
+        });
+        let beside_shield = (width - shield_width) / 2.0 - padding * 2.0;
+
         if let Some((percent, label)) = self.marker.filter(|_| config.show_hp_markers) {
             let max_width = if shield.is_some() {
-                width * 0.4
+                beside_shield
             } else if target.is_some() {
                 width * 0.5
             } else {
@@ -160,10 +166,15 @@ impl BossEntry<'_> {
                 Some(_) => name.to_string(),
                 None => format!("⌖ {name}"),
             };
+            let max_width = if shield.is_some() {
+                beside_shield - icon.map_or(0.0, |_| icon_size + icon_gap)
+            } else {
+                width * 0.4
+            };
             let text_right = x + width - padding;
             let text_width = TextLine::on_bar(&text, font_size, color)
                 .with_align(Align::Right)
-                .with_max_width(width * 0.4)
+                .with_max_width(max_width)
                 .draw_middle(frame, text_right, middle);
             if let Some(icon) = icon {
                 let icon_x = text_right - text_width - icon_gap - icon_size;
@@ -173,8 +184,7 @@ impl BossEntry<'_> {
 
         if let Some(shield) = shield {
             let icon_width = shield.icon.map_or(0.0, |_| icon_size + icon_gap);
-            let text_width = frame.measure_icon_text(&shield.amount, font_size);
-            let group_x = x + (width - icon_width - text_width) / 2.0;
+            let group_x = x + (width - shield_width) / 2.0;
             if shield.icon.is_some() {
                 IconTile::plain(shield.icon).render(frame, group_x, icon_y, icon_size);
             }

@@ -12,6 +12,7 @@ fn main() {
 
     generate_off_gcd_set(&out_dir);
     generate_attack_types_map(&out_dir);
+    generate_periodic_damage_set(&out_dir);
     generate_alacrity_buffs_map(&out_dir);
     generate_channel_times_map(&out_dir);
     generate_internal_names_map(&out_dir);
@@ -137,6 +138,19 @@ fn ability_rows() -> Vec<Vec<String>> {
         .skip(1)
         .map(split_csv_line)
         .filter(|f| f.len() > 10)
+        .collect()
+}
+
+/// Before the name of an effect the game never shows
+const HIDDEN: &str = "[HIDDEN]";
+
+fn effect_rows() -> Vec<Vec<String>> {
+    let csv = read_game_data("effect_data.csv");
+    csv.trim_start_matches('\u{feff}')
+        .lines()
+        .skip(1)
+        .map(split_csv_line)
+        .filter(|f| f.len() > 4)
         .collect()
 }
 
@@ -309,7 +323,6 @@ fn readable_name(fqn: &str) -> String {
 /// helpers), as `INTERNAL_NAMES`. Columns: fqn(0), global_combat_id(1), name(2); in effect_data.csv
 /// effect_id(0), ability_fqn(2), name(4).
 fn generate_internal_names_map(out_dir: &str) {
-    const HIDDEN: &str = "[HIDDEN]";
     let mut entries: BTreeMap<i64, String> = BTreeMap::new();
     for f in ability_rows() {
         if let Ok(id) = f[1].trim().parse::<i64>()
@@ -318,14 +331,7 @@ fn generate_internal_names_map(out_dir: &str) {
             entries.insert(id, readable_name(&f[0]));
         }
     }
-    let csv = read_game_data("effect_data.csv");
-    for f in csv
-        .trim_start_matches('\u{feff}')
-        .lines()
-        .skip(1)
-        .map(split_csv_line)
-        .filter(|f| f.len() > 4)
-    {
+    for f in effect_rows() {
         let Ok(id) = f[0].parse::<i64>() else { continue };
         let name = f[4].trim();
         if !name.is_empty() && !name.starts_with(HIDDEN) {
@@ -356,10 +362,11 @@ fn generate_internal_names_map(out_dir: &str) {
     .unwrap();
 }
 
-/// Display names of the abilities in the bundled boss models (the boss priority board's rows), only
+/// Display names of what the bundled encounters mention, for the boss priority board's rows and the editors, only
 /// those: the full ability list would add every NPC in the game to the binary
 fn generate_model_ability_names(out_dir: &str) {
     let mut ids = BTreeSet::new();
+    let mut in_definitions = BTreeSet::new();
     let mut dirs = vec![Path::new("../../definitions/encounters").to_path_buf()];
     while let Some(dir) = dirs.pop() {
         println!("cargo:rerun-if-changed={}", dir.display());
@@ -375,6 +382,10 @@ fn generate_model_ability_names(out_dir: &str) {
                         ids.insert(id);
                     }
                 }
+            } else if path.extension().is_some_and(|e| e == "toml") {
+                let text = fs::read_to_string(&path).unwrap_or_default();
+                let numbers = text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() > 12);
+                in_definitions.extend(numbers.filter_map(|n| n.parse::<i64>().ok()));
             }
         }
     }
@@ -382,11 +393,23 @@ fn generate_model_ability_names(out_dir: &str) {
     let mut seen = BTreeSet::new();
     for f in ability_rows() {
         if let Ok(id) = f[1].trim().parse::<i64>()
-            && ids.contains(&id)
+            && (ids.contains(&id) || in_definitions.contains(&id))
             && !f[2].trim().is_empty()
             && seen.insert(id)
         {
             builder.entry(id, format!("{:?}", f[2].trim()));
+        }
+    }
+    for f in effect_rows() {
+        let name = f[4].trim();
+        if let Ok(id) = f[0].parse::<i64>()
+            && in_definitions.contains(&id)
+            && !ids.contains(&id)
+            && !name.is_empty()
+            && !name.starts_with(HIDDEN)
+            && seen.insert(id)
+        {
+            builder.entry(id, format!("{name:?}"));
         }
     }
     let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("model_ability_names.rs")).unwrap());
@@ -443,6 +466,14 @@ fn generate_attack_types_map(out_dir: &str) {
         }
         entries.entry(id).or_insert(attack_type.to_string());
     }
+    // What the list lacks, mostly newer abilities
+    for f in ability_rows() {
+        if let Ok(id) = f[1].parse::<i64>()
+            && matches!(f[4].as_str(), "Melee" | "Ranged" | "Force" | "Tech")
+        {
+            entries.entry(id).or_insert(f[4].clone());
+        }
+    }
 
     let path = Path::new(out_dir).join("attack_types.rs");
     let mut file = BufWriter::new(fs::File::create(&path).unwrap());
@@ -459,6 +490,36 @@ fn generate_attack_types_map(out_dir: &str) {
         builder.build()
     )
     .unwrap();
+}
+
+/// Damage lines of a DoT carry the id of its effect when that has a name of its own, else the id of its ability. In
+/// effect_data.csv: effect_id(0), has_own_name(5), kind(8), tags(9), tick_interval_secs(13).
+fn generate_periodic_damage_set(out_dir: &str) {
+    const ABILITY_BITS: i64 = !0xFFFF_FFFF;
+    let csv = read_game_data("effect_data.csv");
+    let (mut named, mut unnamed) = (Vec::new(), Vec::new());
+    for line in csv.trim_start_matches('\u{feff}').lines().skip(1) {
+        let f = split_csv_line(line);
+        if f.len() < 14 {
+            continue;
+        }
+        let Ok(id) = f[0].trim().parse::<i64>() else { continue };
+        let is_tagged = f[9].split(';').any(|t| t == "debuff.damage_over_time");
+        let ticks = !f[13].is_empty();
+        if f[5] == "True" {
+            if is_tagged || (f[8] == "dot" && ticks) {
+                named.push(id);
+            }
+        } else if is_tagged && ticks {
+            unnamed.push(id);
+        }
+    }
+    let abilities: std::collections::BTreeSet<i64> = named.iter().map(|id| id & ABILITY_BITS).collect();
+    // Beside a named DoT the ability's own id is its direct part
+    unnamed.retain(|id| !abilities.contains(&(id & ABILITY_BITS)));
+    named.append(&mut unnamed);
+    assert!(!named.is_empty(), "no damage over time in effect_data.csv");
+    write_id_set(out_dir, "periodic_damage.rs", "PERIODIC_DAMAGE", named);
 }
 
 fn generate_alacrity_buffs_map(out_dir: &str) {

@@ -53,6 +53,17 @@ fn holds(enc: &Fight, condition: &Condition, timers_left: &HashMap<String, f32>)
             instances.peek().is_some() && instances.all(|npc| npc.is_down())
         }
 
+        Condition::Discipline { disciplines } => {
+            (enc.roster.local_discipline).is_some_and(|own| disciplines.contains(&own))
+        }
+
+        Condition::Talent { .. }
+        | Condition::Gear { .. }
+        | Condition::EffectActive { .. }
+        | Condition::EffectStacks { .. }
+        | Condition::AbilityUsed { .. }
+        | Condition::Health { .. } => false,
+
         Condition::AllOf { conditions } => evaluate_conditions(enc, conditions, timers_left),
         Condition::AnyOf { conditions } => conditions.iter().any(|c| holds(enc, c, timers_left)),
         Condition::Not { condition } => !holds(enc, condition, timers_left),

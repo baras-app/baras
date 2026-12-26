@@ -3,7 +3,7 @@ use std::fmt::Display;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use super::fields::{ENTITY_FILTERS, REMOVED};
+use super::fields::{ENTITY_FILTERS, OLD_TRIGGERS, REMOVED};
 use crate::dsl::Level;
 use crate::dsl::rules::{At, Finding, hint};
 use crate::game_data::{Discipline, Role};
@@ -224,6 +224,18 @@ impl Walk {
                 let Some(table) = v.as_table() else { return };
                 let Some(tag) = table.get("type") else { return };
                 let Some(name) = tag.get_ref().as_str() else { return };
+                let renamed = OLD_TRIGGERS.iter().find(|(old, _)| *old == name).map(|(_, new)| *new);
+                if let Some(new) = renamed {
+                    let message = format!("`{name}` is an old name, use `{new}`");
+                    self.report(
+                        Level::Warning,
+                        "deprecated",
+                        &here.key("type"),
+                        tag.span().start,
+                        message,
+                    );
+                }
+                let name = renamed.unwrap_or(name);
                 match variants.iter().find(|(variant, _)| *variant == name) {
                     Some((_, fields)) => self.table(fields, table, here, Some("type")),
                     None => {

@@ -23,7 +23,11 @@ impl DotEntry {
         share_of(self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
+    /// Empty without an end
     pub(crate) fn format_time(&self, european: bool) -> String {
+        if self.total_secs <= 0.0 {
+            return String::new();
+        }
         baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
     }
 }

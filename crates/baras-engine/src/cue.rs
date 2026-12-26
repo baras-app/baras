@@ -43,6 +43,8 @@ pub struct AlertText {
     pub icon_ability_id: Option<u64>,
     /// Countdown alerts come again every tick under the same id; shown until this runs out
     pub remaining_secs: Option<f32>,
+    /// Which of the definition's alerts it is. Each has a line of its own
+    pub nth: usize,
 }
 
 /// An alert that may show, sound or both
@@ -75,6 +77,10 @@ impl CueQueue {
     }
 
     pub fn push(&mut self, alert: FiredAlert) {
+        self.push_nth(0, alert);
+    }
+
+    pub fn push_nth(&mut self, nth: usize, alert: FiredAlert) {
         let speech = [&alert.text, &alert.name, &alert.id]
             .into_iter()
             .find(|s| !s.trim().is_empty())
@@ -103,6 +109,7 @@ impl CueQueue {
                 color: alert.color,
                 icon_ability_id: alert.icon_ability_id,
                 remaining_secs: alert.remaining_secs,
+                nth,
             })));
         }
     }

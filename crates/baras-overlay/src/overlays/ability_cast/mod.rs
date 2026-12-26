@@ -135,7 +135,7 @@ impl AbilityCastOverlay {
         let font_size = self.font_size();
         let text_x = x + size + self.frame.scaled(BASE_ICON_GAP);
         let name = TextLine::new(&entry.name, font_size, self.frame.text_color(), TextLook::Heavy).with_bold(true);
-        draw_beside_icon(&mut self.frame, text_x, middle, &[name]);
+        draw_beside_icon(&mut self.frame, text_x, middle, f32::MAX, &[name]);
     }
 }
 

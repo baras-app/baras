@@ -1,10 +1,12 @@
-use baras_engine::effects::tracker::EffectView;
+use baras_engine::effects::EffectView;
 use baras_engine::{Engine, GameTime};
 use baras_overlay::icons::{IconCache, IconData};
 use baras_overlay::{BossEffectIcon, BossHealthData};
 use baras_types::DisplayTarget;
 use std::collections::HashMap;
 use std::sync::Arc;
+
+use super::effect_data::shown_time;
 
 /// Out of combat empty data clears the overlay (if auto_hide enabled)
 pub(super) fn boss_health_data(
@@ -57,12 +59,13 @@ fn boss_effect_icon(effect: &EffectView, now: GameTime, icon_cache: Option<&Arc<
     if !effect.is_visible(now) {
         return None;
     }
+    let (remaining_secs, total_secs) = shown_time(effect, now)?;
     Some(BossEffectIcon {
         effect_id: effect.game_id,
         icon_ability_id: effect.icon_ability_id,
         name: effect.name.to_string(),
-        remaining_secs: effect.remaining(now).filter(|left| *left > 0.0)?,
-        total_secs: effect.total_secs?,
+        remaining_secs,
+        total_secs,
         color: effect.color,
         show_icon: effect.show_icon,
         icon: icon_cache.and_then(|cache| cache.get_icon(effect.icon_ability_id)),

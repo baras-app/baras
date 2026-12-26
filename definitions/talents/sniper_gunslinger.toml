@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Marksmanship"
+default_gear = ["overwhelming_offense", "locked_and_loaded", "improved_targeting"]
+
+[[tree.talent]]
+id = "shrap_shot"
+level = 23
+[tree.talent.imperial]
+name = "Shrap Shot"
+icon = "upgrade_increaseTargets"
+description = "Ambush deals splash damage to nearby targets and slows them by 30% for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Shrap Shot"
+icon = "upgrade_increaseTargets"
+description = "Aimed Shot deals splash damage to nearby targets and slows them by 30% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "relentless_ambush"
+level = 23
+[tree.talent.imperial]
+name = "Relentless Ambush"
+icon = "upgrade_build_energy"
+description = "The energy cost of Ambush is reduced by 5. Each use of Ambush grants Relentless Ambush, lowering the cooldown of your next Ambush by 1.5 seconds. Stacks up to 3 times."
+column = 2
+[tree.talent.republic]
+name = "Relentless Shots"
+icon = "upgrade_build_energy"
+description = "The energy cost of Aimed Shot is reduced by 5. Each use of Aimed Shot grants Relentless Shots lowering the cooldown of your next Aimed Shot by 1.5 seconds. Stacks up to 3 times."
+column = 3
+
+[[tree.talent]]
+id = "targeted_ambush"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Targeted Ambush"
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the critical hit damage of Ambush by 20%. Killing a target within 3 seconds after Ambush critically hits the target resets the cooldown of Laze Target and Ambush."
+column = 3
+[tree.talent.republic]
+name = "Hotshot"
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the critical hit damage of Aimed Shot by 20%. Killing a target within 3 seconds after Aimed Shot critically hits the target resets the cooldown of Smuggler's Luck and Aimed Shot."
+column = 1
+
+[[tree.talent]]
+id = "evasive_maneuvers"
+level = 27
+[tree.talent.imperial]
+name = "Evasive Maneuvers"
+icon = "abl_ag_sn_countermeasures"
+description = "Countermeasures grants Evasive Maneuvers, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Countermeasures resets the cooldown of Covered Escape."
+column = 1
+[tree.talent.republic]
+name = "Dodge Stance"
+icon = "abl_ag_sn_countermeasures"
+description = "Surrender grants Dodge Stance, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Surrender resets the cooldown of Hightail It."
+column = 3
+
+[[tree.talent]]
+id = "maim"
+level = 27
+[tree.talent.imperial]
+name = "Maim"
+icon = "abl_ag_sn_maim"
+description = "Hurl a vibroknife with debilitating precision, dealing energy damage and stunning the target for 4 seconds."
+column = 2
+[tree.talent.republic]
+name = "Below the Belt"
+icon = "abl_sm_gu_below_the_belt"
+description = "Aim your sights low, dealing energy damage and stunning the target for 4 seconds. Requires dual blasters."
+column = 2
+
+[[tree.talent]]
+id = "shatter_snipe"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Shatter Snipe"
+icon = "snipe"
+description = "The critical hit damage of Snipe is increased by 20%. Dealing damage to a target with Snipe inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 3
+[tree.talent.republic]
+name = "Flourish Burst"
+icon = "snipe"
+description = "The critical hit damage of Charged Burst is increased by 20%. Dealing damage to a target with Charged Burst inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 1
+
+[[tree.talent]]
+id = "penetrating_rounds"
+level = 39
+[tree.talent.imperial]
+name = "Penetrating Rounds"
+icon = "upgrade_debuff"
+description = "Increases the armor penetration of Penetrating Blasts by 20% and Penetrating Blasts now immobilizes targets for the duration of the channel."
+column = 1
+[tree.talent.republic]
+name = "Piercing Rounds"
+icon = "upgrade_debuff"
+description = "Increases the armor penetration of Penetrating Rounds by 20% and Penetrating Rounds now immobilizes targets for the duration of the channel."
+column = 1
+
+[[tree.talent]]
+id = "energy_barrel"
+level = 39
+[tree.talent.imperial]
+name = "Energy Barrel"
+icon = "upgrade_critChance"
+description = "Increases energy cost of Penetrating Blasts by 10 energy and increases its critical hit damage and critical hit chance by 20%."
+column = 2
+[tree.talent.republic]
+name = "Energy Barrels"
+icon = "upgrade_critChance"
+description = "Increases energy cost of Penetrating Rounds by 10 energy and increases its critical hit damage and critical hit chance by 20%."
+column = 2
+
+[[tree.talent]]
+id = "retargeting"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Retargeting"
+icon = "upgrade_cooldown"
+description = "Whenever Penetrating Blasts deals damage, the cooldown of Laze Target is reduced by 2 seconds."
+column = 3
+[tree.talent.republic]
+name = "Lucky Draw"
+icon = "upgrade_cooldown"
+description = "Whenever Penetrating Rounds deals damage, the cooldown of Smuggler's Luck is reduced by 2 seconds."
+column = 3
+
+[[tree.talent]]
+id = "ballistic_redistribution"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Ballistic Redistribution"
+icon = "agesmu_bal_redistribute_imp"
+description = "Critically hitting with a weapon attack restores 2 energy."
+column = 1
+[tree.talent.republic]
+name = "Ballistic Redistribution"
+icon = "agesmu_bal_redistribute_rep"
+description = "Critically hitting with a weapon attack restores 2 energy."
+column = 2
+
+[[tree.talent]]
+id = "target_acquired"
+level = 43
+[tree.talent.imperial]
+name = "Target Acquired"
+icon = "assassinate"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Target Acquired generates one charge of Laze Target."
+column = 2
+[tree.talent.republic]
+name = "Illegal Mods"
+icon = "assaultcannongrenadeattatchment"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Illegal Mods generates one charge of Smuggler's Luck."
+column = 3
+
+[[tree.talent]]
+id = "lazer_focus"
+level = 43
+[tree.talent.imperial]
+name = "Lazer Focus"
+icon = "agesmu_focused_laze_imp"
+description = "Dealing damage has a 50% chance to reduce Laze Target's cooldown by 2 seconds."
+column = 3
+[tree.talent.republic]
+name = "Lucky Thoughts"
+icon = "agesmu_tac_effectiveness_7_0_rep"
+description = "Dealing damage has a 50% chance to reduce the cooldown of Smuggler's Luck by 2 seconds."
+column = 1
+
+[[tree.talent]]
+id = "snap_shot"
+level = 51
+[tree.talent.imperial]
+name = "Snap Shot"
+icon = "rifles"
+description = "Entering cover makes the next Snipe or Lethal Shot activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Snap Shot"
+icon = "blasters"
+description = "Entering cover makes the next Charged Burst or Dirty Blast activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ballistic_dampers"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by an incoming attack. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by incoming attacks. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "pillbox_sniper"
+level = 51
+[tree.talent.imperial]
+name = "Pillbox Sniper"
+icon = "childoftheempire"
+description = "Reduces the cooldown of Entrench by 15 seconds. In addition, Cover Pulse knocks targets back an additional 5 meters and the final shot of Series of Shots and Penetrating Blast knocks targets back if they are within 10 meters."
+column = 3
+[tree.talent.republic]
+name = "Lay Low"
+icon = "entrench"
+description = "Reduces the cooldown of Hunker Down by 15 seconds. In addition, Pulse Detonator knocks targets back an additional 5 meters and the final shot of Speed Shot and Penetrating Rounds knocks targets back if they are within 10 meters."
+column = 3
+
+[[tree.talent]]
+id = "vital_regulators"
+level = 64
+[tree.talent.imperial]
+name = "Vital Regulators"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cool Under Pressure"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ruthless_efficiency"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Ruthless Efficiency"
+icon = "abl_ag_sn_imp_efficiency"
+description = "Increases the damage dealt by Suppressive Fire by 25%."
+column = 2
+[tree.talent.republic]
+name = "Efficient Ammo"
+icon = "abl_sm_gs_efficient_ammo"
+description = "Increases the damage dealt by Sweeping Gunfire by 25%."
+column = 3
+
+[[tree.talent]]
+id = "over_prepared"
+level = 64
+[tree.talent.imperial]
+name = "Over-prepared"
+icon = "snipe_uti_overprepared"
+description = "Reduces the cooldown of Meticulous Preparation by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Meticulous Preparation."
+column = 3
+[tree.talent.republic]
+name = "Perfect Scheme"
+icon = "gun_uti_perfect_shame"
+description = "Reduces the cooldown of Bag of Tricks by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Bag of Tricks."
+column = 2
+
+[[tree.talent]]
+id = "hololocate"
+level = 68
+[tree.talent.imperial]
+name = "Hololocate"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hololocate goes on cooldown for 120 seconds when used to return to the marked location."
+column = 1
+[tree.talent.republic]
+name = "Hideout"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hideout goes on cooldown for 120 seconds when used to return to the marked location."
+column = 1
+
+[[tree.talent]]
+id = "orbital_strike"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Orbital Strike"
+icon = "orbitalbombardment"
+description = "Calls in support from orbiting warships, dealing elemental damage over 9 seconds to up to 8 enemies within 8 meters of the targeted area. Additionally, standard and weak enemies are knocked down by the blasts."
+column = 2
+[tree.talent.republic]
+name = "Bombing Run"
+icon = "freighterflyby"
+description = "Calls in support from your crew, dealing elemental damage over 9 seconds to up to 8 enemies within 8 meters of the targeted area. Additionally, standard and weak enemies are stunned by the flames."
+column = 3
+
+[[tree.talent]]
+id = "ballistic_shield"
+level = 68
+[tree.talent.imperial]
+name = "Ballistic Shield"
+icon = "ballisticshield"
+description = "Deploys a ballistic shield that spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 3
+[tree.talent.republic]
+name = "Scrambling Field"
+icon = "ballisticshield"
+description = "Deploys an acquired scrambling field that disrupts the energy signatures of conventional weapons. The field spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "augmented_shields"
+level = 73
+[tree.talent.imperial]
+name = "Augmented Shields"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Shield Probe by 30%. In addition, when taking damage while Entrench is active the cooldown on Meticulous Preparation is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Hotwired Defenses"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Defense Screen by 30%. In addition, when taking damage while Hunker Down is active the cooldown for Bag of Tricks is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "calculated_pursuit"
+level = 73
+[tree.talent.imperial]
+name = "Calculated Pursuit"
+icon = "swwarhardenednoble"
+description = "You gain 4 charges of Calculated Pursuit upon exiting cover, which allow Snipe and Lethal Shot to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Calculated Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+[tree.talent.republic]
+name = "Hot Pursuit"
+icon = "desperatecommand"
+description = "You gain 4 charges of Hot Pursuit upon exiting cover, which allow Charged Burst and Dirty Blast to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Hot Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "seek_cover"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Seek Cover"
+icon = "hustle"
+description = "When Entrench ends or you leave cover while Entrench is active, you gain Seek Cover, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Heads Up"
+icon = "forcecharge"
+description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3
+
+[[tree]]
+discipline = "Engineering"
+default_gear = ["t0_r0_ionic_discharge", "energy_regulators", "locked_and_loaded"]
+
+[[tree.talent]]
+id = "lazer_targeting"
+level = 23
+[tree.talent.imperial]
+name = "Lazer Targeting"
+icon = "upgrade_damageDirect_tech"
+description = "Increases the critical hit damage of Explosive Probe by 20%."
+column = 1
+[tree.talent.republic]
+name = "Sequential Targeting"
+icon = "upgrade_damageDirect_tech"
+description = "Increases the critical hit damage of Explosive Charge by 20%."
+column = 1
+
+[[tree.talent]]
+id = "system_kick"
+level = 23
+[tree.talent.imperial]
+name = "System Kick"
+icon = "upgrade_debuff"
+description = "When Explosive Probe deals damage it extends your Systems Upgrade by 5 seconds if active and reduces the target's ranged and tech accuracy by 20% for 8 seconds. Operation bosses do not have their accuracy reduced."
+column = 2
+[tree.talent.republic]
+name = "Trick Skip"
+icon = "upgrade_debuff"
+description = "When Explosive Charge deals damage it extends your Sequence Break by 5 seconds if active and reduces the target's ranged and tech accuracy by 20% for 8 seconds. Operation bosses do not have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "explosive_reset"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Explosive Reset"
+icon = "upgrade_cooldown"
+description = "Killing an enemy resets Explosive Probe's cooldown."
+column = 3
+[tree.talent.republic]
+name = "Hard Reset"
+icon = "upgrade_cooldown"
+description = "Killing an enemy resets Explosive Charge's cooldown."
+column = 2
+
+[[tree.talent]]
+id = "shatter_snipe"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Shatter Snipe"
+icon = "snipe"
+description = "The critical hit damage of Snipe is increased by 20%. Dealing damage to a target with Snipe inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 1
+[tree.talent.republic]
+name = "Flourish Burst"
+icon = "snipe"
+description = "The critical hit damage of Charged Burst is increased by 20%. Dealing damage to a target with Charged Burst inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 2
+
+[[tree.talent]]
+id = "takedown"
+level = 27
+[tree.talent.imperial]
+name = "Takedown"
+icon = "imperialagent"
+description = "Attempts to take the target down with a single powerful shot that deals weapon damage. Only usable on targets at or below 30% max health."
+column = 2
+[tree.talent.republic]
+name = "Quickdraw"
+icon = "quickDraw"
+description = "Fires off a round of lightning-quick shots that deals weapon damage. Only usable on targets at or below 30% max health. Requires dual blasters."
+column = 1
+
+[[tree.talent]]
+id = "evasive_maneuvers"
+level = 27
+[tree.talent.imperial]
+name = "Evasive Maneuvers"
+icon = "abl_ag_sn_countermeasures"
+description = "Countermeasures grants Evasive Maneuvers, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Countermeasures resets the cooldown of Covered Escape."
+column = 3
+[tree.talent.republic]
+name = "Dodge Stance"
+icon = "abl_ag_sn_countermeasures"
+description = "Surrender grants Dodge Stance, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Surrender resets the cooldown of Hightail It."
+column = 3
+
+[[tree.talent]]
+id = "critical_interrogation"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Critical Interrogation"
+icon = "upgrade_critChance"
+description = "Your critical hit chance is increased by 10% against targets affected by your Interrogation Probe."
+column = 1
+[tree.talent.republic]
+name = "Aim Assist"
+icon = "upgrade_critChance"
+description = "Your critical hit chance is increased by 10% against targets affected by your Shock Charge."
+column = 2
+
+[[tree.talent]]
+id = "calculated_measures"
+level = 39
+[tree.talent.imperial]
+name = "Calculated Measures"
+icon = "upgrade_build_energy"
+description = "Whenever you deal weapon damage to a target affected by your Interrogation Probe, the duration of your Systems Upgrade is extended by 1 second."
+column = 2
+[tree.talent.republic]
+name = "Calculated Measures"
+icon = "upgrade_build_energy"
+description = "Whenever you deal weapon damage to a target affected by your Shock Charge, the duration of your Sequence Break is extended by 1 second."
+column = 3
+
+[[tree.talent]]
+id = "shocking_blast"
+level = 39
+[tree.talent.imperial]
+name = "Shocking Blast"
+icon = "upgrade_damageSustained"
+description = "Fragmentation Grenade and EMP Discharge deal 20% more damage to targets affected by Interrogation Probe."
+column = 3
+[tree.talent.republic]
+name = "Shocking Blast"
+icon = "upgrade_damageSustained"
+description = "Thermal Grenade and Sabotage deal 20% more damage to targets affected by Shock Charge."
+column = 1
+
+[[tree.talent]]
+id = "efficient_systems"
+level = 43
+[tree.talent.imperial]
+name = "Efficient Systems"
+icon = "agessmu_eff_systems_imp"
+description = "While Systems Upgrade is active, Explosive Probe, Interrogation Probe, and Plasma Probe deal 10% more damage and generate 1 energy whenever they deal damage. The energy generation effect cannot occur more than once per second."
+column = 1
+[tree.talent.republic]
+name = "Hothead"
+icon = "warknight_burning_zen_7_0_imp"
+description = "While Sequence Break is active, Explosive Charge, Shock Charge, and Incedniary Grenade deal 10% more damage and generate 1 energy whenever they deal damage. The energy generation effect cannot occur more than once per second."
+column = 3
+
+[[tree.talent]]
+id = "targeting_beam"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Targeting Beam"
+icon = "agesmu_lazer_targeting_imp"
+description = "Critical hit damage is increased by 20%. Killing an enemy while Systems Upgrade is active resets the cooldown of Targeting Systems."
+column = 2
+[tree.talent.republic]
+name = "Kill Streak"
+icon = "agesmu_lazer_focus_rep"
+description = "Critical hit damage is increased by 20%. Killing an enemy while Sequence Break is active resets the cooldown of Target Hack."
+column = 1
+
+[[tree.talent]]
+id = "target_acquired"
+level = 43
+[tree.talent.imperial]
+name = "Target Acquired"
+icon = "assassinate"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Target Acquired generates one charge of Laze Target."
+column = 3
+[tree.talent.republic]
+name = "Illegal Mods"
+icon = "assaultcannongrenadeattatchment"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Illegal Mods generates one charge of Smuggler's Luck."
+column = 2
+
+[[tree.talent]]
+id = "snap_shot"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Snap Shot"
+icon = "rifles"
+description = "Entering cover makes the next Snipe or Lethal Shot activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Snap Shot"
+icon = "blasters"
+description = "Entering cover makes the next Charged Burst or Dirty Blast activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ballistic_dampers"
+level = 51
+[tree.talent.imperial]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by an incoming attack. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by incoming attacks. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "pillbox_sniper"
+level = 51
+[tree.talent.imperial]
+name = "Pillbox Sniper"
+icon = "childoftheempire"
+description = "Reduces the cooldown of Entrench by 15 seconds. In addition, Cover Pulse knocks targets back an additional 5 meters and the final shot of Series of Shots and Penetrating Blast knocks targets back if they are within 10 meters."
+column = 3
+[tree.talent.republic]
+name = "Lay Low"
+icon = "entrench"
+description = "Reduces the cooldown of Hunker Down by 15 seconds. In addition, Pulse Detonator knocks targets back an additional 5 meters and the final shot of Speed Shot and Penetrating Rounds knocks targets back if they are within 10 meters."
+column = 3
+
+[[tree.talent]]
+id = "vital_regulators"
+level = 64
+[tree.talent.imperial]
+name = "Vital Regulators"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cool Under Pressure"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ruthless_efficiency"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Ruthless Efficiency"
+icon = "abl_ag_sn_imp_efficiency"
+description = "Increases the damage dealt by Suppressive Fire by 25%."
+column = 2
+[tree.talent.republic]
+name = "Efficient Ammo"
+icon = "abl_sm_gs_efficient_ammo"
+description = "Increases the damage dealt by Sweeping Gunfire by 25%."
+column = 3
+
+[[tree.talent]]
+id = "over_prepared"
+level = 64
+[tree.talent.imperial]
+name = "Over-prepared"
+icon = "snipe_uti_overprepared"
+description = "Reduces the cooldown of Meticulous Preparation by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Meticulous Preparation."
+column = 3
+[tree.talent.republic]
+name = "Perfect Scheme"
+icon = "gun_uti_perfect_shame"
+description = "Reduces the cooldown of Bag of Tricks by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Bag of Tricks."
+column = 2
+
+[[tree.talent]]
+id = "maim"
+level = 68
+[tree.talent.imperial]
+name = "Maim"
+icon = "abl_ag_sn_maim"
+description = "Hurl a vibroknife with debilitating precision, dealing energy damage and stunning the target for 4 seconds."
+column = 1
+[tree.talent.republic]
+name = "Below the Belt"
+icon = "abl_sm_gu_below_the_belt"
+description = "Aim your sights low, dealing energy damage and stunning the target for 4 seconds. Requires dual blasters."
+column = 2
+
+[[tree.talent]]
+id = "hololocate"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Hololocate"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hololocate goes on cooldown for 120 seconds when used to return to the marked location."
+column = 2
+[tree.talent.republic]
+name = "Hideout"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hideout goes on cooldown for 120 seconds when used to return to the marked location."
+column = 1
+
+[[tree.talent]]
+id = "ballistic_shield"
+level = 68
+[tree.talent.imperial]
+name = "Ballistic Shield"
+icon = "ballisticshield"
+description = "Deploys a ballistic shield that spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 3
+[tree.talent.republic]
+name = "Scrambling Field"
+icon = "ballisticshield"
+description = "Deploys an acquired scrambling field that disrupts the energy signatures of conventional weapons. The field spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 3
+
+[[tree.talent]]
+id = "augmented_shields"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Augmented Shields"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Shield Probe by 30%. In addition, when taking damage while Entrench is active the cooldown on Meticulous Preparation is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Hotwired Defenses"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Defense Screen by 30%. In addition, when taking damage while Hunker Down is active the cooldown for Bag of Tricks is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "calculated_pursuit"
+level = 73
+[tree.talent.imperial]
+name = "Calculated Pursuit"
+icon = "swwarhardenednoble"
+description = "You gain 4 charges of Calculated Pursuit upon exiting cover, which allow Snipe and Lethal Shot to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Calculated Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+[tree.talent.republic]
+name = "Hot Pursuit"
+icon = "desperatecommand"
+description = "You gain 4 charges of Hot Pursuit upon exiting cover, which allow Charged Burst and Dirty Blast to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Hot Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "seek_cover"
+level = 73
+[tree.talent.imperial]
+name = "Seek Cover"
+icon = "hustle"
+description = "When Entrench ends or you leave cover while Entrench is active, you gain Seek Cover, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Heads Up"
+icon = "forcecharge"
+description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3
+
+[[tree]]
+discipline = "Virulence"
+default_gear = ["locked_and_loaded", "ultraviolet_blast", "improved_targeting"]
+
+[[tree.talent]]
+id = "corrosive_technologies"
+level = 23
+[tree.talent.imperial]
+name = "Corrosive Technologies"
+icon = "upgrade_damageDirect_tech"
+description = "Corrosive Grenade deals 10% more initial damage. In addition, Corrosive Grenade extends the duration of Integrated Toxins by 1 second for each target it hits."
+column = 1
+[tree.talent.republic]
+name = "Improvised Tech"
+icon = "upgrade_damageDirect_tech"
+description = "Shrap Bomb deals 10% more initial damage. In addition, Shrap Bomb extends the duration of Smuggler's Chems by 1 second for each target it hits."
+column = 1
+
+[[tree.talent]]
+id = "critical_grenade"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Critical Grenade"
+icon = "upgrade_critChance"
+description = "Corrosive Grenade increases the critical hit damage of your periodic poison effects to targets it affects by 5%."
+column = 2
+[tree.talent.republic]
+name = "Sharp Objects"
+icon = "upgrade_critChance"
+description = "Shrap Bomb increases the critical hit damage of your periodic bleed effects to targets it affects by 5%."
+column = 3
+
+[[tree.talent]]
+id = "corrosive_refund"
+level = 23
+[tree.talent.imperial]
+name = "Corrosive Refund"
+icon = "upgrade_lessCost_energy"
+description = "Corrosive Grenade refunds 2 energy when dealing periodic damage with Corrosive Grenade."
+column = 3
+[tree.talent.republic]
+name = "Scrounging"
+icon = "upgrade_lessCost_energy"
+description = "Shrap Bomb refunds 2 energy when dealing periodic damage with Shrap Bomb."
+column = 2
+
+[[tree.talent]]
+id = "maim"
+level = 27
+[tree.talent.imperial]
+name = "Maim"
+icon = "abl_ag_sn_maim"
+description = "Hurl a vibroknife with debilitating precision, dealing energy damage and stunning the target for 4 seconds."
+column = 1
+[tree.talent.republic]
+name = "Below the Belt"
+icon = "abl_sm_gu_below_the_belt"
+description = "Aim your sights low, dealing energy damage and stunning the target for 4 seconds. Requires dual blasters."
+column = 3
+
+[[tree.talent]]
+id = "shatter_snipe"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Shatter Snipe"
+icon = "snipe"
+description = "The critical hit damage of Snipe is increased by 20%. Dealing damage to a target with Snipe inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 2
+[tree.talent.republic]
+name = "Flourish Burst"
+icon = "snipe"
+description = "The critical hit damage of Charged Burst is increased by 20%. Dealing damage to a target with Charged Burst inflicts trauma for 10 seconds, reducing all healing the target receives by 20%."
+column = 2
+
+[[tree.talent]]
+id = "evasive_maneuvers"
+level = 27
+[tree.talent.imperial]
+name = "Evasive Maneuvers"
+icon = "abl_ag_sn_countermeasures"
+description = "Countermeasures grants Evasive Maneuvers, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Countermeasures resets the cooldown of Covered Escape."
+column = 3
+[tree.talent.republic]
+name = "Dodge Stance"
+icon = "abl_ag_sn_countermeasures"
+description = "Surrender grants Dodge Stance, increasing your chance to dodge melee and ranged attacks by 200% and reducing the damage you take from Force and Tech attacks by 75% for 3 seconds. Additionally, activating Surrender resets the cooldown of Hightail It. Does not break Stealth."
+column = 1
+
+[[tree.talent]]
+id = "corrosive_impair"
+level = 39
+[tree.talent.imperial]
+name = "Corrosive Impair"
+icon = "upgrade_debuff"
+description = "Cull deals 10% more weapon damage and slows the target by 50% for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Wounding Impair"
+icon = "upgrade_debuff"
+description = "Wounding Shots deals 10% more weapon damage and slows the target by 50% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "winnow"
+level = 39
+[tree.talent.imperial]
+name = "Winnow"
+icon = "upgrade_increaseTargets"
+description = "Killing a target during Cull resets the cooldown of Cull and deals poison damage to nearby enemies if the target was affected by one of your poisons."
+column = 2
+[tree.talent.republic]
+name = "Dividing Shot"
+icon = "upgrade_increaseTargets"
+description = "Killing a target during Wounding Shots resets the cooldown of Wounding Shots and deals bleed damage to nearby enemies if the target was affected by one of your bleeds."
+column = 3
+
+[[tree.talent]]
+id = "corrosive_targeting"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Corrosive Targeting"
+icon = "upgrade_damageDirect_weapon"
+description = "The armor penetration critical hit chance, and critical hit damage of Cull is increased by 20% while Integrated Toxins is active."
+column = 3
+[tree.talent.republic]
+name = "Chemical Sightings"
+icon = "upgrade_damageDirect_weapon"
+description = "The armor penetration, critical hit chance, and critical hit damage of Wounding Shots is increased by 20% while Smuggler's Chems are active."
+column = 1
+
+[[tree.talent]]
+id = "focused_integration"
+level = 43
+[tree.talent.imperial]
+name = "Focused Integration"
+icon = "agesmu_focused_laze_imp"
+description = "Viral Targeting's cooldown is extended by 30 seconds but its Integrated Toxins effect lasts twice as long."
+column = 1
+[tree.talent.republic]
+name = "Focused Fusion"
+icon = "agesmu_focused_laze_rep"
+description = "Blood Sight's cooldown is extended by 30 seconds but its Smuggler's Chems effect lasts twice as long."
+column = 1
+
+[[tree.talent]]
+id = "target_acquired"
+level = 43
+[tree.talent.imperial]
+name = "Target Acquired"
+icon = "assassinate"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Target Acquired generates one charge of Laze Target."
+column = 2
+[tree.talent.republic]
+name = "Illegal Mods"
+icon = "assaultcannongrenadeattatchment"
+description = "Increases ranged and tech accuracy by 30% and armor penetration by 15% for 10 seconds and immediately restores 15 energy. In addition, Illegal Mods generates one charge of Smuggler's Luck."
+column = 3
+
+[[tree.talent]]
+id = "critical_compounds"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Critical Compounds"
+icon = "agesmu_crit_compounds_imp"
+description = "Critically hitting with periodic damage generates 1 energy."
+column = 3
+[tree.talent.republic]
+name = "Critical Compounds"
+icon = "agesmu_crit_compounds_rep"
+description = "Critically hitting with periodic damage generates 1 energy."
+column = 2
+
+[[tree.talent]]
+id = "snap_shot"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Snap Shot"
+icon = "rifles"
+description = "Entering cover makes the next Snipe or Lethal Shot activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Snap Shot"
+icon = "blasters"
+description = "Entering cover makes the next Charged Burst or Dirty Blast activate instantly. This effect cannot occur more than once every 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ballistic_dampers"
+level = 51
+[tree.talent.imperial]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by an incoming attack. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Ballistic Dampers"
+icon = "durablearmors"
+description = "Entering cover grants 3 charges of Ballistic Dampers. Each charge absorbs 30% of the damage dealt by incoming attacks. This effect cannot occur more than once every 1.5 seconds. Ballistic Dampers can only be gained once every 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "pillbox_sniper"
+level = 51
+[tree.talent.imperial]
+name = "Pillbox Sniper"
+icon = "childoftheempire"
+description = "Reduces the cooldown of Entrench by 15 seconds. In addition, Cover Pulse knocks targets back an additional 5 meters and the final shot of Series of Shots and Penetrating Blast knocks targets back if they are within 10 meters."
+column = 3
+[tree.talent.republic]
+name = "Lay Low"
+icon = "entrench"
+description = "Reduces the cooldown of Hunker Down by 15 seconds. In addition, Pulse Detonator knocks targets back an additional 5 meters and the final shot of Speed Shot and Penetrating Rounds knocks targets back if they are within 10 meters."
+column = 3
+
+[[tree.talent]]
+id = "vital_regulators"
+level = 64
+[tree.talent.imperial]
+name = "Vital Regulators"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cool Under Pressure"
+icon = "rapidscan"
+description = "While in cover, you heal for 3% of your total health every 2 seconds."
+column = 1
+
+[[tree.talent]]
+id = "ruthless_efficiency"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Ruthless Efficiency"
+icon = "abl_ag_sn_imp_efficiency"
+description = "Increases the damage dealt by Suppressive Fire by 25%."
+column = 2
+[tree.talent.republic]
+name = "Efficient Ammo"
+icon = "abl_sm_gs_efficient_ammo"
+description = "Increases the damage dealt by Sweeping Gunfire by 25%."
+column = 3
+
+[[tree.talent]]
+id = "over_prepared"
+level = 64
+[tree.talent.imperial]
+name = "Over-prepared"
+icon = "snipe_uti_overprepared"
+description = "Reduces the cooldown of Meticulous Preparation by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Meticulous Preparation."
+column = 3
+[tree.talent.republic]
+name = "Perfect Scheme"
+icon = "gun_uti_perfect_shame"
+description = "Reduces the cooldown of Bag of Tricks by 45 seconds and increases your damage reduction by 15% for 15 seconds after activating Bag of Tricks."
+column = 2
+
+[[tree.talent]]
+id = "hololocate"
+level = 68
+[tree.talent.imperial]
+name = "Hololocate"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hololocate goes on cooldown for 120 seconds when used to return to the marked location."
+column = 1
+[tree.talent.republic]
+name = "Hideout"
+icon = "energycollectormodule"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Hideout goes on cooldown for 120 seconds when used to return to the marked location."
+column = 1
+
+[[tree.talent]]
+id = "orbital_strike"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Orbital Strike"
+icon = "orbitalbombardment"
+description = "Calls in support from orbiting warships, dealing elemental damage over 9 seconds to up to 8 enemies within 8 meters of the targeted area. Additionally, standard and weak enemies are knocked down by the blasts."
+column = 2
+[tree.talent.republic]
+name = "Bombing Run"
+icon = "freighterflyby"
+description = "Calls in support from your crew, dealing elemental damage over 9 seconds to up to 8 enemies within 8 meters of the targeted area. Additionally, standard and weak enemies are stunned by the flames."
+column = 3
+
+[[tree.talent]]
+id = "ballistic_shield"
+level = 68
+[tree.talent.imperial]
+name = "Ballistic Shield"
+icon = "ballisticshield"
+description = "Deploys a ballistic shield that spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 3
+[tree.talent.republic]
+name = "Scrambling Field"
+icon = "ballisticshield"
+description = "Deploys an acquired scrambling field that disrupts the energy signatures of conventional weapons. The field spans 10 meters around you, reducing the damage taken by all allies that remain inside by 20%. Lasts 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "augmented_shields"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Augmented Shields"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Shield Probe by 30%. In addition, when taking damage while Entrench is active the cooldown on Meticulous Preparation is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Hotwired Defenses"
+icon = "poweredshieldprobe"
+description = "Increases the amount of damage absorbed by Defense Screen by 30%. In addition, when taking damage while Hunker Down is active the cooldown for Bag of Tricks is reduced by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "calculated_pursuit"
+level = 73
+[tree.talent.imperial]
+name = "Calculated Pursuit"
+icon = "swwarhardenednoble"
+description = "You gain 4 charges of Calculated Pursuit upon exiting cover, which allow Snipe and Lethal Shot to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Calculated Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+[tree.talent.republic]
+name = "Hot Pursuit"
+icon = "desperatecommand"
+description = "You gain 4 charges of Hot Pursuit upon exiting cover, which allow Charged Burst and Dirty Blast to be activated while moving. This effect lasts for 15 seconds or until all 4 charges are consumed, but reentering cover removes the effect prematurely. Hot Pursuit cannot be gained more than once every 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "seek_cover"
+level = 73
+[tree.talent.imperial]
+name = "Seek Cover"
+icon = "hustle"
+description = "When Entrench ends or you leave cover while Entrench is active, you gain Seek Cover, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Heads Up"
+icon = "forcecharge"
+description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
+column = 3

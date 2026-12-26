@@ -1,0 +1,286 @@
+/* Effects tab: tabs, build header, list columns, talent picker, editor */
+
+/* Only the list scrolls */
+.kit-panel > * {
+  flex-shrink: 0;
+}
+
+.kit-panel > .def-table {
+  flex-shrink: 1;
+}
+
+.kit-tabs .data-tab {
+  flex: 0 0 auto;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.data-tab-selector.kit-tabs .data-tab.active::after {
+  background: var(--swtor-blue);
+}
+
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: auto;
+}
+
+/* ─── Build header ───────────────────────────────────────────────────────────── */
+.kit-build {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+}
+
+/* The dividers of the first field in a row fall outside the card */
+.kit-field {
+  flex: 1 1 auto;
+  margin: -1px 0 0 -1px;
+  padding: var(--space-sm) var(--space-md);
+  border: solid var(--border-light);
+  border-width: 1px 0 0 1px;
+}
+
+.kit-field:first-child {
+  background: var(--bg-card-header);
+}
+
+.kit-field > .form-label {
+  margin-bottom: var(--space-xs);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.kit-field-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 34px;
+}
+
+/* Wins over the form selects of the panel, which fill their row */
+.kit-panel .kit-build select {
+  flex: 0 1 auto;
+  width: auto;
+  padding-right: 1.9em;
+  font-size: 0.88em;
+  background: var(--bg-input) var(--select-caret) no-repeat right 0.5em center;
+}
+
+.kit-build .discipline-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.kit-gear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* The list has names much longer than the usual picks */
+.kit-panel .kit-build .kit-gear select {
+  max-width: 13em;
+  text-overflow: ellipsis;
+}
+
+.kit-picks {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.kit-picks > span {
+  display: flex;
+}
+
+/* ─── List columns: switch | name | type | length | … | overlays | origin ─────────────── */
+.kit-cols {
+  grid-template-columns: 34px minmax(130px, 1.6fr) 72px 60px minmax(110px, 1.4fr) minmax(90px, 1fr) 8px;
+}
+
+.kit-group-cols {
+  grid-template-columns:
+    34px minmax(130px, 1.8fr) 72px 60px minmax(80px, 1fr) minmax(80px, 1fr)
+    minmax(90px, 1fr) 8px;
+}
+
+.kit-custom-cols {
+  grid-template-columns: 34px minmax(130px, 2fr) 72px 60px minmax(90px, 1fr) 8px;
+}
+
+@container (max-width: 760px) {
+  .kit-group-cols {
+    grid-template-columns: 34px minmax(130px, 1.8fr) 72px 60px minmax(90px, 1fr) 8px;
+  }
+}
+
+@container (max-width: 560px) {
+  .kit-cols {
+    grid-template-columns: 34px minmax(110px, 1.4fr) 56px minmax(90px, 1.2fr) minmax(70px, 1fr) 8px;
+  }
+
+  .kit-group-cols,
+  .kit-custom-cols {
+    grid-template-columns: 34px minmax(110px, 2fr) 56px minmax(90px, 1fr) 8px;
+  }
+}
+
+.kit-switch .toggle-text {
+  display: none;
+}
+
+.kit-panel .col-name > .row-color-icon + .effect-name {
+  margin-left: var(--space-sm);
+}
+
+.kit-length {
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-because {
+  font-size: 0.85em;
+  color: var(--text-accent);
+}
+
+/* Talent not picked: the row keeps its place and its switch */
+.kit-locked .kit-switch:has(input:disabled),
+.kit-locked .col-name > :first-child {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.kit-locked input:disabled + .toggle-slider {
+  cursor: not-allowed;
+}
+
+.kit-locked .def-name,
+.kit-locked .kit-length,
+.kit-locked .kit-because,
+.kit-locked .col-dim {
+  color: var(--text-muted);
+}
+
+/* ─── Talent picker ──────────────────────────────────────────────────────────── */
+.kit-talents {
+  width: min(44rem, 90vw);
+}
+
+.kit-tree {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  max-height: min(65vh, calc(100vh - 13rem));
+  overflow-y: auto;
+}
+
+.kit-level {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-talent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kit-talent:hover {
+  background: var(--blue-alpha-8);
+}
+
+.kit-talent.active {
+  border-color: var(--swtor-blue);
+  background: var(--blue-alpha-15);
+  color: var(--text-primary);
+}
+
+.kit-talent:not(.active) .ability-icon {
+  opacity: 0.6;
+}
+
+/* The talent changes an effect of the list */
+.kit-mark {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--swtor-blue);
+}
+
+/* ─── Editor ─────────────────────────────────────────────────────────────────── */
+.kit-advanced {
+  margin-top: var(--space-md);
+}
+
+/* Reads as a card header, so it is plainly something to open */
+.kit-advanced > .collapsible-summary {
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card-header);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.kit-advanced > .collapsible-summary::before {
+  color: var(--swtor-blue);
+}
+
+.kit-advanced > .collapsible-summary:hover {
+  border-color: var(--swtor-blue);
+  background: var(--blue-alpha-15);
+}
+
+/* The fold inside an alert */
+.kit-alert-advanced > .collapsible-summary {
+  font-weight: 600;
+  color: var(--swtor-blue);
+}
+
+.kit-alert-advanced > .collapsible-summary:hover {
+  color: var(--swtor-blue-bright);
+}
+
+.kit-lengths {
+  margin: var(--space-xs) 0 var(--space-sm);
+  font-size: 0.9em;
+}
+
+.kit-lengths > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.kit-lengths > div.active {
+  background: var(--blue-alpha-10);
+  color: var(--text-primary);
+}

@@ -14,7 +14,7 @@ use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::log_folder::KnownLogs;
 use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
-use baras_engine::{GameTime, Settings};
+use baras_engine::{GameTime, Settings, Talents};
 use baras_types::{AppConfig, OverlayType};
 
 use crate::service::LiveSession;
@@ -76,6 +76,8 @@ pub struct SharedState {
     /// Fetched per boss at most once a UTC day
     pub parsely_ratings: crate::service::parsely_ratings::RatingsCache,
     pub character_store: Mutex<CharacterStore>,
+    /// Also held while the picks are saved, so two edits cannot lose one
+    pub talents: Mutex<Talents>,
     pub area_catalog: std::sync::OnceLock<Arc<baras_engine::facts::AreaCatalog>>,
     pub history_backfill_running: AtomicBool,
     /// `logs` has the whole folder and what was remembered, not just the newest log: a rescan can trust its diff
@@ -138,6 +140,7 @@ impl SharedState {
             library_meta: Mutex::new(LibraryMeta::load()),
             parsely_ratings: Default::default(),
             character_store: Mutex::new(CharacterStore::load()),
+            talents: Mutex::default(),
             area_catalog: std::sync::OnceLock::new(),
             history_backfill_running: AtomicBool::new(false),
             index_ready: AtomicBool::new(false),
@@ -232,6 +235,7 @@ impl SharedState {
         Settings {
             alacrity_percent: config.alacrity_percent,
             latency_ms: config.latency_ms,
+            talents: self.talents.locked().clone(),
             timers: TimerPreferences::new(),
             timer_display: config.timer_display.clone(),
             boss_board: self.boss_board_enabled.load(Ordering::SeqCst),

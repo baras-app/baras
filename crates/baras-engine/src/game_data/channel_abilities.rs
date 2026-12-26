@@ -46,6 +46,11 @@ pub fn cast_secs(ability_id: i64) -> Option<f32> {
         .copied()
 }
 
+/// Has a cast bar and no effect before its end, so cut short it did not happen. A channel did
+pub fn is_cast(ability_id: i64) -> bool {
+    cast_secs(ability_id).is_some_and(|secs| secs > 0.0) && channel_secs(ability_id).is_none()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

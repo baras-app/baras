@@ -24,13 +24,17 @@ impl Place {
     pub fn can_fire(self, trigger: &Trigger) -> bool {
         use Trigger as T;
         match trigger {
-            T::Never => return true,
-            T::AnyOf { .. } => return self != Self::Effect,
-            T::HealingDealt { .. }
-            | T::ChargesChanged { .. }
-            | T::SelfChargesChanged { .. }
+            T::Never | T::AnyOf { .. } => return true,
+            _ if self == Self::Effect => return trigger.starts_effects(),
+            T::StacksChanged { .. } | T::HealingDealt { .. } => {
+                return self == Self::EffectModifier;
+            }
+            T::While | T::HealthBelow { .. } => return false,
+            T::SelfStacksChanged { .. }
             | T::ResourceSpent { .. }
-            | T::KillingBlow => return self == Self::EffectModifier,
+            | T::KillingBlow
+            | T::CastCanceled { .. }
+            | T::TargetDied { .. } => return self == Self::EffectModifier,
             _ => {}
         }
         // Combat start and end are signalled after phases, counters, shields and victory had their turn
@@ -62,17 +66,11 @@ impl Place {
                     | T::ThreatModified { .. }
                     | T::TargetSet { .. }
             ),
-            Self::Effect => matches!(
-                trigger,
-                T::AbilityCast { .. }
-                    | T::EffectApplied { .. }
-                    | T::EffectRemoved { .. }
-                    | T::DamageTaken { .. }
-                    | T::HealingTaken { .. }
-            ),
+            Self::Effect => trigger.starts_effects(),
             Self::EffectModifier => matches!(
                 trigger,
-                T::AbilityCast { .. }
+                T::CombatEnd
+                    | T::AbilityCast { .. }
                     | T::EffectApplied { .. }
                     | T::EffectRemoved { .. }
                     | T::DamageTaken { .. }

@@ -119,6 +119,21 @@ impl<'a> Known<'a> {
                     out.push(spot.at(i).error("unknown-reference", message));
                 }
             }
+            Condition::Discipline { disciplines } => {
+                if disciplines.is_empty() {
+                    let spot = spot.key("disciplines");
+                    out.push(spot.error("empty-list", "an empty list is never true"));
+                }
+            }
+            Condition::Talent { .. }
+            | Condition::Gear { .. }
+            | Condition::EffectActive { .. }
+            | Condition::EffectStacks { .. }
+            | Condition::AbilityUsed { .. }
+            | Condition::Health { .. } => {
+                let message = format!("`{}` only works in effects", condition.type_name());
+                out.push(spot.error("never-true", message));
+            }
             Condition::AllOf { conditions } => self.conditions(conditions, &spot.key("conditions"), out),
             Condition::AnyOf { conditions } => {
                 let spot = spot.key("conditions");

@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 
 use crate::components::form_fields::Field;
+use crate::components::id_names::{use_id_names, with_name};
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, EntitySelector, MitigationType};
 
 #[component]
@@ -96,11 +97,12 @@ macro_rules! selector_editor {
             selectors: Vec<$selector>,
             on_change: EventHandler<Vec<$selector>>,
         ) -> Element {
+            use_id_names(selectors.iter().map(|s| s.display()));
             let (removing, adding) = (selectors.clone(), selectors.clone());
             rsx! {
                 ChipList {
                     label,
-                    chips: selectors.iter().map(|s| s.display()).collect::<Vec<_>>(),
+                    chips: selectors.iter().map(|s| with_name(s.display())).collect::<Vec<_>>(),
                     on_remove: move |idx| on_change.call(without(&removing, idx)),
                     on_add: move |text: String| {
                         if let Some(next) = with(&adding, <$selector>::from_input(&text)) {

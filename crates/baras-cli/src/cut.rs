@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use crate::output::{FightLines, cut_fight, log_file_name};
@@ -17,7 +17,7 @@ pub struct CutArgs {
     /// The combat log to cut from
     path: PathBuf,
     /// The fight's number, as `fights` lists it (fight_id in summary.json)
-    #[arg(long, value_parser = fights::fight_number)]
+    #[arg(long, allow_negative_numbers = true, value_parser = fights::fight_number)]
     fight: u64,
     /// File to write, or an existing folder to write a log named by the game's own rule into
     #[arg(long, value_name = "PATH")]
@@ -46,7 +46,10 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
         true => args.out.join(log_file_name(fight.started_at.whole_second())),
         false => args.out.clone(),
     };
-    write_new(&out, &cut).map_err(CliError::write(&out))?;
+    write_new(&out, &cut).map_err(|e| match e.kind() {
+        ErrorKind::AlreadyExists => CliError::CutExists(out.clone()),
+        _ => CliError::write(&out)(e),
+    })?;
     stderr::note(format_args!("wrote {}", shown(&out)));
     Ok(())
 }

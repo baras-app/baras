@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Arsenal"
+default_gear = ["burning_bright", "concentrated_fire", "overcharged_cells"]
+
+[[tree.talent]]
+id = "triple_trace"
+level = 23
+[tree.talent.imperial]
+name = "Triple Trace"
+icon = "missilesalvo"
+description = "Tracer Missile fires up to two additional half-strength missiles at other enemies within 5 meters of the primary target."
+column = 1
+[tree.talent.republic]
+name = "Grav Trio"
+icon = "abl_sm_sc_blkmarket_mods"
+description = "Grav Round fires up to two additional half-strength rounds at other enemies within 5 meters of the primary target."
+column = 1
+
+[[tree.talent]]
+id = "signature_shot"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Signature Shot"
+icon = "merc_pass_honed_lock"
+description = "Targets affected by your Heat Signature take 50% more damage from Priming Shot and 10% more damage from Rail Shot."
+column = 2
+[tree.talent.republic]
+name = "Gravitating Bolt"
+icon = "spaceupgradejammingfield"
+description = "Targets affected by your Gravity Vortex take 50% more damage from Vortex Bolt and 10% more damage from High Impact Bolt."
+column = 3
+
+[[tree.talent]]
+id = "proficient_tracing"
+level = 23
+[tree.talent.imperial]
+name = "Proficient Tracing"
+icon = "powerednet"
+description = "Reduces the activation time of Tracer Missile by 0.2 seconds and the heat it generates by 2."
+column = 3
+[tree.talent.republic]
+name = "Proficient Gravitation"
+icon = "abl_bh_me_tracing_shot"
+description = "Reduces the activation time of Grav Round by 0.2 seconds and the energy cells it depletes by 2."
+column = 2
+
+[[tree.talent]]
+id = "sticky_dart"
+level = 27
+[tree.talent.imperial]
+name = "Sticky Dart"
+icon = "koltoinhibitordart"
+description = "Fires a dart that will detonate after several seconds. Standard and weak enemies enter a state of panic while the dart is active. When it detonates, the explosion deals kinetic damage to up to 8 nearby enemies and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 1
+[tree.talent.republic]
+name = "Sticky Grenade"
+icon = "forcetrinket2"
+description = "Throws a sticky grenade that will detonate after several seconds. Standard and weak enemies enter a state of panic when the grenade is active. The explosion deals kinetic damage to up to 8 enemies when it detonates and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 2
+
+[[tree.talent]]
+id = "power_barrier"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Power Barrier"
+icon = "portablecover"
+description = "Power Shot and Rapid Scan generate a Power Barrier, which increases damage reduction by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 2
+[tree.talent.republic]
+name = "Charged Barrier"
+icon = "portablecover"
+description = "Charged Bolts and Medical Probe build a Charged Barrier that reduces damage taken by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 1
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 27
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "customized_warhead"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Customized Warhead"
+icon = "spvp_cruisemissile"
+description = "Increases the critical chance and critical damage of Heatseeker Missiles by 10%."
+column = 1
+[tree.talent.republic]
+name = "Customized Round"
+icon = "abl_sm_gu_sow_chaos"
+description = "Increases the critical chance and critical damage of Demolition Round by 10%."
+column = 3
+
+[[tree.talent]]
+id = "tracing_residue"
+level = 39
+[tree.talent.imperial]
+name = "Tracing Residue"
+icon = "spvp_communicationjammed1"
+description = "Heatseeker Missiles apply a residue to the target, increasing your Tracer Missile damage against the target by 10%."
+column = 2
+[tree.talent.republic]
+name = "Gravitating Compound"
+icon = "abl_tr_vg_muzzle_augs"
+description = "Demolition Round puts a compound on the target, increasing your Grav Round damage against the target by 10%."
+column = 2
+
+[[tree.talent]]
+id = "thermonuclear_fusion"
+level = 39
+[tree.talent.imperial]
+name = "Thermonuclear Fusion"
+icon = "orbitalmultistrikes"
+description = "Fusion Missile spreads your Tracer Missile's Heat Signature to the targets it damages, if it damages at least one target already affected by your Heat Signature. Heatseeker Missiles fires additional quarter-strength missiles at nearby targets affected by your Heat Signature."
+column = 3
+[tree.talent.republic]
+name = "Thermonuclear Plasma"
+icon = "abl_tr_vg_grenadiership"
+description = "Plasma Grenade spreads your Grav Round's Gravity Vortex to the targets it damages, if it damages at least one target already affected by your Gravity Vortex. Demolition Round fires additional quarter-strength rounds at nearby targets affected by your Gravity Vortex."
+column = 1
+
+[[tree.talent]]
+id = "chaff_flare"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Chaff Flare"
+icon = "chaffflare"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+[tree.talent.republic]
+name = "Diversion"
+icon = "decoygunner"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+
+[[tree.talent]]
+id = "supercharged_celerity"
+level = 43
+[tree.talent.imperial]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+[tree.talent.republic]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+
+[[tree.talent]]
+id = "power_overrides"
+level = 43
+[tree.talent.imperial]
+name = "Power Overrides"
+icon = "vanguard"
+description = "Reduces the cooldowns of Concussion Missile and Power Surge by 15 seconds each. In addition, Power Surge grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+[tree.talent.republic]
+name = "Overclock"
+icon = "complexaccesscard"
+description = "Reduces the cooldowns of Concussive Round and Tech Override by 15 seconds each. In addition, Tech Override grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+
+[[tree.talent]]
+id = "improved_vents"
+level = 51
+[tree.talent.imperial]
+name = "Improved Vents"
+icon = "vent"
+description = "Vent Heat now immediately vents an additional 15 heat and grants 10% alacrity for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cell Capacitor"
+icon = "powercore"
+description = "Recharge Cells now immediately recharges 15 additional cells and grants 10% alacrity for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "energy_rebounder"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Energy Rebounder"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Energy Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Reflexive Shield"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Reactive Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jet_escape"
+level = 51
+[tree.talent.imperial]
+name = "Jet Escape"
+icon = "jetcharge"
+description = "Reduces the cooldown of Jet Boost by 5 seconds and Determination by 30 seconds. In addition, Hydraulic Overrides duration increased by 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Tenacious Defense"
+icon = "heavyarmors"
+description = "Reduces the cooldown of Concussion Charge by 5 seconds and Tenacity by 30 seconds. Hold the Line duration is increased by 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "kolto_surge"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Kolto Surge"
+icon = "abl_bh_me_kolto_surge"
+description = "Kolto Overload triggers at, and can heal you up to, 60% of your maximum health. Additionally, Kolto Overload lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 1
+[tree.talent.republic]
+name = "Adrenal Surge"
+icon = "abl_tr_co_adrenal_surge"
+description = "Adrenaline Rush triggers at, and can heal you up to, 60% of your maximum health. Additionally, Adrenaline Rush lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 2
+
+[[tree.talent]]
+id = "power_shield"
+level = 64
+[tree.talent.imperial]
+name = "Power Shield"
+icon = "energyshield"
+description = "Energy Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 2
+[tree.talent.republic]
+name = "Combat Shield"
+icon = "energyshield"
+description = "Reactive Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 1
+
+[[tree.talent]]
+id = "tag_and_bag"
+level = 64
+[tree.talent.imperial]
+name = "Tag and Bag"
+icon = "abl_bh_me_tag_and_bag"
+description = "Hindering a target with Electro Net grants Tag and Bag, increasing your alacrity by 15% for 9 seconds. Additionally, Supercharged Gas reduces the cooldown of Kolto Overload by 5 seconds."
+column = 3
+[tree.talent.republic]
+name = "One Man Army"
+icon = "abl_tr_co_one_man_army"
+description = "Hindering a target with Electro Net grants One Man Army, increasing your alacrity by 15% for 9 seconds. Additionally, Supercharged Cell reduces the cooldown of Adrenaline Rush by 5 seconds."
+column = 3
+
+[[tree.talent]]
+id = "responsive_safeguards"
+level = 68
+[tree.talent.imperial]
+name = "Responsive Safeguards"
+icon = "abl_bh_responsive_obviation"
+description = "Activates an advanced response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 1
+[tree.talent.republic]
+name = "Echoing Deterrence"
+icon = "abl_tr_echoing_deterrence"
+description = "Engages a defensive response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 2
+
+[[tree.talent]]
+id = "rocket_out"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Rocket Out"
+icon = "merc_rocket_out"
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+column = 2
+[tree.talent.republic]
+name = "Propulsion Round"
+icon = "comm_propulsion_round"
+description = "Fire a specially compressed round, propelling you backward 20 meters and granting you immunity to controlling effects while propelled. In addition you cannot be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Propulsion Round. This effect can occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires Assault Cannon."
+column = 1
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "afterburners"
+level = 73
+[tree.talent.imperial]
+name = "Afterburners"
+icon = "jetboost"
+description = "Missile Blast immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Jet Boost's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+[tree.talent.republic]
+name = "Concussive Force"
+icon = "vanguard"
+description = "Explosive Round immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Concussion Charge's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 73
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "trauma_regulators"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Trauma Regulators"
+icon = "abl_bh_me_trauma_regulators"
+description = "While Energy Shield is active, you generate a stack of Trauma Regulators each time you receive non-periodic damage. Stacks up to 10 times. When Energy Shield expires, each stack of Trauma Regulators instantly heals you for 4% of your maximum health."
+column = 3
+[tree.talent.republic]
+name = "Trauma Stabilizers"
+icon = "abl_tr_co_trauma_stabilizers"
+description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
+column = 3
+
+[[tree]]
+discipline = "InnovativeOrdnance"
+default_gear = ["continuous_fire", "concentrated_fire", "overcharged_cells"]
+
+[[tree.talent]]
+id = "eruptive_flames"
+level = 23
+[tree.talent.imperial]
+name = "Eruptive Flames"
+icon = "mercom_eruptive_flames_imp"
+description = "Periodic damage from Incendiary Missile has a 60% chance to erupt, burning up to 4 additional targets within 5 meters of the primary target."
+column = 1
+[tree.talent.republic]
+name = "Eruptive Flames"
+icon = "mercom_eruptive_flames_rep"
+description = "Periodic damage from Incendiary Round has a 60% chance to erupt, burning up to 4 additional targets within 5 meters of the primary target."
+column = 2
+
+[[tree.talent]]
+id = "incendiary_ignition"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Incendiary Ignition"
+icon = "burned"
+description = "Targets affected by your Incendiary Missile's periodic damage take 35% more damage from your Combustible Gas Cylinder."
+column = 2
+[tree.talent.republic]
+name = "Incendiary Ignition"
+icon = "burned"
+description = "Targets affected by your Incendiary Round's periodic damage take 35% more damage from your Plasma Cell."
+column = 3
+
+[[tree.talent]]
+id = "volatile_cinders"
+level = 23
+[tree.talent.imperial]
+name = "Volatile Cinders"
+icon = "abl_bh_me_anticipatory_ignition"
+description = "Periodic damage from Incendiary Missile has a 50% chance to trigger Volatile Warhead, regardless of the target's health percentage. This effect cannot occur more than once every 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Hyper Cinders"
+icon = "immolate"
+description = "Periodic damage from Incendiary Round has a 50% chance to trigger Hyper Assault Rounds, regardless of the target's health percentage. This effect cannot occur more than once every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "sticky_dart"
+level = 27
+[tree.talent.imperial]
+name = "Sticky Dart"
+icon = "koltoinhibitordart"
+description = "Fires a dart that will detonate after several seconds. Standard and weak enemies enter a state of panic while the dart is active. When it detonates, the explosion deals kinetic damage to up to 8 nearby enemies and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 1
+[tree.talent.republic]
+name = "Sticky Grenade"
+icon = "forcetrinket2"
+description = "Throws a sticky grenade that will detonate after several seconds. Standard and weak enemies enter a state of panic when the grenade is active. The explosion deals kinetic damage to up to 8 enemies when it detonates and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 2
+
+[[tree.talent]]
+id = "power_barrier"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Power Barrier"
+icon = "portablecover"
+description = "Power Shot and Rapid Scan generate a Power Barrier, which increases damage reduction by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 2
+[tree.talent.republic]
+name = "Charged Barrier"
+icon = "portablecover"
+description = "Charged Bolts and Medical Probe build a Charged Barrier that reduces damage taken by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 1
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 27
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "impact_explosives"
+level = 39
+[tree.talent.imperial]
+name = "Impact Explosives"
+icon = "shockround"
+description = "Thermal Detonator deals 50% more kinetic damage but no longer deals elemental damage, and Power Shot and Mag Shot cannot detonate it early."
+column = 1
+[tree.talent.republic]
+name = "Impact Explosives"
+icon = "abl_tr_co_preemptive_strike"
+description = "Assault Plastique deals 50% more kinetic damage but no longer deals elemental damage, and Charged Bolts and Mag Bolt cannot detonate it early."
+column = 1
+
+[[tree.talent]]
+id = "heavy_shrapnel"
+level = 39
+[tree.talent.imperial]
+name = "Heavy Shrapnel"
+icon = "mercom_heavy_shrapnel_imp"
+description = "Thermal Detonator can hit up to 8 additional enemies within 8 meters of the primary target for a quarter of the damage it deals to the primary target."
+column = 2
+[tree.talent.republic]
+name = "Heavy Shrapnel"
+icon = "mercom_heavy_shrapnel_rep"
+description = "Assault Plastique can hit up to 8 additional enemies within 8 meters of the primary target for a quarter of the damage it deals to the primary target."
+column = 3
+
+[[tree.talent]]
+id = "slow_burn"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Slow Burn"
+icon = "decoyarsenal"
+description = "Periodic damage from Thermal Detonator is 30% stronger and burns for 6 seconds longer."
+column = 3
+[tree.talent.republic]
+name = "Slow Burn"
+icon = "decoyarsenal"
+description = "Periodic damage from Assault Plastique is 30% stronger and burns for 6 seconds longer."
+column = 2
+
+[[tree.talent]]
+id = "chaff_flare"
+level = 43
+[tree.talent.imperial]
+name = "Chaff Flare"
+icon = "chaffflare"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+[tree.talent.republic]
+name = "Diversion"
+icon = "decoygunner"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+
+[[tree.talent]]
+id = "supercharged_celerity"
+level = 43
+[tree.talent.imperial]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+[tree.talent.republic]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+
+[[tree.talent]]
+id = "power_overrides"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Power Overrides"
+icon = "vanguard"
+description = "Reduces the cooldowns of Concussion Missile and Power Surge by 15 seconds each. In addition, Power Surge grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+[tree.talent.republic]
+name = "Overclock"
+icon = "complexaccesscard"
+description = "Reduces the cooldowns of Concussive Round and Tech Override by 15 seconds each. In addition, Tech Override grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+
+[[tree.talent]]
+id = "improved_vents"
+level = 51
+[tree.talent.imperial]
+name = "Improved Vents"
+icon = "vent"
+description = "Vent Heat now immediately vents an additional 15 heat and grants 10% alacrity for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cell Capacitor"
+icon = "powercore"
+description = "Recharge Cells now immediately recharges 15 additional cells and grants 10% alacrity for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "energy_rebounder"
+level = 51
+[tree.talent.imperial]
+name = "Energy Rebounder"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Energy Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Reflexive Shield"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Reactive Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jet_escape"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Jet Escape"
+icon = "jetcharge"
+description = "Reduces the cooldown of Jet Boost by 5 seconds and Determination by 30 seconds. In addition, Hydraulic Overrides duration increased by 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Tenacious Defense"
+icon = "heavyarmors"
+description = "Reduces the cooldown of Concussion Charge by 5 seconds and Tenacity by 30 seconds. Hold the Line duration is increased by 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "kolto_surge"
+level = 64
+[tree.talent.imperial]
+name = "Kolto Surge"
+icon = "abl_bh_me_kolto_surge"
+description = "Kolto Overload triggers at, and can heal you up to, 60% of your maximum health. Additionally, Kolto Overload lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 1
+[tree.talent.republic]
+name = "Adrenal Surge"
+icon = "abl_tr_co_adrenal_surge"
+description = "Adrenaline Rush triggers at, and can heal you up to, 60% of your maximum health. Additionally, Adrenaline Rush lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 2
+
+[[tree.talent]]
+id = "power_shield"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Power Shield"
+icon = "energyshield"
+description = "Energy Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 2
+[tree.talent.republic]
+name = "Combat Shield"
+icon = "energyshield"
+description = "Reactive Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 1
+
+[[tree.talent]]
+id = "tag_and_bag"
+level = 64
+[tree.talent.imperial]
+name = "Tag and Bag"
+icon = "abl_bh_me_tag_and_bag"
+description = "Hindering a target with Electro Net grants Tag and Bag, increasing your alacrity by 15% for 9 seconds. Additionally, Supercharged Gas reduces the cooldown of Kolto Overload by 5 seconds."
+column = 3
+[tree.talent.republic]
+name = "One Man Army"
+icon = "abl_tr_co_one_man_army"
+description = "Hindering a target with Electro Net grants One Man Army, increasing your alacrity by 15% for 9 seconds. Additionally, Supercharged Cell reduces the cooldown of Adrenaline Rush by 5 seconds."
+column = 3
+
+[[tree.talent]]
+id = "responsive_safeguards"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Responsive Safeguards"
+icon = "abl_bh_responsive_obviation"
+description = "Activates an advanced response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 1
+[tree.talent.republic]
+name = "Echoing Deterrence"
+icon = "abl_tr_echoing_deterrence"
+description = "Engages a defensive response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 2
+
+[[tree.talent]]
+id = "rocket_out"
+level = 68
+[tree.talent.imperial]
+name = "Rocket Out"
+icon = "merc_rocket_out"
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+column = 2
+[tree.talent.republic]
+name = "Propulsion Round"
+icon = "comm_propulsion_round"
+description = "Fire a specially compressed round, propelling you backward 20 meters and granting you immunity to controlling effects while propelled. In addition you cannot be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Propulsion Round. This effect can occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires Assault Cannon."
+column = 1
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "afterburners"
+level = 73
+[tree.talent.imperial]
+name = "Afterburners"
+icon = "jetboost"
+description = "Missile Blast immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Jet Boost's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+[tree.talent.republic]
+name = "Concussive Force"
+icon = "vanguard"
+description = "Explosive Round immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Concussion Charge's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "trauma_regulators"
+level = 73
+[tree.talent.imperial]
+name = "Trauma Regulators"
+icon = "abl_bh_me_trauma_regulators"
+description = "While Energy Shield is active, you generate a stack of Trauma Regulators each time you receive non-periodic damage. Stacks up to 10 times. When Energy Shield expires, each stack of Trauma Regulators instantly heals you for 4% of your maximum health."
+column = 3
+[tree.talent.republic]
+name = "Trauma Stabilizers"
+icon = "abl_tr_co_trauma_stabilizers"
+description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
+column = 3
+
+[[tree]]
+discipline = "Bodyguard"
+default_gear = ["treatment_scanner", "concentrated_fire", "overcharged_cells"]
+
+[[tree.talent]]
+id = "integrated_scanning"
+level = 23
+[tree.talent.imperial]
+name = "Integrated Scanning"
+icon = "merc_pass_peacekeeper"
+description = "Activating Healing Scan grants Integrated Scanning for the next 15 seconds, increasing all healing you do by 5%."
+column = 1
+[tree.talent.republic]
+name = "Integrated Probes"
+icon = "upgraded_schematic_green"
+description = "Activating Advanced Medical Probe grants Integrated Probes for the next 15 seconds, increasing all healing you do by 5%."
+column = 2
+
+[[tree.talent]]
+id = "residual_globules"
+level = 23
+[tree.talent.imperial]
+name = "Residual Globules"
+icon = "mercom_residual_globules_imp"
+description = "Healing a friendly target with Healing Scan leaves behind a Residual Globule for 10 seconds. A different friendly target can move into the Residual Globule and be healed for ."
+column = 2
+[tree.talent.republic]
+name = "Residual Globules"
+icon = "mercom_residual_globules_rep"
+description = "Healing a friendly target with Advanced Medical Probe leaves behind a Residual Globule for 10 seconds. A different friendly target can move into the Residual Globule and be healed for ."
+column = 1
+
+[[tree.talent]]
+id = "critical_scanning"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Critical Scanning"
+icon = "abl_bh_me_kolto_shot"
+description = "Increases the critical chance of Healing Scan by 10%."
+column = 3
+[tree.talent.republic]
+name = "Critical Probes"
+icon = "surgicalprobe"
+description = "Increases the critical chance of Advanced Medical Probe by 10%."
+column = 3
+
+[[tree.talent]]
+id = "sticky_dart"
+level = 27
+[tree.talent.imperial]
+name = "Sticky Dart"
+icon = "koltoinhibitordart"
+description = "Fires a dart that will detonate after several seconds. Standard and weak enemies enter a state of panic while the dart is active. When it detonates, the explosion deals kinetic damage to up to 8 nearby enemies and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 1
+[tree.talent.republic]
+name = "Sticky Grenade"
+icon = "forcetrinket2"
+description = "Throws a sticky grenade that will detonate after several seconds. Standard and weak enemies enter a state of panic when the grenade is active. The explosion deals kinetic damage to up to 8 enemies when it detonates and slows their movement speed by 60% for 10 seconds. Standard and weak targets are knocked down by the blast."
+column = 2
+
+[[tree.talent]]
+id = "power_barrier"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Power Barrier"
+icon = "portablecover"
+description = "Power Shot and Rapid Scan generate a Power Barrier, which increases damage reduction by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 2
+[tree.talent.republic]
+name = "Charged Barrier"
+icon = "portablecover"
+description = "Charged Bolts and Medical Probe build a Charged Barrier that reduces damage taken by 2% per stack for 15 seconds. Stacks up to 3 times."
+column = 1
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 27
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "efficient_shells"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Efficient Shells"
+icon = "rangedtankunlock"
+description = "When Kolto Shell heals its target, there is a 25% chance it does not lose a charge."
+column = 1
+[tree.talent.republic]
+name = "Efficient Probes"
+icon = "6_0_batteries_green"
+description = "When Trauma Probe heals its target, there is a 25% chance it does not lose a charge."
+column = 2
+
+[[tree.talent]]
+id = "splashing_shells"
+level = 39
+[tree.talent.imperial]
+name = "Splashing Shells"
+icon = "mercom_splashing_shells_imp"
+description = "When Kolto Shell heals its target, it also heals up to two additional friendly targets within 5 meters for ."
+column = 2
+[tree.talent.republic]
+name = "Neighborly Probes"
+icon = "droid_projection_6_0"
+description = "When Trauma Probe heals its target, it also heals up to two additional friendly targets within 5 meters for ."
+column = 3
+
+[[tree.talent]]
+id = "shell_shield"
+level = 39
+[tree.talent.imperial]
+name = "Shell Shield"
+icon = "merc_comm_uti_supercharged_defense"
+description = "When Kolto Shell heals its target, the target will gain a Shell Shield, which lasts up to 4 seconds and absorbs up to damage. This effect cannot occur more than once every 4.5 seconds."
+column = 3
+[tree.talent.republic]
+name = "Trauma Shield"
+icon = "mercom_splashing_shells_rep"
+description = "When Trauma Probe heals its target, the target will gain a Trauma Shield, which lasts up to 4 seconds and absorbs up to damage. This effect cannot occur more than once every 4.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "chaff_flare"
+level = 43
+[tree.talent.imperial]
+name = "Chaff Flare"
+icon = "chaffflare"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+[tree.talent.republic]
+name = "Diversion"
+icon = "decoygunner"
+description = "Reduces threat towards all current enemies, and for 6 seconds after use it increases melee, ranged, and area of effect defense chance by 35%, provides interrupt immunity, and grants 2 charges of Decoy. Each charge of Decoy intercepts and absorbs 1 incoming Force or tech attack."
+column = 1
+
+[[tree.talent]]
+id = "supercharged_celerity"
+level = 43
+[tree.talent.imperial]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+[tree.talent.republic]
+name = "Supercharged Celerity"
+icon = "uti_imp_rep_alacrity_raid_buff"
+description = "Requires and converts 10 stacks of Supercharge to issue Supercharged Celerity to you and your Operation group members within 40 meters, increasing alacrity by 10%. Lasts 10 seconds. Those affected by Supercharged Celerity become Exhausted and cannot regain Supercharged Celerity for 5 minutes."
+column = 2
+
+[[tree.talent]]
+id = "power_overrides"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Power Overrides"
+icon = "vanguard"
+description = "Reduces the cooldowns of Concussion Missile and Power Surge by 15 seconds each. In addition, Power Surge grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+[tree.talent.republic]
+name = "Overclock"
+icon = "complexaccesscard"
+description = "Reduces the cooldowns of Concussive Round and Tech Override by 15 seconds each. In addition, Tech Override grants a second charge, making your next two abilities with an activation time activate instantly."
+column = 3
+
+[[tree.talent]]
+id = "improved_vents"
+level = 51
+[tree.talent.imperial]
+name = "Improved Vents"
+icon = "vent"
+description = "Vent Heat now immediately vents an additional 15 heat and grants 10% alacrity for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cell Capacitor"
+icon = "powercore"
+description = "Recharge Cells now immediately recharges 15 additional cells and grants 10% alacrity for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "energy_rebounder"
+level = 51
+[tree.talent.imperial]
+name = "Energy Rebounder"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Energy Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Reflexive Shield"
+icon = "absorbtionfield"
+description = "When you take damage, the active cooldown of Reactive Shield is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds. In addition, when taking damage, you have a 20% chance to emit an Energy Redoubt, which lasts up to 6 seconds and absorbs damage. This effect cannot occur more than once every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jet_escape"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Jet Escape"
+icon = "jetcharge"
+description = "Reduces the cooldown of Jet Boost by 5 seconds and Determination by 30 seconds. In addition, Hydraulic Overrides duration increased by 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Tenacious Defense"
+icon = "heavyarmors"
+description = "Reduces the cooldown of Concussion Charge by 5 seconds and Tenacity by 30 seconds. Hold the Line duration is increased by 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "kolto_surge"
+level = 64
+[tree.talent.imperial]
+name = "Kolto Surge"
+icon = "abl_bh_me_kolto_surge"
+description = "Kolto Overload triggers at, and can heal you up to, 60% of your maximum health. Additionally, Kolto Overload lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 1
+[tree.talent.republic]
+name = "Adrenal Surge"
+icon = "abl_tr_co_adrenal_surge"
+description = "Adrenaline Rush triggers at, and can heal you up to, 60% of your maximum health. Additionally, Adrenaline Rush lasts 2 seconds longer and heals for twice as much each time it restores health."
+column = 3
+
+[[tree.talent]]
+id = "power_shield"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Power Shield"
+icon = "energyshield"
+description = "Energy Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 2
+[tree.talent.republic]
+name = "Combat Shield"
+icon = "energyshield"
+description = "Reactive Shield now further decreases ability activation pushback by 30%, increases all healing received by 20% and makes you immune to interrupts."
+column = 1
+
+[[tree.talent]]
+id = "mobile_protection"
+level = 64
+[tree.talent.imperial]
+name = "Mobile Protection"
+icon = "abl_bh_me_thrill_hunt"
+description = "Allows Progressive Scan to be activated while moving."
+column = 3
+[tree.talent.republic]
+name = "Frontline Medic"
+icon = "abl_tr_co_forced_march"
+description = "Allows Successive Treatment to be activated while moving."
+column = 2
+
+[[tree.talent]]
+id = "responsive_safeguards"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Responsive Safeguards"
+icon = "abl_bh_responsive_obviation"
+description = "Activates an advanced response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 1
+[tree.talent.republic]
+name = "Echoing Deterrence"
+icon = "abl_tr_echoing_deterrence"
+description = "Engages a defensive response system that absorbs all incoming direct single target damage for the next 6 seconds, reflecting 50% of the absorbed damage back at the attacker and healing you for 5% of your maximum health each time an attack is absorbed. Can be used while stunned."
+column = 2
+
+[[tree.talent]]
+id = "rocket_out"
+level = 68
+[tree.talent.imperial]
+name = "Rocket Out"
+icon = "merc_rocket_out"
+description = "Jet backward 20 meters, gaining immunity to controlling effects while jetting. In addition, you can not be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Rocket Out. This effect can only occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires two blasters."
+column = 2
+[tree.talent.republic]
+name = "Propulsion Round"
+icon = "comm_propulsion_round"
+description = "Fire a specially compressed round, propelling you backward 20 meters and granting you immunity to controlling effects while propelled. In addition you cannot be leapt to, pulled, and are immune to pushback and interrupts for 4 seconds. Taking melee or tech damage within those 4 seconds refreshes the cooldown on Propulsion Round. This effect can occur once every 40 seconds. Cannot be used while immobilized or hindered. Requires Assault Cannon."
+column = 1
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 3
+
+[[tree.talent]]
+id = "afterburners"
+level = 73
+[tree.talent.imperial]
+name = "Afterburners"
+icon = "jetboost"
+description = "Missile Blast immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Jet Boost's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+[tree.talent.republic]
+name = "Concussive Force"
+icon = "vanguard"
+description = "Explosive Round immobilizes the target for 4 seconds. Direct damage caused after 2 seconds ends the effect. This effect can only occur once every 8 seconds. In addition, Concussion Charge's knockback effect is stronger and pushes enemies 4 meters further away."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "trauma_regulators"
+level = 73
+[tree.talent.imperial]
+name = "Trauma Regulators"
+icon = "abl_bh_me_trauma_regulators"
+description = "While Energy Shield is active, you generate a stack of Trauma Regulators each time you receive non-periodic damage. Stacks up to 10 times. When Energy Shield expires, each stack of Trauma Regulators instantly heals you for 4% of your maximum health."
+column = 3
+[tree.talent.republic]
+name = "Trauma Stabilizers"
+icon = "abl_tr_co_trauma_stabilizers"
+description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
+column = 3

@@ -22,6 +22,9 @@ pub struct EffectsConfig {
     pub show_countdown: bool,
     #[serde(default)]
     pub stack_priority: bool,
+    /// Icon layouts only, in unscaled pixels
+    #[serde(default = "default_icon_spacing")]
+    pub icon_spacing: f32,
     #[serde(default)]
     pub show_header: bool,
     #[serde(default, skip_serializing, rename = "font_scale")]
@@ -61,6 +64,12 @@ impl EffectsConfig {
     }
 }
 
+pub const MAX_ICON_SPACING: f32 = 60.0;
+
+fn default_icon_spacing() -> f32 {
+    4.0
+}
+
 /// At 100% scale
 pub const EFFECTS_ICON_SIZE: f32 = 32.0;
 /// At 100% scale
@@ -76,6 +85,7 @@ impl Default for EffectsConfig {
             show_effect_names: false,
             show_countdown: true,
             stack_priority: false,
+            icon_spacing: default_icon_spacing(),
             show_header: false,
             legacy_font_scale: None,
             legacy_dynamic_background: None,

@@ -4,7 +4,7 @@ version = 1
 # Sundered: applied by Stockstrike, Sundering Assault, Maul, Shadow Strike, Rocket Punch, Tracer Missile, Sundering Strike, Grav Round, Gore, Sundering Throw, Penetrating Blasts, Penetrating Rounds, Crushing Fist, Purifying Sweep, Lance
 [[effect]]
 id = "raid_debuff_sundered"
-name = "Sundered (raid debuff)"
+name = "Sundered"
 enabled = false
 display_text = "Sundered"
 trigger = { type = "effect_applied", effects = [
@@ -25,7 +25,7 @@ trigger = { type = "effect_applied", effects = [
   3430012422193458,
   3915700208926992,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 801367882989568, trigger = "damage", ignore_immune_resist = true },
   { ability = 807806038966272, trigger = "damage", ignore_immune_resist = true },
@@ -51,7 +51,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Deception",
   "Gunnery",
@@ -73,7 +73,7 @@ track_outside_combat = false
 # Marked: applied by Vital Shot, Vortex Bolt, Serrated Shot, Priming Shot, Serrated Bolt, Corrosive Dart
 [[effect]]
 id = "raid_debuff_marked"
-name = "Marked (raid debuff)"
+name = "Marked"
 enabled = false
 display_text = "Marked"
 trigger = { type = "effect_applied", effects = [
@@ -84,7 +84,7 @@ trigger = { type = "effect_applied", effects = [
   3418278571540762,
   3465720780292447,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 2115340112756736, trigger = "damage", ignore_immune_resist = true },
   { ability = 3393513790111744, trigger = "damage", ignore_immune_resist = true },
@@ -96,7 +96,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "AssaultSpecialist",
   "Gunnery",
@@ -114,7 +114,7 @@ track_outside_combat = false
 # Beat Down: applied by Eviscerate, Burning Purpose, Furious Strike, Enraged Slash, Concentrated Slice, Focused Slash
 [[effect]]
 id = "raid_debuff_beat_down"
-name = "Beat Down (raid debuff)"
+name = "Beat Down"
 enabled = false
 display_text = "Beat Down"
 trigger = { type = "effect_applied", effects = [
@@ -125,7 +125,7 @@ trigger = { type = "effect_applied", effects = [
   3462722893119808,
   3478012976693516,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 3451633287561216, trigger = "damage", ignore_immune_resist = true },
   { ability = 3462722893119488, trigger = "damage", ignore_immune_resist = true },
@@ -145,7 +145,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Focus",
   "Vigilance",
@@ -163,7 +163,7 @@ track_outside_combat = false
 # Susceptible: applied by Shiv, Calculated Frenzy, Rolling Punches, Scorch, Thermal Detonator, Plasmatize, Assault Plastique, Blaster Whip
 [[effect]]
 id = "raid_debuff_susceptible"
-name = "Susceptible (raid debuff)"
+name = "Susceptible"
 enabled = false
 display_text = "Susceptible"
 trigger = { type = "effect_applied", effects = [
@@ -176,7 +176,7 @@ trigger = { type = "effect_applied", effects = [
   3393277566910757,
   3465149549641984,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 814884145070080, trigger = "damage", ignore_immune_resist = true },
   { ability = 3384812186370048, trigger = "damage", ignore_immune_resist = true },
@@ -190,7 +190,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Concealment",
   "Lethality",
@@ -206,7 +206,7 @@ track_outside_combat = false
 # Vulnerable: applied by Saber Conduit, Profundity, Forked Darkness, Mental Momentum, Vanquish, Demolish, Eradicate, Squelch
 [[effect]]
 id = "raid_debuff_vulnerable"
-name = "Vulnerable (raid debuff)"
+name = "Vulnerable"
 enabled = false
 display_text = "Vulnerable"
 trigger = { type = "effect_applied", effects = [
@@ -219,7 +219,7 @@ trigger = { type = "effect_applied", effects = [
   4035839034130706,
   4036075257331986,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 3347334301745152, trigger = "damage", ignore_immune_resist = true },
   { ability = 3400617666019328, trigger = "damage", ignore_immune_resist = true },
@@ -233,7 +233,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Deception",
   "Hatred",
@@ -249,7 +249,7 @@ track_outside_combat = false
 # Assailable: applied by Shrap Bomb, Burning Focus, Corrosive Grenade, Incendiary Missile, Bloodlust, Incendiary Round, Volatile Substance, Blood Boiler, Death Brand, Mandalorian Warhead, Shifted Balance, Armor Piercing Round
 [[effect]]
 id = "raid_debuff_assailable"
-name = "Assailable (raid debuff)"
+name = "Assailable"
 enabled = false
 display_text = "Assailable"
 trigger = { type = "effect_applied", effects = [
@@ -266,7 +266,7 @@ trigger = { type = "effect_applied", effects = [
   4526466033254720,
   4546935847387400,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 807698664783872, trigger = "damage", ignore_immune_resist = true },
   { ability = 1703989619982336, trigger = "damage", ignore_immune_resist = true },
@@ -284,7 +284,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "AssaultSpecialist",
   "DirtyFighting",
@@ -304,7 +304,7 @@ track_outside_combat = false
 # Overwhelmed: applied by Death Field, Chain Lightning, Telekinetic Wave, Plasma Probe, Incendiary Grenade, Flame Barrage, Force in Balance, Plasma Barrage, Force Flagellation, Halted Offensive, Power of the Force
 [[effect]]
 id = "raid_debuff_overwhelmed"
-name = "Overwhelmed (raid debuff)"
+name = "Overwhelmed"
 enabled = false
 display_text = "Overwhelmed"
 trigger = { type = "effect_applied", effects = [
@@ -321,7 +321,7 @@ trigger = { type = "effect_applied", effects = [
   4484383943688456,
   4525589859926312,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 808433104191488, trigger = "damage", ignore_immune_resist = true },
   { ability = 808484643799040, trigger = "damage", ignore_immune_resist = true },
@@ -349,7 +349,7 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = [
   "Hatred",
   "Saboteur",
@@ -369,7 +369,7 @@ track_outside_combat = false
 # Impaired: applied by Crushing Blow, Guardian Slash, Firestorm, Ion Storm, Heavy Flamethrower, Pulse Cannon
 [[effect]]
 id = "raid_debuff_impaired"
-name = "Impaired (raid debuff)"
+name = "Impaired"
 enabled = false
 display_text = "Impaired"
 trigger = { type = "effect_applied", effects = [
@@ -380,7 +380,7 @@ trigger = { type = "effect_applied", effects = [
   4502852303061396,
   4547064696406370,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 2211062048882688, trigger = "damage", ignore_immune_resist = true },
   { ability = 2211203782803456, trigger = "damage", ignore_immune_resist = true },
@@ -392,14 +392,14 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Defense", "Immortal", "ShieldTech", "ShieldSpecialist"]
 track_outside_combat = false
 
 # Weakened: applied by Wither, Slow Time, Combust, Static Field
 [[effect]]
 id = "raid_debuff_weakened"
-name = "Weakened (raid debuff)"
+name = "Weakened"
 enabled = false
 display_text = "Weakened"
 trigger = { type = "effect_applied", effects = [
@@ -408,7 +408,7 @@ trigger = { type = "effect_applied", effects = [
   991390121066781,
   2043940576428324,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 975687720632320, trigger = "damage", ignore_immune_resist = true },
   { ability = 981503106351104, trigger = "damage", ignore_immune_resist = true },
@@ -420,14 +420,14 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Darkness", "ShieldTech", "KineticCombat", "ShieldSpecialist"]
 track_outside_combat = false
 
 # Unsteady: applied by Quake, Dust Storm, Discharge, Force Breach
 [[effect]]
 id = "raid_debuff_unsteady"
-name = "Unsteady (raid debuff)"
+name = "Unsteady"
 enabled = false
 display_text = "Unsteady"
 trigger = { type = "effect_applied", effects = [
@@ -436,7 +436,7 @@ trigger = { type = "effect_applied", effects = [
   4056527891595602,
   4056656740614482,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 4056527891595264, trigger = "damage", ignore_immune_resist = true },
   { ability = 4056656740614144, trigger = "damage", ignore_immune_resist = true },
@@ -448,6 +448,6 @@ refresh_abilities = [
 duration_secs = 45.0
 is_affected_by_alacrity = false
 color = [200, 80, 80, 255]
-display_targets = ["boss_health", "dot_tracker"]
+display_targets = ["boss_health"]
 disciplines = ["Darkness", "Defense", "Immortal", "KineticCombat"]
 track_outside_combat = false

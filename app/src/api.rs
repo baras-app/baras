@@ -3,6 +3,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use baras_types::history::OpenOutcome;
+use baras_types::{BuildPicks, Discipline, TalentTree};
 
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
@@ -1154,6 +1155,35 @@ pub async fn get_icon_preview(ability_id: u64) -> Option<String> {
         Ok(result) => from_js(result),
         Err(_) => None,
     }
+}
+
+/// Data URL. `icon` is the file name in icons.zip without .png
+pub async fn get_icon_by_name(icon: &str) -> Option<String> {
+    from_js(invoke("get_icon_by_name", build_args("icon", icon)).await)
+}
+
+/// None when we ship no tree for it
+pub async fn get_talent_tree(discipline: Discipline) -> Option<TalentTree> {
+    from_js(invoke("get_talent_tree", build_args("discipline", &discipline)).await)
+}
+
+/// The default when the player never changed them
+pub async fn get_talent_picks(discipline: Discipline) -> BuildPicks {
+    from_js(invoke("get_talent_picks", build_args("discipline", &discipline)).await).unwrap_or_default()
+}
+
+/// The default = back to the meta build
+pub async fn set_talent_picks(discipline: Discipline, picks: &BuildPicks) -> Result<(), String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "discipline", &to_js(&discipline));
+    js_set(&obj, "picks", &to_js(picks));
+    try_invoke("set_talent_picks", obj.into()).await?;
+    Ok(())
+}
+
+/// English names of abilities and game effects; unknown ones are left out
+pub async fn get_ability_names(ids: &[u64]) -> Vec<(u64, String)> {
+    from_js(invoke("get_ability_names", build_args("ids", ids)).await).unwrap_or_default()
 }
 
 pub async fn get_mirror_abilities() -> Vec<MirrorAbility> {

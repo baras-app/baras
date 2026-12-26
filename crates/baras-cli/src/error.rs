@@ -15,12 +15,18 @@ pub enum CliError {
     NotFromWorker { path: PathBuf, source: serde_json::Error },
     #[error("no definitions folder at {}. Pass one with --definitions", shown(.0))]
     NoDefinitions(PathBuf),
+    #[error("no folder at {}. Pass the one with your own definitions with --user-definitions", shown(.0))]
+    NoUserDefinitions(PathBuf),
+    #[error("no definition files in {}. They end in .toml", shown(.0))]
+    NothingToCheck(PathBuf),
     #[error("no definitions in {}. Pass the folder that has encounters and effects with --definitions", shown(.0))]
     EmptyDefinitions(PathBuf),
     #[error("mistakes in the definitions: {0}")]
     BadDefinitions(usize),
     #[error(transparent)]
     Definitions(#[from] DefinitionsError),
+    #[error(transparent)]
+    Talents(#[from] baras_engine::talents::TalentPicksError),
     #[error("--date is for a single log: a folder holds logs from different days")]
     DateWithFolder,
     #[error("--date and --names are for --replay")]
@@ -33,6 +39,8 @@ pub enum CliError {
     NotOurs(PathBuf),
     #[error("{} is a file: --out has to be a folder", shown(.0))]
     OutIsFile(PathBuf),
+    #[error("{} is already there, and cut never writes over a file. Pass another one with --out", shown(.0))]
+    CutExists(PathBuf),
     #[error("no .txt logs in {}", shown(.0))]
     NoLogs(PathBuf),
     #[error("{} is {size} bytes, over the --max-bytes of {max}", shown(.path))]

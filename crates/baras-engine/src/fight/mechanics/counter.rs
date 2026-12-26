@@ -132,16 +132,16 @@ pub fn check_effect_stack_counters(cache: &mut Session, signals: &[Signal], time
                 effect_id,
                 effect_name,
                 target,
-                charges,
+                stacks,
                 ..
-            } => (*effect_id, *effect_name, target.id, Some(charges.unwrap_or(1))),
-            Signal::EffectChargesChanged {
+            } => (*effect_id, *effect_name, target.id, Some(stacks.unwrap_or(1))),
+            Signal::EffectStacksChanged {
                 effect_id,
                 effect_name,
                 target,
-                charges,
+                stacks,
                 ..
-            } => (*effect_id, *effect_name, target.id, Some(*charges)),
+            } => (*effect_id, *effect_name, target.id, Some(*stacks)),
             Signal::EffectRemoved {
                 effect_id,
                 effect_name,

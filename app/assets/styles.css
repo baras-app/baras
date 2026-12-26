@@ -4447,13 +4447,6 @@ a.contributor-name:hover {
   font-size: 0.85em;
 }
 
-/* Header right section */
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-}
-
 .search-input {
   width: 100%;
   padding: 0.5em 0.75em;
@@ -4667,22 +4660,6 @@ a.contributor-name:hover {
   max-width: 22em;
 }
 
-.effect-editor-panel .effect-filter-bar select {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 16em;
-}
-
-/* Narrowing the list, like a picked multi-select */
-.effect-editor-panel .effect-filter-bar select.active {
-  border-color: var(--swtor-blue-bright);
-  color: var(--swtor-blue-bright);
-}
-
-.effect-filter-bar .history-toggle {
-  white-space: nowrap;
-}
-
 /* Encounter editor tab header: groups wrap onto new lines instead of
    squeezing their labels; buttons never break mid-label */
 .editor-tab-header,
@@ -4710,36 +4687,10 @@ a.contributor-name:hover {
   display: none;
 }
 
-.effect-editor-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--blue-alpha-15);
-}
-
-.effect-editor-header h2 {
-  margin: 0;
-  font-size: 1.1em;
-  color: var(--swtor-blue);
-}
-
 /* The list's count, opening the bulk menu; lit while filters narrow the list */
 .bulk-trigger.filtered {
   color: var(--swtor-blue-bright);
   border-color: var(--swtor-blue-bright);
-}
-
-.effect-count {
-  color: var(--text-muted);
-  font-size: 0.85em;
-}
-
-.effect-search-bar {
-  display: flex;
-  gap: 0.5em;
-  margin-bottom: 0.75em;
 }
 
 /* ─── Definition lists (effects, timers, phases, counters, challenges, entities) ─
@@ -4883,37 +4834,16 @@ a.contributor-name:hover {
   margin-left: 0.4em;
 }
 
-.def-list-head :is(.col-dim, .col-discipline) {
+.def-list-head .col-dim {
   display: block;
   font-size: inherit;
   color: inherit;
-}
-
-/* ─── Effects: icon | name | discipline | source → target | overlays | origin | toggles */
-.effect-cols {
-  grid-template-columns:
-    22px minmax(128px, 2.2fr) minmax(84px, 1.1fr) minmax(104px, 1fr)
-    minmax(96px, 1.6fr) 8px 56px;
-}
-
-.def-row .col-discipline {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.85em;
-  color: var(--text-secondary);
 }
 
 .discipline-icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-}
-
-.def-row .col-discipline > .truncate {
-  margin-left: 2px;
 }
 
 /* ─── Timers: icon | name | id | trigger | overlays | origin | toggles */
@@ -4951,10 +4881,6 @@ a.contributor-name:hover {
     display: none;
   }
 
-  .effect-cols {
-    grid-template-columns: 22px minmax(128px, 2.2fr) minmax(84px, 1.1fr) minmax(96px, 1.6fr) 8px 56px;
-  }
-
   .timer-cols {
     grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.4fr) minmax(88px, 1.3fr) 8px 132px;
   }
@@ -4967,10 +4893,6 @@ a.contributor-name:hover {
 @container (max-width: 560px) {
   .def-row .col-drop-2 {
     display: none;
-  }
-
-  .effect-cols {
-    grid-template-columns: 22px minmax(128px, 2.2fr) minmax(96px, 1.6fr) 8px 56px;
   }
 
   .timer-cols {
@@ -5091,66 +5013,10 @@ a.contributor-name:hover {
   font-weight: 500;
 }
 
-.effect-id-inline {
-  color: var(--text-disabled);
-  font-size: 0.75em;
-  font-family: monospace;
-}
-
-.effect-new-badge {
-  background: var(--color-success-bg);
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-  color: var(--color-success);
-  font-size: 0.75em;
-  font-weight: 500;
-}
-
-.effect-modified-badge {
-  background: var(--color-warning-bg);
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-  color: var(--color-warning);
-  font-size: 0.75em;
-  font-weight: 500;
-}
-
-.effect-duration {
-  color: var(--text-heading);
-  font-size: 0.85em;
-  padding-right: 0.5em;
-}
-
-.effect-status {
-  font-size: 0.85em;
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-}
-
-.effect-status.enabled {
-  color: var(--color-success);
-  background: rgba(100, 200, 100, 0.1);
-}
-
-.effect-status.disabled {
-  color: var(--text-muted);
-  background: rgba(100, 100, 100, 0.1);
-}
-
-/* Effect Edit Form */
-
-.effect-id-row {
-  background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
-  padding: 0.3em 0.5em;
-  border-radius: var(--radius-md);
-  margin-bottom: 0.3em;
-}
-
-.effect-file-info {
-  margin-top: 0.5em;
-  font-size: 0.75em;
-  color: var(--text-disabled);
-  font-family: monospace;
+.def-row .effect-content {
+  flex-shrink: 0;
+  margin-left: 0.5em;
+  line-height: 1.2;
 }
 
 /* Effect editor select styling */
@@ -5168,6 +5034,10 @@ a.contributor-name:hover {
 .effect-edit-form select option {
   background: var(--bg-input);
   color: var(--text-primary);
+}
+
+.effect-editor-panel .kit-gear option.text-muted {
+  color: var(--text-muted);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -6538,6 +6408,8 @@ a.contributor-name:hover {
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-sm);
   font-size: 0.75em;
+  line-height: 1.4;
+  text-align: left;
   color: var(--text-secondary);
 }
 

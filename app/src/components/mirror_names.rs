@@ -49,6 +49,15 @@ pub fn pair_id(id: i64) -> i64 {
         .map_or(id, |m| if m.is_imperial { base } else { m.mirror_id })
 }
 
+/// The ability or effect as that faction has it
+pub fn on_side(id: u64, is_republic: bool) -> u64 {
+    MIRROR_MAP
+        .read()
+        .get(&(id as i64))
+        .filter(|m| m.is_imperial == is_republic)
+        .map_or(id, |m| m.mirror_id as u64)
+}
+
 pub fn display_id(id: i64) -> i64 {
     swap_for(id).map_or(id, |m| m.mirror_id)
 }

@@ -62,6 +62,26 @@ trigger = {{ type = "any_of", conditions = [{{ type = "time_elapsed", secs = {el
     assert!(crate::effects::parse_effect_definitions(&effect("nan")).is_err());
 }
 
+#[test]
+fn hit_target_needs_a_trigger_that_lands_on_someone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("effects.toml");
+    for (trigger, expected) in [("damage_dealt", vec![]), ("killing_blow", vec!["never-true"])] {
+        let text = format!(
+            r#"[[effect]]
+id = "e"
+name = "E"
+trigger = {{ type = "effect_applied", effects = [1] }}
+modifiers = [{{ cancel = true, trigger = {{ type = "{trigger}" }}, conditions = [{{ type = "health", on = "hit_target", percent = 30.0 }}] }}]
+"#
+        );
+        std::fs::write(&path, text).unwrap();
+        let report = check_path(&path, None).unwrap();
+        let found: Vec<_> = codes(&report).into_iter().map(|(_, code)| code).collect();
+        assert_eq!(found, expected, "{trigger}");
+    }
+}
+
 #[cfg(feature = "schema")]
 #[test]
 fn schemas_know_the_other_names_of_a_field() {

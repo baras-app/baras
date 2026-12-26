@@ -1,0 +1,818 @@
+version = 3
+
+# What Sniper / Gunslinger has too is in agent_smuggler.toml, the DoTs in dots.toml, Kolto Probe in hots.toml
+
+# ─── Concealment / Scrapper ────────────────────────────────────────────────────
+
+[[effect]]
+id = "acid_blade"
+name = "Acid Blade"
+mirror_name = "Flechette Round"
+enabled = false
+trigger = { type = "effect_applied", effects = [1791387909488933, 2277183070404889], source = "local_player", target = "any" }
+track_outside_combat = false
+refresh_abilities = [
+  { ability = 814789655789568, on_first_damage = true },
+  { ability = 814789655790015, on_first_damage = true },
+  { ability = 981331307659264, on_first_damage = true },
+  { ability = 981331307659660, on_first_damage = true },
+]
+duration_secs = 6.0
+is_affected_by_alacrity = true
+color = [62, 173, 28, 255]
+icon_ability_id = 1791387909488933
+display_targets = ["dot_tracker"]
+disciplines = ["Concealment", "Scrapper"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "damage_dealt", abilities = [2176972893454336, 985076519141376] } },
+]
+
+[[effect]]
+id = "volatile_substance"
+name = "Volatile Substance"
+mirror_name = "Blood Boiler"
+enabled = false
+trigger = { type = "effect_applied", effects = [3403448049467392, 3406463116509184], source = "local_player", target = "any" }
+track_outside_combat = false
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [150, 90, 220, 255]
+display_targets = ["dot_tracker"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "revealing_weakness"
+name = "Revealing Weakness"
+mirror_name = "Hot and Ready"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3403448049467662, 3406463116509458], source = "local_player", target = "any" }
+track_outside_combat = false
+duration_secs = 18.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3403448049467662
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "acid_blade_buff"
+name = "Acid Blade"
+mirror_name = "Flechette Round"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1791387909488640, 2277183070404608], source = "local_player", target = "local_player" }
+refresh_abilities = [814789655789568, 814789655790015, 981331307659264, 981331307659660]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 1791387909488640
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "tactical_critical"
+name = "Tactical Critical"
+mirror_name = "Upper Critical"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4474866296160512, 4525005744374020], source = "local_player", target = "local_player" }
+comes_from = ["tactical_critical"]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4474866296160512
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Scrapper"]
+modifiers = [
+  { refill_duration = true, requires_crit = true, trigger = { type = "damage_dealt", damage_kind = "direct" } },
+]
+
+[[effect]]
+id = "defensive_stance"
+name = "Defensive Stance"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4474844821324039, 4525027219210502], source = "local_player", target = "local_player" }
+comes_from = ["defensive_stance"]
+is_refreshed_on_modify = true
+show_single_stack = true
+refresh_abilities = [2176972893454336, 985076519141376]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 4474844821324039
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "prepared_strike"
+name = "Volatile Strike"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4310012566437888], source = "local_player", target = "local_player" }
+comes_from = ["volatile_strike"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+icon_ability_id = 4310012566437888
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "volatile_substance_cd"
+name = "Volatile Substance Cooldown"
+mirror_name = "Blood Boiler Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3403448049467392, 3406463116509184], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Scrapper"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "backstab_cd"
+name = "Backstab Cooldown"
+mirror_name = "Back Blast Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814789655789568, 814789655790015, 981331307659264, 981331307659660], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = -7.9, conditions = [{ type = "effect_active", effects = [5007128708251648, 5009044263665664] }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "crippling_slice_cd"
+name = "Crippling Slice Cooldown"
+mirror_name = "Shank Shot Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3403443754500096, 3406471706443776], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Scrapper"]
+
+[[effect]]
+id = "crippling_throw_cd"
+name = "Crippling Throw Cooldown"
+mirror_name = "Crippling Shot Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4474853411258368, 4525048694046720], source = "local_player", target = "any" }
+comes_from = ["crippling_throw"]
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Scrapper"]
+
+# ─── Lethality / Ruffian ───────────────────────────────────────────────────────
+
+[[effect]]
+id = "fatality"
+name = "Fatality"
+mirror_name = "Unfair Advantage"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3202769997529088, 3406699339710464], source = "local_player", target = "local_player" }
+refresh_abilities = [814884145070080, 814884145070418, 3465149549641728]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
+id = "fatality_lockout"
+name = "Fatality Lockout"
+mirror_name = "Unfair Advantage Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814884145070080, 814884145070418, 3465149549641728], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3202769997529088
+display_targets = ["cooldowns"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
+id = "augmented_toxins"
+name = "Augmented Toxins"
+mirror_name = "Cut to the Quick"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3403731517309280, 3406802418925921], source = "local_player", target = "local_player" }
+refresh_abilities = [3403731517308928, 3406802418925568]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3403731517309280
+display_targets = ["effects_a"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
+id = "quickening"
+name = "Quickening"
+mirror_name = "Scurry"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3202812947202048, 3406695044743168], source = "local_player", target = "local_player" }
+refresh_abilities = [3202400630341632, 3203848034320384]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
+id = "corrosive_defense"
+name = "Corrosive Defense"
+mirror_name = "Shrap Defense"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4474939310604550, 4525121708491014], source = "local_player", target = "local_player" }
+comes_from = ["corrosive_defense"]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 4474939310604550
+display_targets = ["effects_a"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
+id = "toxic_blast_cd"
+name = "Toxic Blast Cooldown"
+mirror_name = "Sanguinary Shot Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3440831444811776, 3459828085161984], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lethality", "Ruffian"]
+modifiers = [
+  { cancel = true, trigger = { type = "target_died", effects = [3440831444811776, 3459828085161984] } },
+  { adjust_duration_secs = 9.0, conditions = [{ type = "gear", id = "catalyzed_toxins" }] },
+]
+
+[[effect]]
+id = "lethal_strike_cd"
+name = "Lethal Strike Cooldown"
+mirror_name = "Point Blank Shot Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3403731517308928, 3406802418925568], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lethality", "Ruffian"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+# ─── Medicine / Sawbones ───────────────────────────────────────────────────────
+
+[[effect]]
+id = "recuperative_nanotech"
+name = "Recuperative Nanotech"
+mirror_name = "Kolto Cloud"
+enabled = false
+trigger = { type = "effect_applied", effects = [815232037421056, 1147159994957824], source = "local_player", target = "any_player" }
+duration_secs = 9.0
+is_affected_by_alacrity = true
+color = [62, 173, 120, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "curative_jolt"
+name = "Curative Jolt"
+mirror_name = "Bootlegged Remedy"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4085828158488576, 4085003524767744], source = "local_player", target = "local_player" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "curative_jolt_lockout"
+name = "Curative Jolt Lockout"
+mirror_name = "Bootlegged Remedy Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4085828158488576, 4085003524767744], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4085828158488576
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "surgical_precision_lockout"
+name = "Surgical Precision Lockout"
+mirror_name = "Emergent Emergencies Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [815240627355648, 807518276157440], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 815240627355648
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "tactical_probe"
+name = "Tactical Probe"
+mirror_name = "Underworld Medpac"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [5008649126674432, 5010040696078336], source = "local_player", target = "local_player" }
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "recuperative_nanotech_cd"
+name = "Recuperative Nanotech Cooldown"
+mirror_name = "Kolto Cloud Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [815232037421056, 1147159994957824], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "kolto_waves_cd"
+name = "Kolto Waves Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3402082249867264, 3406411576901632], source = "local_player", target = "any" }
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "kolto_infusion_cd"
+name = "Kolto Infusion Cooldown"
+mirror_name = "Kolto Pack Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "healing_taken", abilities = [1014376786034688, 3470823201439744], source = "local_player", target = "any" }
+tracked_per = "source"
+duration_secs = 9.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "field_medic"
+name = "Field Medic's Critical Bonus"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "local_player" }
+comes_from = ["field_medic"]
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4505944679514372
+display_targets = ["effects_a"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "field_medic_lockout"
+name = "Field Medic Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "any" }
+comes_from = ["field_medic"]
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 30.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+icon_ability_id = 4505944679514372
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+# ─── All disciplines ───────────────────────────────────────────────────────────
+
+[[effect]]
+id = "tactical_advantage"
+name = "Tactical Advantage"
+mirror_name = "Upper Hand"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2278063538700288, 2275727076491264], source = "local_player", target = "local_player" }
+is_refreshed_on_modify = true
+show_single_stack = true
+refresh_abilities = [
+  814884145070080,
+  814884145070418,
+  3465149549641728,
+  3403456639401984,
+  3406458821541888,
+  4474853411258368,
+  4525048694046720,
+  3440831444811776,
+  3459828085161984,
+  3704525256916992,
+  3675615832047616,
+  5007128708251648,
+  2278046358831104,
+  2278046358831368,
+  2278046358831370,
+  5009044263665664,
+  2276199522893824,
+  2276199522894094,
+  { ability = 3401961990782976, trigger = "heal" },
+  { ability = 3406424461803520, trigger = "heal" },
+  { ability = 4474969375375360, trigger = "heal" },
+  { ability = 4525254852476928, trigger = "heal" },
+]
+duration_secs = 24.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "gear", id = "artistic_insights" }] },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592] }, conditions = [{ type = "gear", id = "trapper" }] },
+]
+
+[[effect]]
+id = "stim_boost_buff"
+name = "Experimental Stim"
+mirror_name = "Truculence"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [5007128708251648, 2278046358831104, 2278046358831368, 2278046358831370, 5009044263665664, 2276199522893824, 2276199522894094], source = "local_player", target = "local_player" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "stim_boost_cd"
+name = "Experimental Stim Cooldown"
+mirror_name = "Truculence Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [5007128708251648, 2278046358831104, 2278046358831368, 2278046358831370, 5009044263665664, 2276199522893824, 2276199522894094], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "discipline", disciplines = ["Lethality", "Ruffian"] }] },
+  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "tactical_stims" }] },
+  { adjust_duration_secs = -10.0, trigger = { type = "ability_cast", abilities = [2176972893454336, 985076519141376] }, conditions = [{ type = "talent", id = "roll_knife" }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "effect_applied", effects = [815232037421056, 1147159994957824], source = "local_player", target = "any_player" }, conditions = [{ type = "talent", id = "nanotech_stim" }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "tactical_overdrive_buff"
+name = "Tactical Overdrive"
+mirror_name = "Hot Streak"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4309969616764928, 4309969616765206, 4327347054444544], source = "local_player", target = "local_player" }
+comes_from = ["tactical_overdrive"]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "tactical_overdrive_cd"
+name = "Tactical Overdrive Cooldown"
+mirror_name = "Hot Streak Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544], source = "local_player", target = "any" }
+comes_from = ["tactical_overdrive"]
+duration_secs = 180.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "tactical_superiority_buff"
+name = "Tactical Superiority"
+mirror_name = "Stack the Deck"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3462357820899328, 3462615518937088], source = "local_player", target = "local_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "tactical_superiority_cd"
+name = "Tactical Superiority Cooldown"
+mirror_name = "Stack the Deck Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3462357820899328, 3462615518937088], source = "local_player", target = "any" }
+duration_secs = 300.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "critical_tactics"
+name = "Critical Tactics"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505871665070340], source = "local_player", target = "local_player" }
+comes_from = ["tactician"]
+refresh_abilities = [
+  814884145070080,
+  814884145070418,
+  3465149549641728,
+  3403456639401984,
+  3406458821541888,
+  4474853411258368,
+  4525048694046720,
+  3440831444811776,
+  3459828085161984,
+  3704525256916992,
+  3675615832047616,
+  5007128708251648,
+  2278046358831104,
+  2278046358831368,
+  2278046358831370,
+  5009044263665664,
+  2276199522893824,
+  2276199522894094,
+  { ability = 3401961990782976, trigger = "heal" },
+  { ability = 3406424461803520, trigger = "heal" },
+  { ability = 4474969375375360, trigger = "heal" },
+  { ability = 4525254852476928, trigger = "heal" },
+]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4505871665070340
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [2278063538700288, 2275727076491264] }, { type = "stacks_changed", effects = [2278063538700288, 2275727076491264], direction = "increased" }] } },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "gear", id = "artistic_insights" }] },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592] }, conditions = [{ type = "gear", id = "trapper" }] },
+]
+
+[[effect]]
+id = "tacticians_focus_lockout"
+name = "Tactician's Focus Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505906024808708], source = "local_player", target = "local_player" }
+comes_from = ["tacticians_focus"]
+duration_secs = 30.0
+persist_past_death = true
+ignore_refreshes = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+icon_ability_id = 4505906024808708
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Ruffian", "Scrapper"]
+
+[[effect]]
+id = "cloaking_screen_buff"
+name = "Cloaking Screen"
+mirror_name = "Disappearing Act"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2278037768896512, 2278037768896826, 2276212407795712, 2276212407796013], source = "local_player", target = "local_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "blow_for_blow"
+name = "Blow for Blow"
+mirror_name = "Back At Ya"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [814811130626362, 1010159128150312], source = "local_player", target = "local_player" }
+comes_from = ["blow_for_blow"]
+duration_secs = 3.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 814811130626362
+display_targets = ["effects_a"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = 1.0, conditions = [{ type = "discipline", disciplines = ["Lethality", "Ruffian"] }] },
+  { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "sly_countermeasures" }] },
+  { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "clever_countermeasures" }] },
+]
+
+[[effect]]
+id = "cloaking_screen_cd"
+name = "Cloaking Screen Cooldown"
+mirror_name = "Disappearing Act Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2278037768896512, 2278037768896826, 2276212407795712, 2276212407796013], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "advanced_cloaking" }] },
+]
+
+[[effect]]
+id = "toxic_haze_cd"
+name = "Toxic Haze Cooldown"
+mirror_name = "Bushwhack Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "toxin_scan_cd"
+name = "Toxin Scan Cooldown"
+mirror_name = "Triage Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [992541172301824, 992541172302291, 981455861710848], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { adjust_duration_secs = -2.0, conditions = [{ type = "discipline", disciplines = ["Medicine", "Sawbones"] }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "talent", id = "tactical_overdrive" }] },
+]
+
+[[effect]]
+id = "exfiltrate_cd"
+name = "Exfiltrate Cooldown"
+mirror_name = "Scamper Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3202400630341632, 3203848034320384], source = "local_player", target = "any" }
+max_charges = 2
+duration_secs = 7.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "holotraverse_cd"
+name = "Holotraverse Cooldown"
+mirror_name = "Trick Move Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3704525256916992, 3675615832047616], source = "local_player", target = "any" }
+comes_from = ["holotraverse"]
+duration_secs = 35.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { add_charges = 1, conditions = [{ type = "gear", id = "augmented_holocomm" }] },
+]
+
+[[effect]]
+id = "debilitate_cd"
+name = "Debilitate Cooldown"
+mirror_name = "Dirty Kick Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814802540691456, 807178973741056], source = "local_player", target = "any" }
+comes_from = ["debilitate"]
+duration_secs = 30.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+
+[[effect]]
+id = "infiltrate_cd"
+name = "Infiltrate Cooldown"
+mirror_name = "Smuggle Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2144558775271424, 2145168660627456], source = "local_player", target = "any" }
+comes_from = ["infiltrate"]
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]

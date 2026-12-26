@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::multi_select::{Entry, MultiSelect};
+use super::multi_select::{Entry, MultiSelect, discipline_entries};
 
 pub(crate) const ALL_DISCIPLINES: &[(&str, &[&str])] = &[
     (
@@ -72,16 +72,9 @@ pub(crate) const ALL_DISCIPLINES: &[(&str, &[&str])] = &[
     ),
 ];
 
-pub(crate) fn class_of(discipline: &str) -> Option<&'static str> {
-    ALL_DISCIPLINES
-        .iter()
-        .find(|(_, names)| names.contains(&discipline))
-        .map(|(class, _)| *class)
-}
-
 pub(crate) const ALL_ROLES: &[&str] = &["Tank", "Healer", "DPS"];
 
-/// A class heading picks all of its disciplines
+/// A mirror pair is one line. A class heading picks all of its disciplines
 #[component]
 pub fn DisciplineSelector(
     selected: Vec<String>,
@@ -94,8 +87,8 @@ pub fn DisciplineSelector(
         .into_iter()
         .chain(ALL_DISCIPLINES.iter().copied())
         .flat_map(|(group, names)| {
-            std::iter::once((group.to_string(), Vec::new()))
-                .chain(names.iter().map(|n| (n.to_string(), vec![n.to_string()])))
+            let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+            std::iter::once((group.to_string(), Vec::new())).chain(discipline_entries(&names))
         })
         .collect();
 

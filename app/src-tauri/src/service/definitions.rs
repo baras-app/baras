@@ -1,12 +1,14 @@
-use super::{CombatService, OverlayUpdate, ServiceHandle};
+use super::{CombatService, OverlayUpdate, ServiceHandle, load_user_effects};
 use baras_engine::dsl::LoadedBoss;
-use baras_engine::effects::{DefinitionSet, UserEffects};
+use baras_engine::effects::DefinitionSet;
+use baras_engine::talents::{TalentPicks, picked_talents, read_trees};
 use baras_engine::timers::TimerPreferences;
-use baras_engine::{Effects, Encounters, TimerScope};
+use baras_engine::{Effects, Encounters, Talents, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
+use baras_types::TalentTree;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
 use tauri::{AppHandle, Manager};
 use tracing::{debug, error, info, warn};
 
@@ -16,6 +18,16 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
         set.add_from_dir(&dir);
     }
     set
+}
+
+/// Read once
+pub(crate) fn talent_trees(app_handle: &AppHandle) -> &'static [TalentTree] {
+    static TREES: OnceLock<Vec<TalentTree>> = OnceLock::new();
+    TREES.get_or_init(|| {
+        crate::paths::bundled_talents_dir(app_handle)
+            .map(|dir| read_trees(&dir))
+            .unwrap_or_default()
+    })
 }
 
 /// In the config dir after the timer preference migration changed something, until the notice shows
@@ -154,12 +166,21 @@ impl CombatService {
         }
     }
 
+    pub(super) fn load_talents(app_handle: &AppHandle) -> Talents {
+        let picks = baras_core::paths::talent_picks_file().map_or_else(TalentPicks::default, |path| {
+            TalentPicks::load(&path)
+                .inspect_err(|e| error!(error = %e, "Failed to load the picked talents"))
+                .unwrap_or_default()
+        });
+        picked_talents(talent_trees(app_handle), &picks)
+    }
+
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
         let bundled = load_bundled_effects(app_handle);
         let Some(path) = baras_core::paths::user_effects_file() else {
             return bundled;
         };
-        match UserEffects::load(&path, &bundled) {
+        match load_user_effects(&path, &bundled) {
             Ok(user) => user.apply(&bundled),
             Err(e) => {
                 error!(error = %e, "Failed to load user effects");

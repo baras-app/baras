@@ -1,45 +1,16 @@
+use baras_types::EffectList;
 use dioxus::prelude::*;
-use manganis::Asset;
 
-use super::discipline_selector::ALL_DISCIPLINES;
 use super::effect_editor::effect_origin;
-use super::effect_form::EffectEditForm;
+use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::{effect_icon_id, trigger_filters};
+use super::toggle_switch::ToggleSwitch;
 use crate::components::ability_icon::ColorIcon;
-use crate::components::class_icons::get_class_icon;
 use crate::components::def_list::{Column, NoteMark};
-use crate::components::editor_common::OriginBadge;
+use crate::components::editor_common::{Origin, OriginBadge};
+use crate::components::mirror_names::on_side;
 use crate::types::{DisplayTarget, EffectListItem, EntityFilter};
-
-const MAX_ICONS: usize = 4;
-
-fn icon_of(name: &str) -> Option<Asset> {
-    get_class_icon(&format!("{}.png", name.to_lowercase().replace(' ', "-"))).copied()
-}
-
-/// (icon names, text, how many more): "All" when none, a class when all its specs are listed, a lone discipline by name, else icons with names in the tooltip
-fn discipline_cell(disciplines: &[String]) -> (Vec<&str>, Option<String>, usize) {
-    if disciplines.is_empty() {
-        return (vec![], Some("All".to_string()), 0);
-    }
-    let has =
-        |names: &[&str]| names.len() == disciplines.len() && names.iter().all(|n| disciplines.iter().any(|d| d == n));
-    for (class, names) in ALL_DISCIPLINES {
-        // Each class lists its Imperial specs, then the Republic mirrors
-        let (imp, rep) = names.split_at(names.len() / 2);
-        let (imp_class, rep_class) = class.split_once(" / ").unwrap_or((class, class));
-        if has(names) {
-            return (vec![imp_class, rep_class], Some(class.to_string()), 0);
-        } else if has(imp) {
-            return (vec![imp_class], Some(imp_class.to_string()), 0);
-        } else if has(rep) {
-            return (vec![rep_class], Some(rep_class.to_string()), 0);
-        }
-    }
-    let icons: Vec<&str> = disciplines.iter().take(MAX_ICONS).map(String::as_str).collect();
-    let label = (disciplines.len() == 1).then(|| disciplines[0].clone());
-    (icons, label, disciplines.len().saturating_sub(MAX_ICONS))
-}
+use crate::utils::color_to_hex;
 
 fn party(filter: &EntityFilter) -> &'static str {
     match filter {
@@ -59,168 +30,137 @@ fn party(filter: &EntityFilter) -> &'static str {
     }
 }
 
-pub(crate) const COLUMNS: [Column; 7] = [
-    Column::BLANK,
-    Column::new("Name", "", "Sort by name"),
-    Column::new(
-        "Discipline",
-        "col-discipline col-drop-2",
-        "Your disciplines the effect is live on",
-    ),
-    Column::new(
-        "Source → Target",
-        "col-dim col-drop-1",
-        "Who must cast or apply it, and who it lands on",
-    ),
-    Column::new("Overlays", "", "Overlays the effect is shown on"),
-    Column::BLANK,
-    Column::BLANK,
-];
+const NAME: Column = Column::new("Effect", "", "Sort by name");
+const TYPE: Column = Column::new("Type", "col-drop-2", "What kind of effect it is");
+const LENGTH: Column = Column::new("Length", "", "How long the bar runs, before alacrity");
+const BUILD: Column = Column::new("Build Choices", "", "Picked talents and gear that change the effect");
+const ON: Column = Column::new("On", "col-drop-1", "Who the effect lands on");
+const CAST_BY: Column = Column::new("Cast By", "col-drop-1", "Who casts or applies it");
+const SHOWN_ON: Column = Column::new("Shown On", "", "Overlays the effect is shown on");
 
-pub(crate) fn sort_text(col: usize, e: &EffectListItem) -> String {
-    match col {
-        2 => e.disciplines.join(","),
-        3 => {
-            let (source, target) = trigger_filters(&e.trigger);
-            format!("{} {}", party(&source), party(&target))
-        }
-        4 => e
-            .display_targets
-            .iter()
-            .map(|t| t.label())
-            .collect::<Vec<_>>()
-            .join(","),
-        _ => e.name.clone(),
+/// Grid class and columns
+pub(crate) fn columns(tab: EffectList) -> (&'static str, &'static [Column]) {
+    match tab {
+        EffectList::Kit => (
+            "kit-cols",
+            &[Column::BLANK, NAME, TYPE, LENGTH, BUILD, SHOWN_ON, Column::BLANK],
+        ),
+        EffectList::Group => (
+            "kit-group-cols",
+            &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON, Column::BLANK],
+        ),
+        EffectList::General | EffectList::Custom => (
+            "kit-custom-cols",
+            &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON, Column::BLANK],
+        ),
     }
 }
 
-#[component]
-pub(crate) fn EffectRow(
-    effect: EffectListItem,
-    expanded: bool,
-    #[props(default = false)] is_draft: bool,
-    on_toggle: EventHandler<()>,
-    on_save: EventHandler<EffectListItem>,
-    on_delete: EventHandler<()>,
-    on_duplicate: EventHandler<()>,
-    #[props(default)] on_export: EventHandler<bool>,
-) -> Element {
-    let mut is_dirty = use_signal(|| false);
-    let color = effect.color.unwrap_or([128, 128, 128, 255]);
-    let color_hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
-    let (source, target) = trigger_filters(&effect.trigger);
-    let (icons, label, more) = discipline_cell(&effect.disciplines);
-    let overlays: Vec<&'static str> = effect
-        .display_targets
-        .iter()
+pub(crate) fn sort_text(column: Column, e: &EffectListItem, kit: &KitBuild) -> String {
+    let (source, target) = trigger_filters(&e.trigger);
+    match column {
+        TYPE => (e.kind as u8).to_string(),
+        LENGTH => format!("{:09.1}", kit.length_secs(e).unwrap_or(0.0)),
+        BUILD => kit.because(e),
+        ON => party(&target).to_string(),
+        CAST_BY => party(&source).to_string(),
+        SHOWN_ON => shown_on(e),
+        _ => e.name_for(kit.is_republic).to_string(),
+    }
+}
+
+fn shown_on(e: &EffectListItem) -> String {
+    if e.is_alert {
+        return "Alert".to_string();
+    }
+    let overlays: Vec<&str> = (e.display_targets.iter())
         .filter(|t| **t != DisplayTarget::None)
         .map(|t| t.label())
         .collect();
+    if overlays.is_empty() {
+        "None".to_string()
+    } else {
+        overlays.join(", ")
+    }
+}
 
-    let effect_for_enable = effect.clone();
-    let effect_for_audio = effect.clone();
+/// A draft has nothing saved to switch on
+#[component]
+pub(crate) fn EffectRow(
+    effect: EffectListItem,
+    tab: EffectList,
+    kit: KitBuild,
+    is_open: bool,
+    #[props(default = false)] is_draft: bool,
+    on_open: EventHandler<()>,
+    #[props(default)] on_switch: EventHandler<bool>,
+) -> Element {
+    let color = effect.color.unwrap_or([128, 128, 128, 255]);
+    let (source, target) = trigger_filters(&effect.trigger);
+    let is_locked = tab == EffectList::Kit && kit.is_locked(&effect);
+    let is_blocked = is_locked && kit.is_blocked(&effect);
+    let because = kit.because(&effect);
+    let length = kit.length_secs(&effect).filter(|s| *s > 0.0).map(secs_text);
+    let overlays = shown_on(&effect);
+    let origin = effect_origin(is_draft, effect.is_bundled, effect.is_user_override);
+    let (cols, _) = columns(tab);
+    let name = effect.name_for(kit.is_republic);
+    let icon = effect_icon_id(effect.icon_ability_id, &effect.trigger).filter(|_| effect.show_icon);
 
     rsx! {
         div {
             id: "effect-{effect.id}",
             class: "list-item",
-            class: if expanded { "expanded" },
-            class: if !effect.enabled { "item-disabled" },
+            class: if is_open { "expanded" },
+            class: if is_locked { "kit-locked" },
             div {
-                class: "list-item-header def-row effect-cols",
-                onclick: move |_| on_toggle.call(()),
+                class: "list-item-header def-row {cols}",
+                onclick: move |_| on_open.call(()),
 
-                ColorIcon {
-                    icon_id: effect.show_icon.then(|| effect_icon_id(effect.icon_ability_id, &effect.trigger)).flatten(),
-                    color: color_hex.clone(),
+                if is_draft {
+                    span {}
+                } else {
+                    ToggleSwitch {
+                        label: String::new(),
+                        class: "kit-switch",
+                        title: if is_blocked { because.clone() } else if effect.enabled { "Turn off".to_string() } else { "Turn on".to_string() },
+                        checked: effect.enabled,
+                        disabled: is_blocked,
+                        stop_propagation: true,
+                        on_change: move |on| on_switch.call(on),
+                    }
                 }
-
                 span { class: "col-name", title: if is_draft { "" } else { "{effect.id}" },
-                    span { class: "effect-name def-name truncate", "{effect.name}" }
+                    ColorIcon {
+                        icon_id: icon.map(|id| on_side(id, kit.is_republic)),
+                        color: color_to_hex(&color),
+                    }
+                    span { class: "effect-name def-name truncate", "{name}" }
+                    if !effect.content.is_all() {
+                        span { class: "tag effect-content", title: "Only works in {effect.content.label()}", "{effect.content.label()}" }
+                    }
                     NoteMark { note: effect.note.clone() }
-                    if expanded && is_dirty() {
-                        span { class: "unsaved-indicator", title: "Unsaved changes" }
-                    }
                 }
-
-                span {
-                    class: "col-discipline col-drop-2",
-                    class: if effect.disciplines.is_empty() { "text-muted" },
-                    title: if effect.disciplines.is_empty() { "Live on every discipline".to_string() } else { effect.disciplines.join(", ") },
-                    for name in icons {
-                        if let Some(src) = icon_of(name) {
-                            img { class: "discipline-icon", src, alt: "{name}" }
-                        }
-                    }
-                    if let Some(label) = label {
-                        span { class: "truncate", "{label}" }
-                    }
-                    if more > 0 {
-                        span { class: "text-muted", "+{more}" }
-                    }
-                }
-
-                span { class: "col-dim col-drop-1 truncate", title: "Source: {source.label()} · Target: {target.label()}",
-                    "{party(&source)} → {party(&target)}"
-                }
-
-                span { class: "col-tags",
-                    if effect.is_alert {
-                        span { class: "tag tag-alert", "Alert" }
-                    } else if overlays.is_empty() {
-                        span { class: "text-muted", title: "Not shown on any overlay", "—" }
+                span { class: "col-dim col-drop-2", "{effect.kind.label()}" }
+                span { class: "kit-length",
+                    if let Some(length) = length {
+                        "{length}"
                     } else {
-                        for o in overlays {
-                            span { class: "tag", "{o}" }
-                        }
+                        span { class: "text-muted", title: "Until the game removes it", "—" }
                     }
                 }
-
-                OriginBadge { origin: effect_origin(is_draft, effect.is_bundled, effect.is_user_override), kind: "effect" }
-
-                // Toggles save straight away, without opening the effect; a draft
-                // has nothing saved to toggle (the cell stays for the grid)
-                div { class: "def-row-toggles",
-                    if !is_draft {
-                        span {
-                            class: "row-toggle",
-                            class: if !effect.audio.enabled { "row-toggle-quiet" },
-                            title: if effect.audio.enabled { "Disable audio" } else { "Enable audio" },
-                            onclick: move |e| {
-                                e.stop_propagation();
-                                let mut updated = effect_for_audio.clone();
-                                updated.audio.enabled = !updated.audio.enabled;
-                                on_save.call(updated);
-                            },
-                            i { class: if effect.audio.enabled { "fa-solid fa-volume-high text-primary" } else { "fa-solid fa-volume-xmark text-muted" } }
-                        }
-                        span {
-                            class: "row-toggle",
-                            title: if effect.enabled { "Disable effect" } else { "Enable effect" },
-                            onclick: move |e| {
-                                e.stop_propagation();
-                                let mut updated = effect_for_enable.clone();
-                                updated.enabled = !updated.enabled;
-                                on_save.call(updated);
-                            },
-                            i { class: if effect.enabled { "fa-solid fa-power-off text-success" } else { "fa-solid fa-power-off text-muted" } }
-                        }
-                    }
+                if tab == EffectList::Kit {
+                    span { class: "kit-because truncate", title: "{because}", "{because}" }
                 }
-            }
-
-            if expanded {
-                EffectEditForm {
-                    effect: effect.clone(),
-                    is_draft,
-                    is_bundled: effect.is_bundled,
-                    is_user_override: effect.is_user_override,
-                    on_save,
-                    on_delete,
-                    on_duplicate,
-                    on_export,
-                    on_dirty: move |dirty: bool| is_dirty.set(dirty),
-                    on_close: on_toggle,
+                if tab == EffectList::Group {
+                    span { class: "col-dim col-drop-1 truncate", title: "{target.label()}", "{party(&target)}" }
+                    span { class: "col-dim col-drop-1 truncate", title: "{source.label()}", "{party(&source)}" }
+                }
+                span { class: "col-dim truncate", title: "{overlays}", "{overlays}" }
+                if matches!(origin, Origin::Modified | Origin::New) {
+                    OriginBadge { origin, kind: "effect" }
+                } else {
+                    span {}
                 }
             }
         }

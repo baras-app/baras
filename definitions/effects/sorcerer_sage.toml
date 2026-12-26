@@ -1,0 +1,750 @@
+version = 3
+
+# ─── Lightning / Telekinetics ────────────────────────────────────────────────
+
+[[effect]]
+id = "crushing_darkness"
+name = "Crushing Darkness"
+mirror_name = "Mind Crush"
+enabled = false
+trigger = { type = "effect_applied", effects = [863460225188131, 812796790964495], source = "local_player", target = "any" }
+track_outside_combat = false
+refresh_abilities = [
+  { ability = 863460225187840, on_first_damage = true },
+  { ability = 812796790964224, on_first_damage = true },
+]
+duration_secs = 6.0
+is_affected_by_alacrity = true
+color = [150, 90, 220, 255]
+icon_ability_id = 863460225187840
+display_targets = ["dot_tracker"]
+disciplines = ["Corruption", "Lightning", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "lightning_storm"
+name = "Lightning Storm"
+mirror_name = "Tidal Force"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808523298504704, 878638639611904], source = "local_player", target = "any" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "lightning_storm_lockout"
+name = "Lightning Storm Lockout"
+mirror_name = "Tidal Force Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808523298504704, 878638639611904], source = "local_player", target = "any" }
+conditions = [{ type = "not", condition = { type = "ability_used", abilities = [4251807169642496, 4251807169642999, 4274488891932672], within_secs = 0.5 } }]
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 808523298504704
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "convection"
+name = "Convection"
+mirror_name = "Clamoring Force"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808497528700928, 960870083461120], source = "local_player", target = "any" }
+refresh_abilities = [808257010532352, 812762431225856]
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "subversion"
+name = "Subversion"
+mirror_name = "Concentration"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808549068308480, 812865510440960], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "volt_flux"
+name = "Volt Flux"
+mirror_name = "Telekinetic Deluge"
+enabled = false
+trigger = { type = "effect_applied", effects = [4254259595968768, 4254259595968774], source = "local_player", target = "any" }
+comes_from = ["elemental_convection"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+display_targets = ["effects_a"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "thundering_blast_cd"
+name = "Thundering Blast Cooldown"
+mirror_name = "Turbulence Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [961338234896384, 961338234896707, 885781170225152, 885781170225454], source = "local_player", target = "any" }
+duration_secs = 10.5
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [961338234896384, 961338234896707, 885781170225152, 885781170225454] } },
+]
+
+[[effect]]
+id = "lightning_flash_cd"
+name = "Lightning Flash Cooldown"
+mirror_name = "Telekinetic Gust Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3401218961440768, 3347321416843264], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "lightning_torrent_cd"
+name = "Lightning Torrent Cooldown"
+mirror_name = "Kinetic Channel Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4967060958347264, 4989287414104064], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
+id = "crushing_darkness_cd"
+name = "Crushing Darkness Cooldown"
+mirror_name = "Mind Crush Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [863460225187840, 812796790964224], source = "local_player", target = "any" }
+duration_secs = 17.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [863460225187840, 812796790964224] } },
+]
+
+# ─── Madness / Balance ───────────────────────────────────────────────────────
+
+[[effect]]
+id = "demolish"
+name = "Demolish"
+mirror_name = "Vanquish"
+enabled = false
+trigger = { type = "effect_applied", effects = [3400617666019619, 3347334301745428], source = "local_player", target = "any" }
+track_outside_combat = false
+refresh_abilities = [
+  { ability = 3400617666019328, on_first_damage = true },
+  { ability = 3347334301745152, on_first_damage = true },
+]
+duration_secs = 9.0
+is_affected_by_alacrity = true
+color = [150, 90, 220, 255]
+icon_ability_id = 3400617666019328
+display_targets = ["dot_tracker"]
+disciplines = ["Balance", "Madness"]
+
+[[effect]]
+id = "wrath"
+name = "Wrath"
+mirror_name = "Presence of Mind"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1195199204163584, 1197192068988928], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Madness"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "damage_dealt", abilities = [808252715565056, 812856920506368, 4968104635400192, 4989515047370752] } },
+]
+
+[[effect]]
+id = "wrath_rush"
+name = "Wrath Rush"
+mirror_name = "Mind Blitz"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1195199204163890, 1197192068989219], source = "local_player", target = "any" }
+comes_from = ["the_rushdown"]
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 1195199204163890
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Madness"]
+
+[[effect]]
+id = "death_brand_cd"
+name = "Death Brand Cooldown"
+mirror_name = "Shifted Balance Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4484066116108288, 4526466033254400], source = "local_player", target = "any" }
+comes_from = ["death_brand"]
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Madness"]
+
+[[effect]]
+id = "demolish_cd"
+name = "Demolish Cooldown"
+mirror_name = "Vanquish Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3400617666019328, 3347334301745152], source = "local_player", target = "any" }
+duration_secs = 17.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Madness"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [3400617666019328, 3347334301745152] } },
+]
+
+[[effect]]
+id = "force_leech_cd"
+name = "Force Leech Cooldown"
+mirror_name = "Force Serenity Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3400587601248256, 3347338596712448], source = "local_player", target = "any" }
+duration_secs = 13.5
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Madness"]
+modifiers = [
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_active", effects = [4254268185903372, 4254268185903386] }] },
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [3400587601248256, 3347338596712448] } },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386] }, conditions = [{ type = "gear", id = "mystics_ruthless_blade" }] },
+]
+
+[[effect]]
+id = "mystics_ruthlessness"
+name = "Mystic's Ruthlessness"
+mirror_name = "Mystic's Serenity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386], source = "local_player", target = "any" }
+comes_from = ["mystics_ruthless_blade"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4254268185903372
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Madness"]
+
+# ─── Corruption / Seer ───────────────────────────────────────────────────────
+
+[[effect]]
+id = "revivification"
+name = "Revivification"
+mirror_name = "Salvation"
+enabled = false
+trigger = { type = "effect_applied", effects = [808703687131136, 812990064492544], source = "local_player", target = "any_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = true
+color = [62, 173, 120, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "fueled_corruption"
+name = "Fueled Corruption"
+mirror_name = "Sustained Aura"
+enabled = false
+trigger = { type = "effect_applied", effects = [3411032961712391, 812951409787143], source = "local_player", target = "any_player" }
+comes_from = ["fueled_corruption"]
+duration_secs = 12.0
+is_affected_by_alacrity = true
+color = [126, 14, 196, 255]
+icon_ability_id = 3411032961712391
+display_targets = ["raid_frames"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "force_bending"
+name = "Force Bending"
+mirror_name = "Conveyance"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808669327392768, 880421051039744], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "dark_concentration"
+name = "Dark Concentration"
+mirror_name = "Altruism"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3415280684367872, 3347299942006784], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "dark_concentration_lockout"
+name = "Dark Concentration Lockout"
+mirror_name = "Altruism Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3415280684367872, 3347299942006784], source = "local_player", target = "any" }
+conditions = [{ type = "not", condition = { type = "ability_used", abilities = [812710891618304], within_secs = 0.3 } }]
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3415280684367872
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "force_surge"
+name = "Force Surge"
+mirror_name = "Resplendence"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808677917327360, 812985769525248], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Corruption", "Seer"]
+modifiers = [
+  { refill_duration = true, requires_crit = true, trigger = { type = "healing_dealt", abilities = [1104395005591552, 812964294688768] } },
+]
+
+[[effect]]
+id = "haste"
+name = "Haste"
+mirror_name = "Hastening Call"
+enabled = false
+trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
+comes_from = ["haste"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4483993101664517
+display_targets = ["effects_a"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "haste_lockout"
+name = "Haste Lockout"
+mirror_name = "Hastening Call Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
+comes_from = ["haste"]
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4483993101664517
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "innervate_cd"
+name = "Innervate Cooldown"
+mirror_name = "Healing Trance Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1104395005591552, 812964294688768], source = "local_player", target = "any" }
+duration_secs = 9.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "revivification_cd"
+name = "Revivification Cooldown"
+mirror_name = "Salvation Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808703687131136, 812990064492544], source = "local_player", target = "any" }
+duration_secs = 14.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [808703687131136, 812990064492544] } },
+]
+
+[[effect]]
+id = "roaming_mend_cd"
+name = "Roaming Mend Cooldown"
+mirror_name = "Wandering Mend Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3401283385950208, 3347287057104896], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+
+# ─── All disciplines ─────────────────────────────────────────────────────────
+
+[[effect]]
+id = "polarity_shift_buff"
+name = "Polarity Shift"
+mirror_name = "Mental Alacrity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [961325349994496, 3217995656593408], source = "local_player", target = "any" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = 5.0, conditions = [{ type = "discipline", disciplines = ["Lightning", "Telekinetics"] }] },
+  { adjust_duration_secs = 5.0, conditions = [{ type = "gear", id = "unmatched_haste" }] },
+]
+
+[[effect]]
+id = "polarity_shift_cd"
+name = "Polarity Shift Cooldown"
+mirror_name = "Mental Alacrity Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [961325349994496, 3217995656593408], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "discipline", disciplines = ["Lightning", "Telekinetics"] }] },
+  { adjust_duration_secs = -1.0, trigger = { type = "damage_dealt", abilities = [808519003537694, 808519003537695, 808519003537702, 808519003537721, 3210531003433240, 863460225188129, 999348695466266, 999348695466278, 999348695466286, 999348695466299, 3218339253977362, 812796790964581] }, conditions = [{ type = "discipline", disciplines = ["Lightning", "Telekinetics"] }] },
+  { adjust_duration_secs = -5.0, trigger = { type = "ability_cast", abilities = [808257010532352, 812762431225856] }, conditions = [{ type = "gear", id = "unmatched_haste" }] },
+]
+
+[[effect]]
+id = "unlimited_power_buff"
+name = "Unlimited Power"
+mirror_name = "Force Empowerment"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3415495432732672, 3429041759584256], source = "local_player", target = "any" }
+comes_from = ["unlimited_power"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "unlimited_power_cd"
+name = "Unlimited Power Cooldown"
+mirror_name = "Force Empowerment Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3415495432732672, 3429041759584256], source = "local_player", target = "any" }
+comes_from = ["unlimited_power"]
+duration_secs = 300.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "deionized"
+name = "Deionized"
+mirror_name = "Force-imbalanced"
+enabled = false
+trigger = { type = "effect_applied", effects = [3411286364782870, 812736661422343], source = "local_player", target = "any_player" }
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [130, 150, 190, 255]
+icon_ability_id = 3411286364782870
+display_targets = ["raid_frames"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -5.0, conditions = [{ type = "discipline", disciplines = ["Corruption", "Seer"] }] },
+]
+
+[[effect]]
+id = "force_barrier_buff"
+name = "Force Barrier"
+enabled = false
+trigger = { type = "effect_applied", effects = [3120899330932736, 3120895035965440], source = "local_player", target = "any" }
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "enduring_bastion"
+name = "Enduring Bastion"
+enabled = false
+trigger = { type = "effect_applied", effects = [3120899330933026, 3120899330933056, 3120899330933058, 3120899330933060, 3120895035965733, 3120895035965737, 3120895035965741, 3120895035965745], source = "local_player", target = "any" }
+duration_secs = 5.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 3120899330932736
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "force_barrier_cd"
+name = "Force Barrier Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3120899330932736, 3120895035965440], source = "local_player", target = "any" }
+duration_secs = 180.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "surging_speed" }] },
+  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken", damage_kind = "direct" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
+]
+
+[[effect]]
+id = "unnatural_vigor"
+name = "Unnatural Vigor"
+mirror_name = "Valorous Spirit"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4075558891683840, 4075588956454912], source = "local_player", target = "any" }
+comes_from = ["unnatural_vigor"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "unnatural_preservation_cd"
+name = "Unnatural Preservation Cooldown"
+mirror_name = "Force Mend Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3031100154707968, 3030524629090304], source = "local_player", target = "any" }
+duration_secs = 40.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -5.0, conditions = [{ type = "talent", id = "unnatural_vigor" }] },
+  { adjust_duration_secs = -3.0, trigger = { type = "ability_cast", abilities = [808484643799040, 947130483081216] }, conditions = [{ type = "talent", id = "forbidden_knowledge" }] },
+]
+
+[[effect]]
+id = "cloud_mind_buff"
+name = "Cloud Mind"
+enabled = false
+trigger = { type = "effect_applied", effects = [3413360833986560, 3414103863328768], source = "local_player", target = "any" }
+comes_from = ["cloud_mind"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 808209765892096
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "cloud_mind_cd"
+name = "Cloud Mind Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808209765892096, 3429037464616960], source = "local_player", target = "any" }
+comes_from = ["cloud_mind"]
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "phase_walk"
+name = "Phase Walk"
+enabled = false
+trigger = { type = "effect_applied", effects = [3200459305123840, 3200416355450880], source = "local_player", target = "any" }
+comes_from = ["phase_walk"]
+duration_secs = 600.0
+is_affected_by_alacrity = false
+color = [130, 150, 190, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "phase_walk_cd"
+name = "Phase Walk Cooldown"
+display_text = "Phase Walk"
+enabled = false
+trigger = { type = "effect_removed", effects = [3200459305123840, 3200416355450880], source = "local_player", target = "any" }
+comes_from = ["phase_walk"]
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+icon_ability_id = 3200459305123840
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "volt_rush_cd"
+name = "Volt Rush Cooldown"
+mirror_name = "Telekinetic Blitz Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4251807169642496, 4274488891932672], source = "local_player", target = "any" }
+comes_from = ["volt_rush"]
+max_charges = 3
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "extrication_cd"
+name = "Extrication Cooldown"
+mirror_name = "Rescue Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [881868455018496, 812818265800704], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_taken", damage_kind = "direct" }, conditions = [{ type = "talent", id = "death_s_embrace" }] },
+]
+
+[[effect]]
+id = "liberate"
+name = "Liberate"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4254233826164994, 4254233826165000], source = "local_player", target = "any" }
+comes_from = ["a_healing_hand"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 881868455018496
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
+id = "expunge_cd"
+name = "Expunge Cooldown"
+mirror_name = "Restoration Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3412806783205376, 952181364621312], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -3.0, trigger = { type = "ability_cast", abilities = [3613119762923520, 3613175597498368] }, conditions = [{ type = "gear", id = "cleanse_the_agony" }] },
+]
+
+# ─── Legendary implants ──────────────────────────────────────────────────────
+
+[[effect]]
+id = "empowered_restorer"
+name = "Empowered Restorer"
+enabled = false
+trigger = { type = "effect_applied", effects = [4511717115559936], source = "local_player", target = "any_player" }
+comes_from = ["empowered_restorer"]
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4511717115559936
+display_targets = ["raid_frames"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]

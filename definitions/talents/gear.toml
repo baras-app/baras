@@ -1,0 +1,994 @@
+version = 1
+
+[[gear]]
+id = "a_breath_of_fresh_air"
+name = "A Breath of Fresh Air"
+slot = "tactical"
+icon = "tac"
+
+[[gear]]
+id = "a_healing_hand"
+name = "A Healing Hand"
+slot = "tactical"
+icon = "tacrecuperate"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "a_vicious_cycle"
+name = "A Vicious Cycle"
+slot = "tactical"
+icon = "tac_sw_ju_hew"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "airborne_agents"
+name = "Airborne Agents"
+slot = "tactical"
+icon = "poisonsplashtac_agent"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "all_for_one"
+name = "All for One"
+slot = "tactical"
+icon = "tac_imp_rep_crit_chance_raid_buff"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "an_explosive_return"
+name = "An Explosive Return"
+slot = "tactical"
+icon = "tac_si_as_reapers_rush"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "andeddus_malevolence"
+name = "Andeddu's Malevolence"
+slot = "tactical"
+icon = "tac_sw_ma_relentless"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "artistic_insights"
+name = "Artistic Insights"
+slot = "tactical"
+icon = "tacticalmasterytac_agent_smuggler"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "augmented_holocomm"
+name = "Augmented Holocomm"
+slot = "tactical"
+icon = "tac_ag_sn_fortuitous_bedlam"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "differential_targeting_system"
+name = "B-0 Differential Targeting System"
+slot = "tactical"
+icon = "tac_ag_sn_finish_the_job"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "biorhythm"
+name = "Biorhythm"
+slot = "tactical"
+icon = "tacericdatadisc"
+
+[[gear]]
+id = "burning_bright"
+name = "Burning Bright"
+slot = "tactical"
+icon = "primingboltstac_bountyhunter"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "burning_focus"
+name = "Burning Focus"
+slot = "tactical"
+icon = "tac_sw_ju_consuming_power"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "catalyzed_toxins"
+name = "Catalyzed Toxins"
+slot = "tactical"
+icon = "tac_ag_op_mutilating_methods"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "cauterized_coronary"
+name = "Cauterized Coronary"
+slot = "tactical"
+icon = "tac_sw_ma_disembowel"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "chant_of_regeneration"
+name = "Chant of Regeneration"
+slot = "tactical"
+icon = "tac_si_so_storm_brewing"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "cleanse_the_agony"
+name = "Cleanse the Agony"
+slot = "tactical"
+icon = "tac_bhtr_meco_supercharged_reserves"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "combat_medic_training"
+name = "Combat Medic Training"
+slot = "tactical"
+icon = "tac_ag_op_tactical_med"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "continuous_fire"
+name = "Continuous Fire"
+slot = "tactical"
+icon = "tac_bhtr_meco_burst_mode"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "cool_your_jets"
+name = "Cool Your Jets"
+slot = "tactical"
+icon = "tac_bh_pt_liquid_cooling"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "critical_surgery"
+name = "Critical Surgery"
+slot = "tactical"
+icon = "tac_ag_op_curative_counteragent"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "velocity_holo_dampener"
+name = "CS-3 Velocity Holo-Dampener"
+slot = "tactical"
+icon = "tac_ag_op_Infiltrate"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "defel_spliced_genes"
+name = "Defel Spliced Genes"
+slot = "tactical"
+icon = "tac_jk_se_burning_sweep"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "durasteel_wall"
+name = "Durasteel Wall"
+slot = "tactical"
+icon = "tacticalupgrade2"
+
+[[gear]]
+id = "elemental_convection"
+name = "Elemental Convection"
+slot = "tactical"
+icon = "voltfluxtac_sorc"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "endless_barrier"
+name = "Endless Barrier"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_shield_enhancers"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "energized_vambrace"
+name = "Energized Vambrace"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_sonic_rebounder"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "enrage_crush"
+name = "Enrage Crush"
+slot = "tactical"
+icon = "tac_sw_ju_piercing_chill"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "explosive_cells"
+name = "Explosive Cells"
+slot = "tactical"
+icon = "volatilebursttac_agent"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "explosive_weaponry"
+name = "Explosive Weaponry"
+slot = "tactical"
+icon = "tac_bh_pt_shatter_slug"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "eyrins_haste"
+name = "Eyrin's Haste"
+slot = "tactical"
+icon = "convectionbursttac_sorc"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "flame_dissipation"
+name = "Flame Dissipation"
+slot = "tactical"
+icon = "flamedissipationtac_bountyhunter"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "flying_fists"
+name = "Flying Fists"
+slot = "tactical"
+icon = "rangedrocketpunchtac_bountyhunter"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "force_barter"
+name = "Force Barter"
+slot = "tactical"
+icon = "tac_sw_ju_reckoning"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "frenzied_power"
+name = "Frenzied Power"
+slot = "tactical"
+icon = "higherfocustac_juggernaut"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "friend_of_the_force"
+name = "Friend of the Force"
+slot = "tactical"
+icon = "tac_si_as_guard"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "go_to_sleep_go_to_sleep"
+name = "Go to Sleep, Go to Sleep!"
+slot = "tactical"
+icon = "tac_sijc_assh_sapped_mind"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "grievous_wounds"
+name = "Grievous Wounds"
+slot = "tactical"
+icon = "tac_swjk_jugu_whiplash"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "grit_teeth"
+name = "Grit Teeth"
+slot = "tactical"
+icon = "tac_sw_ju_gushing_veins"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "gyroscopic_stabilizers"
+name = "Gyroscopic Stabilizers"
+slot = "tactical"
+icon = "hotshottac_bountyhunter_trooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "hemophilic_slash"
+name = "Hemophilic Slash"
+slot = "tactical"
+icon = "tac_sw_ju_furious_strike"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "hidden_power"
+name = "Hidden Power"
+slot = "tactical"
+icon = "tac_sw_ma_force_camouflage"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "higher_focus"
+name = "Higher Focus"
+slot = "tactical"
+icon = "higherfocustac_juggernaut"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "hords_makashi_strike"
+name = "Hord's Makashi Strike"
+slot = "tactical"
+icon = "tac_sw_ju_aegis_strike"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "hotswap"
+name = "Hotswap"
+slot = "tactical"
+icon = "hotswaptac_bountyhunter_trooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "internal_strike"
+name = "Internal Strike"
+slot = "tactical"
+icon = "tac_sw_ju_enkindling_agony"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "jaw_breaker"
+name = "Jaw Breaker"
+slot = "tactical"
+icon = "tac_sw_ma_callous_aggressor"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "jerras_persistence"
+name = "Jerra's Persistence"
+slot = "tactical"
+icon = "tac_sijc_sosa_force_mobility"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "jettison"
+name = "Jettison"
+slot = "tactical"
+icon = "tac_bh_me_kolto_shot"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "joiners_pressure"
+name = "Joiner's Pressure"
+slot = "tactical"
+icon = "tac_swjk_mase_ataru_savvy"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "killing_field"
+name = "Killing Field"
+slot = "tactical"
+icon = "tac_si_so_death_ripple"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "kolto_bombardment"
+name = "Kolto Bombardment"
+slot = "tactical"
+icon = "tac_ag_op_enhance_chem"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "kolto_vapors"
+name = "Kolto Vapors"
+slot = "tactical"
+icon = "tac_bh_pt_efficent_suit"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "kralls_accord"
+name = "Krall's Accord"
+slot = "tactical"
+icon = "tacksiderelic1"
+
+[[gear]]
+id = "luck_always_changes"
+name = "Luck Always Changes"
+slot = "tactical"
+icon = "tacnetring"
+
+[[gear]]
+id = "magnetic_resonance"
+name = "Magnetic Resonance"
+slot = "tactical"
+icon = "tac_bh_me_mag_shot"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "magnetized_shrapnel"
+name = "Magnetized Shrapnel"
+slot = "tactical"
+icon = "tac_bh_me_mag_shot"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "malmourral_mask"
+name = "Malmourral Mask"
+slot = "tactical"
+icon = "tac_sw_ma_gore"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "may_cause_injury"
+name = "May Cause Injury"
+slot = "tactical"
+icon = "dischargingvoltagetac_assassin"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "mg_2_polygrade_dispersal_caps"
+name = "MG-2 Polygrade Dispersal Caps"
+slot = "tactical"
+icon = "tac_ag_op_carbine_burst"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "missile_backblast"
+name = "Missile Backblast"
+slot = "tactical"
+icon = "tac_bh_pt_insulated_mats"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "mystics_ruthless_blade"
+name = "Mystic's Ruthless Blade"
+slot = "tactical"
+icon = "tac_si_as_demolish"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "neural_trigger"
+name = "Neural Trigger"
+slot = "tactical"
+icon = "tac_bh_pt_sonic_rebounder"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "no_time_for_fools"
+name = "No Time for Fools"
+slot = "tactical"
+icon = "exterminatortac_marauder"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "oil_fire"
+name = "Oil Fire"
+slot = "tactical"
+icon = "tac_bh_pt_firestorm"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "overwhelming_offense"
+name = "Overwhelming Offense"
+slot = "tactical"
+icon = "tacublicbanner"
+
+[[gear]]
+id = "perseverance"
+name = "Perseverance"
+slot = "tactical"
+icon = "tac_swjk_mase_efficent_strikes"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "personal_stairconditioner"
+name = "Personal Stairconditioner"
+slot = "tactical"
+icon = "tacksiderelic1"
+
+[[gear]]
+id = "power_cycle"
+name = "Power Cycle"
+slot = "tactical"
+icon = "powercycletac_bountyhunter_trooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "powered_detonator"
+name = "Powered Detonator"
+slot = "tactical"
+icon = "powerlodetac_bountyhuntertrooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "powerlode"
+name = "Powerlode"
+slot = "tactical"
+icon = "powerlodetac_bountyhuntertrooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "quick_escalation"
+name = "Quick Escalation"
+slot = "tactical"
+icon = "tac_si_as_leeching_strike"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "rancors_tail"
+name = "Rancor's Tail"
+slot = "tactical"
+icon = "tac_jk_gu_smoldering_saber"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "refraction_point"
+name = "Refraction Point"
+slot = "tactical"
+icon = "tac_ag_sn_executioner"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "regenerative_waves"
+name = "Regenerative Waves"
+slot = "tactical"
+icon = "tac_ag_op_kolto_waves"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "reliquary_of_time"
+name = "Reliquary of Time"
+slot = "tactical"
+icon = "tacnal_disruptor"
+
+[[gear]]
+id = "rolling_boil"
+name = "Rolling Boil"
+slot = "tactical"
+icon = "taccialegg"
+
+[[gear]]
+id = "treatment_scanner"
+name = "SC-4 Treatment Scanner"
+slot = "tactical"
+icon = "tac_bh_me_progressive_scan"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "second_contract"
+name = "Second Contract"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_accelerated_reel"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "severance_pay"
+name = "Severance Pay"
+slot = "tactical"
+icon = "tacslash_old"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "shielding_shadow"
+name = "Shielding Shadow"
+slot = "tactical"
+icon = "tac_sw_ju_intercede"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "shroud_of_a_shadow"
+name = "Shroud of a Shadow"
+slot = "tactical"
+icon = "tac_si_as_shroud_darkness"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "slow_mercy"
+name = "Slow Mercy"
+slot = "tactical"
+icon = "tac_si_so_death_ripple"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "sniper_siege"
+name = "Sniper Siege"
+slot = "tactical"
+icon = "tac_ag_sn_series_snares"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "storms_succor"
+name = "Storm's Succor"
+slot = "tactical"
+icon = "tac_si_as_renewing_darkness"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "surgical_shiv"
+name = "Surgical Shiv"
+slot = "tactical"
+icon = "leechingshivtac_agent"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "syns_second_amulet"
+name = "Syn's Second Amulet"
+slot = "tactical"
+icon = "tac_sw_ju_Retaliation"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "t0_r0_ionic_discharge"
+name = "T0-R0 Ionic Discharge"
+slot = "tactical"
+icon = "tac_ag_sn_EMPDischarge"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "technical_debt"
+name = "Technical Debt"
+slot = "tactical"
+icon = "tac_ag_sn_lethal_shot"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "the_awakened_flame"
+name = "The Awakened Flame"
+slot = "tactical"
+icon = "tac_si_as_ball_lightning"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "the_life_warden"
+name = "The Life Warden"
+slot = "tactical"
+icon = "tackycoin"
+
+[[gear]]
+id = "the_prosecution"
+name = "The Prosecution"
+slot = "tactical"
+icon = "tac_sw_ju_extending_ire"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "the_rushdown"
+name = "The Rushdown"
+slot = "tactical"
+icon = "tac_sw_ma_force_gash"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "thermonuclear_fusion"
+name = "Thermonuclear Fusion"
+slot = "tactical"
+icon = "hotshottac_bountyhunter_trooper"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "thirsty_blade"
+name = "Thirsty Blade"
+slot = "tactical"
+icon = "tac_sw_ju_raging_burst"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "throwing_arm"
+name = "Throwing Arm"
+slot = "tactical"
+icon = "tacerthrowsith"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "ticking_force_bomb"
+name = "Ticking Force-Bomb"
+slot = "tactical"
+icon = "tac_si_as_dark_stability"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "tome_of_unyielding_blades"
+name = "Tome of Unyielding Blades"
+slot = "tactical"
+icon = "tac_sw_ju_heavy_handed"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "traumatizer"
+name = "Traumatizer"
+slot = "tactical"
+icon = "tac_sm_sc_bludgeon"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "two_cloaks"
+name = "Two Cloaks"
+slot = "tactical"
+icon = "tac_jc_sh_cloak_resilience"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "ultraviolet_blast"
+name = "Ultraviolet Blast"
+slot = "tactical"
+icon = "tac_ag_sn_smoke_and_siege"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "undying_cloak"
+name = "Undying Cloak"
+slot = "tactical"
+icon = "tac_jc_sh_cloak_resilience"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "unknowing_ancient_text"
+name = "Unknowing Ancient Text"
+slot = "tactical"
+icon = "tac_swjk_jugu_intercessor"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "viral_elements"
+name = "Viral Elements"
+slot = "tactical"
+icon = "tac_ag_op_toxic_blast"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "volatile_strike"
+name = "Volatile Strike"
+slot = "tactical"
+icon = "tac_agsm_sngs_crippling_diversion"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "ward_of_the_continuum"
+name = "Ward of the Continuum"
+slot = "tactical"
+icon = "taceredforcebarrier"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "active_reload"
+name = "Active Reload"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "advanced_scanning"
+name = "Advanced Scanning"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "aggressive_treatment"
+name = "Aggressive Treatment"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "ballast_point"
+name = "Ballast Point"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "berserkers"
+name = "Berserker's"
+slot = "implant"
+
+[[gear]]
+id = "berserkers_call"
+name = "Berserker's Call"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "champions_precision"
+name = "Champion's Precision"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "concentrated_fire"
+name = "Concentrated Fire"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "dispatcher"
+name = "Dispatcher"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "dying_precision"
+name = "Dying Precision"
+slot = "implant"
+
+[[gear]]
+id = "dynamic_force"
+name = "Dynamic Force"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "empowered_restorer"
+name = "Empowered Restorer"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "energy_regulators"
+name = "Energy Regulators"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "entertainer"
+name = "Entertainer"
+slot = "implant"
+
+[[gear]]
+id = "fearless_victor"
+name = "Fearless Victor"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "field_medic"
+name = "Field Medic's"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "final_breath"
+name = "Final Breath"
+slot = "implant"
+
+[[gear]]
+id = "force_resistance"
+name = "Force Resistance"
+slot = "implant"
+classes = ["Assassin", "Juggernaut", "Marauder", "Sorcerer"]
+
+[[gear]]
+id = "force_training"
+name = "Force Training"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "gathering_storm"
+name = "Gathering Storm"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "improved_targeting"
+name = "Improved Targeting"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "locked_and_loaded"
+name = "Locked and Loaded"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "mini_shield"
+name = "Mini Shield"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "nimble_master"
+name = "Nimble Master"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "overcharged_cells"
+name = "Overcharged Cells"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "preservers"
+name = "Preserver's"
+slot = "implant"
+
+[[gear]]
+id = "retaliator"
+name = "Retaliator"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]
+
+[[gear]]
+id = "revitalize"
+name = "Revitalize"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "second_wind"
+name = "Second Wind"
+slot = "implant"
+
+[[gear]]
+id = "shadowcraft"
+name = "Shadowcraft"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "specialist"
+name = "Specialist"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "squad_leader"
+name = "Squad Leader"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "stationary_grit"
+name = "Stationary Grit"
+slot = "implant"
+
+[[gear]]
+id = "stimulated"
+name = "Stimulated"
+slot = "implant"
+
+[[gear]]
+id = "supercommando"
+name = "Supercommando"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "tactician"
+name = "Tactician"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "tacticians_focus"
+name = "Tactician's Focus"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "target_eliminator"
+name = "Target Eliminator"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "trapper"
+name = "Trapper"
+slot = "implant"
+classes = ["Operative", "Sniper"]
+
+[[gear]]
+id = "trishins_retort"
+name = "Trishin's Retort"
+slot = "implant"
+
+[[gear]]
+id = "unmatched_haste"
+name = "Unmatched Haste"
+slot = "implant"
+classes = ["Assassin", "Sorcerer"]
+
+[[gear]]
+id = "veteran_ranger"
+name = "Veteran Ranger"
+slot = "implant"
+classes = ["Mercenary", "Powertech"]
+
+[[gear]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+slot = "implant"
+classes = ["Juggernaut", "Marauder"]

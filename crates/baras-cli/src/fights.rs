@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use baras_engine::fight::summary::FinishedFight;
-use baras_engine::log::log_started_at;
+use baras_engine::log::{LogError, log_started_at};
 use baras_engine::{Engine, Log, TimerScope};
 use clap::Args;
 
@@ -25,7 +25,7 @@ pub struct FightArgs {
     /// The combat log
     pub path: PathBuf,
     /// The fight's number, as `fights` lists it (fight_id in summary.json)
-    #[arg(long, value_parser = fight_number)]
+    #[arg(long, allow_negative_numbers = true, value_parser = fight_number)]
     pub fight: u64,
     #[command(flatten)]
     pub log: LogArgs,
@@ -52,8 +52,12 @@ pub fn read(path: &Path, args: &LogArgs, definitions: &Definitions) -> Result<En
     // One without a date is refused before the definitions are read
     log_started_at(path, args.date)?;
     let mut engine = Engine::new().with_encounters(definitions.encounters()?.with_scope(TimerScope::ForPhases));
-    engine.run(log.events()?, |_, _| {})?;
-    Ok(engine)
+    let mut is_log = false;
+    engine.run(log.events()?, |_, step| is_log |= step.event.is_some())?;
+    match is_log {
+        true => Ok(engine),
+        false => Err(LogError::NotALog(path.to_path_buf()).into()),
+    }
 }
 
 pub fn find<'a>(engine: &'a Engine, path: &Path, fight: u64) -> Result<&'a FinishedFight, CliError> {
@@ -67,7 +71,10 @@ pub fn no_fight(engine: &Engine, path: &Path, fight: u64) -> CliError {
     CliError::NoFight {
         path: path.to_path_buf(),
         fight,
-        known: known.join(", "),
+        known: match known.is_empty() {
+            true => "none".to_string(),
+            false => known.join(", "),
+        },
     }
 }
 

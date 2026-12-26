@@ -17,6 +17,14 @@ pub(crate) fn bundled_effects_dir(app: &AppHandle) -> Option<PathBuf> {
         .filter(|dir| dir.exists())
 }
 
+/// The talent trees shipped in the app's resources
+pub(crate) fn bundled_talents_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .resolve("definitions/talents", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|dir| dir.exists())
+}
+
 /// The encounter definitions shipped in the app's resources
 pub(crate) fn bundled_encounters_dir(app: &AppHandle) -> Option<PathBuf> {
     app.path()

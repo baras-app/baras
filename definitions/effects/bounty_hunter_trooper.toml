@@ -1,0 +1,90 @@
+version = 3
+
+[[effect]]
+id = "thermal_detonator_cd"
+name = "Thermal Detonator Cooldown"
+mirror_name = "Assault Plastique Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3387565260406784, 3387565260407131, 3387565260407143, 3393277566910464], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "AssaultSpecialist", "InnovativeOrdnance", "Tactics"]
+
+[[effect]]
+id = "kolto_overload_heal"
+name = "Kolto Overload Heal"
+mirror_name = "Adrenaline Rush Heal"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2264285283614720, 801251918872576], source = "local_player", target = "any" }
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [252, 186, 3, 255]
+display_targets = ["effects_a"]
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+modifiers = [
+  { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "kolto_surge" }] },
+]
+
+[[effect]]
+id = "vent_heat_cd"
+name = "Vent Heat Cooldown"
+mirror_name = "Recharge Cells Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814317209387008, 1991194083065856], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
+  { adjust_duration_secs = -30.0, conditions = [{ type = "discipline", disciplines = ["AssaultSpecialist", "InnovativeOrdnance"] }] },
+  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "iron_will" }] },
+]
+
+[[effect]]
+id = "determination_cd"
+name = "Determination Cooldown"
+mirror_name = "Tenacity Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814205540237312, 801372177956864], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "iron_will" }] },
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "jet_escape" }] },
+]
+
+[[effect]]
+id = "electro_dart_cd"
+name = "Electro Dart Cooldown"
+mirror_name = "Cryo Grenade Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814214130171904, 958439131971584], source = "local_player", target = "any" }
+comes_from = ["electro_dart"]
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
+]

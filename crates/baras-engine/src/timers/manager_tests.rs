@@ -153,7 +153,7 @@ fn test_effect_applied_triggers_timer() {
         source: Party::npc(1, 12345),
         target: Party::player(2),
         timestamp: now(),
-        charges: None,
+        stacks: None,
     };
     manager.handle_signal(&signal, &idle());
 
@@ -1295,6 +1295,8 @@ fn test_damage_taken_empty_source_selector_zero() {
                 source,
                 target: EntityFilter::Any,
                 mitigation: vec![],
+                damage_kind: None,
+                attack_type: vec![],
                 position: vec![],
             },
             10.9,
@@ -1330,6 +1332,8 @@ fn test_damage_taken_empty_source_selector_zero() {
         source: EntityFilter::Any,
         target: EntityFilter::LocalPlayer,
         mitigation: vec![],
+        damage_kind: None,
+        attack_type: vec![],
         position: vec![],
     };
     let mut manager = TimerManager::new();
@@ -1449,6 +1453,8 @@ fn a_branch_of_any_of_keeps_its_filters() {
         source: EntityFilter::Any,
         target,
         mitigation: vec![],
+        damage_kind: None,
+        attack_type: vec![],
         position: vec![],
     };
     let trigger = TimerTrigger::AnyOf {

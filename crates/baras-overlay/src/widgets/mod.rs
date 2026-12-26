@@ -25,5 +25,6 @@ pub(crate) use list_layout::{ListLayout, stacked_height};
 pub(crate) use player_bars::{PlayerBar, PlayerBars};
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
 pub(crate) use ready_pulse::ReadyPulses;
+pub(crate) use text::INLINE_GAP;
 pub use text::{Align, TextLine, TextLook, draw_beside_icon, wrap_words};
 pub(crate) use text_rows::{TextRow, TextRows, TextRowsStyle};

@@ -462,7 +462,10 @@ async fn process_overlay_update(
                         .icon_ability_id
                         .and_then(|id| icon_cache.and_then(|cache| cache.get_icon(id)));
                     Some(AlertEntry {
-                        id: Some(cue.id),
+                        id: Some(match a.nth {
+                            0 => cue.id,
+                            nth => format!("{}#{nth}", cue.id),
+                        }),
                         text: a.text,
                         color: a.color.unwrap_or([255, 255, 255, 255]),
                         created_at: Instant::now(),

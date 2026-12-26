@@ -1,5 +1,7 @@
+use std::collections::HashSet;
+
 use crate::output::{BarState, CueAction, CueSource, EntityRef, LiveCue, LiveEffect, LiveTimer};
-use baras_engine::effects::tracker::EffectState;
+use baras_engine::effects::EffectState;
 use baras_engine::timers::{self, TimerBar};
 use baras_engine::{Cue, CueKind, Engine, GameTime};
 use baras_types::DisplayTarget;
@@ -92,7 +94,35 @@ pub fn shown_effects(engine: &Engine) -> Vec<(LiveEffect, EffectEnd)> {
 // Cues
 // ═══════════════════════════════════════════════════════════════════════════
 
-pub fn live_cue(cue: Cue) -> LiveCue {
+/// Alerts that count down come again on every tick: only their first is kept
+#[derive(Default)]
+pub struct NewCues {
+    counting: HashSet<(String, usize)>,
+}
+
+impl NewCues {
+    pub fn of(&mut self, cues: Vec<Cue>) -> Vec<LiveCue> {
+        let mut counting = HashSet::new();
+        let mut new = Vec::new();
+        for cue in cues {
+            if let CueKind::Text(alert) = &cue.kind
+                && alert.remaining_secs.is_some()
+            {
+                let alert = (cue.id.clone(), alert.nth);
+                let again = self.counting.contains(&alert) || counting.contains(&alert);
+                counting.insert(alert);
+                if again {
+                    continue;
+                }
+            }
+            new.push(live_cue(cue));
+        }
+        self.counting = counting;
+        new
+    }
+}
+
+fn live_cue(cue: Cue) -> LiveCue {
     LiveCue {
         source: match cue.source {
             baras_engine::CueSource::Timer => CueSource::Timer,

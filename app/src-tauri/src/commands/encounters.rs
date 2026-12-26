@@ -116,7 +116,7 @@ fn ensure_dynamic_timers_valid(boss: &BossEncounterDefinition, item: &EncounterI
     }
     match boss.dynamic_timer_conflicts().first() {
         Some(id) => Err(format!(
-            "Not saved: timer '{id}' follows an ability (Dynamic Timers Beta), so it cannot start, cancel or chain to other timers, and no timer can react to it. Clear its Follow ability or remove the link."
+            "Not saved: timer '{id}' follows an ability, so it cannot start, cancel or chain to other timers, and no timer can react to it. Clear its Follow Ability IDs or remove the link."
         )),
         None => Ok(()),
     }

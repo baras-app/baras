@@ -1,0 +1,852 @@
+# Marauder / Sentinel buffs and cooldowns (Imperial and Republic effect IDs in one entry).
+# All new entries ship disabled; users opt in from the effect editor.
+
+version = 3
+
+# Saber Ward is in dcds.toml, Rupture, Force Rend and the Deadly Saber bleed in dots.toml,
+# what Juggernaut / Guardian has too in warrior_knight.toml
+
+# ─── All disciplines ─────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "frenzy_cd"
+name = "Frenzy Cooldown"
+mirror_name = "Enlightenment Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4965205532475392, 4988978176458752, 4964445323264000, 4988097708163072, 4966240619593728, 4988479960252416, 807767384260608, 812186905608192], source = "local_player", target = "any" }
+duration_secs = 90.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "gear", id = "berserkers_call" }] },
+  { adjust_duration_secs = 60.0, conditions = [{ type = "ability_used", abilities = [807767384260608, 812186905608192], within_secs = 1.0 }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "ability_cast", abilities = [1259670958243840, 1261711067709440] }, conditions = [{ type = "talent", id = "frenzied_blade" }] },
+]
+
+[[effect]]
+id = "berserk"
+name = "Berserk"
+mirror_name = "Zen"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4056205769048064, 4056227243884544, 4056201474080768, 4056222948917248, 807724434587648, 2528563211272192], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -14.0, conditions = [{ type = "discipline", disciplines = ["Concentration", "Fury"] }] },
+  { refill_duration = true, trigger = { type = "self_stacks_changed", direction = "increased" } },
+]
+
+[[effect]]
+id = "fury"
+name = "Fury"
+mirror_name = "Centering"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2515454971084800, 2528580391141376], source = "local_player", target = "any" }
+show_single_stack = true
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "bloodthirst"
+name = "Bloodthirst"
+mirror_name = "Inspiration"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2516846540488704, 2528576096174080], source = "local_player", target = "local_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "bloodthirst_cd"
+name = "Bloodthirst Cooldown"
+mirror_name = "Inspiration Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2516846540488704, 2528576096174080], source = "local_player", target = "any" }
+duration_secs = 300.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "berserkers_call"
+name = "Berserker's Call"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505820125462528], source = "local_player", target = "any" }
+comes_from = ["berserkers_call"]
+refresh_abilities = [
+  4056205769048064,
+  4056227243884544,
+  4056201474080768,
+  4056222948917248,
+  807724434587648,
+  2528563211272192,
+]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4505820125462528
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "dispatchers_challenge"
+name = "Dispatcher's Challenge"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505824420430093, 4505824420430099], source = "local_player", target = "any" }
+comes_from = ["dispatcher"]
+refresh_abilities = [
+  3066602354376704,
+  3066615239278592,
+]
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "dual_saber_throw_cd"
+name = "Dual Saber Throw Cooldown"
+mirror_name = "Twin Saber Throw Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3066602354376704, 3066615239278592], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { cancel = true, trigger = { type = "effect_applied", effects = [2521356256149504, 1262187809079296] } },
+]
+
+[[effect]]
+id = "cloak_of_pain"
+name = "Cloak of Pain"
+mirror_name = "Rebuke"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2473484550668288, 2480816059842560], source = "local_player", target = "any" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { refill_duration = true, max_duration_secs = 30.0, trigger = { type = "damage_taken" } },
+]
+
+[[effect]]
+id = "cloak_of_pain_cd"
+name = "Cloak of Pain Cooldown"
+mirror_name = "Rebuke Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2473484550668288, 2480816059842560], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -3.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807720139620352, 996200484438016] }, conditions = [{ type = "talent", id = "cloak_of_retribution" }] },
+]
+
+[[effect]]
+id = "undying_rage"
+name = "Undying Rage"
+mirror_name = "Guarded by the Force"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2517052698918912, 2528571801206784], source = "local_player", target = "any" }
+comes_from = ["undying_rage"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "undying_rage_cd"
+name = "Undying Rage Cooldown"
+mirror_name = "Guarded by the Force Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2517052698918912, 2528571801206784], source = "local_player", target = "any" }
+comes_from = ["undying_rage"]
+duration_secs = 150.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -5.0, retrigger_lockout_secs = 2.0, trigger = { type = "damage_taken" }, conditions = [{ type = "gear", id = "undying_cloak" }, { type = "effect_active", effects = [2473484550668288, 2480816059842560] }] },
+]
+
+[[effect]]
+id = "blood_ward"
+name = "Blood Ward"
+mirror_name = "Zealous Ward"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [807793154064675, 812169725739279], source = "local_player", target = "any" }
+comes_from = ["blood_ward"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 807793154064675
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "steel_self"
+name = "Steel Self"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4630202378354944, 4630219558224132], source = "local_player", target = "any" }
+comes_from = ["steel_self"]
+refresh_abilities = [
+  2516846540488704,
+  2528576096174080,
+  2473484550668288,
+  2480816059842560,
+  2516812180750336,
+  2528567506239488,
+]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 4630202378354944
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Watchman"]
+
+[[effect]]
+id = "force_camouflage"
+name = "Force Camouflage"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3454145843429376, 3488183459250176], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "force_camouflage_cd"
+name = "Force Camouflage Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3454145843429376, 3488183459250176], source = "local_player", target = "any" }
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -5.0, conditions = [{ type = "gear", id = "defel_spliced_genes" }] },
+]
+
+[[effect]]
+id = "hidden_savagery"
+name = "Hidden Savagery"
+mirror_name = "Hidden Advance"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3454145843429690, 3488183459250495], source = "local_player", target = "any" }
+comes_from = ["defel_spliced_genes"]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3454145843429690
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "predation"
+name = "Predation"
+mirror_name = "Transcendence"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2516812180750336, 2528567506239488], source = "local_player", target = "local_player" }
+comes_from = ["predation"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [130, 150, 190, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+[[effect]]
+id = "predation_cd"
+name = "Predation Cooldown"
+mirror_name = "Transcendence Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2516812180750336, 2528567506239488], source = "local_player", target = "any" }
+comes_from = ["predation"]
+duration_secs = 30.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
+
+# ─── Annihilation / Watchman ─────────────────────────────────────────────────────
+
+[[effect]]
+id = "rabid_healing"
+name = "Rabid Healing"
+mirror_name = "Enlightened Healing"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4965364446265344, 4988973881491456], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4965364446265344
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "deadly_saber_buff"
+name = "Deadly Saber"
+mirror_name = "Overload Saber"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1259666663276544, 1261719657644032], source = "local_player", target = "any" }
+refresh_abilities = [
+  1259666663276544,
+  1261719657644032,
+]
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "annihilator"
+name = "Annihilator"
+mirror_name = "Merciless"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808123866546433, 1261715362677001], source = "local_player", target = "any" }
+refresh_abilities = [
+  808123866546176,
+  1261715362676736,
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 808123866546176
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "juyo_form"
+name = "Juyo Form"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3967068017786880, 3968292083466240], source = "local_player", target = "any" }
+refresh_abilities = [
+  898601647603712,
+  947362411315200,
+  807720139620352,
+  996200484438016,
+  807827513802752,
+  947001634062336,
+  996140354895872,
+  3460047128494080,
+  808123866546176,
+  1261715362676736,
+  3455541707800576,
+  3460841697443840,
+  4498411306876928,
+  4469811119652864,
+  1261367470325760,
+  3903584106184704,
+  2145542322782208,
+  3461554662014976,
+  3066602354376704,
+  3066615239278592,
+  807750204391424,
+  812105301229568,
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "pulverize"
+name = "Pulverize"
+mirror_name = "Mind Sear"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2521356256149504, 1262187809079296], source = "local_player", target = "any" }
+duration_secs = 18.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 2521356256149504
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "pulverize_lockout"
+name = "Pulverize Lockout"
+mirror_name = "Mind Sear Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2521356256149504, 1262187809079296], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 2521356256149504
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "annihilate_cd"
+name = "Annihilate Cooldown"
+mirror_name = "Merciless Slash Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808123866546176, 1261715362676736], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 1 }] },
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 2 }] },
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 3 }] },
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 4 }] },
+  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "gear", id = "no_time_for_fools" }, { type = "ability_used", abilities = [808123866546176, 1261715362676736], within_secs = 2.0 }] },
+]
+
+[[effect]]
+id = "force_rend_cd"
+name = "Force Rend Cooldown"
+mirror_name = "Force Melt Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3361615068004352, 3409216190545920], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
+id = "deadly_saber_cd"
+name = "Deadly Saber Cooldown"
+mirror_name = "Overload Saber Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1259666663276544, 1261719657644032], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Watchman"]
+
+# ─── Carnage / Combat ────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "rabid"
+name = "Rabid"
+mirror_name = "Enlightenment"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4964441028296704, 4988093413195776], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4056201474080768
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "ferocity"
+name = "Ferocity"
+mirror_name = "Precision"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3915257827295232, 2209167968305152], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "execute"
+name = "Execute"
+mirror_name = "Opportune Attack"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1261118362222592, 3486302263574528], source = "local_player", target = "any" }
+refresh_abilities = [
+  { ability = 1259692433080320, trigger = "damage" },
+  { ability = 1261706772742144, trigger = "damage" },
+]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 1261118362222592
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "slaughter"
+name = "Slaughter"
+mirror_name = "Hand of Justice"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344], source = "local_player", target = "any" }
+duration_secs = 18.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 2145542322782208
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "slaughter_lockout"
+name = "Slaughter Lockout"
+mirror_name = "Hand of Justice Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 2145542322782208
+display_targets = ["cooldowns"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "hyper"
+name = "Hyper"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4964453913198910, 4964453913198924, 4988102003130678, 4988102003130692], source = "local_player", target = "any" }
+refresh_abilities = [
+  1259670958243840,
+  1261711067709440,
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "blood_frenzy"
+name = "Blood Frenzy"
+mirror_name = "Combat Trance"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1261114067255296, 1262913658552320], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 1261114067255296
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
+id = "ferocity_cd"
+name = "Ferocity Cooldown"
+mirror_name = "Precision Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3915257827295232, 2209167968305152], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Carnage", "Combat"]
+modifiers = [
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
+]
+
+[[effect]]
+id = "gore_cd"
+name = "Gore Cooldown"
+mirror_name = "Lance Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1261122657189888, 3915700208926720, 4584048659791872, 4584001415151616], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Carnage", "Combat"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [1261122657189888, 3915700208926720, 4584048659791872, 4584001415151616] }, conditions = [{ type = "talent", id = "berserk_gore" }, { type = "effect_active", effects = [4056201474080768, 4056222948917248] }] },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
+]
+
+[[effect]]
+id = "devastating_blast_cd"
+name = "Devastating Blast Cooldown"
+mirror_name = "Clashing Blast Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3361602183102464, 3409001442181120], source = "local_player", target = "any" }
+duration_secs = 9.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Carnage", "Combat"]
+modifiers = [
+  { adjust_duration_secs = -7.2, conditions = [{ type = "effect_active", effects = [4964441028296704, 4988093413195776] }] },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
+]
+
+[[effect]]
+id = "smashacre"
+name = "Smashacre"
+mirror_name = "Sweeping Rush"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4302715417002241, 4302715417002253], source = "local_player", target = "any" }
+comes_from = ["tome_of_unyielding_blades"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
+
+# ─── Fury / Concentration ────────────────────────────────────────────────────────
+
+[[effect]]
+id = "bloody_slashes"
+name = "Bloody Slashes"
+mirror_name = "Burning Slices"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3969035112808448, 3971238431031296], source = "local_player", target = "any" }
+track_outside_combat = false
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 9.0
+is_affected_by_alacrity = true
+color = [232, 96, 60, 255]
+icon_ability_id = 3969035112808448
+display_targets = ["dot_tracker"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "rabid_projection"
+name = "Rabid Projection"
+mirror_name = "Enlightened Projection"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4966244914561024, 4988475665285120], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4966244914561024
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "destruction"
+name = "Destruction"
+mirror_name = "Koan"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3461189589794816, 3477261357416448], source = "local_player", target = "any" }
+refresh_abilities = [
+  1148263801552896,
+  1263338860314624,
+  807724434587648,
+  2528563211272192,
+]
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3461189589794816
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "dominate_fury"
+name = "Dominate"
+mirror_name = "Felling Blow"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4575132307685647, 4575140897620239], source = "local_player", target = "any" }
+refresh_abilities = [
+  807750204391424,
+  812105301229568,
+  1009763991158784,
+  1263330270380032,
+]
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4575132307685647
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "cascading_domination"
+name = "Cascading Domination"
+mirror_name = "Heightened Blows"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4575132307685376, 4575140897619968], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4575132307685376
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "furious_rage"
+name = "Furious Rage"
+mirror_name = "Centered Focus"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3626378326966272, 3630630344589312], source = "local_player", target = "any" }
+refresh_abilities = [
+  3451633287561216,
+  3462722893119488,
+]
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3626378326966272
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "dark_synergy_fury"
+name = "Dark Synergy"
+mirror_name = "Zenith"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4499639667523584, 4470936401084416], source = "local_player", target = "any" }
+comes_from = ["dark_synergy"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4499639667523584
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "obliteration_fury"
+name = "Obliteration"
+mirror_name = "Zealous Annihilation"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4499643962490880, 4470957875920896], source = "local_player", target = "any" }
+comes_from = ["obliteration"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4499643962490880
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "seething_defense_fury"
+name = "Seething Defense"
+mirror_name = "Zealous Defense"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4499652552425472, 4470962170888192], source = "local_player", target = "any" }
+comes_from = ["seething_defense"]
+refresh_abilities = [
+  1009763991158784,
+  1263330270380032,
+]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 4499652552425472
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]
+
+[[effect]]
+id = "gravity_vortex"
+name = "Gravity Vortex"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3588028563980288, 3588720053714944], source = "local_player", target = "any" }
+comes_from = ["gravity_vortex"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 3588028563980288
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Fury"]

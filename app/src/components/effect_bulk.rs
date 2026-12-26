@@ -5,14 +5,14 @@ pub(crate) enum BulkAction {
     Enabled(bool),
     Audio(bool),
     Export,
-    /// Whatever the filters show
+    /// From every tab
     ExportOwn,
 }
 
 const ACTIONS: [(BulkAction, &str, &str); 5] = [
     (BulkAction::Enabled(true), "fa-power-off", "Enable"),
     (BulkAction::Enabled(false), "fa-ban", "Disable"),
-    (BulkAction::Audio(true), "fa-volume-high", "Audio on"),
+    (BulkAction::Audio(true), "fa-volume-high", "Audio On"),
     (BulkAction::Audio(false), "fa-volume-xmark", "Audio Off"),
     (BulkAction::Export, "fa-file-export", "Export"),
 ];
@@ -22,15 +22,15 @@ pub(crate) fn BulkMenu(count: usize, total: usize, on_pick: EventHandler<BulkAct
     let mut open = use_signal(|| false);
     let filtered = count < total;
     let scope = if filtered {
-        format!("the {count} filtered effects")
+        format!("the {count} effects shown")
     } else {
-        format!("all {count} effects")
+        format!("all {count} effects in this list")
     };
     rsx! {
         div { class: "nav-menu",
             button {
                 class: if filtered { "btn btn-sm bulk-trigger filtered" } else { "btn btn-sm bulk-trigger" },
-                title: "Bulk actions on {scope}. Narrow the list with the search and filters to act on fewer.",
+                title: "Bulk actions on {scope}",
                 onclick: move |_| open.toggle(),
                 if filtered { "{count} of {total} shown " } else { "All {total} shown " }
                 i { class: "fa-solid fa-caret-down" }
@@ -48,7 +48,7 @@ pub(crate) fn BulkMenu(count: usize, total: usize, on_pick: EventHandler<BulkAct
                     div { class: "nav-menu-divider" }
                     button {
                         class: "nav-menu-item",
-                        title: "Your custom and modified effects, whatever the filters show",
+                        title: "Your custom and modified effects from every list",
                         onclick: move |_| on_pick.call(BulkAction::ExportOwn),
                         i { class: "fa-solid fa-file-export" }
                         "Export All Custom and Modified"

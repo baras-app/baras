@@ -43,8 +43,8 @@ pub fn is_alert_trigger_none(t: &crate::AlertTrigger) -> bool {
     *t == crate::AlertTrigger::None
 }
 
-pub fn is_default_refresh_scope(s: &crate::RefreshScope) -> bool {
-    *s == crate::RefreshScope::Both
+pub fn is_default_tracked_per(s: &crate::TrackedPer) -> bool {
+    *s == crate::TrackedPer::Both
 }
 
 pub fn default_lockout_tiers() -> [bool; 3] {

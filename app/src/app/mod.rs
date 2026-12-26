@@ -47,6 +47,7 @@ static HISTORY_CSS: Asset = asset!("/assets/history.css");
 static COMPARE_CSS: Asset = asset!("/assets/compare.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
+static EFFECTS_CSS: Asset = asset!("/assets/effects.css");
 static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
@@ -401,6 +402,7 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: COMPARE_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
+        link { rel: "stylesheet", href: EFFECTS_CSS }
         // Themes after the components: a theme's component overrides win ties
         for t in crate::theme::THEMES {
             link { key: "{t.id}", rel: "stylesheet", href: "{THEMES_DIR}/{t.id}.css" }

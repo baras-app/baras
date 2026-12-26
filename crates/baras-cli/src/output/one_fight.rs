@@ -3,7 +3,7 @@ use baras_engine::{RULES_VERSION, SCHEMA_VERSION, VERSION};
 use baras_types::DisplayTarget;
 use serde::{Deserialize, Serialize};
 
-use super::EntityRef;
+use super::{EntityRef, LiveCue};
 
 /// Which fight, and what read it. Every `…_secs` beside it is in seconds into the fight
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -117,6 +117,15 @@ pub struct FightEffects {
     pub fight: FightHeader,
     /// One for each time an effect was on somebody, by start
     pub effects: Vec<EffectRun>,
+    /// Sounds, countdowns and alert texts, by time
+    pub cues: Vec<EffectCue>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EffectCue {
+    pub at_secs: f32,
+    #[serde(flatten)]
+    pub cue: LiveCue,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
