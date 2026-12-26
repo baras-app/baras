@@ -31,6 +31,11 @@ show_single_stack = true
 color = [170, 20, 60, 255]
 display_targets = ["raid_frames"]
 disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+modifiers = [
+  { adjust_duration_secs = 5.0, conditions = [{ type = "discipline", disciplines = ["Defense", "Immortal"] }] },
+  { adjust_duration_secs = 1.0, max_duration_secs = 25.0, trigger = { type = "damage_dealt", abilities = [1169953386397954, 3429368177099009, 807857578574081, 1280638988583168, 3426078232150278, 3429814853697796] }, conditions = [{ type = "discipline", disciplines = ["Vengeance", "Vigilance"] }, { type = "health", on = "player", operator = "gte", percent = 100.0 }] },
+  { adjust_duration_secs = 2.0, max_duration_secs = 25.0, trigger = { type = "resource_spent" }, conditions = [{ type = "discipline", disciplines = ["Focus", "Rage"] }, { type = "health", on = "player", operator = "gte", percent = 100.0 }] },
+]
 
 [[effect]]
 id = "invincible_others"
