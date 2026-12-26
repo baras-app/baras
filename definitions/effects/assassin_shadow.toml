@@ -643,7 +643,7 @@ color = [3, 207, 252, 255]
 display_targets = ["effects_a"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 modifiers = [
-  { adjust_duration_secs = 6.0, conditions = [{ type = "talent", id = "fade" }] },
+  { adjust_duration_secs = 5.0, conditions = [{ type = "talent", id = "fade" }] },
 ]
 
 [[effect]]
@@ -742,6 +742,8 @@ display_targets = ["cooldowns"]
 disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 modifiers = [
   { cancel = true, trigger = { type = "ability_cast", abilities = [808433104191488, 2157001295527936] }, conditions = [{ type = "gear", id = "severance_pay" }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4483434755916038, 4543847765901576] }, conditions = [{ type = "talent", id = "reaper" }] },
+  { cancel = true, trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [975399957823488, 975399957823820, 975399957823822, 975399957823824, 3428015262400512] }, { type = "killing_blow" }] }, conditions = [{ type = "talent", id = "maliciousness" }] },
 ]
 
 [[effect]]

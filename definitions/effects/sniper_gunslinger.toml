@@ -435,7 +435,7 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 modifiers = [
-  { adjust_duration_secs = -15.0, conditions = [{ type = "discipline", disciplines = ["Engineering", "Saboteur"] }] },
+  { adjust_duration_secs = -16.0, conditions = [{ type = "discipline", disciplines = ["Engineering", "Saboteur"] }] },
   { cancel = true, trigger = { type = "cast_canceled", abilities = [2145301804613632, 2524220999335936] } },
 ]
 

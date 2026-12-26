@@ -72,7 +72,6 @@ display_targets = ["effects_a"]
 disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
 modifiers = [
   { adjust_duration_secs = 1.0, conditions = [{ type = "discipline", disciplines = ["Lethality", "Ruffian"] }] },
-  { adjust_duration_secs = 1.0, conditions = [{ type = "discipline", disciplines = ["Lethality"] }] },
   { adjust_duration_secs = 0.5, conditions = [{ type = "discipline", disciplines = ["Concealment"] }] },
   { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "sly_countermeasures" }] },
   { adjust_duration_secs = 2.0, conditions = [{ type = "talent", id = "clever_countermeasures" }] },

@@ -23,7 +23,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Fury", "Watchman"]
 modifiers = [
   { adjust_duration_secs = -15.0, conditions = [{ type = "gear", id = "berserkers_call" }] },
-  { adjust_duration_secs = 60.0, trigger = { type = "ability_cast", abilities = [807767384260608, 812186905608192] } },
+  { adjust_duration_secs = 60.0, conditions = [{ type = "ability_used", abilities = [807767384260608, 812186905608192], within_secs = 1.0 }] },
   { adjust_duration_secs = -2.0, trigger = { type = "ability_cast", abilities = [1259670958243840, 1261711067709440] }, conditions = [{ type = "talent", id = "frenzied_blade" }] },
 ]
 

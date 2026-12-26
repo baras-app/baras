@@ -225,6 +225,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Watchman"]
 modifiers = [
   { cancel = true, trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344] } },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
 ]
 
 # ─── Rage / Focus and Fury / Concentration ─────────────────────────────────────
