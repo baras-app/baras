@@ -21,6 +21,7 @@ pub mod editor_drawer;
 pub mod editor_sort;
 mod effect_alerts;
 pub mod effect_bulk;
+mod effect_condition_text;
 mod effect_conditions;
 pub mod effect_editor;
 pub mod effect_form;

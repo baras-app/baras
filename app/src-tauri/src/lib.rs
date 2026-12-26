@@ -411,6 +411,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::delete_effect_definition,
         commands::get_icon_preview,
         commands::get_icon_by_name,
+        commands::get_ability_names,
         commands::get_talent_tree,
         commands::get_talent_picks,
         commands::set_talent_picks,

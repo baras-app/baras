@@ -62,7 +62,7 @@ pub(crate) fn EffectEditForm(
                     }
                     div { class: "edit-grid-right",
                         TriggerCard { draft }
-                        ConditionsCard { draft }
+                        ConditionsCard { draft, kit: kit.clone() }
                         if tracked {
                             RefreshCard { draft }
                         }

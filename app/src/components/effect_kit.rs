@@ -154,6 +154,11 @@ impl KitBuild {
             .collect()
     }
 
+    /// None for another discipline's
+    pub fn pick_name(&self, id: &str) -> Option<String> {
+        self.names(&[id]).first().map(|name| name.to_string())
+    }
+
     /// Everything the discipline can pick, as a condition with its name
     pub fn pick_options(&self) -> Vec<(Condition, String)> {
         let Some(tree) = &self.tree else { return Vec::new() };

@@ -2,6 +2,7 @@ use baras_types::{AbilitySelector, ComparisonOp, Condition, Discipline, EffectHo
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
+use super::effect_condition_text::ConditionLine;
 use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
 use crate::components::editor_common::FormCard;
@@ -14,7 +15,7 @@ fn is_pick(condition: &Condition) -> bool {
 
 /// An effect's own; its disciplines, talents and gear are under Active For
 #[component]
-pub(super) fn ConditionsCard(mut draft: Signal<EffectListItem>) -> Element {
+pub(super) fn ConditionsCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
     let title = {
         let d = draft.read();
         match d.trigger.any_branch(&|t| matches!(t, Trigger::While)) {
@@ -27,6 +28,7 @@ pub(super) fn ConditionsCard(mut draft: Signal<EffectListItem>) -> Element {
         FormCard { icon: "fa-list-check", title,
             LogConditions {
                 conditions: draft.read().conditions.clone(),
+                kit,
                 on_change: move |c| draft.write().conditions = c,
             }
         }
@@ -75,8 +77,8 @@ pub(super) fn NeedsFields(
                 },
             }
         }
-        PicksField { conditions: conditions.clone(), kit, on_change }
-        LogConditions { conditions, with_disciplines: true, with_hit_target, of_caster, on_change }
+        PicksField { conditions: conditions.clone(), kit: kit.clone(), on_change }
+        LogConditions { conditions, kit, with_disciplines: true, with_hit_target, of_caster, on_change }
     }
 }
 
@@ -125,12 +127,22 @@ pub(super) fn PicksField(
     }
 }
 
-const LABELS: [&str; 2] = ["If", "And"];
+/// The entries are inside this one, instead of in the list itself
+fn any_group(conditions: &[Condition]) -> Option<usize> {
+    let is_entry = |c: &Condition| LogCondition::read(c).is_some();
+    if conditions.iter().any(is_entry) {
+        return None;
+    }
+    (conditions.iter()).position(
+        |c| matches!(c, Condition::AnyOf { conditions } if conditions.len() > 1 && conditions.iter().all(is_entry)),
+    )
+}
 
-/// What the log must say. Conditions built by hand from `any_of` and the like are only mentioned, and stay as they are
+/// What the log must say: all of the entries, or any of them. Other nested conditions are only shown, and stay as they are
 #[component]
 fn LogConditions(
     conditions: Vec<Condition>,
+    kit: KitBuild,
     /// They have a field of their own
     #[props(default)]
     with_disciplines: bool,
@@ -138,51 +150,111 @@ fn LogConditions(
     #[props(default)] of_caster: bool,
     on_change: EventHandler<Vec<Condition>>,
 ) -> Element {
-    let on_log: Vec<(usize, LogCondition)> = (conditions.iter().enumerate())
+    let any_at = any_group(&conditions);
+    let list = match any_at.map(|at| &conditions[at]) {
+        Some(Condition::AnyOf { conditions }) => conditions.clone(),
+        _ => conditions.clone(),
+    };
+    let entries: Vec<(usize, LogCondition)> = (list.iter().enumerate())
         .filter_map(|(i, c)| Some((i, LogCondition::read(c)?)))
         .collect();
     let has_field = |c: &Condition| is_pick(c) || with_disciplines && matches!(c, Condition::Discipline { .. });
-    let has_more = (conditions.iter()).any(|c| !has_field(c) && LogCondition::read(c).is_none());
-    let all = conditions.clone();
+    let shown_only: Vec<Condition> = (conditions.iter().enumerate())
+        .filter(|(i, c)| Some(*i) != any_at && !has_field(c) && LogCondition::read(c).is_none())
+        .map(|(_, c)| c.clone())
+        .collect();
+
+    let save = {
+        let conditions = conditions.clone();
+        EventHandler::new(move |list: Vec<Condition>| {
+            let Some(at) = any_at else {
+                on_change.call(list);
+                return;
+            };
+            let mut new = conditions.clone();
+            if list.len() > 1 {
+                new[at] = Condition::AnyOf { conditions: list };
+            } else {
+                new.splice(at..=at, list);
+            }
+            on_change.call(new);
+        })
+    };
+    let set_any = {
+        let list = list.clone();
+        EventHandler::new(move |is_any: bool| {
+            if is_any == any_at.is_some() {
+                return;
+            }
+            let mut new = conditions.clone();
+            if let Some(at) = any_at {
+                new.splice(at..=at, list.clone());
+            } else {
+                let (entries, others) = new.into_iter().partition(|c| LogCondition::read(c).is_some());
+                new = others;
+                new.push(Condition::AnyOf { conditions: entries });
+            }
+            on_change.call(new);
+        })
+    };
+    let next_label = if any_at.is_some() { "Or" } else { "And" };
+    let has_entries = !entries.is_empty();
 
     rsx! {
-        for (nth, (i, state)) in on_log.into_iter().enumerate() {
+        if entries.len() > 1 {
+            Field { label: "Must Be True",
+                for (label, is_any) in [("All", false), ("Any", true)] {
+                    TogglePill {
+                        label,
+                        active: any_at.is_some() == is_any,
+                        on_click: move |_| set_any.call(is_any),
+                    }
+                }
+            }
+        }
+        for (nth, (i, state)) in entries.into_iter().enumerate() {
             {
-                let all = all.clone();
+                let list = list.clone();
                 rsx! {
                     LogConditionFields {
                         key: "{i}",
-                        label: LABELS[nth.min(1)],
+                        label: if nth == 0 { "If" } else { next_label },
                         state,
                         with_hit_target,
                         of_caster,
                         on_change: move |new: Option<LogCondition>| {
-                            let mut list = all.clone();
+                            let mut list = list.clone();
                             match new {
                                 Some(new) => list[i] = new.write(),
                                 None => {
                                     list.remove(i);
                                 }
                             }
-                            on_change.call(list);
+                            save.call(list);
                         },
                     }
                 }
+            }
+        }
+        for (nth, condition) in shown_only.into_iter().enumerate() {
+            ConditionLine {
+                key: "shown-{nth}",
+                condition,
+                kit: kit.clone(),
+                of_caster,
+                is_first: nth == 0 && !has_entries,
             }
         }
         div { class: "flex",
             button {
                 class: "btn-dashed text-sm",
                 onclick: move |_| {
-                    let mut list = conditions.clone();
+                    let mut list = list.clone();
                     list.push(LogCondition::default().write());
-                    on_change.call(list);
+                    save.call(list);
                 },
                 "+ Add Condition"
             }
-        }
-        if has_more {
-            div { class: "text-muted text-sm", "Has more conditions, set in the definition file" }
         }
     }
 }
@@ -194,15 +266,17 @@ enum Asked {
     EffectMissing,
     Stacks(ComparisonOp, u32),
     AbilityUsed(f32),
+    AbilityNotUsed(f32),
     Health(ComparisonOp, f32),
 }
 
 impl Asked {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::EffectActive,
         Self::EffectMissing,
         Self::Stacks(ComparisonOp::Gte, 1),
         Self::AbilityUsed(10.0),
+        Self::AbilityNotUsed(10.0),
         Self::Health(ComparisonOp::Lte, 30.0),
     ];
 
@@ -212,6 +286,7 @@ impl Asked {
             Self::EffectMissing => "Effect Missing",
             Self::Stacks(..) => "Effect Stacks",
             Self::AbilityUsed(_) => "Ability Used",
+            Self::AbilityNotUsed(_) => "Ability Not Used",
             Self::Health(..) => "Health",
         }
     }
@@ -221,7 +296,7 @@ impl Asked {
     }
 }
 
-/// A condition on what the log says, or an `effect_active` inside a `not`: one entry in the form
+/// A condition on what the log says, or an `effect_active` or `ability_used` inside a `not`: one entry in the form
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(super) struct LogCondition {
     asked: Asked,
@@ -265,6 +340,11 @@ impl LogCondition {
                 Condition::EffectActive { effects, on, only_mine } => {
                     of_effects(Asked::EffectMissing, effects, on, only_mine)
                 }
+                Condition::AbilityUsed { abilities, within_secs } => Self {
+                    asked: Asked::AbilityNotUsed(*within_secs),
+                    abilities: abilities.clone(),
+                    ..Self::default()
+                },
                 _ => return None,
             },
             _ => return None,
@@ -292,6 +372,9 @@ impl LogCondition {
                 value,
             },
             Asked::AbilityUsed(within_secs) => Condition::AbilityUsed { abilities, within_secs },
+            Asked::AbilityNotUsed(within_secs) => Condition::Not {
+                condition: Box::new(Condition::AbilityUsed { abilities, within_secs }),
+            },
             Asked::Health(operator, percent) => Condition::Health { on, operator, percent },
         }
     }
@@ -391,9 +474,12 @@ fn LogConditionFields(
                     },
                 }
             }
-            if let Asked::AbilityUsed(within_secs) = state.asked {
+            if let Asked::AbilityUsed(within_secs) | Asked::AbilityNotUsed(within_secs) = state.asked {
                 AbilitySelectorEditor {
-                    label: "Any Of",
+                    label: match state.asked {
+                        Asked::AbilityUsed(_) => "Any Of",
+                        _ => "None Of",
+                    },
                     selectors: state.abilities.clone(),
                     on_change: move |abilities: Vec<AbilitySelector>| set_abilities(&|c| c.abilities = abilities.clone()),
                 }
@@ -405,7 +491,12 @@ fn LogConditionFields(
                     step: "0.5",
                     on_input: move |v: String| {
                         if let Some(secs) = v.parse::<f32>().ok().filter(|v| *v >= 0.0) {
-                            set_within(&|c| c.asked = Asked::AbilityUsed(secs));
+                            set_within(&|c| {
+                                c.asked = match c.asked {
+                                    Asked::AbilityNotUsed(_) => Asked::AbilityNotUsed(secs),
+                                    _ => Asked::AbilityUsed(secs),
+                                }
+                            });
                         }
                     },
                 }
@@ -479,7 +570,7 @@ fn CompareField(
 }
 
 /// Another discipline's pick: its tree is not loaded
-fn name_from_id(id: &str) -> String {
+pub(super) fn name_from_id(id: &str) -> String {
     id.split('_')
         .map(|word| {
             let (first, rest) = word.split_at(word.chars().next().map_or(0, char::len_utf8));

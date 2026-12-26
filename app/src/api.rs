@@ -1181,6 +1181,11 @@ pub async fn set_talent_picks(discipline: Discipline, picks: &BuildPicks) -> Res
     Ok(())
 }
 
+/// English names of abilities and game effects; unknown ones are left out
+pub async fn get_ability_names(ids: &[u64]) -> Vec<(u64, String)> {
+    from_js(invoke("get_ability_names", build_args("ids", ids)).await).unwrap_or_default()
+}
+
 pub async fn get_mirror_abilities() -> Vec<MirrorAbility> {
     from_js(invoke("get_mirror_abilities", JsValue::NULL).await).unwrap_or_default()
 }
