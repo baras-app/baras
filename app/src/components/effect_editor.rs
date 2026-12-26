@@ -19,6 +19,7 @@ use crate::components::editor_common::Origin;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::mirror_names;
+use crate::components::segmented::Segmented;
 use crate::components::toast::{ToastManager, use_toast};
 use crate::types::{DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
@@ -162,6 +163,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut expanded_effect = ee.expanded_effect();
     let mut kit_discipline = ee.kit_discipline();
     let mut sort = use_signal(|| ColSort::None);
+    let mut kind = use_signal(|| None::<EffectKind>);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
@@ -253,6 +255,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let query = search_query().trim().to_lowercase();
     let hit = |s: &str| s.to_lowercase().contains(&query);
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
+        .filter(|e| kind().is_none_or(|k| e.kind == k))
         .filter(|e| {
             query.is_empty()
                 || [false, true].iter().any(|s| hit(e.name_for(*s)))
@@ -265,6 +268,11 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     sort_by_column(&mut shown_effects, sort(), |i, e| {
         effect_row::sort_text(columns[i], e, &row_kit)
     });
+    let mut kinds: Vec<_> = (tab_effects.read().iter())
+        .map(|e| (Some(e.kind), e.kind.plural()))
+        .collect();
+    kinds.dedup();
+    kinds.insert(0, (None, "All"));
     let shown_draft = draft_effect().filter(|_| tab() == EffectList::Custom);
 
     let switch_tab = move |to: EffectList| {
@@ -275,6 +283,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             draft_effect.set(None);
             expanded_effect.set(None);
             sort.set(None);
+            kind.set(None);
             tab.set(to);
         });
     };
@@ -342,6 +351,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             draft_effect.set(Some(copy));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
             sort.set(None);
+            kind.set(None);
             tab.set(EffectList::Custom);
         });
     };
@@ -400,6 +410,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     // A new effect is a local draft until its first save
     let on_create = move |name: String| {
         guard.confirm(move |_| {
+            kind.set(None);
             draft_effect.set(Some(default_effect(name.clone())));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
         });
@@ -467,6 +478,14 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         value: "{search_query}",
                         oninput: move |e| search_query.set(e.value()),
                     }
+                    if kinds.len() > 2 || kind().is_some() {
+                        Segmented {
+                            title: "Type of effect",
+                            value: kind(),
+                            options: kinds,
+                            on_change: move |k| kind.set(k),
+                        }
+                    }
                     div { class: "kit-actions",
                         BulkMenu { count: shown_count, total: tab_effects.read().len(), on_pick: on_bulk }
                         if tab() == EffectList::Custom {
@@ -505,7 +524,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     div { class: "empty-state loading-late", "Loading effects…" }
                 } else if shown_effects.is_empty() && shown_draft.is_none() {
                     if !tab_effects.read().is_empty() {
-                        div { class: "empty-state", "No effects match the search" }
+                        div { class: "empty-state", "No effects match" }
                     } else if tab() == EffectList::Custom {
                         div { class: "empty-state-guidance",
                             div { class: "empty-state-icon",

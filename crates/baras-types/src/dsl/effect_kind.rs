@@ -38,6 +38,17 @@ impl EffectKind {
             Self::Cooldown => "Cooldown",
         }
     }
+
+    pub fn plural(self) -> &'static str {
+        match self {
+            Self::Dot => "DoTs",
+            Self::Hot => "HoTs",
+            Self::Buff => "Buffs",
+            Self::Debuff => "Debuffs",
+            Self::Proc => "Procs",
+            Self::Cooldown => "Cooldowns",
+        }
+    }
 }
 
 impl EffectDefinition {

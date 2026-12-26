@@ -33,7 +33,7 @@ fn party(filter: &EntityFilter) -> &'static str {
 const NAME: Column = Column::new("Effect", "", "Sort by name");
 const TYPE: Column = Column::new("Type", "col-drop-2", "What kind of effect it is");
 const LENGTH: Column = Column::new("Length", "", "How long the bar runs, before alacrity");
-const BECAUSE: Column = Column::new("Because of Your Build", "", "Picked talents that change the effect");
+const BUILD: Column = Column::new("Build Choices", "", "Picked talents and gear that change the effect");
 const ON: Column = Column::new("On", "col-drop-1", "Who the effect lands on");
 const CAST_BY: Column = Column::new("Cast By", "col-drop-1", "Who casts or applies it");
 const SHOWN_ON: Column = Column::new("Shown On", "", "Overlays the effect is shown on");
@@ -41,7 +41,7 @@ const SHOWN_ON: Column = Column::new("Shown On", "", "Overlays the effect is sho
 /// Grid class and columns
 pub(crate) fn columns(tab: EffectList) -> (&'static str, &'static [Column]) {
     match tab {
-        EffectList::Kit => ("kit-cols", &[Column::BLANK, NAME, TYPE, LENGTH, BECAUSE, SHOWN_ON]),
+        EffectList::Kit => ("kit-cols", &[Column::BLANK, NAME, TYPE, LENGTH, BUILD, SHOWN_ON]),
         EffectList::Group => (
             "kit-group-cols",
             &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON],
@@ -55,7 +55,7 @@ pub(crate) fn sort_text(column: Column, e: &EffectListItem, kit: &KitBuild) -> S
     match column {
         TYPE => (e.kind as u8).to_string(),
         LENGTH => format!("{:09.1}", kit.length_secs(e).unwrap_or(0.0)),
-        BECAUSE => kit.because(e),
+        BUILD => kit.because(e),
         ON => party(&target).to_string(),
         CAST_BY => party(&source).to_string(),
         SHOWN_ON => shown_on(e),
