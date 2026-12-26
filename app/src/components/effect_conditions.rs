@@ -6,7 +6,7 @@ use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{Field, NumberField, PickField, TogglePill};
-use crate::types::EffectListItem;
+use crate::types::{EffectListItem, Trigger};
 
 fn is_pick(condition: &Condition) -> bool {
     matches!(condition, Condition::Talent { .. } | Condition::Gear { .. })
@@ -15,8 +15,16 @@ fn is_pick(condition: &Condition) -> bool {
 /// An effect's own; its disciplines, talents and gear are under Active For
 #[component]
 pub(super) fn ConditionsCard(mut draft: Signal<EffectListItem>) -> Element {
+    let title = {
+        let d = draft.read();
+        match d.trigger.any_branch(&|t| matches!(t, Trigger::While)) {
+            true if d.is_alert || d.duration_secs.is_some() => "Starts When",
+            true => "Shown While",
+            false => "Only Starts If",
+        }
+    };
     rsx! {
-        FormCard { icon: "fa-list-check", title: "Conditions",
+        FormCard { icon: "fa-list-check", title,
             LogConditions {
                 conditions: draft.read().conditions.clone(),
                 on_change: move |c| draft.write().conditions = c,
@@ -33,6 +41,9 @@ pub(super) fn NeedsFields(
     /// A modifier whose trigger lands on someone
     #[props(default)]
     with_hit_target: bool,
+    /// A modifier asks about whoever cast the effect
+    #[props(default)]
+    of_caster: bool,
     on_change: EventHandler<Vec<Condition>>,
 ) -> Element {
     let is_discipline = |c: &Condition| matches!(c, Condition::Discipline { .. });
@@ -44,8 +55,14 @@ pub(super) fn NeedsFields(
         })
         .map(|d| d.name().to_string())
         .collect();
+    let disciplines_help = match of_caster {
+        true => "Only works while the caster plays one of these. Empty = all.",
+        false => "Only works while you play one of these. Empty = all.",
+    };
     rsx! {
-        Field { label: "Disciplines", help: "Only works while you play one of these. Empty = all.",
+        Field {
+            label: "Disciplines",
+            help: disciplines_help,
             DisciplineSelector {
                 selected: shown,
                 on_change: move |names: Vec<String>| {
@@ -59,7 +76,7 @@ pub(super) fn NeedsFields(
             }
         }
         PicksField { conditions: conditions.clone(), kit, on_change }
-        LogConditions { conditions, with_disciplines: true, with_hit_target, on_change }
+        LogConditions { conditions, with_disciplines: true, with_hit_target, of_caster, on_change }
     }
 }
 
@@ -93,7 +110,7 @@ pub(super) fn PicksField(
         if !names.is_empty() {
             PickField {
                 label: "Talents & Gear",
-                help: "Only works while these are picked in Class Kits",
+                help: "Only works while all of these are picked in Class Kits",
                 none_label: "Any Build",
                 noun: "picks",
                 options: names,
@@ -118,6 +135,7 @@ fn LogConditions(
     #[props(default)]
     with_disciplines: bool,
     #[props(default)] with_hit_target: bool,
+    #[props(default)] of_caster: bool,
     on_change: EventHandler<Vec<Condition>>,
 ) -> Element {
     let on_log: Vec<(usize, LogCondition)> = (conditions.iter().enumerate())
@@ -137,6 +155,7 @@ fn LogConditions(
                         label: LABELS[nth.min(1)],
                         state,
                         with_hit_target,
+                        of_caster,
                         on_change: move |new: Option<LogCondition>| {
                             let mut list = all.clone();
                             match new {
@@ -278,11 +297,20 @@ impl LogCondition {
     }
 }
 
+fn holder_label(on: EffectHolder, of_caster: bool) -> &'static str {
+    match on {
+        EffectHolder::Player if of_caster => "Caster",
+        EffectHolder::Target if of_caster => "Caster's Target",
+        _ => on.label(),
+    }
+}
+
 #[component]
 fn LogConditionFields(
     label: &'static str,
     state: LogCondition,
     with_hit_target: bool,
+    of_caster: bool,
     /// None = removed
     on_change: EventHandler<Option<LogCondition>>,
 ) -> Element {
@@ -327,7 +355,11 @@ fn LogConditionFields(
         div { class: "trigger-details",
             if state.asked.is_about_effects() {
                 EffectSelectorEditor {
-                    label: "Effects",
+                    label: match state.asked {
+                        Asked::EffectActive => "Any Of",
+                        Asked::EffectMissing => "None Of",
+                        _ => "Effects",
+                    },
                     selectors: state.effects.clone(),
                     on_change: move |effects: Vec<EffectSelector>| set_effects(&|c| c.effects = effects.clone()),
                 }
@@ -361,7 +393,7 @@ fn LogConditionFields(
             }
             if let Asked::AbilityUsed(within_secs) = state.asked {
                 AbilitySelectorEditor {
-                    label: "Abilities",
+                    label: "Any Of",
                     selectors: state.abilities.clone(),
                     on_change: move |abilities: Vec<AbilitySelector>| set_abilities(&|c| c.abilities = abilities.clone()),
                 }
@@ -381,19 +413,23 @@ fn LogConditionFields(
                 Field { label: "On",
                     select {
                         onchange: move |e| {
-                            if let Some(on) = EffectHolder::ALL.into_iter().find(|on| on.label() == e.value()) {
+                            if let Some(on) = EffectHolder::ALL.into_iter().find(|on| holder_label(*on, of_caster) == e.value()) {
                                 set_on(&|c| c.on = on);
                             }
                         },
                         for on in holders {
-                            option { value: "{on.label()}", selected: on == state.on, "{on.label()}" }
+                            option {
+                                value: holder_label(on, of_caster),
+                                selected: on == state.on,
+                                {holder_label(on, of_caster)}
+                            }
                         }
                     }
                 }
             }
             if state.asked.is_about_effects() {
                 Field { label: "Applied By",
-                    for (label, only_mine) in [("Anyone", false), ("You", true)] {
+                    for (label, only_mine) in [("Anyone", false), (holder_label(EffectHolder::Player, of_caster), true)] {
                         TogglePill {
                             label,
                             active: state.only_mine == only_mine,

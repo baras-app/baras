@@ -175,7 +175,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken or dealt by an ability, health falling below a value, or everything under Conditions being true",
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken or dealt by an ability, health falling below a value, or all conditions in the card below being true",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };

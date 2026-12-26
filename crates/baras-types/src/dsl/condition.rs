@@ -32,8 +32,8 @@ impl EffectHolder {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Player => "Player",
-            Self::Target => "Target",
+            Self::Player => "You",
+            Self::Target => "Your Target",
             Self::HitTarget => "Hit Target",
         }
     }
