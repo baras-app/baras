@@ -54,7 +54,6 @@ modifiers = [
   { adjust_duration_secs = -1.5, conditions = [{ type = "talent", id = "relentless_ambush" }, { type = "effect_stacks", effects = [4476335174975744, 4527067328676102], value = 2 }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "talent", id = "relentless_ambush" }, { type = "effect_stacks", effects = [4476335174975744, 4527067328676102], value = 3 }] },
   { cancel = true, trigger = { type = "cast_canceled", abilities = [3394042071089152, 1112293450448896] } },
-  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "targeted_ambush" }, { type = "ability_used", abilities = [3394042071089152, 1112293450448896], within_secs = 5.0 }] },
 ]
 
 [[effect]]
@@ -387,7 +386,6 @@ modifiers = [
   { adjust_duration_secs = -2.0, trigger = { type = "damage_dealt", abilities = [3394699201085440, 3404435891945472] }, conditions = [{ type = "talent", id = "retargeting" }] },
   { cancel = true, trigger = { type = "ability_cast", abilities = [988198960365568, 988198960365835, 760484089298944] }, conditions = [{ type = "talent", id = "target_acquired" }] },
   { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "targeting_beam" }, { type = "effect_active", effects = [4477426096668672, 4527230537433088] }] },
-  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "targeted_ambush" }, { type = "ability_used", abilities = [3394042071089152, 1112293450448896], within_secs = 5.0 }] },
 ]
 
 [[effect]]
