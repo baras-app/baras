@@ -2325,6 +2325,13 @@ details[open] .collapsible-summary::before {
   font-size: 0.9em;
 }
 
+/* The button sits at the panel's right edge: open leftward, and short enough for the panel */
+.setting-row .multi-select-list {
+  left: auto;
+  right: 0;
+  max-height: min(20rem, 40vh);
+}
+
 .setting-row input[type="number"] {
   width: 3.75rem;
   text-align: center;
