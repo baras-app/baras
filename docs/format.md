@@ -94,7 +94,7 @@ Options of `live` only:
 
 The program never reads the BARAS app's settings. It exits with 0 when everything worked, 1 when something failed and
 2 when the command line is wrong. In a folder, a log that fails is reported and skipped, and the exit code is 1.
-Definitions with mistakes, or a `definitions/encounters` folder with nothing in it, are an error: the fights would have no bosses.
+Mistakes in `--definitions`, or a `definitions/encounters` folder with nothing in it, are an error: the fights would have no bosses. Mistakes in `--user-definitions` are warnings, and the rest is used; `check` reports them as errors.
 
 Everything that is not data goes to standard error, one line each. `error: …` is why the program stopped, `warning: …` is
 something it left out and went on without, `note: …` is for your information. A mistake in a definition file is written as
@@ -409,16 +409,25 @@ while (live.StandardOutput.ReadLine() is { } line)
 Read on a thread of its own, so a busy program does not fall behind. If you redirect standard error, read that too: a full pipe
 stops `live`. Errors that end the program are written there.
 
-Every message has a `type` and `sent_at`, the time it was written in UTC with milliseconds.
+Every message has a `type` and `sent_at`, the time it was written in UTC with milliseconds. `fight`, `timers` and `effects` also
+say where in the game they stand:
+
+| Field | Meaning |
+| --- | --- |
+| `t` | The game's clock: local time with milliseconds, no time zone, as in the log and in [signals.ndjson](#signalsndjson). It is never before the last line read, and between two lines it runs on. `null` before the first line |
+| `at_secs` | The same moment in seconds into the fight going on, `null` between fights. It also counts on in the seconds after combat, unlike `elapsed_secs`. The same count as `start_secs` and `end_secs` of the commands [`timers` and `effects`](#one-fights-timers-and-effects) |
+
+Seconds left count from there: a bar runs out at `at_secs` + `remaining_secs`. The game writes its log in batches, so place bars
+by these two and not by `sent_at`.
 
 | `type` | Fields | Sent | Needs in `--with` |
 | --- | --- | --- | --- |
 | `log` | [Which log](#which-log) and versions | First of all, and again for each new log | |
 | `problem` | `code`, `text`, `count`, see [trouble](#trouble-with-the-log) | When something is wrong with the log | |
 | `alive` | none | After 5 seconds without another message | |
-| `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights` |
+| `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights`, and `encounters` for bosses |
 | `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `area_id`, `difficulty_id`, `start`, `running` and `elapsed_secs` when sent: count on from there while `running` is `true`, see [the clock](#the-clock-of-a-run) | When it starts or stops, or is not where counting on would have it | `fights`, and `encounters` for operations |
-| `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights` |
+| `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights`, and `encounters` for bosses |
 | `timers` | `timers`: every [bar](#timers-effects-and-cues) on screen, soonest first | When a bar comes, goes, moves or changes state | `encounters` |
 | `effects` | `effects`: every [buff, debuff and cooldown](#timers-effects-and-cues) shown | When one comes, goes, is refreshed or changes stacks | `effects` |
 | `signal` | `signal`: an object as in [signals.ndjson](#signalsndjson), with a `fight_id` only when combat starts or ends | When it happens | `signals` |
@@ -426,9 +435,9 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 
 ```json
 {"type":"log","schema_version":1,"rules_version":1,"engine_version":"2026.12.22","definitions_hash":"5f0c…","path":"/games/CombatLogs/combat_2026-01-26_20_00_00_123456.txt","started":"2026-01-26T20:00:00","sent_at":"2026-01-26T19:00:01.204Z"}
-{"type":"timers","timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}],"sent_at":"2026-01-26T19:14:03.512Z"}
+{"type":"timers","t":"2026-01-26T20:14:03.487","at_secs":95.2,"timers":[{"id":"bestia_swelling_despair","name":"Swelling Despair","target":null,"state":"running","remaining_secs":12.4,"total_secs":20.0,"color":[200,80,80,255],"icon_ability_id":null}],"sent_at":"2026-01-26T19:14:03.512Z"}
 {"type":"cue","cue":{"source":"timer","id":"bestia_swelling_despair","action":{"type":"countdown","seconds":3},"text":"3"},"sent_at":"2026-01-26T19:14:12.911Z"}
-{"type":"fight","fight":null,"sent_at":"2026-01-26T19:18:40.077Z"}
+{"type":"fight","t":"2026-01-26T20:18:40.051","at_secs":null,"fight":null,"sent_at":"2026-01-26T19:18:40.077Z"}
 {"type":"alive","sent_at":"2026-01-26T19:18:45.101Z"}
 ```
 
@@ -442,7 +451,8 @@ Every message has a `type` and `sent_at`, the time it was written in UTC with mi
 - **Late messages.** If you read too slowly, messages wait in the pipe and come in order. Compare `sent_at` with your clock:
   take the last state, and drop cues that are a few seconds old.
 - Bosses, phases and timers need `encounters` in `--with`, buffs need `effects`. Without them the program starts faster
-  and uses less memory, but `boss_id` is `null` and there are no phases, counters and challenges.
+  and uses less memory, but `boss_id` is `null` and there are no phases, counters and challenges. A boss fight is then named
+  like trash (`Flashpoint Trash 3`), and can end later than with them: nothing says that the boss is dead.
 
 ### Which log
 
@@ -574,7 +584,7 @@ curl http://127.0.0.1:47611/
 
 | Field | Meaning |
 | --- | --- |
-| `sent_at` | As in the messages |
+| `sent_at`, `t`, `at_secs` | As in the messages |
 | `log` | The last `log` message |
 | `catching_up` | `true` while lines the log already had are read: `fight`, `run`, `last_fight`, `timers` and `effects` are empty until then |
 | `fight` | The [fight going on](#the-fight-going-on), or `null` |

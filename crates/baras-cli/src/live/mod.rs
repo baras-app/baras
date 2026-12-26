@@ -67,7 +67,7 @@ pub struct LiveArgs {
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Part {
-    /// The fight going on and its players, and the result of each that ended
+    /// The fight going on and its players, and the result of each that ended. Bosses are only known with encounters
     Fights,
     /// Bosses, phases and boss timers
     Encounters,
@@ -107,6 +107,9 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
     );
     if args.with.contains(&Part::Cues) && !encounters && !effects {
         return Err(CliError::CuesAlone);
+    }
+    if args.with.contains(&Part::Fights) && !encounters {
+        stderr::note("boss fights will be listed as trash: add encounters to --with to tell them apart");
     }
     let mut log = FollowedLog {
         replayed: args.replay.clone(),

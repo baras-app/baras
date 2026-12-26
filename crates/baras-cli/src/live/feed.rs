@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{SecondsFormat, Utc};
 
-use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, SignalConverter};
+use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, Moment, SignalConverter};
 use baras_engine::timers::TimerBar;
 use baras_engine::{Cue, Engine, Name, Signal, Step};
 
@@ -138,6 +138,7 @@ impl Feed {
         };
         LiveState {
             sent_at: Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+            moment: Moment::of(engine),
             log,
             catching_up,
             fight: fight.as_ref().map(LiveFight::new),
@@ -164,6 +165,7 @@ impl Feed {
             let timers = shown_timers(engine);
             if self.timers.as_ref() != Some(&timers) {
                 out.push(LiveMessage::Timers {
+                    moment: Moment::of(engine),
                     timers: timers.iter().map(|bar| live_timer(engine, bar)).collect(),
                 });
                 self.timers = Some(timers);
@@ -173,6 +175,7 @@ impl Feed {
             let effects = shown_effects(engine);
             if self.effects.as_ref() != Some(&effects) {
                 out.push(LiveMessage::Effects {
+                    moment: Moment::of(engine),
                     effects: effects
                         .iter()
                         .map(|(effect, end)| with_remaining(effect, *end, engine))
@@ -228,7 +231,10 @@ impl Feed {
         self.fight_at = Some(at);
         let fight = engine.fight().as_ref().map(LiveFight::new);
         if self.fight.as_ref() != Some(&fight) {
-            out.push(LiveMessage::Fight { fight: fight.clone() });
+            out.push(LiveMessage::Fight {
+                moment: Moment::of(engine),
+                fight: fight.clone(),
+            });
             self.fight = Some(fight);
         }
     }

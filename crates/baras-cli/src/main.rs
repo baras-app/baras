@@ -65,7 +65,10 @@ enum Command {
     /// Write one fight of a log as a log of its own
     Cut(cut::CutArgs),
     /// Print what is in a folder of logs: who played, when and where
-    Logs { folder: std::path::PathBuf },
+    Logs {
+        /// Where the game writes its logs, or a copy of it: only names as the game gives them are listed
+        folder: std::path::PathBuf,
+    },
     /// Look for mistakes in definition files
     Check(check::CheckArgs),
     /// Print the JSON Schema of a definition file
@@ -99,8 +102,15 @@ struct LogArgs {
 #[derive(Args)]
 struct PlayerArgs {
     /// Your alacrity in percent, without buffs: it shortens the effects it applies to
-    #[arg(long, value_name = "PERCENT", default_value_t = 0.0)]
+    #[arg(long, value_name = "PERCENT", default_value_t = 0.0, allow_negative_numbers = true, value_parser = percent)]
     alacrity: f32,
+}
+
+fn percent(text: &str) -> Result<f32, &'static str> {
+    match text.parse::<f32>() {
+        Ok(percent) if (0.0..=100.0).contains(&percent) => Ok(percent),
+        _ => Err("not a number from 0 to 100, like 13.6"),
+    }
 }
 
 impl PlayerArgs {

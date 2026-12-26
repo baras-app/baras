@@ -1,4 +1,4 @@
-use baras_engine::Engine;
+use baras_engine::{Engine, GameTime};
 use baras_types::DisplayTarget;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +42,8 @@ pub enum LiveMessage {
     },
     /// None between fights
     Fight {
+        #[serde(flatten)]
+        moment: Moment,
         fight: Option<LiveFight>,
     },
     /// None before the first one
@@ -49,11 +51,35 @@ pub enum LiveMessage {
         run: Option<LiveRun>,
     },
     Timers {
+        #[serde(flatten)]
+        moment: Moment,
         timers: Vec<LiveTimer>,
     },
     Effects {
+        #[serde(flatten)]
+        moment: Moment,
         effects: Vec<LiveEffect>,
     },
+}
+
+/// Where the game stood, on the clock that the seconds left count from
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Moment {
+    /// Runs on between two lines of the log. None before the first one
+    pub t: Option<GameTime>,
+    /// Seconds into the fight going on, as in `FightEffects` and `FightTimers`. None between fights
+    pub at_secs: Option<f32>,
+}
+
+impl Moment {
+    pub fn of(engine: &Engine) -> Self {
+        let t = engine.now();
+        let started_at = engine.fight().and_then(|fight| fight.started_at());
+        Self {
+            t,
+            at_secs: t.zip(started_at).map(|(t, started_at)| t.secs_since(started_at)),
+        }
+    }
 }
 
 /// What `baras-cli live --port` answers: the state the stream has given by now, with the seconds left as of now
@@ -61,6 +87,8 @@ pub enum LiveMessage {
 pub struct LiveState {
     /// UTC, in milliseconds
     pub sent_at: String,
+    #[serde(flatten)]
+    pub moment: Moment,
     /// The `log` message of the log followed now
     pub log: Option<LiveMessage>,
     /// Still reading the lines the log had when it was opened
