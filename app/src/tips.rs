@@ -140,7 +140,7 @@ pub const TIPS: &[Tip] = &[
     ),
     plain(
         "dynamic-timers",
-        "On **dynamic boss timers**, a **~** before the countdown means the time is approximate, and each box before zero is one 1.5s boss GCD the ability can come early by.",
+        "On **boss timers**, a **~** before the countdown means the time is approximate, and each box before zero is one 1.5s boss GCD the ability can come early by.",
     ),
     page(
         "alacrity",
