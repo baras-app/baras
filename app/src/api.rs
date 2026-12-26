@@ -546,6 +546,11 @@ pub async fn get_encounter_history() -> Option<Vec<crate::components::encounter_
     from_js(result)
 }
 
+/// Until the next fight starts. The backend ignores it in combat
+pub async fn show_fight_on_overlays(fight_id: u32) {
+    let _ = try_invoke("show_fight_on_overlays", build_args("fightId", &fight_id)).await;
+}
+
 pub async fn get_pull_history_overview(
     filter: &baras_types::history::PullFilter,
 ) -> Option<baras_types::history::PullHistoryOverview> {

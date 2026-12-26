@@ -6,7 +6,7 @@ use baras_engine::fight::summary::FinishedFight;
 use baras_types::Discipline;
 use baras_types::history::ParselyUpload;
 
-use crate::service::{CombatData, FightRecord, SessionInfo};
+use crate::service::{CombatData, FightRecord, ServiceCommand, SessionInfo};
 
 use super::ServiceHandle;
 
@@ -96,6 +96,16 @@ impl ServiceHandle {
 
     pub async fn current_combat_data(&self) -> Option<CombatData> {
         crate::service::calculate_combat_data(&self.shared).await
+    }
+
+    /// Until the next fight starts. Nothing changes in combat
+    pub async fn show_fight_on_overlays(&self, fight_id: u64) {
+        let Some(session) = self.shared.session.read().await.clone() else {
+            return;
+        };
+        if session.write().await.pick_fight(fight_id) {
+            let _ = self.send(ServiceCommand::RefreshCombatData);
+        }
     }
 
     pub async fn encounter_history(&self) -> Vec<FightRecord> {

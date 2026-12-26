@@ -320,6 +320,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::get_active_file,
         commands::get_session_info,
         commands::get_encounter_history,
+        commands::show_fight_on_overlays,
         commands::get_pull_history_overview,
         commands::get_boss_pulls,
         commands::get_pvp_matches,
