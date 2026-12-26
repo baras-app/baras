@@ -120,7 +120,7 @@ impl EffectTracker {
                 continue;
             }
             for &target_id in targets {
-                let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, target_id);
+                let key = EffectKey::new(def_id, def.tracked_per, source_id, target_id);
                 if let Some(effect) = self.active_effects.get_mut(&key)
                     && !effect.is_removed()
                 {

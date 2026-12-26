@@ -32,6 +32,7 @@ pub fn effect_schema() -> Value {
         ("EffectDefinition", "display_targets", "display_target", true),
         ("EffectDefinition", "ignore_effect_removed", "fixed_duration", true),
         ("EffectDefinition", "default_stacks", "default_charges", true),
+        ("EffectDefinition", "tracked_per", "refresh_scope", true),
     ]);
     // The player's own file is version 2, and an entry there may hold only what it changes in a bundled effect
     schema["properties"]["dsl_version"] = json!({ "type": "integer", "minimum": 1 });

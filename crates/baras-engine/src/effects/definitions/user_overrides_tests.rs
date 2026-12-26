@@ -666,4 +666,6 @@ fn a_change_under_an_old_name_lands_on_the_new_one() {
     assert_eq!(changed.default_stacks, Some(5));
     assert!(matches!(changed.trigger, baras_types::Trigger::StacksChanged { .. }));
     assert_eq!(entry("id = 'shell'\nreset = ['default_charges']").default_stacks, None);
+    let scoped = entry("id = 'shell'\nreset = []\nrefresh_scope = 'source'");
+    assert_eq!(scoped.tracked_per, baras_types::TrackedPer::Source);
 }

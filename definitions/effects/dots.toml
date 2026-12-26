@@ -385,7 +385,7 @@ refresh_abilities = [
   { ability = 993073748246528, on_first_damage = false },
   { ability = 1159319047372800, on_first_damage = false },
 ]
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 9.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]

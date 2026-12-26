@@ -140,7 +140,7 @@ static STACK_DIRECTION: Shape = Shape::Word {
     values: &["increased", "decreased", "neutral"],
     old: &[("refreshed", "neutral")],
 };
-static REFRESH_SCOPE: Shape = Shape::Word {
+static TRACKED_PER: Shape = Shape::Word {
     values: &["both", "source", "target"],
     old: &[],
 };
@@ -698,7 +698,7 @@ static EFFECTS: Shape = Shape::Items(
         f("target_disciplines", &DISCIPLINE_FILTERS),
         f("ignore_refreshes", &LEAF),
         f("retrigger_lockout_secs", &LEAF),
-        f("refresh_scope", &REFRESH_SCOPE),
+        f("tracked_per", &TRACKED_PER).formerly("refresh_scope"),
         f("persist_past_death", &LEAF),
         f("track_outside_combat", &LEAF),
         f("on_apply_trigger_timer", &LEAF).unread(),

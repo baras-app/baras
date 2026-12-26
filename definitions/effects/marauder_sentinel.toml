@@ -432,7 +432,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2521356256149504, 1262187809079296], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 18.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -561,7 +561,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 20.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

@@ -7,7 +7,7 @@ use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropd
 use super::modifier_editor::{edits, render_direction_select};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
-use crate::types::{EffectListItem, EntityFilter, RefreshAbility, RefreshScope, StackDirection, Trigger};
+use crate::types::{EffectListItem, EntityFilter, RefreshAbility, StackDirection, TrackedPer, Trigger};
 
 const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
 
@@ -146,11 +146,11 @@ impl TriggerKind {
     }
 }
 
-fn refresh_scope_label(scope: RefreshScope) -> &'static str {
+fn tracked_per_label(scope: TrackedPer) -> &'static str {
     match scope {
-        RefreshScope::Both => "Both",
-        RefreshScope::Source => "Source",
-        RefreshScope::Target => "Target",
+        TrackedPer::Both => "Source and Target",
+        TrackedPer::Source => "Source",
+        TrackedPer::Target => "Target",
     }
 }
 
@@ -380,6 +380,19 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
             }
             }
 
+            if !d.is_alert {
+                Field {
+                    label: "Track One Per",
+                    help: "Source is one per caster whoever it lands on, Target is one per target whoever cast it",
+                    for per in TrackedPer::all().iter().copied() {
+                        TogglePill {
+                            label: tracked_per_label(per),
+                            active: per == d.tracked_per,
+                            on_click: move |_| draft.write().tracked_per = per,
+                        }
+                    }
+                }
+            }
             NumberField {
                 label: "Retrigger Lockout",
                 help: "Ignores this effect's own trigger for this many seconds after it fires. 0 = off",
@@ -414,17 +427,6 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
                 RefreshAbilitiesEditor {
                     abilities: d.refresh_abilities.clone(),
                     on_change: move |abilities: Vec<RefreshAbility>| draft.write().refresh_abilities = abilities,
-                }
-            }
-            Field {
-                label: "Refresh Scope",
-                help: "Which (source, target) axis identifies the same effect for refresh / Ignore Refreshes. Both = per (source, target) (default). Source = collapse across targets (e.g. one HealingTaken timer regardless of who was healed). Target = collapse across sources (e.g. one debuff entry regardless of which player applied it).",
-                for scope in RefreshScope::all().iter().copied() {
-                    TogglePill {
-                        label: refresh_scope_label(scope),
-                        active: scope == d.refresh_scope,
-                        on_click: move |_| draft.write().refresh_scope = scope,
-                    }
                 }
             }
             SubSection { title: "Rules",

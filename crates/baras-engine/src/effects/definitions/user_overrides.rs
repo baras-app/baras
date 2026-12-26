@@ -665,10 +665,11 @@ fn diff(def: &EffectDefinition, bundled: &EffectDefinition) -> Option<Table> {
 }
 
 /// (old, new)
-const RENAMED: [(&str, &str); 3] = [
+const RENAMED: [(&str, &str); 4] = [
     ("display_target", "display_targets"),
     ("fixed_duration", "ignore_effect_removed"),
     ("default_charges", "default_stacks"),
+    ("refresh_scope", "tracked_per"),
 ];
 
 /// On top of a bundled effect that has the new name, the old one would be the same field twice

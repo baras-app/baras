@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectContent, EffectDefinition,
-    EffectKind, EffectList, EffectModifier, RefreshAbility, RefreshScope, Trigger,
+    EffectKind, EffectList, EffectModifier, RefreshAbility, TrackedPer, Trigger,
 };
 
 /// An effect as the editor shows it: disciplines by display name, and where it comes from
@@ -79,7 +79,7 @@ pub struct EffectListItem {
     #[serde(default)]
     pub retrigger_lockout_secs: Option<f32>,
     #[serde(default)]
-    pub refresh_scope: RefreshScope,
+    pub tracked_per: TrackedPer,
     pub persist_past_death: bool,
     pub track_outside_combat: bool,
     pub on_apply_trigger_timer: Option<String>,
@@ -140,7 +140,7 @@ impl EffectListItem {
             target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
             ignore_refreshes: def.ignore_refreshes,
             retrigger_lockout_secs: def.retrigger_lockout_secs,
-            refresh_scope: def.refresh_scope,
+            tracked_per: def.tracked_per,
             persist_past_death: def.persist_past_death,
             track_outside_combat: def.track_outside_combat,
             on_apply_trigger_timer: def.on_apply_trigger_timer.clone(),
@@ -193,7 +193,7 @@ impl EffectListItem {
                 .collect(),
             ignore_refreshes: self.ignore_refreshes,
             retrigger_lockout_secs: self.retrigger_lockout_secs,
-            refresh_scope: self.refresh_scope,
+            tracked_per: self.tracked_per,
             persist_past_death: self.persist_past_death,
             track_outside_combat: self.track_outside_combat,
             on_apply_trigger_timer: self.on_apply_trigger_timer.clone(),

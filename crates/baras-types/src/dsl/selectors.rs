@@ -103,11 +103,10 @@ impl EffectContent {
     }
 }
 
-/// Which (source, target) axis identifies "the same effect instance" for refresh and `ignore_refreshes`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
-pub enum RefreshScope {
+pub enum TrackedPer {
     #[default]
     Both,
     /// E.g. HealingTaken triggers landing on different raid members
@@ -116,8 +115,8 @@ pub enum RefreshScope {
     Target,
 }
 
-impl RefreshScope {
-    pub fn all() -> &'static [RefreshScope] {
+impl TrackedPer {
+    pub fn all() -> &'static [TrackedPer] {
         &[Self::Both, Self::Source, Self::Target]
     }
 }

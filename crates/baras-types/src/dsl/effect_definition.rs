@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AbilitySelector, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectContent,
-    EffectModifier, EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
+    EffectModifier, EffectSelector, EntityFilter, RefreshAbility, TrackedPer, Trigger,
 };
 
 const DEFAULT_EFFECT_COLOR: [u8; 4] = [128, 128, 128, 255];
@@ -175,9 +175,13 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retrigger_lockout_secs: Option<f32>,
 
-    /// Which axis of (source, target) identifies "the same instance": `Source` collapses targets, `Target` sources.
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_default_refresh_scope")]
-    pub refresh_scope: RefreshScope,
+    /// What there is one of: one per caster and target, per caster whoever it lands on, or per target whoever cast it
+    #[serde(
+        default,
+        alias = "refresh_scope",
+        skip_serializing_if = "crate::serde_defaults::is_default_tracked_per"
+    )]
+    pub tracked_per: TrackedPer,
 
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub persist_past_death: bool,

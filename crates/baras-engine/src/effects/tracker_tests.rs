@@ -6,7 +6,7 @@ use crate::cue::{Cue, CueKind};
 use crate::dsl::{EffectSelector, EntityFilter, Trigger};
 use crate::name::Name;
 use crate::signal::{Party, Signal};
-use baras_types::{AlertMoment, EffectAlert, RefreshAbility, RefreshScope};
+use baras_types::{AlertMoment, EffectAlert, RefreshAbility, TrackedPer};
 
 impl EffectTracker {
     fn effects(&self) -> impl Iterator<Item = &super::ActiveEffect> {
@@ -75,7 +75,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         target_disciplines: vec![],
         ignore_refreshes: false,
         retrigger_lockout_secs: None,
-        refresh_scope: RefreshScope::Both,
+        tracked_per: TrackedPer::Both,
         persist_past_death: false,
         track_outside_combat: true,
         content: Default::default(),
@@ -305,7 +305,7 @@ fn any_of_starts_on_whichever_comes_first() {
             ]";
         let mut def = make_effect("lockout", "Lockout", toml::from_str(trigger).unwrap(), Some(8.0));
         def.display_targets = vec![baras_types::DisplayTarget::Cooldowns];
-        def.refresh_scope = RefreshScope::Source;
+        def.tracked_per = TrackedPer::Source;
         def.ignore_refreshes = true;
         let mut tracker = make_tracker(vec![def]);
         tracker.players.local_id = Some(1);
@@ -2013,7 +2013,7 @@ fn an_effect_started_by_a_hit_adds_its_player_to_the_raid_frames() {
 fn one_per_caster_moves_to_the_new_target() {
     let trigger = toml::from_str("type = 'effect_applied'\neffects = [7]").unwrap();
     let mut def = make_effect("buff", "Buff", trigger, Some(30.0));
-    def.refresh_scope = RefreshScope::Source;
+    def.tracked_per = TrackedPer::Source;
     let mut tracker = make_tracker(vec![def]);
     let held_by = |tracker: &EffectTracker| -> Vec<i64> {
         let live = tracker.effects().filter(|e| !e.is_removed());
@@ -2178,6 +2178,33 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
     assert_eq!(started(&def, &[]), (150, 150.0));
     def.is_duration_from_player = true;
     assert_eq!(started(&def, &["escape"]), (150, 150.0));
+}
+
+#[test]
+fn a_lockout_outlives_the_enemy_it_started_on() {
+    let left_after_death = |per| {
+        let trigger = Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(42)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        };
+        let mut def = make_effect("lockout", "Lockout", trigger, Some(8.0));
+        def.ignore_effect_removed = true;
+        def.tracked_per = per;
+        let mut tracker = make_tracker(vec![def]);
+        tracker.set_player_context(1, 0);
+        let at = now();
+        let death = Signal::EntityDeath {
+            entity: Party::player(2),
+            killer_id: None,
+            timestamp: at,
+        };
+        tracker.handle_batch(&[effect_applied_signal(42, at), death], &idle());
+        tracker.effects().filter(|e| e.is_running(at)).count()
+    };
+    assert_eq!(left_after_death(baras_types::TrackedPer::Source), 1);
+    assert_eq!(left_after_death(baras_types::TrackedPer::Both), 0);
 }
 
 #[test]

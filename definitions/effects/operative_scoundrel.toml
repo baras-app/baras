@@ -209,7 +209,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814884145070080, 814884145070418, 3465149549641728], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 10.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -334,7 +334,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4085828158488576, 4085003524767744], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 18.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -351,7 +351,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [815240627355648, 807518276157440], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 10.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -412,7 +412,7 @@ mirror_name = "Kolto Pack Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "healing_taken", abilities = [1014376786034688, 3470823201439744], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 9.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -442,7 +442,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "any" }
 comes_from = ["field_medic"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 30.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

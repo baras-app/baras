@@ -42,7 +42,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [808523298504704, 878638639611904], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "ability_used", abilities = [4251807169642496, 4251807169642999, 4274488891932672], within_secs = 0.5 } }]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 10.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -337,7 +337,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [3415280684367872, 3347299942006784], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "ability_used", abilities = [812710891618304], within_secs = 0.3 } }]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 10.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -386,7 +386,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
 comes_from = ["haste"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 10.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

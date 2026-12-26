@@ -1,7 +1,7 @@
 use super::PendingDotRefresh;
 use crate::effects::active::{single_instance, single_instance_group};
 use crate::effects::starts::{Start, StartedBy};
-use crate::effects::{DefId, EffectKey, EffectTracker, RefreshScope, RefreshTrigger};
+use crate::effects::{DefId, EffectKey, EffectTracker, RefreshTrigger, TrackedPer};
 use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::log::EntityKind;
@@ -48,7 +48,7 @@ impl EffectTracker {
 
         struct RefreshableEffect {
             def_id: DefId,
-            scope: RefreshScope,
+            scope: TrackedPer,
             on_raid_frames: bool,
             single_instance: bool,
             default_stacks: Option<u8>,
@@ -102,7 +102,7 @@ impl EffectTracker {
 
                 Some(RefreshableEffect {
                     def_id,
-                    scope: def.refresh_scope,
+                    scope: def.tracked_per,
                     on_raid_frames: def.tracking.on_raid_frames,
                     single_instance: def.single_instance_per_target,
                     default_stacks: def.default_stacks,
@@ -154,11 +154,11 @@ impl EffectTracker {
                 continue;
             }
 
-            let key = EffectKey::for_scope(r.def_id, r.scope, source_id, holder.id);
+            let key = EffectKey::new(r.def_id, r.scope, source_id, holder.id);
             // NPC target: also try source_id, for self-cast abilities (e.g. Dark Ward) resolved to the combat
             // target. Player targets are intentional (heals).
             let fallback_key = if holder.id != source_id && target_entity_type != EntityKind::Player {
-                Some(EffectKey::for_scope(r.def_id, r.scope, source_id, source_id))
+                Some(EffectKey::new(r.def_id, r.scope, source_id, source_id))
             } else {
                 None
             };

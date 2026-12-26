@@ -53,7 +53,7 @@ impl EffectTracker {
         };
         let is_republic = self.players.is_republic(start.source.id);
         let announced = by != StartedBy::Missed;
-        let key = EffectKey::for_scope(def_id, def.refresh_scope, start.source.id, start.holder.id);
+        let key = EffectKey::new(def_id, def.tracked_per, start.source.id, start.holder.id);
         if def.is_alert && announced {
             if self.timing.try_start(key, def, at) {
                 self.alert_start(key, is_republic, names, stacks.unwrap_or(1), at);

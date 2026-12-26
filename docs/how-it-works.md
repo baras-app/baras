@@ -297,7 +297,7 @@ few seconds after that, a refresh can still bring it back. File: `crates/baras-e
 
 Two healers can each have a HoT on the same player, so an effect is stored by source *and* target. A few buffs are the
 opposite: only one can exist per target, whoever cast it. A definition says which with `single_instance_per_target` and
-`refresh_scope`.
+`tracked_per`.
 
 ### The logged target of a cast is often wrong
 

@@ -79,7 +79,7 @@ name = "Honed Shots"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394703496052736, 3404440186912768], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 814892735004672, trigger = "damage" },
   { ability = 807157498904576, trigger = "damage" },
@@ -100,7 +100,7 @@ mirror_name = "Charged Aim"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3255215843180544, 3255417706643456], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 814892735004672, trigger = "damage" },
   { ability = 807157498904576, trigger = "damage" },
@@ -122,7 +122,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4476335174975744, 4527067328676102], source = "local_player", target = "any" }
 comes_from = ["relentless_ambush"]
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3394042071089152, trigger = "damage" },
   { ability = 1112293450448896, trigger = "damage" },
@@ -143,7 +143,7 @@ mirror_name = "Stay Down"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3909343657328640, 3913355156783104], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3394042071089152, trigger = "damage" },
   { ability = 1112293450448896, trigger = "damage" },
@@ -304,7 +304,7 @@ mirror_name = "Dirty Shot"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3441024718340096, 3204810106994688], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3394939719254016, trigger = "damage" },
   { ability = 807711549685760, trigger = "damage" },
@@ -510,7 +510,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [3394016301285376, 3404302747959296], source = "local_player", target = "any" }
 comes_from = ["snap_shot"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 6.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -542,7 +542,7 @@ mirror_name = "Hunker Down"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2043584094142464, 2044808159821824], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [2043584094142464, 2044808159821824]
 duration_secs = 20.0
 is_affected_by_alacrity = false
@@ -625,7 +625,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [3394012006318080, 3404298452992000], source = "local_player", target = "any" }
 comes_from = ["ballistic_dampers"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 6.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

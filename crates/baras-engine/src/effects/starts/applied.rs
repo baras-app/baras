@@ -59,7 +59,7 @@ impl EffectTracker {
                 continue;
             }
 
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
+            let key = EffectKey::new(def_id, def.tracked_per, source.id, target.id);
             // Single-instance buffs (Kolto Shell, Trauma Probe): one instance per target across all sources; a second
             // caster's apply refreshes it and the original caster keeps credit. Looked up in both directions.
             if def.single_instance_per_target

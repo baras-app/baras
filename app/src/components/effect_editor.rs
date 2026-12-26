@@ -72,7 +72,7 @@ fn default_effect(name: String) -> EffectListItem {
         target_disciplines: vec![],
         ignore_refreshes: false,
         retrigger_lockout_secs: None,
-        refresh_scope: Default::default(),
+        tracked_per: Default::default(),
         persist_past_death: false,
         track_outside_combat: true,
         content: Default::default(),

@@ -6,7 +6,7 @@ use crate::dsl::{DslError, first_version, newer_version};
 
 pub use crate::dsl::EntityFilter;
 pub use crate::dsl::{AbilitySelector, EffectSelector};
-pub use baras_types::{AlertMoment, DisplayTarget, EffectDefinition, RefreshAbility, RefreshScope, RefreshTrigger};
+pub use baras_types::{AlertMoment, DisplayTarget, EffectDefinition, RefreshAbility, RefreshTrigger, TrackedPer};
 
 /// Language of effect definitions. Version 2 reads the same as 1: exports have carried it since the user's
 /// override file moved to format 2. 3: `icd_secs` became `retrigger_lockout_secs`, which effects have too,

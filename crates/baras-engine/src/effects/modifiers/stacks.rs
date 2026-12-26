@@ -33,7 +33,7 @@ impl EffectTracker {
 
         for def_id in matching {
             let def = self.definitions.def(def_id);
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
+            let key = EffectKey::new(def_id, def.tracked_per, source.id, target.id);
 
             if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 let old_stacks = effect.stacks;
@@ -49,9 +49,9 @@ impl EffectTracker {
                 }
 
                 // A merged single instance keeps the original caster's key
-                let key = EffectKey::for_scope(
+                let key = EffectKey::new(
                     def_id,
-                    def.refresh_scope,
+                    def.tracked_per,
                     effect.source_entity_id,
                     effect.target_entity_id,
                 );

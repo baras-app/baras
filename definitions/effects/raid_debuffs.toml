@@ -25,7 +25,7 @@ trigger = { type = "effect_applied", effects = [
   3430012422193458,
   3915700208926992,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 801367882989568, trigger = "damage", ignore_immune_resist = true },
   { ability = 807806038966272, trigger = "damage", ignore_immune_resist = true },
@@ -84,7 +84,7 @@ trigger = { type = "effect_applied", effects = [
   3418278571540762,
   3465720780292447,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 2115340112756736, trigger = "damage", ignore_immune_resist = true },
   { ability = 3393513790111744, trigger = "damage", ignore_immune_resist = true },
@@ -125,7 +125,7 @@ trigger = { type = "effect_applied", effects = [
   3462722893119808,
   3478012976693516,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 3451633287561216, trigger = "damage", ignore_immune_resist = true },
   { ability = 3462722893119488, trigger = "damage", ignore_immune_resist = true },
@@ -176,7 +176,7 @@ trigger = { type = "effect_applied", effects = [
   3393277566910757,
   3465149549641984,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 814884145070080, trigger = "damage", ignore_immune_resist = true },
   { ability = 3384812186370048, trigger = "damage", ignore_immune_resist = true },
@@ -219,7 +219,7 @@ trigger = { type = "effect_applied", effects = [
   4035839034130706,
   4036075257331986,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 3347334301745152, trigger = "damage", ignore_immune_resist = true },
   { ability = 3400617666019328, trigger = "damage", ignore_immune_resist = true },
@@ -266,7 +266,7 @@ trigger = { type = "effect_applied", effects = [
   4526466033254720,
   4546935847387400,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 807698664783872, trigger = "damage", ignore_immune_resist = true },
   { ability = 1703989619982336, trigger = "damage", ignore_immune_resist = true },
@@ -321,7 +321,7 @@ trigger = { type = "effect_applied", effects = [
   4484383943688456,
   4525589859926312,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 808433104191488, trigger = "damage", ignore_immune_resist = true },
   { ability = 808484643799040, trigger = "damage", ignore_immune_resist = true },
@@ -380,7 +380,7 @@ trigger = { type = "effect_applied", effects = [
   4502852303061396,
   4547064696406370,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 2211062048882688, trigger = "damage", ignore_immune_resist = true },
   { ability = 2211203782803456, trigger = "damage", ignore_immune_resist = true },
@@ -408,7 +408,7 @@ trigger = { type = "effect_applied", effects = [
   991390121066781,
   2043940576428324,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 975687720632320, trigger = "damage", ignore_immune_resist = true },
   { ability = 981503106351104, trigger = "damage", ignore_immune_resist = true },
@@ -436,7 +436,7 @@ trigger = { type = "effect_applied", effects = [
   4056527891595602,
   4056656740614482,
 ], source = "any_player", target = "any" }
-refresh_scope = "target"
+tracked_per = "target"
 refresh_abilities = [
   { ability = 4056527891595264, trigger = "damage", ignore_immune_resist = true },
   { ability = 4056656740614144, trigger = "damage", ignore_immune_resist = true },

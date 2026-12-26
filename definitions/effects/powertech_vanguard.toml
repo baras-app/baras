@@ -64,7 +64,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [991037933748224, 3399170262040576], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 6.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -117,7 +117,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4499532293341445, 4546910077583621], source = "local_player", target = "any" }
 comes_from = ["heatstroke"]
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3384704812187648, trigger = "damage", ignore_immune_resist = true },
   { ability = 3391447910842368, trigger = "damage", ignore_immune_resist = true },
@@ -197,7 +197,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [4498535860928512, 4546918667517952], source = "local_player", target = "any" }
 comes_from = ["primed_ignition"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 30.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -409,7 +409,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3182025305489408, 3172602147241984], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -617,7 +617,7 @@ enabled = false
 trigger = { type = "effect_applied", effects = [4518838171336966], source = "local_player", target = "any" }
 comes_from = ["shock_trooper"]
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 30.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

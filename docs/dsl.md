@@ -653,6 +653,7 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 | Field | Meaning |
 | --- | --- |
 | `conditions` | The trigger only fires while all of these [conditions](#conditions) are true |
+| `tracked_per` | What there is one of. `both` (default): one per source and target. `source`: one per caster, whoever it lands on, for cooldowns and lockouts. `target`: one per target, whoever cast it |
 | `comes_from` | Ids of the talents and gear that give the effect. Blocks nothing, the effect list grays it out while none is picked |
 | `disciplines` | Only when the local player has one of these. Empty = always |
 | `source_disciplines`, `target_disciplines` | Only for a source or target with one of these. Unknown never matches |
@@ -665,7 +666,7 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 | `is_affected_by_alacrity` | Shorten the duration by the player's alacrity |
 | `ignore_effect_removed` | Run the full duration even if the game removes the effect |
 | `cooldown_ready_secs` | Stay visible as "ready" for this long after the end |
-| `persist_past_death` | Keep it when the target dies |
+| `persist_past_death` | Keep it when the target dies. One that runs its full duration with `tracked_per = "source"` always stays |
 | `track_outside_combat` | Default `true`. `false` clears it when combat ends |
 
 An effect on the `cooldowns` or `cooldowns_b` overlay always runs its full duration.
@@ -700,7 +701,6 @@ each time: add a `retrigger_lockout_secs`.
 | `is_refreshed_on_modify` | A change in stacks restarts it too |
 | `ignore_refreshes` | The trigger does not restart it while it runs. `refresh_abilities` still do |
 | `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired. `refresh_abilities` still work |
-| `refresh_scope` | What is one effect: `both` (source and target, default), `source` or `target` |
 | `single_instance_per_target` | The game allows one per target, whoever cast it |
 | `is_aoe_refresh` | The ability hits several targets and refreshes the ones it hits |
 | `aoe_refresh_immediate` | Any damage from the ability counts, not only the first hit |

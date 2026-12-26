@@ -8,7 +8,7 @@ name = "Supercharge"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3401326335623168, 3408198283296768], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   814282849648640,
   801299163512832,
@@ -82,7 +82,7 @@ name = "Supercharged Velocity"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4056536481530204, 4056545071464796], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 985140943650816, trigger = "damage" },
   { ability = 814592087293952, trigger = "damage" },
@@ -109,7 +109,7 @@ mirror_name = "Charged Barrel"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [994022936018944, 998219119067136], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 985140943650816, trigger = "damage" },
   { ability = 1202535008305152, trigger = "damage" },
@@ -144,7 +144,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394145150304574, 3393522380046712], source = "local_player", target = "any" }
 comes_from = ["burning_bright"]
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3394145150304256, trigger = "damage" },
   { ability = 3393522380046336, trigger = "damage" },
@@ -180,7 +180,7 @@ id = "barrage_lockout"
 name = "Blazing Bolts Reset"
 mirror_name = "Boltstorm Reset"
 enabled = false
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 8.0
 ignore_refreshes = true
 is_affected_by_alacrity = true
@@ -336,7 +336,7 @@ name = "Mag Shot Reset"
 mirror_name = "Mag Bolt Reset"
 enabled = false
 trigger = { type = "effect_applied", effects = [3408219758133248, 3636763557888000], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 7.0
 ignore_refreshes = true
 is_affected_by_alacrity = true
@@ -381,7 +381,7 @@ mirror_name = "Field Triage"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2274799363555328, 2275967594659840], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3394085020762112, trigger = "heal" },
   { ability = 996904859074560, trigger = "heal" },
@@ -414,7 +414,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4491427690053632, 4561667585212416], source = "local_player", target = "any" }
 comes_from = ["integrated_scanning"]
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 1416815221669888, trigger = "heal" },
   { ability = 1505974447767552, trigger = "heal" },
@@ -433,7 +433,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767552], source = "local_player", target = "any" }
 conditions = [{ type = "not", condition = { type = "effect_active", effects = [4056523596627968, 4056549366431744, 5046440543911936, 5047475631030272] } }]
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 12.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -452,7 +452,7 @@ mirror_name = "Advanced Medical Probe Supercharge"
 enabled = false
 trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767552], source = "local_player", target = "any" }
 conditions = [{ type = "gear", id = "overcharged_cells" }]
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 15.0
 ignore_refreshes = true
 is_affected_by_alacrity = true

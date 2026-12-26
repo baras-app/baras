@@ -2,7 +2,7 @@ mod tick;
 
 use crate::effects::active::{keyed_or_single_instance, single_instance_group};
 use crate::effects::refresh::PendingRefreshes;
-use crate::effects::{EffectKey, EffectTracker};
+use crate::effects::{EffectKey, EffectTracker, TrackedPer};
 use crate::game_time::GameTime;
 use crate::name::Name;
 use crate::signal::Party;
@@ -30,7 +30,7 @@ impl EffectTracker {
             if !is_start || def.tracking.outlives_removal {
                 continue;
             }
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);
+            let key = EffectKey::new(def_id, def.tracked_per, source.id, target.id);
             if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 // DOT reapplication logs the old instance's RemoveEffect up to ~1s after ApplyEffect: ignore it.
                 let since_refresh_ms = (timestamp - effect.last_refreshed_at).num_milliseconds();
@@ -47,7 +47,12 @@ impl EffectTracker {
             if effect.target_entity_id != entity_id {
                 continue;
             }
-            if !self.definitions.def(key.def).persist_past_death {
+            let def = self.definitions.def(key.def);
+            // A caster's one cooldown or lockout: whom it hit does not matter
+            let is_casters = def.tracking.outlives_removal
+                && def.tracked_per == TrackedPer::Source
+                && effect.source_entity_id != entity_id;
+            if !def.persist_past_death && !is_casters {
                 effect.discard();
             }
         }

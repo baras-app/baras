@@ -72,7 +72,7 @@ mirror_name = "Shadow Protection"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2312741104648629, 808317140074978, 2312839888896464, 812852625540068], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 3408949902573568, trigger = "damage" },
   { ability = 3414228417380352, trigger = "damage" },
@@ -290,7 +290,7 @@ mirror_name = "Breaching Shadows"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [948659491438915, 979819479171383], source = "local_player", target = "any" }
-refresh_scope = "source"
+tracked_per = "source"
 refresh_abilities = [
   { ability = 948659491438592, trigger = "damage" },
   { ability = 979819479171072, trigger = "damage" },
@@ -465,7 +465,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3420361630679040, 3600556983582720], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 9.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -496,7 +496,7 @@ display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3430828465979392, 3600552688615424], source = "local_player", target = "any" }
 ignore_refreshes = true
-refresh_scope = "source"
+tracked_per = "source"
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
