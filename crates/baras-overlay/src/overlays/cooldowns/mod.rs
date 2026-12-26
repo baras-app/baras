@@ -12,8 +12,8 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, visible_time};
 use crate::widgets::{
-    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, TextLine, TextLook,
-    colors, draw_beside_icon, lighten_color, stacked_height, tile_icon,
+    INLINE_GAP, IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, TextLine,
+    TextLook, colors, draw_beside_icon, lighten_color, stacked_height, tile_icon,
 };
 
 const BASE_ROW_SPACING: f32 = 2.0;
@@ -252,11 +252,12 @@ impl CooldownOverlay {
             ];
         }
         let text_x = padding * 2.0 + icon_size;
-        let (time_end, baseline) = draw_beside_icon(&mut self.frame, text_x, y + icon_size / 2.0, &lines);
+        let middle = y + icon_size / 2.0;
+        let (time_end, baseline, time_size) = draw_beside_icon(&mut self.frame, text_x, middle, icon_size, &lines);
 
         if let Some(label) = entry.entity_label() {
-            let label_x = time_end + padding;
-            TextLine::new(&label, font_size * 0.8, text_color, TextLook::Heavy)
+            let label_x = time_end + time_size * INLINE_GAP;
+            TextLine::new(&label, time_size * 0.9, text_color, TextLook::Heavy)
                 .with_max_width(self.frame.width() as f32 - padding - label_x)
                 .draw(&mut self.frame, label_x, baseline);
         }
@@ -274,14 +275,12 @@ impl CooldownOverlay {
         if self.config.show_ability_names || icon.is_none() {
             label.push_str(&entry.name);
         }
-        if let Some(entity) = entry.entity_label() {
-            label.push_str(&format!(" ({entity})"));
-        }
 
         let flash = self.ready_pulses.flash(entry.key());
         let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
         let text_color = self.frame.text_color();
         let bar = ProgressBar::for_list(&self.frame, label, entry.progress(), bar_color)
+            .with_sub_label(entry.entity_label())
             .with_right_text(entry.format_time(self.european_number_format))
             .with_right_text_color(entry.time_color(text_color));
         row.render(&mut self.frame, y, icon, false, &bar);

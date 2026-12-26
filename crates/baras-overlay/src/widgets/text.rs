@@ -8,6 +8,12 @@ pub(super) const BASELINE_DROP: f32 = 0.35;
 /// Between the lines beside an icon
 const LINE_GAP: f32 = 2.0;
 
+/// In px: text is not shrunk below this to make room for a second line
+pub(super) const MIN_STACKED_SIZE: f32 = 9.0;
+
+/// Between texts on one line, relative to the font size
+pub(crate) const INLINE_GAP: f32 = 0.6;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextLook {
     /// Soft dark glow: on bars and the overlay's background
@@ -60,6 +66,11 @@ impl<'a> TextLine<'a> {
         self
     }
 
+    fn with_font_size(mut self, font_size: f32) -> Self {
+        self.font_size = font_size;
+        self
+    }
+
     pub fn with_align(mut self, align: Align) -> Self {
         self.align = align;
         self
@@ -98,18 +109,67 @@ impl<'a> TextLine<'a> {
     }
 }
 
-/// One or two lines centered together on an icon's `middle`, cut at the content's right edge.
-/// Returns the last line's right end and baseline
-pub fn draw_beside_icon(frame: &mut OverlayFrame, x: f32, middle: f32, lines: &[TextLine]) -> (f32, f32) {
+/// One or two lines centered together on an icon's `middle`, cut at the content's right edge and shrunk to the row.
+/// In a row too low for readable lines they go side by side. Returns the last line's right end, baseline and font size
+pub fn draw_beside_icon(
+    frame: &mut OverlayFrame,
+    x: f32,
+    middle: f32,
+    row_height: f32,
+    lines: &[TextLine],
+) -> (f32, f32, f32) {
     let max_width = frame.width() as f32 - frame.edge_margin() - x;
     let height: f32 = lines.iter().map(|line| line.font_size).sum();
     let gaps = lines.len().saturating_sub(1) as f32 * LINE_GAP;
-    let mut top = middle - (height + gaps) / 2.0;
-    let mut end = (x, middle);
+    let shrink = ((row_height - gaps) / height).min(1.0);
+    let smallest = lines.iter().map(|line| line.font_size).fold(f32::MAX, f32::min);
+    if lines.len() > 1 && shrink < 1.0 && smallest * shrink < MIN_STACKED_SIZE {
+        return draw_side_by_side(frame, x, middle, row_height, max_width, lines);
+    }
+
+    let mut top = middle - (height * shrink + gaps) / 2.0;
+    let mut end = (x, middle, 0.0);
     for line in lines {
+        let line = line.with_font_size(line.font_size * shrink).with_max_width(max_width);
         let baseline = top + line.font_size * (0.5 + BASELINE_DROP);
-        end = (x + line.with_max_width(max_width).draw(frame, x, baseline), baseline);
+        end = (x + line.draw(frame, x, baseline), baseline, line.font_size);
         top += line.font_size + LINE_GAP;
+    }
+    end
+}
+
+/// The first line gives way to the others
+fn draw_side_by_side(
+    frame: &mut OverlayFrame,
+    x: f32,
+    middle: f32,
+    row_height: f32,
+    max_width: f32,
+    lines: &[TextLine],
+) -> (f32, f32, f32) {
+    let lines: Vec<_> = lines
+        .iter()
+        .map(|line| line.with_font_size(line.font_size.min(row_height)))
+        .collect();
+    let gap = |line: &TextLine| line.font_size * INLINE_GAP;
+    let others: f32 = lines[1..]
+        .iter()
+        .map(|line| frame.measure_text_styled(line.text, line.font_size, line.bold, false).0 + gap(line))
+        .sum();
+    let mut end = (x, middle, 0.0);
+    for (i, line) in lines.iter().enumerate() {
+        let start = if i == 0 { x } else { end.0 + gap(line) };
+        let room = if i == 0 {
+            max_width - others
+        } else {
+            x + max_width - start
+        };
+        let baseline = middle + line.font_size * BASELINE_DROP;
+        end = (
+            start + line.with_max_width(room).draw(frame, start, baseline),
+            baseline,
+            line.font_size,
+        );
     }
     end
 }

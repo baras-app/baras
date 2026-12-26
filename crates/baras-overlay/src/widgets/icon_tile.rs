@@ -113,11 +113,11 @@ impl<'a> IconTile<'a> {
         }
     }
 
-    /// What the texts are multiplied by so that none covers another. A lone text keeps its size
+    /// What the texts are multiplied by so that none covers another or leaves the icon
     fn text_shrink(&self, frame: &mut OverlayFrame, size: f32) -> f32 {
         const STEP: f32 = 0.04;
         const MIN: f32 = 0.3;
-        let Some(center) = self.center.filter(|_| !self.badges.is_empty()) else {
+        let Some(center) = self.center else {
             return 1.0;
         };
         // Measured as zeros: a ticking countdown would change the size with every digit
@@ -126,6 +126,9 @@ impl<'a> IconTile<'a> {
             frame.measure_icon_text(&zeros, text.font_size)
         };
         let center_width = width(&center);
+        if self.badges.is_empty() {
+            return (size * 0.9 / center_width.max(1.0)).min(1.0);
+        }
         let badges: Vec<_> = self.badges.iter().map(|(c, t)| (*c, t.font_size, width(t))).collect();
 
         let mut shrink = 1.0;

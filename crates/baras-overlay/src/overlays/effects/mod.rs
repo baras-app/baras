@@ -116,6 +116,20 @@ impl EffectsOverlay {
         height
     }
 
+    /// How far the text under an icon may reach past it on each side, into the gap to the next one
+    fn text_overhang(&self) -> f32 {
+        (self.config.icon_spacing - SPACING).max(SPACING) / 2.0
+    }
+
+    /// Kept free left and right of the icons, so the outer texts are not cut
+    fn side_room(&self) -> f32 {
+        if self.config.show_effect_names {
+            self.text_overhang() - SPACING / 2.0
+        } else {
+            0.0
+        }
+    }
+
     fn layout<'a>(&self, title: &'a str) -> ListLayout<'a> {
         ListLayout {
             title: self.config.show_header.then_some(title),
@@ -130,8 +144,8 @@ impl EffectsOverlay {
     fn capacity(&self) -> usize {
         let (available, size) = match self.config.layout {
             EffectsLayout::Horizontal => {
-                let width = self.frame.content_width();
-                (width, self.icon_size())
+                let width = self.frame.content_width() - self.side_room() * 2.0;
+                return rows_that_fit(width, self.icon_size(), self.config.icon_spacing, usize::MAX);
             }
             EffectsLayout::Vertical | EffectsLayout::Bar => {
                 let height = self.layout(&self.title).available_height(&self.frame);
@@ -170,13 +184,16 @@ impl EffectsOverlay {
         let rows_height = stacked_height(rows, row_height, SPACING);
         let mut y_cursor = self.layout(&self.title).begin(&mut self.frame, rows_height);
         let mut x_cursor = self.frame.edge_margin();
+        if layout == EffectsLayout::Horizontal {
+            x_cursor += self.side_room();
+        }
         let icon_size = self.icon_size();
         for effect in effects.iter().take(capacity) {
             match layout {
                 EffectsLayout::Horizontal => {
                     self.draw_icon(effect, x_cursor, y_cursor, icon_size);
                     self.draw_text_below(effect, x_cursor, y_cursor + icon_size, icon_size);
-                    x_cursor += icon_size + SPACING;
+                    x_cursor += icon_size + self.config.icon_spacing;
                 }
                 EffectsLayout::Vertical => {
                     self.draw_icon(effect, x_cursor, y_cursor, icon_size);
@@ -253,17 +270,16 @@ impl EffectsOverlay {
         let name = self.config.show_effect_names.then(|| effect.name.clone());
         let lines = [
             (name, font_size * NAME_BELOW_SCALE),
-            (effect.entity_label(), font_size * LABEL_BELOW_SCALE),
+            (effect.short_entity_label(), font_size * LABEL_BELOW_SCALE),
         ];
 
         let mut y_cursor = y;
         for (text, font_size) in lines {
             let Some(text) = text else { continue };
             y_cursor += font_size + BELOW_GAP;
-            // Text may use the gap to the next icon
             TextLine::new(&text, font_size, text_color, TextLook::Heavy)
                 .with_align(Align::Center)
-                .with_max_width(icon_size + SPACING)
+                .with_max_width(icon_size + self.text_overhang() * 2.0)
                 .draw(&mut self.frame, x + icon_size / 2.0, y_cursor);
         }
     }
@@ -279,7 +295,8 @@ impl EffectsOverlay {
         let label = label.as_deref().map(|label| line(label, font_size * 0.8));
         let lines: Vec<_> = name.into_iter().chain(label).collect();
         let x = icon_right + self.frame.edge_margin();
-        draw_beside_icon(&mut self.frame, x, middle, &lines);
+        let row_height = self.icon_size();
+        draw_beside_icon(&mut self.frame, x, middle, row_height, &lines);
     }
 
     fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
@@ -300,16 +317,14 @@ impl EffectsOverlay {
                 &effect.display_text
             });
         }
-        if let Some(entity) = effect.entity_label() {
-            label.push_str(&format!(" ({entity})"));
-        }
 
         let (bar_color, progress) = if effect.inactive {
             (color_from_rgba(INACTIVE_FILL), 0.0)
         } else {
             (color_from_rgba(effect.color), effect.progress())
         };
-        let mut bar = ProgressBar::for_list(&self.frame, label, progress, bar_color);
+        let mut bar =
+            ProgressBar::for_list(&self.frame, label, progress, bar_color).with_sub_label(effect.entity_label());
         if let Some(time) = self.time_text(effect) {
             bar = bar.with_right_text(time);
             if let Some((max, color)) = effect.max_text() {

@@ -1,5 +1,7 @@
+use baras_types::MAX_ICON_SPACING;
 use dioxus::prelude::*;
 
+use crate::components::slider::Slider;
 use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
@@ -65,6 +67,17 @@ pub fn EffectsTab(
                                 _ => EffectsLayout::Horizontal,
                             };
                         }),
+                    }
+                }
+                if cfg.layout == EffectsLayout::Horizontal {
+                    Slider {
+                        label: "Icon Spacing",
+                        value: cfg.icon_spacing as f64,
+                        min: 0.0,
+                        max: MAX_ICON_SPACING as f64,
+                        suffix: "px",
+                        tooltip: "More space shows more of the names under the icons",
+                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_spacing = v as f32),
                     }
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
