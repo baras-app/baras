@@ -88,6 +88,8 @@ pub enum ServiceCommand {
         select_encounter: Option<u64>,
     },
     ResumeLiveTailing,
+    /// Another fight was picked for the overlays
+    RefreshCombatData,
     RefreshRaidFrames,
     SendNotesToOverlay(NotesData),
     /// Definitions are already installed
@@ -293,6 +295,13 @@ impl CombatService {
                 self.open_historical_file(path, select_encounter).await
             }
             ServiceCommand::ResumeLiveTailing => self.resume_live_tailing().await,
+            ServiceCommand::RefreshCombatData => {
+                if let Some(data) = calculate_combat_data(&self.shared).await
+                    && !data.metrics.is_empty()
+                {
+                    self.overlay_tx.send(OverlayUpdate::DataUpdated(data));
+                }
+            }
             ServiceCommand::RefreshRaidFrames => {
                 // true bypasses early-out gates so a clear is reflected
                 let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
@@ -326,6 +335,10 @@ impl CombatService {
         self.start_tailing(path.clone()).await;
         self.shared.pending_opens.locked().remove(&path);
         if let Some(id) = select_encounter {
+            self.app_handle
+                .state::<ServiceHandle>()
+                .show_fight_on_overlays(id)
+                .await;
             let _ = self.app_handle.emit("select-encounter", id);
         }
     }

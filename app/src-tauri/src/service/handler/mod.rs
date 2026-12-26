@@ -75,6 +75,7 @@ impl ServiceHandle {
         if let Some(id) = select_encounter
             && self.active_file_path().await.as_ref() == Some(&path)
         {
+            self.show_fight_on_overlays(id).await;
             let _ = self.app_handle.emit("select-encounter", id);
             return Ok(OpenOutcome::AlreadyOpen);
         }

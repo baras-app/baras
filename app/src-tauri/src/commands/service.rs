@@ -409,6 +409,13 @@ pub async fn get_boss_pulls(
     Ok(handle.boss_pulls(operation, boss, filter).await)
 }
 
+/// A click on a fight in the Data Explorer
+#[tauri::command]
+pub async fn show_fight_on_overlays(fight_id: u64, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    handle.show_fight_on_overlays(fight_id).await;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<Vec<FightRecord>, String> {
     Ok(handle.encounter_history().await)

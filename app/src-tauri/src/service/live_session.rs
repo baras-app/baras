@@ -23,6 +23,8 @@ pub struct LiveSession {
     path: PathBuf,
     encounters_dir: PathBuf,
     live: bool,
+    /// The finished fight the overlays show instead of the newest
+    picked: Option<u64>,
 }
 
 struct Pulls {
@@ -56,6 +58,7 @@ impl LiveSession {
             path,
             encounters_dir,
             live,
+            picked: None,
         }
     }
 
@@ -93,6 +96,7 @@ impl LiveSession {
             pulls.record(engine, &step);
             on_step(engine, &step);
         });
+        self.unpick_in_combat();
     }
 
     pub(super) fn tick(&mut self, now: GameTime, on_step: OnStep<'_>) {
@@ -111,6 +115,7 @@ impl LiveSession {
             self.pulls.record(&self.engine, &step);
             on_step(&self.engine, &step);
         }
+        self.unpick_in_combat();
     }
 
     /// Closes a fight the finished log ends in
@@ -118,6 +123,35 @@ impl LiveSession {
         let step = self.engine.finish();
         self.pulls.record(&self.engine, &step);
         on_step(&self.engine, &step);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Fight on the overlays
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Until the next fight starts. False in combat, or without such a finished fight
+    pub(super) fn pick_fight(&mut self, fight_id: u64) -> bool {
+        if self.engine.fight().is_some() || self.engine.finished_fight(fight_id).is_none() {
+            return false;
+        }
+        // The newest needs no pick: its live view knows more than its summary
+        let newest = match self.engine.latest_fight() {
+            Some(fight) => Some(fight.fight_id()),
+            None => self.engine.fights().last().map(|fight| fight.fight_id),
+        };
+        self.picked = (newest != Some(fight_id)).then_some(fight_id);
+        true
+    }
+
+    pub(super) fn picked_fight(&self) -> Option<&FinishedFight> {
+        self.engine.finished_fight(self.picked?)
+    }
+
+    /// For good, so the overlays stay on the new fight once it is over
+    fn unpick_in_combat(&mut self) {
+        if self.picked.is_some() && self.engine.fight().is_some() {
+            self.picked = None;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
