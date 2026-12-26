@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{DisplayTarget, EffectDefinition};
+use crate::{DisplayTarget, EffectDefinition, Trigger};
 
 /// The tab an effect is on
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,7 +54,12 @@ impl EffectKind {
 impl EffectDefinition {
     /// For a shipped effect: the player's own are Custom
     pub fn bundled_list(&self) -> EffectList {
-        if !self.source_filter().is_local_player() {
+        // Health and conditions are asked about the player and have no source
+        let is_own_state = matches!(
+            self.trigger.first_branch(),
+            Trigger::HealthBelow { .. } | Trigger::While
+        );
+        if !is_own_state && !self.source_filter().is_local_player() {
             EffectList::Group
         } else if self.disciplines.is_empty() {
             EffectList::General

@@ -1,0 +1,15 @@
+version = 1
+
+# ─── Health ────────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "low_health_alert"
+name = "Low Health"
+enabled = false
+is_alert = true
+trigger = { type = "health_below", on = "player", percent = 30.0 }
+track_outside_combat = false
+retrigger_lockout_secs = 10.0
+color = [235, 64, 52, 255]
+alerts = [{ on = "start", text = "Low Health", sound = "Alarm.mp3" }]
+audio = { enabled = true }
