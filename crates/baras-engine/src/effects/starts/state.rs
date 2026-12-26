@@ -6,6 +6,7 @@ use super::{Start, StartedBy};
 use crate::dsl::Trigger;
 use crate::effects::{DefId, EffectTracker};
 use crate::fight::{Fight, FightState};
+use crate::game_time::GameTime;
 use crate::name::Name;
 
 /// The effect, which of its triggers, and whom that one is true for
@@ -14,13 +15,26 @@ pub(in crate::effects) type HeldStates = HashSet<(DefId, usize, i64)>;
 impl EffectTracker {
     /// Starts those whose state became true with the last line. Without a length they last until it is over
     pub(in crate::effects) fn follow_states(&mut self, encounter: &Fight) {
-        let Some(at) = self.players.game_effects.health.heard_at.take() else {
-            return;
-        };
+        if let Some(at) = self.players.game_effects.health.heard_at.take() {
+            self.ask_states(encounter, at);
+        }
+    }
+
+    /// Between lines: what ended with the last one still counted at its very moment, and `ability_used` runs out
+    pub(crate) fn follow_time(&mut self, encounter: &Fight, now: GameTime) {
+        if self.states_asked_at.is_some_and(|asked| asked < now) {
+            self.ask_states(encounter, now);
+        }
+    }
+
+    fn ask_states(&mut self, encounter: &Fight, at: GameTime) {
         if self.definitions.started_by_state().is_empty() {
             return;
         }
-        self.players.game_effects.now = at;
+        // Lines come after ticks that were ahead of them
+        let asked_at = self.states_asked_at.max(Some(at));
+        self.states_asked_at = asked_at;
+        self.players.game_effects.now = asked_at.unwrap_or(at);
         let health = &self.players.game_effects.health;
         // Nobody once dead
         let player = self.players.local_id.and_then(|id| health.who(id));
@@ -90,6 +104,7 @@ impl EffectTracker {
             }
         }
 
+        self.players.game_effects.now = at;
         for (def_id, player, who) in due {
             self.start(
                 def_id,

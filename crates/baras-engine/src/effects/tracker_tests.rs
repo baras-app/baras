@@ -2644,6 +2644,38 @@ fn while_lasts_as_long_as_its_conditions_hold() {
 }
 
 #[test]
+fn while_ends_without_waiting_for_the_next_line() {
+    let trigger = "type = 'while'";
+    let mut def = make_effect("on", "On", toml::from_str(trigger).unwrap(), None);
+    def.conditions = vec![baras_types::Condition::EffectActive {
+        effects: vec![baras_types::EffectSelector::Id(77)],
+        on: Default::default(),
+        only_mine: false,
+    }];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let hear = |tracker: &mut EffectTracker, secs: i64, signal: Signal| {
+        tracker.note_line(&line(0, 1, 1, 90, at_second(secs)));
+        tracker.handle_signals(&[signal], &idle(), Some(1), at_second(secs));
+    };
+    let count = |tracker: &EffectTracker| tracker.active_effects().filter(|(_, e)| !e.is_removed()).count();
+    hear(
+        &mut tracker,
+        1,
+        effect_applied_signal_with_source(77, 1, 1, at_second(1)),
+    );
+    tracker.follow_time(&idle(), at_second(2));
+    assert_eq!(count(&tracker), 1);
+    hear(
+        &mut tracker,
+        3,
+        effect_removed_signal_with_source(77, 1, 1, at_second(3)),
+    );
+    tracker.follow_time(&idle(), at_second(4));
+    assert_eq!(count(&tracker), 0);
+}
+
+#[test]
 fn hit_target_is_asked_for_each_hit() {
     let (mut tracker, end) = modified_bar(
         r#"modifiers = [

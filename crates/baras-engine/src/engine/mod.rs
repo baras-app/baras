@@ -367,6 +367,7 @@ impl Engine {
 
     fn run_parts(&mut self, now: GameTime, step: &mut Step) {
         if let Some(effects) = &mut self.effects {
+            effects.follow_time(self.cache.current_fight(), now);
             effects.tick_at(now);
             effects.remember_uptime_icons();
         }

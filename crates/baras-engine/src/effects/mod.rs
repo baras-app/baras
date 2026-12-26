@@ -62,6 +62,7 @@ pub struct EffectTracker {
     last_seen_charges: HashMap<ChargesKey, SeenCharges>,
 
     held_states: HeldStates,
+    states_asked_at: Option<GameTime>,
 
     /// Definition id -> icon ability id, kept after the effect ends so multi-effect definitions keep
     /// their placeholder on the variant the player last used.
@@ -92,6 +93,7 @@ impl EffectTracker {
             cues: CueQueue::new(CueSource::Effect),
             last_seen_charges: HashMap::new(),
             held_states: HeldStates::default(),
+            states_asked_at: None,
             uptime_last_icons: HashMap::new(),
             last_area_id: None,
         }
