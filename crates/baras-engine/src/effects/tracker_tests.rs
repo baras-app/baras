@@ -2670,6 +2670,33 @@ fn health_below_starts_once_until_it_was_back_above() {
 }
 
 #[test]
+fn health_below_starts_when_its_condition_comes_later() {
+    let trigger = "type = 'health_below'\non = 'player'\npercent = 30.0";
+    let mut def = make_effect("low", "Low", toml::from_str(trigger).unwrap(), None);
+    def.conditions = vec![baras_types::Condition::AbilityUsed {
+        abilities: vec![baras_types::AbilitySelector::Id(77)],
+        within_secs: 1.5,
+    }];
+    def.alerts = vec![says(AlertMoment::Start, "low")];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    let mut step = |secs: i64, percent: i32, uses: bool| {
+        let at = at_second(secs);
+        let used = uses.then(|| ability_activated_signal_with_source(77, 1, 1, at));
+        tracker.note_line(&line(0, 1, 1, percent, at));
+        tracker.handle_signals(used.as_slice(), &idle(), Some(1), at);
+        let said = tracker.take_cues().len();
+        (said, tracker.effects().filter(|e| !e.is_removed()).count())
+    };
+    assert_eq!(step(0, 20, false), (0, 0));
+    assert_eq!(step(1, 20, true), (1, 1));
+    // It only decides the start: neither ends it nor starts it again
+    assert_eq!(step(5, 20, false), (0, 1));
+    assert_eq!(step(6, 20, true), (0, 1));
+    assert_eq!(step(7, 50, false), (0, 0));
+}
+
+#[test]
 fn while_lasts_as_long_as_its_conditions_hold() {
     let mut def = make_effect("missing", "Missing", toml::from_str("type = 'while'").unwrap(), None);
     let conditions =

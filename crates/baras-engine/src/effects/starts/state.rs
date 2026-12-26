@@ -79,7 +79,10 @@ impl EffectTracker {
                         None => continue,
                     }
                     let is_this = |trigger: &Trigger| std::ptr::eq(trigger, branch);
-                    if self.held_states.insert(state) && self.players.is_started_by(&ctx, def, player, who, is_this) {
+                    // Held once it started: what else it asks for may come later
+                    if !self.held_states.contains(&state) && self.players.is_started_by(&ctx, def, player, who, is_this)
+                    {
+                        self.held_states.insert(state);
                         due.push((def_id, player, who));
                     }
                 }
