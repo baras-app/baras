@@ -49,7 +49,7 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 modifiers = [
-  { adjust_duration_secs = -0.7, conditions = [{ type = "effect_active", effects = [2301299311771648, 2302072405884928] }] },
+  { adjust_duration_secs = -2.0, conditions = [{ type = "effect_active", effects = [4308255924814084, 4308255924814088] }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "talent", id = "relentless_ambush" }, { type = "effect_stacks", effects = [4476335174975744, 4527067328676102], value = 1 }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "talent", id = "relentless_ambush" }, { type = "effect_stacks", effects = [4476335174975744, 4527067328676102], value = 2 }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "talent", id = "relentless_ambush" }, { type = "effect_stacks", effects = [4476335174975744, 4527067328676102], value = 3 }] },
@@ -71,7 +71,6 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 modifiers = [
-  { adjust_duration_secs = -1.0, conditions = [{ type = "effect_active", effects = [2301299311771648, 2302072405884928] }] },
   { cancel = true, trigger = { type = "ability_cast", abilities = [2301299311771648, 2302072405884928] } },
 ]
 
@@ -471,7 +470,6 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 modifiers = [
-  { adjust_duration_secs = -1.0, conditions = [{ type = "discipline", disciplines = ["Marksmanship", "Sharpshooter"] }, { type = "effect_active", effects = [2301299311771648, 2302072405884928] }] },
   { cancel = true, trigger = { type = "effect_applied", effects = [3441024718340096, 3204810106994688] } },
   { cancel = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [4505974744285448] }, { type = "charges_changed", effects = [4505974744285448] }] }, conditions = [{ type = "gear", id = "active_reload" }] },
 ]

@@ -230,7 +230,7 @@ mirror_name = "Vanquish Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3400617666019328, 3347334301745152], source = "local_player", target = "any" }
-duration_secs = 15.0
+duration_secs = 17.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
@@ -415,7 +415,7 @@ mirror_name = "Salvation Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [808703687131136, 812990064492544], source = "local_player", target = "any" }
-duration_secs = 12.0
+duration_secs = 14.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
