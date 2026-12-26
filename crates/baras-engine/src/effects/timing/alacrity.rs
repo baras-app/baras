@@ -85,7 +85,7 @@ mod tests {
     use super::*;
     use chrono::TimeDelta;
 
-    const POLARITY_SHIFT: i64 = 961325349994496; // 0.2, non-stack, 20s
+    const POLARITY_SHIFT: i64 = 961325349994496; // 0.2, non-stack, 15s
     const FOCAL_POINT: i64 = 3428431874228224; // 0.01/stack, 15s
 
     fn ts() -> GameTime {
@@ -131,7 +131,7 @@ mod tests {
         // Charges refresh pushes the stack buff's timeout forward
         t.on_charges_changed(FOCAL_POINT, 2, ts() + TimeDelta::seconds(10));
 
-        // 21s in: Polarity Shift (20s) timed out; Focal Point alive (10s + 15s window)
+        // 21s in: Polarity Shift (15s) timed out; Focal Point alive (10s + 15s window)
         let now = ts() + TimeDelta::seconds(21);
         assert_close(t.bonus_percent(now), 2.0);
         t.prune_expired(now);
