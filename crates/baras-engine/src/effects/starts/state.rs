@@ -38,6 +38,7 @@ impl EffectTracker {
         let health = &self.players.game_effects.health;
         // Nobody once dead
         let player = self.players.local_id.and_then(|id| health.who(id));
+        let target = self.players.local_target_id().and_then(|id| health.who(id));
         let ctx = self.players.filter_ctx(encounter);
         let is_fighting = encounter.lifecycle.state == FightState::InCombat;
 
@@ -49,23 +50,29 @@ impl EffectTracker {
             let (mut on, mut off) = (Vec::new(), Vec::new());
             if is_asked && let Some(player) = player {
                 for (nth, branch) in def.trigger.branches().into_iter().enumerate() {
-                    let holder = match branch {
-                        Trigger::HealthBelow { on, .. } => *on,
-                        Trigger::While if def.conditions.iter().any(Condition::asks_target) => EffectHolder::Target,
-                        Trigger::While => EffectHolder::Player,
+                    let who = match branch {
+                        Trigger::HealthBelow { on, .. } => match on {
+                            EffectHolder::Player => Some(player),
+                            EffectHolder::Target => target,
+                            EffectHolder::HitTarget => None,
+                        },
+                        // Without a target the player's own conditions can still be enough
+                        Trigger::While if def.conditions.iter().any(Condition::asks_target) => target.or(Some(player)),
+                        Trigger::While => Some(player),
                         _ => continue,
                     };
-                    let id = match holder {
-                        EffectHolder::Player => Some(player.id),
-                        EffectHolder::Target => self.players.local_target_id(),
-                        EffectHolder::HitTarget => None,
-                    };
-                    let Some(who) = id.and_then(|id| health.who(id)) else {
+                    let Some(who) = who else {
                         continue;
                     };
                     let is_true = match branch {
                         Trigger::HealthBelow { percent, .. } => health.percent(who.id, at).map(|now| now < *percent),
-                        _ => self.players.local_build().answer_all(&def.conditions),
+                        _ => {
+                            let mut build = self.players.local_build();
+                            if let Some(running) = &mut build.running {
+                                running.target_id = target.map(|target| target.id);
+                            }
+                            build.answer_all(&def.conditions)
+                        }
                     };
                     let state = (def_id, nth, who.id);
                     match is_true {

@@ -50,7 +50,7 @@ impl Health {
         }
         let reading = Reading {
             who: entity.into(),
-            percent: current as f32 / max as f32 * 100.0,
+            percent: (f64::from(current) * 100.0 / f64::from(max)) as f32,
             at,
             is_target,
         };
