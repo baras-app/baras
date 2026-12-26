@@ -66,13 +66,13 @@ impl EffectTracker {
         }
     }
 
-    pub(in crate::effects) fn handle_area_change(&mut self) {
+    pub(in crate::effects) fn handle_area_change(&mut self, at: GameTime) {
         self.pending = PendingRefreshes::default();
         self.timing.buffs.clear();
         self.timing.lockouts.clear();
         self.last_seen_stacks.clear();
         self.held_states.clear();
-        self.players.game_effects.clear();
+        self.players.game_effects.area_changed(at);
 
         for effect in self.active_effects.values_mut() {
             effect.discard();

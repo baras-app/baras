@@ -14,6 +14,8 @@ use crate::signal::Signal;
 const OLD_INSTANCE_MS: i64 = 1000;
 /// Without a line at 0 health before it, a death is logged up to this long after the effects it took away
 const DEATH_MS: i64 = 100;
+/// Zoning in, the game logs what is on the player again, some of it up to this long before the area line
+const ZONE_IN_MS: i64 = 500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Key {
@@ -26,6 +28,7 @@ struct Key {
 struct GameEffect {
     name: Name,
     stacks: u8,
+    applied_at: GameTime,
     ended_at: Option<GameTime>,
     /// While it was on, and the removal of its old instance is still to come
     applied_again_at: Option<GameTime>,
@@ -106,6 +109,7 @@ impl GameEffects {
         let effect = GameEffect {
             name,
             stacks,
+            applied_at: at,
             ended_at: None,
             applied_again_at: was_on.then_some(at),
         };
@@ -141,8 +145,8 @@ impl GameEffects {
         }
     }
 
-    /// The game does not log what death takes away
-    fn holder_died(&mut self, holder_id: i64, at: GameTime) {
+    /// What death takes from the local player is logged as removed, the rest stays on. Of others it is not all logged
+    fn holder_died(&mut self, holder_id: i64, is_local: bool, at: GameTime) {
         self.health.forget(holder_id);
         let died_with = &mut self.died_with;
         self.seen.retain(|key, effect| {
@@ -157,12 +161,13 @@ impl GameEffects {
                     name: effect.name,
                 });
             }
-            false
+            is_local
         });
     }
 
-    pub(in crate::effects) fn clear(&mut self) {
-        self.seen.clear();
+    pub(in crate::effects) fn area_changed(&mut self, at: GameTime) {
+        self.seen
+            .retain(|_, effect| (at - effect.applied_at).num_milliseconds() <= ZONE_IN_MS);
         self.health.clear();
         self.uses.clear();
     }
@@ -222,7 +227,10 @@ impl EffectTracker {
         }) = signal
         else {
             match signal {
-                Signal::EntityDeath { entity, timestamp, .. } => game_effects.holder_died(entity.id, *timestamp),
+                Signal::EntityDeath { entity, timestamp, .. } => {
+                    let is_local = self.players.local_id == Some(entity.id);
+                    game_effects.holder_died(entity.id, is_local, *timestamp);
+                }
                 Signal::AbilityActivated {
                     ability_id,
                     ability_name,

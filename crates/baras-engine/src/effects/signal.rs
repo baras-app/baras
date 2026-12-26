@@ -113,12 +113,12 @@ impl EffectTracker {
             Signal::CombatEnded { .. } => {
                 self.handle_combat_ended();
             }
-            Signal::AreaEntered { area_id, .. }
+            Signal::AreaEntered { area_id, timestamp, .. }
                 // Instanced areas fire AreaEntered twice (plain + difficulty) around the game's effect restatement;
                 // only wipe on an actual area change.
                 if self.last_area_id != Some(*area_id) => {
                     self.last_area_id = Some(*area_id);
-                    self.handle_area_change();
+                    self.handle_area_change(*timestamp);
                 }
             Signal::DisciplineChanged {
                 entity_id,

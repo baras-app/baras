@@ -2571,7 +2571,7 @@ fn a_buff_used_up_at_the_start_still_makes_the_bar_longer() {
     assert_eq!(length_after(&[applied]), 15);
     assert_eq!(length_after(&[applied, used_up]), 15);
     assert_eq!(length_after(&[applied, gone]), 10);
-    assert_eq!(length_after(&[applied, died]), 10);
+    assert_eq!(length_after(&[applied, died]), 15, "its removal is not in the log");
 }
 
 #[test]

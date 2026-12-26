@@ -20,6 +20,7 @@ enum Do {
     /// Whom I target, at which health
     Target(i64, i32),
     Dies(i64),
+    Zone(i64),
 }
 use Do::*;
 
@@ -55,6 +56,7 @@ fn check(conditions: &str, steps: &[(i64, Do, bool)]) {
             Stacks(effect, by, on, n) => Some(stacks_changed_signal(effect, by, on, n, at)),
             Use(ability, by) => Some(ability_activated_signal_with_source(ability, by, by, at)),
             Target(who, _) => Some(target_changed_signal(ME, who, at)),
+            Zone(area) => Some(area_entered_signal(area, at)),
             Dies(who) => Some(Signal::EntityDeath {
                 entity: Party::player(who),
                 killer_id: None,
@@ -71,6 +73,11 @@ fn check(conditions: &str, steps: &[(i64, Do, bool)]) {
 
         // An effect still counts at the very moment it ends
         let later = at + chrono::Duration::milliseconds(200);
+        // Nothing is asked until a line says that I am alive, or where I zoned to
+        if matches!(step, Dies(ME) | Zone(_)) {
+            tracker.note_line(&line(0, ME, ME, my_hp, later));
+            tracker.handle_signals(&[], &idle(), Some(ME), later);
+        }
         tracker.follow_time(&idle(), later);
         let is_shown = tracker.effects().any(|e| !e.is_removed());
         assert_eq!(is_shown, expected, "shown while [{conditions}], step {nth}");
@@ -320,6 +327,45 @@ fn death_takes_effects_away() {
             (10, Dies(OTHER_FOE), true),
             (15, Dies(FOE), false),
             (20, Hp(FOE, 100), false),
+        ],
+    );
+}
+
+#[test]
+fn my_death_takes_only_what_the_log_says() {
+    let active = "{ type = 'effect_active', effects = [7] }";
+    check(
+        active,
+        &[
+            (0, On(7, ME, ME), true),
+            (5, Dies(ME), true),
+            (10, Nothing, true),
+            (15, Off(7, ME, ME), false),
+        ],
+    );
+    check(
+        active,
+        &[
+            (0, On(7, ME, ME), true),
+            (5, Off(7, ME, ME), false),
+            (5, Dies(ME), false),
+            (10, Nothing, false),
+        ],
+    );
+}
+
+#[test]
+fn zoning_in_keeps_what_was_just_logged_again() {
+    let active = "{ type = 'effect_active', effects = [7] }";
+    check(
+        active,
+        &[
+            (0, Zone(100), false),
+            (5, On(7, ME, ME), true),
+            (10, Zone(200), false),
+            (20, On(7, ME, ME), true),
+            (20, Zone(300), true),
+            (30, Nothing, true),
         ],
     );
 }
