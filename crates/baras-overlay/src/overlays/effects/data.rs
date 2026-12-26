@@ -59,12 +59,12 @@ impl EffectEntry {
         baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
     }
 
-    /// Whole seconds until the max, and their color
+    /// Whole seconds until the max, rounded up so it never reads less than the countdown, and their color
     pub(super) fn max_text(&self) -> Option<(String, Color)> {
         const TOLERANCE_SECS: f32 = 0.05;
         let max_remaining = self.max_remaining_secs?.max(0.0);
         let is_at_max = max_remaining <= self.remaining_secs + TOLERANCE_SECS;
-        Some((format!("{max_remaining:.0}"), colors::max_time(is_at_max)))
+        Some((format!("{:.0}", max_remaining.ceil()), colors::max_time(is_at_max)))
     }
 }
 

@@ -151,7 +151,7 @@ impl EffectsOverlay {
         let state: Vec<_> = visible
             .map(|e| {
                 let remaining = visible_time(e.remaining_secs, e.total_secs, moving_pixels);
-                let max = e.max_remaining_secs.map(|secs| secs.round() as u32);
+                let max = e.max_remaining_secs.map(|secs| secs.ceil() as u32);
                 (e.effect_id, e.stacks, e.inactive, e.stack_priority, remaining, max)
             })
             .collect();
