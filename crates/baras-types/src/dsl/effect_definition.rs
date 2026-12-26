@@ -224,10 +224,6 @@ impl EffectDefinition {
         (self.display_text.as_deref()).unwrap_or_else(|| self.name_for(is_republic))
     }
 
-    pub fn is_effect_applied_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::EffectApplied { .. })
-    }
-
     pub fn find_refresh_ability(&self, ability_id: u64, ability_name: Option<&str>) -> Option<&RefreshAbility> {
         self.refresh_abilities
             .iter()
@@ -246,13 +242,13 @@ impl EffectDefinition {
         if let Some(id) = self.icon_ability_id {
             return id;
         }
-        match &self.trigger {
-            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
-                effects.iter().find_map(|s| match s {
-                    EffectSelector::Id(id) => Some(*id),
-                    EffectSelector::Name(_) => None,
-                })
-            }
+        match self.trigger.first_branch() {
+            Trigger::EffectApplied { effects, .. }
+            | Trigger::EffectRemoved { effects, .. }
+            | Trigger::ChargesChanged { effects, .. } => effects.iter().find_map(|s| match s {
+                EffectSelector::Id(id) => Some(*id),
+                EffectSelector::Name(_) => None,
+            }),
             Trigger::AbilityCast { abilities, .. }
             | Trigger::DamageTaken { abilities, .. }
             | Trigger::HealingTaken { abilities, .. } => abilities.iter().find_map(|s| match s {
@@ -265,10 +261,16 @@ impl EffectDefinition {
     }
 
     pub fn source_filter(&self) -> &EntityFilter {
-        self.trigger.source_filter().unwrap_or(&EntityFilter::Any)
+        self.trigger
+            .first_branch()
+            .source_filter()
+            .unwrap_or(&EntityFilter::Any)
     }
 
     pub fn target_filter(&self) -> &EntityFilter {
-        self.trigger.target_filter().unwrap_or(&EntityFilter::Any)
+        self.trigger
+            .first_branch()
+            .target_filter()
+            .unwrap_or(&EntityFilter::Any)
     }
 }

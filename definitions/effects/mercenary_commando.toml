@@ -172,7 +172,7 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Arsenal", "Gunnery"]
 modifiers = [
-  { cancel = true, retrigger_lockout_secs = 8.0, icd_affected_by_alacrity = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [994022936018944, 998219119067136] }, { type = "charges_changed", effects = [994022936018944, 998219119067136], direction = "increased" }, { type = "damage_dealt", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536] }] }, conditions = [{ type = "not", condition = { type = "ability_used", abilities = [3394145150304256, 3393522380046336], within_secs = 1.0 } }] },
+  { cancel = true, retrigger_lockout_secs = 8.0, icd_affected_by_alacrity = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [994022936018944, 998219119067136] }, { type = "charges_changed", effects = [994022936018944, 998219119067136], direction = "increased" }, { type = "ability_cast", abilities = [2296252725198848, 801294868545536] }, { type = "damage_dealt", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536] }] }, conditions = [{ type = "not", condition = { type = "ability_used", abilities = [3394145150304256, 3393522380046336], within_secs = 1.0 } }] },
 ]
 
 [[effect]]
@@ -180,7 +180,6 @@ id = "barrage_lockout"
 name = "Blazing Bolts Reset"
 mirror_name = "Boltstorm Reset"
 enabled = false
-trigger = { type = "damage_taken", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], source = "local_player", target = "any" }
 refresh_scope = "source"
 duration_secs = 8.0
 ignore_refreshes = true
@@ -190,6 +189,15 @@ color = [230, 180, 40, 255]
 icon_ability_id = 3394145150304256
 display_targets = ["cooldowns"]
 disciplines = ["Arsenal", "Gunnery"]
+
+[effect.trigger]
+type = "any_of"
+conditions = [
+  { type = "effect_applied", effects = [994022936018944, 998219119067136], source = "local_player", target = "local_player" },
+  { type = "charges_changed", effects = [994022936018944, 998219119067136], direction = "increased", source = "local_player", target = "local_player" },
+  { type = "ability_cast", abilities = [2296252725198848, 801294868545536], source = "local_player", target = "any" },
+  { type = "damage_taken", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], source = "local_player", target = "any" },
+]
 
 [[effect]]
 id = "heatseeker_missiles_cd"

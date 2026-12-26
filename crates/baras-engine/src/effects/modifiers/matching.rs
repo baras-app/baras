@@ -229,12 +229,13 @@ fn hit_scale(check: &Check, trigger: &Trigger, signal: &Signal) -> Option<f32> {
             S::EffectChargesChanged {
                 effect_id,
                 effect_name,
+                source,
                 target,
                 ..
             },
         ) => {
             let name = Some(effect_name.as_str());
-            target.id == eid
+            check.is_between(trigger, *source, *target)
                 && check.charge_snapshots.iter().any(|change| {
                     change.key == (*effect_id, target.id)
                         && trigger.matches_charges_changed(*effect_id as u64, name, change.old, change.new)

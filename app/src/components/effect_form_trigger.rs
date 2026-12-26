@@ -5,9 +5,10 @@ use super::effect_conditions::NeedsFields;
 use super::effect_kit::KitBuild;
 use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
 use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
+use super::modifier_editor::{edits, render_direction_select};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
-use crate::types::{EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
+use crate::types::{ChargeDirection, EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
 
 const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
 const DISCIPLINE_FILTER_HELP: &str =
@@ -20,12 +21,14 @@ enum TriggerKind {
     AbilityCast,
     DamageTaken,
     HealingTaken,
+    ChargesChanged,
 }
 
 impl TriggerKind {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::EffectApplied,
         Self::EffectRemoved,
+        Self::ChargesChanged,
         Self::AbilityCast,
         Self::DamageTaken,
         Self::HealingTaken,
@@ -38,6 +41,7 @@ impl TriggerKind {
             Self::AbilityCast => "Ability Cast",
             Self::DamageTaken => "Damage Taken",
             Self::HealingTaken => "Healing Taken",
+            Self::ChargesChanged => "Charges Changed",
         }
     }
 
@@ -47,12 +51,13 @@ impl TriggerKind {
             Trigger::AbilityCast { .. } => Self::AbilityCast,
             Trigger::DamageTaken { .. } => Self::DamageTaken,
             Trigger::HealingTaken { .. } => Self::HealingTaken,
+            Trigger::ChargesChanged { .. } => Self::ChargesChanged,
             _ => Self::EffectApplied,
         }
     }
 
     fn is_effect(self) -> bool {
-        matches!(self, Self::EffectApplied | Self::EffectRemoved)
+        matches!(self, Self::EffectApplied | Self::EffectRemoved | Self::ChargesChanged)
     }
 
     /// Source and target carry over, and so do the effects or abilities when the new kind takes the same list
@@ -62,6 +67,12 @@ impl TriggerKind {
         let abilities = old.abilities().to_vec();
         let position = vec![];
         match self {
+            Self::ChargesChanged => Trigger::ChargesChanged {
+                effects,
+                direction: Some(ChargeDirection::Increased),
+                source,
+                target,
+            },
             Self::EffectApplied => Trigger::EffectApplied {
                 effects,
                 source,
@@ -112,64 +123,149 @@ fn refresh_scope_label(scope: RefreshScope) -> &'static str {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
-    let d = draft.read().clone();
-    let kind = TriggerKind::of(&d.trigger);
-    let (source, target) = trigger_filters(&d.trigger);
+fn TriggerFields(
+    trigger: Trigger,
+    on_change: EventHandler<Trigger>,
+    /// One of several
+    #[props(default)]
+    on_remove: Option<EventHandler<()>>,
+) -> Element {
+    let kind = TriggerKind::of(&trigger);
+    let (source, target) = trigger_filters(&trigger);
+    let direction = match &trigger {
+        Trigger::ChargesChanged { direction, .. } => Some(*direction),
+        _ => None,
+    };
+    let old = trigger.clone();
 
     rsx! {
-        FormCard { icon: "fa-bolt", title: "Trigger",
-            Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed, an ability being cast, or damage / healing taken from an ability",
-                select {
-                    onchange: move |e| {
-                        let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
-                        let mut d = draft.write();
-                        d.trigger = new_kind.convert(&d.trigger);
-                    },
-                    for k in TriggerKind::ALL {
-                        option { value: "{k.label()}", selected: k == kind, "{k.label()}" }
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, or damage / healing taken from an ability",
+            select {
+                onchange: move |e| {
+                    let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
+                    on_change.call(new_kind.convert(&old));
+                },
+                for k in TriggerKind::ALL {
+                    option { value: "{k.label()}", selected: k == kind, "{k.label()}" }
+                }
+            }
+            if let Some(on_remove) = on_remove {
+                button {
+                    class: "btn btn-xs btn-danger",
+                    title: "Remove trigger",
+                    onclick: move |_| on_remove.call(()),
+                    i { class: "fa-solid fa-xmark" }
+                }
+            }
+        }
+        div { class: "trigger-details",
+            if kind.is_effect() {
+                EffectSelectorEditor {
+                    label: "Effects",
+                    selectors: trigger.effects().to_vec(),
+                    on_change: edits(&trigger, on_change, |t, selectors| {
+                        if let Some(e) = t.effects_mut() { *e = selectors }
+                    }),
+                }
+            } else {
+                Field { label: "Abilities", top: true,
+                    TriggerAbilitiesEditor {
+                        abilities: trigger.abilities().to_vec(),
+                        on_change: edits(&trigger, on_change, |t, abilities| {
+                            if let Some(a) = t.abilities_mut() { *a = abilities }
+                        }),
                     }
                 }
             }
-            div { class: "trigger-details",
-                if kind.is_effect() {
-                    EffectSelectorEditor {
-                        label: "Effects",
-                        selectors: d.trigger.effects().to_vec(),
-                        on_change: move |selectors| {
-                            if let Some(e) = draft.write().trigger.effects_mut() { *e = selectors }
-                        }
-                    }
-                } else {
-                    Field { label: "Abilities", top: true,
-                        TriggerAbilitiesEditor {
-                            abilities: d.trigger.abilities().to_vec(),
-                            on_change: move |abilities| {
-                                if let Some(a) = draft.write().trigger.abilities_mut() { *a = abilities }
+            if let Some(direction) = direction {
+                {render_direction_select(direction, edits(&trigger, on_change, |t, new| {
+                    if let Trigger::ChargesChanged { direction, .. } = t { *direction = new }
+                }))}
+            }
+            Field { label: "Source", help: "Who must cast/apply for this effect to trigger (e.g., Local Player = you, Any = anyone)",
+                EntityFilterDropdown {
+                    label: "",
+                    value: source,
+                    options: EntityFilter::source_options(),
+                    on_change: edits(&trigger, on_change, |t, f| {
+                        if let Some(s) = t.source_filter_mut() { *s = f }
+                    }),
+                }
+            }
+            Field { label: "Target", help: "Who must receive this effect for it to trigger (e.g., Any = track on anyone, Local Player = only on you)",
+                EntityFilterDropdown {
+                    label: "",
+                    value: target,
+                    options: EntityFilter::target_options(),
+                    on_change: edits(&trigger, on_change, |t, f| {
+                        if let Some(target) = t.target_filter_mut() { *target = f }
+                    }),
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>, kit: KitBuild) -> Element {
+    let d = draft.read().clone();
+    let is_any_of = matches!(d.trigger, Trigger::AnyOf { .. });
+    let branches: Vec<Trigger> = d.trigger.branches().into_iter().cloned().collect();
+    let set = move |mut branches: Vec<Trigger>| {
+        draft.write().trigger = match branches.len() {
+            1 => branches.remove(0),
+            _ => Trigger::AnyOf { conditions: branches },
+        };
+    };
+    let change = {
+        let branches = branches.clone();
+        move |i: usize, new: Option<Trigger>| {
+            let mut branches = branches.clone();
+            match new {
+                Some(new) => branches[i] = new,
+                None => {
+                    branches.remove(i);
+                }
+            }
+            let mut set = set;
+            set(branches);
+        }
+    };
+
+    rsx! {
+        FormCard { icon: "fa-bolt", title: "Trigger",
+            if is_any_of {
+                div { class: "modifier-anyof",
+                    for (i, trigger) in branches.iter().cloned().enumerate() {
+                        div { key: "{i}", class: "modifier-anyof-child",
+                            TriggerFields {
+                                trigger,
+                                on_change: {
+                                    let change = change.clone();
+                                    move |new| change(i, Some(new))
+                                },
+                                on_remove: {
+                                    let change = change.clone();
+                                    move |_| change(i, None)
+                                },
                             }
                         }
                     }
                 }
-                Field { label: "Source", help: "Who must cast/apply for this effect to trigger (e.g., Local Player = you, Any = anyone)",
-                    EntityFilterDropdown {
-                        label: "",
-                        value: source,
-                        options: EntityFilter::source_options(),
-                        on_change: move |f| {
-                            if let Some(s) = draft.write().trigger.source_filter_mut() { *s = f }
-                        }
-                    }
-                }
-                Field { label: "Target", help: "Who must receive this effect for it to trigger (e.g., Any = track on anyone, Local Player = only on you)",
-                    EntityFilterDropdown {
-                        label: "",
-                        value: target,
-                        options: EntityFilter::target_options(),
-                        on_change: move |f| {
-                            if let Some(t) = draft.write().trigger.target_filter_mut() { *t = f }
-                        }
-                    }
-                }
+            } else {
+                TriggerFields { trigger: d.trigger.clone(), on_change: move |new| draft.write().trigger = new }
+            }
+            button {
+                class: "btn-dashed text-sm",
+                onclick: move |_| {
+                    let mut branches = branches.clone();
+                    // Most often the same people doing something else
+                    let (source, target) = trigger_filters(&d.trigger);
+                    branches.push(Trigger::AbilityCast { abilities: vec![], source, target, position: vec![] });
+                    let mut set = set;
+                    set(branches);
+                },
+                "+ Or Another Trigger"
             }
 
             NeedsFields {

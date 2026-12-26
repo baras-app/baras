@@ -62,6 +62,13 @@ def num(s) -> float | None:
         return None
 
 
+def branches(trigger: dict) -> list[dict]:
+    """Those of an `any_of`, else the trigger itself"""
+    if trigger["type"] != "any_of":
+        return [trigger]
+    return [b for t in trigger["conditions"] for b in branches(t)]
+
+
 def is_passive(row: dict | None) -> bool:
     return bool(row) and row.get("is_passive") == "True"
 

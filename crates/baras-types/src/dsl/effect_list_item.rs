@@ -222,14 +222,16 @@ impl EffectListItem {
     }
 
     pub fn has_valid_trigger(&self) -> bool {
-        match &self.trigger {
-            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
-                !effects.is_empty() || !self.refresh_abilities.is_empty()
-            }
+        let has_list = |trigger: &Trigger| match trigger {
+            Trigger::EffectApplied { effects, .. }
+            | Trigger::EffectRemoved { effects, .. }
+            | Trigger::ChargesChanged { effects, .. } => !effects.is_empty(),
             Trigger::AbilityCast { abilities, .. }
             | Trigger::DamageTaken { abilities, .. }
-            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty() || !self.refresh_abilities.is_empty(),
+            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty(),
             _ => false,
-        }
+        };
+        let branches = self.trigger.branches();
+        !branches.is_empty() && branches.into_iter().all(has_list) || !self.refresh_abilities.is_empty()
     }
 }

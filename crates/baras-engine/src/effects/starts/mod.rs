@@ -1,5 +1,6 @@
 mod applied;
 mod cast;
+mod charges;
 mod hit;
 mod removed;
 
@@ -40,6 +41,7 @@ impl EffectTracker {
     pub(in crate::effects) fn start(&mut self, def_id: DefId, start: Start) -> bool {
         let Start { by, at, charges, .. } = start;
         let def = self.definitions.def(def_id);
+        let charges = charges.filter(|_| def.tracking.has_stacks);
         let names = LogNames {
             source: start.source.name,
             target: start.holder.name,

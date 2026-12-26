@@ -165,6 +165,8 @@ impl ModifierTriggerType {
             Self::ChargesChanged => Trigger::ChargesChanged {
                 effects: vec![],
                 direction: None,
+                source: EntityFilter::Any,
+                target: EntityFilter::Any,
             },
             Self::SelfChargesChanged => Trigger::SelfChargesChanged { direction: None },
             Self::ResourceSpent => Trigger::ResourceSpent { per_amount: 0.0 },
@@ -608,18 +610,15 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
             }
         },
         Trigger::TargetDied { effects } => render_effects(trigger, effects, on_change),
-        Trigger::ChargesChanged { effects, direction } => {
-            let (effs, dir) = (effects.clone(), *direction);
-            rsx! {
-                EffectSelectorEditor {
-                    label: "Effects",
-                    selectors: effs.clone(),
-                    on_change: move |effects: Vec<EffectSelector>| on_change.call(Trigger::ChargesChanged { effects, direction: dir })
+        Trigger::ChargesChanged { effects, direction, .. } => {
+            let set_direction = edits(trigger, on_change, |t, new: Option<ChargeDirection>| {
+                if let Trigger::ChargesChanged { direction, .. } = t {
+                    *direction = new;
                 }
-                {render_direction_select(dir, EventHandler::new(move |direction| on_change.call(Trigger::ChargesChanged {
-                    effects: effs.clone(),
-                    direction,
-                })))}
+            });
+            rsx! {
+                {render_effects(trigger, effects, on_change)}
+                {render_direction_select(*direction, set_direction)}
             }
         }
         Trigger::SelfChargesChanged { direction } => render_direction_select(
@@ -703,7 +702,7 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
 }
 
 /// Writes one field of the trigger and leaves the others
-fn edits<T: 'static>(
+pub(super) fn edits<T: 'static>(
     trigger: &Trigger,
     on_change: EventHandler<Trigger>,
     edit: fn(&mut Trigger, T),
@@ -777,7 +776,7 @@ fn render_checks<T: Copy + PartialEq + 'static>(
     }
 }
 
-fn render_direction_select(
+pub(super) fn render_direction_select(
     direction: Option<ChargeDirection>,
     on_change: EventHandler<Option<ChargeDirection>>,
 ) -> Element {

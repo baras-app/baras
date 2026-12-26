@@ -35,15 +35,16 @@ pub struct DefinitionSet {
     defs: Vec<LoadedEffect>,
     /// Definition ID string -> index into `defs`
     ids: HashMap<String, DefId>,
-    /// EffectApplied / EffectRemoved triggers
+    /// Triggers on game effects
     effects: Index,
-    /// AbilityCast / DamageTaken / HealingTaken triggers
+    /// Triggers on casts and hits
     abilities: Index,
     /// `refresh_abilities` entries
     refresh: Index,
     aoe_refresh_ability_ids: HashSet<u64>,
     aoe_refresh_ability_names: HashSet<String>,
-    has_modifiers: bool,
+    /// A modifier has a trigger, or a trigger needs the stack counts kept with them
+    reads_signals: bool,
     /// Game effects that conditions ask about, disabled definitions included: one switched on in a fight knows them
     asked_ids: HashSet<u64>,
     asked_names: Vec<String>,
@@ -131,16 +132,9 @@ impl DefinitionSet {
 
         for (i, def) in self.defs.iter().enumerate() {
             let id = DefId(i as u32);
-            match &def.trigger {
-                Trigger::EffectApplied { effects: sel, .. } | Trigger::EffectRemoved { effects: sel, .. } => {
-                    sel.iter().for_each(|s| effects.add_effect(s, id));
-                }
-                Trigger::AbilityCast { abilities: sel, .. }
-                | Trigger::DamageTaken { abilities: sel, .. }
-                | Trigger::HealingTaken { abilities: sel, .. } => {
-                    sel.iter().for_each(|s| abilities.add_ability(s, id));
-                }
-                _ => {}
+            for trigger in def.trigger.branches() {
+                trigger.effects().iter().for_each(|s| effects.add_effect(s, id));
+                trigger.abilities().iter().for_each(|s| abilities.add_ability(s, id));
             }
             for r in &def.refresh_abilities {
                 refresh.add_ability(r.ability(), id);
@@ -180,8 +174,11 @@ impl DefinitionSet {
             }
         }
         (self.effects, self.abilities, self.refresh) = (effects, abilities, refresh);
-        let has_modifiers = self.enabled().any(|d| d.modifiers.iter().any(|m| m.trigger.is_some()));
-        self.has_modifiers = has_modifiers;
+        let counts_stacks = |t: &Trigger| matches!(t, Trigger::ChargesChanged { .. });
+        let reads_signals = self
+            .enabled()
+            .any(|d| d.modifiers.iter().any(|m| m.trigger.is_some()) || d.trigger.any_branch(&counts_stacks));
+        self.reads_signals = reads_signals;
     }
 
     fn lookup(&self, index: &Index, id: u64, name: Option<&str>) -> Vec<(DefId, &LoadedEffect)> {
@@ -252,8 +249,8 @@ impl DefinitionSet {
     }
 
     /// Else the per-batch modifier pass is skipped
-    pub(crate) fn has_modifiers(&self) -> bool {
-        self.has_modifiers
+    pub(crate) fn reads_signals(&self) -> bool {
+        self.reads_signals
     }
 
     pub(crate) fn is_aoe_refresh(&self, ability_id: u64, ability_name: &str) -> bool {

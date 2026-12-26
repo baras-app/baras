@@ -291,6 +291,41 @@ fn a_trigger_checks_target_mitigation_and_position() {
 }
 
 #[test]
+fn any_of_starts_on_whichever_comes_first() {
+    let ts = now();
+    let at = |ms| ts + chrono::Duration::milliseconds(ms);
+    let started = |signals: &[Signal]| -> Vec<(GameTime, u8)> {
+        let trigger = "type = 'any_of'
+            conditions = [
+              { type = 'charges_changed', effects = [9], direction = 'increased', source = 'local_player' },
+              { type = 'ability_cast', abilities = [7], source = 'local_player' },
+              { type = 'damage_taken', abilities = [8], source = 'local_player' },
+            ]";
+        let mut def = make_effect("lockout", "Lockout", toml::from_str(trigger).unwrap(), Some(8.0));
+        def.display_targets = vec![baras_types::DisplayTarget::Cooldowns];
+        def.refresh_scope = RefreshScope::Source;
+        def.ignore_refreshes = true;
+        let mut tracker = make_tracker(vec![def]);
+        tracker.players.local_id = Some(1);
+        for signal in signals {
+            tracker.handle_batch(std::slice::from_ref(signal), &idle());
+        }
+        tracker.effects().map(|e| (e.last_refreshed_at, e.stacks)).collect()
+    };
+    let cast = ability_activated_signal_with_source(7, 1, 0, ts);
+    let hit = damage_taken_signal(8, 1, 2, at(400));
+    let gained = |player| [1, 3].map(|n: u8| charges_changed_signal(9, player, player, n, at(n.into())));
+
+    let by_cast = started(&[cast, hit.clone()]);
+    assert_eq!(by_cast[0].0, ts);
+    let [one, three] = gained(1);
+    // The stacks of the game effect are not those of the lockout
+    assert_eq!(started(&[one, three, hit.clone()]), [(at(3), by_cast[0].1)]);
+    assert_eq!(started(&[hit])[0].0, at(400));
+    assert!(started(&gained(2)).is_empty());
+}
+
+#[test]
 fn test_non_instant_effect_creates_active_effect() {
     let def = make_effect(
         "normal_effect",

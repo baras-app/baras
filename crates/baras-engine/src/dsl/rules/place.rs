@@ -24,10 +24,9 @@ impl Place {
     pub fn can_fire(self, trigger: &Trigger) -> bool {
         use Trigger as T;
         match trigger {
-            T::Never => return true,
-            T::AnyOf { .. } => return self != Self::Effect,
+            T::Never | T::AnyOf { .. } => return true,
+            T::ChargesChanged { .. } => return matches!(self, Self::Effect | Self::EffectModifier),
             T::HealingDealt { .. }
-            | T::ChargesChanged { .. }
             | T::SelfChargesChanged { .. }
             | T::ResourceSpent { .. }
             | T::KillingBlow

@@ -3,6 +3,30 @@ use std::collections::HashSet;
 use super::*;
 
 impl Trigger {
+    /// `matches` judges each branch of an `any_of` alone, with that branch's own filters
+    pub fn any_branch(&self, matches: &impl Fn(&Self) -> bool) -> bool {
+        match self {
+            Self::AnyOf { conditions } => conditions.iter().any(|branch| branch.any_branch(matches)),
+            _ => matches(self),
+        }
+    }
+
+    /// Itself unless it is an `any_of`
+    pub fn branches(&self) -> Vec<&Self> {
+        match self {
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::branches).collect(),
+            _ => vec![self],
+        }
+    }
+
+    /// The one that stands for an `any_of` where only one can: its icon, whose effect it is
+    pub fn first_branch(&self) -> &Self {
+        match self {
+            Self::AnyOf { conditions } => conditions.first().map_or(self, Self::first_branch),
+            _ => self,
+        }
+    }
+
     pub fn contains_combat_start(&self) -> bool {
         match self {
             Self::CombatStart => true,
@@ -17,6 +41,7 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
+            | Self::ChargesChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
@@ -31,6 +56,7 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
+            | Self::ChargesChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
@@ -45,6 +71,7 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
+            | Self::ChargesChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
@@ -58,6 +85,7 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
+            | Self::ChargesChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
@@ -94,11 +122,12 @@ impl Trigger {
         }
     }
 
-    /// Effect applied/removed and target died only; empty otherwise
+    /// Empty for triggers without an effect list
     pub fn effects(&self) -> &[EffectSelector] {
         match self {
             Self::EffectApplied { effects, .. }
             | Self::EffectRemoved { effects, .. }
+            | Self::ChargesChanged { effects, .. }
             | Self::TargetDied { effects } => effects,
             _ => &[],
         }
@@ -108,6 +137,7 @@ impl Trigger {
         match self {
             Self::EffectApplied { effects, .. }
             | Self::EffectRemoved { effects, .. }
+            | Self::ChargesChanged { effects, .. }
             | Self::TargetDied { effects } => Some(effects),
             _ => None,
         }
@@ -268,7 +298,7 @@ impl Trigger {
         new_charges: u8,
     ) -> bool {
         match self {
-            Self::ChargesChanged { effects, direction } => {
+            Self::ChargesChanged { effects, direction, .. } => {
                 if !effects.is_empty() && !effects.iter().any(|s| s.matches(effect_id, effect_name)) {
                     return false;
                 }

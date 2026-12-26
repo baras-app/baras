@@ -37,7 +37,9 @@ impl EffectTracker {
 
             if let Some(effect) = keyed_or_single_instance(&mut self.active_effects, &key, &group, target.id) {
                 let old_stacks = effect.stacks;
-                effect.set_stacks(charges);
+                if def.tracking.has_stacks {
+                    effect.set_stacks(charges);
+                }
 
                 if def.is_refreshed_on_modify
                     && let Some(duration) =
@@ -71,12 +73,13 @@ impl EffectTracker {
                     }
                 }
             } else if def.single_instance_per_target
-                && def.is_effect_applied_trigger()
                 && !def.is_alert
-                && self.players.matches_filters(&ctx, def, source, target)
+                && self.players.is_started_by(&ctx, def, source, target, |trigger| {
+                    trigger.matches_effect_applied(effect_id as u64, Some(effect_name.as_str()))
+                })
             {
                 // Untracked: the apply predates the log. ModifyCharges carries the true caster, so create the instance
-                // here with correct credit and a full duration for refreshes/RemoveEffect to correct. matches_filters
+                // here with correct credit and a full duration for refreshes/RemoveEffect to correct. is_started_by
                 // picks the local vs `_others` def, so the pair creates at most one instance.
                 self.start(
                     def_id,

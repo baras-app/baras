@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from coverage import Coverage
-from gamedata import DISC_MIRROR, PAIRS, GameData, is_passive, num
+from gamedata import DISC_MIRROR, PAIRS, GameData, branches, is_passive, num
 
 DEFINITIONS = Path(__file__).resolve().parents[2] / "definitions"
 MIN_COOLDOWN = 9.0
@@ -102,9 +102,10 @@ def tracked(folder: Path) -> tuple[set[tuple[str, int]], set[int]]:
     all_ids, cooldowns = set(), set()
     for path in folder.glob("*.toml"):
         for e in tomllib.loads(path.read_text(encoding="utf-8")).get("effect", []):
-            t = e["trigger"]
-            ids = {x for x in t.get("effects", []) + t.get("abilities", []) if isinstance(x, int)}
-            all_ids |= {(t["type"], x) for x in ids}
+            found = {(t["type"], x) for t in branches(e["trigger"])
+                     for x in t.get("effects", []) + t.get("abilities", []) if isinstance(x, int)}
+            all_ids |= found
+            ids = {x for _, x in found}
             shown = e.get("display_targets") or e.get("display_target") or []
             if any(s.startswith("cooldowns") for s in ([shown] if isinstance(shown, str) else shown)):
                 cooldowns |= ids

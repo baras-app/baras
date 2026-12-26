@@ -56,7 +56,6 @@ impl<'a> TriggerCheck<'a> {
         match (self.place, trigger) {
             (Place::TimerCancel, Trigger::CombatStart) => ": no timer runs before the pull",
             (Place::CounterChange, Trigger::CombatStart) => "; use `initial_value`",
-            (Place::Effect, Trigger::AnyOf { .. }) => "; list all ids in one trigger",
             _ => "",
         }
     }
@@ -127,7 +126,10 @@ impl<'a> TriggerCheck<'a> {
             let message = format!("ignored {}{why}", self.place);
             out.push(spot.key(field).warning("ignored-field", message));
         };
-        let is_change = matches!(trigger, Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. });
+        let is_change = matches!(
+            trigger,
+            Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. } | Trigger::ChargesChanged { .. }
+        );
         let (skips_source, skips_target, skips_position, why) = match self.place {
             Place::EffectModifier if is_change => (false, false, true, ""),
             Place::EffectModifier => (true, true, true, ", which is always about the holder"),
@@ -212,6 +214,7 @@ fn empty_field(trigger: &Trigger) -> Option<&'static str> {
         | Trigger::CastCanceled { abilities } => ("abilities", abilities.is_empty()),
         Trigger::EffectApplied { effects, .. }
         | Trigger::EffectRemoved { effects, .. }
+        | Trigger::ChargesChanged { effects, .. }
         | Trigger::TargetDied { effects } => ("effects", effects.is_empty()),
         Trigger::BossHpBelow { selector, .. }
         | Trigger::BossHpAbove { selector, .. }

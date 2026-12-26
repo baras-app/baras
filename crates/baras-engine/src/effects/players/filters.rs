@@ -1,7 +1,8 @@
 use super::Players;
+use crate::dsl::Trigger;
 use crate::effects::EffectDefinition;
 use crate::fight::matching::trigger_eval::FilterContext;
-use crate::fight::matching::{EntityFilterMatching, in_position};
+use crate::fight::matching::{EntityFilterMatching, matches_source_target_filters};
 use crate::fight::{Fight, PvpFaction};
 use crate::game_data::DisciplineFilter;
 use crate::log::EntityKind;
@@ -60,17 +61,20 @@ impl Players {
             && self.matches_entity_disciplines(&def.target_disciplines, party.id, party.kind)
     }
 
-    pub(in crate::effects) fn matches_filters(
+    /// Whether this line starts it: `fires` is asked about each branch of its trigger
+    pub(in crate::effects) fn is_started_by(
         &self,
         ctx: &FilterContext,
         def: &EffectDefinition,
         source: Party,
         target: Party,
+        fires: impl Fn(&Trigger) -> bool,
     ) -> bool {
-        def.matches_discipline(self.local_discipline.as_ref())
+        let starts = |trigger: &Trigger| fires(trigger) && matches_source_target_filters(trigger, ctx, source, target);
+        def.trigger.any_branch(&starts)
+            && def.matches_discipline(self.local_discipline.as_ref())
             && self.local_build().meets_all(&def.conditions)
-            && self.source_ok(ctx, def, source)
-            && self.target_ok(ctx, def, target)
-            && in_position(&def.trigger, ctx, source.id, target.id)
+            && self.matches_entity_disciplines(&def.source_disciplines, source.id, source.kind)
+            && self.matches_entity_disciplines(&def.target_disciplines, target.id, target.kind)
     }
 }

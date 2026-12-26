@@ -23,6 +23,8 @@ pub(crate) struct Tracking {
     pub refreshes_on_hit: bool,
     /// The game removing it does not end it
     pub outlives_removal: bool,
+    /// Those of the game effects that start it. One that a cast or a hit can start too has none
+    pub has_stacks: bool,
     pub cast_holder: CastHolder,
 }
 
@@ -36,6 +38,7 @@ impl Tracking {
             outlives_removal: def.ignore_effect_removed
                 || def.displays_on(DisplayTarget::Cooldowns)
                 || def.displays_on(DisplayTarget::CooldownsB),
+            has_stacks: def.trigger.branches().iter().all(|t| t.abilities().is_empty()),
             cast_holder: if on_raid_frames {
                 CastHolder::PlayerElseCaster
             } else if on_dot_tracker || def.displays_on(DisplayTarget::BossHealth) {

@@ -7,13 +7,13 @@ use crate::signal::Signal;
 
 #[derive(Debug, Clone, Copy)]
 pub(in crate::effects) struct SeenCharges {
-    count: u8,
-    applied_at: Option<GameTime>,
+    pub(in crate::effects) count: u8,
+    pub(in crate::effects) applied_at: Option<GameTime>,
 }
 
 impl EffectTracker {
     pub(in crate::effects) fn evaluate_modifiers(&mut self, signals: &[Signal], encounter: &Fight) {
-        if !self.definitions.has_modifiers() {
+        if !self.definitions.reads_signals() {
             return;
         }
         for s in signals {

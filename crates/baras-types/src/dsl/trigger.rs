@@ -110,6 +110,10 @@ pub enum Trigger {
         effects: Vec<EffectSelector>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         direction: Option<ChargeDirection>,
+        #[serde(default = "EntityFilter::default_any", skip_serializing_if = "EntityFilter::is_any")]
+        source: EntityFilter,
+        #[serde(default = "EntityFilter::default_any", skip_serializing_if = "EntityFilter::is_any")]
+        target: EntityFilter,
     },
     SelfChargesChanged {
         #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -25,7 +25,10 @@ impl EffectTracker {
             .find_matching(effect_id as u64, Some(effect_name.as_str()));
         let group = single_instance_group(&matching);
         for (def_id, def) in matching {
-            if !def.is_effect_applied_trigger() || def.tracking.outlives_removal {
+            let is_start = def
+                .trigger
+                .matches_effect_applied(effect_id as u64, Some(effect_name.as_str()));
+            if !is_start || def.tracking.outlives_removal {
                 continue;
             }
             let key = EffectKey::for_scope(def_id, def.refresh_scope, source.id, target.id);

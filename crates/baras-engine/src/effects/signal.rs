@@ -94,6 +94,16 @@ impl EffectTracker {
                     *charges,
                     encounter,
                 );
+                self.start_on_charges(
+                    *effect_id,
+                    *effect_name,
+                    *ability_name,
+                    *source,
+                    *target,
+                    *timestamp,
+                    *charges,
+                    encounter,
+                );
             }
             Signal::EntityDeath { entity, .. } => {
                 self.handle_entity_death(entity.id);

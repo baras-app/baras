@@ -5,6 +5,7 @@ use crate::types::{AbilitySelector, EffectSelector, EntityFilter, RefreshAbility
 /// Source and target, `Any` where the trigger has none
 pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
     let any = || EntityFilter::Any;
+    let trigger = trigger.first_branch();
     (
         trigger.source_filter().cloned().unwrap_or_else(any),
         trigger.target_filter().cloned().unwrap_or_else(any),
@@ -14,7 +15,8 @@ pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter)
 /// The explicit icon, else the trigger's first effect/ability id
 pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64> {
     icon.or_else(|| {
-        if matches!(trigger, Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. }) {
+        let trigger = trigger.first_branch();
+        if !trigger.effects().is_empty() {
             trigger.effects().first().and_then(|sel| match sel {
                 EffectSelector::Id(id) => Some(*id),
                 EffectSelector::Name(_) => None,

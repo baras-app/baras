@@ -32,10 +32,10 @@ impl EffectTracker {
         let matching: Vec<DefId> = candidates
             .into_iter()
             .filter(|(_, def)| {
-                def.trigger
-                    .matches_effect_applied(effect_id as u64, Some(effect_name.as_str()))
+                self.players.is_started_by(&ctx, def, source, target, |trigger| {
+                    trigger.matches_effect_applied(effect_id as u64, Some(effect_name.as_str()))
+                })
             })
-            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();
 

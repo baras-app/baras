@@ -22,10 +22,10 @@ impl EffectTracker {
             .find_ability_cast_matching(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
             .filter(|(_, def)| {
-                def.trigger
-                    .matches_ability(ability_id as u64, Some(ability_name.as_str()))
+                self.players.is_started_by(&ctx, def, source, target, |trigger| {
+                    trigger.matches_ability(ability_id as u64, Some(ability_name.as_str()))
+                })
             })
-            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();
 

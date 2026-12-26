@@ -24,8 +24,7 @@ impl EffectTracker {
             .definitions
             .find_ability_cast_matching(ability_id as u64, Some(ability_name.as_str()))
             .into_iter()
-            .filter(|(_, def)| fires(&def.trigger))
-            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
+            .filter(|(_, def)| self.players.is_started_by(&ctx, def, source, target, &fires))
             .map(|(id, _)| id)
             .collect();
 

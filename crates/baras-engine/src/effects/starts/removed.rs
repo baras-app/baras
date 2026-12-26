@@ -23,10 +23,10 @@ impl EffectTracker {
             .find_matching(effect_id as u64, Some(effect_name.as_str()))
             .into_iter()
             .filter(|(_, def)| {
-                def.trigger
-                    .matches_effect_removed(effect_id as u64, Some(effect_name.as_str()))
+                self.players.is_started_by(&ctx, def, source, target, |trigger| {
+                    trigger.matches_effect_removed(effect_id as u64, Some(effect_name.as_str()))
+                })
             })
-            .filter(|(_, def)| self.players.matches_filters(&ctx, def, source, target))
             .map(|(id, _)| id)
             .collect();
 

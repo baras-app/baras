@@ -7,7 +7,7 @@ from csv import DictReader
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from gamedata import DISC_MIRROR, Change, GameData, is_passive, num
+from gamedata import DISC_MIRROR, Change, GameData, branches, is_passive, num
 
 GEAR_NAMES = Path(__file__).with_name("gear_names.csv")
 COOLDOWN_KINDS = {"cooldown", "charges"}
@@ -112,7 +112,7 @@ class Coverage:
         self.by_id = {int(r["global_combat_id"]) >> 32: f for f, r in self.gd.abilities.items()}
         self.tracked = [self.track(e) for path in sorted(effects.glob("*.toml"))
                         for e in tomllib.loads(path.read_text(encoding="utf-8")).get("effect", [])
-                        if e["trigger"].get("source") == "local_player"]
+                        if branches(e["trigger"])[0].get("source") == "local_player"]
         sides = set(drafts.imperial) | {DISC_MIRROR[d] for d in drafts.imperial}
         ours = {f for t in self.tracked if any(t.is_for(s) for s in sides) for f in t.fqns}
         known = {f for f in drafts.owners if f.startswith("abl.")} | ours
@@ -126,14 +126,14 @@ class Coverage:
         self.tooltips = Tooltips(names)
 
     def track(self, entry: dict) -> Tracked:
-        t = entry["trigger"]
-        ids = {x for x in t.get("effects", []) + t.get("abilities", []) if isinstance(x, int)}
+        starts = branches(entry["trigger"])
+        ids = {x for t in starts for x in t.get("effects", []) + t.get("abilities", []) if isinstance(x, int)}
         shown = entry.get("display_targets") or entry.get("display_target") or []
         is_cooldown = "cooldowns" in ([shown] if isinstance(shown, str) else shown)
         fqns, tags, charges, kinds = {}, set(), 0, set()
         for fqn in filter(None, (self.by_id.get(i >> 32) for i in ids)):
             rows = [r for r in self.gd.effects.get(fqn, [])
-                    if t["type"] == "ability_cast" or int(r["effect_id"]) in ids]
+                    if any(t["type"] == "ability_cast" for t in starts) or int(r["effect_id"]) in ids]
             row = next((r for r in rows if r["is_hidden"] != "True"), {})
             tags |= {x for r in rows for x in r["other_tags"].split(";") if x}
             kinds |= {r["kind"] for r in rows}

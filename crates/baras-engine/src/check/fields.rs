@@ -251,7 +251,12 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ),
     (
         "charges_changed",
-        &[f("effects", &LEAF), f("direction", &CHARGE_DIRECTION)],
+        &[
+            f("effects", &LEAF),
+            f("direction", &CHARGE_DIRECTION),
+            f("source", &ENTITY_FILTER),
+            f("target", &ENTITY_FILTER),
+        ],
     ),
     ("self_charges_changed", &[f("direction", &CHARGE_DIRECTION)]),
     ("killing_blow", &[]),
