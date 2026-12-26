@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Lightning"
+default_gear = ["overwhelming_offense", "unmatched_haste", "gathering_storm"]
 
 [[tree.talent]]
 id = "forbidden_knowledge"
@@ -347,73 +348,9 @@ icon = "damagevulnerability"
 description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
 column = 2
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "a_healing_hand"
-name = "A Healing Hand"
-slot = "tactical"
-icon = "tacrecuperate"
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "cleanse_the_agony"
-name = "Cleanse the Agony"
-slot = "tactical"
-icon = "tac_bhtr_meco_supercharged_reserves"
-
-[[tree.gear]]
-id = "elemental_convection"
-name = "Elemental Convection"
-slot = "tactical"
-icon = "voltfluxtac_sorc"
-
-[[tree.gear]]
-id = "endless_barrier"
-name = "Endless Barrier"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_shield_enhancers"
-
-[[tree.gear]]
-id = "eyrins_haste"
-name = "Eyrin's Haste"
-slot = "tactical"
-icon = "convectionbursttac_sorc"
-
-[[tree.gear]]
-id = "unmatched_haste"
-name = "Unmatched Haste"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-
-[[tree.gear]]
-id = "empowered_restorer"
-name = "Empowered Restorer"
-slot = "implant"
-
 [[tree]]
 discipline = "Madness"
+default_gear = ["overwhelming_offense", "unmatched_haste", "gathering_storm"]
 
 [[tree.talent]]
 id = "unrelenting_affliction"
@@ -759,73 +696,9 @@ icon = "damagevulnerability"
 description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
 column = 2
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "a_healing_hand"
-name = "A Healing Hand"
-slot = "tactical"
-icon = "tacrecuperate"
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "cleanse_the_agony"
-name = "Cleanse the Agony"
-slot = "tactical"
-icon = "tac_bhtr_meco_supercharged_reserves"
-
-[[tree.gear]]
-id = "endless_barrier"
-name = "Endless Barrier"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_shield_enhancers"
-
-[[tree.gear]]
-id = "mystics_ruthless_blade"
-name = "Mystic's Ruthless Blade"
-slot = "tactical"
-icon = "tac_si_as_demolish"
-
-[[tree.gear]]
-id = "the_rushdown"
-name = "The Rushdown"
-slot = "tactical"
-icon = "tac_sw_ma_force_gash"
-
-[[tree.gear]]
-id = "unmatched_haste"
-name = "Unmatched Haste"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-
-[[tree.gear]]
-id = "empowered_restorer"
-name = "Empowered Restorer"
-slot = "implant"
-
 [[tree]]
 discipline = "Corruption"
+default_gear = ["storms_succor", "unmatched_haste", "gathering_storm"]
 
 [[tree.talent]]
 id = "fueled_corruption"
@@ -1170,56 +1043,3 @@ name = "Confound"
 icon = "damagevulnerability"
 description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
 column = 2
-
-[[tree.gear]]
-id = "storms_succor"
-name = "Storm's Succor"
-slot = "tactical"
-icon = "tac_si_as_renewing_darkness"
-is_default = true
-
-[[tree.gear]]
-id = "a_healing_hand"
-name = "A Healing Hand"
-slot = "tactical"
-icon = "tacrecuperate"
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "cleanse_the_agony"
-name = "Cleanse the Agony"
-slot = "tactical"
-icon = "tac_bhtr_meco_supercharged_reserves"
-
-[[tree.gear]]
-id = "endless_barrier"
-name = "Endless Barrier"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_shield_enhancers"
-
-[[tree.gear]]
-id = "unmatched_haste"
-name = "Unmatched Haste"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-
-[[tree.gear]]
-id = "empowered_restorer"
-name = "Empowered Restorer"
-slot = "implant"
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-is_default = true

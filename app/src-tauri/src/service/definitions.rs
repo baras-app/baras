@@ -5,7 +5,7 @@ use baras_engine::effects::DefinitionSet;
 use baras_engine::timers::TimerPreferences;
 use baras_engine::{Effects, Encounters, Talents, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
-use baras_types::TalentTree;
+use baras_types::{Class, Gear, TalentTree};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
@@ -32,25 +32,58 @@ pub(crate) fn talent_trees(app_handle: &AppHandle) -> &'static [TalentTree] {
 
 fn read_talent_trees(dir: &Path) -> Vec<TalentTree> {
     #[derive(serde::Deserialize)]
-    struct TreeFile {
-        #[serde(rename = "tree")]
-        trees: Vec<TalentTree>,
+    struct TreeEntry {
+        #[serde(flatten)]
+        tree: TalentTree,
+        /// Ids of the gear in the build we ship
+        default_gear: Vec<String>,
+    }
+    #[derive(serde::Deserialize)]
+    struct GearEntry {
+        #[serde(flatten)]
+        gear: Gear,
+        /// Imperial ones. Empty = everyone
+        #[serde(default)]
+        classes: Vec<Class>,
+    }
+    /// The trees of a class, or `gear.toml`
+    #[derive(serde::Deserialize)]
+    struct TalentFile {
+        #[serde(default, rename = "tree")]
+        trees: Vec<TreeEntry>,
+        #[serde(default)]
+        gear: Vec<GearEntry>,
     }
 
-    let mut trees = Vec::new();
+    let (mut trees, mut gear) = (Vec::new(), Vec::new());
     for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
         if path.extension().is_none_or(|ext| ext != "toml") {
             continue;
         }
         let file = std::fs::read_to_string(&path)
             .map_err(|e| e.to_string())
-            .and_then(|text| toml::from_str::<TreeFile>(&text).map_err(|e| e.to_string()));
+            .and_then(|text| toml::from_str::<TalentFile>(&text).map_err(|e| e.to_string()));
         match file {
-            Ok(file) => trees.extend(file.trees),
+            Ok(file) => {
+                trees.extend(file.trees);
+                gear.extend(file.gear);
+            }
             Err(e) => error!(file = ?path.file_name().unwrap_or_default(), error = %e, "Failed to load talent trees"),
         }
     }
-    trees
+    (trees.into_iter())
+        .map(|TreeEntry { mut tree, default_gear }| {
+            let class = tree.discipline.class();
+            tree.gear = (gear.iter())
+                .filter(|g| g.classes.is_empty() || g.classes.contains(&class))
+                .map(|g| Gear {
+                    is_default: default_gear.contains(&g.gear.id),
+                    ..g.gear.clone()
+                })
+                .collect();
+            tree
+        })
+        .collect()
 }
 
 /// Of every discipline with a tree: what the player picked, else the build we ship
@@ -279,4 +312,22 @@ pub(super) fn first_boss_notes(bosses: &[LoadedBoss]) -> Option<NotesData> {
             boss_name: boss.name.clone(),
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use baras_types::GearSlot;
+
+    #[test]
+    fn shipped_builds_fill_every_gear_slot() {
+        let trees = read_talent_trees(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/talents"));
+        assert_eq!(trees.len(), 24);
+        for tree in &trees {
+            for slot in GearSlot::ALL {
+                let worn = tree.gear.iter().filter(|g| g.is_default && g.slot == slot).count();
+                assert_eq!(worn, slot.limit(), "{:?} {slot:?}", tree.discipline);
+            }
+        }
+    }
 }

@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Annihilation"
+default_gear = ["overwhelming_offense", "berserkers_call", "dispatcher"]
 
 [[tree.talent]]
 id = "juyo_rend"
@@ -347,66 +348,9 @@ icon = "sitwilekrenegade"
 description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
 column = 3
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "defel_spliced_genes"
-name = "Defel Spliced Genes"
-slot = "tactical"
-icon = "tac_jk_se_burning_sweep"
-
-[[tree.gear]]
-id = "grit_teeth"
-name = "Grit Teeth"
-slot = "tactical"
-icon = "tac_sw_ju_gushing_veins"
-
-[[tree.gear]]
-id = "no_time_for_fools"
-name = "No Time for Fools"
-slot = "tactical"
-icon = "exterminatortac_marauder"
-
-[[tree.gear]]
-id = "undying_cloak"
-name = "Undying Cloak"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "berserkers_call"
-name = "Berserker's Call"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dispatcher"
-name = "Dispatcher"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "fearless_victor"
-name = "Fearless Victor"
-slot = "implant"
-
-[[tree.gear]]
-id = "nimble_master"
-name = "Nimble Master"
-slot = "implant"
-
-[[tree.gear]]
-id = "vicious_thirst"
-name = "Vicious Thirst"
-slot = "implant"
-
 [[tree]]
 discipline = "Carnage"
+default_gear = ["overwhelming_offense", "berserkers_call", "dispatcher"]
 
 [[tree.talent]]
 id = "piercing_gore"
@@ -752,78 +696,9 @@ icon = "sitwilekrenegade"
 description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
 column = 3
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "andeddus_malevolence"
-name = "Andeddu's Malevolence"
-slot = "tactical"
-icon = "tac_sw_ju_consuming_power"
-
-[[tree.gear]]
-id = "burning_focus"
-name = "Burning Focus"
-slot = "tactical"
-icon = "tac_sw_ju_consuming_power"
-
-[[tree.gear]]
-id = "defel_spliced_genes"
-name = "Defel Spliced Genes"
-slot = "tactical"
-icon = "tac_jk_se_burning_sweep"
-
-[[tree.gear]]
-id = "grit_teeth"
-name = "Grit Teeth"
-slot = "tactical"
-icon = "tac_sw_ju_gushing_veins"
-
-[[tree.gear]]
-id = "tome_of_unyielding_blades"
-name = "Tome of Unyielding Blades"
-slot = "tactical"
-icon = "tac_sw_ju_heavy_handed"
-
-[[tree.gear]]
-id = "undying_cloak"
-name = "Undying Cloak"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "berserkers_call"
-name = "Berserker's Call"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dispatcher"
-name = "Dispatcher"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "fearless_victor"
-name = "Fearless Victor"
-slot = "implant"
-
-[[tree.gear]]
-id = "nimble_master"
-name = "Nimble Master"
-slot = "implant"
-
-[[tree.gear]]
-id = "vicious_thirst"
-name = "Vicious Thirst"
-slot = "implant"
-
 [[tree]]
 discipline = "Fury"
+default_gear = ["cauterized_coronary", "berserkers_call", "fearless_victor"]
 
 [[tree.talent]]
 id = "subjugate"
@@ -1168,61 +1043,3 @@ name = "Stoic"
 icon = "sitwilekrenegade"
 description = "Increases your damage reduction by 2%, and you build 2 Centering when attacked. This Centering building effect cannot occur more than once every 1.5 seconds."
 column = 3
-
-[[tree.gear]]
-id = "cauterized_coronary"
-name = "Cauterized Coronary"
-slot = "tactical"
-icon = "tac_sw_ma_disembowel"
-is_default = true
-
-[[tree.gear]]
-id = "defel_spliced_genes"
-name = "Defel Spliced Genes"
-slot = "tactical"
-icon = "tac_jk_se_burning_sweep"
-
-[[tree.gear]]
-id = "grit_teeth"
-name = "Grit Teeth"
-slot = "tactical"
-icon = "tac_sw_ju_gushing_veins"
-
-[[tree.gear]]
-id = "perseverance"
-name = "Perseverance"
-slot = "tactical"
-icon = "tac_swjk_mase_efficent_strikes"
-
-[[tree.gear]]
-id = "undying_cloak"
-name = "Undying Cloak"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "berserkers_call"
-name = "Berserker's Call"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "dispatcher"
-name = "Dispatcher"
-slot = "implant"
-
-[[tree.gear]]
-id = "fearless_victor"
-name = "Fearless Victor"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "nimble_master"
-name = "Nimble Master"
-slot = "implant"
-
-[[tree.gear]]
-id = "vicious_thirst"
-name = "Vicious Thirst"
-slot = "implant"

@@ -11,7 +11,7 @@ pub struct TalentTree {
     pub discipline: Discipline,
     #[serde(rename = "talent")]
     pub talents: Vec<Talent>,
-    /// Only what changes an effect we ship
+    /// Everything its class can wear, from `gear.toml`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gear: Vec<Gear>,
 }
@@ -82,13 +82,6 @@ impl GearSlot {
             Self::Implant => "Implants",
         }
     }
-
-    pub fn none_label(self) -> &'static str {
-        match self {
-            Self::Tactical => "No Relevant Tacticals",
-            Self::Implant => "No Relevant Implants",
-        }
-    }
 }
 
 /// What a player picked for a discipline and its mirror. The default is the build we ship
@@ -96,7 +89,7 @@ impl GearSlot {
 pub struct BuildPicks {
     #[serde(default)]
     pub talents: Vec<String>,
-    /// None = the gear of the build we ship, empty = none of what we list
+    /// None = the gear of the build we ship, empty = none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gear: Option<Vec<String>>,
 }

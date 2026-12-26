@@ -89,6 +89,12 @@
   gap: var(--space-sm);
 }
 
+/* The list has names much longer than the usual picks */
+.kit-panel .kit-build .kit-gear select {
+  max-width: 13em;
+  text-overflow: ellipsis;
+}
+
 .kit-picks {
   display: flex;
   gap: var(--space-xs);

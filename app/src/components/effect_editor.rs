@@ -464,6 +464,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 if tab() == EffectList::Kit {
                     KitHeader {
                         kit: kit(),
+                        effects: tab_effects(),
                         // Back on the player's own, it follows them again
                         on_discipline: move |d| kit_discipline.set((Some(d) != player).then_some(d)),
                         on_change_talents: move |_| picking.set(true),

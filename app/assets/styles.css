@@ -5030,6 +5030,10 @@ a.contributor-name:hover {
   color: var(--text-primary);
 }
 
+.effect-editor-panel .kit-gear option.text-muted {
+  color: var(--text-muted);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════════
    UTILITY CLASSES
    Generic reusable utilities for layout, text, and spacing

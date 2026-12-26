@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Hatred"
+default_gear = ["force_training", "quick_escalation", "dynamic_force"]
 
 [[tree.talent]]
 id = "death_focus"
@@ -347,77 +348,9 @@ icon = "abl_jc_sh_cloak_resilience"
 description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
 
-[[tree.gear]]
-id = "force_training"
-name = "Force Training"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "berserkers"
-name = "Berserker's"
-slot = "implant"
-
-[[tree.gear]]
-id = "quick_escalation"
-name = "Quick Escalation"
-slot = "tactical"
-icon = "tac_si_as_leeching_strike"
-is_default = true
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "jerras_persistence"
-name = "Jerra's Persistence"
-slot = "tactical"
-icon = "tac_sijc_sosa_force_mobility"
-
-[[tree.gear]]
-id = "severance_pay"
-name = "Severance Pay"
-slot = "tactical"
-icon = "tacslash_old"
-
-[[tree.gear]]
-id = "traumatizer"
-name = "Traumatizer"
-slot = "tactical"
-icon = "tac_sm_sc_bludgeon"
-
-[[tree.gear]]
-id = "two_cloaks"
-name = "Two Cloaks"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "ballast_point"
-name = "Ballast Point"
-slot = "implant"
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-
-[[tree.gear]]
-id = "shadowcraft"
-name = "Shadowcraft"
-slot = "implant"
-
 [[tree]]
 discipline = "Deception"
+default_gear = ["force_training", "berserkers", "the_awakened_flame"]
 
 [[tree.talent]]
 id = "penetrating_slash"
@@ -763,77 +696,9 @@ icon = "abl_jc_sh_cloak_resilience"
 description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
 
-[[tree.gear]]
-id = "force_training"
-name = "Force Training"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "berserkers"
-name = "Berserker's"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "the_awakened_flame"
-name = "The Awakened Flame"
-slot = "tactical"
-icon = "tac_si_as_ball_lightning"
-is_default = true
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "jerras_persistence"
-name = "Jerra's Persistence"
-slot = "tactical"
-icon = "tac_sijc_sosa_force_mobility"
-
-[[tree.gear]]
-id = "may_cause_injury"
-name = "May Cause Injury"
-slot = "tactical"
-icon = "dischargingvoltagetac_assassin"
-
-[[tree.gear]]
-id = "traumatizer"
-name = "Traumatizer"
-slot = "tactical"
-icon = "tac_sm_sc_bludgeon"
-
-[[tree.gear]]
-id = "two_cloaks"
-name = "Two Cloaks"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "ballast_point"
-name = "Ballast Point"
-slot = "implant"
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-
-[[tree.gear]]
-id = "shadowcraft"
-name = "Shadowcraft"
-slot = "implant"
-
 [[tree]]
 discipline = "Darkness"
+default_gear = ["overwhelming_offense", "force_resistance", "second_wind"]
 
 [[tree.talent]]
 id = "antagonizing_volts"
@@ -1178,78 +1043,3 @@ name = "Cloak of Resilience"
 icon = "abl_jc_sh_cloak_resilience"
 description = "Activating Force Cloak grants 2 seconds of Resilience."
 column = 3
-
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "force_resistance"
-name = "Force Resistance"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "second_wind"
-name = "Second Wind"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "chant_of_regeneration"
-name = "Chant of Regeneration"
-slot = "tactical"
-icon = "tac_si_so_storm_brewing"
-
-[[tree.gear]]
-id = "jerras_persistence"
-name = "Jerra's Persistence"
-slot = "tactical"
-icon = "tac_sijc_sosa_force_mobility"
-
-[[tree.gear]]
-id = "shroud_of_a_shadow"
-name = "Shroud of a Shadow"
-slot = "tactical"
-icon = "tac_si_as_shroud_darkness"
-
-[[tree.gear]]
-id = "traumatizer"
-name = "Traumatizer"
-slot = "tactical"
-icon = "tac_sm_sc_bludgeon"
-
-[[tree.gear]]
-id = "two_cloaks"
-name = "Two Cloaks"
-slot = "tactical"
-icon = "tac_jc_sh_cloak_resilience"
-
-[[tree.gear]]
-id = "ward_of_the_continuum"
-name = "Ward of the Continuum"
-slot = "tactical"
-icon = "taceredforcebarrier"
-
-[[tree.gear]]
-id = "ballast_point"
-name = "Ballast Point"
-slot = "implant"
-
-[[tree.gear]]
-id = "dynamic_force"
-name = "Dynamic Force"
-slot = "implant"
-
-[[tree.gear]]
-id = "gathering_storm"
-name = "Gathering Storm"
-slot = "implant"
-
-[[tree.gear]]
-id = "shadowcraft"
-name = "Shadowcraft"
-slot = "implant"

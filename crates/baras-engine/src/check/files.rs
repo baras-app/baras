@@ -227,9 +227,9 @@ fn duplicate_effects(effects: &[EffectDefinition]) -> Vec<Finding> {
         .collect()
 }
 
-/// The trees we ship and the talents a player picked: data without triggers
+/// The trees and gear we ship and the talents a player picked: data without triggers
 fn is_talent_file(root: &DeTable) -> bool {
-    root.contains_key("tree") || root.contains_key("build")
+    ["tree", "gear", "build"].iter().any(|key| root.contains_key(*key))
 }
 
 fn is_effect_file(path: &Path, root: &DeTable) -> bool {

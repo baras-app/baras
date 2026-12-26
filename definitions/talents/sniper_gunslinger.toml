@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Marksmanship"
+default_gear = ["overwhelming_offense", "locked_and_loaded", "improved_targeting"]
 
 [[tree.talent]]
 id = "shrap_shot"
@@ -347,55 +348,9 @@ icon = "forcecharge"
 description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
 column = 3
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "locked_and_loaded"
-name = "Locked and Loaded"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "differential_targeting_system"
-name = "Differential Targeting System"
-slot = "tactical"
-icon = "tac_ag_sn_finish_the_job"
-
-[[tree.gear]]
-id = "refraction_point"
-name = "Refraction Point"
-slot = "tactical"
-icon = "tac_ag_sn_executioner"
-
-[[tree.gear]]
-id = "velocity_holo_dampener"
-name = "Velocity Holo-Dampener"
-slot = "tactical"
-icon = "tac_ag_op_infiltrate"
-
-[[tree.gear]]
-id = "active_reload"
-name = "Active Reload"
-slot = "implant"
-
-[[tree.gear]]
-id = "improved_targeting"
-name = "Improved Targeting"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"
-
 [[tree]]
 discipline = "Engineering"
+default_gear = ["t0_r0_ionic_discharge", "energy_regulators", "locked_and_loaded"]
 
 [[tree.talent]]
 id = "lazer_targeting"
@@ -741,48 +696,9 @@ icon = "forcecharge"
 description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
 column = 3
 
-[[tree.gear]]
-id = "t0_r0_ionic_discharge"
-name = "T0-R0 Ionic Discharge"
-slot = "tactical"
-icon = "tac_ag_sn_EMPDischarge"
-is_default = true
-
-[[tree.gear]]
-id = "energy_regulators"
-name = "Energy Regulators"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "locked_and_loaded"
-name = "Locked and Loaded"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "velocity_holo_dampener"
-name = "Velocity Holo-Dampener"
-slot = "tactical"
-icon = "tac_ag_op_infiltrate"
-
-[[tree.gear]]
-id = "active_reload"
-name = "Active Reload"
-slot = "implant"
-
-[[tree.gear]]
-id = "improved_targeting"
-name = "Improved Targeting"
-slot = "implant"
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"
-
 [[tree]]
 discipline = "Virulence"
+default_gear = ["locked_and_loaded", "ultraviolet_blast", "improved_targeting"]
 
 [[tree.talent]]
 id = "corrosive_technologies"
@@ -1127,44 +1043,3 @@ name = "Heads Up"
 icon = "forcecharge"
 description = "When Hunker Down ends or you leave cover while Hunker Down is active, you gain Heads Up, which increases your movement speed by 50% and grants immunity to movement impairing effects. Lasts 6 seconds."
 column = 3
-
-[[tree.gear]]
-id = "locked_and_loaded"
-name = "Locked and Loaded"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "airborne_agents"
-name = "Airborne Agents"
-slot = "tactical"
-icon = "poisonsplashtac_agent"
-
-[[tree.gear]]
-id = "ultraviolet_blast"
-name = "Ultraviolet Blast"
-slot = "tactical"
-icon = "tac_ag_sn_smoke_and_siege"
-is_default = true
-
-[[tree.gear]]
-id = "velocity_holo_dampener"
-name = "Velocity Holo-Dampener"
-slot = "tactical"
-icon = "tac_ag_op_infiltrate"
-
-[[tree.gear]]
-id = "improved_targeting"
-name = "Improved Targeting"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "active_reload"
-name = "Active Reload"
-slot = "implant"
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"

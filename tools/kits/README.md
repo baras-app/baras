@@ -17,13 +17,13 @@ covered no longer shows up in the drafts.
 The comment above each draft names the ability in the game data, its stacks or charges, and the passives already counted
 into its length. Mirrored talents share the Imperial id, which is what `conditions` on effects refer to.
 
-Tacticals and legendary implants (`[[tree.gear]]`) are listed by hand, and running it again keeps them. List all gear that
-changes an effect in `definitions/effects/` or has one of its own, on every discipline that has the ability it works on:
-only the origin class limits who can equip it. Gear of a common build is listed too, so that the build can be picked.
+`definitions/talents/gear.toml` has every tactical and legendary implant with the classes that can equip it: that is the
+origin class only, never the discipline. The app dims those that change no effect of the discipline. `default_gear` of a
+tree is set by hand from the current builds, and running it again keeps it.
 
 **Names are the ones players see.** The game keeps old effects under reworked ones, so an ability or effect name in the
 data can be one nobody sees. Gear is named after its item: `gear_names.csv` has the item of every tactical and legendary
-implant, next to the hidden name of its ability, and for tacticals the `icon` to copy into `[[tree.gear]]`. Gear that is not in it has no item, so it cannot be worn.
+implant, next to the hidden name of its ability, and for tacticals the `icon` to copy into `gear.toml`. Gear that is not in it has no item, so it cannot be worn.
 
 **One entry per mirror pair.** `name` is the Imperial name of an effect and `mirror_name` the Republic one, with the ids of
 both in one trigger. Use `{ability}` or `{effect}` as `display_text` only where the log has the visible name.

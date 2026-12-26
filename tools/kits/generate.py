@@ -72,8 +72,8 @@ def faces(gd: GameData, name: str, ids: dict[str, str]) -> dict[str, tuple[int, 
     return out
 
 
-def tree(gd: GameData, imperial: str, ids: dict[str, str], gear: list[dict]) -> str:
-    body = [table("[[tree]]", {"discipline": imperial})]
+def tree(gd: GameData, imperial: str, ids: dict[str, str], gear: list[str]) -> str:
+    body = ["\n".join(["[[tree]]", f"discipline = {value(imperial)}", f"default_gear = {value(gear) if gear else '[]'}"]) + "\n"]
     theirs = faces(gd, DISC_MIRROR[imperial], ids)
     for talent, (level, is_default, face) in faces(gd, imperial, ids).items():
         mirror = theirs.pop(talent, None)
@@ -85,14 +85,14 @@ def tree(gd: GameData, imperial: str, ids: dict[str, str], gear: list[dict]) -> 
                     + table("[tree.talent.imperial]", face) + table("[tree.talent.republic]", mirror[2]))
     if theirs:
         sys.exit(f"{imperial}: only on the Republic side: {', '.join(theirs)}")
-    return "\n".join([*body, *(table("[[tree.gear]]", g) for g in gear)])
+    return "\n".join(body)
 
 
-def curated_gear(path: Path) -> dict[str, list[dict]]:
-    """Imperial discipline → the tacticals and implants listed by hand"""
+def default_gear(path: Path) -> dict[str, list[str]]:
+    """Imperial discipline → the tacticals and implants of the build we ship, set by hand"""
     if not path.exists():
         return {}
-    return {t["discipline"]: t.get("gear", []) for t in tomllib.loads(path.read_text(encoding="utf-8"))["tree"]}
+    return {t["discipline"]: t.get("default_gear", []) for t in tomllib.loads(path.read_text(encoding="utf-8"))["tree"]}
 
 
 # ─── Effects ───────────────────────────────────────────────────────────────
@@ -233,12 +233,14 @@ def main():
     drafts = Drafts(gd, args.pair)
     drafts.write(out / f"{args.pair}.toml")
     path = DEFINITIONS / "talents" / f"{args.pair}.toml"
-    gear = curated_gear(path)
-    trees = [tree(gd, d, ids, gear.get(d, [])) for d, ids in drafts.ids.items()]
+    defaults = default_gear(path)
+    listed = tomllib.loads((DEFINITIONS / "talents" / "gear.toml").read_text(encoding="utf-8"))["gear"]
+    gear = [g for g in listed if PAIRS[args.pair] in g.get("classes", [PAIRS[args.pair]])]
+    trees = [tree(gd, d, ids, defaults.get(d, [])) for d, ids in drafts.ids.items()]
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(["version = 1\n", *trees]), encoding="utf-8")
     print(f"{path}: {len(trees)} trees")
-    Coverage(drafts, DEFINITIONS / "effects", gear).print()
+    Coverage(drafts, DEFINITIONS / "effects", {d: gear for d in drafts.ids}).print()
 
 
 if __name__ == "__main__":

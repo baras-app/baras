@@ -93,7 +93,7 @@ impl KitBuild {
         )
     }
 
-    /// The picks to save once `id` replaces `worn`. Empty = gear that changes nothing here
+    /// The picks to save once `id` replaces `worn`. Empty = nothing worn there
     fn picks_with_gear(&self, worn: Option<&str>, id: &str) -> BuildPicks {
         self.picks(
             |t| self.is_picked(&t.id),
@@ -282,10 +282,10 @@ fn pick_ids(conditions: &[Condition]) -> Vec<&str> {
     conditions.iter().flat_map(|c| c.pick_ids()).collect()
 }
 
-/// The talent decides whether the effect is there, or what it does
-pub(crate) fn is_changed_by(effect: &EffectListItem, talent_id: &str) -> bool {
-    pick_ids(&effect.conditions).contains(&talent_id)
-        || (effect.modifiers.iter()).any(|m| pick_ids(&m.conditions).contains(&talent_id))
+/// The talent or gear decides whether the effect is there, or what it does
+pub(crate) fn is_changed_by(effect: &EffectListItem, pick_id: &str) -> bool {
+    pick_ids(&effect.conditions).contains(&pick_id)
+        || (effect.modifiers.iter()).any(|m| pick_ids(&m.conditions).contains(&pick_id))
 }
 
 #[component]
@@ -298,9 +298,11 @@ fn KitField(label: &'static str, children: Element) -> Element {
     }
 }
 
+/// `effects` are the ones in the list: gear that changes none is dimmed
 #[component]
 pub(crate) fn KitHeader(
     kit: KitBuild,
+    effects: Vec<EffectListItem>,
     on_discipline: EventHandler<Discipline>,
     on_change_talents: EventHandler<()>,
     on_pick: EventHandler<BuildPicks>,
@@ -361,11 +363,8 @@ pub(crate) fn KitHeader(
                 }
                 for slot in GearSlot::ALL {
                     KitField { key: "{slot.label()}", label: slot.label(),
-                        if kit.gear(slot).next().is_none() {
-                            span { class: "text-muted text-sm", {slot.none_label()} }
-                        }
-                        for i in 0..slot.limit().min(kit.gear(slot).count()) {
-                            {gear_select(&kit, slot, i, on_pick)}
+                        for i in 0..slot.limit() {
+                            {gear_select(&kit, &effects, slot, i, on_pick)}
                         }
                     }
                 }
@@ -374,13 +373,23 @@ pub(crate) fn KitHeader(
     }
 }
 
-fn gear_select(kit: &KitBuild, slot: GearSlot, index: usize, on_pick: EventHandler<BuildPicks>) -> Element {
+fn gear_select(
+    kit: &KitBuild,
+    effects: &[EffectListItem],
+    slot: GearSlot,
+    index: usize,
+    on_pick: EventHandler<BuildPicks>,
+) -> Element {
     let worn = kit.worn(slot);
     let current = worn.get(index).map(|g| g.id.clone());
-    let options: Vec<(String, String)> = (kit.gear(slot))
+    let (tracked, others): (Vec<&Gear>, Vec<&Gear>) = (kit.gear(slot))
         .filter(|g| current.as_ref() == Some(&g.id) || !kit.is_picked(&g.id))
-        .map(|g| (g.id.clone(), g.name.clone()))
-        .collect();
+        .partition(|g| effects.iter().any(|e| is_changed_by(e, &g.id)));
+    let option = |g: &Gear, class: &str| {
+        rsx! {
+            option { key: "{g.id}", class, value: "{g.id}", selected: current.as_ref() == Some(&g.id), "{g.name}" }
+        }
+    };
     let icon = worn.get(index).and_then(|g| g.icon.clone()).unwrap_or_default();
     let (label, kit, replaced) = (slot.label(), kit.clone(), current.clone());
     rsx! {
@@ -391,9 +400,10 @@ fn gear_select(kit: &KitBuild, slot: GearSlot, index: usize, on_pick: EventHandl
             select {
                 title: label,
                 onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
-                option { value: "", selected: current.is_none(), "Other" }
-                for (id, name) in options {
-                    option { key: "{id}", value: "{id}", selected: current.as_ref() == Some(&id), "{name}" }
+                option { value: "", selected: current.is_none(), "None" }
+                {tracked.iter().map(|g| option(g, ""))}
+                optgroup { label: "Nothing to Track",
+                    {others.iter().map(|g| option(g, "text-muted"))}
                 }
             }
         }

@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Arsenal"
+default_gear = ["burning_bright", "concentrated_fire", "overcharged_cells"]
 
 [[tree.talent]]
 id = "triple_trace"
@@ -347,61 +348,9 @@ icon = "abl_tr_co_trauma_stabilizers"
 description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
 column = 3
 
-[[tree.gear]]
-id = "burning_bright"
-name = "Burning Bright"
-slot = "tactical"
-icon = "primingboltstac_bountyhunter"
-is_default = true
-
-[[tree.gear]]
-id = "gyroscopic_stabilizers"
-name = "Gyroscopic Stabilizers"
-slot = "tactical"
-icon = "hotshottac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "jettison"
-name = "Jettison"
-slot = "tactical"
-icon = "tac_bh_me_kolto_shot"
-
-[[tree.gear]]
-id = "magnetized_shrapnel"
-name = "Magnetized Shrapnel"
-slot = "tactical"
-icon = "tac_bh_me_mag_shot"
-
-[[tree.gear]]
-id = "power_cycle"
-name = "Power Cycle"
-slot = "tactical"
-icon = "powercycletac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "concentrated_fire"
-name = "Concentrated Fire"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "advanced_scanning"
-name = "Advanced Scanning"
-slot = "implant"
-
-[[tree.gear]]
-id = "overcharged_cells"
-name = "Overcharged Cells"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "target_eliminator"
-name = "Target Eliminator"
-slot = "implant"
-
 [[tree]]
 discipline = "InnovativeOrdnance"
+default_gear = ["continuous_fire", "concentrated_fire", "overcharged_cells"]
 
 [[tree.talent]]
 id = "eruptive_flames"
@@ -747,67 +696,9 @@ icon = "abl_tr_co_trauma_stabilizers"
 description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
 column = 3
 
-[[tree.gear]]
-id = "continuous_fire"
-name = "Continuous Fire"
-slot = "tactical"
-icon = "tac_bhtr_meco_burst_mode"
-is_default = true
-
-[[tree.gear]]
-id = "gyroscopic_stabilizers"
-name = "Gyroscopic Stabilizers"
-slot = "tactical"
-icon = "hotshottac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "jettison"
-name = "Jettison"
-slot = "tactical"
-icon = "tac_bh_me_kolto_shot"
-
-[[tree.gear]]
-id = "magnetic_resonance"
-name = "Magnetic Resonance"
-slot = "tactical"
-icon = "tac_bh_me_mag_shot"
-
-[[tree.gear]]
-id = "magnetized_shrapnel"
-name = "Magnetized Shrapnel"
-slot = "tactical"
-icon = "tac_bh_me_mag_shot"
-
-[[tree.gear]]
-id = "power_cycle"
-name = "Power Cycle"
-slot = "tactical"
-icon = "powercycletac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "concentrated_fire"
-name = "Concentrated Fire"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "advanced_scanning"
-name = "Advanced Scanning"
-slot = "implant"
-
-[[tree.gear]]
-id = "overcharged_cells"
-name = "Overcharged Cells"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "target_eliminator"
-name = "Target Eliminator"
-slot = "implant"
-
 [[tree]]
 discipline = "Bodyguard"
+default_gear = ["treatment_scanner", "concentrated_fire", "overcharged_cells"]
 
 [[tree.talent]]
 id = "integrated_scanning"
@@ -1152,51 +1043,3 @@ name = "Trauma Stabilizers"
 icon = "abl_tr_co_trauma_stabilizers"
 description = "While Reactive Shield is active, you generate a stack of Trauma Stabilizers each time you receive non-periodic damage. Stacks up to 10 times. When Reactive Shield expires, each stack of Trauma Stabilizers instantly heals you for 4% of your maximum health."
 column = 3
-
-[[tree.gear]]
-id = "gyroscopic_stabilizers"
-name = "Gyroscopic Stabilizers"
-slot = "tactical"
-icon = "hotshottac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "jettison"
-name = "Jettison"
-slot = "tactical"
-icon = "tac_bh_me_kolto_shot"
-
-[[tree.gear]]
-id = "magnetized_shrapnel"
-name = "Magnetized Shrapnel"
-slot = "tactical"
-icon = "tac_bh_me_mag_shot"
-
-[[tree.gear]]
-id = "power_cycle"
-name = "Power Cycle"
-slot = "tactical"
-icon = "powercycletac_bountyhunter_trooper"
-
-[[tree.gear]]
-id = "treatment_scanner"
-name = "SC-4 Treatment Scanner"
-slot = "tactical"
-icon = "tac_bh_me_progressive_scan"
-is_default = true
-
-[[tree.gear]]
-id = "concentrated_fire"
-name = "Concentrated Fire"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "advanced_scanning"
-name = "Advanced Scanning"
-slot = "implant"
-
-[[tree.gear]]
-id = "overcharged_cells"
-name = "Overcharged Cells"
-slot = "implant"
-is_default = true

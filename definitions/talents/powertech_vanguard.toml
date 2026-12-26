@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Pyrotech"
+default_gear = ["flame_dissipation", "shock_trooper", "mandalorian_armaments"]
 
 [[tree.talent]]
 id = "primed_ignition"
@@ -347,33 +348,9 @@ icon = "abl_tr_vg_efficent_tools"
 description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
 column = 2
 
-[[tree.gear]]
-id = "flame_dissipation"
-name = "Flame Dissipation"
-slot = "tactical"
-icon = "flamedissipationtac_bountyhunter"
-is_default = true
-
-[[tree.gear]]
-id = "shock_trooper"
-name = "Shock Trooper"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "mandalorian_armaments"
-name = "Mandalorian Armaments"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "second_contract"
-name = "Second Contract"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_accelerated_reel"
-
 [[tree]]
 discipline = "AdvancedPrototype"
+default_gear = ["energized_vambrace", "shock_trooper", "mandalorian_armaments"]
 
 [[tree.talent]]
 id = "retracted_refresh"
@@ -719,33 +696,9 @@ icon = "abl_tr_vg_efficent_tools"
 description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
 column = 2
 
-[[tree.gear]]
-id = "energized_vambrace"
-name = "Energized Vambrace"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_sonic_rebounder"
-is_default = true
-
-[[tree.gear]]
-id = "shock_trooper"
-name = "Shock Trooper"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "mandalorian_armaments"
-name = "Mandalorian Armaments"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "second_contract"
-name = "Second Contract"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_accelerated_reel"
-
 [[tree]]
 discipline = "ShieldTech"
+default_gear = ["overwhelming_offense", "supercommando", "second_wind"]
 
 [[tree.talent]]
 id = "counter_attack"
@@ -1090,44 +1043,3 @@ name = "Efficient Tools"
 icon = "abl_tr_vg_efficent_tools"
 description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
 column = 2
-
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "supercommando"
-name = "Supercommando"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "second_wind"
-name = "Second Wind"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "oil_fire"
-name = "Oil Fire"
-slot = "tactical"
-icon = "tac_bh_pt_firestorm"
-
-[[tree.gear]]
-id = "second_contract"
-name = "Second Contract"
-slot = "tactical"
-icon = "tac_bhtr_ptvg_accelerated_reel"
-
-[[tree.gear]]
-id = "shock_trooper"
-name = "Shock Trooper"
-slot = "implant"
-
-[[tree.gear]]
-id = "mandalorian_armaments"
-name = "Mandalorian Armaments"
-slot = "implant"

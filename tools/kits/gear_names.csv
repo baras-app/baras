@@ -55,11 +55,11 @@ tactical.sow.age_smu.op_sco.utl_dmg_01,Tactical Mastery,Artistic Insights,tactic
 tactical.sow.age_smu.op_sco.utl_heal_01,Combat Medic,Combat Medic Training,tac_ag_op_tactical_med
 tactical.sow.age_smu.op_sco.utl_lifesteal_01,Leeching Shiv,Surgical Shiv,leechingshivtac_agent
 tactical.sow.age_smu.op_sco.utl_move_01,Holoscreen,Augmented Holocomm,tac_ag_sn_fortuitous_bedlam
-tactical.sow.age_smu.sni_gun.eng_sab.dmg_aoe_01,Blasting Caps,Polygrade Dispersal Caps,tac_ag_op_carbine_burst
+tactical.sow.age_smu.sni_gun.eng_sab.dmg_aoe_01,Blasting Caps,MG-2 Polygrade Dispersal Caps,tac_ag_op_carbine_burst
 tactical.sow.age_smu.sni_gun.eng_sab.dmg_burst_01,Explosive Trigger,T0-R0 Ionic Discharge,tac_ag_sn_empdischarge
 tactical.sow.age_smu.sni_gun.mark_sharp.dmg_aoe_01,Scattershot,Refraction Point,tac_ag_sn_executioner
-tactical.sow.age_smu.sni_gun.mark_sharp.dmg_burst_01,Sniper's Ambush,Differential Targeting System,tac_ag_sn_finish_the_job
-tactical.sow.age_smu.sni_gun.utl_def_01,Holodefense,Velocity Holo-Dampener,tac_ag_op_infiltrate
+tactical.sow.age_smu.sni_gun.mark_sharp.dmg_burst_01,Sniper's Ambush,B-0 Differential Targeting System,tac_ag_sn_finish_the_job
+tactical.sow.age_smu.sni_gun.utl_def_01,Holodefense,CS-3 Velocity Holo-Dampener,tac_ag_op_infiltrate
 tactical.sow.age_smu.sni_gun.utl_dmg_01,Suppression,Sniper Siege,tac_ag_sn_series_snares
 tactical.sow.age_smu.sni_gun.utl_heal_01,Tech Debt,Technical Debt,tac_ag_sn_lethal_shot
 tactical.sow.age_smu.sni_gun.utl_heal_02,Orbital Heal,Kolto Bombardment,tac_ag_op_enhance_chem
@@ -69,7 +69,7 @@ tactical.sow.bou_tro.merc_com.ars_gun.dmg_aoe_01,Hot Shot,Thermonuclear Fusion,h
 tactical.sow.bou_tro.merc_com.ars_gun.dmg_aoe_02,Unstable Fusion Reactor,Gyroscopic Stabilizers,hotshottac_bountyhunter_trooper
 tactical.sow.bou_tro.merc_com.ars_gun.dmg_burst_01,Priming Bolts,Burning Bright,primingboltstac_bountyhunter
 tactical.sow.bou_tro.merc_com.body_med.heal_aoe_01,Rocket Fuel Vapors,Kolto Vapors,tac_bh_pt_efficent_suit
-tactical.sow.bou_tro.merc_com.body_med.heal_sust_01,SC-4 Treatment Scanner,Treatment Scanner,tac_bh_me_progressive_scan
+tactical.sow.bou_tro.merc_com.body_med.heal_sust_01,SC-4 Treatment Scanner,SC-4 Treatment Scanner,tac_bh_me_progressive_scan
 tactical.sow.bou_tro.merc_com.io_aspec.dmg_aoe_01,Sweeping Carnage,Continuous Fire,tac_bhtr_meco_burst_mode
 tactical.sow.bou_tro.merc_com.io_aspec.dmg_burst_01,Magnetic Trigger,Magnetized Shrapnel,tac_bh_me_mag_shot
 tactical.sow.bou_tro.merc_com.io_aspec.dmg_burst_02,Magnetic Resonance,Magnetic Resonance,tac_bh_me_mag_shot
@@ -109,7 +109,7 @@ tactical.sow.inq_con.sin_shad.utl_def_01,Shrouding Guard,Friend of the Force,tac
 tactical.sow.inq_con.sin_shad.utl_def_02,Double Cloak,Two Cloaks,tac_jc_sh_cloak_resilience
 tactical.sow.inq_con.sin_shad.utl_move_01,Shadow Step,Jerra's Persistence,tac_sijc_sosa_force_mobility
 tactical.sow.inq_con.sin_shad.utl_regen_01,Reckless Shadow,Chant of Regeneration,tac_si_so_storm_brewing
-tactical.sow.inq_con.sin_shad.utl_sleep_01,Multitrap,"Go to Sleep, Go to Sleep! ",tac_sijc_assh_sapped_mind
+tactical.sow.inq_con.sin_shad.utl_sleep_01,Multitrap,"Go to Sleep, Go to Sleep!",tac_sijc_assh_sapped_mind
 tactical.sow.inq_con.sorc_sage.cor_seer.heal_burst_01,All for One,All for One,tac_imp_rep_crit_chance_raid_buff
 tactical.sow.inq_con.sorc_sage.cor_seer.heal_burst_02,Healing Volts,Storm's Succor,tac_si_as_renewing_darkness
 tactical.sow.inq_con.sorc_sage.lig_tel.dmg_aoe_01,Volt Flux,Elemental Convection,voltfluxtac_sorc

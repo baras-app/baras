@@ -2,6 +2,7 @@ version = 1
 
 [[tree]]
 discipline = "Concealment"
+default_gear = ["locked_and_loaded", "volatile_strike", "tactician"]
 
 [[tree.talent]]
 id = "defensive_stance"
@@ -347,60 +348,9 @@ icon = "abl_sm_sc_had_it_coming"
 description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
 column = 2
 
-[[tree.gear]]
-id = "locked_and_loaded"
-name = "Locked and Loaded"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "artistic_insights"
-name = "Artistic Insights"
-slot = "tactical"
-icon = "tacticalmasterytac_agent_smuggler"
-
-[[tree.gear]]
-id = "augmented_holocomm"
-name = "Augmented Holocomm"
-slot = "tactical"
-icon = "tac_ag_sn_fortuitous_bedlam"
-
-[[tree.gear]]
-id = "explosive_cells"
-name = "Explosive Cells"
-slot = "tactical"
-icon = "volatilebursttac_agent"
-
-[[tree.gear]]
-id = "volatile_strike"
-name = "Volatile Strike"
-slot = "tactical"
-icon = "tac_agsm_sngs_crippling_diversion"
-is_default = true
-
-[[tree.gear]]
-id = "tactician"
-name = "Tactician"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"
-
-[[tree.gear]]
-id = "tacticians_focus"
-name = "Tactician's Focus"
-slot = "implant"
-
-[[tree.gear]]
-id = "trapper"
-name = "Trapper"
-slot = "implant"
-
 [[tree]]
 discipline = "Lethality"
+default_gear = ["overwhelming_offense", "locked_and_loaded", "tactician"]
 
 [[tree.talent]]
 id = "corrosive_return"
@@ -746,66 +696,9 @@ icon = "abl_sm_sc_had_it_coming"
 description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
 column = 2
 
-[[tree.gear]]
-id = "overwhelming_offense"
-name = "Overwhelming Offense"
-slot = "tactical"
-icon = "tacublicbanner"
-is_default = true
-
-[[tree.gear]]
-id = "locked_and_loaded"
-name = "Locked and Loaded"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "artistic_insights"
-name = "Artistic Insights"
-slot = "tactical"
-icon = "tacticalmasterytac_agent_smuggler"
-
-[[tree.gear]]
-id = "augmented_holocomm"
-name = "Augmented Holocomm"
-slot = "tactical"
-icon = "tac_ag_sn_fortuitous_bedlam"
-
-[[tree.gear]]
-id = "catalyzed_toxins"
-name = "Catalyzed Toxins"
-slot = "tactical"
-icon = "tac_ag_op_mutilating_methods"
-
-[[tree.gear]]
-id = "viral_elements"
-name = "Viral Elements"
-slot = "tactical"
-icon = "tac_ag_op_toxic_blast"
-
-[[tree.gear]]
-id = "tactician"
-name = "Tactician"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"
-
-[[tree.gear]]
-id = "tacticians_focus"
-name = "Tactician's Focus"
-slot = "implant"
-
-[[tree.gear]]
-id = "trapper"
-name = "Trapper"
-slot = "implant"
-
 [[tree]]
 discipline = "Medicine"
+default_gear = ["critical_surgery", "aggressive_treatment", "tactician"]
 
 [[tree.talent]]
 id = "kolto_stim"
@@ -1150,49 +1043,3 @@ name = "Back At Ya"
 icon = "abl_sm_sc_had_it_coming"
 description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
 column = 2
-
-[[tree.gear]]
-id = "critical_surgery"
-name = "Critical Surgery"
-slot = "tactical"
-icon = "tac_ag_op_curative_counteragent"
-is_default = true
-
-[[tree.gear]]
-id = "aggressive_treatment"
-name = "Aggressive Treatment"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "artistic_insights"
-name = "Artistic Insights"
-slot = "tactical"
-icon = "tacticalmasterytac_agent_smuggler"
-
-[[tree.gear]]
-id = "augmented_holocomm"
-name = "Augmented Holocomm"
-slot = "tactical"
-icon = "tac_ag_sn_fortuitous_bedlam"
-
-[[tree.gear]]
-id = "tactician"
-name = "Tactician"
-slot = "implant"
-is_default = true
-
-[[tree.gear]]
-id = "field_medic"
-name = "Field Medic"
-slot = "implant"
-
-[[tree.gear]]
-id = "mini_shield"
-name = "Mini Shield"
-slot = "implant"
-
-[[tree.gear]]
-id = "trapper"
-name = "Trapper"
-slot = "implant"
