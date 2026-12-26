@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use toml::{Table, Value};
 
-use super::{DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, old_alerts, parse_effect_definitions};
+use super::{
+    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, EffectDefinition, old_alerts, parse_effect_definitions,
+};
 use crate::dsl::rules::refuse_bad_effects;
 use crate::dsl::{DslError, first_version};
 use crate::patch::{self, RESET_KEY};
@@ -389,6 +391,21 @@ const MIRRORED: [(&str, &str); 35] = [
     ("hemmorrhaging_blast", "weakening_blast"),
 ];
 
+/// The effects of an exported file. One from before version 3 is migrated as a file of the player's own
+pub fn upgraded_import(config: DefinitionConfig, bundled: &DefinitionSet) -> Vec<EffectDefinition> {
+    if config.version >= EFFECTS_DSL_VERSION || bundled.is_empty() || bundled.is_partial() {
+        return config.effects;
+    }
+    let shipped = shipped_then(bundled);
+    let entries = (config.effects.iter())
+        .filter_map(|effect| match shipped.get(&effect.id) {
+            Some(before) => diff(effect, before),
+            None => to_table(effect),
+        })
+        .collect();
+    UserEffects::from_entries(split_overrides(entries, &shipped, bundled)).resolve(bundled)
+}
+
 /// What the entries of an old file change. An id only we have now is taken as it is
 fn shipped_then(bundled: &DefinitionSet) -> DefinitionSet {
     let mut set = bundled.clone();
@@ -498,10 +515,7 @@ fn split_pairs(
         };
         let same_switches = (ours.enabled, ours.audio.enabled) == (theirs.enabled, theirs.audio.enabled);
         let pair = if *ours_same && *theirs_same && same_switches {
-            let mut whole = now.clone();
-            whole.enabled = ours.enabled;
-            whole.audio.enabled = ours.audio.enabled;
-            diff(&whole, now).into_iter().collect()
+            rolled_over(ours, now).into_iter().collect()
         } else {
             let kept = halves.iter().filter(|(effect, is_same)| effect.enabled || !is_same);
             let copies: Option<Vec<Table>> = kept.map(|(effect, _)| own_copy(effect, bundled, ids)).collect();
@@ -514,16 +528,30 @@ fn split_pairs(
     (out, rest)
 }
 
-/// Effects that were on with the one they are part of now switched off: without them the player would lose a bar.
+/// Effects that were on with the one they are part of now switched off or changed: without them the player would lose a bar.
 /// Those with an entry are not in it
 fn merged_away(entries: &[Table], shipped: &DefinitionSet, bundled: &DefinitionSet) -> Vec<EffectDefinition> {
     let before = UserEffects::from_entries(entries.to_vec()).apply(shipped);
     let is_on = |id: &str| before.get(id).is_some_and(|e| e.enabled);
+    let is_as_shipped =
+        |id: &str| matches!((before.get(id), shipped.get(id)), (Some(a), Some(b)) if eq_ignoring_toggles(a, b));
     (MERGED.iter())
-        .filter(|(part, whole)| is_on(part) && !is_on(whole) && bundled.get(part).is_none())
+        .filter(|(part, whole)| is_on(part) && !(is_on(whole) && is_as_shipped(whole)) && bundled.get(part).is_none())
         .filter(|(part, _)| !entries.iter().any(|e| entry_id(e) == Some(part)))
         .filter_map(|(part, _)| shipped.get(part).cloned())
         .collect()
+}
+
+/// An effect of which only the switches were changed: where it was shown stays too, as we moved some since. None = it
+/// is as we ship it now
+fn rolled_over(effect: &EffectDefinition, now: &EffectDefinition) -> Option<Table> {
+    let mut whole = now.clone();
+    whole.enabled = effect.enabled;
+    whole.audio.enabled = effect.audio.enabled;
+    if effect.enabled {
+        whole.display_targets.clone_from(&effect.display_targets);
+    }
+    diff(&whole, now)
 }
 
 /// What takes the entry's place. None = it stays as it is
@@ -542,7 +570,7 @@ fn split_override(
     }
     if eq_ignoring_toggles(&effect, before) {
         match now {
-            Some(_) if !is_own => return None,
+            Some(now) if !is_own => return Some(rolled_over(&effect, now).into_iter().collect()),
             Some(now) => return diff(&effect, now).map(|entry| vec![entry]),
             None if !effect.enabled => return Some(Vec::new()),
             None => {}

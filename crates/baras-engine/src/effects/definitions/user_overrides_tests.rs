@@ -591,3 +591,66 @@ fn mirrored_effects_keep_what_the_player_set_for_each_side() {
     assert_eq!(color("plasmatize_custom"), Some([1, 2, 3, 255]));
     assert_ne!(color("scorch_custom"), color("plasmatize_custom"));
 }
+
+#[test]
+fn switches_from_version_2_keep_where_the_effect_was_shown() {
+    let mut now = DefinitionSet::new();
+    now.add_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects"));
+    let load = |entries: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        std::fs::write(&path, format!("version = 2\n{entries}")).unwrap();
+        UserEffects::load(&path, &now).unwrap().apply(&now)
+    };
+    let shipped = parse_effect_definitions(SHIPPED_V2).unwrap().effects;
+    let before = |id: &str| shipped.iter().find(|e| e.id == id).unwrap().display_targets.clone();
+
+    let on = load("[[effect]]\nid = \"raid_debuff_sundered\"\nenabled = true\nreset = []\n");
+    let sundered = on.get("raid_debuff_sundered").unwrap();
+    assert!(sundered.enabled);
+    assert_eq!(sundered.display_targets, before("raid_debuff_sundered"));
+
+    let sound = load("[[effect]]\nid = \"deflection_buff\"\naudio = { enabled = true }\nreset = []\n");
+    let deflection = sound.get("deflection_buff").unwrap();
+    assert!(deflection.enabled && deflection.audio.enabled);
+    assert!(deflection.display_targets.is_empty());
+
+    // The Imperial bar moved to Effects B: the Republic one was on by itself
+    let moved = load(
+        "[[effect]]\nid = \"incendiary_missile_continuous_fire\"\ndisplay_targets = [\"effects_b\"]\nreset = []\n",
+    );
+    assert!(moved.get("incendiary_round_custom").is_some_and(|e| e.enabled));
+}
+
+#[test]
+fn an_old_export_is_migrated_like_an_old_file() {
+    let mut now = DefinitionSet::new();
+    now.add_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects"));
+    let mut export = parse_effect_definitions(SHIPPED_V2).unwrap();
+    export.version = 2;
+    export.effects.retain(|e| e.id == "plasmatize");
+    assert!(upgraded_import(export.clone(), &now).is_empty());
+
+    export.effects[0].color = Some([1, 2, 3, 255]);
+    let mut imported = upgraded_import(export, &now);
+    imported.sort_by(|a, b| a.id.cmp(&b.id));
+    let got: Vec<_> = imported.iter().map(|e| (e.id.as_str(), e.enabled)).collect();
+    assert_eq!(
+        got,
+        [("plasmatize_custom", true), ("scorch", false), ("scorch_custom", true)]
+    );
+    assert_eq!(imported[0].color, Some([1, 2, 3, 255]));
+}
+
+#[test]
+fn every_effect_of_version_2_has_a_place() {
+    // Dropped on purpose, and tracked by `eviscerate` since
+    const REMOVED: [&str; 2] = ["marked", "burning_slash"];
+    let mut now = DefinitionSet::new();
+    now.add_from_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/effects"));
+    for effect in parse_effect_definitions(SHIPPED_V2).unwrap().effects {
+        let id = effect.id.as_str();
+        let is_listed = MERGED.iter().chain(&MIRRORED).any(|(old, _)| *old == id);
+        assert!(now.get(id).is_some() || is_listed || REMOVED.contains(&id), "{id}");
+    }
+}

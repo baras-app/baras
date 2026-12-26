@@ -7,6 +7,7 @@ use tauri::{AppHandle, Manager, State};
 
 use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
+    upgraded_import,
 };
 use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
@@ -188,8 +189,9 @@ pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<S
     toml::to_string_pretty(&config).map_err(|e| format!("Failed to serialize effects: {}", e))
 }
 
-fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
-    parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))
+fn parse_import(toml_content: &str, bundled: &DefinitionSet) -> Result<Vec<EffectDefinition>, String> {
+    let config = parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))?;
+    Ok(upgraded_import(config, bundled))
 }
 
 #[tauri::command]
@@ -197,19 +199,19 @@ pub async fn preview_import_effects(
     app_handle: AppHandle,
     toml_content: String,
 ) -> Result<EffectImportPreview, String> {
-    let config = parse_import(&toml_content)?;
+    let (bundled, user) = load_effects(&app_handle)?;
+    let imported = parse_import(&toml_content, &bundled)?;
     let mut errors = Vec::new();
 
-    if config.effects.is_empty() {
+    if imported.is_empty() {
         errors.push("No effects found in file".to_string());
     }
 
-    let (bundled, user) = load_effects(&app_handle)?;
     let current = user.apply(&bundled);
-    let imported_ids: std::collections::HashSet<&str> = config.effects.iter().map(|e| e.id.as_str()).collect();
+    let imported_ids: std::collections::HashSet<&str> = imported.iter().map(|e| e.id.as_str()).collect();
 
     let (mut effects_to_replace, mut effects_to_add) = (Vec::new(), Vec::new());
-    for effect in &config.effects {
+    for effect in &imported {
         let diff = EffectImportDiff {
             id: effect.id.clone(),
             name: effect.name.clone(),
@@ -238,10 +240,8 @@ pub async fn import_effects_toml(
     service: State<'_, ServiceHandle>,
     toml_content: String,
 ) -> Result<(), String> {
-    let config = parse_import(&toml_content)?;
     edit_effects(&app_handle, |user, bundled| {
-        config
-            .effects
+        parse_import(&toml_content, bundled)?
             .iter()
             .try_for_each(|imported| upsert(user, imported, bundled))
     })?;

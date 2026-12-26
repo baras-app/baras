@@ -16,4 +16,4 @@ pub use config::{
 pub(crate) use def_id::DefId;
 pub(crate) use loaded_effect::{CastHolder, LoadedEffect};
 pub use set::DefinitionSet;
-pub use user_overrides::{UserEffects, UserEffectsError, eq_ignoring_toggles};
+pub use user_overrides::{UserEffects, UserEffectsError, eq_ignoring_toggles, upgraded_import};

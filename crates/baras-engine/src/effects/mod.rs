@@ -29,7 +29,7 @@ pub use active::{ActiveEffect, EffectKey, EffectState, EffectView, Lifecycle};
 pub use definitions::{
     AbilitySelector, AlertMoment, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION,
     EffectDefinition, EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger, UserEffects,
-    UserEffectsError, eq_ignoring_toggles, parse_effect_definitions,
+    UserEffectsError, eq_ignoring_toggles, parse_effect_definitions, upgraded_import,
 };
 pub(crate) use definitions::{CastHolder, DefId, LoadedEffect, parse_unchecked, user_overrides};
 
