@@ -681,5 +681,8 @@ pub fn eq_ignoring_toggles(a: &EffectDefinition, b: &EffectDefinition) -> bool {
 }
 
 #[cfg(test)]
+#[path = "screen_change_tests.rs"]
+mod screen_change_tests;
+#[cfg(test)]
 #[path = "user_overrides_tests.rs"]
 mod tests;
