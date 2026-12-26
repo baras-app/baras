@@ -104,35 +104,35 @@
   display: flex;
 }
 
-/* ─── List columns: switch | name | type | length | … | overlays ─────────────── */
+/* ─── List columns: switch | name | type | length | … | overlays | origin ─────────────── */
 .kit-cols {
-  grid-template-columns: 34px minmax(130px, 1.6fr) 72px 60px minmax(110px, 1.4fr) minmax(90px, 1fr);
+  grid-template-columns: 34px minmax(130px, 1.6fr) 72px 60px minmax(110px, 1.4fr) minmax(90px, 1fr) 8px;
 }
 
 .kit-group-cols {
   grid-template-columns:
     34px minmax(130px, 1.8fr) 72px 60px minmax(80px, 1fr) minmax(80px, 1fr)
-    minmax(90px, 1fr);
+    minmax(90px, 1fr) 8px;
 }
 
 .kit-custom-cols {
-  grid-template-columns: 34px minmax(130px, 2fr) 72px 60px minmax(90px, 1fr);
+  grid-template-columns: 34px minmax(130px, 2fr) 72px 60px minmax(90px, 1fr) 8px;
 }
 
 @container (max-width: 760px) {
   .kit-group-cols {
-    grid-template-columns: 34px minmax(130px, 1.8fr) 72px 60px minmax(90px, 1fr);
+    grid-template-columns: 34px minmax(130px, 1.8fr) 72px 60px minmax(90px, 1fr) 8px;
   }
 }
 
 @container (max-width: 560px) {
   .kit-cols {
-    grid-template-columns: 34px minmax(110px, 1.4fr) 56px minmax(90px, 1.2fr) minmax(70px, 1fr);
+    grid-template-columns: 34px minmax(110px, 1.4fr) 56px minmax(90px, 1.2fr) minmax(70px, 1fr) 8px;
   }
 
   .kit-group-cols,
   .kit-custom-cols {
-    grid-template-columns: 34px minmax(110px, 2fr) 56px minmax(90px, 1fr);
+    grid-template-columns: 34px minmax(110px, 2fr) 56px minmax(90px, 1fr) 8px;
   }
 }
 

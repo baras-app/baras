@@ -41,12 +41,18 @@ const SHOWN_ON: Column = Column::new("Shown On", "", "Overlays the effect is sho
 /// Grid class and columns
 pub(crate) fn columns(tab: EffectList) -> (&'static str, &'static [Column]) {
     match tab {
-        EffectList::Kit => ("kit-cols", &[Column::BLANK, NAME, TYPE, LENGTH, BUILD, SHOWN_ON]),
+        EffectList::Kit => (
+            "kit-cols",
+            &[Column::BLANK, NAME, TYPE, LENGTH, BUILD, SHOWN_ON, Column::BLANK],
+        ),
         EffectList::Group => (
             "kit-group-cols",
-            &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON],
+            &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON, Column::BLANK],
         ),
-        EffectList::General | EffectList::Custom => ("kit-custom-cols", &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON]),
+        EffectList::General | EffectList::Custom => (
+            "kit-custom-cols",
+            &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON, Column::BLANK],
+        ),
     }
 }
 
@@ -130,9 +136,6 @@ pub(crate) fn EffectRow(
                         color: color_to_hex(&color),
                     }
                     span { class: "effect-name def-name truncate", "{name}" }
-                    if origin == Origin::Modified {
-                        OriginBadge { origin, kind: "effect" }
-                    }
                     if !effect.content.is_all() {
                         span { class: "tag effect-content", title: "Only works in {effect.content.label()}", "{effect.content.label()}" }
                     }
@@ -154,6 +157,11 @@ pub(crate) fn EffectRow(
                     span { class: "col-dim col-drop-1 truncate", title: "{source.label()}", "{party(&source)}" }
                 }
                 span { class: "col-dim truncate", title: "{overlays}", "{overlays}" }
+                if matches!(origin, Origin::Modified | Origin::New) {
+                    OriginBadge { origin, kind: "effect" }
+                } else {
+                    span {}
+                }
             }
         }
     }

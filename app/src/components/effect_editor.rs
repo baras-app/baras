@@ -15,7 +15,7 @@ use super::encounter_editor::InlineNameCreator;
 use super::talent_picker::TalentPicker;
 use crate::api;
 use crate::components::definition_problems::DefinitionProblems;
-use crate::components::editor_common::Origin;
+use crate::components::editor_common::{Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::mirror_names;
@@ -167,6 +167,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut sort = use_signal(|| ColSort::None);
     let mut kind = use_signal(|| None::<EffectKind>);
     let mut content = use_signal(|| None::<EffectContent>);
+    let mut origin = use_signal(|| None::<Origin>);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
@@ -255,10 +256,13 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     } else {
         kit()
     };
+    let origin_of = |e: &EffectListItem| effect_origin(false, e.is_bundled, e.is_user_override);
+    let origins = origin_counts(tab_effects.read().iter().map(origin_of));
     let query = search_query().trim().to_lowercase();
     let hit = |s: &str| s.to_lowercase().contains(&query);
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
         .filter(|e| kind().is_none_or(|k| e.kind == k) && content().is_none_or(|c| e.content == c))
+        .filter(|e| origin().is_none_or(|o| origin_of(e) == o))
         .filter(|e| {
             query.is_empty()
                 || [false, true].iter().any(|s| hit(e.name_for(*s)))
@@ -289,6 +293,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             sort.set(None);
             kind.set(None);
             content.set(None);
+            origin.set(None);
             tab.set(to);
         });
     };
@@ -358,6 +363,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             sort.set(None);
             kind.set(None);
             content.set(None);
+            origin.set(None);
             tab.set(EffectList::Custom);
         });
     };
@@ -503,6 +509,15 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             value: content(),
                             options: vec![(None, "All Content"), (Some(EffectContent::Pve), "PvE"), (Some(EffectContent::Pvp), "PvP")],
                             on_change: move |c| content.set(c),
+                        }
+                    }
+                    if tab() != EffectList::Custom {
+                        OriginFilter {
+                            selected: origin(),
+                            counts: origins,
+                            kind: "effects",
+                            custom: false,
+                            on_pick: move |o| origin.set(o),
                         }
                     }
                     div { class: "kit-actions",
