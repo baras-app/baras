@@ -82,8 +82,13 @@ impl TriggerExt for Trigger {
     fn collect_kinds(&self, out: &mut Vec<TriggerKind>) {
         match self {
             Self::CombatStart | Self::TimeElapsed { .. } => out.push(TriggerKind::CombatTime),
-            // Not indexed; `HealingDealt` only exists for effect modifiers
-            Self::CombatEnd | Self::Manual | Self::Never | Self::HealingDealt { .. } => {}
+            // Not indexed; the last three only exist for effect modifiers
+            Self::CombatEnd
+            | Self::Manual
+            | Self::Never
+            | Self::HealingDealt { .. }
+            | Self::CastCanceled { .. }
+            | Self::TargetDied { .. } => {}
             Self::AbilityCast { .. } => out.push(TriggerKind::AbilityCast),
             Self::EffectApplied { .. } => out.push(TriggerKind::EffectApplied),
             Self::EffectRemoved { .. } => out.push(TriggerKind::EffectRemoved),

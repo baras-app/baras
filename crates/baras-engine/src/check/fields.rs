@@ -160,6 +160,15 @@ static POSITION_OP: Shape = Shape::Word {
     values: &["gt", "gte", "lt", "lte", "between"],
     old: &[],
 };
+static DAMAGE_KIND: Shape = Shape::Word {
+    values: &["direct", "periodic"],
+    old: &[],
+};
+static ATTACK_TYPE: Shape = Shape::Word {
+    values: &["melee", "ranged", "force", "tech"],
+    old: &[],
+};
+static ATTACK_TYPES: Shape = Shape::List(&ATTACK_TYPE);
 static MITIGATIONS: Shape = Shape::List(&MITIGATION);
 static TIMER_DISPLAYS: Shape = Shape::OneOrMany(&TIMER_DISPLAY);
 static EFFECT_DISPLAYS: Shape = Shape::OneOrMany(&EFFECT_DISPLAY);
@@ -205,6 +214,8 @@ static TRIGGER: Shape = Shape::Tagged(&[
             f("source", &ENTITY_FILTER),
             f("target", &ENTITY_FILTER),
             f("mitigation", &MITIGATIONS),
+            f("damage_kind", &DAMAGE_KIND),
+            f("attack_type", &ATTACK_TYPES),
             f("position", &POSITIONS),
         ],
     ),
@@ -215,6 +226,8 @@ static TRIGGER: Shape = Shape::Tagged(&[
             f("source", &ENTITY_FILTER),
             f("target", &ENTITY_FILTER),
             f("mitigation", &MITIGATIONS),
+            f("damage_kind", &DAMAGE_KIND),
+            f("attack_type", &ATTACK_TYPES),
             f("position", &POSITIONS),
         ],
     ),
@@ -242,6 +255,8 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ),
     ("self_charges_changed", &[f("direction", &CHARGE_DIRECTION)]),
     ("killing_blow", &[]),
+    ("cast_canceled", &[f("abilities", &LEAF)]),
+    ("target_died", &[f("effects", &LEAF)]),
     ("resource_spent", &[f("per_amount", &LEAF)]),
     (
         "threat_modified",
@@ -273,7 +288,7 @@ static TRIGGER: Shape = Shape::Tagged(&[
 static TRIGGERS: Shape = Shape::List(&TRIGGER);
 
 static EFFECT_HOLDER: Shape = Shape::Word {
-    values: &["player", "target"],
+    values: &["player", "target", "hit_target"],
     old: &[],
 };
 static CONDITION: Shape = Shape::Tagged(&[
@@ -312,6 +327,11 @@ static CONDITION: Shape = Shape::Tagged(&[
             f("operator", &OPERATOR),
             f("value", &LEAF),
         ],
+    ),
+    ("ability_used", &[f("abilities", &LEAF), f("within_secs", &LEAF)]),
+    (
+        "health",
+        &[f("on", &EFFECT_HOLDER), f("operator", &OPERATOR), f("percent", &LEAF)],
     ),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
@@ -587,6 +607,7 @@ pub(super) static ENCOUNTER_FILE: Shape = Shape::Table(&[f("version", &LEAF), f(
 static MODIFIER: Shape = Shape::Table(&[
     f("trigger", &TRIGGER),
     f("adjust_duration_secs", &LEAF),
+    f("add_charges", &LEAF),
     f("per_stack", &LEAF),
     f("requires_crit", &LEAF),
     f("refill_duration", &LEAF),
@@ -637,6 +658,7 @@ static EFFECTS: Shape = Shape::Items(
         f("aoe_refresh_immediate", &LEAF),
         f("is_refreshed_on_modify", &LEAF),
         f("default_charges", &LEAF),
+        f("max_charges", &LEAF),
         f("single_instance_per_target", &LEAF),
         f("duration_secs", &LEAF),
         f("is_affected_by_alacrity", &LEAF),

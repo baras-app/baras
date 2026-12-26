@@ -1,6 +1,8 @@
 mod conditions;
 mod filters;
 mod game_effects;
+mod health;
+mod uses;
 
 use std::collections::HashMap;
 
@@ -11,6 +13,7 @@ use crate::log::EntityKind;
 use crate::signal::Party;
 
 use game_effects::GameEffects;
+pub(in crate::effects) use health::Kill;
 
 /// Who logs, what everyone plays, whom they have targeted and what is on them
 #[derive(Debug, Default)]

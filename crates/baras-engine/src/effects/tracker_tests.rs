@@ -52,6 +52,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         is_refreshed_on_modify: false,
         single_instance_per_target: false,
         default_charges: None,
+        max_charges: None,
         duration_secs,
         is_duration_from_player: false,
         is_affected_by_alacrity: false,
@@ -1305,6 +1306,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
             direction: Some(baras_types::ChargeDirection::Increased),
         }),
         adjust_duration_secs: 0.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: true,
@@ -1456,6 +1458,7 @@ fn test_resource_spent_modifier_scales_by_amount() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 10.0 }),
         adjust_duration_secs: 1.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1489,6 +1492,7 @@ fn test_resource_spent_modifier_cancels_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 0.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1522,6 +1526,7 @@ fn test_killing_blow_modifier_extends_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::KillingBlow),
         adjust_duration_secs: 3.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1561,6 +1566,7 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
             ],
         }),
         adjust_duration_secs: 2.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1609,6 +1615,7 @@ fn test_icd_from_application_gates_first_proc() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 2.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1645,6 +1652,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 5.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -1686,6 +1694,7 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
     let (effect_id, player, mut tracker) = spend_modifier_def(baras_types::EffectModifier {
         trigger: Some(baras_types::Trigger::ResourceSpent { per_amount: 0.0 }),
         adjust_duration_secs: 1.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -2025,6 +2034,7 @@ fn lockouts_outlast_the_bar() {
             position: vec![],
         }),
         adjust_duration_secs: 0.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -2105,6 +2115,7 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
     def.modifiers = vec![baras_types::EffectModifier {
         trigger: None,
         adjust_duration_secs: -30.0,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -2149,6 +2160,7 @@ fn the_length_of_a_group_members_bar_follows_their_discipline() {
     let shorter = |secs: f32, condition| baras_types::EffectModifier {
         trigger: None,
         adjust_duration_secs: -secs,
+        add_charges: 0,
         per_stack: false,
         requires_crit: false,
         refill_duration: false,
@@ -2262,6 +2274,92 @@ fn cast_bar(id: &str, secs: f32, modifiers: &str) -> EffectDefinition {
     let mut def = make_effect(id, id, trigger, Some(secs));
     def.modifiers = toml::from_str::<File>(modifiers).unwrap().modifiers;
     def
+}
+
+/// 1.5 s cast
+const FORCE_LEECH: i64 = 3400587601248256;
+
+/// Two charges, 10 s each, that speak at every moment. (count, end) of the bar comes with what was said
+fn charge_bar(modifiers: &str) -> impl FnMut(&[Signal], i64) -> (Option<(u8, i64)>, String) {
+    let mut def = cast_bar("cooldown", 10.0, modifiers);
+    if let Trigger::AbilityCast { abilities, .. } = &mut def.trigger {
+        *abilities = vec![baras_types::AbilitySelector::Id(FORCE_LEECH as u64)];
+    }
+    def.max_charges = Some(2);
+    let mut reach = says(AlertMoment::StacksReach, "full");
+    reach.stacks = Some(2);
+    let mut below = says(AlertMoment::StacksBelow, "none");
+    below.stacks = Some(1);
+    def.alerts = vec![
+        says(AlertMoment::Start, "start"),
+        says(AlertMoment::Ready, "ready"),
+        says(AlertMoment::End, "end"),
+        says(AlertMoment::EndedEarly, "early"),
+        says(AlertMoment::Refreshed, "refreshed"),
+        reach,
+        below,
+    ];
+    let mut tracker = make_tracker(vec![def]);
+    tracker.set_player_context(1, 0);
+    move |signals, secs| {
+        if !signals.is_empty() {
+            tracker.handle_batch(signals, &idle());
+        }
+        tracker.tick_at(at_second(secs));
+        let bar = (tracker.effects().find(|e| !e.is_removed()))
+            .map(|e| (e.stacks, (e.expires_at.unwrap() - at_second(0)).num_seconds()));
+        (bar, shown(&tracker.take_cues()).join(" "))
+    }
+}
+
+fn at_second(secs: i64) -> GameTime {
+    static START: std::sync::LazyLock<GameTime> = std::sync::LazyLock::new(now);
+    *START + chrono::Duration::seconds(secs)
+}
+
+fn use_at(secs: i64) -> [Signal; 1] {
+    [ability_activated_signal_with_source(FORCE_LEECH, 1, 2, at_second(secs))]
+}
+
+#[test]
+fn charges_come_back_one_after_another() {
+    let mut run = charge_bar("modifiers = []");
+    assert_eq!(run(&use_at(0), 0), (Some((1, 10)), "start".to_string()));
+    assert_eq!(run(&use_at(4), 4), (Some((0, 10)), "start none".to_string()));
+    assert_eq!(run(&[], 10), (Some((1, 20)), "ready".to_string()));
+    assert_eq!(run(&use_at(12), 12), (Some((0, 20)), "start none".to_string()));
+    // Impossible by our count: the charge was back earlier
+    assert_eq!(run(&use_at(15), 15), (Some((0, 25)), "start".to_string()));
+    assert_eq!(run(&[], 25), (Some((1, 35)), "ready".to_string()));
+    let (_, said) = run(&[], 35);
+    assert_eq!(said, "ready end full");
+}
+
+#[test]
+fn a_reset_gives_one_charge_and_a_canceled_cast_its_own() {
+    let reset = "modifiers = [{ cancel = true, trigger = { type = 'ability_cast', abilities = [5] } }]";
+    let mut run = charge_bar(reset);
+    run(&use_at(0), 0);
+    run(&use_at(4), 4);
+    let other = [ability_activated_signal_with_source(5, 1, 2, at_second(6))];
+    assert_eq!(run(&other, 6), (Some((1, 10)), "ready".to_string()));
+
+    let canceled =
+        "modifiers = [{ cancel = true, trigger = { type = 'cast_canceled', abilities = [3400587601248256] } }]";
+    let cut = |secs| {
+        [Signal::AbilityFailed {
+            ability_id: FORCE_LEECH,
+            source: Party::player(1),
+            timestamp: at_second(secs),
+        }]
+    };
+    let mut run = charge_bar(canceled);
+    run(&use_at(0), 0);
+    run(&use_at(4), 4);
+    assert_eq!(run(&cut(5), 5), (Some((1, 10)), String::new()));
+    run(&[], 10);
+    run(&use_at(12), 12);
+    assert_eq!(run(&cut(13), 13), (None, String::new()));
 }
 
 #[test]
@@ -2381,6 +2479,171 @@ fn leaving_combat_shortens_only_what_the_local_player_cast_before() {
     assert_eq!(expires_at(&tracker, 1), s(191), "cast after the exit");
 }
 
+/// A 600 s bar of player 1 with these modifiers, running from second 0. Gives the seconds it has left at second 0
+fn modified_bar(modifiers: &str) -> (EffectTracker, impl Fn(&EffectTracker) -> Option<i64>) {
+    let mut tracker = make_tracker(vec![cast_bar("bar", 600.0, modifiers)]);
+    tracker.set_player_context(1, 0);
+    let cast = ability_activated_signal_with_source(99999, 1, 1, at_second(0));
+    tracker.handle_batch(&[cast], &idle());
+    let end = |tracker: &EffectTracker| {
+        (tracker.effects().find(|e| !e.is_removed())).map(|e| (e.expires_at.unwrap() - at_second(0)).num_seconds())
+    };
+    (tracker, end)
+}
+
+fn line(effect_id: i64, source: i64, target: i64, percent: i32, timestamp: GameTime) -> crate::log::CombatEvent {
+    let entity = |id, percent| crate::log::Entity {
+        id,
+        health: (percent, 100),
+        ..Default::default()
+    };
+    crate::log::CombatEvent {
+        line_number: 1,
+        timestamp,
+        source: entity(source, 100),
+        target: entity(target, percent),
+        ability: Default::default(),
+        effect: crate::log::Effect {
+            id: effect_id,
+            ..Default::default()
+        },
+        details: Default::default(),
+    }
+}
+
+#[test]
+fn hit_target_is_asked_for_each_hit() {
+    let (mut tracker, end) = modified_bar(
+        r#"modifiers = [
+          { adjust_duration_secs = -1.0, trigger = { type = "damage_dealt" }, conditions = [{ type = "effect_active", effects = [7], on = "hit_target", only_mine = true }] },
+          { adjust_duration_secs = -10.0, trigger = { type = "damage_dealt" }, conditions = [{ type = "health", on = "hit_target", percent = 30.0 }] },
+          { adjust_duration_secs = -100.0, trigger = { type = "damage_dealt" }, conditions = [{ type = "not", condition = { type = "health", on = "hit_target", percent = 30.0 } }] },
+        ]"#,
+    );
+    tracker.handle_batch(&[effect_applied_signal_with_source(7, 1, 10, at_second(1))], &idle());
+    tracker.note_line(&line(0, 1, 20, 25, at_second(2)));
+    let hits = [10, 20].map(|target| damage_taken_signal(5, 1, target, at_second(2)));
+    tracker.handle_batch(&hits, &idle());
+    assert_eq!(
+        end(&tracker),
+        Some(589),
+        "10 has the effect, 20 is low, the health of 10 is unknown"
+    );
+    tracker.handle_batch(&[damage_taken_signal(5, 1, 20, at_second(80))], &idle());
+    assert_eq!(end(&tracker), Some(589), "not heard of for too long");
+}
+
+#[test]
+fn a_kill_shortly_after_an_ability_resets() {
+    let (mut tracker, end) = modified_bar(
+        r#"modifiers = [
+          { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "ability_used", abilities = [5], within_secs = 10.0 }] },
+        ]"#,
+    );
+    let death = crate::game_data::effect_id::DEATH;
+    let kill = |tracker: &mut EffectTracker, by, secs| {
+        tracker.note_line(&line(death, by, 10, 0, at_second(secs)));
+        tracker.handle_signals(&[], &idle(), Some(1), at_second(secs));
+    };
+    tracker.handle_batch(&[ability_activated_signal_with_source(5, 1, 10, at_second(1))], &idle());
+    kill(&mut tracker, 1, 20);
+    assert_eq!(end(&tracker), Some(600), "too late");
+    tracker.handle_batch(
+        &[ability_activated_signal_with_source(5, 1, 10, at_second(25))],
+        &idle(),
+    );
+    kill(&mut tracker, 2, 26);
+    assert_eq!(end(&tracker), Some(600), "someone else's kill");
+    kill(&mut tracker, 1, 35);
+    assert_eq!(end(&tracker), None);
+}
+
+#[test]
+fn target_died_counts_what_the_death_took_away_whoever_killed() {
+    let (mut tracker, end) = modified_bar(
+        r#"modifiers = [{ adjust_duration_secs = -1.0, trigger = { type = "target_died", effects = [7] } }]"#,
+    );
+    let ms = |ms| at_second(5) + chrono::Duration::milliseconds(ms);
+    let death = |id, ms_after| Signal::EntityDeath {
+        entity: Party::npc(id, 123),
+        killer_id: Some(2),
+        timestamp: ms(ms_after),
+    };
+    for (id, source) in [(10, 1), (20, 2), (30, 1)] {
+        tracker.handle_batch(
+            &[effect_applied_signal_with_source(7, source, id, at_second(1))],
+            &idle(),
+        );
+        tracker.handle_batch(&[effect_removed_signal_with_source(7, source, id, ms(0))], &idle());
+    }
+    tracker.handle_batch(&[death(10, 6)], &idle());
+    assert_eq!(end(&tracker), Some(599));
+    tracker.handle_batch(&[death(20, 7)], &idle());
+    assert_eq!(end(&tracker), Some(599), "another player's effect");
+    tracker.handle_batch(&[death(30, 1000)], &idle());
+    assert_eq!(end(&tracker), Some(599), "it had run out before");
+}
+
+#[test]
+fn a_written_target_replaces_the_holder() {
+    let (mut tracker, end) = modified_bar(
+        r#"modifiers = [
+          { adjust_duration_secs = -1.0, trigger = { type = "effect_applied", effects = [7] } },
+          { adjust_duration_secs = -10.0, trigger = { type = "effect_applied", effects = [7], source = "local_player", target = "any_except_local" } },
+        ]"#,
+    );
+    for (source, target, left) in [(2, 1, 599), (1, 3, 589), (2, 3, 589)] {
+        let applied = effect_applied_signal_with_source(7, source, target, at_second(1));
+        tracker.handle_batch(&[applied], &idle());
+        assert_eq!(end(&tracker), Some(left), "{source} on {target}");
+    }
+}
+
+#[test]
+fn damage_kind_and_attack_type_come_from_the_ability() {
+    const CRUSHING_DARKNESS: i64 = 863460225187840;
+    const CRUSHED: i64 = 863460225188131;
+    const MAUL: i64 = 2022405610405888;
+    let (mut tracker, end) = modified_bar(
+        r#"modifiers = [
+          { adjust_duration_secs = -1.0, trigger = { type = "damage_dealt", damage_kind = "direct" } },
+          { adjust_duration_secs = -10.0, trigger = { type = "damage_dealt", damage_kind = "periodic" } },
+          { adjust_duration_secs = -100.0, trigger = { type = "damage_dealt", attack_type = ["melee"] } },
+        ]"#,
+    );
+    for (ability, left) in [(CRUSHED, 590), (CRUSHING_DARKNESS, 589), (MAUL, 488)] {
+        tracker.handle_batch(&[damage_taken_signal(ability, 1, 10, at_second(1))], &idle());
+        assert_eq!(end(&tracker), Some(left));
+    }
+}
+
+#[test]
+fn cast_canceled_needs_a_cast_of_its_own() {
+    const INNERVATE: i64 = 1104395005591552;
+    let (mut tracker, end) = modified_bar(
+        "modifiers = [{ cancel = true, trigger = { type = 'cast_canceled', abilities = [1104395005591552, 3400587601248256] } }]",
+    );
+    let cut = |ability_id| Signal::AbilityFailed {
+        ability_id,
+        source: Party::player(1),
+        timestamp: at_second(2),
+    };
+    tracker.handle_batch(
+        &[ability_activated_signal_with_source(INNERVATE, 1, 2, at_second(1))],
+        &idle(),
+    );
+    tracker.handle_batch(&[cut(INNERVATE)], &idle());
+    assert!(end(&tracker).is_some(), "a channel");
+    tracker.handle_batch(&[cut(FORCE_LEECH)], &idle());
+    assert!(end(&tracker).is_some(), "an NPC's cast that the player interrupted");
+    tracker.handle_batch(
+        &[ability_activated_signal_with_source(FORCE_LEECH, 1, 2, at_second(1))],
+        &idle(),
+    );
+    tracker.handle_batch(&[cut(FORCE_LEECH)], &idle());
+    assert!(end(&tracker).is_none());
+}
+
 #[test]
 fn damage_dealt_on_a_dot_counts_only_the_casters_hits_on_its_target() {
     let (dot, local, other, a, b, ability) = (7u64, 1i64, 2i64, 10i64, 20i64, 99i64);
@@ -2399,9 +2662,9 @@ fn damage_dealt_on_a_dot_counts_only_the_casters_hits_on_its_target() {
     tracker.handle_signal(&effect_applied_signal_with_source(dot as i64, local, a, ts), &idle());
 
     let s = |secs| ts + chrono::Duration::seconds(secs);
-    tracker.evaluate_modifiers(&[damage_taken_signal(ability, other, a, s(5))]);
-    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, b, s(6))]);
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, other, a, s(5))], &idle());
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, b, s(6))], &idle());
     assert_eq!(expires_at(&tracker, a), s(15));
-    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, a, s(7))]);
+    tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, a, s(7))], &idle());
     assert_eq!(expires_at(&tracker, a), s(22));
 }

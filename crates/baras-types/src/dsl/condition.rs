@@ -4,13 +4,17 @@ use serde::{Deserialize, Serialize};
 
 use super::counter::ComparisonOp;
 use crate::serde_defaults::is_false;
-use crate::{Discipline, EffectSelector};
+use crate::{AbilitySelector, Discipline, EffectSelector};
 
 fn default_gte() -> ComparisonOp {
     ComparisonOp::Gte
 }
 
-/// Whose effects a condition reads. The player is the caster of the effect on a modifier, else the local player
+fn default_lte() -> ComparisonOp {
+    ComparisonOp::Lte
+}
+
+/// Whose effects or health a condition reads. The player is the caster of the effect on a modifier, else the local player
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
@@ -19,15 +23,18 @@ pub enum EffectHolder {
     Player,
     /// Whom that player has targeted right now
     Target,
+    /// Whom the modifier's damage, heal or effect landed on
+    HitTarget,
 }
 
 impl EffectHolder {
-    pub const ALL: [Self; 2] = [Self::Player, Self::Target];
+    pub const ALL: [Self; 3] = [Self::Player, Self::Target, Self::HitTarget];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Player => "Player",
             Self::Target => "Target",
+            Self::HitTarget => "Hit Target",
         }
     }
 }
@@ -99,6 +106,20 @@ pub enum Condition {
         operator: ComparisonOp,
         value: u32,
     },
+    /// The player used one of these at most this long ago
+    AbilityUsed {
+        abilities: Vec<AbilitySelector>,
+        within_secs: f32,
+    },
+    /// As the last log line with that health had it. Never true while it is unknown, also inside `not`
+    Health {
+        #[serde(default)]
+        on: EffectHolder,
+        #[serde(default = "default_lte")]
+        operator: ComparisonOp,
+        /// 0 to 100
+        percent: f32,
+    },
 
     // ─── Composition ────────────────────────────────────────────────────────
     /// AND
@@ -123,6 +144,8 @@ impl Condition {
             Self::Discipline { .. } => "Discipline",
             Self::EffectActive { .. } => "Effect Active",
             Self::EffectStacks { .. } => "Effect Stacks",
+            Self::AbilityUsed { .. } => "Ability Used",
+            Self::Health { .. } => "Health",
             Self::AllOf { .. } => "All Of (AND)",
             Self::AnyOf { .. } => "Any Of (OR)",
             Self::Not { .. } => "Not",
@@ -142,6 +165,8 @@ impl Condition {
             Self::Discipline { .. } => "discipline",
             Self::EffectActive { .. } => "effect_active",
             Self::EffectStacks { .. } => "effect_stacks",
+            Self::AbilityUsed { .. } => "ability_used",
+            Self::Health { .. } => "health",
             Self::AllOf { .. } => "all_of",
             Self::AnyOf { .. } => "any_of",
             Self::Not { .. } => "not",
@@ -172,7 +197,27 @@ impl Condition {
 
     /// Its answer changes with what the log says, not only with the build
     pub fn reads_effects(&self) -> bool {
-        (self.leaves().iter()).any(|c| matches!(c, Self::EffectActive { .. } | Self::EffectStacks { .. }))
+        (self.leaves().iter()).any(|c| {
+            matches!(
+                c,
+                Self::EffectActive { .. } | Self::EffectStacks { .. } | Self::AbilityUsed { .. } | Self::Health { .. }
+            )
+        })
+    }
+
+    pub fn reads_health(&self) -> bool {
+        (self.leaves().iter()).any(|c| matches!(c, Self::Health { .. }))
+    }
+
+    /// Every ability it asks about
+    pub fn ability_selectors(&self) -> Vec<&AbilitySelector> {
+        (self.leaves().into_iter())
+            .filter_map(|c| match c {
+                Self::AbilityUsed { abilities, .. } => Some(abilities),
+                _ => None,
+            })
+            .flatten()
+            .collect()
     }
 
     /// Every game effect it asks about

@@ -313,6 +313,14 @@ pub(super) fn DurationCard(
                 checked: d.is_affected_by_alacrity,
                 on_change: move |v| draft.write().is_affected_by_alacrity = v,
             }
+            NumberField {
+                label: "Max Charges",
+                value: d.max_charges.map(|v| v.to_string()).unwrap_or_default(),
+                min: "1",
+                step: "1",
+                placeholder: "1",
+                on_input: move |v: String| draft.write().max_charges = v.parse::<u8>().ok().filter(|v| *v > 1),
+            }
             // Cooldowns always ignore effect removed, so they don't get the choice
             if !cooldown {
                 CheckField {

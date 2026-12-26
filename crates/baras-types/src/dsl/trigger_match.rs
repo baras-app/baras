@@ -75,7 +75,8 @@ impl Trigger {
             | Self::DamageDealt { abilities, .. }
             | Self::HealingTaken { abilities, .. }
             | Self::HealingDealt { abilities, .. }
-            | Self::ThreatModified { abilities, .. } => abilities,
+            | Self::ThreatModified { abilities, .. }
+            | Self::CastCanceled { abilities } => abilities,
             _ => &[],
         }
     }
@@ -87,22 +88,27 @@ impl Trigger {
             | Self::DamageDealt { abilities, .. }
             | Self::HealingTaken { abilities, .. }
             | Self::HealingDealt { abilities, .. }
-            | Self::ThreatModified { abilities, .. } => Some(abilities),
+            | Self::ThreatModified { abilities, .. }
+            | Self::CastCanceled { abilities } => Some(abilities),
             _ => None,
         }
     }
 
-    /// Effect applied/removed only; empty otherwise
+    /// Effect applied/removed and target died only; empty otherwise
     pub fn effects(&self) -> &[EffectSelector] {
         match self {
-            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => effects,
+            Self::EffectApplied { effects, .. }
+            | Self::EffectRemoved { effects, .. }
+            | Self::TargetDied { effects } => effects,
             _ => &[],
         }
     }
 
     pub fn effects_mut(&mut self) -> Option<&mut Vec<EffectSelector>> {
         match self {
-            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => Some(effects),
+            Self::EffectApplied { effects, .. }
+            | Self::EffectRemoved { effects, .. }
+            | Self::TargetDied { effects } => Some(effects),
             _ => None,
         }
     }
@@ -369,6 +375,38 @@ impl Trigger {
             Self::EffectApplied { .. } | Self::ChargesChanged { .. } | Self::SelfChargesChanged { .. } => true,
             Self::AnyOf { conditions } => conditions.iter().any(Self::has_stacks),
             _ => false,
+        }
+    }
+
+    /// Its hits land on someone, for `EffectHolder::HitTarget`
+    pub fn has_hit_target(&self) -> bool {
+        match self {
+            Self::DamageTaken { .. }
+            | Self::DamageDealt { .. }
+            | Self::HealingTaken { .. }
+            | Self::HealingDealt { .. }
+            | Self::EffectApplied { .. }
+            | Self::EffectRemoved { .. } => true,
+            Self::AnyOf { conditions } => conditions.iter().any(Self::has_hit_target),
+            _ => false,
+        }
+    }
+
+    /// The effects of every `target_died` in it
+    pub fn died_with(&self) -> Vec<&EffectSelector> {
+        match self {
+            Self::TargetDied { effects } => effects.iter().collect(),
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::died_with).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The abilities of every `cast_canceled` in it
+    pub fn canceled_casts(&self) -> Vec<&AbilitySelector> {
+        match self {
+            Self::CastCanceled { abilities } => abilities.iter().collect(),
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::canceled_casts).collect(),
+            _ => Vec::new(),
         }
     }
 

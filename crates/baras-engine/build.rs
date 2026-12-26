@@ -12,6 +12,7 @@ fn main() {
 
     generate_off_gcd_set(&out_dir);
     generate_attack_types_map(&out_dir);
+    generate_periodic_damage_set(&out_dir);
     generate_alacrity_buffs_map(&out_dir);
     generate_channel_times_map(&out_dir);
     generate_internal_names_map(&out_dir);
@@ -443,6 +444,14 @@ fn generate_attack_types_map(out_dir: &str) {
         }
         entries.entry(id).or_insert(attack_type.to_string());
     }
+    // What the list lacks, mostly newer abilities
+    for f in ability_rows() {
+        if let Ok(id) = f[1].parse::<i64>()
+            && matches!(f[4].as_str(), "Melee" | "Ranged" | "Force" | "Tech")
+        {
+            entries.entry(id).or_insert(f[4].clone());
+        }
+    }
 
     let path = Path::new(out_dir).join("attack_types.rs");
     let mut file = BufWriter::new(fs::File::create(&path).unwrap());
@@ -459,6 +468,36 @@ fn generate_attack_types_map(out_dir: &str) {
         builder.build()
     )
     .unwrap();
+}
+
+/// Damage lines of a DoT carry the id of its effect when that has a name of its own, else the id of its ability. In
+/// effect_data.csv: effect_id(0), has_own_name(5), kind(8), tags(9), tick_interval_secs(13).
+fn generate_periodic_damage_set(out_dir: &str) {
+    const ABILITY_BITS: i64 = !0xFFFF_FFFF;
+    let csv = read_game_data("effect_data.csv");
+    let (mut named, mut unnamed) = (Vec::new(), Vec::new());
+    for line in csv.trim_start_matches('\u{feff}').lines().skip(1) {
+        let f = split_csv_line(line);
+        if f.len() < 14 {
+            continue;
+        }
+        let Ok(id) = f[0].trim().parse::<i64>() else { continue };
+        let is_tagged = f[9].split(';').any(|t| t == "debuff.damage_over_time");
+        let ticks = !f[13].is_empty();
+        if f[5] == "True" {
+            if is_tagged || (f[8] == "dot" && ticks) {
+                named.push(id);
+            }
+        } else if is_tagged && ticks {
+            unnamed.push(id);
+        }
+    }
+    let abilities: std::collections::BTreeSet<i64> = named.iter().map(|id| id & ABILITY_BITS).collect();
+    // Beside a named DoT the ability's own id is its direct part
+    unnamed.retain(|id| !abilities.contains(&(id & ABILITY_BITS)));
+    named.append(&mut unnamed);
+    assert!(!named.is_empty(), "no damage over time in effect_data.csv");
+    write_id_set(out_dir, "periodic_damage.rs", "PERIODIC_DAMAGE", named);
 }
 
 fn generate_alacrity_buffs_map(out_dir: &str) {

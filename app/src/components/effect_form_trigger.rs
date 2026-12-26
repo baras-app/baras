@@ -85,6 +85,8 @@ impl TriggerKind {
                 source,
                 target,
                 mitigation: vec![],
+                damage_kind: None,
+                attack_type: vec![],
                 position,
             },
             Self::HealingTaken => Trigger::HealingTaken {

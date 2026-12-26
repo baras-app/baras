@@ -280,6 +280,9 @@ impl Engine {
             self.time_out_combat(now, &mut step);
         }
         let (signals, recorded) = read_line(&event, &mut self.cache);
+        if let Some(effects) = &mut self.effects {
+            effects.note_line(&event);
+        }
         self.dispatch(signals, at, &mut step);
         step.event = Some(event);
         step.recorded = recorded;

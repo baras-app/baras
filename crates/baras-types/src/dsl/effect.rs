@@ -1,4 +1,4 @@
-use crate::serde_defaults::{is_false, is_zero_f32};
+use crate::serde_defaults::{is_false, is_zero_f32, is_zero_u8};
 use crate::{Condition, EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +30,10 @@ pub struct EffectModifier {
     /// Positive extends, negative reduces
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub adjust_duration_secs: f32,
+
+    /// Only without a trigger: the ability has this many charges more, see `EffectDefinition::max_charges`
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub add_charges: u8,
 
     /// Times the stacks the trigger's effect now has. Only with a trigger that `has_stacks`
     #[serde(default, skip_serializing_if = "is_false")]

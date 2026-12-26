@@ -47,6 +47,9 @@ pub struct DefinitionSet {
     /// Game effects that conditions ask about, disabled definitions included: one switched on in a fight knows them
     asked_ids: HashSet<u64>,
     asked_names: Vec<String>,
+    asked_ability_ids: HashSet<u64>,
+    asked_ability_names: Vec<String>,
+    asks_health: bool,
 }
 
 impl DefinitionSet {
@@ -122,6 +125,9 @@ impl DefinitionSet {
         self.aoe_refresh_ability_names.clear();
         self.asked_ids.clear();
         self.asked_names.clear();
+        self.asked_ability_ids.clear();
+        self.asked_ability_names.clear();
+        self.asks_health = false;
 
         for (i, def) in self.defs.iter().enumerate() {
             let id = DefId(i as u32);
@@ -148,7 +154,23 @@ impl DefinitionSet {
             let conditions = (def.conditions.iter())
                 .chain(def.modifiers.iter().flat_map(|modifier| &modifier.conditions))
                 .chain(def.alerts.iter().flat_map(|alert| &alert.conditions));
-            for selector in conditions.flat_map(Condition::effect_selectors) {
+            self.asks_health |= conditions.clone().any(Condition::reads_health);
+            let triggers = def.modifiers.iter().filter_map(|modifier| modifier.trigger.as_ref());
+            let canceled = triggers.clone().flat_map(Trigger::canceled_casts);
+            for selector in conditions
+                .clone()
+                .flat_map(Condition::ability_selectors)
+                .chain(canceled)
+            {
+                match selector {
+                    AbilitySelector::Id(ability_id) => {
+                        self.asked_ability_ids.insert(*ability_id);
+                    }
+                    AbilitySelector::Name(name) => self.asked_ability_names.push(name.clone()),
+                }
+            }
+            let died_with = triggers.flat_map(Trigger::died_with);
+            for selector in conditions.flat_map(Condition::effect_selectors).chain(died_with) {
                 match selector {
                     EffectSelector::Id(effect_id) => {
                         self.asked_ids.insert(*effect_id);
@@ -218,6 +240,15 @@ impl DefinitionSet {
 
     pub(crate) fn asks_about(&self, effect_id: u64, effect_name: &str) -> bool {
         self.asked_ids.contains(&effect_id) || self.asked_names.iter().any(|n| n.eq_ignore_ascii_case(effect_name))
+    }
+
+    pub(crate) fn asks_ability(&self, ability_id: u64, ability_name: &str) -> bool {
+        self.asked_ability_ids.contains(&ability_id)
+            || (self.asked_ability_names.iter()).any(|n| n.eq_ignore_ascii_case(ability_name))
+    }
+
+    pub(crate) fn asks_health(&self) -> bool {
+        self.asks_health
     }
 
     /// Else the per-batch modifier pass is skipped

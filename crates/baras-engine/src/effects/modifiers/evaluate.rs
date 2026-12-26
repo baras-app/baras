@@ -1,6 +1,7 @@
 use super::adjust::Proc;
 use super::matching::{ChargeSnapshot, Check, Holders};
 use crate::effects::{EffectKey, EffectTracker};
+use crate::fight::Fight;
 use crate::game_time::GameTime;
 use crate::signal::Signal;
 
@@ -11,7 +12,7 @@ pub(in crate::effects) struct SeenCharges {
 }
 
 impl EffectTracker {
-    pub(in crate::effects) fn evaluate_modifiers(&mut self, signals: &[Signal]) {
+    pub(in crate::effects) fn evaluate_modifiers(&mut self, signals: &[Signal], encounter: &Fight) {
         if !self.definitions.has_modifiers() {
             return;
         }
@@ -62,6 +63,9 @@ impl EffectTracker {
             }
         }
 
+        let is_logged = |s: &Signal| matches!(s, Signal::EntityDeath { killer_id: Some(_), .. });
+        let kill = (self.players.game_effects.kill.take()).filter(|_| !signals.iter().any(is_logged));
+
         let mut procs: Vec<(EffectKey, Proc)> = Vec::new();
 
         for (key, effect) in &self.active_effects {
@@ -76,7 +80,7 @@ impl EffectTracker {
 
             for (idx, modifier) in def.modifiers.iter().enumerate() {
                 let Some(trigger) = &modifier.trigger else { continue };
-                let hits = Check {
+                let mut hits = Check {
                     trigger,
                     modifier,
                     holders: Holders {
@@ -87,12 +91,16 @@ impl EffectTracker {
                         .then_some(effect.last_refreshed_at),
                     signals,
                     charge_snapshots: &charge_snapshots,
+                    kill,
+                    players: &self.players,
+                    encounter,
                 }
                 .hits();
-                if hits.is_empty() || !(self.players.build_of(effect.source_entity_id)).meets_all(&modifier.conditions)
-                {
+                if hits.is_empty() {
                     continue;
                 }
+                let build = self.players.build_of(effect.source_entity_id);
+                hits.retain(|hit| build.hitting(hit.target_id).meets_all(&modifier.conditions));
 
                 procs.extend(hits.into_iter().map(|hit| {
                     let proc = Proc {

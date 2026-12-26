@@ -218,8 +218,7 @@ impl CooldownOverlay {
         let font_size = self.font_size();
         let text_color = self.frame.text_color();
 
-        // Shown above 1, or at 1 for an ability with several charges
-        let show_charges = entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0);
+        let show_charges = entry.max_charges > 1;
         let charges = entry.charges.to_string();
         let badge = (
             IconCorner::TopRight,
@@ -268,7 +267,7 @@ impl CooldownOverlay {
 
         // Name is optional, but always shown when there's no icon to identify the ability
         let mut label = String::new();
-        if entry.charges > 1 {
+        if entry.max_charges > 1 {
             label.push_str(&format!("{}x ", entry.charges));
         }
         if self.config.show_ability_names || icon.is_none() {

@@ -29,7 +29,10 @@ pub struct EffectView<'a> {
     pub is_mine: bool,
     pub color: [u8; 4],
     pub icon_ability_id: u64,
+    /// With several charges those left, down to 0
     pub stacks: u8,
+    /// 1 = no ability with charges
+    pub max_charges: u8,
     pub state: EffectState,
     pub started_at: GameTime,
     /// `None` = until the game removes it
@@ -81,7 +84,8 @@ impl<'a> EffectView<'a> {
             color: def.effective_color(),
             icon_ability_id: effect.icon_ability_id(def),
             stacks: effect.stacks,
-            state: if ends_at.is_some_and(|at| at <= now) {
+            max_charges: effect.max_charges,
+            state: if ends_at.is_some_and(|at| at <= now) && !effect.is_recharging() {
                 EffectState::Ready
             } else {
                 EffectState::Active
@@ -117,6 +121,7 @@ impl<'a> EffectView<'a> {
     /// The count to draw, 0 = none
     pub fn shown_stacks(&self) -> u8 {
         match self.stacks {
+            n if self.max_charges > 1 => n,
             n if self.show_single_stack => n.max(1),
             0 | 1 => 0,
             n => n,

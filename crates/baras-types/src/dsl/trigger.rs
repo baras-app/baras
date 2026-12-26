@@ -1,6 +1,7 @@
 use crate::serde_defaults::is_zero_f32;
 use crate::{
-    AbilitySelector, ChargeDirection, EffectSelector, EntityFilter, EntitySelector, MitigationType, PositionConstraint,
+    AbilitySelector, AttackType, ChargeDirection, DamageKind, EffectSelector, EntityFilter, EntitySelector,
+    MitigationType, PositionConstraint,
 };
 use serde::{Deserialize, Serialize};
 
@@ -59,6 +60,12 @@ pub enum Trigger {
         /// Empty matches any hit result
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         mitigation: Vec<MitigationType>,
+        /// Effect modifiers only, as `attack_type`
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        damage_kind: Option<DamageKind>,
+        /// Empty matches any
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        attack_type: Vec<AttackType>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         position: Vec<PositionConstraint>,
     },
@@ -71,6 +78,10 @@ pub enum Trigger {
         target: EntityFilter,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         mitigation: Vec<MitigationType>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        damage_kind: Option<DamageKind>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        attack_type: Vec<AttackType>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         position: Vec<PositionConstraint>,
     },
@@ -106,6 +117,16 @@ pub enum Trigger {
     },
     /// The effect holder lands a killing blow. Modifiers only
     KillingBlow,
+    /// The caster of the effect began to cast one of these and did not finish, for whatever reason. Modifiers only
+    CastCanceled {
+        #[serde(default)]
+        abilities: Vec<AbilitySelector>,
+    },
+    /// Someone died with one of these effects of the player's on them, whoever killed them. Modifiers only
+    TargetDied {
+        #[serde(default)]
+        effects: Vec<EffectSelector>,
+    },
 
     /// Resource type is ignored; only the magnitude matters
     ResourceSpent {
@@ -258,6 +279,8 @@ impl Trigger {
             Self::SelfChargesChanged { .. } => "Self Charges Changed",
             Self::ResourceSpent { .. } => "Resource Spent",
             Self::KillingBlow => "Killing Blow",
+            Self::CastCanceled { .. } => "Cast Canceled",
+            Self::TargetDied { .. } => "Target Died",
             Self::ThreatModified { .. } => "Threat Modified",
             Self::BossHpBelow { .. } => "Boss HP Below",
             Self::BossHpAbove { .. } => "Boss HP Above",
@@ -294,6 +317,8 @@ impl Trigger {
             Self::SelfChargesChanged { .. } => "self_charges_changed",
             Self::ResourceSpent { .. } => "resource_spent",
             Self::KillingBlow => "killing_blow",
+            Self::CastCanceled { .. } => "cast_canceled",
+            Self::TargetDied { .. } => "target_died",
             Self::ThreatModified { .. } => "threat_modified",
             Self::BossHpBelow { .. } => "boss_hp_below",
             Self::BossHpAbove { .. } => "boss_hp_above",

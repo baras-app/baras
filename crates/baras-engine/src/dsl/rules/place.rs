@@ -30,7 +30,9 @@ impl Place {
             | T::ChargesChanged { .. }
             | T::SelfChargesChanged { .. }
             | T::ResourceSpent { .. }
-            | T::KillingBlow => return self == Self::EffectModifier,
+            | T::KillingBlow
+            | T::CastCanceled { .. }
+            | T::TargetDied { .. } => return self == Self::EffectModifier,
             _ => {}
         }
         // Combat start and end are signalled after phases, counters, shields and victory had their turn

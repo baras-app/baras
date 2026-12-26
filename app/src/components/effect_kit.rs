@@ -196,7 +196,7 @@ impl KitBuild {
             return Vec::new();
         };
         let flat: Vec<_> = (effect.modifiers.iter())
-            .filter(|m| m.trigger.is_none() && !m.reads_effects())
+            .filter(|m| m.trigger.is_none() && m.adjust_duration_secs != 0.0 && !m.reads_effects())
             .collect();
         if flat.is_empty() {
             return Vec::new();

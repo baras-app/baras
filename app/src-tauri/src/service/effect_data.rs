@@ -145,7 +145,7 @@ pub(super) fn cooldowns_data(
                 total_secs: effect.total_secs?,
                 color: effect.color,
                 charges: effect.stacks,
-                max_charges: effect.stacks, // No max info available
+                max_charges: effect.max_charges.max(effect.stacks),
                 source_name: effect.source.name.as_str().to_string(),
                 target_name: effect.target.name.as_str().to_string(),
                 icon: load_ab_icon(icon_cache, effect.icon_ability_id),

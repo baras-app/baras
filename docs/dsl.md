@@ -366,8 +366,8 @@ trigger = { type = "effect_applied", effects = [3294703772500224], target = "loc
 | `any_of` | Any of several triggers fires | `conditions`, a list of triggers | never fires |
 | `never`, `manual` | Never | | |
 
-Five more exist only for [effect modifiers](#modifiers): `healing_dealt`, `charges_changed`, `self_charges_changed`,
-`resource_spent` and `killing_blow`. `combat_end` works there too.
+Seven more exist only for [effect modifiers](#modifiers): `cast_canceled`, `healing_dealt`, `charges_changed`,
+`self_charges_changed`, `resource_spent`, `killing_blow` and `target_died`. `combat_end` works there too.
 
 Details that matter:
 
@@ -412,7 +412,8 @@ and `threat_modified`.
 
 A condition is something that is true or false right now. It decides whether a trigger may fire. Timers, phases,
 `hp_markers`, `victory_conditions`, effects, their modifiers and alerts take a list, and all of it must be true. Effects only read
-`talent`, `gear`, `discipline`, `effect_active` and `effect_stacks`, also inside `all_of`, `any_of` and `not`.
+`talent`, `gear`, `discipline`, `effect_active`, `effect_stacks`, `ability_used` and `health`, also inside `all_of`, `any_of`
+and `not`.
 
 | Type | True when | Fields |
 | --- | --- | --- |
@@ -428,9 +429,11 @@ A condition is something that is true or false right now. It decides whether a t
 | `discipline` | Only in effects. One of these disciplines is played | `disciplines` |
 | `effect_active` | Only in effects. One of these game effects is on the player | `effects`, `on`, `only_mine` |
 | `effect_stacks` | Only in effects. Its stacks compare to a number | `effects`, `on`, `only_mine`, `operator`, `value` |
+| `ability_used` | Only in effects. The player used one of these abilities at most this long ago | `abilities`, `within_secs` |
+| `health` | Only in effects. Health in percent compares to a number | `on`, `operator`, `percent` |
 
-Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` for `timer_time_remaining` and
-`effect_stacks`.
+Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, `gte` for `timer_time_remaining` and
+`effect_stacks`, and `lte` for `health`.
 
 - An empty `phase_ids` is always true.
 - A counter that doesn't exist reads as 0, so a typo can make a condition true.
@@ -439,17 +442,24 @@ Operators: `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. The default is `eq`, and `gte` 
 - On an effect or an alert they ask about you. On a modifier they ask about whoever cast the effect. The talents and gear of others are
   not in the log, so `talent` and `gear` are false for them.
 - `effect_active` and `effect_stacks` read the game's effects, not your definitions, so nothing has to be shown for them.
-  `effects` takes ids and names. `on` is `player` (the default) or `target`, whom that player has targeted. Effects from
-  anyone count, and with `only_mine = true` only those the same player cast.
+  `effects` takes ids and names. `on` is `player` (the default), `target`, whom that player has targeted, or `hit_target`.
+  Effects from anyone count, and with `only_mine = true` only those the same player cast.
 - **An effect removed at this very moment still counts as on.** A buff that is used up is logged as removed just before what
   it changed, with the same time. So a `not` around `effect_active` is only true from the next moment on.
 - `effect_stacks` reads 0 when the effect is not on, and the highest count when several match. An effect without stacks has 1.
 - After a death and in a new area nothing is on until the log says so again.
+- `on = "hit_target"` is whom the damage, heal or effect landed on that fired the trigger. It is asked for each of them, so an
+  area hit can count on one enemy and not on the next. Only modifiers with such a trigger have one.
+- `ability_used` counts from the start of the cast. A cast that did not finish does not count.
+- `health` is what the last log line about them said, so between two lines it is a little old. After 60 seconds without a line, after
+  a death and in a new area it is unknown. **Unknown health makes the condition false, also inside `not`.**
 
 ```toml
 conditions = [
   { type = "effect_active", effects = [4498488616288256, 4543697442045952] },
   { type = "effect_stacks", effects = ["Trauma"], on = "target", operator = "gte", value = 2 },
+  { type = "ability_used", abilities = [3584300532367360], within_secs = 10.0 },
+  { type = "health", on = "target", operator = "lte", percent = 30.0 },
 ]
 ```
 
@@ -659,6 +669,28 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 
 An effect on the `cooldowns` or `cooldowns_b` overlay always runs its full duration.
 
+**Charges.** For an ability with several charges, set `max_charges`. `duration_secs` is the time one takes to come back:
+
+```toml
+duration_secs = 45.0
+max_charges = 2
+```
+
+The log never says how many are left, so they are counted, from full. Each use spends one. The bar is the recharge that runs,
+the next one begins when it ends, and the count next to it is the charges left, 0 too. A use that the count says is impossible
+starts the recharge again. A talent that adds a charge is a [modifier](#modifiers) with `add_charges`. The alerts then mean:
+
+| `on` | Fires when |
+| --- | --- |
+| `start` | Each use, also while a recharge runs |
+| `ready` | Each charge is back |
+| `end` | All of them are back |
+| `countdown` | Each recharge has `secs` left |
+| `stacks_reach`, `stacks_below` | The charges left get to `stacks`, or drop below it |
+
+`ignore_refreshes` does nothing with more than one charge. If the trigger is a hit, a use that hits several times spends a charge
+each time: add a `retrigger_lockout_secs`.
+
 **Refreshing**
 
 | Field | Meaning |
@@ -735,9 +767,9 @@ modifiers = [
 ```
 
 Without a `trigger` it applies from the start: the bar is that much longer or shorter, before alacrity. This is for talents
-that change a cooldown. Such a modifier only uses `adjust_duration_secs` and `conditions`, and it is skipped when a player
-changed `duration_secs` of a bundled effect: their number is final. A condition on a running effect is read when the trigger
-fires. A refresh by other means keeps what it added.
+that change a cooldown. Such a modifier only uses `adjust_duration_secs`, `add_charges` and `conditions`. Its seconds are
+skipped when a player changed `duration_secs` of a bundled effect: their number is final. A condition on a running effect is
+read when the trigger fires. A refresh by other means keeps what it added.
 
 ```toml
 modifiers = [
@@ -748,10 +780,11 @@ modifiers = [
 | Field | Meaning |
 | --- | --- |
 | `adjust_duration_secs` | Add seconds, or take them away with a negative number |
+| `add_charges` | Only without a `trigger`: the ability has this many charges more |
 | `per_stack` | Multiply those seconds by the stacks the trigger's effect now has. For `effect_applied`, `charges_changed` and `self_charges_changed` |
 | `refill_duration` | Back to the full duration |
 | `max_duration_secs` | Never longer than this, counted from when it was applied |
-| `cancel` | End the effect |
+| `cancel` | End the effect. With several charges, give one back. When `cast_canceled` does it, no alert fires |
 | `requires_crit` | Only critical hits or heals |
 | `conditions` | Only while all of these [conditions](#conditions) are true |
 | `retrigger_lockout_secs` | Ignore the trigger for this long after it last fired, also when the effect ended and started again in between. Formerly `icd_secs` |
@@ -760,19 +793,47 @@ modifiers = [
 | Trigger | Fires when the holder |
 | --- | --- |
 | `ability_cast` | Uses an ability |
+| `cast_canceled` | Began to cast one of these `abilities` and did not finish. This is about the caster of the effect |
 | `damage_taken` | Is hit, by anyone |
 | `damage_dealt` | Hits something, or is hit by whoever cast the effect: your DoT refilled by your own attacks |
 | `healing_taken`, `healing_dealt` | Is healed, or heals |
-| `effect_applied`, `effect_removed` | Gains or loses another effect |
+| `effect_applied`, `effect_removed` | Gains or loses another effect. With `target`, whoever that is gains or loses it |
 | `charges_changed` | Has stacks of another effect change. `direction`: `increased`, `decreased`, `neutral` |
 | `self_charges_changed` | Has stacks of this effect change |
 | `resource_spent` | Spends energy, force or the like. `per_amount` scales the seconds by what was spent |
 | `killing_blow` | Kills something |
+| `target_died` | Someone died with one of these `effects` on, put there by the caster of this effect. Who killed them does not matter |
 | `combat_end` | Leaves combat. Only for effects you cast, once for each fight |
 | `any_of` | Does any of these |
 
-Here an empty list of abilities means any ability, for casts and healing too. An empty list of effects never fires for
-`effect_applied` and `effect_removed`, and means any effect for `charges_changed`. `source` and `target` are not checked.
+Here an empty list of abilities means any ability, for casts and healing too, but never fires for `cast_canceled`. An empty list
+of effects never fires for `effect_applied`, `effect_removed` and `target_died`, and means any effect for `charges_changed`.
+`source` and `target` are only checked on `effect_applied` and `effect_removed`. This is an effect you put on someone else:
+
+```toml
+trigger = { type = "effect_applied", effects = [815232037421056], source = "local_player", target = "any_except_local" }
+```
+
+`cast_canceled` fires when the cast was canceled, interrupted or failed, for example because the target died. Channels do not count:
+their cooldown runs on. This takes back a bar that started with the cast:
+
+```toml
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [3400617666019328] } },
+]
+```
+
+Give it a modifier of its own: inside `any_of` it ends the bar like any other `cancel`, with alerts.
+
+`damage_taken` and `damage_dealt` take two more fields in a modifier:
+
+- `damage_kind`: `direct` or `periodic`, the ticks of a damage over time effect. The log does not say which one it is. It comes from
+  our game data: what is not known as a tick counts as `direct`.
+- `attack_type`: a list of `melee`, `ranged`, `force` and `tech`. An ability without a known type does not count.
+
+```toml
+trigger = { type = "damage_taken", damage_kind = "direct", attack_type = ["melee", "ranged"] }
+```
 
 A first stack is logged as `effect_applied` and the next ones as `charges_changed`. To count every stack gained, use both. This
 takes 2, 4 and 6 seconds off for the first three:

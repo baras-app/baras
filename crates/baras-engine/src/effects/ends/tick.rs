@@ -8,7 +8,8 @@ const TIMER_EXPIRY_GRACE_MS: i64 = 8000;
 impl EffectTracker {
     pub fn tick_at(&mut self, now: GameTime) {
         let (opened_at, session_ended_at) = (self.opened_at, self.session_ended_at);
-        for effect in self.active_effects.values_mut() {
+        for (key, effect) in &mut self.active_effects {
+            effect.recharge(self.definitions.def(key.def), &self.timing, &self.players, now);
             let stale = match effect.expires_at {
                 Some(at) => Some(at) <= opened_at,
                 None => Some(effect.last_refreshed_at) <= session_ended_at,

@@ -38,7 +38,10 @@ pub struct ActiveEffect {
     pub last_refreshed_at: GameTime,
     pub duration: Option<Duration>,
     pub lifecycle: Lifecycle,
+    /// With several charges those left, see `recharge.rs`
     pub stacks: u8,
+    /// As of the last use
+    pub max_charges: u8,
 
     // ─── Alerts ─────────────────────────────────────────────────────────────
     /// By alert, as far as a countdown needed one
@@ -51,6 +54,8 @@ pub struct ActiveEffect {
     pub(in crate::effects) stacks_seen: u8,
     /// Picked up late: the first count the log gives is no change
     pub(in crate::effects) is_stack_count_assumed: bool,
+    /// Since the last sweep
+    pub(in crate::effects) charge_back_at: Option<GameTime>,
 
     // ─── Modifier state ─────────────────────────────────────────────────────
     /// What running game effects added to its length at the start. A refresh keeps it: they may be gone by then
@@ -89,12 +94,14 @@ impl ActiveEffect {
             duration,
             lifecycle: Lifecycle::Live,
             stacks: 1,
+            max_charges: 1,
             cue: Vec::new(),
             on_end_alert_fired: false,
             removed_at: None,
             is_refreshed: false,
             stacks_seen: 0,
             is_stack_count_assumed: false,
+            charge_back_at: None,
             buff_secs: 0.0,
             max_expires_at: None,
         };
@@ -143,7 +150,14 @@ impl ActiveEffect {
         }
     }
 
+    /// From the log, which never knows the charges of an ability
     pub(crate) fn set_stacks(&mut self, stacks: u8) {
+        if !self.has_charges() {
+            self.set_count(stacks);
+        }
+    }
+
+    pub(in crate::effects) fn set_count(&mut self, stacks: u8) {
         if self.stacks != stacks
             && let Some(template) = &self.display_template
         {
@@ -202,6 +216,7 @@ impl ActiveEffect {
             alert_fired: self.on_end_alert_fired,
         };
         self.on_end_alert_fired = true;
+        self.charge_back_at = None;
     }
 
     /// Game `RemoveEffect`. Re-arms the end alert of an effect discarded earlier

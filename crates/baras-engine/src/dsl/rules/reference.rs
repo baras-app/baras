@@ -123,7 +123,9 @@ impl<'a> Known<'a> {
             | Condition::Gear { .. }
             | Condition::Discipline { .. }
             | Condition::EffectActive { .. }
-            | Condition::EffectStacks { .. } => {
+            | Condition::EffectStacks { .. }
+            | Condition::AbilityUsed { .. }
+            | Condition::Health { .. } => {
                 let message = format!("`{}` only works in effects", condition.type_name());
                 out.push(spot.error("never-true", message));
             }

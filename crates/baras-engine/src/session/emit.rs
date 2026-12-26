@@ -90,7 +90,7 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &Session, out: &mut Vec<S
     } else if matches!(
         eid,
         effect_id::FAILEDEFFECT | effect_id::ABILITYINTERRUPT | effect_id::ABILITYCANCEL
-    ) && event.source.kind == EntityKind::Npc
+    ) && matches!(event.source.kind, EntityKind::Npc | EntityKind::Player)
     {
         out.push(Signal::AbilityFailed {
             ability_id: event.ability.id,

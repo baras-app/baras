@@ -3,6 +3,7 @@ mod key;
 mod lifecycle;
 mod log_names;
 mod lookup;
+mod recharge;
 mod uptime;
 mod view;
 

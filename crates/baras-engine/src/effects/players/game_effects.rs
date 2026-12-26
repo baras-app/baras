@@ -1,14 +1,19 @@
 use std::collections::HashMap;
 
-use baras_types::{EffectSelector, RunningEffects};
+use baras_types::{AbilitySelector, EffectSelector, RunningEffects};
 
+use super::health::{Health, Kill};
+use super::uses::Uses;
 use crate::effects::EffectTracker;
 use crate::game_time::GameTime;
+use crate::log::EntityKind;
 use crate::name::Name;
 use crate::signal::Signal;
 
 /// Applied over itself, an effect logs the removal of its old instance up to this long after the application
 const OLD_INSTANCE_MS: i64 = 1000;
+/// Without a line at 0 health before it, a death is logged up to this long after the effects it took away
+const DEATH_MS: i64 = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Key {
@@ -35,18 +40,68 @@ impl GameEffect {
     }
 }
 
-/// The game effects that conditions ask about, on everyone, whether or not a definition shows them
+/// An effect that was on someone who died
+#[derive(Debug)]
+pub(in crate::effects) struct DiedWith {
+    pub(in crate::effects) holder_id: i64,
+    pub(in crate::effects) source_id: i64,
+    effect_id: i64,
+    name: Name,
+}
+
+impl DiedWith {
+    pub(in crate::effects) fn is_any_of(&self, effects: &[EffectSelector]) -> bool {
+        (effects.iter()).any(|s| s.matches(self.effect_id as u64, Some(self.name.as_str())))
+    }
+}
+
+/// A cast that did not finish
+#[derive(Debug)]
+pub(in crate::effects) struct CutShort {
+    pub(in crate::effects) player_id: i64,
+    ability_id: i64,
+    name: Name,
+}
+
+impl CutShort {
+    pub(in crate::effects) fn is_any_of(&self, abilities: &[AbilitySelector]) -> bool {
+        (abilities.iter()).any(|s| s.matches(self.ability_id as u64, Some(self.name.as_str())))
+    }
+}
+
+/// The game effects that conditions ask about, on everyone, whether or not a definition shows them. With the health and
+/// the abilities they ask about
 #[derive(Debug, Default)]
 pub(in crate::effects) struct GameEffects {
     seen: HashMap<Key, GameEffect>,
+    /// In this batch of signals
+    died_with: Vec<DiedWith>,
+    /// By the line that is read
+    cut_short: Option<CutShort>,
+    pub(in crate::effects) kill: Option<Kill>,
+    pub(super) health: Health,
+    uses: Uses,
     /// The moment conditions are asked about
     pub(in crate::effects) now: GameTime,
 }
 
 impl GameEffects {
+    pub(in crate::effects) fn begin_batch(&mut self) {
+        self.died_with.clear();
+        self.cut_short = None;
+    }
+
+    pub(in crate::effects) fn died_with(&self) -> &[DiedWith] {
+        &self.died_with
+    }
+
+    pub(in crate::effects) fn cut_short(&self) -> Option<&CutShort> {
+        self.cut_short.as_ref()
+    }
+
     fn applied(&mut self, key: Key, name: Name, stacks: u8, at: GameTime) {
         self.seen
-            .retain(|_, effect| effect.ended_at.is_none_or(|ended| ended >= at));
+            .retain(|_, effect| (effect.ended_at).is_none_or(|ended| (at - ended).num_milliseconds() <= DEATH_MS));
         let was_on = (self.seen.get(&key)).is_some_and(|effect| effect.ended_at.is_none());
         let effect = GameEffect {
             name,
@@ -87,12 +142,29 @@ impl GameEffects {
     }
 
     /// The game does not log what death takes away
-    fn holder_died(&mut self, holder_id: i64) {
-        self.seen.retain(|key, _| key.holder_id != holder_id);
+    fn holder_died(&mut self, holder_id: i64, at: GameTime) {
+        self.health.forget(holder_id);
+        let died_with = &mut self.died_with;
+        self.seen.retain(|key, effect| {
+            if key.holder_id != holder_id {
+                return true;
+            }
+            if (effect.ended_at).is_none_or(|ended| (at - ended).num_milliseconds() <= DEATH_MS) {
+                died_with.push(DiedWith {
+                    holder_id,
+                    source_id: key.source_id,
+                    effect_id: key.effect_id,
+                    name: effect.name,
+                });
+            }
+            false
+        });
     }
 
     pub(in crate::effects) fn clear(&mut self) {
         self.seen.clear();
+        self.health.clear();
+        self.uses.clear();
     }
 }
 
@@ -108,6 +180,14 @@ impl RunningEffects for GameEffects {
             })
             .map(|(_, effect)| effect.stacks)
             .max()
+    }
+
+    fn has_used(&self, player: i64, abilities: &[AbilitySelector], within_secs: f32) -> bool {
+        self.uses.has_used(player, abilities, within_secs, self.now)
+    }
+
+    fn health_percent(&self, holder: i64) -> Option<f32> {
+        self.health.percent(holder, self.now)
     }
 }
 
@@ -141,8 +221,34 @@ impl EffectTracker {
             ..
         }) = signal
         else {
-            if let Signal::EntityDeath { entity, .. } = signal {
-                game_effects.holder_died(entity.id);
+            match signal {
+                Signal::EntityDeath { entity, timestamp, .. } => game_effects.holder_died(entity.id, *timestamp),
+                Signal::AbilityActivated {
+                    ability_id,
+                    ability_name,
+                    source,
+                    timestamp,
+                    ..
+                } if source.kind == EntityKind::Player
+                    && (self.definitions).asks_ability(*ability_id as u64, ability_name.as_str()) =>
+                {
+                    game_effects
+                        .uses
+                        .used(source.id, *ability_id, *ability_name, *timestamp);
+                }
+                Signal::AbilityFailed {
+                    ability_id,
+                    source,
+                    timestamp,
+                } => {
+                    let name = game_effects.uses.cut_short(source.id, *ability_id, *timestamp);
+                    game_effects.cut_short = name.map(|name| CutShort {
+                        player_id: source.id,
+                        ability_id: *ability_id,
+                        name,
+                    });
+                }
+                _ => {}
             }
             return;
         };

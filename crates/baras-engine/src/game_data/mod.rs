@@ -24,9 +24,9 @@ mod taunt_effects;
 mod world_bosses;
 
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
-pub use attack_types::ATTACK_TYPES;
+pub use attack_types::{ATTACK_TYPES, attack_type, is_periodic};
 pub use bosses::{BossInfo, ContentType, lookup_boss};
-pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
+pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks, is_cast};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};
 pub use difficulty::{Difficulty, Tier, difficulty_id, difficulty_key_matches, difficulty_parts};
 pub(crate) use difficulty::{Unknown, difficulty_allows};

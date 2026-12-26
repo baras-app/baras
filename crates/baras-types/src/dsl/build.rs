@@ -1,11 +1,16 @@
 use std::collections::HashSet;
 
-use crate::{Condition, Discipline, EffectHolder, EffectModifier, EffectSelector};
+use crate::{AbilitySelector, Condition, Discipline, EffectHolder, EffectModifier, EffectSelector};
 
-/// The game effects on everyone, as the log has them
+/// The game effects on everyone, their health and what they used, as the log has them
 pub trait RunningEffects: std::fmt::Debug {
     /// The most stacks of any of `effects` on `holder`; None when none is on. `source`: only those this one cast
     fn stacks_on(&self, holder: i64, effects: &[EffectSelector], source: Option<i64>) -> Option<u8>;
+
+    fn has_used(&self, player: i64, abilities: &[AbilitySelector], within_secs: f32) -> bool;
+
+    /// None = unknown
+    fn health_percent(&self, holder: i64) -> Option<f32>;
 }
 
 /// `RunningEffects` as seen by one player
@@ -14,15 +19,22 @@ pub struct Running<'a> {
     pub effects: &'a dyn RunningEffects,
     pub player_id: Option<i64>,
     pub target_id: Option<i64>,
+    /// Whom the line that asks landed on, for a modifier
+    pub hit_target_id: Option<i64>,
 }
 
 impl Running<'_> {
+    fn holder(self, on: EffectHolder) -> Option<i64> {
+        match on {
+            EffectHolder::Player => self.player_id,
+            EffectHolder::Target => self.target_id,
+            EffectHolder::HitTarget => self.hit_target_id,
+        }
+    }
+
     fn stacks(self, effects: &[EffectSelector], on: EffectHolder, only_mine: bool) -> Option<u8> {
         let player_id = self.player_id?;
-        let holder = match on {
-            EffectHolder::Player => player_id,
-            EffectHolder::Target => self.target_id?,
-        };
+        let holder = self.holder(on)?;
         self.effects.stacks_on(holder, effects, only_mine.then_some(player_id))
     }
 }
@@ -34,11 +46,18 @@ pub struct Build<'a> {
     /// Ids of the talents, the tactical and the implants. None = unknown, as for everyone but the local player: they are
     /// never logged
     pub picks: Option<&'a HashSet<String>>,
-    /// None = no log, as in the editor: conditions on effects have no answer
+    /// None = no log, as in the editor: conditions on what it says have no answer
     pub running: Option<Running<'a>>,
 }
 
 impl Build<'_> {
+    pub fn hitting(mut self, target_id: Option<i64>) -> Self {
+        if let Some(running) = &mut self.running {
+            running.hit_target_id = target_id;
+        }
+        self
+    }
+
     /// Empty = true
     pub fn meets_all(self, conditions: &[Condition]) -> bool {
         self.unless_any(conditions, false) == Some(true)
@@ -79,6 +98,14 @@ impl Build<'_> {
                 let stacks = self.running?.stacks(effects, *on, *only_mine).unwrap_or(0);
                 operator.evaluate(stacks.into(), *value)
             }
+            Condition::AbilityUsed { abilities, within_secs } => {
+                let running = self.running?;
+                (running.player_id).is_some_and(|id| running.effects.has_used(id, abilities, *within_secs))
+            }
+            Condition::Health { on, operator, percent } => {
+                let running = self.running?;
+                operator.evaluate_f32(running.effects.health_percent(running.holder(*on)?)?, *percent)
+            }
             Condition::AllOf { conditions } => self.unless_any(conditions, false)?,
             Condition::AnyOf { conditions } => self.unless_any(conditions, true)?,
             Condition::Not { condition } => !self.answer(condition)?,
@@ -103,6 +130,15 @@ impl Build<'_> {
     /// Before alacrity, and without what running effects add
     pub fn length_secs(self, duration_secs: f32, modifiers: &[EffectModifier]) -> f32 {
         (duration_secs + self.flat_secs(modifiers, false)).max(0.0)
+    }
+
+    /// With those that modifiers without a trigger add
+    pub fn max_charges(self, max_charges: Option<u8>, modifiers: &[EffectModifier]) -> u8 {
+        (modifiers.iter())
+            .filter(|m| m.trigger.is_none() && m.add_charges > 0 && self.meets_all(&m.conditions))
+            .fold(max_charges.unwrap_or(1).max(1), |sum, m| {
+                sum.saturating_add(m.add_charges)
+            })
     }
 
     /// What running effects add to the length right now

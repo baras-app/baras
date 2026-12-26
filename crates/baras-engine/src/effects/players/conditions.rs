@@ -28,6 +28,7 @@ impl Players {
             effects: &self.game_effects,
             player_id,
             target_id: target.map(|target| target.id),
+            hit_target_id: None,
         }
     }
 }

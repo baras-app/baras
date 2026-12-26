@@ -81,6 +81,11 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_affected_by_alacrity: bool,
 
+    /// The ability has several charges that come back one after another: the bar is the recharge that runs, the stacks
+    /// are the charges left. None = 1
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_charges: Option<u8>,
+
     /// Seconds of light-blue "ready" state after the cooldown expires (0 = disabled)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]
     pub cooldown_ready_secs: f32,

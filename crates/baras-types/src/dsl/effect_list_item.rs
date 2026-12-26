@@ -34,6 +34,8 @@ pub struct EffectListItem {
     #[serde(default)]
     pub aoe_refresh_immediate: bool,
     pub duration_secs: Option<f32>,
+    #[serde(default)]
+    pub max_charges: Option<u8>,
     pub is_refreshed_on_modify: bool,
     #[serde(default)]
     pub single_instance_per_target: bool,
@@ -109,6 +111,7 @@ impl EffectListItem {
             is_aoe_refresh: def.is_aoe_refresh,
             aoe_refresh_immediate: def.aoe_refresh_immediate,
             duration_secs: def.duration_secs,
+            max_charges: def.max_charges,
             is_refreshed_on_modify: def.is_refreshed_on_modify,
             single_instance_per_target: def.single_instance_per_target,
             default_charges: def.default_charges,
@@ -158,6 +161,7 @@ impl EffectListItem {
             is_aoe_refresh: self.is_aoe_refresh,
             aoe_refresh_immediate: self.aoe_refresh_immediate,
             duration_secs: self.duration_secs,
+            max_charges: self.max_charges,
             is_duration_from_player: false,
             is_refreshed_on_modify: self.is_refreshed_on_modify,
             single_instance_per_target: self.single_instance_per_target,

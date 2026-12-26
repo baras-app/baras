@@ -10,8 +10,8 @@ pub struct CooldownEntry {
     pub remaining_secs: f32,
     pub total_secs: f32,
     pub icon_ability_id: u64,
-    /// 0 = don't show, 1 = single charge, 2+ = show count
     pub charges: u8,
+    /// Above 1 the charges are shown, also at 0
     pub max_charges: u8,
     /// Fallback if no icon
     pub color: [u8; 4],

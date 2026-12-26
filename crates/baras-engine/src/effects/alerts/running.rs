@@ -16,31 +16,44 @@ struct Changes {
     is_ready: bool,
     ended_early: bool,
     refreshed: bool,
-    /// 0 once it is over
+    /// 0 once it is over, but all charges of an ability that has several
     stacks: u8,
     stacks_before: u8,
 }
 
 impl Changes {
-    fn take(effect: &mut ActiveEffect, def: &EffectDefinition, now: GameTime) -> Self {
+    /// `opened_at`: a charge that was back by then says nothing, as an effect that was over
+    fn take(effect: &mut ActiveEffect, def: &EffectDefinition, now: GameTime, opened_at: Option<GameTime>) -> Self {
         let base_left = |at| effect.remaining_base_secs(def, at);
         let is_over = effect.is_removed() || base_left(now).is_some_and(|left| left <= 0.0);
         let ended = is_over && !effect.on_end_alert_fired;
         let left = base_left(effect.removed_at.unwrap_or(now));
         let was_reset = effect.is_removed() && effect.removed_at.is_none();
-        let stacks = if is_over { 0 } else { effect.stacks };
+        // All charges are there once it is over
+        let stacks = if is_over && !effect.has_charges() {
+            0
+        } else {
+            effect.stacks
+        };
+        let charge_back_at = effect.charge_back_at.take();
+        let is_old_news = charge_back_at.is_some() && charge_back_at <= opened_at;
         let stacks_seen = std::mem::replace(&mut effect.stacks_seen, stacks);
 
         effect.on_end_alert_fired |= ended;
         Self {
             is_over,
             ended,
-            is_ready: ended && (was_reset || left.is_some_and(|left| left <= EARLY_SECS)),
+            is_ready: (charge_back_at.is_some() && !is_old_news)
+                || (ended && (was_reset || left.is_some_and(|left| left <= EARLY_SECS))),
             ended_early: ended && effect.is_removed() && left.is_some_and(|left| left > EARLY_SECS),
             refreshed: std::mem::take(&mut effect.is_refreshed) && !is_over,
             stacks,
             // A discarded effect says nothing more
-            stacks_before: if is_over && !ended { 0 } else { stacks_seen },
+            stacks_before: if is_old_news || (is_over && !ended) {
+                stacks
+            } else {
+                stacks_seen
+            },
         }
     }
 
@@ -68,7 +81,7 @@ impl EffectTracker {
     pub(in crate::effects) fn alert_running_effects(&mut self, now: GameTime) {
         for (key, effect) in self.active_effects.iter_mut() {
             let def = self.definitions.def(key.def);
-            let changes = Changes::take(effect, def, now);
+            let changes = Changes::take(effect, def, now, self.opened_at);
             for (nth, alert) in def.live_alerts.iter().enumerate() {
                 let mut may_speak = || {
                     self.players.local_build().meets_all(&alert.conditions)

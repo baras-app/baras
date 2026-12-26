@@ -1,4 +1,4 @@
-use baras_types::EffectModifier;
+use baras_types::{EffectModifier, Trigger};
 
 use crate::dsl::seconds::delta;
 use crate::effects::players::Players;
@@ -29,8 +29,11 @@ impl ActiveEffect {
             return false;
         }
         let modifier = &def.modifiers[proc.modifier];
-        if modifier.cancel {
-            self.mark_removed();
+        self.recharge(def, timing, players, proc.at);
+        if modifier.cancel && matches!(modifier.trigger, Some(Trigger::CastCanceled { .. })) {
+            self.take_back_cast();
+        } else if modifier.cancel {
+            self.reset(proc.at);
         } else {
             self.adjust(def, modifier, timing, players, proc);
         }
@@ -50,6 +53,9 @@ impl ActiveEffect {
         let Some(expires) = self.expires_at else {
             return;
         };
+        if self.has_charges() && !self.is_recharging() {
+            return;
+        }
         let adjust_secs = modifier.adjust_duration_secs * proc.scale;
         let new_expires = if modifier.refill_duration {
             let caster_id = self.source_entity_id;
@@ -71,7 +77,13 @@ impl ActiveEffect {
             }
             None => new_expires,
         };
-        let final_expires = clamped.max(proc.at);
+        // Seconds that are left over do not shorten the next recharge
+        let earliest = if self.has_charges() {
+            proc.at + delta(def.cooldown_ready_secs)
+        } else {
+            proc.at
+        };
+        let final_expires = clamped.max(earliest);
         self.expires_at = Some(final_expires);
         // `duration` (the fill denominator) stays at the base: fill_percent clamps to 1.0, so an extension shows a
         // full bar until remaining drops back below it. Inflating it shrank the bar on every proc.
@@ -84,5 +96,6 @@ impl ActiveEffect {
         if final_expires > proc.at {
             self.revive();
         }
+        self.recharge(def, timing, players, proc.at);
     }
 }

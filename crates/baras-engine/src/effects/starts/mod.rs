@@ -56,19 +56,44 @@ impl EffectTracker {
             return false;
         }
 
-        let buff_secs = self.players.build_of(start.source.id).buff_secs(&def.modifiers);
+        let build = self.players.build_of(start.source.id);
+        let buff_secs = build.buff_secs(&def.modifiers);
         let duration = (self.timing).duration(def, &self.players, start.source.id, at, buff_secs);
-        let existing = self.active_effects.get_mut(&key);
+        // A charge comes back after some time or not at all
+        let max_charges = match duration {
+            Some(_) => build.max_charges(def.max_charges, &def.modifiers),
+            None => 1,
+        };
+        let mut existing = self.active_effects.get_mut(&key);
+        if let Some(existing) = &mut existing {
+            existing.recharge(def, &self.timing, &self.players, at);
+            // One use that hits several
+            if max_charges > 1 && existing.last_refreshed_at == at {
+                return false;
+            }
+        }
         // Only while in base duration: in the ready state a trigger is a fresh activation.
-        if def.ignore_refreshes && existing.as_ref().is_some_and(|e| e.is_in_base_duration(def, at)) {
+        if def.ignore_refreshes && max_charges == 1 && existing.as_ref().is_some_and(|e| e.is_in_base_duration(def, at))
+        {
             return false;
         }
         if announced && !self.timing.may_start(key, def, at) {
             return false;
         }
         let was_running = existing.as_ref().is_some_and(|e| e.is_running(def, at));
-        let is_only_refresh = was_running && def.has_alert_on(AlertMoment::Refreshed);
-        if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {
+        let is_only_refresh = was_running && max_charges == 1 && def.has_alert_on(AlertMoment::Refreshed);
+        if max_charges > 1
+            && let Some(duration) = duration
+            && let Some(existing) = existing.as_deref_mut()
+        {
+            existing.spend_charge(def, max_charges, at, duration, buff_secs);
+            existing.move_to(start.holder, def);
+            existing.cast_target_id = start.cast_target_id;
+        } else if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {
+            if existing.has_charges() {
+                existing.max_charges = 1;
+                existing.set_count(1);
+            }
             existing.refresh(at, duration);
             existing.buff_secs = buff_secs;
             if !was_running {
@@ -89,13 +114,20 @@ impl EffectTracker {
                 effect.set_stacks(charges);
             }
             effect.is_refreshed = was_running;
+            if max_charges > 1 {
+                effect.spend_first(max_charges);
+            }
             if !announced {
                 effect.stacks_seen = effect.stacks;
             }
             self.active_effects.insert(key, effect);
         }
+        let mut stacks = charges.unwrap_or(1);
+        if let Some(effect) = self.active_effects.get(&key).filter(|e| e.has_charges()) {
+            stacks = effect.stacks;
+        }
         if announced && !is_only_refresh {
-            self.alert_start(key, is_republic, names, charges.unwrap_or(1), at);
+            self.alert_start(key, is_republic, names, stacks, at);
         }
         true
     }

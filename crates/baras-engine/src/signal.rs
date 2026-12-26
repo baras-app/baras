@@ -144,7 +144,8 @@ pub enum Signal {
         timestamp: GameTime,
     },
 
-    /// An NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel on its ability
+    /// A player's or an NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel. A player who interrupts
+    /// an NPC logs it with the NPC's ability
     AbilityFailed {
         ability_id: i64,
         source: Party,
