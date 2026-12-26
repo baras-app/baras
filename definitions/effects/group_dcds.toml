@@ -1,0 +1,87 @@
+version = 1
+
+# ─── Defensive cooldowns of others, for healers ────────────────────────────
+
+[[effect]]
+id = "endure_pain_others"
+name = "Endure Pain"
+mirror_name = "Enure"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [2211074933784576, 2211126473392128], source = "other_players", target = "any_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 40, 40, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+modifiers = [
+  { adjust_duration_secs = 10.0, conditions = [{ type = "discipline", disciplines = ["Defense", "Immortal"] }] },
+]
+
+[[effect]]
+id = "cloak_of_pain_others"
+name = "Cloak of Pain"
+mirror_name = "Rebuke"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [2473484550668288, 2480816059842560], source = "other_players", target = "any_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [235, 235, 235, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+modifiers = [
+  { refill_duration = true, max_duration_secs = 30.0, trigger = { type = "damage_taken" } },
+]
+
+[[effect]]
+id = "undying_rage_others"
+name = "Undying Rage"
+mirror_name = "Guarded by the Force"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [2517052698918912, 2528571801206784], source = "other_players", target = "any_player" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [150, 90, 40, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+
+[[effect]]
+id = "energy_shield_others"
+name = "Energy Shield"
+mirror_name = "Reactive Shield"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [814218425139459, 801329228284194], source = "other_players", target = "any_player" }
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+modifiers = [
+  { adjust_duration_secs = 3.0, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"] }] },
+]
+
+[[effect]]
+id = "responsive_safeguards_others"
+name = "Responsive Safeguards"
+mirror_name = "Echoing Deterrence"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [4085553280581632, 3985596506701824], source = "other_players", target = "any_player" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [60, 110, 255, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+
+[[effect]]
+id = "thermal_yield_others"
+name = "Thermal Yield"
+mirror_name = "Durasteel Armor"
+display_text = "{effect}"
+trigger = { type = "effect_applied", effects = [4502478640906508, 4546987386994952], source = "other_players", target = "any_player" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [245, 215, 40, 255]
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic", "Corruption", "Medicine", "Sawbones", "Seer"]
+modifiers = [
+  { refill_duration = true, max_duration_secs = 30.0, trigger = { type = "damage_taken" } },
+]

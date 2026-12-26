@@ -81,7 +81,9 @@ impl EffectDefinition {
             EffectKind::Debuff
         } else if on(&[DisplayTarget::DotTracker]) {
             EffectKind::Dot
-        } else if on(&[DisplayTarget::RaidFrames]) {
+        } else if on(&[DisplayTarget::RaidFrames])
+            && (self.source_filter().is_local_player() || !self.refresh_abilities.is_empty())
+        {
             EffectKind::Hot
         } else {
             EffectKind::Buff

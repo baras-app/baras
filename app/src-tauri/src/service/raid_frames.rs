@@ -3,6 +3,7 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_engine::EntityRef;
 use baras_engine::effects::EffectView;
+use baras_engine::game_data::is_defensive_effect;
 use baras_engine::{Engine, GameTime};
 use baras_overlay::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
 use baras_types::{Discipline, DisplayTarget, Role};
@@ -167,7 +168,8 @@ pub(super) fn raid_frame_data(
         if let Some(player) = registry.get_player(slot) {
             let mut effects = effects_by_target.remove(&player.entity_id).unwrap_or_default();
 
-            effects.sort_by_key(|e| e.effect_id);
+            // Defensives last: one coming or going never moves a HoT
+            effects.sort_by_key(|e| (is_defensive_effect(e.effect_id as i64), e.effect_id));
 
             // Defaults to DPS if unknown
             let discipline = player.discipline_id.and_then(Discipline::from_guid);
