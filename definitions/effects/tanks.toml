@@ -1,0 +1,20 @@
+version = 1
+
+# ─── Guard ─────────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "tank_guard"
+name = "Guard"
+enabled = false
+trigger = { type = "effect_applied", effects = [1780023426023424, 1780006246154240, 1780032015958016, 1780044900859904, 1776136480620544, 1775934617157632], source = "local_player", target = "any_except_local" }
+tracked_per = "source"
+ignore_effect_removed = true
+persist_past_death = true
+track_uptime = true
+show_target = true
+color = [80, 200, 80, 255]
+display_targets = ["effects_a"]
+disciplines = ["Darkness", "Defense", "Immortal", "KineticCombat", "ShieldSpecialist", "ShieldTech"]
+modifiers = [
+  { cancel = true, trigger = { type = "effect_removed", effects = [1780023426023424, 1780006246154240, 1780032015958016, 1780044900859904, 1776136480620544, 1775934617157632], source = "local_player", target = "local_player" } },
+]
