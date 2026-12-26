@@ -43,6 +43,7 @@ fn default_effect(name: String) -> EffectListItem {
             position: vec![],
         },
         conditions: vec![],
+        comes_from: vec![],
         ignore_effect_removed: false,
         refresh_abilities: vec![],
         duration_secs: Some(15.0),
@@ -374,9 +375,9 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     };
 
     let shown_count = shown_effects.len();
-    // (id, locked): a locked row keeps its switch
+    // (id, blocked): a blocked row keeps its switch
     let shown_ids: Vec<(String, bool)> = (shown_effects.iter())
-        .map(|e| (e.id.clone(), tab() == EffectList::Kit && row_kit.is_locked(e)))
+        .map(|e| (e.id.clone(), tab() == EffectList::Kit && row_kit.is_blocked(e)))
         .collect();
     let on_bulk = move |action: BulkAction| {
         let is_switch = matches!(action, BulkAction::Enabled(_));
@@ -384,7 +385,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         let has_sound =
             |id: &str| (effects.peek().iter()).any(|e| e.id == id && e.alerts.iter().any(EffectAlert::is_audible));
         let ids: Vec<String> = (shown_ids.iter())
-            .filter(|(id, is_locked)| !(is_switch && *is_locked) && (!is_audio_on || has_sound(id)))
+            .filter(|(id, is_blocked)| !(is_switch && *is_blocked) && (!is_audio_on || has_sound(id)))
             .map(|(id, _)| id.clone())
             .collect();
         spawn(async move {

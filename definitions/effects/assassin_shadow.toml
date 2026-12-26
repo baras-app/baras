@@ -55,7 +55,7 @@ name = "Ward of the Continuum"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4264490208067584], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "ward_of_the_continuum" }]
+comes_from = ["ward_of_the_continuum"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 20.0
@@ -153,7 +153,7 @@ mirror_name = "Potent Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4484405418524942, 4543920780345622], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "reckless_defense" }]
+comes_from = ["reckless_defense"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -170,7 +170,7 @@ mirror_name = "Steely Kick"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [808312845107520, 966818613166422], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "spike" }]
+comes_from = ["spike"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -185,7 +185,7 @@ mirror_name = "Spinning Kick Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [808312845107200, 808312845107517, 966818613166080], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "spike" }]
+comes_from = ["spike"]
 duration_secs = 20.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -228,7 +228,7 @@ mirror_name = "Crushing Breach"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4263858847875328, 4263858847875334], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "the_awakened_flame" }]
+comes_from = ["the_awakened_flame"]
 track_outside_combat = false
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -272,7 +272,7 @@ mirror_name = "Breaching Force"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4263854552908037, 4263854552908045], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "may_cause_injury" }]
+comes_from = ["may_cause_injury"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -376,7 +376,7 @@ name = "Shadowcraft"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4509028466032916, 4509028466032922], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "shadowcraft" }]
+comes_from = ["shadowcraft"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -512,7 +512,7 @@ mirror_name = "Hallowing"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4483524950229248, 4546953027256580], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "maliciousness" }]
+comes_from = ["maliciousness"]
 refresh_abilities = [
   975399957823488,
   975399957823820,
@@ -568,7 +568,7 @@ name = "Hungering Blade"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4264236804997120], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "quick_escalation" }]
+comes_from = ["quick_escalation"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 6.0
@@ -623,7 +623,7 @@ mirror_name = "Stalker's Swiftness"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3977981529686016, 3980923582284038], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "reaper_s_rush" }]
+comes_from = ["reaper_s_rush"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -652,7 +652,7 @@ name = "Formless Phantom"
 mirror_name = "Intangible Spirit"
 enabled = false
 trigger = { type = "effect_applied", effects = [2522790775226910, 2522765005423088], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "formless_phantom" }]
+comes_from = ["formless_phantom"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -667,7 +667,7 @@ mirror_name = "Sturdiness"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3421834804461828, 812719481553192], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "dark_stability" }]
+comes_from = ["dark_stability"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -681,7 +681,7 @@ name = "Ballistic Immunity"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4509526682239236], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "ballast_point" }]
+comes_from = ["ballast_point"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -733,7 +733,7 @@ mirror_name = "Cleaving Cut Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4258507318624256, 4258507318624626, 4258507318624628, 4258507318624630, 4323357029826560], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "severing_slash" }]
+comes_from = ["severing_slash"]
 duration_secs = 12.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -752,7 +752,7 @@ name = "Traumatizer"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4341438842142976], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "traumatizer" }]
+comes_from = ["traumatizer"]
 refresh_abilities = [
   { ability = 808269895434240, on_first_damage = true },
   { ability = 812839740637184, on_first_damage = true },

@@ -121,8 +121,13 @@ impl KitBuild {
         effect.disciplines.is_empty() || effect.disciplines.iter().any(|d| d == discipline.name())
     }
 
-    /// Its talent or gear is not picked
+    /// Its talent or gear is not picked. It still shows if the log has it, unless it is blocked
     pub fn is_locked(&self, effect: &EffectListItem) -> bool {
+        self.is_blocked(effect) || !self.build().has_one_of(&effect.comes_from)
+    }
+
+    /// Cannot start with these picks
+    pub fn is_blocked(&self, effect: &EffectListItem) -> bool {
         self.tree.is_some() && !self.build().may_meet_all(&effect.conditions)
     }
 
@@ -169,7 +174,7 @@ impl KitBuild {
     /// Text of the build column
     pub fn because(&self, effect: &EffectListItem) -> String {
         if self.is_locked(effect) {
-            let ids = pick_ids(&effect.conditions);
+            let ids = start_picks(effect);
             let missing: Vec<&str> = ids.iter().copied().filter(|id| !self.is_picked(id)).collect();
             return match self.names(&missing).as_slice() {
                 [] => match self.names(&ids).as_slice() {
@@ -282,9 +287,15 @@ fn pick_ids(conditions: &[Condition]) -> Vec<&str> {
     conditions.iter().flat_map(|c| c.pick_ids()).collect()
 }
 
+/// What it comes from and what its start asks for
+fn start_picks(effect: &EffectListItem) -> Vec<&str> {
+    let comes_from = effect.comes_from.iter().map(String::as_str);
+    comes_from.chain(pick_ids(&effect.conditions)).collect()
+}
+
 /// The talent or gear decides whether the effect is there, or what it does
 pub(crate) fn is_changed_by(effect: &EffectListItem, pick_id: &str) -> bool {
-    pick_ids(&effect.conditions).contains(&pick_id)
+    start_picks(effect).contains(&pick_id)
         || (effect.modifiers.iter()).any(|m| pick_ids(&m.conditions).contains(&pick_id))
 }
 

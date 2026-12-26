@@ -143,7 +143,7 @@ mirror_name = "Vortex Bolts"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394145150304574, 3393522380046712], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "burning_bright" }]
+comes_from = ["burning_bright"]
 refresh_scope = "source"
 refresh_abilities = [
   { ability = 3394145150304256, trigger = "damage" },
@@ -305,7 +305,7 @@ name = "Magnetic Resonance"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3387565260407147, 3393277566910799], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "magnetic_resonance" }]
+comes_from = ["magnetic_resonance"]
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
@@ -413,7 +413,7 @@ mirror_name = "Integrated Probes"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4491427690053632, 4561667585212416], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "integrated_scanning" }]
+comes_from = ["integrated_scanning"]
 refresh_scope = "source"
 refresh_abilities = [
   { ability = 1416815221669888, trigger = "heal" },
@@ -497,7 +497,7 @@ name = "Supercharged Celerity"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3409808896032768, 3413304999411712], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "supercharged_celerity" }]
+comes_from = ["supercharged_celerity"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -510,7 +510,7 @@ name = "Supercharged Celerity Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3409808896032768, 3413304999411712], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "supercharged_celerity" }]
+comes_from = ["supercharged_celerity"]
 duration_secs = 300.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -556,7 +556,7 @@ mirror_name = "Cell Capacitor"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394763625594880, 3413605647122432], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "improved_vents" }]
+comes_from = ["improved_vents"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -570,7 +570,7 @@ mirror_name = "One Man Army"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3066456325489016, 3066473505358172], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "tag_and_bag" }]
+comes_from = ["tag_and_bag"]
 duration_secs = 9.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -585,7 +585,7 @@ mirror_name = "Echoing Deterrence"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4085553280581632, 3985596506701824], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "responsive_safeguards" }]
+comes_from = ["responsive_safeguards"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -599,7 +599,7 @@ mirror_name = "Echoing Deterrence Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4085553280581632, 3985596506701824], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "responsive_safeguards" }]
+comes_from = ["responsive_safeguards"]
 duration_secs = 120.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -614,7 +614,7 @@ mirror_name = "Diversion"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [814192655335424, 801273393709056], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "chaff_flare" }]
+comes_from = ["chaff_flare"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -628,7 +628,7 @@ mirror_name = "Diversion Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814192655335424, 801273393709056], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "chaff_flare" }]
+comes_from = ["chaff_flare"]
 duration_secs = 45.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -643,7 +643,7 @@ mirror_name = "Trauma Stabilizers"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [814218425139534, 801329228284199], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "trauma_regulators" }]
+comes_from = ["trauma_regulators"]
 show_single_stack = true
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -688,7 +688,7 @@ mirror_name = "Propulsion Round Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3633465023004672, 3634860887375872], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "rocket_out" }]
+comes_from = ["rocket_out"]
 max_charges = 2
 duration_secs = 17.0
 is_affected_by_alacrity = false
@@ -832,7 +832,7 @@ mirror_name = "Sticky Grenade Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2288745122365440, 801363588022272], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "sticky_dart" }]
+comes_from = ["sticky_dart"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -910,7 +910,7 @@ name = "Advanced Terminator Droid Cooldown"
 mirror_name = "Suppression Droid Cooldown"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2025029835423744, 2025029835424139, 801359293054976], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "advanced_terminator_droid" }]
+comes_from = ["advanced_terminator_droid"]
 duration_secs = 45.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -926,7 +926,7 @@ name = "Concentrated Fire"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4526697961488384], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "concentrated_fire" }]
+comes_from = ["concentrated_fire"]
 refresh_abilities = [4056536481529856, 4056545071464448, 3401291975884800, 3408202578264064, 4056523596627968, 4056549366431744]
 duration_secs = 20.0
 is_affected_by_alacrity = false
@@ -941,7 +941,7 @@ name = "Target Eliminator"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4526813925605376], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "target_eliminator" }]
+comes_from = ["target_eliminator"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]

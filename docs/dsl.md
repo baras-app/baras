@@ -653,6 +653,7 @@ here, `any_of` included. List several ids in one trigger instead. An empty list 
 | Field | Meaning |
 | --- | --- |
 | `conditions` | The trigger only fires while all of these [conditions](#conditions) are true |
+| `comes_from` | Ids of the talents and gear that give the effect. Blocks nothing, the effect list grays it out while none is picked |
 | `disciplines` | Only when the local player has one of these. Empty = always |
 | `source_disciplines`, `target_disciplines` | Only for a source or target with one of these. Unknown never matches |
 

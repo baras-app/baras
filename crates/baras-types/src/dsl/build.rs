@@ -60,6 +60,11 @@ impl Build<'_> {
     }
 
     /// Empty = true
+    /// Of talents and gear. True as well when `ids` is empty or the picks are not known
+    pub fn has_one_of(self, ids: &[String]) -> bool {
+        ids.is_empty() || self.picks.is_none_or(|picked| ids.iter().any(|id| picked.contains(id)))
+    }
+
     pub fn meets_all(self, conditions: &[Condition]) -> bool {
         self.answer_all(conditions) == Some(true)
     }

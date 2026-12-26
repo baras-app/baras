@@ -205,6 +205,8 @@ class Coverage:
         return any(self.has_passive(x, side, change, said, constant) for x in same)
 
     def has_pick(self, e: dict, side: str, pick: tuple[str, str]) -> bool:
+        if pick[1] in e.get("comes_from", []):
+            return True
         groups = [e.get("conditions", []), *(m.get("conditions", []) for m in e.get("modifiers", []))]
         return any(any(mentions(c, pick) for c in g) and all(applies(c, side, True) for c in g) for g in groups)
 

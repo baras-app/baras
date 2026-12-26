@@ -37,6 +37,11 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
 
+    /// Talents and gear one of which gives it. Blocks nothing: the log only has it when one is there. Lists gray it out
+    /// while none is picked
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub comes_from: Vec<String>,
+
     /// Only expire via duration_secs (cooldowns that shouldn't end when the buff is consumed).
     /// Cooldowns (DisplayTarget::Cooldowns) always ignore effect removed events.
     #[serde(

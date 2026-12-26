@@ -33,7 +33,7 @@ name = "Champion's Precision"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505811535528198], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "champions_precision" }]
+comes_from = ["champions_precision"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -47,7 +47,7 @@ name = "Interceding Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4282129638752524], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "shielding_shadow" }]
+comes_from = ["shielding_shadow"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 6.0
@@ -63,7 +63,7 @@ name = "Obfuscating Throw"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4306525052993536], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "throwing_arm" }]
+comes_from = ["throwing_arm"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -107,7 +107,7 @@ name = "Saber Reflect Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3126177845739520, 3126160665870336], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "saber_reflect" }]
+comes_from = ["saber_reflect"]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -121,7 +121,7 @@ name = "Saber Reflect"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3126177845739520, 3126160665870336], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "saber_reflect" }]
+comes_from = ["saber_reflect"]
 duration_secs = 5.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -233,7 +233,7 @@ mirror_name = "Stalwart Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3436141340524832, 812079531426376], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "hardened_defense" }]
+comes_from = ["hardened_defense"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -248,7 +248,7 @@ mirror_name = "Unremitting"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4498269572956430, 4645428037419283, 4474548468580625, 4645707210293511], source = "local_player", target = "any" }
-conditions = [{ type = "any_of", conditions = [{ type = "talent", id = "war_master" }, { type = "talent", id = "field_commander" }] }]
+comes_from = ["war_master", "field_commander"]
 duration_secs = 4.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -263,7 +263,7 @@ mirror_name = "Battlefield Command"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3438847169921024, 3429973767487488], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "warmonger" }]
+comes_from = ["warmonger"]
 refresh_abilities = [
   807750204391424,
   812105301229568,
@@ -284,7 +284,7 @@ mirror_name = "Searing Meditation"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490426962673664, 4453941215494144], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "blood_rites" }]
+comes_from = ["blood_rites"]
 refresh_abilities = [
   2515566640234496,
   2515566640234757,
@@ -425,7 +425,7 @@ name = "Payback"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4275012877943058, 4275012877943060], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "a_vicious_cycle" }]
+comes_from = ["a_vicious_cycle"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -520,7 +520,7 @@ name = "Joiner's Pressure"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4286961476960521, 4286961476960531], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "joiners_pressure" }]
+comes_from = ["joiners_pressure"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -535,7 +535,7 @@ mirror_name = "Zenith"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490268048883712, 4456316332408832], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "dark_synergy" }]
+comes_from = ["dark_synergy"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -549,7 +549,7 @@ name = "Focused Speed"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490259458949405, 4456294857572649], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "indignant_rumination" }]
+comes_from = ["indignant_rumination"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -564,7 +564,7 @@ mirror_name = "Zealous Annihilation"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490310998556672, 4468776032534528], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "obliteration" }]
+comes_from = ["obliteration"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -579,7 +579,7 @@ mirror_name = "Zealous Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490306703589376, 4468780327501824], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "seething_defense" }]
+comes_from = ["seething_defense"]
 refresh_abilities = [
   1009763991158784,
   1263330270380032,
@@ -669,7 +669,7 @@ mirror_name = "Critical Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4490100545159168, 4465224094580736], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "war_machine" }]
+comes_from = ["war_machine"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -729,7 +729,7 @@ mirror_name = "Riposte Form"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4274832489316618, 4274832489316622], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "hords_makashi_strike" }]
+comes_from = ["hords_makashi_strike"]
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]

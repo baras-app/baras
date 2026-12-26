@@ -91,7 +91,7 @@ name = "Berserker's Call"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505820125462528], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "berserkers_call" }]
+comes_from = ["berserkers_call"]
 refresh_abilities = [
   4056205769048064,
   4056227243884544,
@@ -113,7 +113,7 @@ name = "Dispatcher's Challenge"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505824420430093, 4505824420430099], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "dispatcher" }]
+comes_from = ["dispatcher"]
 refresh_abilities = [
   3066602354376704,
   3066615239278592,
@@ -182,7 +182,7 @@ mirror_name = "Guarded by the Force"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2517052698918912, 2528571801206784], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "undying_rage" }]
+comes_from = ["undying_rage"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -196,7 +196,7 @@ mirror_name = "Guarded by the Force Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2517052698918912, 2528571801206784], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "undying_rage" }]
+comes_from = ["undying_rage"]
 duration_secs = 150.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -214,7 +214,7 @@ mirror_name = "Zealous Ward"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [807793154064675, 812169725739279], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "blood_ward" }]
+comes_from = ["blood_ward"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -228,7 +228,7 @@ name = "Steel Self"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4630202378354944, 4630219558224132], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "steel_self" }]
+comes_from = ["steel_self"]
 refresh_abilities = [
   2516846540488704,
   2528576096174080,
@@ -279,7 +279,7 @@ mirror_name = "Hidden Advance"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3454145843429690, 3488183459250495], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "defel_spliced_genes" }]
+comes_from = ["defel_spliced_genes"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 6.0
@@ -296,7 +296,7 @@ mirror_name = "Transcendence"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2516812180750336, 2528567506239488], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "predation" }]
+comes_from = ["predation"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
@@ -310,7 +310,7 @@ mirror_name = "Transcendence Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2516812180750336, 2528567506239488], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "predation" }]
+comes_from = ["predation"]
 duration_secs = 30.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -663,7 +663,7 @@ mirror_name = "Sweeping Rush"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4302715417002241, 4302715417002253], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "tome_of_unyielding_blades" }]
+comes_from = ["tome_of_unyielding_blades"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -783,7 +783,7 @@ mirror_name = "Zenith"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4499639667523584, 4470936401084416], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "dark_synergy" }]
+comes_from = ["dark_synergy"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -798,7 +798,7 @@ mirror_name = "Zealous Annihilation"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4499643962490880, 4470957875920896], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "obliteration" }]
+comes_from = ["obliteration"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -813,7 +813,7 @@ mirror_name = "Zealous Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4499652552425472, 4470962170888192], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "seething_defense" }]
+comes_from = ["seething_defense"]
 refresh_abilities = [
   1009763991158784,
   1263330270380032,
@@ -831,7 +831,7 @@ name = "Gravity Vortex"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3588028563980288, 3588720053714944], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "gravity_vortex" }]
+comes_from = ["gravity_vortex"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]

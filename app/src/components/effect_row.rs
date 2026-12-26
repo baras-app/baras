@@ -92,6 +92,7 @@ pub(crate) fn EffectRow(
     let color = effect.color.unwrap_or([128, 128, 128, 255]);
     let (source, target) = trigger_filters(&effect.trigger);
     let is_locked = tab == EffectList::Kit && kit.is_locked(&effect);
+    let is_blocked = is_locked && kit.is_blocked(&effect);
     let because = kit.because(&effect);
     let length = kit.length_secs(&effect).filter(|s| *s > 0.0).map(secs_text);
     let overlays = shown_on(&effect);
@@ -116,9 +117,9 @@ pub(crate) fn EffectRow(
                     ToggleSwitch {
                         label: String::new(),
                         class: "kit-switch",
-                        title: if is_locked { because.clone() } else if effect.enabled { "Turn off".to_string() } else { "Turn on".to_string() },
+                        title: if is_blocked { because.clone() } else if effect.enabled { "Turn off".to_string() } else { "Turn on".to_string() },
                         checked: effect.enabled,
-                        disabled: is_locked,
+                        disabled: is_blocked,
                         stop_propagation: true,
                         on_change: move |on| on_switch.call(on),
                     }

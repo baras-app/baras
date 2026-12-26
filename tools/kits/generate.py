@@ -207,11 +207,11 @@ class Drafts:
                 secs += amount
             elif theirs:
                 modifiers.append((amount, {"type": "discipline", "disciplines": both(theirs)}))
-        conditions = [{"type": "talent", "id": self.needs[fqn]}] if fqn in self.needs else []
+        comes_from = [self.needs[fqn]] if fqn in self.needs else []
         return table("[[effect]]", {
             "id": slug(name) + suffix, "name": name + (" Cooldown" if suffix else ""),
             "mirror_name": self.mirror_name(fqn, name, suffix), "display_text": "{ability}" if suffix else "{effect}",
-            "enabled": False, "duration_secs": secs, **fields, "disciplines": both(owners), "conditions": conditions,
+            "enabled": False, "duration_secs": secs, **fields, "disciplines": both(owners), "comes_from": comes_from,
             "modifiers": [{"adjust_duration_secs": a, "conditions": [c]} for a, c in modifiers],
         }, notes)
 

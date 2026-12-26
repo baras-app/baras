@@ -43,7 +43,7 @@ name = "Reckless Shadow"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4258614692806916], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "chant_of_regeneration" }]
+comes_from = ["chant_of_regeneration"]
 duration_secs = 5.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -75,7 +75,7 @@ id = "gathering_storm"
 name = "Gathering Storm"
 enabled = false
 trigger = { type = "effect_applied", effects = [4511721410527492], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "gathering_storm" }]
+comes_from = ["gathering_storm"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -141,7 +141,7 @@ mirror_name = "Force Lift Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [808334319943680, 3488187754217472, 3488187754217846], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "whirlwind" }]
+comes_from = ["whirlwind"]
 duration_secs = 62.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

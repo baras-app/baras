@@ -28,6 +28,8 @@ pub struct EffectListItem {
     pub trigger: Trigger,
     #[serde(default)]
     pub conditions: Vec<Condition>,
+    #[serde(default)]
+    pub comes_from: Vec<String>,
     pub ignore_effect_removed: bool,
     pub refresh_abilities: Vec<RefreshAbility>,
     pub is_aoe_refresh: bool,
@@ -108,6 +110,7 @@ impl EffectListItem {
             enabled: def.enabled,
             trigger: def.trigger.clone(),
             conditions: def.conditions.clone(),
+            comes_from: def.comes_from.clone(),
             ignore_effect_removed: def.ignore_effect_removed,
             refresh_abilities: def.refresh_abilities.clone(),
             is_aoe_refresh: def.is_aoe_refresh,
@@ -159,6 +162,7 @@ impl EffectListItem {
             enabled: self.enabled,
             trigger: self.trigger.clone(),
             conditions: self.conditions.clone(),
+            comes_from: self.comes_from.clone(),
             ignore_effect_removed: self.ignore_effect_removed,
             refresh_abilities: self.refresh_abilities.clone(),
             is_aoe_refresh: self.is_aoe_refresh,

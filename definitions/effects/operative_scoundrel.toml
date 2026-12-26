@@ -77,7 +77,7 @@ mirror_name = "Upper Critical"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4474866296160512, 4525005744374020], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "tactical_critical" }]
+comes_from = ["tactical_critical"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 8.0
@@ -96,7 +96,7 @@ name = "Defensive Stance"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4474844821324039, 4525027219210502], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "defensive_stance" }]
+comes_from = ["defensive_stance"]
 is_refreshed_on_modify = true
 show_single_stack = true
 refresh_abilities = [2176972893454336, 985076519141376]
@@ -113,7 +113,7 @@ name = "Volatile Strike"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4310012566437888], source = "local_player", target = "local_player" }
-conditions = [{ type = "gear", id = "volatile_strike" }]
+comes_from = ["volatile_strike"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
@@ -177,7 +177,7 @@ mirror_name = "Crippling Shot Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4474853411258368, 4525048694046720], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "crippling_throw" }]
+comes_from = ["crippling_throw"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -254,7 +254,7 @@ mirror_name = "Shrap Defense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4474939310604550, 4525121708491014], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "corrosive_defense" }]
+comes_from = ["corrosive_defense"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -426,7 +426,7 @@ name = "Field Medic's Critical Bonus"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "local_player" }
-conditions = [{ type = "gear", id = "field_medic" }]
+comes_from = ["field_medic"]
 duration_secs = 30.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -440,7 +440,7 @@ name = "Field Medic Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "field_medic" }]
+comes_from = ["field_medic"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 30.0
@@ -537,7 +537,7 @@ mirror_name = "Hot Streak"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4309969616764928, 4309969616765206, 4327347054444544], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "tactical_overdrive" }]
+comes_from = ["tactical_overdrive"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -551,7 +551,7 @@ mirror_name = "Hot Streak Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "tactical_overdrive" }]
+comes_from = ["tactical_overdrive"]
 duration_secs = 180.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -592,7 +592,7 @@ name = "Critical Tactics"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505871665070340], source = "local_player", target = "local_player" }
-conditions = [{ type = "gear", id = "tactician" }]
+comes_from = ["tactician"]
 refresh_abilities = [
   814884145070080,
   814884145070418,
@@ -635,7 +635,7 @@ name = "Tactician's Focus Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505906024808708], source = "local_player", target = "local_player" }
-conditions = [{ type = "gear", id = "tacticians_focus" }]
+comes_from = ["tacticians_focus"]
 duration_secs = 30.0
 ignore_refreshes = true
 is_affected_by_alacrity = true
@@ -665,7 +665,7 @@ mirror_name = "Back At Ya"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [814811130626362, 1010159128150312], source = "local_player", target = "local_player" }
-conditions = [{ type = "talent", id = "blow_for_blow" }]
+comes_from = ["blow_for_blow"]
 duration_secs = 3.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -752,7 +752,7 @@ mirror_name = "Trick Move Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3704525256916992, 3675615832047616], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "holotraverse" }]
+comes_from = ["holotraverse"]
 duration_secs = 35.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -770,7 +770,7 @@ mirror_name = "Dirty Kick Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814802540691456, 807178973741056], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "debilitate" }]
+comes_from = ["debilitate"]
 duration_secs = 30.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -785,7 +785,7 @@ mirror_name = "Smuggle Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2144558775271424, 2145168660627456], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "infiltrate" }]
+comes_from = ["infiltrate"]
 duration_secs = 120.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0

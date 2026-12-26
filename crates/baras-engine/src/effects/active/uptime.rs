@@ -38,6 +38,7 @@ impl EffectTracker {
                     && def.content.includes(self.players.is_pvp)
                     && (def.disciplines.is_empty() || def.disciplines.contains(discipline))
                     && build.may_meet_all(&def.conditions)
+                    && build.has_one_of(&def.comes_from)
                     && (!def.track_uptime_after_first || self.uptime_last_icons.contains_key(&def.id))
             })
             .collect();

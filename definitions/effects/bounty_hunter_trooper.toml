@@ -74,7 +74,7 @@ mirror_name = "Cryo Grenade Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814214130171904, 958439131971584], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "electro_dart" }]
+comes_from = ["electro_dart"]
 duration_secs = 60.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

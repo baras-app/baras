@@ -154,13 +154,13 @@
 }
 
 /* Talent not picked: the row keeps its place and its switch */
-.kit-locked .kit-switch,
+.kit-locked .kit-switch:has(input:disabled),
 .kit-locked .col-name > :first-child {
   filter: grayscale(1);
   opacity: 0.45;
 }
 
-.kit-locked .toggle-slider {
+.kit-locked input:disabled + .toggle-slider {
   cursor: not-allowed;
 }
 

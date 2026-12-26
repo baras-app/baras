@@ -532,7 +532,7 @@ id = "cauterized_coronary"
 name = "Cauterized Coronary"
 enabled = false
 trigger = { type = "effect_applied", effects = [4302797021380876, 4302797021380884], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "cauterized_coronary" }]
+comes_from = ["cauterized_coronary"]
 refresh_abilities = [
   { ability = 3451633287561216, on_first_damage = true },
   { ability = 3462722893119488, on_first_damage = true },
@@ -550,7 +550,7 @@ id = "bloody_focus"
 name = "Bloody Focus"
 enabled = false
 trigger = { type = "effect_applied", effects = [4268119455432704], source = "local_player", target = "any" }
-conditions = [{ type = "any_of", conditions = [{ type = "gear", id = "burning_focus" }, { type = "gear", id = "andeddus_malevolence" }] }]
+comes_from = ["burning_focus", "andeddus_malevolence"]
 refresh_abilities = [
   { ability = 1261122657189888, on_first_damage = true },
   { ability = 3915700208926720, on_first_damage = true },

@@ -45,6 +45,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         enabled: true,
         trigger,
         conditions: vec![],
+        comes_from: vec![],
         ignore_effect_removed: false,
         refresh_abilities: vec![],
         is_aoe_refresh: false,
@@ -2177,6 +2178,26 @@ fn a_modifier_without_a_trigger_sets_the_length_of_the_bar() {
     assert_eq!(started(&def, &[]), (150, 150.0));
     def.is_duration_from_player = true;
     assert_eq!(started(&def, &["escape"]), (150, 150.0));
+}
+
+#[test]
+fn a_talent_that_is_not_picked_does_not_hide_what_the_log_shows() {
+    let discipline = baras_types::Discipline::Arsenal;
+    let shows = |def: EffectDefinition| {
+        let mut tracker = make_tracker(vec![def]);
+        tracker.set_player_context(1, 0);
+        tracker.players.local_discipline = Some(discipline);
+        tracker.set_talents([(discipline, Default::default())].into());
+        tracker.handle_batch(&[ability_activated_signal(99999, now())], &idle());
+        tracker.effects().next().is_some()
+    };
+    let mut def = cast_bar("safeguards", 120.0, "modifiers = []");
+    def.comes_from = vec!["responsive_safeguards".into()];
+    assert!(shows(def.clone()));
+    def.conditions = vec![baras_types::Condition::Talent {
+        id: "responsive_safeguards".into(),
+    }];
+    assert!(!shows(def));
 }
 
 #[test]

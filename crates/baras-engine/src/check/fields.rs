@@ -668,6 +668,7 @@ static EFFECTS: Shape = Shape::Items(
         f("enabled", &LEAF),
         f("trigger", &TRIGGER),
         f("conditions", &CONDITIONS),
+        f("comes_from", &LEAF),
         f("ignore_effect_removed", &LEAF).formerly("fixed_duration"),
         f("refresh_abilities", &REFRESH_ABILITIES),
         f("is_aoe_refresh", &LEAF),

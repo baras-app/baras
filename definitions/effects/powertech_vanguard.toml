@@ -14,7 +14,7 @@ mirror_name = "Superheated Cells"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3388896700268832, 3393354876322072, 4490504272085252, 4543495578583296], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "lingering_heat" }]
+comes_from = ["lingering_heat"]
 track_outside_combat = false
 refresh_abilities = [
   { ability = 3388896700268544, on_first_damage = true },
@@ -34,7 +34,7 @@ mirror_name = "High Yield Explosives"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3388896700268840, 3388896700268846, 3388896700268850, 3388896700268854, 3393354876322080, 3393354876322086, 3393354876322092, 3393354876322098], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "power_burst" }]
+comes_from = ["power_burst"]
 duration_secs = 18.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -79,7 +79,7 @@ name = "Energized Vambrace"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4325981254844416, 4325981254844682], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "energized_vambrace" }]
+comes_from = ["energized_vambrace"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -116,7 +116,7 @@ mirror_name = "Suppressive Heat"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4499532293341445, 4546910077583621], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "heatstroke" }]
+comes_from = ["heatstroke"]
 refresh_scope = "source"
 refresh_abilities = [
   { ability = 3384704812187648, trigger = "damage", ignore_immune_resist = true },
@@ -195,7 +195,7 @@ mirror_name = "Heavy Plasma Round Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4498535860928512, 4546918667517952], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "primed_ignition" }]
+comes_from = ["primed_ignition"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 30.0
@@ -213,7 +213,7 @@ mirror_name = "Armor Piercing Round Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4502504410710016, 4546935847387136], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "mandalorian_warhead" }]
+comes_from = ["mandalorian_warhead"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -227,7 +227,7 @@ name = "Primed Rail Shot"
 mirror_name = "Heated Bolt"
 enabled = false
 trigger = { type = "effect_applied", effects = [4502517295612162, 4546940142354702], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "primed_rail_shot" }]
+comes_from = ["primed_rail_shot"]
 track_outside_combat = false
 duration_secs = 12.0
 is_affected_by_alacrity = true
@@ -242,7 +242,7 @@ name = "Flame Dissipation Stacks"
 display_text = "Flame Dissipation"
 enabled = false
 trigger = { type = "effect_applied", effects = [4325989844779268, 4325989844779286], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "flame_dissipation" }]
+comes_from = ["flame_dissipation"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 30.0
@@ -257,7 +257,7 @@ id = "flame_dissipation_buff"
 name = "Flame Dissipation"
 enabled = false
 trigger = { type = "effect_applied", effects = [4325989844779272, 4325989844779294], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "flame_dissipation" }]
+comes_from = ["flame_dissipation"]
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [232, 96, 60, 255]
@@ -378,7 +378,7 @@ mirror_name = "Frontline Soldier"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4503110001099008, 4554224406888710], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "contracted_defense" }]
+comes_from = ["contracted_defense"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -475,7 +475,7 @@ mirror_name = "Hold the Line"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4516080802332672, 4559408432414720], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "hydraulic_overrides" }]
+comes_from = ["hydraulic_overrides"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -550,7 +550,7 @@ mirror_name = "Hold the Line Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4516080802332672, 4559408432414720], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "hydraulic_overrides" }]
+comes_from = ["hydraulic_overrides"]
 duration_secs = 40.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -565,7 +565,7 @@ mirror_name = "Storm Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814257079844864, 3647535335866368], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "jet_charge" }]
+comes_from = ["jet_charge"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -601,7 +601,7 @@ name = "Shock Trooper"
 display_text = "Shock Trooper"
 enabled = false
 trigger = { type = "effect_applied", effects = [4518838171336966], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "shock_trooper" }]
+comes_from = ["shock_trooper"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -615,7 +615,7 @@ name = "Shock Trooper Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4518838171336966], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "shock_trooper" }]
+comes_from = ["shock_trooper"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 30.0
@@ -632,7 +632,7 @@ name = "Autocannon"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4574075745730844, 4574075745730850], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "mandalorian_armaments" }]
+comes_from = ["mandalorian_armaments"]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]

@@ -36,7 +36,7 @@ id = "mini_shield"
 name = "Mini Shield"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505867370102784], source = "local_player", target = "any_player" }
-conditions = [{ type = "gear", id = "mini_shield" }]
+comes_from = ["mini_shield"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -162,7 +162,7 @@ mirror_name = "Flash Grenade Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814819720560640, 807200448577536], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "flash_bang" }]
+comes_from = ["flash_bang"]
 duration_secs = 60.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

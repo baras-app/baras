@@ -121,7 +121,7 @@ mirror_name = "Relentless Shots"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4476335174975744, 4527067328676102], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "relentless_ambush" }]
+comes_from = ["relentless_ambush"]
 refresh_scope = "source"
 refresh_abilities = [
   { ability = 3394042071089152, trigger = "damage" },
@@ -162,7 +162,7 @@ mirror_name = "Gunslinger's Ambush"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4308255924814084, 4308255924814088], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "differential_targeting_system" }]
+comes_from = ["differential_targeting_system"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
@@ -176,7 +176,7 @@ name = "Scattershot"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394699201085780, 3404435891945784], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "refraction_point" }]
+comes_from = ["refraction_point"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -395,7 +395,7 @@ mirror_name = "Illegal Mods"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [988198960365568, 988198960365835, 760484089298944], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "target_acquired" }]
+comes_from = ["target_acquired"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -409,7 +409,7 @@ mirror_name = "Illegal Mods Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [988198960365568, 988198960365835, 760484089298944], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "target_acquired" }]
+comes_from = ["target_acquired"]
 duration_secs = 100.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -478,7 +478,7 @@ name = "Active Reload"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505974744285448], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "active_reload" }]
+comes_from = ["active_reload"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -494,7 +494,7 @@ name = "Snap Shot"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394016301285376, 3404302747959296], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "snap_shot" }]
+comes_from = ["snap_shot"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -508,7 +508,7 @@ name = "Snap Shot Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394016301285376, 3404302747959296], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "snap_shot" }]
+comes_from = ["snap_shot"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 6.0
@@ -526,7 +526,7 @@ mirror_name = "Hot Pursuit"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [807028649886072, 807024354920514, 807028649887091, 807024354919140], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "calculated_pursuit" }]
+comes_from = ["calculated_pursuit"]
 show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
@@ -578,7 +578,7 @@ mirror_name = "Scrambling Field"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2305791847563264, 2305916401614848], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "ballistic_shield" }]
+comes_from = ["ballistic_shield"]
 duration_secs = 20.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -595,7 +595,7 @@ mirror_name = "Scrambling Field Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2305791847563264, 2305916401614848], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "ballistic_shield" }]
+comes_from = ["ballistic_shield"]
 duration_secs = 180.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -609,7 +609,7 @@ name = "Ballistic Dampers"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394012006318080, 3404298452992000], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "ballistic_dampers" }]
+comes_from = ["ballistic_dampers"]
 show_single_stack = true
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -623,7 +623,7 @@ name = "Ballistic Dampers Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3394012006318080, 3404298452992000], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "ballistic_dampers" }]
+comes_from = ["ballistic_dampers"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 6.0
@@ -641,7 +641,7 @@ mirror_name = "Dodge Stance"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4476330880008192, 4476773261639680, 4476811916345344, 4527063033708544, 4527312141811712, 4527131753185280], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "evasive_maneuvers" }]
+comes_from = ["evasive_maneuvers"]
 duration_secs = 3.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -656,7 +656,7 @@ mirror_name = "Perfect Scheme"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3650206805524738, 3663340815515908], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "over_prepared" }]
+comes_from = ["over_prepared"]
 duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -689,7 +689,7 @@ mirror_name = "Heads Up"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [2043584094142742, 3200519434666257, 2044808159822104, 3204719912681764], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "seek_cover" }]
+comes_from = ["seek_cover"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
@@ -725,7 +725,7 @@ mirror_name = "Hideout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4311283876757504, 4327372824248320], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "hololocate" }]
+comes_from = ["hololocate"]
 duration_secs = 600.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
@@ -739,7 +739,7 @@ mirror_name = "Hideout Cooldown"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_removed", effects = [4311283876757504, 4327372824248320], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "hololocate" }]
+comes_from = ["hololocate"]
 duration_secs = 120.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -754,7 +754,7 @@ name = "Holodefense"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4311283876757836, 4327372824248652], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "velocity_holo_dampener" }]
+comes_from = ["velocity_holo_dampener"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -812,7 +812,7 @@ mirror_name = "Below the Belt Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3908961405239296, 3912766746263552], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "maim" }]
+comes_from = ["maim"]
 duration_secs = 45.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0

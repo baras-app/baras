@@ -31,7 +31,7 @@ mirror_name = "Blade Blitz Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3602532668538880, 3618351033090048], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "mad_dash" }]
+comes_from = ["mad_dash"]
 duration_secs = 35.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -129,7 +129,7 @@ mirror_name = "Force Clarity"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4267054303543552, 4328931897377050], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "furious_power" }]
+comes_from = ["furious_power"]
 show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
@@ -144,7 +144,7 @@ name = "Fearless Victor"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505802945593604], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "fearless_victor" }]
+comes_from = ["fearless_victor"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -161,7 +161,7 @@ name = "Nimble Master"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [807793154064688, 812169725739284], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "nimble_master" }]
+comes_from = ["nimble_master"]
 duration_secs = 12.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -175,7 +175,7 @@ name = "Vicious Thirst"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4505807240560928], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "vicious_thirst" }]
+comes_from = ["vicious_thirst"]
 is_refreshed_on_modify = true
 show_single_stack = true
 duration_secs = 10.0
@@ -329,7 +329,7 @@ name = "Obliterator"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4267054303543608, 4328931897377060], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "perseverance" }]
+comes_from = ["perseverance"]
 duration_secs = 2.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]

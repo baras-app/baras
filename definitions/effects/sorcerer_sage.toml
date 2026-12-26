@@ -85,7 +85,7 @@ name = "Volt Flux"
 mirror_name = "Telekinetic Deluge"
 enabled = false
 trigger = { type = "effect_applied", effects = [4254259595968768, 4254259595968774], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "elemental_convection" }]
+comes_from = ["elemental_convection"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [205, 175, 95, 255]
@@ -199,7 +199,7 @@ mirror_name = "Mind Blitz"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [1195199204163890, 1197192068989219], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "the_rushdown" }]
+comes_from = ["the_rushdown"]
 show_single_stack = true
 duration_secs = 15.0
 is_affected_by_alacrity = false
@@ -215,7 +215,7 @@ mirror_name = "Shifted Balance Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4484066116108288, 4526466033254400], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "death_brand" }]
+comes_from = ["death_brand"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
@@ -266,7 +266,7 @@ mirror_name = "Mystic's Serenity"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "mystics_ruthless_blade" }]
+comes_from = ["mystics_ruthless_blade"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -294,7 +294,7 @@ name = "Fueled Corruption"
 mirror_name = "Sustained Aura"
 enabled = false
 trigger = { type = "effect_applied", effects = [3411032961712391, 812951409787143], source = "local_player", target = "any_player" }
-conditions = [{ type = "talent", id = "fueled_corruption" }]
+comes_from = ["fueled_corruption"]
 duration_secs = 12.0
 is_affected_by_alacrity = true
 color = [126, 14, 196, 255]
@@ -369,7 +369,7 @@ name = "Haste"
 mirror_name = "Hastening Call"
 enabled = false
 trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "haste" }]
+comes_from = ["haste"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -384,7 +384,7 @@ mirror_name = "Hastening Call Lockout"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "haste" }]
+comes_from = ["haste"]
 ignore_refreshes = true
 refresh_scope = "source"
 duration_secs = 10.0
@@ -485,7 +485,7 @@ mirror_name = "Force Empowerment"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [3415495432732672, 3429041759584256], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "unlimited_power" }]
+comes_from = ["unlimited_power"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
@@ -499,7 +499,7 @@ mirror_name = "Force Empowerment Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3415495432732672, 3429041759584256], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "unlimited_power" }]
+comes_from = ["unlimited_power"]
 duration_secs = 300.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -570,7 +570,7 @@ mirror_name = "Valorous Spirit"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4075558891683840, 4075588956454912], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "unnatural_vigor" }]
+comes_from = ["unnatural_vigor"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -600,7 +600,7 @@ id = "cloud_mind_buff"
 name = "Cloud Mind"
 enabled = false
 trigger = { type = "effect_applied", effects = [3413360833986560, 3414103863328768], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "cloud_mind" }]
+comes_from = ["cloud_mind"]
 duration_secs = 6.0
 is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
@@ -614,7 +614,7 @@ name = "Cloud Mind Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [808209765892096, 3429037464616960], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "cloud_mind" }]
+comes_from = ["cloud_mind"]
 duration_secs = 45.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -627,7 +627,7 @@ id = "phase_walk"
 name = "Phase Walk"
 enabled = false
 trigger = { type = "effect_applied", effects = [3200459305123840, 3200416355450880], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "phase_walk" }]
+comes_from = ["phase_walk"]
 duration_secs = 600.0
 is_affected_by_alacrity = false
 color = [130, 150, 190, 255]
@@ -640,7 +640,7 @@ name = "Phase Walk Cooldown"
 display_text = "Phase Walk"
 enabled = false
 trigger = { type = "effect_removed", effects = [3200459305123840, 3200416355450880], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "phase_walk" }]
+comes_from = ["phase_walk"]
 duration_secs = 60.0
 is_affected_by_alacrity = false
 cooldown_ready_secs = 10.0
@@ -656,7 +656,7 @@ mirror_name = "Telekinetic Blitz Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [4251807169642496, 4274488891932672], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "volt_rush" }]
+comes_from = ["volt_rush"]
 max_charges = 3
 duration_secs = 10.0
 is_affected_by_alacrity = true
@@ -688,7 +688,7 @@ name = "Liberate"
 display_text = "{effect}"
 enabled = false
 trigger = { type = "effect_applied", effects = [4254233826164994, 4254233826165000], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "a_healing_hand" }]
+comes_from = ["a_healing_hand"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
@@ -720,7 +720,7 @@ id = "empowered_restorer"
 name = "Empowered Restorer"
 enabled = false
 trigger = { type = "effect_applied", effects = [4511717115559936], source = "local_player", target = "any_player" }
-conditions = [{ type = "gear", id = "empowered_restorer" }]
+comes_from = ["empowered_restorer"]
 duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
