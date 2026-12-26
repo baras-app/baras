@@ -486,8 +486,15 @@ impl OverlayManager {
         let in_combat = shared.in_combat.load(Ordering::SeqCst)
             && shared.is_live_tailing.load(Ordering::SeqCst)
             && shared.game_running.load(Ordering::SeqCst);
+        let out_of_combat = shared.auto_hide.time_out_of_combat(in_combat);
+        // Unsaved settings and raid frames being rearranged are only seen on open overlays
+        let is_editing =
+            shared.rearrange_mode.load(Ordering::SeqCst) || state.lock().is_ok_and(|s| s.preview.is_some());
         let hide = !in_combat
             && ((behavior.hide_during_conversations && shared.auto_hide.is_in_conversation())
+                || (behavior.hide_out_of_combat
+                    && !is_editing
+                    && out_of_combat >= Duration::from_secs(behavior.hide_out_of_combat_secs.into()))
                 || (behavior.hide_when_not_live && shared.is_session_not_live().await));
         if shared.auto_hide.set_hidden(hide) == hide {
             return;

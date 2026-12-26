@@ -7,6 +7,7 @@ use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
 use super::frame_style::FrameStyleSection;
+use super::widgets::NumberRow;
 
 #[component]
 pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType>) -> Element {
@@ -107,6 +108,34 @@ pub fn BehaviorTab() -> Element {
                 "Hide in Conversations"
             }
             p { class: "hint", "Hide every overlay during in-game conversations." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: behavior().hide_out_of_combat,
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.hide_out_of_combat = enabled;
+                        });
+                    },
+                }
+                "Hide Out of Combat"
+            }
+            p { class: "hint", "Hide every overlay once combat has been over for a while, and show them again when it starts." }
+            if behavior().hide_out_of_combat {
+                NumberRow {
+                    label: "Hide After",
+                    value: behavior().hide_out_of_combat_secs as f64,
+                    min: 0.0,
+                    max: 600.0,
+                    unit: "sec",
+                    on_change: move |v: f64| {
+                        Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.hide_out_of_combat_secs = v as u16;
+                        });
+                    },
+                }
+            }
         }
 
         div { class: "settings-section",

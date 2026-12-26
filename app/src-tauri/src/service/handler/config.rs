@@ -1,5 +1,5 @@
 use baras_core::config::AppConfigExt;
-use baras_types::AppConfig;
+use baras_types::{AppConfig, OverlayBehavior};
 use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;
@@ -68,9 +68,15 @@ impl ServiceHandle {
         }
 
         let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);
-        if (old_hide.hide_when_not_live, old_hide.hide_during_conversations)
-            != (new_hide.hide_when_not_live, new_hide.hide_during_conversations)
-        {
+        let hides = |b: &OverlayBehavior| {
+            (
+                b.hide_when_not_live,
+                b.hide_during_conversations,
+                b.hide_out_of_combat,
+                b.hide_out_of_combat_secs,
+            )
+        };
+        if hides(old_hide) != hides(new_hide) {
             let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
             crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
         }

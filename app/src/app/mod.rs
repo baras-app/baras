@@ -611,7 +611,7 @@ pub fn App() -> Element {
                                 if overlays_auto_hidden {
                                     span {
                                         class: "auto-hide-indicator",
-                                        title: "Overlays auto-hidden (not live)",
+                                        title: "Overlays auto-hidden",
                                         i { class: "fa-solid fa-eye-slash" }
                                         " Auto"
                                     }

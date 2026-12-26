@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
 use baras_analysis::query::QueryContext;
@@ -29,6 +30,8 @@ pub struct AutoHideState {
     /// Game just launched: keeps the session not-live until a fresh log session with a new character
     /// registration is confirmed, so overlays don't flash on over the old log. Cleared by the parse worker.
     game_starting: AtomicBool,
+    /// `None` in combat
+    out_of_combat_since: Mutex<Option<Instant>>,
     /// Written only by the reconcile
     hidden: AtomicBool,
 }
@@ -41,6 +44,16 @@ impl AutoHideState {
     /// Returns the previous value
     pub fn set_hidden(&self, hidden: bool) -> bool {
         self.hidden.swap(hidden, Ordering::SeqCst)
+    }
+
+    /// Counts from the first call when there was no combat yet
+    pub fn time_out_of_combat(&self, in_combat: bool) -> Duration {
+        let mut since = self.out_of_combat_since.locked();
+        if in_combat {
+            *since = None;
+            return Duration::ZERO;
+        }
+        since.get_or_insert_with(Instant::now).elapsed()
     }
 
     pub fn is_in_conversation(&self) -> bool {
