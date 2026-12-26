@@ -39,3 +39,18 @@ The check reads tooltips by their usual wording. It does not see a new wording, 
 one, a wrong number on a talent's modifier, or a higher stack limit (the log has the stacks).
 
 A new pair goes into `PAIRS` in `gamedata.py`.
+
+## Numbers
+
+```
+python3 tools/kits/numbers.py
+```
+
+Lists every shipped effect whose length or alacrity flag is not what `assets/game-data` has for the abilities and effects
+in its trigger: the cooldown of a cooldown bar (with or without the cast time), whether alacrity shortens it, and how long
+a buff or debuff lasts. It needs no extractor. Modifiers are not read, so an effect whose length a discipline passive
+changes is listed until it is accepted.
+
+`--accept` writes what differs now to `accepted_numbers.csv`, with a `why` column to fill in by hand. An accepted line
+holds for those two numbers only: after a patch, a number that moved on either side is listed again, and so is an accepted
+line that no longer applies. Exit code 1 when there is anything to look at.
