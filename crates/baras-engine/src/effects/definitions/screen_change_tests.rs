@@ -29,15 +29,9 @@ const COLORS: &[&str] = &[
 ];
 const OTHERS: &[&str] = &[
     "burning_slash: gone",
-    "cloak_of_pain_others: new and on",
-    "endure_pain_others: new and on",
-    "energy_shield_others: new and on",
     "invincible_cd: length 180 -> 150",
     "marked: gone",
-    "responsive_safeguards_others: new and on",
     "saber_ward_cd: length 90 -> 180",
-    "thermal_yield_others: new and on",
-    "undying_rage_others: new and on",
     "warding_call_cd: length 180 -> 150",
 ];
 
