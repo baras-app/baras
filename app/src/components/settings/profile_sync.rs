@@ -12,6 +12,7 @@ pub struct OverlayStatusSignals {
     pub move_mode: Signal<bool>,
     pub rearrange_mode: Signal<bool>,
     pub auto_hidden: Signal<bool>,
+    pub raid_auto_hidden: Signal<bool>,
     pub offscreen: Signal<Vec<String>>,
 }
 
@@ -22,6 +23,10 @@ impl OverlayStatusSignals {
         let _ = self.move_mode.try_write().map(|mut w| *w = status.move_mode);
         let _ = self.rearrange_mode.try_write().map(|mut w| *w = status.rearrange_mode);
         let _ = self.auto_hidden.try_write().map(|mut w| *w = status.auto_hidden);
+        let _ = self
+            .raid_auto_hidden
+            .try_write()
+            .map(|mut w| *w = status.raid_auto_hidden);
         let _ = self.offscreen.try_write().map(|mut w| *w = status.offscreen);
         let _ = self.enabled.try_write().map(|mut w| *w = status.enabled);
     }

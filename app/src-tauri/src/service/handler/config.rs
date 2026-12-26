@@ -74,6 +74,7 @@ impl ServiceHandle {
                 b.hide_during_conversations,
                 b.hide_out_of_combat,
                 b.hide_out_of_combat_secs,
+                b.keep_out_of_combat.clone(),
             )
         };
         if hides(old_hide) != hides(new_hide) {

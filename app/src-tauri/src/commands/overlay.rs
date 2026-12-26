@@ -105,6 +105,7 @@ pub async fn get_overlay_status(
         move_mode,
         rearrange_mode: service.shared.rearrange_mode.load(Ordering::SeqCst),
         auto_hidden: service.shared.auto_hide.is_auto_hidden(),
+        raid_auto_hidden: service.shared.auto_hide.is_hidden(OverlayType::Raid),
         offscreen,
     })
 }

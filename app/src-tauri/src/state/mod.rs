@@ -23,7 +23,7 @@ use crate::service::LiveSession;
 // ─── Auto-Hide State ─────────────────────────────────────────────────────────
 
 /// Only `OverlayManager::reconcile_auto_hide` decides and applies the hide; every
-/// overlay spawn path checks `is_auto_hidden()` before creating windows.
+/// overlay spawn path checks `is_hidden()` before creating windows.
 #[derive(Default)]
 pub struct AutoHideState {
     in_conversation: AtomicBool,
@@ -32,18 +32,24 @@ pub struct AutoHideState {
     game_starting: AtomicBool,
     /// `None` in combat
     out_of_combat_since: Mutex<Option<Instant>>,
-    /// Written only by the reconcile
-    hidden: AtomicBool,
+    /// One bit per `OverlayType` (see `overlay_bit`). Written only by the reconcile
+    hidden: AtomicU64,
 }
 
 impl AutoHideState {
+    /// Any overlay
     pub fn is_auto_hidden(&self) -> bool {
-        self.hidden.load(Ordering::SeqCst)
+        self.hidden.load(Ordering::SeqCst) != 0
     }
 
-    /// Returns the previous value
-    pub fn set_hidden(&self, hidden: bool) -> bool {
-        self.hidden.swap(hidden, Ordering::SeqCst)
+    pub fn is_hidden(&self, kind: OverlayType) -> bool {
+        self.hidden.load(Ordering::SeqCst) & overlay_bit(kind) != 0
+    }
+
+    /// Whether that changed anything
+    pub fn set_hidden(&self, kinds: impl IntoIterator<Item = OverlayType>) -> bool {
+        let mask = overlay_mask(kinds);
+        self.hidden.swap(mask, Ordering::SeqCst) != mask
     }
 
     /// Counts from the first call when there was no combat yet
@@ -187,8 +193,7 @@ impl SharedState {
     }
 
     pub fn set_active_overlays(&self, kinds: impl IntoIterator<Item = OverlayType>) {
-        let mask = kinds.into_iter().fold(0, |mask, kind| mask | overlay_bit(kind));
-        self.active_overlays.store(mask, Ordering::SeqCst);
+        self.active_overlays.store(overlay_mask(kinds), Ordering::SeqCst);
     }
 
     pub async fn is_session_not_live(&self) -> bool {
@@ -273,6 +278,10 @@ impl SharedState {
         let session = session_lock.as_ref()?.read().await;
         Some(f(&session))
     }
+}
+
+fn overlay_mask(kinds: impl IntoIterator<Item = OverlayType>) -> u64 {
+    kinds.into_iter().fold(0, |mask, kind| mask | overlay_bit(kind))
 }
 
 fn overlay_bit(kind: OverlayType) -> u64 {
