@@ -142,7 +142,7 @@ display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [808334319943680, 3488187754217472, 3488187754217846], source = "local_player", target = "any" }
 conditions = [{ type = "talent", id = "whirlwind" }]
-duration_secs = 60.0
+duration_secs = 62.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]

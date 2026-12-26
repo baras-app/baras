@@ -254,6 +254,7 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Madness"]
 modifiers = [
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_active", effects = [4254268185903372, 4254268185903386] }] },
   { cancel = true, trigger = { type = "cast_canceled", abilities = [3400587601248256, 3347338596712448] } },
   { cancel = true, trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386] }, conditions = [{ type = "gear", id = "mystics_ruthless_blade" }] },
 ]
