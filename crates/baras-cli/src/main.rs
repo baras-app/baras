@@ -68,6 +68,9 @@ enum Command {
     Logs {
         /// Where the game writes its logs, or a copy of it: only names as the game gives them are listed
         folder: std::path::PathBuf,
+        /// Replace the names and ids of who logged with Player 1, Player 2, …
+        #[arg(long)]
+        hide_names: bool,
     },
     /// Look for mistakes in definition files
     Check(check::CheckArgs),
@@ -180,7 +183,7 @@ fn run(command: Command) -> Result<(), CliError> {
         Command::Timers(args) => timers::run(&args),
         Command::Effects(args) => effects::run(&args),
         Command::Cut(args) => cut::run(&args),
-        Command::Logs { folder } => logs::run(&folder),
+        Command::Logs { folder, hide_names } => logs::run(&folder, hide_names),
         Command::Check(args) => check::run(&args),
         Command::Schema { kind } => {
             let schema = match kind {

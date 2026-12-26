@@ -4,7 +4,7 @@ use chrono::{SecondsFormat, Utc};
 
 use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, Moment, SignalConverter};
 use baras_engine::timers::TimerBar;
-use baras_engine::{Cue, Engine, Name, Signal, Step};
+use baras_engine::{Cue, CueSource, Engine, Name, Signal, Step};
 
 use super::Part;
 use super::messages::{EffectEnd, NewCues, live_timer, shown_effects, shown_timers};
@@ -115,9 +115,12 @@ impl Feed {
         out.extend(signal.map(|signal| LiveMessage::Signal { signal }));
     }
 
-    pub fn cues(&mut self, cues: Vec<Cue>, out: &mut Vec<LiveMessage>) {
+    pub fn cues(&mut self, mut cues: Vec<Cue>, out: &mut Vec<LiveMessage>) {
         if !self.sends(Part::Cues) {
             return;
+        }
+        if !self.sends(Part::Encounters) {
+            cues.retain(|cue| !matches!(cue.source, CueSource::Timer));
         }
         out.extend(self.cues.of(cues).into_iter().map(|cue| LiveMessage::Cue { cue }));
     }

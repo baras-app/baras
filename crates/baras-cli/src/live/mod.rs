@@ -67,9 +67,9 @@ pub struct LiveArgs {
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Part {
-    /// The fight going on and its players, and the result of each that ended. Bosses are only known with encounters
+    /// The fight going on and its players, and the result of each that ended
     Fights,
-    /// Bosses, phases and boss timers
+    /// Boss timers, and their sounds with cues
     Encounters,
     /// Buffs, debuffs and cooldowns
     Effects,
@@ -107,9 +107,6 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
     );
     if args.with.contains(&Part::Cues) && !encounters && !effects {
         return Err(CliError::CuesAlone);
-    }
-    if args.with.contains(&Part::Fights) && !encounters {
-        stderr::note("boss fights will be listed as trash: add encounters to --with to tell them apart");
     }
     let mut log = FollowedLog {
         replayed: args.replay.clone(),
@@ -152,16 +149,15 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
             live = live.resume_from(checkpoint, parsed.encounters);
         }
     }
-    if encounters || effects {
+    // A fight is named, split and ended by its boss, whether or not the timers are asked for
+    if encounters || effects || args.with.contains(&Part::Fights) {
         let definitions = Definitions::load(&args.log)?;
-        if encounters {
-            let mut encounters = definitions.encounters()?;
-            if args.all_sounds {
-                encounters = encounters.with_all_sounds();
-            }
-            log.definitions_hash = encounters.hash();
-            live = live.with_encounters(encounters);
+        let mut encounters = definitions.encounters()?;
+        if args.all_sounds {
+            encounters = encounters.with_all_sounds();
         }
+        log.definitions_hash = encounters.hash();
+        live = live.with_encounters(encounters);
         if effects {
             live = live
                 .with_effects(definitions.effects()?)

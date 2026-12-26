@@ -8,15 +8,17 @@ use baras_types::{BuildPicks, Discipline};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::shown;
+
 const FILE_VERSION: u32 = 1;
 
 #[derive(Debug, Error)]
 pub enum TalentPicksError {
-    #[error("could not read or write {0}: {1}")]
+    #[error("could not read or write {}: {}", shown(.0), .1)]
     Io(PathBuf, #[source] std::io::Error),
-    #[error("{0} has a mistake. It is left as it is, and your talents in it are not used until it is fixed: {1}")]
+    #[error("{} has a mistake. It is left as it is, and your talents in it are not used until it is fixed: {}", shown(.0), .1.message())]
     Parse(PathBuf, #[source] toml::de::Error),
-    #[error("{0} was saved by a newer version of BARAS (format {1}); update to edit it")]
+    #[error("{} was saved by a newer version of BARAS (format {}); update to edit it", shown(.0), .1)]
     Newer(PathBuf, u32),
     #[error("serialization error")]
     Serialize(#[from] toml::ser::Error),

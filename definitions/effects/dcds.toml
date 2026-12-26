@@ -8,7 +8,7 @@ version = 3
 id = "deflection_cd"
 name = "Deflection Cooldown"
 display_text = "Deflection"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   3421834804461568,
   812719481552896,
@@ -39,7 +39,7 @@ id = "energy_shield_cd"
 name = "Energy Shield Cooldown"
 mirror_name = "Reactive Shield Cooldown"
 display_text = "{effect}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   814218425139459,
   801329228284194,
@@ -76,7 +76,7 @@ id = "enraged_defense_cd"
 name = "Blind to Pain Cooldown"
 mirror_name = "Tranquil Endurance Cooldown"
 display_text = "{effect}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   2793644297814016,
   2793700132388864,
@@ -131,7 +131,7 @@ id = "force_shroud_cd"
 name = "Force Shroud Cooldown"
 mirror_name = "Resilience Cooldown"
 display_text = "{effect}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   954616611078144,
   812822560768000,
@@ -173,7 +173,7 @@ id = "invincible_cd"
 name = "Invincible Cooldown"
 mirror_name = "Warding Call Cooldown"
 display_text = "{effect}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   1000001530494976,
   812483258351616,
@@ -208,7 +208,7 @@ id = "kolto_overload_cd"
 name = "Kolto Overload Cooldown"
 mirror_name = "Adrenaline Rush Cooldown"
 display_text = "{ability}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   2264285283614720,
   801251918872576,
@@ -247,7 +247,7 @@ id = "overcharge_saber_cd"
 name = "Overcharge Saber Cooldown"
 mirror_name = "Battle Readiness Cooldown"
 display_text = "{ability}"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "ability_cast", abilities = [
   975430022594560,
   975430022594880,
@@ -284,7 +284,7 @@ color = [123, 31, 194, 255]
 id = "power_yield_cd"
 name = "Power Yield Cooldown"
 display_text = "Power Yield"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   4498514386092300,
   4543706031980812,
@@ -320,7 +320,7 @@ color = [235, 207, 52, 255]
 id = "saber_ward_cd"
 name = "Saber Ward Cooldown"
 display_text = "Saber Ward"
-display_target = "cooldowns"
+display_targets = ["cooldowns"]
 trigger = { type = "effect_applied", effects = [
   807793154064384,
   812169725739008,

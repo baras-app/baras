@@ -124,7 +124,7 @@ A time earlier than the log's first line is the next day. `--date` with a folder
 
 ### Listing a folder
 
-`logs <folder>` prints one JSON object with `schema_version`, `engine_version` and `logs`, oldest first. It needs no
+`logs <folder>` prints one JSON object (`--hide-names` replaces the names and ids of who logged with Player 1, Player 2, …) with `schema_version`, `engine_version` and `logs`, oldest first. It needs no
 definitions. Only names exactly as the game writes them are listed, so copies and renamed logs are not.
 
 | Field | Meaning |
@@ -425,9 +425,9 @@ by these two and not by `sent_at`.
 | `log` | [Which log](#which-log) and versions | First of all, and again for each new log | |
 | `problem` | `code`, `text`, `count`, see [trouble](#trouble-with-the-log) | When something is wrong with the log | |
 | `alive` | none | After 5 seconds without another message | |
-| `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights`, and `encounters` for bosses |
-| `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `area_id`, `difficulty_id`, `start`, `running` and `elapsed_secs` when sent: count on from there while `running` is `true`, see [the clock](#the-clock-of-a-run) | When it starts or stops, or is not where counting on would have it | `fights`, and `encounters` for operations |
-| `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights`, and `encounters` for bosses |
+| `fight` | `fight`: the [fight going on](#the-fight-going-on), or `null` | When it starts, ends or changes boss or phase, else at most twice a second | `fights` |
+| `run` | `run`: the clock of the operation, flashpoint or PvP match, or `null` before the first. `name`, `area_id`, `difficulty_id`, `start`, `running` and `elapsed_secs` when sent: count on from there while `running` is `true`, see [the clock](#the-clock-of-a-run) | When it starts or stops, or is not where counting on would have it | `fights` |
+| `fight_ended` | `fight`: the [result](#the-end-of-a-fight) | Once for each fight | `fights` |
 | `timers` | `timers`: every [bar](#timers-effects-and-cues) on screen, soonest first | When a bar comes, goes, moves or changes state | `encounters` |
 | `effects` | `effects`: every [buff, debuff and cooldown](#timers-effects-and-cues) shown | When one comes, goes, is refreshed or changes stacks | `effects` |
 | `signal` | `signal`: an object as in [signals.ndjson](#signalsndjson), with a `fight_id` only when combat starts or ends | When it happens | `signals` |
@@ -450,9 +450,8 @@ by these two and not by `sent_at`.
   exit code 0.
 - **Late messages.** If you read too slowly, messages wait in the pipe and come in order. Compare `sent_at` with your clock:
   take the last state, and drop cues that are a few seconds old.
-- Bosses, phases and timers need `encounters` in `--with`, buffs need `effects`. Without them the program starts faster
-  and uses less memory, but `boss_id` is `null` and there are no phases, counters and challenges. A boss fight is then named
-  like trash (`Flashpoint Trash 3`), and can end later than with them: nothing says that the boss is dead.
+- Boss timers need `encounters` in `--with`, buffs need `effects`. Bosses and phases are known with `fights`,
+  `encounters` or `effects`: with `signals` or `cues` alone no definitions are read.
 
 ### Which log
 
@@ -461,7 +460,7 @@ by these two and not by `sent_at`.
 | `path` | The file. `null` while there is no log yet, and when names are hidden |
 | `started` | When it was started: local time in whole seconds, no time zone. `null` without a log |
 | `schema_version`, `rules_version`, `engine_version` | See [versions](#versions) |
-| `definitions_hash` | See [versions](#versions). `null` without `encounters` in `--with` |
+| `definitions_hash` | See [versions](#versions). `null` when no definitions are read |
 
 A `log` message means that everything before it is over: forget the fight, timers and effects you had. A run can go on in the next log: its `run` message follows. `fight_id` starts
 again with each log, so `started` and `fight_id` together identify a fight.

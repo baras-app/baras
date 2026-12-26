@@ -8,7 +8,7 @@ version = 3
 id = "affliction"
 name = "Affliction"
 mirror_name = "Weaken Mind"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808192586022912,
@@ -27,7 +27,7 @@ color = [62, 173, 28, 255]
 id = "creeping_terror"
 name = "Creeping Terror"
 mirror_name = "Sever Force"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808424514256896,
@@ -46,7 +46,7 @@ color = [145, 66, 9, 255]
 id = "corrosive_grenade_op"
 name = "Corrosive Grenade"
 mirror_name = "Shrap Bomb"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   1703989619982336,
@@ -70,7 +70,7 @@ color = [32, 173, 7, 255]
 id = "corrosive_grenade_snipe"
 name = "Corrosive Grenade"
 mirror_name = "Shrap Bomb"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   1703989619982336,
@@ -94,7 +94,7 @@ color = [32, 173, 7, 255]
 id = "scorch"
 name = "Scorch"
 mirror_name = "Plasmatize"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3384812186370048,
@@ -114,7 +114,7 @@ id = "incendiary_missile_continuous_fire"
 name = "Incendiary Missile"
 mirror_name = "Incendiary Round"
 display_text = "{ability}"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   2027022700249344,
@@ -141,7 +141,7 @@ color = [204, 145, 37, 255]
 id = "serrated_bolt_continuous_fire"
 name = "Serrated Shot"
 mirror_name = "Serrated Bolt"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3418278571540736,
@@ -193,7 +193,7 @@ target = "any"
 id = "discharge"
 name = "Discharge"
 mirror_name = "Force Breach"
-display_target = "dot_tracker"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808235535695872,
