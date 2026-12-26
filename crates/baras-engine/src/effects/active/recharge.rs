@@ -1,9 +1,8 @@
 //! Abilities with several charges. The log never says how many are left, so they are counted: `stacks` are the charges
-//! left, and `expires_at` ends the one recharge that runs
+//! left, and `ends_at` ends the one recharge that runs
 
 use std::time::Duration;
 
-use crate::dsl::seconds::delta;
 use crate::effects::players::Players;
 use crate::effects::timing::Timing;
 use crate::effects::{ActiveEffect, EffectDefinition, EndCause};
@@ -29,13 +28,12 @@ impl ActiveEffect {
     /// A use of an ability with several charges, once `recharge` ran up to `at`
     pub(in crate::effects) fn spend_charge(
         &mut self,
-        def: &EffectDefinition,
         max_charges: u8,
         at: GameTime,
         duration: Duration,
         buff_secs: f32,
     ) {
-        let missing = match self.is_in_base_duration(def, at) {
+        let missing = match self.is_timing(at) {
             false => 0,
             true if self.has_charges() => self.max_charges.saturating_sub(self.stacks),
             true => 1,
@@ -65,8 +63,7 @@ impl ActiveEffect {
         now: GameTime,
     ) {
         while self.is_recharging() && !self.is_removed() {
-            let end = self.expires_at.map(|at| at - delta(def.cooldown_ready_secs));
-            let Some(end) = end.filter(|end| *end <= now) else {
+            let Some(end) = self.ends_at.filter(|end| *end <= now) else {
                 return;
             };
             self.set_count(self.stacks + 1);
@@ -94,9 +91,8 @@ impl ActiveEffect {
         if self.is_recharging() {
             return;
         }
-        let ready_until = at + delta(def.cooldown_ready_secs);
-        match self.expires_at {
-            Some(expires) if def.cooldown_ready_secs > 0.0 => self.expires_at = Some(expires.min(ready_until)),
+        match self.ends_at {
+            Some(end) if def.cooldown_ready_secs > 0.0 => self.ends_at = Some(end.min(at)),
             _ => self.end(EndCause::Reset),
         }
     }

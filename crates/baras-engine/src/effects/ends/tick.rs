@@ -9,8 +9,10 @@ impl EffectTracker {
     pub fn tick_at(&mut self, now: GameTime) {
         let (opened_at, session_ended_at) = (self.opened_at, self.session_ended_at);
         for (key, effect) in &mut self.active_effects {
-            effect.recharge(self.definitions.def(key.def), &self.timing, &self.players, now);
-            let stale = match effect.expires_at {
+            let def = self.definitions.def(key.def);
+            effect.recharge(def, &self.timing, &self.players, now);
+            let shown_until = effect.ready_until(def);
+            let stale = match shown_until {
                 Some(at) => Some(at) <= opened_at,
                 None => Some(effect.last_refreshed_at) <= session_ended_at,
             };
@@ -20,14 +22,12 @@ impl EffectTracker {
             }
             // Timer expiry is a heuristic: mark timer_expired so refresh_abilities can still revive it,
             // then hard-remove after the grace period.
-            if !effect.is_removed() && effect.has_duration_expired(now) {
+            if !effect.is_removed()
+                && let Some(until) = shown_until.filter(|until| now >= *until)
+            {
                 effect.mark_timer_expired();
-
-                if let Some(expires_at) = effect.expires_at {
-                    let since_expiry_ms = (now - expires_at).num_milliseconds();
-                    if since_expiry_ms > TIMER_EXPIRY_GRACE_MS {
-                        effect.end(EndCause::Expired);
-                    }
+                if (now - until).num_milliseconds() > TIMER_EXPIRY_GRACE_MS {
+                    effect.end(EndCause::Expired);
                 }
             }
         }

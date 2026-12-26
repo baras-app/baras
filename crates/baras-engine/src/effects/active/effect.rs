@@ -3,11 +3,14 @@
 
 use std::time::Duration;
 
+use crate::dsl::seconds::delta;
 use crate::game_time::GameTime;
 
 use super::{EndCause, Lifecycle, LogNames};
 use crate::effects::EffectDefinition;
 use crate::effects::alerts::CountdownCue;
+use crate::effects::players::Players;
+use crate::effects::timing::Timing;
 use crate::game_data::on_side;
 use crate::name::Name;
 use crate::signal::EntityRef;
@@ -33,8 +36,8 @@ pub struct ActiveEffect {
 
     // ─── Timing (game time) ─────────────────────────────────────────────────
     pub applied_at: GameTime,
-    /// None = indefinite
-    pub expires_at: Option<GameTime>,
+    /// None = indefinite. The ready state after it is only drawn, see `ready_until`
+    pub ends_at: Option<GameTime>,
     pub last_refreshed_at: GameTime,
     pub duration: Option<Duration>,
     pub lifecycle: Lifecycle,
@@ -59,7 +62,7 @@ pub struct ActiveEffect {
     /// What running game effects added to its length at the start. A refresh keeps it: they may be gone by then
     pub(in crate::effects) buff_secs: f32,
     /// Cap set by refill modifiers with `max_duration_secs`, shown as "elapsed / max"
-    pub max_expires_at: Option<GameTime>,
+    pub max_ends_at: Option<GameTime>,
 }
 
 impl ActiveEffect {
@@ -73,7 +76,6 @@ impl ActiveEffect {
         event_timestamp: GameTime,
         duration: Option<Duration>,
     ) -> Self {
-        let expires_at = duration.map(|d| event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
         let mut effect = Self {
             game_effect_id,
             is_republic,
@@ -87,7 +89,7 @@ impl ActiveEffect {
             ability_name: names.ability,
             effect_name: names.effect,
             applied_at: event_timestamp,
-            expires_at,
+            ends_at: duration.map(|d| end_of(event_timestamp, d)),
             last_refreshed_at: event_timestamp,
             duration,
             lifecycle: Lifecycle::Live,
@@ -100,17 +102,31 @@ impl ActiveEffect {
             is_stack_count_assumed: false,
             charge_back_at: None,
             buff_secs: 0.0,
-            max_expires_at: None,
+            max_ends_at: None,
         };
         effect.set_display_template(def);
         effect
+    }
+
+    /// The length anew for one that runs, from `caster_id`'s build. Every refresh that is no start comes through here: a
+    /// recast or a hit of `refresh_abilities`, a second caster's apply, a DoT applied again. Without the lockout, the
+    /// start alert or `ignore_refreshes`, which are for starts
+    pub(in crate::effects) fn restart(
+        &mut self,
+        def: &EffectDefinition,
+        timing: &Timing,
+        players: &Players,
+        caster_id: i64,
+        at: GameTime,
+    ) {
+        self.refresh(at, timing.duration(def, players, caster_id, at, self.buff_secs));
     }
 
     pub(crate) fn refresh(&mut self, event_timestamp: GameTime, duration: Option<Duration>) {
         self.last_refreshed_at = event_timestamp;
 
         if let Some(d) = duration {
-            self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(d.as_millis() as i64));
+            self.ends_at = Some(end_of(event_timestamp, d));
             self.duration = Some(d);
         }
         self.runs_again();
@@ -119,7 +135,7 @@ impl ActiveEffect {
     /// Leaves `last_refreshed_at` alone so the stale-removal window that guards
     /// DoT reapplication is unaffected (ModifyCharges with `is_refreshed_on_modify`).
     pub(crate) fn refresh_duration(&mut self, event_timestamp: GameTime, duration: Duration) {
-        self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64));
+        self.ends_at = Some(end_of(event_timestamp, duration));
         self.duration = Some(duration);
         self.runs_again();
     }
@@ -247,37 +263,34 @@ impl ActiveEffect {
         self.lifecycle == Lifecycle::Live
     }
 
-    pub(crate) fn has_duration_expired(&self, current_game_time: GameTime) -> bool {
-        self.expires_at
-            .map(|expires| current_game_time >= expires)
-            .unwrap_or(false)
+    /// How long it is on screen. A cooldown that is up stays there as ready for a while
+    pub(in crate::effects) fn ready_until(&self, def: &EffectDefinition) -> Option<GameTime> {
+        self.ends_at.map(|at| at + delta(def.cooldown_ready_secs))
     }
 
-    pub fn is_active(&self, current_game_time: GameTime) -> bool {
-        !self.is_removed() && !self.has_duration_expired(current_game_time)
+    /// Up again and only still drawn
+    pub(in crate::effects) fn is_ready(&self, def: &EffectDefinition, now: GameTime) -> bool {
+        def.cooldown_ready_secs > 0.0 && !self.is_recharging() && self.ends_at.is_some_and(|at| at <= now)
     }
 
     /// As the player sees it: one removed and applied again at once never stopped
-    pub(in crate::effects) fn is_running(&self, def: &EffectDefinition, now: GameTime) -> bool {
+    pub(in crate::effects) fn is_running(&self, now: GameTime) -> bool {
         !matches!(self.lifecycle, Lifecycle::Discarded { .. } | Lifecycle::TimerExpired)
-            && self.remaining_base_secs(def, now).is_none_or(|left| left > 0.0)
+            && self.ends_at.is_none_or(|at| at > now)
     }
 
-    /// For `ignore_refreshes`: a trigger during the ready state is a fresh
-    /// activation, not a refresh.
-    pub(in crate::effects) fn is_in_base_duration(&self, def: &EffectDefinition, now: GameTime) -> bool {
-        self.is_active(now) && self.remaining_base_secs(def, now).is_some_and(|left| left > 0.0)
+    /// Its timer runs. Never without a length
+    pub(in crate::effects) fn is_timing(&self, now: GameTime) -> bool {
+        !self.is_removed() && self.ends_at.is_some_and(|at| at > now)
     }
 
-    pub fn remaining_secs(&self, current_game_time: GameTime) -> Option<f32> {
-        self.expires_at.map(|expires| {
-            let remaining = expires - current_game_time;
-            (remaining.num_milliseconds().max(0) as f32) / 1000.0
-        })
+    /// In game time, never the system clock, which drifts from SWTOR's
+    pub fn remaining_secs(&self, now: GameTime) -> Option<f32> {
+        self.ends_at
+            .map(|at| ((at - now).num_milliseconds().max(0) as f32) / 1000.0)
     }
+}
 
-    /// Excludes the ready state. In game time, never the system clock, which drifts from SWTOR's
-    pub(in crate::effects) fn remaining_base_secs(&self, def: &EffectDefinition, now: GameTime) -> Option<f32> {
-        (self.remaining_secs(now)).map(|left| (left - def.cooldown_ready_secs).max(0.0))
-    }
+fn end_of(start: GameTime, duration: Duration) -> GameTime {
+    start + chrono::Duration::milliseconds(duration.as_millis() as i64)
 }

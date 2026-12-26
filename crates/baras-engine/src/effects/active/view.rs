@@ -1,6 +1,5 @@
 //! An effect as the player sees it: all a UI needs to draw one
 
-use crate::dsl::seconds;
 use crate::effects::{ActiveEffect, DisplayTarget, EffectDefinition, EffectTracker};
 use crate::game_time::GameTime;
 use crate::signal::EntityRef;
@@ -66,8 +65,6 @@ impl<'a> EffectView<'a> {
             id: effect.cast_target_id.unwrap_or(effect.target_entity_id),
             name: effect.target_name,
         };
-        let ready = chrono::Duration::milliseconds((seconds::bounded(def.cooldown_ready_secs) * 1000.0).round() as i64);
-        let ends_at = effect.expires_at.map(|at| at - ready);
         Self {
             id: &def.id,
             game_id: effect.game_effect_id,
@@ -85,18 +82,16 @@ impl<'a> EffectView<'a> {
             icon_ability_id: effect.icon_ability_id(def),
             stacks: effect.stacks,
             max_charges: effect.max_charges,
-            state: if ends_at.is_some_and(|at| at <= now) && !effect.is_recharging() {
+            state: if effect.ends_at.is_some_and(|at| at <= now) && !effect.is_recharging() {
                 EffectState::Ready
             } else {
                 EffectState::Active
             },
             started_at: effect.applied_at,
-            ends_at,
-            ready_until: effect.expires_at,
-            total_secs: effect
-                .duration
-                .map(|d| (d.as_secs_f32() - def.cooldown_ready_secs).max(0.0)),
-            max_ends_at: effect.max_expires_at,
+            ends_at: effect.ends_at,
+            ready_until: effect.ready_until(def),
+            total_secs: effect.duration.map(|d| d.as_secs_f32()),
+            max_ends_at: effect.max_ends_at,
             display_targets: &def.display_targets,
             show_at_secs: def.show_at_secs,
             show_icon: def.show_icon,

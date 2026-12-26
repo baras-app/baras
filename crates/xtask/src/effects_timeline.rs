@@ -34,7 +34,7 @@ pub struct EffectsTimelineArgs {
 type Key = (String, i64, i64);
 
 struct Snap {
-    expires_at: Option<GameTime>,
+    ends_at: Option<GameTime>,
     stacks: u8,
     displayed: bool,
 }
@@ -139,7 +139,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         for (def, e) in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
             let key = (def.id.clone(), e.source_entity_id, e.target_entity_id);
             let snap = Snap {
-                expires_at: e.expires_at,
+                ends_at: e.ends_at,
                 stacks: e.stacks,
                 displayed: e.is_displayed(),
             };
@@ -161,15 +161,15 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
                         "APPLY {} stacks={} expires={} shown={} text={:?}",
                         label(),
                         snap.stacks,
-                        fmt_time(snap.expires_at),
+                        fmt_time(snap.ends_at),
                         snap.displayed,
                         e.display_text
                     ));
                 }
                 Some(old) => {
-                    if old.expires_at != snap.expires_at {
+                    if old.ends_at != snap.ends_at {
                         c.expires += 1;
-                        lines_out.push(format!("EXPIRES {} {}", label(), fmt_time(snap.expires_at)));
+                        lines_out.push(format!("EXPIRES {} {}", label(), fmt_time(snap.ends_at)));
                     }
                     if old.stacks != snap.stacks {
                         c.stacks += 1;

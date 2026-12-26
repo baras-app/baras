@@ -123,16 +123,12 @@ impl EffectTracker {
             let Some(effect) = self.active_effects.get_mut(&key) else {
                 continue;
             };
-            if effect.is_removed() || (effect.is_timer_expired() && effect.expires_at.is_some_and(|e| e < proc.at)) {
+            let def = self.definitions.def(key.def);
+            let is_over = effect.is_timer_expired() || effect.is_ready(def, proc.at);
+            if effect.is_removed() || (is_over && effect.ends_at.is_some_and(|end| end < proc.at)) {
                 continue;
             }
-            effect.proc(
-                key,
-                self.definitions.def(key.def),
-                &mut self.timing,
-                &self.players,
-                &proc,
-            );
+            effect.proc(key, def, &mut self.timing, &self.players, &proc);
         }
     }
 }

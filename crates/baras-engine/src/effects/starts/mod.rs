@@ -40,7 +40,7 @@ pub(in crate::effects) struct Start {
 }
 
 impl EffectTracker {
-    /// The one way an effect comes on. False when nothing started or was refreshed
+    /// The one way an effect comes on. One that runs may also start over in `ActiveEffect::restart`. False when nothing started or was refreshed
     pub(in crate::effects) fn start(&mut self, def_id: DefId, start: Start) -> bool {
         let Start { by, at, charges, .. } = start;
         let def = self.definitions.def(def_id);
@@ -78,20 +78,19 @@ impl EffectTracker {
             }
         }
         // Only while in base duration: in the ready state a trigger is a fresh activation.
-        if def.ignore_refreshes && max_charges == 1 && existing.as_ref().is_some_and(|e| e.is_in_base_duration(def, at))
-        {
+        if def.ignore_refreshes && max_charges == 1 && existing.as_ref().is_some_and(|e| e.is_timing(at)) {
             return false;
         }
         if announced && !self.timing.try_start(key, def, at) {
             return false;
         }
-        let was_running = existing.as_ref().is_some_and(|e| e.is_running(def, at));
+        let was_running = existing.as_ref().is_some_and(|e| e.is_running(at));
         let is_only_refresh = was_running && max_charges == 1 && def.has_alert_on(AlertMoment::Refreshed);
         if max_charges > 1
             && let Some(duration) = duration
             && let Some(existing) = existing.as_deref_mut()
         {
-            existing.spend_charge(def, max_charges, at, duration, buff_secs);
+            existing.spend_charge(max_charges, at, duration, buff_secs);
             existing.move_to(start.holder, def);
             existing.cast_target_id = start.cast_target_id;
         } else if let Some(existing) = existing.filter(|_| by != StartedBy::Removed) {

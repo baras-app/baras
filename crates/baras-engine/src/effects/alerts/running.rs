@@ -3,7 +3,7 @@ use baras_types::{AlertMoment, EffectAlert};
 use super::countdown::is_near;
 use super::fired;
 use crate::cue::{Cue, FiredAlert};
-use crate::effects::{ActiveEffect, EffectDefinition, EffectTracker, EndCause, Lifecycle};
+use crate::effects::{ActiveEffect, EffectTracker, EndCause, Lifecycle};
 use crate::game_time::GameTime;
 
 /// Durations are estimates: the game removing an effect this close to its end did not cut it short
@@ -23,15 +23,15 @@ struct Changes {
 
 impl Changes {
     /// `opened_at`: a charge that was back by then says nothing, as an effect that was over
-    fn take(effect: &mut ActiveEffect, def: &EffectDefinition, now: GameTime, opened_at: Option<GameTime>) -> Self {
-        let base_left = |at| effect.remaining_base_secs(def, at);
-        let is_over = effect.is_removed() || base_left(now).is_some_and(|left| left <= 0.0);
+    fn take(effect: &mut ActiveEffect, now: GameTime, opened_at: Option<GameTime>) -> Self {
+        let time_left = |at| effect.remaining_secs(at);
+        let is_over = effect.is_removed() || time_left(now).is_some_and(|left| left <= 0.0);
         let ended = is_over && !effect.on_end_alert_fired;
         let cause = match effect.lifecycle {
             Lifecycle::Ended(cause) => Some(cause),
             _ => None,
         };
-        let left = base_left(match cause {
+        let left = time_left(match cause {
             Some(EndCause::ByGame(at)) => at,
             _ => now,
         });
@@ -88,7 +88,7 @@ impl EffectTracker {
     pub(in crate::effects) fn alert_running_effects(&mut self, now: GameTime) {
         for (key, effect) in self.active_effects.iter_mut() {
             let def = self.definitions.def(key.def);
-            let changes = Changes::take(effect, def, now, self.opened_at);
+            let changes = Changes::take(effect, now, self.opened_at);
             for (nth, alert) in def.live_alerts.iter().enumerate() {
                 let mut may_speak = || {
                     self.players.local_build().meets_all(&alert.conditions)
@@ -105,7 +105,7 @@ impl EffectTracker {
                     continue;
                 }
 
-                let left = effect.remaining_base_secs(def, now);
+                let left = effect.remaining_secs(now);
                 let Some(left) = left.filter(|left| !changes.is_over && is_near(alert, *left)) else {
                     continue;
                 };

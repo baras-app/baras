@@ -144,8 +144,9 @@ impl EffectTracker {
                     {
                         continue;
                     }
-                    let duration = (self.timing).duration(def, &self.players, source_id, timestamp, effect.buff_secs);
-                    effect.refresh(timestamp, duration);
+                    // The first caster keeps credit, as when the game logs the second one's apply
+                    let caster_id = effect.source_entity_id;
+                    effect.restart(def, &self.timing, &self.players, caster_id, timestamp);
                 }
                 if r.on_raid_frames && can_register {
                     self.new_targets.push(holder);
@@ -180,8 +181,7 @@ impl EffectTracker {
                     continue;
                 }
 
-                let duration = (self.timing).duration(def, &self.players, source_id, timestamp, effect.buff_secs);
-                effect.refresh(timestamp, duration);
+                effect.restart(def, &self.timing, &self.players, source_id, timestamp);
 
                 if r.on_raid_frames && can_register {
                     self.new_targets.push(holder);

@@ -124,8 +124,7 @@ impl EffectTracker {
                 if let Some(effect) = self.active_effects.get_mut(&key)
                     && !effect.is_removed()
                 {
-                    let duration = (self.timing).duration(def, &self.players, source_id, at, effect.buff_secs);
-                    effect.refresh(at, duration);
+                    effect.restart(def, &self.timing, &self.players, source_id, at);
                 }
             }
         }

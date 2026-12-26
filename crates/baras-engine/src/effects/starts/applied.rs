@@ -71,8 +71,7 @@ impl EffectTracker {
                 }
                 let caster_id = existing.source_entity_id;
                 existing.buff_secs = self.players.build_of(caster_id).buff_secs(&def.modifiers);
-                let duration = (self.timing).duration(def, &self.players, caster_id, timestamp, existing.buff_secs);
-                existing.refresh(timestamp, duration);
+                existing.restart(def, &self.timing, &self.players, caster_id, timestamp);
                 if let Some(c) = charges {
                     existing.set_stacks(c);
                 }
@@ -94,9 +93,7 @@ impl EffectTracker {
                     existing.buff_secs = self.players.build_of(source.id).buff_secs(&def.modifiers);
                     if existing.is_removed() {
                         // RemoveEffect came first; EffectApplied is authoritative for new applications.
-                        let duration =
-                            (self.timing).duration(def, &self.players, source.id, timestamp, existing.buff_secs);
-                        existing.refresh(timestamp, duration);
+                        existing.restart(def, &self.timing, &self.players, source.id, timestamp);
                         self.pending.clear_dot(ability_id, target.id);
                     } else {
                         // Duration waits for a DamageTaken confirming a real hit; touching

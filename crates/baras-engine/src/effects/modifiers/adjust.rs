@@ -52,14 +52,14 @@ impl ActiveEffect {
         players: &Players,
         proc: &Proc,
     ) {
-        let Some(expires) = self.expires_at else {
+        let Some(end) = self.ends_at else {
             return;
         };
         if self.has_charges() && !self.is_recharging() {
             return;
         }
         let adjust_secs = modifier.adjust_duration_secs * proc.scale;
-        let new_expires = if modifier.refill_duration {
+        let new_end = if modifier.refill_duration {
             let caster_id = self.source_entity_id;
             let Some(duration) = timing.duration(def, players, caster_id, proc.at, self.buff_secs) else {
                 return;
@@ -67,22 +67,21 @@ impl ActiveEffect {
             proc.at + duration
         } else if adjust_secs != 0.0 {
             // Can fire on every hit of a log
-            expires.checked_add(delta(adjust_secs)).unwrap_or(expires)
+            end.checked_add(delta(adjust_secs)).unwrap_or(end)
         } else {
             return;
         };
         let clamped = match modifier.max_duration_secs {
             Some(max) => {
                 let cap = self.applied_at + delta(max);
-                self.max_expires_at.get_or_insert(cap);
-                new_expires.min(cap)
+                self.max_ends_at.get_or_insert(cap);
+                new_end.min(cap)
             }
-            None => new_expires,
+            None => new_end,
         };
-        // Seconds that are left over shorten neither the ready state nor the next recharge
-        let earliest = (proc.at + delta(def.cooldown_ready_secs)).min(expires).max(proc.at);
-        let final_expires = clamped.max(earliest);
-        self.expires_at = Some(final_expires);
+        // Seconds that are left over do not shorten the next recharge
+        let final_end = clamped.max(proc.at.min(end));
+        self.ends_at = Some(final_end);
         // `duration` (the fill denominator) stays at the base: fill_percent clamps to 1.0, so an extension shows a
         // full bar until remaining drops back below it. Inflating it shrank the bar on every proc.
 
@@ -91,7 +90,7 @@ impl ActiveEffect {
             self.on_end_alert_fired = false;
         }
         self.is_refreshed |= modifier.refill_duration;
-        if final_expires > proc.at {
+        if final_end > proc.at {
             self.revive();
         }
         self.recharge(def, timing, players, proc.at);

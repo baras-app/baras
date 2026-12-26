@@ -73,7 +73,7 @@ impl Timing {
         })
     }
 
-    /// ((base_duration + modifiers without a trigger) / (1 + alacrity)) + bias + cooldown_ready_secs. `at` is the
+    /// ((base_duration + modifiers without a trigger) / (1 + alacrity)) + bias. `at` is the
     /// triggering event's log time; temporary alacrity buffs are evaluated against it, never `now`. `buff_secs` are
     /// `ActiveEffect::buff_secs`.
     pub(in crate::effects) fn duration(
@@ -101,8 +101,7 @@ impl Timing {
             } else {
                 adjusted
             };
-            let total = with_bias + def.cooldown_ready_secs;
-            seconds::duration(total)
+            seconds::duration(with_bias)
         })
     }
 }
