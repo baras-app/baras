@@ -38,6 +38,20 @@ modifiers = [
 ]
 
 [[effect]]
+id = "reckless_shadow"
+name = "Reckless Shadow"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258614692806916], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "chant_of_regeneration" }]
+duration_secs = 5.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 975399957823488
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
 id = "force_speed_cd"
 name = "Force Speed Cooldown"
 display_text = "{ability}"
@@ -55,6 +69,19 @@ modifiers = [
   { adjust_duration_secs = -3.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_dealt", abilities = [808192586022912, 808424514256896, 3400617666019619, 812861215473664, 813226287693824, 3347334301745428] }, conditions = [{ type = "talent", id = "critical_movement" }] },
   { cancel = true, trigger = { type = "effect_removed", effects = [3120899330932736, 3120895035965440] }, conditions = [{ type = "talent", id = "surging_speed" }] },
 ]
+
+[[effect]]
+id = "gathering_storm"
+name = "Gathering Storm"
+enabled = false
+trigger = { type = "effect_applied", effects = [4511721410527492], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "gathering_storm" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 808257010532352
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
 
 [[effect]]
 id = "unbreakable_will_cd"

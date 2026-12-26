@@ -156,6 +156,13 @@ disciplines = ["Darkness", "Deception", "Hatred", "KineticCombat", "Infiltration
 duration_secs = 3.0
 is_affected_by_alacrity = false
 color = [140, 71, 11, 255]
+modifiers = [
+  { adjust_duration_secs = 0.75, conditions = [{ type = "gear", id = "shroud_of_a_shadow" }, { type = "effect_stacks", effects = [975760735076352, 980828796485632], operator = "gte", value = 3 }] },
+  { adjust_duration_secs = 0.75, conditions = [{ type = "gear", id = "shroud_of_a_shadow" }, { type = "effect_stacks", effects = [975760735076352, 980828796485632], operator = "gte", value = 6 }] },
+  { adjust_duration_secs = 0.75, conditions = [{ type = "gear", id = "shroud_of_a_shadow" }, { type = "effect_stacks", effects = [975760735076352, 980828796485632], operator = "gte", value = 9 }] },
+  { adjust_duration_secs = 0.75, conditions = [{ type = "gear", id = "shroud_of_a_shadow" }, { type = "effect_stacks", effects = [975760735076352, 980828796485632], operator = "gte", value = 12 }] },
+  { adjust_duration_secs = 0.75, conditions = [{ type = "gear", id = "shroud_of_a_shadow" }, { type = "effect_stacks", effects = [975760735076352, 980828796485632], operator = "gte", value = 15 }] },
+]
 
 [[effect]]
 id = "invincible_cd"
@@ -187,6 +194,9 @@ disciplines = ["Immortal", "Defense"]
 duration_secs = 10.0
 is_affected_by_alacrity = false
 color = [87, 29, 94, 255]
+modifiers = [
+  { adjust_duration_secs = 5.0, trigger = { type = "ability_cast", abilities = [1582326081388544, 3453231015395328] }, conditions = [{ type = "gear", id = "jaw_breaker" }] },
+]
 
 [[effect]]
 id = "kolto_overload_cd"

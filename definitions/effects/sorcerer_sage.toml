@@ -34,6 +34,24 @@ display_targets = ["effects_a"]
 disciplines = ["Lightning", "Telekinetics"]
 
 [[effect]]
+id = "lightning_storm_lockout"
+name = "Lightning Storm Lockout"
+mirror_name = "Tidal Force Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [808523298504704, 878638639611904], source = "local_player", target = "any" }
+conditions = [{ type = "not", condition = { type = "ability_used", abilities = [4251807169642496, 4251807169642999, 4274488891932672], within_secs = 0.5 } }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 808523298504704
+display_targets = ["cooldowns"]
+disciplines = ["Lightning", "Telekinetics"]
+
+[[effect]]
 id = "convection"
 name = "Convection"
 mirror_name = "Clamoring Force"
@@ -175,6 +193,22 @@ modifiers = [
 ]
 
 [[effect]]
+id = "wrath_rush"
+name = "Wrath Rush"
+mirror_name = "Mind Blitz"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [1195199204163890, 1197192068989219], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "the_rushdown" }]
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4251807169642496
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Madness"]
+
+[[effect]]
 id = "death_brand_cd"
 name = "Death Brand Cooldown"
 mirror_name = "Shifted Balance Cooldown"
@@ -221,7 +255,23 @@ display_targets = ["cooldowns"]
 disciplines = ["Balance", "Madness"]
 modifiers = [
   { cancel = true, trigger = { type = "cast_canceled", abilities = [3400587601248256, 3347338596712448] } },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386] }, conditions = [{ type = "gear", id = "mystics_ruthless_blade" }] },
 ]
+
+[[effect]]
+id = "mystics_ruthlessness"
+name = "Mystic's Ruthlessness"
+mirror_name = "Mystic's Serenity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4254268185903372, 4254268185903386], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "mystics_ruthless_blade" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3400587601248256
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Madness"]
 
 # ─── Corruption / Seer ───────────────────────────────────────────────────────
 
@@ -278,6 +328,24 @@ display_targets = ["effects_a"]
 disciplines = ["Corruption", "Seer"]
 
 [[effect]]
+id = "dark_concentration_lockout"
+name = "Dark Concentration Lockout"
+mirror_name = "Altruism Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3415280684367872, 3347299942006784], source = "local_player", target = "any" }
+conditions = [{ type = "not", condition = { type = "ability_used", abilities = [812710891618304], within_secs = 0.3 } }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3415280684367872
+display_targets = ["cooldowns"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
 id = "force_surge"
 name = "Force Surge"
 mirror_name = "Resplendence"
@@ -306,6 +374,24 @@ is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
 icon_ability_id = 3411032961712128
 display_targets = ["effects_a"]
+disciplines = ["Corruption", "Seer"]
+
+[[effect]]
+id = "haste_lockout"
+name = "Haste Lockout"
+mirror_name = "Hastening Call Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4483993101664517, 4528025106383109], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "haste" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3411032961712128
+display_targets = ["cooldowns"]
 disciplines = ["Corruption", "Seer"]
 
 [[effect]]
@@ -596,6 +682,20 @@ modifiers = [
 ]
 
 [[effect]]
+id = "liberate"
+name = "Liberate"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4254233826164994, 4254233826165000], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "a_healing_hand" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 881868455018496
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+
+[[effect]]
 id = "expunge_cd"
 name = "Expunge Cooldown"
 mirror_name = "Restoration Cooldown"
@@ -608,18 +708,21 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -3.0, trigger = { type = "ability_cast", abilities = [3613119762923520, 3613175597498368] }, conditions = [{ type = "gear", id = "cleanse_the_agony" }] },
+]
 
 # ─── Legendary implants ──────────────────────────────────────────────────────
 
 [[effect]]
-id = "gathering_storm"
-name = "Gathering Storm"
+id = "empowered_restorer"
+name = "Empowered Restorer"
 enabled = false
-trigger = { type = "effect_applied", effects = [4511721410527492], source = "local_player", target = "any" }
-conditions = [{ type = "gear", id = "gathering_storm" }]
-duration_secs = 10.0
+trigger = { type = "effect_applied", effects = [4511717115559936], source = "local_player", target = "any_player" }
+conditions = [{ type = "gear", id = "empowered_restorer" }]
+duration_secs = 8.0
 is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
-icon_ability_id = 808257010532352
-display_targets = ["effects_a"]
-disciplines = ["Balance", "Lightning", "Madness", "Telekinetics"]
+icon_ability_id = 3120899330932736
+display_targets = ["raid_frames"]
+disciplines = ["Balance", "Corruption", "Lightning", "Madness", "Seer", "Telekinetics"]

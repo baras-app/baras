@@ -348,6 +348,24 @@ description = "Activating Dodge grants Back At Ya, returning 150% of direct sing
 column = 2
 
 [[tree.gear]]
+id = "artistic_insights"
+name = "Artistic Insights"
+slot = "tactical"
+icon = "tacticalmasterytac_agent_smuggler"
+
+[[tree.gear]]
+id = "augmented_holocomm"
+name = "Augmented Holocomm"
+slot = "tactical"
+icon = "tac_ag_sn_fortuitous_bedlam"
+
+[[tree.gear]]
+id = "explosive_cells"
+name = "Explosive Cells"
+slot = "tactical"
+icon = "volatilebursttac_agent"
+
+[[tree.gear]]
 id = "volatile_strike"
 name = "Volatile Strike"
 slot = "tactical"
@@ -358,6 +376,21 @@ id = "tactician"
 name = "Tactician"
 slot = "implant"
 is_default = true
+
+[[tree.gear]]
+id = "mini_shield"
+name = "Mini Shield"
+slot = "implant"
+
+[[tree.gear]]
+id = "tacticians_focus"
+name = "Tactician's Focus"
+slot = "implant"
+
+[[tree.gear]]
+id = "trapper"
+name = "Trapper"
+slot = "implant"
 
 [[tree]]
 discipline = "Lethality"
@@ -707,10 +740,49 @@ description = "Activating Dodge grants Back At Ya, returning 150% of direct sing
 column = 2
 
 [[tree.gear]]
+id = "artistic_insights"
+name = "Artistic Insights"
+slot = "tactical"
+icon = "tacticalmasterytac_agent_smuggler"
+
+[[tree.gear]]
+id = "augmented_holocomm"
+name = "Augmented Holocomm"
+slot = "tactical"
+icon = "tac_ag_sn_fortuitous_bedlam"
+
+[[tree.gear]]
+id = "catalyzed_toxins"
+name = "Catalyzed Toxins"
+slot = "tactical"
+icon = "tac_ag_op_mutilating_methods"
+
+[[tree.gear]]
+id = "viral_elements"
+name = "Viral Elements"
+slot = "tactical"
+icon = "tac_ag_op_toxic_blast"
+
+[[tree.gear]]
 id = "tactician"
 name = "Tactician"
 slot = "implant"
 is_default = true
+
+[[tree.gear]]
+id = "mini_shield"
+name = "Mini Shield"
+slot = "implant"
+
+[[tree.gear]]
+id = "tacticians_focus"
+name = "Tactician's Focus"
+slot = "implant"
+
+[[tree.gear]]
+id = "trapper"
+name = "Trapper"
+slot = "implant"
 
 [[tree]]
 discipline = "Medicine"
@@ -1060,7 +1132,34 @@ description = "Activating Dodge grants Back At Ya, returning 150% of direct sing
 column = 2
 
 [[tree.gear]]
+id = "artistic_insights"
+name = "Artistic Insights"
+slot = "tactical"
+icon = "tacticalmasterytac_agent_smuggler"
+
+[[tree.gear]]
+id = "augmented_holocomm"
+name = "Augmented Holocomm"
+slot = "tactical"
+icon = "tac_ag_sn_fortuitous_bedlam"
+
+[[tree.gear]]
 id = "tactician"
 name = "Tactician"
 slot = "implant"
 is_default = true
+
+[[tree.gear]]
+id = "field_medic"
+name = "Field Medic"
+slot = "implant"
+
+[[tree.gear]]
+id = "mini_shield"
+name = "Mini Shield"
+slot = "implant"
+
+[[tree.gear]]
+id = "trapper"
+name = "Trapper"
+slot = "implant"

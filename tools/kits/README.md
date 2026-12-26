@@ -17,8 +17,9 @@ covered no longer shows up in the drafts.
 The comment above each draft names the ability in the game data, its stacks or charges, and the passives already counted
 into its length. Mirrored talents share the Imperial id, which is what `conditions` on effects refer to.
 
-Tacticals and legendary implants (`[[tree.gear]]`) are listed by hand, and running it again keeps them. List only gear that
-people wear and that changes an effect in `definitions/effects/`.
+Tacticals and legendary implants (`[[tree.gear]]`) are listed by hand, and running it again keeps them. List all gear that
+changes an effect in `definitions/effects/` or has one of its own, on every discipline that has the ability it works on:
+only the origin class limits who can equip it.
 
 **Names are the ones players see.** The game keeps old effects under reworked ones, so an ability or effect name in the
 data can be one nobody sees. Gear is named after its item: `gear_names.csv` has the item of every tactical and legendary

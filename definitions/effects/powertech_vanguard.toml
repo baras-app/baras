@@ -43,20 +43,6 @@ display_targets = ["effects_a"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
 [[effect]]
-id = "thermal_detonator_cd"
-name = "Thermal Detonator Cooldown"
-mirror_name = "Assault Plastique Cooldown"
-display_text = "{ability}"
-enabled = false
-trigger = { type = "ability_cast", abilities = [3387565260406784, 3393277566910464], source = "local_player", target = "any" }
-duration_secs = 15.0
-is_affected_by_alacrity = true
-cooldown_ready_secs = 10.0
-color = [214, 96, 40, 255]
-display_targets = ["cooldowns"]
-disciplines = ["AdvancedPrototype", "Tactics"]
-
-[[effect]]
 id = "shatter_slug_cd"
 name = "Shatter Slug Cooldown"
 mirror_name = "Flak Shell Cooldown"
@@ -67,6 +53,23 @@ duration_secs = 9.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "Tactics"]
+
+[[effect]]
+id = "prototype_particle_accelerator_lockout"
+name = "Rail Shot Reset"
+mirror_name = "High Impact Bolt Reset"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [991037933748224, 3399170262040576], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 6.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 991037933748224
 display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Tactics"]
 
@@ -182,8 +185,26 @@ color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Plasmatech", "Pyrotech"]
 modifiers = [
-  { cancel = true, trigger = { type = "ability_cast", abilities = [814239899975680, 2029092874485760] }, conditions = [{ type = "talent", id = "manhunter" }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [814239899975680, 2029092874485760] }, conditions = [{ type = "any_of", conditions = [{ type = "talent", id = "manhunter" }, { type = "gear", id = "second_contract" }] }] },
 ]
+
+[[effect]]
+id = "primed_ignition_lockout"
+name = "Primed Ignition Lockout"
+mirror_name = "Heavy Plasma Round Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4498535860928512, 4546918667517952], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "primed_ignition" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 30.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4498535860928512
+display_targets = ["cooldowns"]
+disciplines = ["Plasmatech", "Pyrotech"]
 
 [[effect]]
 id = "mandalorian_warhead_cd"
@@ -318,6 +339,9 @@ cooldown_ready_secs = 10.0
 color = [230, 180, 40, 255]
 display_targets = ["cooldowns"]
 disciplines = ["ShieldSpecialist", "ShieldTech"]
+modifiers = [
+  { adjust_duration_secs = -1.5, trigger = { type = "damage_dealt", abilities = [3178507727273984, 3389987621961728] }, conditions = [{ type = "gear", id = "oil_fire" }, { type = "effect_active", effects = [2264298168516924, 3396893929373961], on = "hit_target", only_mine = true }] },
+]
 
 [[effect]]
 id = "heat_screen"
@@ -378,6 +402,23 @@ display_targets = ["effects_a"]
 disciplines = ["ShieldSpecialist", "ShieldTech"]
 
 [[effect]]
+id = "flame_engine_lockout"
+name = "Flame Engine Lockout"
+mirror_name = "Pulse Engine Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3182025305489408, 3172602147241984], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 15.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3182025305489408
+display_targets = ["cooldowns"]
+disciplines = ["ShieldSpecialist", "ShieldTech"]
+
+[[effect]]
 id = "neural_dart_cd"
 name = "Neural Dart Cooldown"
 mirror_name = "Neural Jolt Cooldown"
@@ -401,15 +442,14 @@ mirror_name = "Harpoon Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814239899975680, 2029092874485760, 4503015511818240, 4553258039246848], source = "local_player", target = "any" }
-ignore_refreshes = true
 duration_secs = 45.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
-disciplines = ["ShieldSpecialist", "ShieldTech"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 modifiers = [
-  { add_charges = 1, conditions = [{ type = "talent", id = "manhunter" }] },
+  { add_charges = 1, conditions = [{ type = "any_of", conditions = [{ type = "talent", id = "manhunter" }, { type = "gear", id = "second_contract" }] }] },
 ]
 
 # ─── All disciplines ───────────────────────────────────────────────────────
@@ -470,37 +510,6 @@ display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 
 [[effect]]
-id = "kolto_overload_heal"
-name = "Kolto Overload Heal"
-mirror_name = "Adrenaline Rush Heal"
-display_text = "{effect}"
-enabled = false
-trigger = { type = "effect_applied", effects = [2264285283614720, 801251918872576], source = "local_player", target = "any" }
-duration_secs = 8.0
-is_affected_by_alacrity = false
-color = [252, 186, 3, 255]
-display_targets = ["effects_a"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
-
-[[effect]]
-id = "vent_heat_cd"
-name = "Vent Heat Cooldown"
-mirror_name = "Recharge Cells Cooldown"
-display_text = "{ability}"
-enabled = false
-trigger = { type = "ability_cast", abilities = [814317209387008, 1991194083065856], source = "local_player", target = "any" }
-duration_secs = 120.0
-is_affected_by_alacrity = true
-cooldown_ready_secs = 10.0
-color = [130, 150, 190, 255]
-display_targets = ["cooldowns"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
-modifiers = [
-  { adjust_duration_secs = -30.0, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
-  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "iron_will" }] },
-]
-
-[[effect]]
 id = "deadly_onslaught_cd"
 name = "Deadly Onslaught Cooldown"
 mirror_name = "Artillery Blitz Cooldown"
@@ -532,23 +541,6 @@ display_targets = ["cooldowns"]
 disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 modifiers = [
   { adjust_duration_secs = -10.0, conditions = [{ type = "discipline", disciplines = ["Plasmatech", "Pyrotech"] }] },
-]
-
-[[effect]]
-id = "determination_cd"
-name = "Determination Cooldown"
-mirror_name = "Tenacity Cooldown"
-display_text = "{ability}"
-enabled = false
-trigger = { type = "ability_cast", abilities = [814205540237312, 801372177956864], source = "local_player", target = "any" }
-duration_secs = 120.0
-is_affected_by_alacrity = false
-cooldown_ready_secs = 10.0
-color = [130, 150, 190, 255]
-display_targets = ["cooldowns"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
-modifiers = [
-  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "iron_will" }] },
 ]
 
 [[effect]]
@@ -585,24 +577,6 @@ modifiers = [
 ]
 
 [[effect]]
-id = "electro_dart_cd"
-name = "Electro Dart Cooldown"
-mirror_name = "Cryo Grenade Cooldown"
-display_text = "{ability}"
-enabled = false
-trigger = { type = "ability_cast", abilities = [814214130171904, 958439131971584], source = "local_player", target = "any" }
-conditions = [{ type = "talent", id = "electro_dart" }]
-duration_secs = 60.0
-is_affected_by_alacrity = true
-cooldown_ready_secs = 10.0
-color = [130, 150, 190, 255]
-display_targets = ["cooldowns"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
-modifiers = [
-  { adjust_duration_secs = -15.0, conditions = [{ type = "discipline", disciplines = ["AdvancedPrototype", "Tactics"] }] },
-]
-
-[[effect]]
 id = "carbonize_cd"
 name = "Carbonize Cooldown"
 mirror_name = "Neural Surge Cooldown"
@@ -633,7 +607,24 @@ is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
 icon_ability_id = 3384704812187648
 display_targets = ["effects_a"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
+
+[[effect]]
+id = "shock_trooper_lockout"
+name = "Shock Trooper Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4518838171336966], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "shock_trooper" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 30.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+icon_ability_id = 3384704812187648
+display_targets = ["cooldowns"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]
 
 [[effect]]
 id = "autocannon"
@@ -647,4 +638,4 @@ is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
 icon_ability_id = 3066482095292416
 display_targets = ["effects_a"]
-disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "Tactics"]
+disciplines = ["AdvancedPrototype", "Plasmatech", "Pyrotech", "ShieldSpecialist", "ShieldTech", "Tactics"]

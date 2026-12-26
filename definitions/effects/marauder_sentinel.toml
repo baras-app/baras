@@ -424,6 +424,23 @@ display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Watchman"]
 
 [[effect]]
+id = "pulverize_lockout"
+name = "Pulverize Lockout"
+mirror_name = "Mind Sear Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2521356256149504, 1262187809079296], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 18.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3066602354376704
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Watchman"]
+
+[[effect]]
 id = "annihilate_cd"
 name = "Annihilate Cooldown"
 mirror_name = "Merciless Slash Cooldown"
@@ -441,6 +458,7 @@ modifiers = [
   { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 2 }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 3 }] },
   { adjust_duration_secs = -1.5, conditions = [{ type = "effect_stacks", effects = [808123866546433, 1261715362677001], operator = "gte", value = 4 }] },
+  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "gear", id = "no_time_for_fools" }, { type = "ability_used", abilities = [808123866546176, 1261715362676736], within_secs = 2.0 }] },
 ]
 
 [[effect]]
@@ -535,6 +553,23 @@ display_targets = ["effects_a"]
 disciplines = ["Carnage", "Combat"]
 
 [[effect]]
+id = "slaughter_lockout"
+name = "Slaughter Lockout"
+mirror_name = "Hand of Justice Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 20.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 2145542322782208
+display_targets = ["cooldowns"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
 id = "hyper"
 name = "Hyper"
 display_text = "{effect}"
@@ -619,6 +654,21 @@ modifiers = [
   { adjust_duration_secs = -7.2, conditions = [{ type = "effect_active", effects = [4964441028296704, 4988093413195776] }] },
   { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
 ]
+
+[[effect]]
+id = "smashacre"
+name = "Smashacre"
+mirror_name = "Sweeping Rush"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4302715417002241, 4302715417002253], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "tome_of_unyielding_blades" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 1259670958243840
+display_targets = ["effects_a"]
+disciplines = ["Carnage", "Combat"]
 
 # ─── Fury / Concentration ────────────────────────────────────────────────────────
 

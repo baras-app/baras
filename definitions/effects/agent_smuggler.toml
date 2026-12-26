@@ -32,6 +32,19 @@ modifiers = [
 ]
 
 [[effect]]
+id = "mini_shield"
+name = "Mini Shield"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505867370102784], source = "local_player", target = "any_player" }
+conditions = [{ type = "gear", id = "mini_shield" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 784716294782976
+display_targets = ["raid_frames"]
+disciplines = ["Concealment", "DirtyFighting", "Engineering", "Lethality", "Marksmanship", "Medicine", "Ruffian", "Saboteur", "Sawbones", "Scrapper", "Sharpshooter", "Virulence"]
+
+[[effect]]
 id = "toxic_regulators"
 name = "Toxic Regulators"
 mirror_name = "Concussion"

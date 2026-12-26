@@ -202,6 +202,23 @@ display_targets = ["effects_a"]
 disciplines = ["Lethality", "Ruffian"]
 
 [[effect]]
+id = "fatality_lockout"
+name = "Fatality Lockout"
+mirror_name = "Unfair Advantage Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814884145070080, 814884145070418, 3465149549641728], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3202769997529088
+display_targets = ["cooldowns"]
+disciplines = ["Lethality", "Ruffian"]
+
+[[effect]]
 id = "augmented_toxins"
 name = "Augmented Toxins"
 mirror_name = "Cut to the Quick"
@@ -262,6 +279,7 @@ display_targets = ["cooldowns"]
 disciplines = ["Lethality", "Ruffian"]
 modifiers = [
   { cancel = true, trigger = { type = "target_died", effects = [3440831444811776, 3459828085161984] } },
+  { adjust_duration_secs = 9.0, conditions = [{ type = "gear", id = "catalyzed_toxins" }] },
 ]
 
 [[effect]]
@@ -306,6 +324,40 @@ duration_secs = 15.0
 is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
 display_targets = ["effects_a"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "curative_jolt_lockout"
+name = "Curative Jolt Lockout"
+mirror_name = "Bootlegged Remedy Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4085828158488576, 4085003524767744], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 18.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4085828158488576
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "surgical_precision_lockout"
+name = "Surgical Precision Lockout"
+mirror_name = "Emergent Emergencies Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [815240627355648, 807518276157440], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 10.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 815240627355648
+display_targets = ["cooldowns"]
 disciplines = ["Medicine", "Sawbones"]
 
 [[effect]]
@@ -360,10 +412,42 @@ mirror_name = "Kolto Pack Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "healing_taken", abilities = [1014376786034688, 3470823201439744], source = "local_player", target = "any" }
+refresh_scope = "source"
 duration_secs = 9.0
 is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "field_medic"
+name = "Field Medic's Critical Bonus"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "local_player" }
+conditions = [{ type = "gear", id = "field_medic" }]
+duration_secs = 30.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3401961990782976
+display_targets = ["effects_a"]
+disciplines = ["Medicine", "Sawbones"]
+
+[[effect]]
+id = "field_medic_lockout"
+name = "Field Medic Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505944679514372], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "field_medic" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 30.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+icon_ability_id = 3401961990782976
 display_targets = ["cooldowns"]
 disciplines = ["Medicine", "Sawbones"]
 
@@ -407,6 +491,10 @@ is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
 display_targets = ["effects_a"]
 disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "gear", id = "artistic_insights" }] },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592] }, conditions = [{ type = "gear", id = "trapper" }] },
+]
 
 [[effect]]
 id = "stim_boost_buff"
@@ -537,7 +625,25 @@ display_targets = ["effects_a"]
 disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
 modifiers = [
   { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [2278063538700288, 2275727076491264] }, { type = "charges_changed", effects = [2278063538700288, 2275727076491264], direction = "increased" }] } },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [4309969616764928, 4309969616765206, 4327347054444544] }, conditions = [{ type = "gear", id = "artistic_insights" }] },
+  { refill_duration = true, trigger = { type = "ability_cast", abilities = [3987765465186304, 3991184259153920, 3994371124887552, 3996475658862592] }, conditions = [{ type = "gear", id = "trapper" }] },
 ]
+
+[[effect]]
+id = "tacticians_focus_lockout"
+name = "Tactician's Focus Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505906024808708], source = "local_player", target = "local_player" }
+conditions = [{ type = "gear", id = "tacticians_focus" }]
+duration_secs = 30.0
+ignore_refreshes = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+icon_ability_id = 2278063538700288
+display_targets = ["cooldowns"]
+disciplines = ["Concealment", "Lethality", "Ruffian", "Scrapper"]
 
 [[effect]]
 id = "cloaking_screen_buff"
@@ -653,6 +759,9 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 display_targets = ["cooldowns"]
 disciplines = ["Concealment", "Lethality", "Medicine", "Ruffian", "Sawbones", "Scrapper"]
+modifiers = [
+  { add_charges = 1, conditions = [{ type = "gear", id = "augmented_holocomm" }] },
+]
 
 [[effect]]
 id = "debilitate_cd"

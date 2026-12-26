@@ -4,8 +4,10 @@ ability_id,name,alacrity,is_stack,duration
 3066456325489016,Tag and Bag,0.15,FALSE,9
 3409808896032768,Supercharged Celerity,0.1,FALSE,10
 3413304999411712,Supercharged Celerity,0.1,FALSE,10
-4056536481530204,Supercharged Velocity,0.01,TRUE,8
-4056545071464796,Supercharged Velocity,0.01,TRUE,8
+4056536481530204,Supercharged Velocity,0.015,TRUE,8
+4056545071464796,Supercharged Velocity,0.015,TRUE,8
+5046419069075748,Supercharged Velocity,0.015,TRUE,8
+5047454156194084,Supercharged Velocity,0.015,TRUE,8
 3394763625594880,Improved Vents,0.1,FALSE,6
 3217995656593408,Mental Alacrity,0.2,FALSE,20
 3428431874228224,Telekinetic Focal Point,0.01,TRUE,15

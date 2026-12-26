@@ -50,6 +50,22 @@ modifiers = [
 ]
 
 [[effect]]
+id = "ward_of_the_continuum"
+name = "Ward of the Continuum"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4264490208067584], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "ward_of_the_continuum" }]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 975760735076352
+display_targets = ["effects_a"]
+disciplines = ["Darkness", "KineticCombat"]
+
+[[effect]]
 id = "dark_protection"
 name = "Dark Protection"
 mirror_name = "Shadow Protection"
@@ -250,6 +266,24 @@ display_targets = ["effects_a"]
 disciplines = ["Deception", "Infiltration"]
 
 [[effect]]
+id = "discharging_voltage"
+name = "Discharging Voltage"
+mirror_name = "Breaching Force"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4263854552908037, 4263854552908045], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "may_cause_injury" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4056540776497152
+display_targets = ["effects_a"]
+disciplines = ["Deception", "Infiltration"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }, { type = "charges_changed", effects = [975584641417477, 808626377720080, 980042817470746, 813058783969559] }] } },
+]
+
+[[effect]]
 id = "static_charge"
 name = "Static Charge"
 mirror_name = "Breaching Shadows"
@@ -348,7 +382,7 @@ is_affected_by_alacrity = false
 color = [215, 120, 195, 255]
 icon_ability_id = 3584300532367360
 display_targets = ["effects_a"]
-disciplines = ["Deception", "Hatred", "Infiltration", "Serenity"]
+disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
 [[effect]]
 id = "reaping_strike_cd"
@@ -424,6 +458,23 @@ display_targets = ["effects_a"]
 disciplines = ["Hatred", "Serenity"]
 
 [[effect]]
+id = "raze_lockout"
+name = "Raze Lockout"
+mirror_name = "Force Strike Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3420361630679040, 3600556983582720], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 9.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4035839034130432
+display_targets = ["cooldowns"]
+disciplines = ["Hatred", "Serenity"]
+
+[[effect]]
 id = "bloodletting"
 name = "Bloodletting"
 mirror_name = "Crush Spirit"
@@ -435,6 +486,23 @@ is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
 icon_ability_id = 2295741624090624
 display_targets = ["effects_a"]
+disciplines = ["Hatred", "Serenity"]
+
+[[effect]]
+id = "bloodletting_lockout"
+name = "Bloodletting Lockout"
+mirror_name = "Crush Spirit Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3430828465979392, 3600552688615424], source = "local_player", target = "any" }
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 15.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 2295741624090624
+display_targets = ["cooldowns"]
 disciplines = ["Hatred", "Serenity"]
 
 [[effect]]
@@ -636,6 +704,7 @@ disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat
 modifiers = [
   { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "fade" }] },
   { adjust_duration_secs = -2.0, trigger = { type = "charges_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "dusk_ward" }] },
+  { add_charges = 1, conditions = [{ type = "gear", id = "two_cloaks" }] },
 ]
 
 [[effect]]
@@ -654,7 +723,46 @@ disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat
 modifiers = [
   { cancel = true, trigger = { type = "ability_cast", abilities = [2271329029980160, 2271329029980518, 2271612497821696, 2271612497822035] }, conditions = [{ type = "gear", id = "shadowcraft" }] },
   { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "reaper_s_rush" }, { type = "ability_used", abilities = [3584300532367360, 3588445175808000], within_secs = 10.0 }] },
+  { add_charges = 1, conditions = [{ type = "gear", id = "jerras_persistence" }] },
 ]
+
+[[effect]]
+id = "severing_slash_cd"
+name = "Severing Slash Cooldown"
+mirror_name = "Cleaving Cut Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4258507318624256, 4258507318624626, 4258507318624628, 4258507318624630, 4323357029826560], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "severing_slash" }]
+duration_secs = 12.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [808433104191488, 2157001295527936] }, conditions = [{ type = "gear", id = "severance_pay" }] },
+]
+
+[[effect]]
+id = "traumatizer"
+name = "Traumatizer"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4341438842142976], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "traumatizer" }]
+refresh_abilities = [
+  { ability = 808269895434240, on_first_damage = true },
+  { ability = 812839740637184, on_first_damage = true },
+  { ability = 1962284658196480, on_first_damage = true },
+  { ability = 1962349082705920, on_first_damage = true },
+]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 808269895434240
+display_targets = ["effects_a"]
+disciplines = ["Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Serenity"]
 
 [[effect]]
 id = "mass_mind_control_cd"

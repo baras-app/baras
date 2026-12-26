@@ -139,6 +139,53 @@ display_targets = ["effects_a"]
 disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
 
 [[effect]]
+id = "fearless_victor"
+name = "Fearless Victor"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505802945593604], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "fearless_victor" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 807827513802752
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "damage_dealt", abilities = [807801743998976, 807827513802752, 807857578574081, 808123866546176, 812156840837120, 812178315673600, 947001634062336, 996140354895872, 998270658674688, 1009763991158784, 1148263801552896, 1169953386397696, 1169953386397954, 1191698805817344, 1259666663276824, 1259670958243840, 1261122657189888, 1261711067709440, 1261715362676736, 1261719657644297, 1263330270380032, 1263338860314624, 1280638988583168, 1582223002173440, 2145542322782208, 2210507998101504, 2210512293068800, 2211062048882688, 2211203782803456, 3361602183102464, 3409001442181120, 3426078232150278, 3429368177098752, 3429368177099009, 3429814853697796, 3434638101970944, 3451633287561216, 3455541707800576, 3455541707800846, 3460047128494080, 3460562524569600, 3460841697443840, 3460841697444169, 3461554662014976, 3462722893119488, 3503361873674240, 3503417708249088, 3903554041413632, 3915700208926720, 4083955552747520, 4469811119652864, 4498411306876928, 4575969826308096, 4575978416242688, 4584001415151616, 4584048659791872] } },
+]
+
+[[effect]]
+id = "nimble_master"
+name = "Nimble Master"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [807793154064688, 812169725739284], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "nimble_master" }]
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 807793154064384
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505807240560928], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "vicious_thirst" }]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 996140354895872
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
 id = "smash_cd"
 name = "Smash Cooldown"
 mirror_name = "Force Sweep Cooldown"
@@ -270,4 +317,21 @@ is_affected_by_alacrity = true
 cooldown_ready_secs = 10.0
 color = [214, 96, 40, 255]
 display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [1582223002173440, 812156840837120] }, conditions = [{ type = "gear", id = "syns_second_amulet" }] },
+]
+
+[[effect]]
+id = "obliterator"
+name = "Obliterator"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4267054303543608, 4328931897377060], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "perseverance" }]
+duration_secs = 2.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 1009763991158784
+display_targets = ["effects_a"]
 disciplines = ["Concentration", "Focus", "Fury", "Rage"]

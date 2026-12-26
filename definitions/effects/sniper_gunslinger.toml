@@ -172,6 +172,20 @@ icon_ability_id = 3394042071089152
 display_targets = ["effects_a"]
 disciplines = ["Marksmanship", "Sharpshooter"]
 
+[[effect]]
+id = "scattershot"
+name = "Scattershot"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3394699201085780, 3404435891945784], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "refraction_point" }]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 3394699201085440
+display_targets = ["effects_a"]
+disciplines = ["Marksmanship", "Sharpshooter"]
+
 # ─── Engineering / Saboteur ────────────────────────────────────────────────────
 
 [[effect]]
@@ -459,7 +473,24 @@ disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Shar
 modifiers = [
   { adjust_duration_secs = -1.0, conditions = [{ type = "discipline", disciplines = ["Marksmanship", "Sharpshooter"] }, { type = "effect_active", effects = [2301299311771648, 2302072405884928] }] },
   { cancel = true, trigger = { type = "effect_applied", effects = [3441024718340096, 3204810106994688] } },
+  { cancel = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [4505974744285448] }, { type = "charges_changed", effects = [4505974744285448] }] }, conditions = [{ type = "gear", id = "active_reload" }] },
 ]
+
+[[effect]]
+id = "active_reload"
+name = "Active Reload"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505974744285448], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "active_reload" }]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 987683564290048
+display_targets = ["effects_a"]
+disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
 [[effect]]
 id = "snap_shot"
@@ -473,6 +504,23 @@ is_affected_by_alacrity = false
 color = [230, 180, 40, 255]
 icon_ability_id = 814892735004672
 display_targets = ["effects_a"]
+disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "snap_shot_lockout"
+name = "Snap Shot Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3394016301285376, 3404302747959296], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "snap_shot" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 6.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 814892735004672
+display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
 [[effect]]
@@ -571,6 +619,23 @@ is_affected_by_alacrity = false
 color = [3, 207, 252, 255]
 icon_ability_id = 2043584094142464
 display_targets = ["effects_a"]
+disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "ballistic_dampers_lockout"
+name = "Ballistic Dampers Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3394012006318080, 3404298452992000], source = "local_player", target = "any" }
+conditions = [{ type = "talent", id = "ballistic_dampers" }]
+ignore_refreshes = true
+refresh_scope = "source"
+duration_secs = 6.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+icon_ability_id = 2043584094142464
+display_targets = ["cooldowns"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
 [[effect]]
@@ -685,6 +750,20 @@ cooldown_ready_secs = 10.0
 color = [130, 150, 190, 255]
 icon_ability_id = 4311283876757504
 display_targets = ["cooldowns"]
+disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
+
+[[effect]]
+id = "holodefense"
+name = "Holodefense"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4311283876757836, 4327372824248652], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "velocity_holo_dampener" }]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4311283876757504
+display_targets = ["effects_a"]
 disciplines = ["DirtyFighting", "Engineering", "Marksmanship", "Saboteur", "Sharpshooter", "Virulence"]
 
 [[effect]]

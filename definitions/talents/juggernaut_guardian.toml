@@ -348,16 +348,68 @@ description = "Reduces the cooldown of Focused Defense by 30 seconds."
 column = 3
 
 [[tree.gear]]
-id = "champions_precision"
-name = "Champion's Precision"
-slot = "implant"
+id = "hemophilic_slash"
+name = "Hemophilic Slash"
+slot = "tactical"
+icon = "tac_sw_ju_furious_strike"
 is_default = true
+
+[[tree.gear]]
+id = "a_vicious_cycle"
+name = "A Vicious Cycle"
+slot = "tactical"
+icon = "tac_sw_ju_hew"
 
 [[tree.gear]]
 id = "grit_teeth"
 name = "Grit Teeth"
 slot = "tactical"
 icon = "tac_sw_ju_gushing_veins"
+
+[[tree.gear]]
+id = "rancors_tail"
+name = "Rancor's Tail"
+slot = "tactical"
+icon = "tac_jk_gu_smoldering_saber"
+
+[[tree.gear]]
+id = "shielding_shadow"
+name = "Shielding Shadow"
+slot = "tactical"
+icon = "tac_sw_ju_intercede"
+
+[[tree.gear]]
+id = "throwing_arm"
+name = "Throwing Arm"
+slot = "tactical"
+icon = "tacerthrowsith"
+
+[[tree.gear]]
+id = "champions_precision"
+name = "Champion's Precision"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "fearless_victor"
+name = "Fearless Victor"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "nimble_master"
+name = "Nimble Master"
+slot = "implant"
+
+[[tree.gear]]
+id = "retaliator"
+name = "Retaliator"
+slot = "implant"
+
+[[tree.gear]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+slot = "implant"
 
 [[tree]]
 discipline = "Rage"
@@ -707,9 +759,10 @@ description = "Reduces the cooldown of Focused Defense by 30 seconds."
 column = 3
 
 [[tree.gear]]
-id = "champions_precision"
-name = "Champion's Precision"
-slot = "implant"
+id = "cauterized_coronary"
+name = "Cauterized Coronary"
+slot = "tactical"
+icon = "tac_sw_ma_disembowel"
 is_default = true
 
 [[tree.gear]]
@@ -717,6 +770,69 @@ id = "grit_teeth"
 name = "Grit Teeth"
 slot = "tactical"
 icon = "tac_sw_ju_gushing_veins"
+
+[[tree.gear]]
+id = "joiners_pressure"
+name = "Joiner's Pressure"
+slot = "tactical"
+icon = "tac_swjk_mase_ataru_savvy"
+
+[[tree.gear]]
+id = "perseverance"
+name = "Perseverance"
+slot = "tactical"
+icon = "tac_swjk_mase_efficent_strikes"
+
+[[tree.gear]]
+id = "rancors_tail"
+name = "Rancor's Tail"
+slot = "tactical"
+icon = "tac_jk_gu_smoldering_saber"
+
+[[tree.gear]]
+id = "shielding_shadow"
+name = "Shielding Shadow"
+slot = "tactical"
+icon = "tac_sw_ju_intercede"
+
+[[tree.gear]]
+id = "syns_second_amulet"
+name = "Syn's Second Amulet"
+slot = "tactical"
+icon = "tac_sw_ju_retaliation"
+
+[[tree.gear]]
+id = "throwing_arm"
+name = "Throwing Arm"
+slot = "tactical"
+icon = "tacerthrowsith"
+
+[[tree.gear]]
+id = "champions_precision"
+name = "Champion's Precision"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "fearless_victor"
+name = "Fearless Victor"
+slot = "implant"
+is_default = true
+
+[[tree.gear]]
+id = "nimble_master"
+name = "Nimble Master"
+slot = "implant"
+
+[[tree.gear]]
+id = "retaliator"
+name = "Retaliator"
+slot = "implant"
+
+[[tree.gear]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+slot = "implant"
 
 [[tree]]
 discipline = "Immortal"
@@ -1066,14 +1182,64 @@ description = "Reduces the cooldown of Focused Defense by 30 seconds."
 column = 3
 
 [[tree.gear]]
+id = "grit_teeth"
+name = "Grit Teeth"
+slot = "tactical"
+icon = "tac_sw_ju_gushing_veins"
+is_default = true
+
+[[tree.gear]]
+id = "hords_makashi_strike"
+name = "Hord's Makashi Strike"
+slot = "tactical"
+icon = "tac_sw_ju_aegis_strike"
+
+[[tree.gear]]
+id = "jaw_breaker"
+name = "Jaw Breaker"
+slot = "tactical"
+icon = "tac_sw_ma_callous_aggressor"
+
+[[tree.gear]]
+id = "rancors_tail"
+name = "Rancor's Tail"
+slot = "tactical"
+icon = "tac_jk_gu_smoldering_saber"
+
+[[tree.gear]]
+id = "shielding_shadow"
+name = "Shielding Shadow"
+slot = "tactical"
+icon = "tac_sw_ju_intercede"
+
+[[tree.gear]]
+id = "throwing_arm"
+name = "Throwing Arm"
+slot = "tactical"
+icon = "tacerthrowsith"
+
+[[tree.gear]]
 id = "champions_precision"
 name = "Champion's Precision"
 slot = "implant"
 is_default = true
 
 [[tree.gear]]
-id = "grit_teeth"
-name = "Grit Teeth"
-slot = "tactical"
-icon = "tac_sw_ju_gushing_veins"
-is_default = true
+id = "fearless_victor"
+name = "Fearless Victor"
+slot = "implant"
+
+[[tree.gear]]
+id = "nimble_master"
+name = "Nimble Master"
+slot = "implant"
+
+[[tree.gear]]
+id = "retaliator"
+name = "Retaliator"
+slot = "implant"
+
+[[tree.gear]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+slot = "implant"

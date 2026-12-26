@@ -172,8 +172,6 @@ disciplines = ["Vengeance", "Vigilance"]
 refresh_abilities = [
   { ability = 998270658674688, on_first_damage = true },
   { ability = 1191698805817344, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
-  { ability = 3903584106184704, on_first_damage = true },
 ]
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -181,6 +179,9 @@ color = [153, 27, 2, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 998270658674688
 track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
@@ -270,7 +271,7 @@ target = "boss"
 
 [[effect]]
 id = "burning_arsenal"
-name = "Burning (Arsenal)"
+name = "Burning"
 disciplines = ["Arsenal", "Gunnery"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -280,7 +281,7 @@ track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [4322399252119847]
+effects = [4322399252119847, 4322399252119861, 5046955939987724, 5047479925997836, 5047479925997842]
 source = "local_player"
 target = "any"
 
@@ -482,8 +483,6 @@ disciplines = ["Vengeance", "Vigilance"]
 refresh_abilities = [
   { ability = 1169953386397696, on_first_damage = true },
   { ability = 3429368177098752, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
-  { ability = 3903584106184704, on_first_damage = true },
 ]
 duration_secs = 12.0
 is_affected_by_alacrity = true
@@ -491,6 +490,9 @@ color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 1169953386397696
 track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
@@ -508,8 +510,6 @@ refresh_abilities = [
   { ability = 4575978416242688, on_first_damage = true },
   { ability = 2210512293068800, on_first_damage = true },
   { ability = 4575969826308096, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
-  { ability = 3903584106184704, on_first_damage = true },
 ]
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -517,12 +517,53 @@ color = [194, 8, 29, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 2210507998101504
 track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
 effects = [3426078232150278, 3429814853697796]
 source = "local_player"
 target = "any"
+
+[[effect]]
+id = "cauterized_coronary"
+name = "Cauterized Coronary"
+enabled = false
+trigger = { type = "effect_applied", effects = [4302797021380876, 4302797021380884], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "cauterized_coronary" }]
+refresh_abilities = [
+  { ability = 3451633287561216, on_first_damage = true },
+  { ability = 3462722893119488, on_first_damage = true },
+]
+duration_secs = 9.0
+is_affected_by_alacrity = true
+track_outside_combat = false
+color = [194, 8, 29, 255]
+icon_ability_id = 3451633287561216
+display_targets = ["dot_tracker"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+
+[[effect]]
+id = "bloody_focus"
+name = "Bloody Focus"
+enabled = false
+trigger = { type = "effect_applied", effects = [4268119455432704], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "gear", id = "burning_focus" }, { type = "gear", id = "andeddus_malevolence" }] }]
+refresh_abilities = [
+  { ability = 1261122657189888, on_first_damage = true },
+  { ability = 3915700208926720, on_first_damage = true },
+  { ability = 4584048659791872, on_first_damage = true },
+  { ability = 4584001415151616, on_first_damage = true },
+]
+duration_secs = 12.0
+is_affected_by_alacrity = true
+track_outside_combat = false
+color = [153, 27, 2, 255]
+icon_ability_id = 1261122657189888
+display_targets = ["dot_tracker"]
+disciplines = ["Carnage", "Combat"]
 
 [[effect]]
 id = "retractable_blade"

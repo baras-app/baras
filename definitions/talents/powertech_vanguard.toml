@@ -366,6 +366,12 @@ name = "Mandalorian Armaments"
 slot = "implant"
 is_default = true
 
+[[tree.gear]]
+id = "second_contract"
+name = "Second Contract"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_accelerated_reel"
+
 [[tree]]
 discipline = "AdvancedPrototype"
 
@@ -731,6 +737,12 @@ name = "Mandalorian Armaments"
 slot = "implant"
 is_default = true
 
+[[tree.gear]]
+id = "second_contract"
+name = "Second Contract"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_accelerated_reel"
+
 [[tree]]
 discipline = "ShieldTech"
 
@@ -1077,3 +1089,25 @@ name = "Efficient Tools"
 icon = "abl_tr_vg_efficent_tools"
 description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
 column = 2
+
+[[tree.gear]]
+id = "oil_fire"
+name = "Oil Fire"
+slot = "tactical"
+icon = "tac_bh_pt_firestorm"
+
+[[tree.gear]]
+id = "second_contract"
+name = "Second Contract"
+slot = "tactical"
+icon = "tac_bhtr_ptvg_accelerated_reel"
+
+[[tree.gear]]
+id = "shock_trooper"
+name = "Shock Trooper"
+slot = "implant"
+
+[[tree.gear]]
+id = "mandalorian_armaments"
+name = "Mandalorian Armaments"
+slot = "implant"
