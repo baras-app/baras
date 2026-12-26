@@ -16,7 +16,7 @@ pub fn internal_name(id: i64) -> Option<&'static str> {
 
 include!(concat!(env!("OUT_DIR"), "/model_ability_names.rs"));
 
-/// The game's name for an ability in a bundled boss model
+/// The game's name for an ability in a bundled boss model, or for one or an effect in a bundled encounter
 pub fn model_ability_name(id: i64) -> Option<&'static str> {
     MODEL_ABILITY_NAMES.get(&id).copied()
 }

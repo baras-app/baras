@@ -4,6 +4,7 @@ use crate::api;
 use crate::components::def_list::{ColSort, Column, ListCount, ListHead, NoteMark, name_sort, sort_by_column};
 use crate::components::editor_common::{ENCOUNTER_ORIGIN, Origin, OriginBadge, OriginFilter, origin_counts};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::id_names::{use_id_names, with_name};
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{BossWithPath, ChallengeColumns, ChallengeDefinition, ChallengeMetric, EncounterItem};
 
@@ -315,11 +316,12 @@ fn ChallengeRow(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Chip-based ID editor (adapted from NpcIdChipEditor for u64 IDs)
+// Chip-based editor for ability and effect IDs
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
 pub fn IdChipEditor(ids: Vec<u64>, placeholder: &'static str, on_change: EventHandler<Vec<u64>>) -> Element {
+    use_id_names(ids.iter().map(u64::to_string));
     let mut new_input = use_signal(String::new);
     let list = ids.clone();
     let mut add = move || {
@@ -343,8 +345,8 @@ pub fn IdChipEditor(ids: Vec<u64>, placeholder: &'static str, on_change: EventHa
                         {
                             let ids_clone = ids.clone();
                             rsx! {
-                                span { class: "chip text-mono",
-                                    "{id}"
+                                span { class: "chip",
+                                    {with_name(id.to_string())}
                                     button {
                                         title: "Remove",
                                         class: "chip-remove",

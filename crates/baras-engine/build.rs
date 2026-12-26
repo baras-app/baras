@@ -141,6 +141,19 @@ fn ability_rows() -> Vec<Vec<String>> {
         .collect()
 }
 
+/// Before the name of an effect the game never shows
+const HIDDEN: &str = "[HIDDEN]";
+
+fn effect_rows() -> Vec<Vec<String>> {
+    let csv = read_game_data("effect_data.csv");
+    csv.trim_start_matches('\u{feff}')
+        .lines()
+        .skip(1)
+        .map(split_csv_line)
+        .filter(|f| f.len() > 4)
+        .collect()
+}
+
 fn is_player_class(fqn: &str) -> bool {
     matches!(fqn.split('.').nth(1), Some(c) if IMPERIAL.contains(&c) || REPUBLIC.contains(&c))
 }
@@ -310,7 +323,6 @@ fn readable_name(fqn: &str) -> String {
 /// helpers), as `INTERNAL_NAMES`. Columns: fqn(0), global_combat_id(1), name(2); in effect_data.csv
 /// effect_id(0), ability_fqn(2), name(4).
 fn generate_internal_names_map(out_dir: &str) {
-    const HIDDEN: &str = "[HIDDEN]";
     let mut entries: BTreeMap<i64, String> = BTreeMap::new();
     for f in ability_rows() {
         if let Ok(id) = f[1].trim().parse::<i64>()
@@ -319,14 +331,7 @@ fn generate_internal_names_map(out_dir: &str) {
             entries.insert(id, readable_name(&f[0]));
         }
     }
-    let csv = read_game_data("effect_data.csv");
-    for f in csv
-        .trim_start_matches('\u{feff}')
-        .lines()
-        .skip(1)
-        .map(split_csv_line)
-        .filter(|f| f.len() > 4)
-    {
+    for f in effect_rows() {
         let Ok(id) = f[0].parse::<i64>() else { continue };
         let name = f[4].trim();
         if !name.is_empty() && !name.starts_with(HIDDEN) {
@@ -357,10 +362,11 @@ fn generate_internal_names_map(out_dir: &str) {
     .unwrap();
 }
 
-/// Display names of the abilities in the bundled boss models (the boss priority board's rows), only
+/// Display names of what the bundled encounters mention, for the boss priority board's rows and the editors, only
 /// those: the full ability list would add every NPC in the game to the binary
 fn generate_model_ability_names(out_dir: &str) {
     let mut ids = BTreeSet::new();
+    let mut in_definitions = BTreeSet::new();
     let mut dirs = vec![Path::new("../../definitions/encounters").to_path_buf()];
     while let Some(dir) = dirs.pop() {
         println!("cargo:rerun-if-changed={}", dir.display());
@@ -376,6 +382,10 @@ fn generate_model_ability_names(out_dir: &str) {
                         ids.insert(id);
                     }
                 }
+            } else if path.extension().is_some_and(|e| e == "toml") {
+                let text = fs::read_to_string(&path).unwrap_or_default();
+                let numbers = text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() > 12);
+                in_definitions.extend(numbers.filter_map(|n| n.parse::<i64>().ok()));
             }
         }
     }
@@ -383,11 +393,23 @@ fn generate_model_ability_names(out_dir: &str) {
     let mut seen = BTreeSet::new();
     for f in ability_rows() {
         if let Ok(id) = f[1].trim().parse::<i64>()
-            && ids.contains(&id)
+            && (ids.contains(&id) || in_definitions.contains(&id))
             && !f[2].trim().is_empty()
             && seen.insert(id)
         {
             builder.entry(id, format!("{:?}", f[2].trim()));
+        }
+    }
+    for f in effect_rows() {
+        let name = f[4].trim();
+        if let Ok(id) = f[0].parse::<i64>()
+            && in_definitions.contains(&id)
+            && !ids.contains(&id)
+            && !name.is_empty()
+            && !name.starts_with(HIDDEN)
+            && seen.insert(id)
+        {
+            builder.entry(id, format!("{name:?}"));
         }
     }
     let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("model_ability_names.rs")).unwrap());

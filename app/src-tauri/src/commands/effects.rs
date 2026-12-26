@@ -2,6 +2,7 @@
 //! as sparse overrides of bundled effects or full custom definitions (`UserEffects`).
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
@@ -9,6 +10,7 @@ use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
     upgraded_import,
 };
+use baras_engine::game_data::{internal_name, model_ability_name};
 use baras_types::{EffectAlert, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
 use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
@@ -351,17 +353,26 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
     icon_data_url(&app_handle, &icon_name)
 }
 
-/// Reads the file each time: only an open effect editor asks
+/// Reads the file each time: only an open editor asks
 #[tauri::command]
 pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64, String)> {
     let content = std::fs::read_to_string(icons_dir(&app_handle).join("icons.csv")).unwrap_or_default();
-    (content.lines())
+    let mut names: HashMap<u64, String> = (content.lines())
         .filter_map(|line| {
             let (id, rest) = line.split_once(',')?;
             let id = id.parse().ok().filter(|id| ids.contains(id))?;
             Some((id, rest.rsplit_once(',')?.0.to_string()))
         })
-        .collect()
+        .collect();
+    // Boss abilities without an icon are not in the file
+    for id in ids {
+        if let Entry::Vacant(entry) = names.entry(id)
+            && let Some(name) = model_ability_name(id as i64).or_else(|| internal_name(id as i64))
+        {
+            entry.insert(name.to_string());
+        }
+    }
+    names.into_iter().collect()
 }
 
 #[tauri::command]
