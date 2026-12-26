@@ -488,7 +488,6 @@ fn LogConditionFields(
                         _ => "Effects",
                     },
                     selectors: state.effects.clone(),
-                    with_names: true,
                     on_change: move |effects: Vec<EffectSelector>| set_effects(&|c| c.effects = effects.clone()),
                 }
             }
@@ -526,7 +525,6 @@ fn LogConditionFields(
                         _ => "None Of",
                     },
                     selectors: state.abilities.clone(),
-                    with_names: true,
                     on_change: move |abilities: Vec<AbilitySelector>| set_abilities(&|c| c.abilities = abilities.clone()),
                 }
                 NumberField {

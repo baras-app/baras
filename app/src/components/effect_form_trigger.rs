@@ -2,8 +2,8 @@ use baras_types::EffectHolder;
 use dioxus::prelude::*;
 
 use super::effect_conditions::LogCondition;
-use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
-use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
+use super::effect_trigger::{RefreshAbilitiesEditor, trigger_filters};
+use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor, EntityFilterDropdown};
 use super::modifier_editor::{edits, render_direction_select};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
@@ -233,13 +233,12 @@ fn TriggerFields(
                     }),
                 }
             } else {
-                Field { label: "Abilities", top: true,
-                    TriggerAbilitiesEditor {
-                        abilities: trigger.abilities().to_vec(),
-                        on_change: edits(&trigger, on_change, |t, abilities| {
-                            if let Some(a) = t.abilities_mut() { *a = abilities }
-                        }),
-                    }
+                AbilitySelectorEditor {
+                    label: "Abilities",
+                    selectors: trigger.abilities().to_vec(),
+                    on_change: edits(&trigger, on_change, |t, abilities| {
+                        if let Some(a) = t.abilities_mut() { *a = abilities }
+                    }),
                 }
             }
             if let Some(direction) = direction {

@@ -41,6 +41,7 @@ pub mod form_fields;
 pub mod history;
 pub mod hotkey_input;
 pub mod id_menu;
+mod id_names;
 pub mod mirror_names;
 pub mod modal;
 pub mod modifier_editor;
