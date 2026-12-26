@@ -87,6 +87,20 @@ fn with<T: Clone + PartialEq>(list: &[T], item: T) -> Option<Vec<T>> {
     })
 }
 
+fn use_ability_names(ids: Vec<u64>) -> Resource<Vec<(u64, String)>> {
+    use_resource(use_reactive!(|ids| async move {
+        match ids.is_empty() {
+            true => Vec::new(),
+            false => crate::api::get_ability_names(&ids).await,
+        }
+    }))
+}
+
+fn with_name(id: String, names: &Option<Vec<(u64, String)>>) -> String {
+    let name = names.iter().flatten().find(|(of, _)| of.to_string() == id);
+    name.map_or(id.clone(), |(_, name)| format!("{name} ({id})"))
+}
+
 macro_rules! selector_editor {
     ($(#[$doc:meta])* $name:ident, $selector:ty) => {
         $(#[$doc])*
@@ -94,13 +108,21 @@ macro_rules! selector_editor {
         pub fn $name(
             label: &'static str,
             selectors: Vec<$selector>,
+            /// Writes the English name before each ID. Only shown: what is saved stays the ID
+            #[props(default)]
+            with_names: bool,
             on_change: EventHandler<Vec<$selector>>,
         ) -> Element {
+            let ids: Vec<u64> = (selectors.iter())
+                .filter(|_| with_names)
+                .filter_map(|s| s.display().parse().ok())
+                .collect();
+            let names = use_ability_names(ids);
             let (removing, adding) = (selectors.clone(), selectors.clone());
             rsx! {
                 ChipList {
                     label,
-                    chips: selectors.iter().map(|s| s.display()).collect::<Vec<_>>(),
+                    chips: selectors.iter().map(|s| with_name(s.display(), &names.read())).collect::<Vec<_>>(),
                     on_remove: move |idx| on_change.call(without(&removing, idx)),
                     on_add: move |text: String| {
                         if let Some(next) = with(&adding, <$selector>::from_input(&text)) {

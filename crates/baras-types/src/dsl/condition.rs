@@ -200,6 +200,8 @@ impl Condition {
         (self.leaves().iter()).any(|c| match c {
             Self::EffectActive { effects, .. } | Self::EffectStacks { effects, .. } => effects.is_empty(),
             Self::AbilityUsed { abilities, .. } => abilities.is_empty(),
+            Self::Talent { id } | Self::Gear { id } => id.is_empty(),
+            Self::Discipline { disciplines } => disciplines.is_empty(),
             _ => false,
         })
     }

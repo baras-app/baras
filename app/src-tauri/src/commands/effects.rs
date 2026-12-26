@@ -351,7 +351,7 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
     icon_data_url(&app_handle, &icon_name)
 }
 
-/// Reads the file each time: only an editor with nested conditions asks
+/// Reads the file each time: only an open effect editor asks
 #[tauri::command]
 pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64, String)> {
     let content = std::fs::read_to_string(icons_dir(&app_handle).join("icons.csv")).unwrap_or_default();

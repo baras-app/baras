@@ -249,6 +249,6 @@ impl EffectListItem {
             .chain(self.modifiers.iter().flat_map(|m| &m.conditions));
         conditions
             .any(Condition::is_unfilled)
-            .then_some("A condition has no effect or ability")
+            .then_some("A condition is not filled in")
     }
 }

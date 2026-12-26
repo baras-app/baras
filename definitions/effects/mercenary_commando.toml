@@ -805,7 +805,7 @@ mirror_name = "Plasma Grenade Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [814235605008384, 2297266337480704], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "gear", id = "power_cycle" }, { type = "effect_active", effects = [4324954757660934] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "gear", id = "power_cycle" } }, { type = "not", condition = { type = "effect_active", effects = [4324954757660934] } }] }]
 duration_secs = 21.5
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -922,7 +922,7 @@ mirror_name = "Concussive Round Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [1681075969458176, 1682579208011776], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "gear", id = "power_cycle" }, { type = "effect_active", effects = [4324954757660934] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "gear", id = "power_cycle" } }, { type = "not", condition = { type = "effect_active", effects = [4324954757660934] } }] }]
 duration_secs = 62.0
 persist_past_death = true
 is_affected_by_alacrity = true

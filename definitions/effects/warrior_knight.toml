@@ -199,7 +199,7 @@ mirror_name = "Force Sweep Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [807801743998976, 812178315673600], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 15.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -224,7 +224,7 @@ mirror_name = "Dispatch Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [2145542322782208, 3461554662014976], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 10.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -246,7 +246,7 @@ mirror_name = "Blade Storm Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [998270658674688, 1191698805817344], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 12.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -265,7 +265,7 @@ mirror_name = "Force Exhaustion Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [1148263801552896, 1263338860314624], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 18.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -281,7 +281,7 @@ mirror_name = "Focused Burst Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3434638101970944, 3460562524569600], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 12.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -303,7 +303,7 @@ mirror_name = "Zealous Leap Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [1009763991158784, 1263330270380032], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 12.0
 persist_past_death = true
 is_affected_by_alacrity = true
@@ -325,7 +325,7 @@ mirror_name = "Concentrated Slice Cooldown"
 display_text = "{ability}"
 enabled = false
 trigger = { type = "ability_cast", abilities = [3451633287561216, 3462722893119488], source = "local_player", target = "any" }
-conditions = [{ type = "not", condition = { type = "all_of", conditions = [{ type = "talent", id = "indignant_rumination" }, { type = "effect_active", effects = [4490259458949405, 4456294857572649] }] } }]
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
 duration_secs = 9.0
 persist_past_death = true
 is_affected_by_alacrity = true

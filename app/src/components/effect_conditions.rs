@@ -2,7 +2,6 @@ use baras_types::{AbilitySelector, ComparisonOp, Condition, Discipline, EffectHo
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
-use super::effect_condition_text::ConditionLine;
 use super::effect_kit::KitBuild;
 use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
 use crate::components::editor_common::FormCard;
@@ -127,18 +126,7 @@ pub(super) fn PicksField(
     }
 }
 
-/// The entries are inside this one, instead of in the list itself
-fn any_group(conditions: &[Condition]) -> Option<usize> {
-    let is_entry = |c: &Condition| LogCondition::read(c).is_some();
-    if conditions.iter().any(is_entry) {
-        return None;
-    }
-    (conditions.iter()).position(
-        |c| matches!(c, Condition::AnyOf { conditions } if conditions.len() > 1 && conditions.iter().all(is_entry)),
-    )
-}
-
-/// What the log must say: all of the entries, or any of them. Other nested conditions are only shown, and stay as they are
+/// All of the entries, or any of them. Deeper nested ones are only mentioned, and stay as they are
 #[component]
 fn LogConditions(
     conditions: Vec<Condition>,
@@ -150,19 +138,23 @@ fn LogConditions(
     #[props(default)] of_caster: bool,
     on_change: EventHandler<Vec<Condition>>,
 ) -> Element {
-    let any_at = any_group(&conditions);
+    let has_field = move |c: &Condition| is_pick(c) || with_disciplines && matches!(c, Condition::Discipline { .. });
+    let is_entry = move |c: &Condition| !has_field(c) && LogCondition::read(c).is_some();
+    // With "any" the entries are inside this one, instead of in the list itself
+    let any_at = (conditions.iter()).position(|c| {
+        matches!(c, Condition::AnyOf { conditions } if conditions.len() > 1
+            && conditions.iter().all(|c| LogCondition::read(c).is_some()))
+    });
+    let any_at = any_at.filter(|_| !conditions.iter().any(is_entry));
     let list = match any_at.map(|at| &conditions[at]) {
         Some(Condition::AnyOf { conditions }) => conditions.clone(),
         _ => conditions.clone(),
     };
     let entries: Vec<(usize, LogCondition)> = (list.iter().enumerate())
+        .filter(|(_, c)| any_at.is_some() || is_entry(c))
         .filter_map(|(i, c)| Some((i, LogCondition::read(c)?)))
         .collect();
-    let has_field = |c: &Condition| is_pick(c) || with_disciplines && matches!(c, Condition::Discipline { .. });
-    let shown_only: Vec<Condition> = (conditions.iter().enumerate())
-        .filter(|(i, c)| Some(*i) != any_at && !has_field(c) && LogCondition::read(c).is_none())
-        .map(|(_, c)| c.clone())
-        .collect();
+    let has_more = (conditions.iter().enumerate()).any(|(i, c)| Some(i) != any_at && !has_field(c) && !is_entry(c));
 
     let save = {
         let conditions = conditions.clone();
@@ -190,7 +182,7 @@ fn LogConditions(
             if let Some(at) = any_at {
                 new.splice(at..=at, list.clone());
             } else {
-                let (entries, others) = new.into_iter().partition(|c| LogCondition::read(c).is_some());
+                let (entries, others) = new.into_iter().partition(is_entry);
                 new = others;
                 new.push(Condition::AnyOf { conditions: entries });
             }
@@ -198,7 +190,6 @@ fn LogConditions(
         })
     };
     let next_label = if any_at.is_some() { "Or" } else { "And" };
-    let has_entries = !entries.is_empty();
 
     rsx! {
         if entries.len() > 1 {
@@ -220,6 +211,8 @@ fn LogConditions(
                         key: "{i}",
                         label: if nth == 0 { "If" } else { next_label },
                         state,
+                        kit: kit.clone(),
+                        is_any: any_at.is_some(),
                         with_hit_target,
                         of_caster,
                         on_change: move |new: Option<LogCondition>| {
@@ -236,15 +229,6 @@ fn LogConditions(
                 }
             }
         }
-        for (nth, condition) in shown_only.into_iter().enumerate() {
-            ConditionLine {
-                key: "shown-{nth}",
-                condition,
-                kit: kit.clone(),
-                of_caster,
-                is_first: nth == 0 && !has_entries,
-            }
-        }
         div { class: "flex",
             button {
                 class: "btn-dashed text-sm",
@@ -255,6 +239,9 @@ fn LogConditions(
                 },
                 "+ Add Condition"
             }
+        }
+        if has_more {
+            div { class: "text-muted text-sm", "Has more conditions, set in the definition file" }
         }
     }
 }
@@ -268,16 +255,22 @@ enum Asked {
     AbilityUsed(f32),
     AbilityNotUsed(f32),
     Health(ComparisonOp, f32),
+    Picked,
+    NotPicked,
+    Discipline,
 }
 
 impl Asked {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 9] = [
         Self::EffectActive,
         Self::EffectMissing,
         Self::Stacks(ComparisonOp::Gte, 1),
         Self::AbilityUsed(10.0),
         Self::AbilityNotUsed(10.0),
         Self::Health(ComparisonOp::Lte, 30.0),
+        Self::Picked,
+        Self::NotPicked,
+        Self::Discipline,
     ];
 
     fn label(self) -> &'static str {
@@ -288,7 +281,19 @@ impl Asked {
             Self::AbilityUsed(_) => "Ability Used",
             Self::AbilityNotUsed(_) => "Ability Not Used",
             Self::Health(..) => "Health",
+            Self::Picked => "Talent / Gear Picked",
+            Self::NotPicked => "Talent / Gear Not Picked",
+            Self::Discipline => "Discipline",
         }
+    }
+
+    /// Outside of "any" these have fields of their own
+    fn is_only_in_any(self) -> bool {
+        matches!(self, Self::Picked | Self::Discipline)
+    }
+
+    fn has_holder(self) -> bool {
+        self.is_about_effects() || matches!(self, Self::Health(..))
     }
 
     fn is_about_effects(self) -> bool {
@@ -296,7 +301,7 @@ impl Asked {
     }
 }
 
-/// A condition on what the log says, or an `effect_active` or `ability_used` inside a `not`: one entry in the form
+/// One entry in the form: a condition without others inside, or the opposite of one
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(super) struct LogCondition {
     asked: Asked,
@@ -304,6 +309,9 @@ pub(super) struct LogCondition {
     abilities: Vec<AbilitySelector>,
     on: EffectHolder,
     only_mine: bool,
+    /// A `talent` or `gear`
+    pick: Option<Condition>,
+    disciplines: Vec<Discipline>,
 }
 
 impl LogCondition {
@@ -336,7 +344,22 @@ impl LogCondition {
                 on: *on,
                 ..Self::default()
             },
+            Condition::Talent { .. } | Condition::Gear { .. } => Self {
+                asked: Asked::Picked,
+                pick: Some(condition.clone()),
+                ..Self::default()
+            },
+            Condition::Discipline { disciplines } => Self {
+                asked: Asked::Discipline,
+                disciplines: disciplines.clone(),
+                ..Self::default()
+            },
             Condition::Not { condition } => match condition.as_ref() {
+                pick @ (Condition::Talent { .. } | Condition::Gear { .. }) => Self {
+                    asked: Asked::NotPicked,
+                    pick: Some(pick.clone()),
+                    ..Self::default()
+                },
                 Condition::EffectActive { effects, on, only_mine } => {
                     of_effects(Asked::EffectMissing, effects, on, only_mine)
                 }
@@ -358,7 +381,10 @@ impl LogCondition {
             abilities,
             on,
             only_mine,
+            pick,
+            disciplines,
         } = self;
+        let pick = pick.unwrap_or(Condition::Talent { id: String::new() });
         match asked {
             Asked::EffectActive => Condition::EffectActive { effects, on, only_mine },
             Asked::EffectMissing => Condition::Not {
@@ -376,6 +402,11 @@ impl LogCondition {
                 condition: Box::new(Condition::AbilityUsed { abilities, within_secs }),
             },
             Asked::Health(operator, percent) => Condition::Health { on, operator, percent },
+            Asked::Picked => pick,
+            Asked::NotPicked => Condition::Not {
+                condition: Box::new(pick),
+            },
+            Asked::Discipline => Condition::Discipline { disciplines },
         }
     }
 }
@@ -392,6 +423,8 @@ fn holder_label(on: EffectHolder, of_caster: bool) -> &'static str {
 fn LogConditionFields(
     label: &'static str,
     state: LogCondition,
+    kit: KitBuild,
+    is_any: bool,
     with_hit_target: bool,
     of_caster: bool,
     /// None = removed
@@ -407,8 +440,19 @@ fn LogConditionFields(
         }
     };
     let (set_asked, set_effects, set_abilities) = (with(&state), with(&state), with(&state));
+    let (set_pick, set_disciplines) = (with(&state), with(&state));
     let (set_compared, set_within, set_on) = (with(&state), with(&state), with(&state));
     let set_compared = EventHandler::new(move |asked: Asked| set_compared(&|c| c.asked = asked));
+    let kinds = (Asked::ALL.into_iter()).filter(|k| is_any || !k.is_only_in_any() || k.label() == state.asked.label());
+    let mut picks = kit.pick_options();
+    if let Some(pick) = &state.pick
+        && !picks.iter().any(|(option, _)| option == pick)
+    {
+        let name = pick.pick_ids().into_iter().map(name_from_id).collect();
+        picks.push((pick.clone(), name));
+    }
+    let picked = picks.iter().position(|(option, _)| state.pick.as_ref() == Some(option));
+    let pick_names: Vec<String> = picks.iter().map(|(_, name)| name.clone()).collect();
     let holders = (EffectHolder::ALL.into_iter())
         .filter(|on| with_hit_target || *on != EffectHolder::HitTarget || *on == state.on);
     rsx! {
@@ -420,7 +464,7 @@ fn LogConditionFields(
                             set_asked(&|c| c.asked = picked);
                         }
                     },
-                    for kind in Asked::ALL {
+                    for kind in kinds {
                         option {
                             value: "{kind.label()}",
                             selected: kind.label() == state.asked.label(),
@@ -444,6 +488,7 @@ fn LogConditionFields(
                         _ => "Effects",
                     },
                     selectors: state.effects.clone(),
+                    with_names: true,
                     on_change: move |effects: Vec<EffectSelector>| set_effects(&|c| c.effects = effects.clone()),
                 }
             }
@@ -481,6 +526,7 @@ fn LogConditionFields(
                         _ => "None Of",
                     },
                     selectors: state.abilities.clone(),
+                    with_names: true,
                     on_change: move |abilities: Vec<AbilitySelector>| set_abilities(&|c| c.abilities = abilities.clone()),
                 }
                 NumberField {
@@ -500,7 +546,37 @@ fn LogConditionFields(
                         }
                     },
                 }
-            } else {
+            }
+            if matches!(state.asked, Asked::Picked | Asked::NotPicked) {
+                Field { label: "Talent / Gear",
+                    select {
+                        onchange: move |e| {
+                            let pick = e.value().parse::<usize>().ok().and_then(|i| picks.get(i));
+                            if let Some((pick, _)) = pick {
+                                set_pick(&|c| c.pick = Some(pick.clone()));
+                            }
+                        },
+                        if picked.is_none() {
+                            option { value: "", selected: true, "(select)" }
+                        }
+                        for (i, name) in pick_names.into_iter().enumerate() {
+                            option { value: "{i}", selected: Some(i) == picked, "{name}" }
+                        }
+                    }
+                }
+            }
+            if state.asked == Asked::Discipline {
+                Field { label: "Any Of",
+                    DisciplineSelector {
+                        selected: state.disciplines.iter().map(|d| d.name().to_string()).collect::<Vec<_>>(),
+                        on_change: move |names: Vec<String>| {
+                            let new: Vec<Discipline> = names.iter().filter_map(|n| Discipline::from_name(n)).collect();
+                            set_disciplines(&|c| c.disciplines = new.clone());
+                        },
+                    }
+                }
+            }
+            if state.asked.has_holder() {
                 Field { label: "On",
                     select {
                         onchange: move |e| {
@@ -570,7 +646,7 @@ fn CompareField(
 }
 
 /// Another discipline's pick: its tree is not loaded
-pub(super) fn name_from_id(id: &str) -> String {
+fn name_from_id(id: &str) -> String {
     id.split('_')
         .map(|word| {
             let (first, rest) = word.split_at(word.chars().next().map_or(0, char::len_utf8));
