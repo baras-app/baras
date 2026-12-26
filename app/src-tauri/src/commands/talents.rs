@@ -1,9 +1,9 @@
 use baras_core::paths::talent_picks_file;
-use baras_core::talent_picks::TalentPicks;
+use baras_engine::talents::{TalentPicks, picked_talents};
 use baras_types::{BuildPicks, Discipline, TalentTree};
 use tauri::{AppHandle, State};
 
-use crate::service::{ServiceHandle, picked_talents, talent_trees};
+use crate::service::{ServiceHandle, talent_trees};
 use crate::state::MutexExt;
 
 #[tauri::command]

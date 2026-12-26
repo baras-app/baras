@@ -61,7 +61,7 @@ enum Command {
     /// Print every boss timer of one fight as JSON: when each bar ran, its alerts, phases and counters
     Timers(fights::FightArgs),
     /// Print every tracked effect of one fight as JSON: who had what, from when to when
-    Effects(fights::FightArgs),
+    Effects(effects::EffectsArgs),
     /// Write one fight of a log as a log of its own
     Cut(cut::CutArgs),
     /// Print what is in a folder of logs: who played, when and where
@@ -94,6 +94,23 @@ struct LogArgs {
     /// Replace player names and ids with Player 1, Player 2, …
     #[arg(long, value_name = "WHO")]
     names: Option<NamesArg>,
+}
+
+#[derive(Args)]
+struct PlayerArgs {
+    /// Your alacrity in percent, without buffs: it shortens the effects it applies to
+    #[arg(long, value_name = "PERCENT", default_value_t = 0.0)]
+    alacrity: f32,
+}
+
+impl PlayerArgs {
+    fn settings(&self, definitions: &definitions::Definitions) -> Result<baras_engine::Settings, CliError> {
+        Ok(baras_engine::Settings {
+            alacrity_percent: self.alacrity,
+            talents: definitions.talents()?,
+            ..Default::default()
+        })
+    }
 }
 
 #[derive(Clone, Copy, ValueEnum)]

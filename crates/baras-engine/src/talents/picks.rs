@@ -74,7 +74,7 @@ impl TalentPicks {
     pub fn save(&self, path: &Path) -> Result<(), TalentPicksError> {
         Self::load(path)?;
         let content = toml::to_string_pretty(self)?;
-        baras_engine::atomic_write::write_atomic(path, content.as_bytes())
+        crate::atomic_write::write_atomic(path, content.as_bytes())
             .map_err(|e| TalentPicksError::Io(path.to_path_buf(), e))
     }
 

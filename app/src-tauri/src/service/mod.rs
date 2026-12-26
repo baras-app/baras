@@ -43,7 +43,7 @@ use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
 use combat_data::calculate_combat_data;
-pub(crate) use definitions::{load_bundled_effects, picked_talents, talent_trees};
+pub(crate) use definitions::{load_bundled_effects, talent_trees};
 pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};

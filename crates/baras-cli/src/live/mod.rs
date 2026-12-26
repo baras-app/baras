@@ -14,10 +14,10 @@ use baras_engine::{Checkpoint, Live, Log};
 use clap::{Args, ValueEnum};
 use serde::Deserialize;
 
-use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
 use crate::stderr;
+use crate::{LogArgs, PlayerArgs};
 
 use feed::Feed;
 use followed_log::{FollowedLog, Trouble};
@@ -53,6 +53,8 @@ pub struct LiveArgs {
     all_sounds: bool,
     #[command(flatten)]
     log: LogArgs,
+    #[command(flatten)]
+    player: PlayerArgs,
     /// What to send
     #[arg(
         long,
@@ -158,7 +160,9 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
             live = live.with_encounters(encounters);
         }
         if effects {
-            live = live.with_effects(definitions.effects()?);
+            live = live
+                .with_effects(definitions.effects()?)
+                .with_settings(args.player.settings(&definitions)?);
         }
     }
 

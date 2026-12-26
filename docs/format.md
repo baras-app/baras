@@ -63,6 +63,14 @@ Options of `parse`, `fights`, `timers`, `effects`, `cut` and `live` (`--date` an
 | `--date <date>` | When a renamed log was started, see [Dates](#dates) |
 | `--names hide` or `--names hide-others` | Replaces player names, see [Hiding names](#hiding-names) |
 
+Options of `effects` and `live`:
+
+| Option | Meaning |
+| --- | --- |
+| `--alacrity <percent>` | Yours without buffs. It shortens the effects it applies to. Default: 0 |
+
+Talents, tactical and implants are the ones in the `talents.toml` of `--user-definitions`, else the build BARAS ships.
+
 Options of `parse` only:
 
 | Option | Meaning |

@@ -21,6 +21,8 @@ pub enum CliError {
     BadDefinitions(usize),
     #[error(transparent)]
     Definitions(#[from] DefinitionsError),
+    #[error(transparent)]
+    Talents(#[from] baras_engine::talents::TalentPicksError),
     #[error("--date is for a single log: a folder holds logs from different days")]
     DateWithFolder,
     #[error("--date and --names are for --replay")]

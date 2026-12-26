@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::effects::DefinitionSet;
 use baras_engine::log::LogParser;
-use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope};
+use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, Settings, TimerScope};
 use baras_types::EffectDefinition;
 
 use crate::isolated::{Error, definitions_root};
@@ -28,6 +28,10 @@ pub struct EffectsTimelineArgs {
     /// Folder holding `effects/` and `encounters/` (defaults to bundled)
     #[arg(short, long)]
     definitions: Option<PathBuf>,
+
+    /// The player's alacrity in percent
+    #[arg(long, default_value_t = 0.0)]
+    alacrity: f32,
 }
 
 /// (definition id, source id, target id)
@@ -74,7 +78,11 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
     let encounters = Encounters::from_folder(root.join("encounters"))?.with_scope(TimerScope::ForPhases);
     let mut engine = Engine::new()
         .with_encounters(encounters)
-        .with_effects(Effects::from_definitions(defs.clone()));
+        .with_effects(Effects::from_definitions(defs.clone()))
+        .with_settings(Settings {
+            alacrity_percent: args.alacrity,
+            ..Default::default()
+        });
 
     let mut w = BufWriter::new(File::create(out)?);
     let mut prev: BTreeMap<Key, Snap> = BTreeMap::new();

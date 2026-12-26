@@ -4,17 +4,28 @@ use baras_engine::effects::{EffectState, EffectView};
 use baras_engine::{Engine, GameTime, TimerScope};
 use baras_types::DisplayTarget;
 
+use clap::Args;
+
+use crate::PlayerArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
 use crate::fights::{self, FightArgs};
 use crate::live::messages::NewCues;
 use crate::output::{EffectCue, EffectEnd, EffectRun, FightEffects, StackChange};
 
+#[derive(Args)]
+pub struct EffectsArgs {
+    #[command(flatten)]
+    fight: FightArgs,
+    #[command(flatten)]
+    player: PlayerArgs,
+}
+
 /// As often as `live` looks
 const TICK: chrono::TimeDelta = chrono::TimeDelta::milliseconds(100);
 
 /// The log up to the end of the fight through the effect tracker, as if it were being written
-pub fn run(args: &FightArgs) -> Result<(), CliError> {
+pub fn run(EffectsArgs { fight: args, player }: &EffectsArgs) -> Result<(), CliError> {
     let definitions = Definitions::load(&args.log)?;
     let found = fights::read(&args.path, &args.log, &definitions)?;
     let fight = fights::find(&found, &args.path, args.fight)?;
@@ -24,10 +35,12 @@ pub fn run(args: &FightArgs) -> Result<(), CliError> {
     let encounters = definitions.encounters()?.with_scope(TimerScope::ForPhases);
     let mut engine = Engine::new()
         .with_encounters(encounters)
-        .with_effects(definitions.effects()?);
+        .with_effects(definitions.effects()?)
+        .with_settings(player.settings(&definitions)?);
     let mut recorder = Recorder {
         fight_start: fight.started_at,
         open: HashMap::new(),
+        met: HashMap::new(),
         done: Vec::new(),
     };
     let mut new_cues = NewCues::default();
@@ -91,6 +104,8 @@ struct Open {
 struct Recorder {
     fight_start: GameTime,
     open: HashMap<Key, Open>,
+    /// Definition id and source id → the start of the last one, and when it was first seen
+    met: HashMap<(String, i64), (GameTime, f32)>,
     done: Vec<EffectRun>,
 }
 
@@ -111,13 +126,27 @@ impl Recorder {
             match self.open.get_mut(&key) {
                 Some(open) => open.changed(&view, at_secs, self.fight_start),
                 None => {
-                    self.open.insert(key, Open::new(&view, self.fight_start));
+                    let start_secs = self.start_of(&view, at_secs);
+                    self.open.insert(key, Open::new(&view, start_secs));
                 }
             }
         }
         let gone: Vec<Key> = self.open.keys().filter(|key| !seen.contains(*key)).cloned().collect();
         for key in gone {
             self.close(&key, at_secs);
+        }
+    }
+
+    /// One that starts over, also on someone else, keeps the moment of its first start
+    fn start_of(&mut self, view: &EffectView, at_secs: f32) -> f32 {
+        let met = self.met.entry((view.id.to_owned(), view.source.id));
+        let met = met.or_insert((view.started_at, at_secs));
+        if met.0 != view.started_at {
+            *met = (view.started_at, at_secs);
+        }
+        match met.1 < at_secs {
+            true => at_secs,
+            false => view.started_at.secs_since(self.fight_start),
         }
     }
 
@@ -149,7 +178,7 @@ impl Recorder {
 }
 
 impl Open {
-    fn new(view: &EffectView, fight_start: GameTime) -> Self {
+    fn new(view: &EffectView, start_secs: f32) -> Self {
         let run = EffectRun {
             id: view.id.to_owned(),
             name: view.name.to_owned(),
@@ -162,7 +191,7 @@ impl Open {
                 .copied()
                 .filter(|target| *target != DisplayTarget::None)
                 .collect(),
-            start_secs: view.started_at.secs_since(fight_start),
+            start_secs,
             end_secs: None,
             ended: None,
             total_secs: view.total_secs,

@@ -21,6 +21,7 @@ pub mod serde_defaults;
 mod session;
 mod shown_path;
 mod signal;
+pub mod talents;
 pub mod timer_replay;
 pub mod timers;
 
