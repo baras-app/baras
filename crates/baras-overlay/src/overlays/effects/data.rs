@@ -47,16 +47,15 @@ impl EffectEntry {
         )
     }
 
-    /// Under an icon there is no room for the "T:" of a lone target
-    pub(super) fn short_entity_label(&self) -> Option<String> {
-        if self.show_target && !(self.display_source && !self.source_name.is_empty()) {
-            return Some(self.target_name.clone()).filter(|name| !name.is_empty());
-        }
-        self.entity_label()
-    }
-
-    pub(super) fn has_entity_label(&self) -> bool {
-        (self.display_source && !self.source_name.is_empty()) || (self.show_target && !self.target_name.is_empty())
+    /// Source and target on a line each, for the text under an icon
+    pub(super) fn entity_lines(&self) -> impl Iterator<Item = String> {
+        [
+            ("S", self.display_source, &self.source_name),
+            ("T", self.show_target, &self.target_name),
+        ]
+        .into_iter()
+        .filter(|(_, is_shown, name)| *is_shown && !name.is_empty())
+        .map(|(prefix, _, name)| format!("{prefix}: {name}"))
     }
 
     pub(crate) fn progress(&self) -> f32 {

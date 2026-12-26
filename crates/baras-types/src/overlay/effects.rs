@@ -22,7 +22,7 @@ pub struct EffectsConfig {
     pub show_countdown: bool,
     #[serde(default)]
     pub stack_priority: bool,
-    /// Horizontal layout only, in unscaled pixels
+    /// Icon layouts only, in unscaled pixels
     #[serde(default = "default_icon_spacing")]
     pub icon_spacing: f32,
     #[serde(default)]

@@ -44,6 +44,10 @@ pub fn EffectsTab(
     let current_settings = draft.current();
     let cfg = group.config(&current_settings).clone();
     let set = move |f: fn(&mut EffectsConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
+    let spacing_tooltip = match cfg.layout {
+        EffectsLayout::Horizontal => "More space shows more of the names under the icons",
+        _ => "",
+    };
 
     rsx! {
         Page {
@@ -69,14 +73,14 @@ pub fn EffectsTab(
                         }),
                     }
                 }
-                if cfg.layout == EffectsLayout::Horizontal {
+                if cfg.layout != EffectsLayout::Bar {
                     Slider {
                         label: "Icon Spacing",
                         value: cfg.icon_spacing as f64,
                         min: 0.0,
                         max: MAX_ICON_SPACING as f64,
                         suffix: "px",
-                        tooltip: "More space shows more of the names under the icons",
+                        tooltip: spacing_tooltip,
                         on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_spacing = v as f32),
                     }
                 }

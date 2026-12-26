@@ -105,15 +105,13 @@ impl EffectsOverlay {
 
     fn below_icon_height(&self, effects: &[EffectEntry]) -> f32 {
         let font_size = self.font_size();
-        let mut visible = effects.iter().take(self.capacity());
+        let visible = effects.iter().take(self.capacity());
         let mut height = 0.0;
         if self.config.show_effect_names {
             height += font_size * NAME_BELOW_SCALE + BELOW_GAP;
         }
-        if visible.any(|e| e.has_entity_label()) {
-            height += font_size * LABEL_BELOW_SCALE + BELOW_GAP;
-        }
-        height
+        let entity_lines = visible.map(|e| e.entity_lines().count()).max().unwrap_or(0);
+        height + entity_lines as f32 * (font_size * LABEL_BELOW_SCALE + BELOW_GAP)
     }
 
     /// How far the text under an icon may reach past it on each side, into the gap to the next one
@@ -123,11 +121,7 @@ impl EffectsOverlay {
 
     /// Kept free left and right of the icons, so the outer texts are not cut
     fn side_room(&self) -> f32 {
-        if self.config.show_effect_names {
-            self.text_overhang() - SPACING / 2.0
-        } else {
-            0.0
-        }
+        self.text_overhang() - SPACING / 2.0
     }
 
     fn layout<'a>(&self, title: &'a str) -> ListLayout<'a> {
@@ -141,18 +135,26 @@ impl EffectsOverlay {
         }
     }
 
+    /// Between two entries
+    fn spacing(&self) -> f32 {
+        match self.config.layout {
+            EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_spacing,
+            EffectsLayout::Bar => SPACING,
+        }
+    }
+
     fn capacity(&self) -> usize {
         let (available, size) = match self.config.layout {
             EffectsLayout::Horizontal => {
                 let width = self.frame.content_width() - self.side_room() * 2.0;
-                return rows_that_fit(width, self.icon_size(), self.config.icon_spacing, usize::MAX);
+                (width, self.icon_size())
             }
             EffectsLayout::Vertical | EffectsLayout::Bar => {
                 let height = self.layout(&self.title).available_height(&self.frame);
                 (height, self.row_height(&[]))
             }
         };
-        rows_that_fit(available, size, SPACING, usize::MAX)
+        rows_that_fit(available, size, self.spacing(), usize::MAX)
     }
 
     fn render_layout(&mut self, effects: &[EffectEntry]) {
@@ -181,7 +183,8 @@ impl EffectsOverlay {
         };
         self.last_rendered = state;
 
-        let rows_height = stacked_height(rows, row_height, SPACING);
+        let spacing = self.spacing();
+        let rows_height = stacked_height(rows, row_height, spacing);
         let mut y_cursor = self.layout(&self.title).begin(&mut self.frame, rows_height);
         let mut x_cursor = self.frame.edge_margin();
         if layout == EffectsLayout::Horizontal {
@@ -193,16 +196,16 @@ impl EffectsOverlay {
                 EffectsLayout::Horizontal => {
                     self.draw_icon(effect, x_cursor, y_cursor, icon_size);
                     self.draw_text_below(effect, x_cursor, y_cursor + icon_size, icon_size);
-                    x_cursor += icon_size + self.config.icon_spacing;
+                    x_cursor += icon_size + spacing;
                 }
                 EffectsLayout::Vertical => {
                     self.draw_icon(effect, x_cursor, y_cursor, icon_size);
                     self.draw_text_beside(effect, x_cursor + icon_size, y_cursor + icon_size / 2.0);
-                    y_cursor += row_height + SPACING;
+                    y_cursor += row_height + spacing;
                 }
                 EffectsLayout::Bar => {
                     self.draw_bar(effect, y_cursor, row_height);
-                    y_cursor += row_height + SPACING;
+                    y_cursor += row_height + spacing;
                 }
             }
         }
@@ -268,14 +271,11 @@ impl EffectsOverlay {
         let font_size = self.font_size();
         let text_color = self.frame.text_color();
         let name = self.config.show_effect_names.then(|| effect.name.clone());
-        let lines = [
-            (name, font_size * NAME_BELOW_SCALE),
-            (effect.short_entity_label(), font_size * LABEL_BELOW_SCALE),
-        ];
+        let name = name.map(|name| (name, font_size * NAME_BELOW_SCALE));
+        let entities = effect.entity_lines().map(|line| (line, font_size * LABEL_BELOW_SCALE));
 
         let mut y_cursor = y;
-        for (text, font_size) in lines {
-            let Some(text) = text else { continue };
+        for (text, font_size) in name.into_iter().chain(entities) {
             y_cursor += font_size + BELOW_GAP;
             TextLine::new(&text, font_size, text_color, TextLook::Heavy)
                 .with_align(Align::Center)
