@@ -28,7 +28,6 @@ impl Changes {
         let is_over = effect.is_removed() || base_left(now).is_some_and(|left| left <= 0.0);
         let ended = is_over && !effect.on_end_alert_fired;
         let left = base_left(effect.removed_at.unwrap_or(now));
-        let was_reset = effect.is_removed() && effect.removed_at.is_none();
         // All charges are there once it is over
         let stacks = if is_over && !effect.has_charges() {
             0
@@ -44,7 +43,7 @@ impl Changes {
             is_over,
             ended,
             is_ready: (charge_back_at.is_some() && !is_old_news)
-                || (ended && (was_reset || left.is_some_and(|left| left <= EARLY_SECS))),
+                || (ended && (effect.was_reset || left.is_some_and(|left| left <= EARLY_SECS))),
             ended_early: ended && effect.is_removed() && left.is_some_and(|left| left > EARLY_SECS),
             refreshed: std::mem::take(&mut effect.is_refreshed) && !is_over,
             stacks,

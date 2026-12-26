@@ -9,15 +9,13 @@ use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
     upgraded_import,
 };
-use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
+use baras_types::{EffectAlert, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
 use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
-
-const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
@@ -67,8 +65,8 @@ pub async fn update_effect_definition(
     service: State<'_, ServiceHandle>,
     effect: EffectListItem,
 ) -> Result<(), String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
     edit_effects(&app_handle, |user, bundled| {
@@ -98,7 +96,11 @@ pub async fn set_effect_toggles(
                 def.enabled = v;
             }
             if let Some(v) = audio {
-                def.audio.enabled = v;
+                if def.audio.enabled && !v {
+                    // Keeps the sound it had without naming one, for when it is switched on again
+                    def.alerts = def.audio.live_alerts(&def.alerts, def.is_alert);
+                }
+                def.audio.enabled = v && def.alerts.iter().any(EffectAlert::is_audible);
             }
             upsert(user, &def, bundled)?;
         }
@@ -115,8 +117,8 @@ pub async fn create_effect_definition(
     service: State<'_, ServiceHandle>,
     mut effect: EffectListItem,
 ) -> Result<EffectListItem, String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
     if effect.id.is_empty() {

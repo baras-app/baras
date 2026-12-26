@@ -195,6 +195,15 @@ impl Condition {
         }
     }
 
+    /// Names nothing to look for, so it says nothing
+    pub fn is_unfilled(&self) -> bool {
+        (self.leaves().iter()).any(|c| match c {
+            Self::EffectActive { effects, .. } | Self::EffectStacks { effects, .. } => effects.is_empty(),
+            Self::AbilityUsed { abilities, .. } => abilities.is_empty(),
+            _ => false,
+        })
+    }
+
     /// Its answer changes with what the log says, not only with the build
     pub fn reads_effects(&self) -> bool {
         (self.leaves().iter()).any(|c| {

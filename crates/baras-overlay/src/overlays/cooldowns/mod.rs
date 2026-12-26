@@ -63,9 +63,9 @@ impl CooldownOverlay {
 
         if self.config.sort_by_remaining {
             data.entries.sort_by(|a, b| {
-                a.remaining_secs
-                    .partial_cmp(&b.remaining_secs)
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                // Those without an end last
+                let time = |e: &CooldownEntry| (e.total_secs <= 0.0 && !e.is_in_ready_state, e.remaining_secs);
+                time(a).partial_cmp(&time(b)).unwrap_or(std::cmp::Ordering::Equal)
             });
         }
         self.data = data;
@@ -84,7 +84,8 @@ impl CooldownOverlay {
             .map(|e| e.key())
             .collect();
         for p in prev {
-            if !p.is_in_ready_state && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.key()) {
+            if !p.is_in_ready_state && p.total_secs > 0.0 && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.key())
+            {
                 let mut held = p.clone();
                 held.remaining_secs = 0.0;
                 held.is_in_ready_state = true;

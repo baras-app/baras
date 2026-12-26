@@ -32,9 +32,9 @@ impl Running<'_> {
         }
     }
 
-    /// None = nobody to ask about, Some(None) = none is on
+    /// None = nothing or nobody to ask about, Some(None) = none is on
     fn stacks(self, effects: &[EffectSelector], on: EffectHolder, only_mine: bool) -> Option<Option<u8>> {
-        let player_id = self.player_id?;
+        let player_id = self.player_id.filter(|_| !effects.is_empty())?;
         let holder = self.holder(on)?;
         Some(self.effects.stacks_on(holder, effects, only_mine.then_some(player_id)))
     }

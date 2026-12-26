@@ -2617,6 +2617,7 @@ fn while_lasts_as_long_as_its_conditions_hold() {
     let mut conditions: std::collections::HashMap<String, Vec<baras_types::Condition>> =
         toml::from_str(conditions).unwrap();
     def.conditions = conditions.remove("conditions").unwrap();
+    def.alerts = vec![says(AlertMoment::Ready, "ready"), says(AlertMoment::End, "end")];
     let mut tracker = make_tracker(vec![def]);
     tracker.set_player_context(1, 0);
     let mut encounter = idle();
@@ -2634,6 +2635,12 @@ fn while_lasts_as_long_as_its_conditions_hold() {
     assert_eq!(step(1, 7, &[target_changed_signal(1, 7, at_second(1))]), [7]);
     assert_eq!(step(2, 7, &[]), [7]);
     assert_eq!(step(3, 8, &[target_changed_signal(1, 8, at_second(3))]), [8]);
+    tracker.tick_at(at_second(3));
+    assert_eq!(
+        shown(&tracker.take_cues()).join(" "),
+        "end",
+        "it has no time to be ready"
+    );
 }
 
 #[test]

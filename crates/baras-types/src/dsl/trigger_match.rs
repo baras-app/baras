@@ -433,6 +433,23 @@ impl Trigger {
         }
     }
 
+    /// Can start an effect. Not asked of an `any_of` but of its branches
+    pub fn starts_effects(&self) -> bool {
+        match self {
+            Self::AbilityCast { .. }
+            | Self::EffectApplied { .. }
+            | Self::EffectRemoved { .. }
+            | Self::ChargesChanged { .. }
+            | Self::DamageTaken { .. }
+            | Self::DamageDealt { .. }
+            | Self::HealingTaken { .. }
+            | Self::HealingDealt { .. }
+            | Self::While => true,
+            Self::HealthBelow { on, .. } => *on != EffectHolder::HitTarget,
+            _ => false,
+        }
+    }
+
     /// The effects of every `target_died` in it
     pub fn died_with(&self) -> Vec<&EffectSelector> {
         match self {

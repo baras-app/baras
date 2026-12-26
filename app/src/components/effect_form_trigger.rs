@@ -20,20 +20,24 @@ enum TriggerKind {
     EffectRemoved,
     AbilityCast,
     DamageTaken,
+    DamageDealt,
     HealingTaken,
+    HealingDealt,
     ChargesChanged,
     HealthBelow,
     While,
 }
 
 impl TriggerKind {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 10] = [
         Self::EffectApplied,
         Self::EffectRemoved,
         Self::ChargesChanged,
         Self::AbilityCast,
         Self::DamageTaken,
+        Self::DamageDealt,
         Self::HealingTaken,
+        Self::HealingDealt,
         Self::HealthBelow,
         Self::While,
     ];
@@ -44,7 +48,9 @@ impl TriggerKind {
             Self::EffectRemoved => "Effect Removed",
             Self::AbilityCast => "Ability Cast",
             Self::DamageTaken => "Damage Taken",
+            Self::DamageDealt => "Damage Dealt",
             Self::HealingTaken => "Healing Taken",
+            Self::HealingDealt => "Healing Dealt",
             Self::ChargesChanged => "Charges Changed",
             Self::HealthBelow => "Health Below",
             Self::While => "Conditions Met",
@@ -56,7 +62,9 @@ impl TriggerKind {
             Trigger::EffectRemoved { .. } => Self::EffectRemoved,
             Trigger::AbilityCast { .. } => Self::AbilityCast,
             Trigger::DamageTaken { .. } => Self::DamageTaken,
+            Trigger::DamageDealt { .. } => Self::DamageDealt,
             Trigger::HealingTaken { .. } => Self::HealingTaken,
+            Trigger::HealingDealt { .. } => Self::HealingDealt,
             Trigger::ChargesChanged { .. } => Self::ChargesChanged,
             Trigger::HealthBelow { .. } => Self::HealthBelow,
             Trigger::While => Self::While,
@@ -113,7 +121,22 @@ impl TriggerKind {
                 attack_type: vec![],
                 position,
             },
+            Self::DamageDealt => Trigger::DamageDealt {
+                abilities,
+                source,
+                target,
+                mitigation: vec![],
+                damage_kind: None,
+                attack_type: vec![],
+                position,
+            },
             Self::HealingTaken => Trigger::HealingTaken {
+                abilities,
+                source,
+                target,
+                position,
+            },
+            Self::HealingDealt => Trigger::HealingDealt {
                 abilities,
                 source,
                 target,
@@ -152,7 +175,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken from an ability, health falling below a value, or everything under Conditions being true",
+        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken or dealt by an ability, health falling below a value, or everything under Conditions being true",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };

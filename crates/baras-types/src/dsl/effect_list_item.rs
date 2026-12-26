@@ -225,19 +225,26 @@ impl EffectListItem {
         }
     }
 
-    pub fn has_valid_trigger(&self) -> bool {
-        let has_list = |trigger: &Trigger| match trigger {
-            Trigger::EffectApplied { effects, .. }
-            | Trigger::EffectRemoved { effects, .. }
-            | Trigger::ChargesChanged { effects, .. } => !effects.is_empty(),
-            Trigger::AbilityCast { abilities, .. }
-            | Trigger::DamageTaken { abilities, .. }
-            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty(),
-            Trigger::HealthBelow { .. } => true,
-            Trigger::While => !self.conditions.is_empty(),
-            _ => false,
+    /// Why it can not be saved
+    pub fn save_problem(&self) -> Option<&'static str> {
+        let starts = |trigger: &Trigger| {
+            trigger.starts_effects()
+                && match trigger {
+                    Trigger::HealthBelow { .. } => true,
+                    Trigger::While => !self.conditions.is_empty(),
+                    _ => !trigger.effects().is_empty() || !trigger.abilities().is_empty(),
+                }
         };
         let branches = self.trigger.branches();
-        !branches.is_empty() && branches.into_iter().all(has_list) || !self.refresh_abilities.is_empty()
+        let has_trigger = !branches.is_empty() && branches.into_iter().all(starts);
+        if !has_trigger && self.refresh_abilities.is_empty() {
+            return Some("Trigger must be set before saving");
+        }
+        let mut conditions = (self.conditions.iter())
+            .chain(self.alerts.iter().flat_map(|a| &a.conditions))
+            .chain(self.modifiers.iter().flat_map(|m| &m.conditions));
+        conditions
+            .any(Condition::is_unfilled)
+            .then_some("A condition has no effect or ability")
     }
 }

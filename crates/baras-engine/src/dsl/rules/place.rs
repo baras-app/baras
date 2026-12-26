@@ -1,7 +1,5 @@
 use std::fmt;
 
-use baras_types::EffectHolder;
-
 use crate::dsl::Trigger;
 
 /// Where a definition uses a trigger
@@ -27,11 +25,11 @@ impl Place {
         use Trigger as T;
         match trigger {
             T::Never | T::AnyOf { .. } => return true,
+            _ if self == Self::Effect => return trigger.starts_effects(),
             T::ChargesChanged { .. } | T::HealingDealt { .. } => {
-                return matches!(self, Self::Effect | Self::EffectModifier);
+                return self == Self::EffectModifier;
             }
-            T::While => return self == Self::Effect,
-            T::HealthBelow { on, .. } => return self == Self::Effect && *on != EffectHolder::HitTarget,
+            T::While | T::HealthBelow { .. } => return false,
             T::SelfChargesChanged { .. }
             | T::ResourceSpent { .. }
             | T::KillingBlow
@@ -68,15 +66,7 @@ impl Place {
                     | T::ThreatModified { .. }
                     | T::TargetSet { .. }
             ),
-            Self::Effect => matches!(
-                trigger,
-                T::AbilityCast { .. }
-                    | T::EffectApplied { .. }
-                    | T::EffectRemoved { .. }
-                    | T::DamageTaken { .. }
-                    | T::DamageDealt { .. }
-                    | T::HealingTaken { .. }
-            ),
+            Self::Effect => trigger.starts_effects(),
             Self::EffectModifier => matches!(
                 trigger,
                 T::CombatEnd

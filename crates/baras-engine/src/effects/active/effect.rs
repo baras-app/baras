@@ -47,8 +47,10 @@ pub struct ActiveEffect {
     /// By alert, as far as a countdown needed one
     pub(in crate::effects) cue: Vec<CountdownCue>,
     pub on_end_alert_fired: bool,
-    /// The game removed it. None for one a modifier ended
+    /// The game removed it
     pub(in crate::effects) removed_at: Option<GameTime>,
+    /// A modifier ended it
+    pub(in crate::effects) was_reset: bool,
     /// Since the last sweep, as is the next one
     pub(in crate::effects) is_refreshed: bool,
     pub(in crate::effects) stacks_seen: u8,
@@ -98,6 +100,7 @@ impl ActiveEffect {
             cue: Vec::new(),
             on_end_alert_fired: false,
             removed_at: None,
+            was_reset: false,
             is_refreshed: false,
             stacks_seen: 0,
             is_stack_count_assumed: false,
@@ -132,6 +135,7 @@ impl ActiveEffect {
         self.on_end_alert_fired = false;
         self.cue.clear();
         self.removed_at = None;
+        self.was_reset = false;
         self.is_refreshed = true;
     }
 

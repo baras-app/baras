@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use baras_types::{BuildPicks, Discipline, EffectContent, EffectKind, EffectList, TalentTree};
+use baras_types::{BuildPicks, Discipline, EffectAlert, EffectContent, EffectKind, EffectList, TalentTree};
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
@@ -380,8 +380,11 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         .collect();
     let on_bulk = move |action: BulkAction| {
         let is_switch = matches!(action, BulkAction::Enabled(_));
+        let is_audio_on = matches!(action, BulkAction::Audio(true));
+        let has_sound =
+            |id: &str| (effects.peek().iter()).any(|e| e.id == id && e.alerts.iter().any(EffectAlert::is_audible));
         let ids: Vec<String> = (shown_ids.iter())
-            .filter(|(_, is_locked)| !(is_switch && *is_locked))
+            .filter(|(id, is_locked)| !(is_switch && *is_locked) && (!is_audio_on || has_sound(id)))
             .map(|(id, _)| id.clone())
             .collect();
         spawn(async move {
